@@ -395,6 +395,12 @@ The constructor producer's success domain is separate from the consumer's univer
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedIndex.lean` | Fixed-array capture keeps actual bounds, mapping and fresh-name refusal precedence. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedSource.lean` | Fixed-array head inference derives the literal bound and retains declaration refusals. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Fixed.lean` | Actual fixed-array captures, retained duplicate rows and distinct zero-length refusals. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/PrimitiveLocation.lean` | Primitive erasure witnesses preserve Source identity across declaration locations. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndex.lean` | Primitive array reads recover their root width before attaching captured scalar metadata. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexContext.lean` | Actual scalar array capture derives width, retained context and unchanged Source identity. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexDeclaration.lean` | Scalar array capture connects its actual retained context to Source declaration guards. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexRows.lean` | Primitive array-index capture restores root width and preserves selected observations of arbitrary input rows. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarIndex.lean` | Actual scalar array reads retain first-match widths and exact capture metadata. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
