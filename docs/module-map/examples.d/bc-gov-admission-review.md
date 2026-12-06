@@ -94,7 +94,7 @@ Missing historical artifacts are **UNVERIFIABLE**, never reconstructed.
 Required signature questions for the parent/owners (both unapproved, no
 recommendation or current-lane implementation authorization):
 
-- **GOV-SIG-1** [Source/Infer Typed.extCall; Syntax/Elab/Stmt callValueWith;
+- **GOV-SIG-1** [Source/ExpressionTyping Typed.extCall; Syntax/Elab/Stmt callValueWith;
   H16/H22]: Which next-step review route establishes actual foreign-callee,
   import-closure and arbitrary-payload association while preserving frozen
   ExtCall and every original verdict UNKNOWN? **A:** commission owners to
@@ -109,8 +109,12 @@ recommendation or current-lane implementation authorization):
   selfdestruct exclusion and all original verdicts UNKNOWN. **B:** defer those
   signature proposals and retain the original-observation gap.
 
-Neither option selects semantics, approves an exclusion/premise, or changes
-this lane's scope. These dependencies do not transfer the parent's ownership.
+The GOV-SIG-1 response applies R11 (H314, narrowed H1392): an additive
+versioned v2 may be considered beside frozen v1, preserving every v1 body and
+statement, with owner review and normal gates; changing v1 still requires a
+question. This procedural route does not select or approve a signature,
+semantic law, premise or exclusion. No v2 is defined by this packet.
+Neither question's options change this lane's scope. These dependencies do not transfer the parent's ownership.
 
 | Module | Its examples |
 |---|---|
