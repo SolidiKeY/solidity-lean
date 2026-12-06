@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 namespace Solidity.ElabAgree.CallDispatchConditional.Examples
 open Semantics ElabV2
@@ -56,6 +57,156 @@ example (μ : Call → ElabScope → α) (a : α) (k : Knot Call (Call.Res C))
   candidate_cut C μ a k sc Γ tag args res cand arms st memo
     (fun c st' memo' success => (refused c st' memo' success).elim)
 
+
+/- Concrete executions use effectful synthetic callbacks; they test elaboration
+   and the cut interface, not external EVM execution. -/
+local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+private def unitFun : FunDecl := { params := [], body := [] }
+private def sample : Contract := { vars := [], funs := [("g", unitFun)] }
+private def rank0 : Call → ElabScope → Nat
+  | .hoist _, _ => 2
+  | _, _ => 0
+private def hooks : Knot Call (Call.Res sample) := fun i => match i with
+  | .stmt _ => do
+      modifyThe CallMemo fun m => { m with starts := ("stmt", 1) :: m.starts }
+      pure []
+  | .hoist e => pure ([], e)
+  | .callRet _ _ _ _ _ _ _ _ => do
+      modifyThe CallMemo fun m => { m with starts := ("call", 1) :: m.starts }
+      pure ([], none, [])
+private def clipped : Knot Call (Call.Res sample) := cut rank0 1 hooks
+private def scope : ElabScope := { funs := sample.funs, top := true }
+private def ctx : ECtx × Nat := ([("h", .val .uint)], 7)
+
+-- The cut really rejects an entry outside the rank, while the full knot returns.
+#guard match hooks (.hoist (.num 1)) scope ctx {} with
+  | .ok _ => true
+  | _ => false
+#guard match clipped (.hoist (.num 1)) scope ctx {} with
+  | .error _ => true
+  | _ => false
+
+-- A malformed memory signature refuses before any callback can be reached.
+#guard match (rec sample hooks).fnMemoryDispatch (.num 0) "uint" [] scope ctx {} with
+  | .error "memory dispatch needs an internal signature with one memory return" => true
+  | _ => false
+
+-- Internal dispatch selects the actual candidate and records its callback.
+#guard match (rec sample hooks).fnDispatch "h" "function()" [] none 256 false
+    scope ctx {} with
+  | .ok ((_, (_, 7)), m) => m.starts == [("stmt", 1)]
+  | _ => false
+#guard match (rec sample clipped).fnDispatch "h" "function()" [] none 256 false
+    scope ctx {} with
+  | .ok ((_, (_, 7)), m) => m.starts == [("stmt", 1)]
+  | _ => false
+
+-- The named function-value path reaches callRet with a nonempty argument.
+#guard match (rec sample hooks).callValue (.name "g") [.num 7] none 17 true
+    scope ctx {} with
+  | .ok ((_, _), m) => m.starts == [("call", 1)]
+  | _ => false
+#guard match (rec sample clipped).callValue (.name "g") [.num 7] none 17 true
+    scope ctx {} with
+  | .ok ((_, _), m) => m.starts == [("call", 1)]
+  | _ => false
+
+-- External dispatch runs its generated capture and selector statements.
+#guard match (rec sample hooks).fnDispatch "h" "function()external" [] none 256 false
+    scope ctx {} with
+  | .ok ((_, (_, 9)), m) => m.starts == [("stmt", 1), ("stmt", 1), ("stmt", 1)]
+  | _ => false
+#guard match (rec sample clipped).fnDispatch "h" "function()external" [] none 256 false
+    scope ctx {} with
+  | .ok ((_, (_, 9)), m) => m.starts == [("stmt", 1), ("stmt", 1), ("stmt", 1)]
+  | _ => false
+
+-- Memory dispatch reaches allocation and its generated dispatch statement.
+#guard match (rec sample hooks).fnMemoryDispatch (.num 0) "function()returns(bytesmemory)" []
+    scope ctx {} with
+  | .ok ((_, (_, 9)), m) => m.starts == [("stmt", 1), ("stmt", 1), ("stmt", 1)]
+  | _ => false
+#guard match (rec sample clipped).fnMemoryDispatch (.num 0) "function()returns(bytesmemory)" []
+    scope ctx {} with
+  | .ok ((_, (_, 9)), m) => m.starts == [("stmt", 1), ("stmt", 1), ("stmt", 1)]
+  | _ => false
+
+
+-- Each callback reached in these runs has rank 0 below the cutoff 1.
+omit [FreshNames] in
+private theorem allStatements (sc : ElabScope) (ss : List RawStmt)
+    (st : ECtx × Nat) (m : CallMemo) :
+    StatementsDecrease sample rank0 1 hooks sc ss st m := by
+  induction ss generalizing st m with
+  | nil => trivial
+  | cons s ss ih =>
+    exact ⟨by change 0 < 1; decide, fun _ st' m' _ => ih st' m'⟩
+
+private theorem allCandidates (sc : ElabScope) (Γ : NCtx) (tag : RawExpr)
+    (args : List RawExpr) (res : Option (Var × PrimTy))
+    (cs : List (String × Nat)) (arms : List (DispatchArm sample Γ.ctx))
+    (st : ECtx × Nat) (m : CallMemo) :
+    LoopGuard (candidateStep sample hooks Γ tag args res)
+      (fun cand _ => CandidateDecrease sample rank0 1 sc Γ tag args res cand)
+      sc cs arms st m := by
+  induction cs generalizing arms st m with
+  | nil => trivial
+  | cons c cs ih =>
+    refine ⟨?_, fun arms' st' m' _ => ih arms' st' m'⟩
+    intro _ _ _ _
+    change 0 < 1
+    decide
+
+example : (rec sample hooks).fnMemoryDispatch (.num 0) "function()returns(bytesmemory)" []
+      scope ctx {} =
+    (rec sample clipped).fnMemoryDispatch (.num 0) "function()returns(bytesmemory)" []
+      scope ctx {} := by
+  apply memory_cut
+  intro d st m _
+  exact ⟨allStatements scope _ st m, fun _ st' m' _ => allStatements scope _ st' m'⟩
+
+example : (rec sample hooks).callValue (.name "g") [.num 7] none 17 true scope ctx {} =
+    (rec sample clipped).callValue (.name "g") [.num 7] none 17 true scope ctx {} := by
+  apply value_cut
+  intro out st m _
+  cases out with
+  | inl g => change 0 < 1; decide
+  | inr out =>
+    rcases out with ⟨ss, Γ⟩
+    exact allStatements {scope with top := false} ss st m
+
+example : (rec sample hooks).fnDispatch "h" "function()external" [] none 256 false scope ctx {} =
+    (rec sample clipped).fnDispatch "h" "function()external" [] none 256 false scope ctx {} := by
+  apply external_cut sample rank0 1 hooks scope "h" "function()external" [] [] [] none 256 false ctx {}
+  · rw [Correctness.Lowering.Total.FunctionTypeParserLaws.fnParts?_mk]; decide
+  · intro pre disp Γ st m _
+    exact allStatements {scope with top := false} (pre ++ disp) st m
+
+example : (rec sample hooks).fnDispatch "h" "function()" [] none 256 false scope ctx {} =
+    (rec sample clipped).fnDispatch "h" "function()" [] none 256 false scope ctx {} := by
+  apply internal_cut sample rank0 1 hooks scope "h" "function()" [] [] [] none 256 false ctx {}
+  · rw [Correctness.Lowering.Total.FunctionTypeParserLaws.fnParts?_mk]; decide
+  · intro cs pre tag args Γ st m _
+    refine ⟨allStatements {scope with top := false} pre st m, ?_⟩
+    intro _ st' m' _ Γ' st'' m'' _
+    exact allCandidates {scope with top := false} Γ' tag args none cs [] st'' m''
+
+
+-- At cutoff zero no callback decreases, but this refused prefix reaches none.
+example : (rec sample hooks).fnMemoryDispatch (.num 0) "uint" [] scope ctx {} =
+    (rec sample (cut rank0 0 hooks)).fnMemoryDispatch (.num 0) "uint" [] scope ctx {} := by
+  apply memory_cut
+  intro d st m success
+  change (Except.error "memory dispatch needs an internal signature with one memory return") =
+    Except.ok ((d, st), m) at success
+  cases success
+
 end Solidity.ElabAgree.CallDispatchConditional.Examples
 
 #print axioms Solidity.ElabAgree.CallDispatchConditional.dispatch_premises_cut
+
+#print axioms Solidity.ElabAgree.CallDispatchConditional.memory_cut
+#print axioms Solidity.ElabAgree.CallDispatchConditional.value_cut
+#print axioms Solidity.ElabAgree.CallDispatchConditional.internal_cut
+#print axioms Solidity.ElabAgree.CallDispatchConditional.external_cut
+#print axioms Solidity.ElabAgree.CallDispatchConditional.candidate_cut
