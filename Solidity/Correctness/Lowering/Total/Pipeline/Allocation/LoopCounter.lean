@@ -262,4 +262,44 @@ theorem reserved_lowerLoops_preserves [FreshNames] (extra : List String) (rs : O
   exact lowerLoops_preserves rs ss output scope
     ⟨(locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra scope locals) start), memo⟩ after run
 
+/-- A successful production list run from arbitrary incoming flags retains
+locals and memo and never decreases its fresh counter. No private predicate is
+part of this public contract. -/
+theorem lowerList_preserves_flags [FreshNames] (rs : Option (List String))
+    (input output : List RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : ((((lowerList rs input).run flags).run scope).run before).run memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
+  apply (keep_derive (listMeasure input + 1)).1 rs input flags scope before memo
+    (output, abrupt) flags' after memo'
+  rw [derive_list_eq_lowerList _ rs input (Nat.lt_succ_self _)]
+  exact run
+
+/-- The production statement run has the same explicit counter/local/memo
+contract for every flag state and successful raw statement input. -/
+theorem lowerStmt_preserves_flags [FreshNames] (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : ((((lowerStmt rs input).run flags).run scope).run before).run memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
+  apply (keep_derive (stmtMeasure input + 1)).2.1 rs input flags scope before memo
+    (output, abrupt) flags' after memo'
+  rw [derive_stmt_eq_lowerStmt _ rs input (Nat.lt_succ_self _)]
+  exact run
+
+/-- The production loop run retains its counter floor from arbitrary incoming
+flags, including nested loops and held noncanonical spellings. -/
+theorem lowerLoop_preserves_flags [FreshNames] (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : ((((lowerLoop rs input).run flags).run scope).run before).run memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
+  apply (keep_derive (loopMeasure input + 1)).2.2 rs input flags scope before memo
+    (output, abrupt) flags' after memo'
+  rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)]
+  exact run
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
