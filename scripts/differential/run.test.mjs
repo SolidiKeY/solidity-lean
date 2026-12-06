@@ -119,3 +119,28 @@ test('shared campaigns reject symlinked evidence paths before compiler or output
     assert.equal(existsSync(out),false);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+import {writeFileSync} from 'node:fs';
+import {validateExistingFinding} from './run.mjs';
+test('existing findings reject changed source, call, family, variant and either observation', () => {
+  const dir = mkdtempSync(resolve(tmpdir(),'shared-finding-'));
+  try {
+    for (const family of ['arithmetic','storage','control','abi']) {
+      const record = generate(1206,1,{family}).next().value;
+      const saved = finding(record,mismatch(),'test only').data;
+      const path = resolve(dir,family+'.json');
+      writeFileSync(path,JSON.stringify(saved));
+      validateExistingFinding(path,saved);
+      for (const patch of [{program:saved.program+'\n'},{function:'other()'},
+        {args:['0']},{family:'other'},{variant:{viaIR:true,optimizer:false}},
+        {variant:{viaIR:false,optimizer:true}},
+        {lean:{...saved.lean,returnData:'0x0000'}},
+        {reference:{...saved.reference,returnData:'0x0100'}},
+        {lean:{...saved.lean,failed:false}}]) {
+        assert.throws(() => validateExistingFinding(path,{...saved,...patch}),/existing finding differs/);
+      }
+      const link = resolve(dir,family+'-link.json'); symlinkSync(path,link);
+      assert.throws(() => validateExistingFinding(link,saved),/regular file/);
+    }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
