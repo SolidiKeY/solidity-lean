@@ -4,3 +4,4 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rationa
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
