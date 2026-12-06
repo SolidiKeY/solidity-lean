@@ -35,7 +35,8 @@ private def typedSend : RawStmt :=
 
 #guard roots typedSend = [.legacy 0, .legacy 1, .typedSendDestination]
 /-- Typed send keeps two legacy roots and the separate destination. -/
-theorem typedSend_roots : roots typedSend = [.legacy 0, .legacy 1, .typedSendDestination] := by decide
+theorem typedSend_roots : roots typedSend = [.legacy 0, .legacy 1, .typedSendDestination] :=
+  (typedSend_legacy (.named "bool") destination (.num 7) (.num 8) false).2
 #guard (rootAt typedSend (.legacy 0) >>= numeral) = some 7
 /-- Typed send receiver remains legacy root zero. -/
 theorem typedSend_receiver : (rootAt typedSend (.legacy 0) >>= numeral) = some 7 := by decide
@@ -113,5 +114,31 @@ theorem condition_index : (rootAt (.whileLoop annotation (.num 6) []) (.legacy 5
 decreases expression, then the condition. -/
 example : direct (.whileLoop annotation (.num 6) []) =
     [.num 1, .num 2, .num 3, .num 4, .num 5, .num 6] := rfl
+
+/-- The general coverage API enumerates the concrete allocation-length operand
+under the otherwise omitted typed-send destination. -/
+example : ∃ root ∈ roots typedSend, ∃ e, rootAt typedSend root = some e ∧
+    ∃ p ∈ paths e, lookup e p = some (.num 3) := by
+  apply (direct_occurrence_coverage typedSend (.num 3)).mp
+  refine ⟨destination, ?_, ?_⟩
+  · simp [direct, typedSend]
+  · exact (occurs_iff_lookup (.num 3) destination).mpr ⟨[0, 0, 1], rfl⟩
+
+/-- The supplementary classifier recovers the actual typed-send constructor. -/
+example : ∃ t r a full, typedSend = .send (some t) destination r a full :=
+  (supplementary_eq_some_iff typedSend destination).mp rfl
+
+/-- Legacy compatibility transfers refusal at a missing typed-send root. -/
+example (e : RawExpr) : rootAt typedSend (.legacy 2) ≠ some e := by
+  intro h
+  have h := (legacy_lookup_iff typedSend 2 e).mp h
+  cases h
+
+/-- A retained allocation prefix composes with any suffix inside its length. -/
+example (p : List Nat) :
+    lookup destination ([0, 0] ++ p) =
+      lookup (.binop .add (.num 2) (.num 3)) p := by
+  rw [lookup_append]
+  rfl
 
 end Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
