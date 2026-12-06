@@ -183,6 +183,880 @@
 | `Examples/Benchmark/FixedPoint/Vesting.lean` | OpenZeppelin v4.9.6 `VestingWallet` ether kernel: `vestingSchedule <= total` and `release` keeping `released` within total received unknown (missing `a * b / d <= a` for `b < d`). Nothing vested before start, everything past start + duration proved. |
 | `Examples/Benchmark/FixedPoint/FeeSplit.lean` | OpenZeppelin v4.9.6 `PaymentSplitter._pendingPayment` plus two-payee harness: pro-rata bound and parts summing to at most the amount unknown (quotient bounds, `a / d + b / d <= (a + b) / d`). |
 | `Examples/Benchmark/FixedPoint/BondingCurve.lean` | Ratimon linear curve `getPoolBalance` (PRB `UD60x18` ops in `uint256`), `buy` and added mirror `sell`: both proved. Buy/sell round trip unknown: equal `getPoolBalance` chains under different fresh names; `sol_close` hits `simp` recursion. |
+
+### Complete-original governance admission review
+
+This packet extends the retained governance original-source support boundary;
+it supplies no implementation, approval or complete-original verification credit.
+Every original-source verdict remains **UNKNOWN**. H16 Source ownership, H22
+frozen ExtCall, the DutchAuction selfdestruct exclusion and the live model-leaves
+scope remain unchanged. The parent must compose admission with the independent
+observation and theorem packets and retain all remaining acceptance obligations.
+The canonical `Solidity.Goals.benchmarkCorpus` remains read-only and Unstated;
+this review does not bind its statement.
+
+Reuse the retained `docs/module-map/examples.d/bc-gov-source-support.md` and
+the H1735 producer inventory, whose retained bytes match SHA256
+`51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`.
+This is prerequisite evidence, not a rebuilt inventory or a replay of its old
+lease/plan-edit instructions. Its five model obligations and the support
+fragment's complete-original ledger remain intact.
+
+#### Retained originals and their call sites
+
+The retained report-4 packet at private evidence commit
+`d919fb9ba95a59e0cf14384fda1d472b2e26d148` supplies seven primary source files,
+59 primary explicit declaration records and a 13-file OpenZeppelin v4.9.6
+import closure. All 20 source-file entries match the existing ledger's hashes and retained
+checksum manifest; every relative OpenZeppelin import resolves within that closure.
+This checks retained bytes, not upstream execution or a newly rebuilt inventory.
+The original declaration ledger, including inherited/generated obligations,
+is preserved. Detailed source anchors and provenance stay in private evidence.
+
+| Retained original | Concrete admission requirement (original verdict UNKNOWN in every row) |
+| --- | --- |
+| MultiSigWallet | `submitTransaction(address,uint256,bytes memory)` stores arbitrary data; `executeTransaction(uint256)` sets executed before `transaction.to.call{value: transaction.value}(transaction.data)` and requires success. Empty-calldata send cannot replace this payload or its failure/rollback behavior. Arbitrary owner arrays, confirmations, revocation, getters and events remain obligations. |
+| TimelockController | `execute(address,uint256,bytes calldata,bytes32,bytes32)` and batch execution reach `_execute(address,uint256,bytes calldata)` and `target.call{value:value}(data)`. Hashes, roles, predecessors, batches, post-call readiness, self-only delay changes and receiver interfaces remain required; explicit model IDs or owner-only transfers are insufficient. |
+| DutchAuction | `buy() external payable` invokes `IERC721.transferFrom(address,address,uint256) external`, refunds with payable-address transfer, then `selfdestruct(seller)`. The interface's declaration is not active-contract callee association. The selfdestruct exclusion is preserved; sold/winner state or seller transfer is no substitute. |
+| SimpleAuction (the selected EnglishAuction source) | `withdraw() external returns (bool)` uses payable(msg.sender).send(amount), restores pendingReturns on failure and returns false; `auctionEnd() external` marks ended, emits, then transfers highestBid to beneficiary. Typed scalar payment admission does not prove complete errors/events/callback/rollback observations. The separate BlindAuction example in the retained RST is not the selected contract. |
+| Ballot (delegated voting) | `delegate(address) external` follows delegation chains with cycle guards and storage aliases; `winnerName() external view returns (bytes32)` calls winningProposal and reads stored proposal names. There is no low-level payment call to replace; omitting delegation, names or failure paths still fails complete-original coverage. |
+| Ownable, Pausable and AccessControl | Retained inheritance and import closure include Context, IAccessControl, ERC165/IERC165, Strings and Math/SignedMath; Timelock also imports ERC721/ERC1155 receiver interfaces. Context._msgData() returns msg.data, explicitly excluded by Source member status; Strings/Math retain assembly bodies. Ownable.transferOwnership(address) changes ownership, not Ether balances. Modifiers, role administration, errors/events and inherited APIs must survive admission and elaboration. A flattened owner/storage model is insufficient. |
+
+Ownable2Step and GovernorCounting original files and their complete import
+closures are absent from this retained packet: their historical original
+artifacts are **UNVERIFIABLE**, not reconstructed from local Lean/DSL fixtures
+or fetched current replacements. Their support-fragment obligations remain
+UNKNOWN. The 13-file closure does not certify these additional families.
+
+#### Existing admission boundaries
+
+Paths below are relative to `Solidity/`. These are distinct producers, not a
+single certified source-to-model pipeline.
+
+| Producer and existing declaration | Accepted/refused boundary |
+| --- | --- |
+| `Source/Resolve.lean`, `Env.resolve (E : Env) (locals : List String) (scope : Option String) (x : String) : Option Denot` | Locals, declarations, then builtin name recognition; no status check. `Builtin.status` excludes selfdestruct. `addressMemberStatus` excludes call/delegatecall/staticcall; the value option label does not admit a payload call. |
+| `Source/Infer.lean`, `tryMagic`, `Typed.inferN`; `Source/ExpressionTyping.lean`, `Builtin.callTy` | Magic members require admitted member status, member type and context guards (including msg.value). Named builtin calls require admitted status and a successful call type. No selfdestruct call type is provided. Namespace recognition does not admit all namespace members. |
+| `Source/ExpressionTyping.lean`, `Typed.transfer`, `Typed.send`; `Source/Infer.lean`, member-call arm | A payable-address receiver and one argument implicitly convertible to uint256 yield empty tuple / Boolean respectively. Nonpayable receiver, wrong arity/type or other address calls refuse. |
+| `Source/ExpressionTyping.lean`, `Typed.extCall`, `Typed.extCallValue`, `extOverloads`, `Decl.fnSig` | Contract receiver, typed arguments, exactly one argument-compatible public/external overload and a signature yield `STy.ret rs`. The value variant additionally requires implicit uint256 value and payable mutability, with exactly the single named value option. This is typing, not foreign callee-closure certification. |
+| `Syntax/Grammar.lean`, `expandStmt`; `Syntax/Raw.lean`, `RawStmt.send (T : Option RawTy) (x r a : RawExpr) (full : Bool)` | The special `(ok,) = r.call{value:a}("")` and Boolean-declaration forms produce send with full=true. Nonempty literal calldata is explicitly refused. The node has no payload field; bare discarded send is not read. |
+| `Syntax/Scoped.lean`, `Stmt.transfer (r a : Val C Γ .uint) : Stmt C Γ Γ`, `Stmt.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) (full : Bool) : Stmt C Γ Γ` | Intrinsic payment operands are uint values, distinct from Source payable-address typing. `Syntax/Elab/Arms.lean` checks operands and the Boolean send destination. |
+| `Syntax/Elab/Stmt.lean`, `callValueWith`, `elabValueCallWith` | External member dispatch looks up the function in active `C.funs` and requires primitive returns; missing function refuses. Empty-calldata self-receive specialization creates a receive call with no arguments, otherwise send with full=true (a model flag, not a physical-gas theorem). Neither path establishes arbitrary original payload or foreign API association. |
+
+`Syntax/Scoped.lean` already defines `ExtCall (C : Contract) (Γ : Ctx)` with
+`addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`,
+`mode : CallMode`, and `invocation : InvocationId`. Its existence is not an
+original payload producer law. The frozen oracle key ignores mode/invocation
+(`StaticInvocation.inheritCall_key` in `Semantics/StaticInvocation.lean`),
+but additive consumers already read them: `StaticInvocation.inheritCall`
+propagates static mode, and `ExecS.static_tryOk_of_storage_frame` in
+`Calculus/StaticInvocation.lean` requires mode and invocation-site hypotheses.
+These conditional intrinsic frame/transport declarations do not authenticate
+an original call site or establish payload/ABI association. No replacement
+or extension is authorized here.
+Raw/scoped require, assert, revert and revert-data paths are not selfdestruct.
+`Stmt.assumeFalse` is explicitly non-source assumed-away execution and cannot
+replace original termination.
+
+`Source/ExpressionTyping.lean`, `Builtin.callTy` accepts require/assert of
+one Boolean, require of Boolean plus stringy reason, and revert of zero
+arguments or one stringy reason, returning `Option.some (.tuple [])`;
+other shapes fall through to none. In `Syntax/Raw.lean`, `RawStmt.require`
+and `RawStmt.assert` take `RawExpr`, `revert` has no argument and
+`ret (e : Option RawExpr)` is lowered away during function inlining.
+In `Syntax/Scoped.lean`, `Stmt.require`/`assert` take `Val C Γ .bool`
+and return `Stmt C Γ Γ`; `revert` has that result without an operand,
+while `revertData (d : List (RevPart C Γ))` carries encoded data.
+`Syntax/Elab/Arms.lean`'s assertion, literal-message and custom-error branches retain
+encoded panic/error data conditionally on selfFrame/retainFailureData;
+outside that context they can reduce to plain failure. The separate revertReason
+and revertRaw paths retain memory/literal byte data; this is not a blanket
+claim that every reason is erased. Existing data-bearing
+constructors therefore do not establish original error-observation preservation.
+`Semantics/Run.lean` defines `TRes α := Except THalt α`, with THalt cases
+revert, panic, diverge, exhausted and revertWith bytes. `THalt.data` returns
+bytes only for revertWith. Exhaustion, divergence, revert and successful
+return must not be relabelled as successful selfdestruct termination.
+
+`Semantics/Run.lean` also defines `TRun.transfer (r a : Val C Γ .uint) :
+TStep C Γ Γ` and `TRun.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) :
+TStep C Γ Γ`. Both evaluate receiver then amount. `State.canPay` checks
+funding and the send-key entry of the transaction's external response table
+(absent entry or an ok response accepts when funded);
+transfer refusal reverts, while `sendT` on refusal leaves balance/net unchanged and
+sets the Boolean false. `ExtCall.keyT` constructs a typed receiver/name/argument
+key, not original calldata bytes. These executable model definitions do not
+prove physical gas, external-world response adequacy or original callback behavior.
+
+#### Unapproved producer requirements
+
+The audit `docs/audits/prior-art-lowering.md` (actual-output association/F3) requires association with the actual successful
+producer output, including state/freshness and failure, rather than a selected
+intrinsic program. The audit `docs/audits/frontend-interfaces.md` (CallChecks and Faithful) separates declaration-table
+checks from authentic compiler execution and complete source resolution. The audit
+`docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md` (Calls and
+Terminal snapshots/journals) retains gas/depth, real callee reachability,
+payment rollback and terminal-observation adequacy as external obligations.
+These audits supply review criteria, not laws for these governance originals.
+
+Required signatures and laws remain open: complete pinned source/import-closure
+to admitted declarations; admitted Source to actual elaborated output; actual
+foreign receiver/callee and inherited ABI association; arbitrary payload and
+return/error bytes; payment failure, rollback and callback observations; and
+original termination/continuation observations. Their inputs, observations,
+quantifiers and forward/backward PassCorrect obligations require owner review.
+No signature, premise, semantic choice or exclusion is selected or frozen here.
+Missing historical artifacts are **UNVERIFIABLE**, never reconstructed.
+
+Required signature questions for the parent/owners (proposal content remains
+unapproved; routing responses below supply no implementation authorization):
+
+- **GOV-SIG-1** [Source/ExpressionTyping Typed.extCall; Syntax/Elab/Stmt callValueWith;
+  H16/H22]: Which next-step review route establishes actual foreign-callee,
+  import-closure and arbitrary-payload association while preserving frozen
+  ExtCall and every original verdict UNKNOWN? **A:** commission owners to
+  propose an association law over existing producers, with no implementation
+  or semantic approval. **B:** defer that signature proposal and keep
+  complete-original admission blocked.
+- **GOV-SIG-2** [Syntax/Elab/Arms failure-data context; Semantics/Run THalt;
+  DutchAuction exclusion]: Which next-step review route establishes transfer
+  failure/rollback/callback and termination observations for complete originals?
+  **A:** commission the separately owned observation/theorem packets to propose
+  exact law inputs, outputs and forward/backward obligations, preserving the
+  selfdestruct exclusion and all original verdicts UNKNOWN. **B:** defer those
+  signature proposals and retain the original-observation gap.
+
+The GOV-SIG-1 response applies R11 (H314, narrowed H1392): an additive
+versioned v2 may be considered beside frozen v1, preserving every v1 body and
+statement, with owner review and normal gates; changing v1 still requires a
+question. This procedural route does not select or approve a signature,
+semantic law, premise or exclusion. No v2 is defined by this packet.
+The GOV-SIG-2 response (H7762) selects A through the existing separately
+owned bc-gov-observation-review and bc-gov-contract-review packets, without
+duplicate work. Their proposals still need separate approval; this supplies
+no semantics, signature, premise or implementation approval and preserves
+original UNKNOWN verdicts and the DutchAuction exclusion.
+Neither routing response changes this lane's scope. These dependencies do not transfer the parent's ownership.
+
+| Module | Its examples |
+|---|---|
+
+### Complete-original governance theorem contract — review proposal
+
+This packet is **unfrozen and unapproved**. It proposes a theorem contract for
+H7310 review through existing cards 2036/2045; it neither registers a new review
+nor binds a theorem. `Solidity.Goals.benchmarkCorpus` remains `Unstated`, with its
+example guard unchanged. Complete pinned originals and their full import
+closures, every retained original specification and faithful executable
+observations remain the subject. Unsupported components remain **UNKNOWN**.
+The DutchAuction selfdestruct exclusion is unchanged.
+
+The parent retains reconciliation with admission and observation findings and
+all implementation, ownership, approval and acceptance obligations not assigned
+to this packet. No producer lease, interface freeze or semantic selection follows
+from this proposal. Reduced models, flattened contracts, omitted events, outcome
+tags and sampled controls cannot discharge complete-original correctness.
+
+#### Proposed statement and interface obligations
+
+The proposed *governance component* of the eventual corpus theorem is the
+following mathematical statement. Names in this display are proposed interface
+roles, **not existing Lean declarations**, definitions or approved premises.
+The parent must conjoin the other retained corpus components; this component
+cannot replace the entire `benchmarkCorpus` goal.
+
+```text
+GovernanceOriginalCorrect :=
+  ExactRetainedInventory(R, H1735) ∧
+  ∀ c ∈ R,
+    ∃ a : ProducedArtifacts(c),
+      ProducedFromExactClosure(c, a) ∧
+      CompleteAdmission(c, a) ∧
+      ExactSpecTranslation(c, a) ∧
+      FaithfulExecutableObservations(c, a) ∧
+      (∀ s ∈ RetainedSpecifications(c), OriginalValid(c, s)) ∧
+      (∀ s ∈ RetainedSpecifications(c), IntrinsicDerivation(a, translate(s))) ∧
+      SourceToIntrinsicPassCorrect(c, a) ∧
+      IntrinsicToCompilerEndpointPassCorrect(a) ∧
+      EndpointToAssembledBytesPassCorrect(a) ∧
+      ExactExternalExecutionBoundary(c, a)
+```
+
+This is a proposed exact conjunction, with the following required meanings for
+its still-missing interfaces. Its existential artifacts and all producer,
+admission, fidelity and proof facts are **conclusions to construct**, not
+hypotheses permitting an empty accepted subset. `R` is the union of the historical roots/import closures and all later retained
+governance originals/import closures, including Ownable2Step and
+GovernorCountingSimple. Unresolved identities remain delivery obligations,
+not removable members. It is not the set of contracts a checker accepts.
+An unsupported member prevents closure. No implication of the form
+“if accepted, then correct” may substitute for this conjunction.
+
+* `ExactRetainedInventory` fixes original source bytes, versions, original
+  declaration identities and full transitive import resolution, including
+  inherited/generated APIs. It retains all specifications, modifiers,
+  invariants, frames, old-state references, success/failure conditions and
+  previously stated premises. The 59 explicit records are a lower bound, not
+  the complete specification domain. Missing original natural specifications
+  must be produced and reviewed; an empty specification list is not acceptable.
+* `ProducedFromExactClosure` ties successful source parsing, resolution,
+  elaboration, lowering, compiler endpoint, byte assembly and deployment to
+  these same bytes and compilation settings. It supplies actual output
+  equations and artifact identities at every edge. No hand-written model,
+  arbitrary witness program or substituted external runtime qualifies.
+* `CompleteAdmission` covers every retained declaration and reachable body,
+  including inherited resolution, constructors, modifiers, getters, callbacks,
+  receive/fallback behavior and library dependencies. It cannot infer admission
+  from recognizing a name, a feature label, an observation-local status, or a
+  successful unrelated sample. Retained exclusions are not erased: they leave
+  this proposed full-original conjunction unproved.
+* `OriginalValid(c,s)` quantifies over **all** original states, arguments,
+  transaction sequences, callers, values, timestamps, external-call environments
+  and resources allowed by the unchanged specification and semantic contract.
+  For each such execution satisfying the original precondition, the original
+  postcondition, invariant and frame obligations hold at their original
+  observation points, with the original modality and termination requirements.
+  Failure behavior is covered even where a success postcondition is conditional.
+  No two-owner, direct-vote, empty-calldata, no-reentry or success-only premise
+  is introduced. Resource exhaustion is not silently equated with success.
+* `ExactSpecTranslation` identifies each original clause and its translated
+  intrinsic obligation in both directions. `IntrinsicDerivation` requires an
+  actual kernel-checked derivation of each such unchanged obligation; a Boolean
+  verdict, missing obligation definition or proof of a projected clause is not
+  a derivation. Faithful transport is required before an existing model proof
+  contributes to `OriginalValid`.
+* `FaithfulExecutableObservations` relates original execution to actual
+  executable source and intrinsic semantics over every allowed execution and
+  consistent resource prefix. Observations retain result and revert bytes,
+  panic distinctions, storage and heap effects/aliasing, account balances and
+  credits, call targets/value/calldata/returndata and callback order, emitted
+  event topics/data/order, code existence and termination. Commit and rollback
+  boundaries matter. No observer chosen merely to equate two outputs qualifies.
+* Each `PassCorrect` component preserves **both** forward execution and backward
+  observation obligations, environment soundness/surjectivity, admissibility,
+  resource bounds and hash/other guards. Adjacent endpoints must be identical,
+  with proved representation relations for the full observations. Existing
+  `Allowed`, `Forward` and `Guard` conditions remain visible; obligations to
+  establish them for the originals cannot be hidden in a new premise.
+* `ExactExternalExecutionBoundary` separately records authentic pinned compiler
+  and external EVM execution inputs/outputs, version/fork and resource settings,
+  linking observations to the very assembled bytes. External test runs are
+  evidence about those runs, not a universal proof. A universal external-EVM
+  claim requires its own approved semantic correspondence and trust boundary;
+  that boundary is currently UNKNOWN, not supplied by tests or this proposal.
+
+The exact concrete types for original execution, faithful observation,
+clause identity and authentic external execution need owner-reviewed deliveries.
+This display is explicit about the required logical shape but is not an
+elaborated Lean signature. Filling these roles, choosing semantics or binding
+an exact Lean theorem requires the existing 2036/2045 review and parent
+reconciliation. It must not be done by assigning convenient predicates to the
+names above. H4692 standard fresh proof limits and all existing trust/resource
+limits remain unchanged; no `sorry`, new axiom, `native_decide` or increased
+`maxHeartbeats` is proposed.
+
+#### Retained originals and declaration-to-obligation mapping
+
+H1735 producer inventory SHA256
+`51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`
+points to private evidence commit
+`d919fb9ba95a59e0cf14384fda1d472b2e26d148`, directory
+`evidence/plan-bc-benchmark-corpus-1126/bc-governance/bc-governance-report-4`.
+Its `full-source-obligations.json` retains seven source records, 59 explicit
+function/declaration records and a 13-file OpenZeppelin import closure. These
+identities define coverage obligations, not current leases or proof credit.
+The historical pending registration action and model proof counts are not
+current instructions or verdicts. Detailed source/hash evidence stays private
+under H145. Missing historical material is UNVERIFIABLE and nonblocking for
+this review, while the corresponding correctness obligation remains UNKNOWN.
+
+All rows below require every conjunction component above. Original declaration
+names are listed exhaustively for the seven retained records, grouped only to
+make the missing interface/proof requirements readable. Candidate names use
+prefix `Solidity.Examples.Benchmark.Governance.` followed by the model family;
+**none discharges a full-original row today**.
+
+| Original and all retained declarations | Required specification and executable observations | Existing candidate; missing producer/interface/proof |
+| --- | --- | --- |
+| Multisig: `constructor`, `receive`, `submitTransaction`, `confirmTransaction`, `executeTransaction`, `revokeConfirmation`, `getOwners`, `getTransactionCount`, `getTransaction` | Arbitrary valid owner lists and threshold; fresh transaction IDs; exact stored destination/value/payload and getters; owner authorization, one confirmation per owner, count/flag updates, revoke and threshold execution; deposits/events, external call success/failure, rollback and execution marking/order. | `Multisig.spec_constructor`, `spec_revoke`, `spec_execute` prove only the two-owner Ether model. `Multisig.submit_obligation` and `confirm_obligation` remain UNKNOWN (old count/fresh mapping index; old/new Boolean flag and owner disjunction). Need full arrays/structs/payload producer, foreign-call identity/dispatch and observation transport; getter/receive/event and arbitrary-owner proofs are absent here. |
+| TimelockController: `constructor`, `receive`, `supportsInterface`, `isOperation`, `isOperationPending`, `isOperationReady`, `isOperationDone`, `getTimestamp`, `getMinDelay`, `hashOperation`, `hashOperationBatch` | Exact role initialization, administration, receiver/API responses; operation identity derived from ABI-encoded target(s), value(s), data, predecessor and salt; timestamp sentinel/state predicates and delay queries. | `Timelock.spec_constructor` covers the owner-only model initialization, not roles or imports. Need original bytes32/hash/ABI producers and predicates, complete role inheritance and views; no original declaration proof supplied. |
+| TimelockController: `schedule`, `scheduleBatch`, `_schedule`, `cancel`, `execute`, `executeBatch`, `_execute`, `_beforeCall`, `_afterCall`, `updateDelay`, `onERC721Received`, `onERC1155Received`, `onERC1155BatchReceived` | Proposer/canceller/executor and open-role checks; minimum delay, batch lengths/order, predecessor readiness, call payload/value and callback/reentry effects, completion sentinel and rollback; scheduling/execution/cancellation/delay events, self-authorized delay update and receiver selectors. | `Timelock.spec_schedule`, `spec_cancel`, `spec_execute` prove explicit-ID owner-only Ether operations. Need full batch/hash/payload/admission and execution producer, inherited access rules and ordered call/event/failure proofs. The four model theorems do not discharge the 24 original declarations. |
+| delegatedBallot (`Ballot`): `constructor`, `giveRightToVote`, `delegate`, `vote`, `winningProposal`, `winnerName` | Proposal-name storage and constructor loop, chairperson rights, voter weight and vote/delegate fields; transitive delegation, cycle/self checks, already-voted delegate tally or weight accumulation; weighted votes, proposal bounds, winning scan/ties and name return. | `Voting.spec_constructor`, `spec_giveRightToVote`, `spec_vote` prove the direct-vote variant. Need original structs/arrays/names, delegation traversal and complete queries, corresponding frames/old state and termination/observation proofs. |
+| EnglishAuction (`SimpleAuction`): `constructor`, `bid`, `withdraw`, `auctionEnd` | Original time/value guards and error payloads; highest-bid replacement and old-bidder refund credit; send failure restores credit, success pays old credit; final payout once to beneficiary, exact ordered events and rollback. | `EnglishAuction.spec_constructor`, `spec_bid`, `spec_withdraw`, `spec_auctionEnd` are model theorems. Preserve full snapshot-dependent refund, oldNet/payment/failure-restoration and symbolic-recipient specifications. Need original error/event observations and faithful source transport; the historical pending status of the latter three model obligations is obsolete. |
+| DutchAuction plus its `IERC721` interface: `transferFrom`, `constructor`, `getPrice`, `buy` | Immutable NFT/seller/token parameters, seven-day duration and discount floor, time-dependent price and expiry; actual NFT transfer with original caller/receiver/token, excess refund, seller funds and final code/termination behavior, including failed calls and rollback. | `DutchAuction.spec_constructor`, `spec_getPrice`; `buy_obligation` remains UNKNOWN. Need full external NFT interface and nonlinear refund proof. The sold/winner replacement and explicit price transfer do not model selfdestruct. Existing selfdestruct exclusion is unchanged and prevents full-original closure. |
+| Ownable: `constructor`, `owner`, `_checkOwner`, `renounceOwnership`, `transferOwnership`, `_transferOwnership` | Context-derived sender, onlyOwner modifier and original error strings, zero-address checks, exact ownership mutation/event and inherited virtual dispatch; arbitrary allowed derived callers. | `Ownable.spec_constructor`, `spec_owner`, `spec_renounceOwnership`, `spec_transferOwnership`; `Ownable2Step.spec__transferOwnership` concerns its own flattened override only. Need original Context/inheritance/modifier/event producer and internal-function specifications/transport. |
+| Pausable: `constructor`, `paused`, `_requireNotPaused`, `_requirePaused`, `_pause`, `_unpause` | Internal visibility, virtual calls, both pause modifiers and original errors; pause state, Context sender, Paused/Unpaused events and derived-contract call behavior. | `Pausable.spec_constructor`, `spec_paused`, `spec_pause`, `spec_unpause` prove the exposed model state machine. Need original internal API/modifier/Context/events and inherited execution proofs; public model methods cannot substitute for internal originals. |
+
+Source identities are OpenZeppelin Contracts v4.9.6 for Ownable, Pausable and
+TimelockController; Solidity v0.8.26 documentation for Ballot and SimpleAuction;
+Cyfrin solidity-by-example revision
+`5bcdca0239409d7336a07b66a6fca8d0bcc710e6` for multisig and DutchAuction.
+The retained EnglishAuction RST selects **SimpleAuction**, not its separate
+BlindAuction example. This preserves the existing selection, not a new exclusion.
+The interface `transferFrom` is one of the four DutchAuction declaration records;
+it must not disappear from the 59-record accounting.
+
+#### Import closure and additional inherited OpenZeppelin obligations
+
+The retained 13-file closure is listed below relative to OpenZeppelin v4.9.6
+`contracts/`. Overloads are distinct by source declaration identity (line
+numbers disambiguate the historical ledger), not collapsed by method name.
+Duplicated root files in the closure retain the root obligations above.
+For every row, original specifications and faithful executable observations
+remain UNKNOWN; a library signature or interface-only record requires both
+its specification and linkage to the actual resolved implementation/callee.
+
+| Retained closure file | Declarations and obligations retained; candidate boundary |
+| --- | --- |
+| `access/AccessControl.sol` | `supportsInterface`, `hasRole`, `_checkRole` (97 and 108), `getRoleAdmin`, `grantRole`, `revokeRole`, `renounceRole`, `_setupRole`, `_setRoleAdmin`, `_grantRole`, `_revokeRole`; RoleData membership/admin storage, DEFAULT_ADMIN_ROLE, modifiers, formatted account/role errors, conditional RoleGranted/RoleRevoked and RoleAdminChanged events, ERC165 and Context. `AccessControl.spec_constructor`, `spec_hasRole`, `spec_getRoleAdmin` are reduced-model candidates; `grantRole_obligation`, `revokeRole_obligation`, `renounceRole_obligation` retain two-key frame gaps. The original abstract contract has no modeled deployer-grant constructor: do not transfer that model premise. |
+| `access/IAccessControl.sol` | `hasRole`, `getRoleAdmin`, `grantRole`, `revokeRole`, `renounceRole` plus declared events and exact interface identities. Need linkage/specification correspondence to AccessControl, not duplicate proof credit. |
+| `access/Ownable.sol` | All six original declarations above, constructor chain, onlyOwner, Context and OwnershipTransferred. Same bytes as retained root; all inheritance obligations survive deduplication. |
+| `governance/TimelockController.sol` | All 24 original declarations above and inherited AccessControl/ERC165/receiver APIs, including constants/getters. Same root bytes, not a second simplified timelock. |
+| `security/Pausable.sol` | All six original declarations above and modifiers, errors and events. Same root bytes. |
+| `token/ERC1155/IERC1155Receiver.sol` | `onERC1155Received`, `onERC1155BatchReceived`, inherited IERC165; exact operator/from/id(s)/value(s)/data and required selectors. Need complete callback payload and result observation. |
+| `token/ERC721/IERC721Receiver.sol` | `onERC721Received`; exact operator/from/tokenId/data and selector. This receiver is distinct from DutchAuction IERC721 transferFrom; neither proves NFT ownership transfer. |
+| `utils/Context.sol` | `_msgSender`, `_msgData`, `_contextSuffixLength`; preserve virtual overrides and actual message context. Substitution with msg.sender or empty data needs proof, not an assumption. |
+| `utils/Strings.sol` | `toString` (19,44), `toHexString` (51,60,75), `equal`; exact signed/unsigned/address encodings, width/padding, failure strings and byte comparison. Need original library translation and proofs; no matching governance declaration. |
+| `utils/introspection/ERC165.sol`, `utils/introspection/IERC165.sol` | Each has `supportsInterface` with its distinct implementation/interface identity; preserve inherited overrides, interface IDs and return observations. No complete governance candidate. |
+| `utils/math/Math.sol` | `max`, `min`, `average`, `ceilDiv`, `mulDiv` (55,139), `sqrt` (152,188), `log2` (199,241), `log10` (252,290), `log256` (303,333); retain all rounding modes, arithmetic/assembly paths and overflow/division errors. Need full admitted library body proofs and observation transport, not scalar examples. |
+| `utils/math/SignedMath.sol` | `max`, `min`, `average`, `abs`; signed extremes and original unchecked arithmetic. Need original typed producer and faithful arithmetic/observation proofs. |
+
+The ledger is not permission to stop at those files. Inherited/generated
+obligations include constructors and ordering, modifier placeholder behavior,
+state initializers, public variable/constant getters, overrides and super/C3
+resolution, events/errors, receive/fallback dispatch, ABI boundaries and any
+transitively resolved library or foreign-interface requirements.
+
+Two further existing model families retain full-original obligations beyond
+that historical seven-root/13-file ledger:
+
+| Family | Retained original obligation and existing candidates |
+| --- | --- |
+| OpenZeppelin v4.9.6 Ownable2Step | `pendingOwner`, `transferOwnership`, `_transferOwnership`, `acceptOwnership`, OwnershipTransferStarted, and the complete inherited Ownable/Context closure (including constructor, owner, checks and renunciation). `Ownable2Step.spec__transferOwnership`, `spec_constructor`, `spec_owner`, `spec_pendingOwner`, `spec_transferOwnership`, `spec_acceptOwnership`, `spec_renounceOwnership` prove only the flattened model. Need original override, pending-clear/order, authorization and both ownership-event observations. |
+| OpenZeppelin v4.9.6 GovernorCountingSimple | `COUNTING_MODE`, `hasVoted`, `proposalVotes`, `_quorumReached`, `_voteSucceeded`, `_countVote`, VoteType/ProposalVote storage, and the full Governor/import closure: proposal lifecycle and snapshots, quorum/weight sources, all inherited public/internal/overloaded APIs, signature voting, execution/cancellation, receiver support and vote/proposal events. `GovernorCounting.spec_hasVoted`, `spec_quorumReached`, `spec_voteSucceeded`, `spec_castVote` prove only the simplified storage/tally model. Need full retained dependency identity, concrete extension composition, complete source producer and original natural specifications; model quorumVotes and votingPower cannot replace snapshot quorum and the original supplied weight/params. |
+
+The H1735 ledger does not enumerate original bytes or full import closures for
+these last two families. Their historical complete inventory is UNVERIFIABLE
+from that ledger; source citations in the existing model modules do not supply
+it. The parent must retain/reconcile every additional original declaration and
+closure before binding. This is a missing inventory/interface delivery, not a
+new exclusion and not a reason to block this proposal. Neither the 59 count nor
+the listed Governor APIs is asserted to exhaust those extensions.
+
+#### Concrete proof reuse and remaining delivery requirements
+
+`Solidity.Benchmark.corpus_verdicts`, named by the goal attribute, is not a
+currently declared Lean theorem in this checkout. The target and its pin in
+`Goals/BenchmarkCorpus.lean` and `Examples/Goals/BenchmarkCorpus.lean` explicitly
+remain unstated. Existing corpus declarations do not fill that binding:
+
+| Existing declaration/interface | Possible contribution and exact limit |
+| --- | --- |
+| `Solidity.Proves.sound`, `Proves.fmlValid`, `Proves.valid` | Interpret actual intrinsic sequent/spec derivations. Original-clause identity and faithful execution transport must be proved separately. |
+| `Solidity.SpecPiecesContextV1`, `specPiecesWithContextV1` in `Calculus/SurfaceSpec.lean` | Same-computation declaration, ensures and posts equations can retain clause provenance; posts include invariants, ensures and frame. No complete-original parser/import-closure correctness follows. |
+| `Solidity.Decide.decideGoal_sound`, `decideGoal_refutes` | Sound goal-local hash-premised validity (`Fml.ValidH`) or certified typed-state refutation of `holdsH`, not an unrestricted original-contract validity theorem. Unknown results must stay UNKNOWN. |
+| `Solidity.Corpus.runs_of_run`, `diamond_of_runOk`, `runs_of_proved`, `diamond_of_proved`, `box_of_proved` | Typed execution/transport facts; imported proofs concern no-parameter obligations at initial storage with their wt/pre conditions. `Corpus.Diamond` admits exhaustion under decision 15; it is not universal normal termination. `Corpus.outcome` tags omit required observations. |
+| `Solidity.Roadmap.G49Final.PassCorrect`, `PassCorrect.trans`, `PassList.fold`, `public_end_to_end` | Reuse both directions and environment/resource guards on identical full-observation endpoints. They compose supplied certificates, not missing original producers; the semantic fold alone does not establish all PublicCorrectness fields. |
+| `Solidity.Interfaces.FrontendExecution` / `FrontendValidation` contracts | Separate authenticated external compiler execution from structural decoding/validation. Merely choosing metadata predicates that accept an input does not establish authentic execution or compiler semantics. |
+
+Required deliveries remain: exact source/closure and clause identities;
+complete successful admission and produced artifacts; reviewed full-observation
+interfaces with original external-call associations; proofs for all retained
+specifications and each forward/backward pass; assembly/byte identity and a
+separate external execution trust argument. Source single-writer H16, frozen
+Core ExtCall H22, explicit semantic/exclusion approval H117, current model-leaf
+ownership, and the other review fragments are unchanged. Typed ExtCall already
+exists; the gaps are faithful payload/interface production and linkage, not
+blanket absence of external calls. Name recognition in `Source/Resolve.lean`
+is distinct from admitted/type/context checks in `Source/Infer.lean` and from
+observation-local status in `Frontend/Admission/RootObservations.lean`.
+
+The audits `docs/audits/proof-coverage.md`,
+`docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md`,
+`docs/audits/frontend-interfaces.md`, and `docs/audits/direction.md`
+motivate keeping source,
+intrinsic model, compiler endpoint, assembled bytes and external EVM claims
+separate. Historical audit findings carry their stated revision boundaries;
+they are not fresh kernel/runtime validation or automatic current defects.
+The parent reviews this proposed conjunction together with admission and
+observation findings on cards 2036/2045, reconciles exact disjoint owners and
+approved interfaces, and retains every unassigned implementation and acceptance
+obligation. Packet acceptance alone cannot close `benchmarkCorpus`.
+
+### Governance execution observation contract
+
+This review supplements `bc-gov-source-support.md`;
+it does not bind `Goals/BenchmarkCorpus.lean`, approve an interface, change H22,
+or discharge complete-original verification. All original-source verdicts remain
+**UNKNOWN**. The parent retains admission, exact-theorem composition, ownership
+and acceptance; the separate model-leaves lane retains its proofs. H1735's
+retained inventory hash is
+`51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`;
+the recovered inventory matches this hash. Any missing historical bytes are **UNVERIFIABLE**, nonblocking evidence, not a new
+inventory, lease or exclusion.
+
+#### Existing producers and consumers
+
+Paths below are relative to `Solidity/`. These are existing signatures and
+behavior, not proposed replacement APIs.
+
+| Producer → consumer | Actual observation boundary |
+| --- | --- |
+| `Syntax/Scoped.lean`: `ExtCall (C : Contract) (Γ : Ctx)` has `addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`, `mode : CallMode`, `invocation : InvocationId`. `Semantics/Run.lean`: `ExtCall.keyT (σ : State C Γ) (c : ExtCall C Γ) : ExtKey`. | `ExtKey` contains evaluated address, function name and typed primitive `CallValue` arguments (bool/uint/int); it is not raw ABI calldata. `ExtCall.keyT_mode_invocation` proves that replacing both metadata fields leaves the key equal. Repeated equal calls therefore share an oracle entry; invocation-sensitive outcomes are not established. |
+| `Syntax/Elab/Stmt.lean`: `extDispatchWith` and `callValueWith` → `extCallStmt` / typed `Stmt.tryCall`. | External function values split address and selector; candidates come from active `C.funs` and matching external type, with `#selector` fallback. Member dispatch looks up the named declaration in `C.funs`. This is not a foreign address-to-code/import-closure installation proof. |
+| `Semantics/Run.lean`: `TRun.tryCall ... (sargs : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf) (sbody : TStep C (ρ ++ ps) Γf) (self : Bool) : TStep C Γ Γ`. | Address zero reverts. A recognized self-address with `self = true` runs the supplied body using `TRun.call`; otherwise `lookupBy (call.keyT σ) σ.tx.ext` supplies `ExtResult`. The oracle does not execute foreign storage, callbacks or logs. |
+| `Semantics.lean`: `ExtResult.ok (data : List Word)`, `.error (reason : List UInt8)`, `.panic (code : Word)`, `.other (data : List UInt8)` → `Binders.decodeT {H : HTy} : {ρ : Ctx} → Binders ρ → List Word → TRes (TEnv C H ρ × List Word)`. | Success binds primitive returns; insufficient/ill-typed words revert, and `tryCall` ignores the returned remainder. Missing oracle entry reverts. Error/panic/other select distinct continuations. This is not arbitrary original returndata decoding. |
+| `TRun.call (args : Args C Γ ps) (ret : CallRet Γ rs Γ') (hb : Ext (rs ++ ps) Γf) (body : TStep C (rs ++ ps) Γf) : TStep C Γ Γ'`; `TStep C Γ Γ' = (σ : State C Γ) → TRes (Out C σ.H Γ')`. | Successful self-body state/heap growth and typed returns propagate while caller locals are restored. Failed self calls enter catch continuations at entry `σ`; revert data selects Error/Panic/other, panic uses `selfPanicCode`, exhaustion/divergence escape. `TRun.seq` propagates a halt without a successful `Out`; this is not independently a complete transaction/world rollback theorem. |
+| `TRun.catchBytes ... (self : Bool) (σ : State C Γ) : TRes (List UInt8)` → `TRun.catchData ... (kind : CatchKind) ... : TStep C Γ Γ`. | Self-call data is obtained by rerunning the supplied body from entry; foreign data comes from the same oracle. `CatchKind.decode` distinguishes reason/raw bytes and bounds their length. Preserve these distinctions when connecting original errors; generic model `require` does not prove original custom-error bytes. |
+| `sendKey (addr amt : PrimTy.uint.Denote) : ExtKey`; `State.canPay ... : Bool`; `State.pay ... : State C Γ` → `sendT ... : Out C σ.H Γ`, `TRun.send` and `TRun.transfer`. | Payment key is address, empty function name, and amount. Funding plus oracle acceptance controls payment (absent entry accepts); rejection returns false for send or reverts for transfer. Success debits self balance and subtracts from recipient `net`; self-payment needs funding but leaves both unchanged. No foreign ledger/storage or event trace is returned. |
+
+`Syntax/Elab/Lower.lean` exports
+`extCallStmt (r : RawExpr) (g : String) (as : List RawExpr)
+(rs : List String) (res : Option (Var × PrimTy)) : ElabM RawStmt`:
+ordinary calls generate bare revert in all three failure clauses, discarding
+Error/Panic/other bytes rather than bubbling them. Explicit try/catch is a
+separate path. `Syntax/Elab/Arms.lean` constructs ordinary calls with
+`.call`/`.unknown`; narrow returns require a resolved syntactic self frame,
+with source return arity/type compatibility and decode guards. Primitive
+`Binders.decodeT` alone is not source-width/ABI adequacy.
+
+`elabValueCallWith` uses the payment path for empty calldata, with a special
+recognized-self `receive` body when available. It does not establish arbitrary
+`bytes` payloads. Existing metadata producers must not be erased: e.g.
+`Frontend/SolcJson/TryPanicCallMetadata.lean` exports
+`originalCall : ExtCall C CallerCtx` and proves static mode/site 79 for its
+retained source. This does not authenticate every governance invocation.
+`Semantics/StaticInvocation.lean` separately exports `Exec`,
+`Frame (mode : CallMode) (entry : State C Γ) (result : Outcome)
+(visible : State C Γ) : Prop`, `Frame.storage` and `Frame.rollback`.
+Their premises supply operational frames; they do not automatically connect
+`TRun.tryCall` or original governance code to those frames. Static storage
+preservation alone is not ledger/balance preservation (`Exec.credit`).
+`Semantics/Callback.lean` also supplies `ExecS (J : StateInv C)` and
+`State.havoc` for callback-sensitive execution under invariant premises;
+deterministic `Run` and a model theorem do not silently discharge these premises.
+
+#### Model exports and retained original obligations
+
+In `Examples/Benchmark/Governance/Multisig.lean`, the namespace exports
+`Multisig : Contract`, `spec_constructor`, `spec_revoke`, `spec_execute`, each
+of type `⊢ spec!{ entrypoint }`, and the unproved `submit_obligation :=
+spec!{ submit }`, `confirm_obligation := spec!{ confirm }`. The latter two remain
+UNKNOWN. These `spec!` exports are conditional box obligations with their
+range/layout/msg.value/invariant/requires premises and snapshot/payment setup
+(`Calculus/SurfaceSpec.lean`), not unconditional successful completion. Constructor obligations instead start
+from empty storage and assume neither layout nor invariant.
+Submission must initialize mappings at the old count for both owners;
+confirmation must retain the old/new Boolean flag, owner disjunction, aliases
+and old count. Execution proves the model's old/new executed flag and threshold,
+not the original transaction's arbitrary payload, callee effects or events.
+
+`EnglishAuction.lean` exports `EnglishAuction : Contract` and
+`spec_constructor`, `spec_bid`, `spec_withdraw`, `spec_auctionEnd :
+⊢ spec!{ entrypoint }`. Bid preserves the old bidder's refund-key snapshot.
+Withdrawal distinguishes true/zero credit from false/restored credit and keeps
+`msg.sender != this` on its old-net payment equation; auctionEnd keeps
+`beneficiary != this` on its payout equation. These proved model clauses do not
+supply original error/event observations or justify removing recipient guards.
+
+| Complete original family | Observation obligations still requiring a connection |
+| --- | --- |
+| MultiSigWallet | Arbitrary owner array and membership, transaction struct array and stored bytes, target/value/data association, confirmation/revocation and execution ordering, low-level success/failure and rollback (returndata is ignored; failure requires `tx failed`), receive/Deposit balance observations, getters and every original event. ExecuteTransaction follows the success check. The two-owner empty-calldata model is a control only. |
+| TimelockController | Complete inherited role checks and role administration, operation hashing (including calldata), single/batch target-value-payload correspondence, salt/predecessor/delay/readiness/done state, callback/reentry ordering, call failure/rollback, return/error bytes and all scheduling/execution/cancellation/role/delay events. Preserve per-index CallExecuted, post-call readiness recheck, self-only updateDelay and receiver/interface selectors. Low-level returndata is discarded; failure requires `TimelockController: underlying transaction reverted`. Explicit model IDs and owner-only transfers do not substitute. |
+| delegatedBallot | Delegation chains, cycle/self checks, delegated weights and already-voted branches, proposal-name storage, winning proposal/winner-name returns, authorization and revert observations; direct-voting model proofs do not discharge delegation. |
+| SimpleAuction (EnglishAuction model) | Original time/ended guards and custom-error selectors/arguments, old-bidder credit accumulation, withdrawal false/restoration and true/payment results, beneficiary transfer failure with rollback of ended, HighestBidIncreased/AuctionEnded logs and their ordering (AuctionEnded precedes transfer and must roll back on failure). Retain AuctionAlreadyEnded(), BidNotHighEnough(highestBid), AuctionNotYetEnded(), AuctionEndAlreadyCalled(). Model require branches and omitted events are not observational equivalence. |
+| DutchAuction | Original NFT ownership/approval/transfer interaction, price/refund and terminal effects; the existing selfdestruct exclusion is retained pending explicit approval. A substituted sold/winner state is not full-original credit. |
+| Ownable, Pausable, Ownable2Step, AccessControl, GovernorCounting | Complete inherited OpenZeppelin import closures, context/caller association, internal and generated APIs, errors, events and transitions, role/interface and Governor dependencies. Governor._execute passes returndata to Address.verifyCallResult (including revert bubbling), unlike multisig/timelock low-level data discard; preserve proposal execution state and log rollback. Flattened fixtures and substituted context are insufficient. |
+
+Every row retains the complete pinned original, metadata, import closure and
+all original specifications; no unlisted member is excluded. Proposed joins
+between source admission, typed calls, operational frames, model specifications
+and compiler observations remain **unapproved and unfrozen**. Needed obligations
+are faithful payload/return encoding, actual callee/code association, ordered
+invocation and callback effects, complete storage/ledger/log observations and
+failure rollback at the correct frame boundary. Preserve both directions of
+PassCorrect and keep source, intrinsic model, compiler endpoint, assembled bytes
+and external EVM evidence separate. Existing audits `docs/options.md` O1/O8,
+`docs/semantic-gaps.md`, `docs/audits/proof-coverage.md` F5 and
+`docs/audits/semantic-fidelity-tools/sf1-semantics-diffs.md` identify boundaries,
+not governance execution proofs.
+
+| Module | Its examples |
+|---|---|
+
+### Governance original-source support boundary
+
+The governance model rows describe intrinsic models, not verification of the
+complete original contracts. Complete original sources, metadata and full
+executable models remain obligations (H1709/H1743). Unsupported original-source
+behavior remains **UNKNOWN**, even where a reduced model has proved verdicts.
+
+| Existing model | Complete-original obligation retained |
+| --- | --- |
+| `Examples/Benchmark/Governance/Multisig.lean` | Arbitrary owners, transaction payloads and original execution behavior; the fixed two-owner Ether/empty-calldata model is insufficient. |
+| `Examples/Benchmark/Governance/Timelock.lean` | Roles, hashing, batches, predecessors and arbitrary calldata; explicit operation IDs and owner-only Ether transfers do not replace these behaviors. |
+| `Examples/Benchmark/Governance/Voting.lean` | Full delegatedBallot, including delegation and proposal-name storage; direct voting does not discharge it. |
+| `Examples/Benchmark/Governance/EnglishAuction.lean` | Original error and event behavior as well as refunds and final payout; model verdicts alone do not establish original-source support. |
+| `Examples/Benchmark/Governance/DutchAuction.lean` | Original NFT interaction and sale behavior; the selfdestruct exclusion remains until explicitly approved. Substituted sold/winner state and transfers earn no full-original credit. |
+| `Examples/Benchmark/Governance/Ownable.lean`, `Examples/Benchmark/Governance/Pausable.lean`, `Examples/Benchmark/Governance/Ownable2Step.lean` | Complete inherited OpenZeppelin contracts and original observations; flattening, substituted context and omitted events are not original-source verification. |
+| `Examples/Benchmark/Governance/AccessControl.lean`, `Examples/Benchmark/Governance/GovernorCounting.lean` | Complete inherited OpenZeppelin behavior, including the original role/observation and Governor dependencies; simplified storage and entrypoints do not discharge it. |
+
+These model paths identify coverage boundaries, not the hash-verified producer
+inventory or a grant of producer ownership. H1735 permits registration only from
+producer inventory SHA256
+`51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`.
+Exact disjoint producer ownership, a reviewed interface and explicitly approved
+semantic/exclusion scope are prerequisites to implementation. This fragment
+publishes no API and grants no implementation lease. H16 Source single-writer
+ownership and H22 frozen Core ExtCall remain unchanged.
+
+Typed ExtCall already exists. Empty-calldata grammar and dispatch through active
+`C.funs` do not establish foreign/original payload support. Yul outcome tags,
+model proofs and registration do not establish full-original coverage. Keep
+source, intrinsic model, compiler endpoint, assembled bytes and external EVM
+claims distinct, retaining forward and backward PassCorrect obligations.
+
+In `Source/Resolve.lean`, `Env.resolve` recognizes builtin names without
+checking `Status`; namespace-level admission does not admit every member.
+The typed consumers in `Source/Infer.lean` also require admitted status,
+a member or call type, and applicable context guards. Observation-local
+status in `Frontend/Admission/RootObservations.lean` is separate from
+callee-closure certification. Name recognition and feature labels therefore
+do not establish whole-program acceptance or any compiler/EVM claim.
+
+The target in `Goals/BenchmarkCorpus.lean` requires its own approved statement;
+this documentation fragment neither supplies nor weakens that statement.
+The statement drafting brief (H7310) is full-original correctness for complete
+pinned contracts and import closures, faithful executable observations and every
+retained original specification. Unsupported behavior prevents closure; sound
+verdict reporting alone is insufficient. This brief is not a bound Lean statement
+or approval to change interfaces, semantics or exclusions.
+Project/review cards 2036/2045 remain open. No interface freeze, semantic change,
+new exclusion or discharge of any existing obligation follows from this map.
+
+#### Retained producer boundaries and approval dependencies
+
+The H1735 inventory identified above is historical prerequisite evidence,
+not a current lease or assignment record. Its old pending `plan-edit` action and
+old governance lease must not be replayed as current instructions. The current
+lease covers only this fragment; no goal-module edit is assigned here.
+Registration alone supplies no coverage or completion credit for the originals.
+
+Prerequisite reconciliation uses the existing native route and reuses registrations
+for bounded, named Codex reviews/producers with exact disjoint scopes, including
+`Goals/BenchmarkCorpus.lean` (H7326). This does not extend this fragment's lease.
+Keep `benchmarkCorpus` Unstated and preserve its existing goal declaration and
+difficulty until the separate semantic/interface/exact-theorem review authorizes
+binding. A planner request or successful kick establishes neither allocation nor
+permission to implement or bind a statement. Reconciliation preserves the complete
+original obligations, UNKNOWN ledger and DutchAuction exclusion.
+
+| Retained boundary | Existing producer paths requiring owner review | Required interface/approval boundary before implementation |
+| --- | --- | --- |
+| Original admission and termination/transfer | `Source/Resolve.lean`; `Syntax/Raw.lean`; `Syntax/Grammar.lean`; `Syntax/Scoped.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean` | Separate Source, syntax/elaboration, execution and corresponding calculus ownership must be made disjoint by the scheduler. Preserve the Source selfdestruct exclusion and H16/H22; review any proposed admission change and its complete termination/transfer observations before approval. A Yul outcome tag is insufficient. |
+| Original payloads, foreign interfaces and APIs | `Syntax/Grammar.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean`, with Source admission reviewed by its single writer | Review the complete payload path and actual callee association, including arbitrary calldata and inherited APIs. Existing typed ExtCall, empty-calldata value calls and active-contract function lookup are not proof of foreign-interface support. No replacement interface is approved. |
+| Snapshot/index/Boolean/payment model leaves | `Examples/Benchmark/Governance/Multisig.lean`; `Examples/Benchmark/Governance/EnglishAuction.lean`, with corresponding calculus/closer producers to be identified by their owners | Reuse existing generic interfaces and preserve full specifications, old-state snapshots, aliasing, recipient and failure-credit observations. The historical inventory identifies no exact disjoint calculus/closer file assignment; this map must not invent one. |
+
+These rows overlap deliberately as dependency references, not proposed concurrent
+write scopes. No current owner identity, child ID, published API or live
+implementation writer is inferred from historical metadata. The native scheduler
+must provide exact disjoint assignments and reviewed interface deliveries before
+implementation; factory/decide retains administrative responsibility. Semantic
+changes and exclusions still require explicit approval under H117. Frozen consumer
+prompts, goals, scopes and leases are unchanged.
+
+#### Retained model-obligation ledger
+
+All five obligations from the historical inventory remain intact. The status
+column describes the existing model declarations, not original-source execution,
+compiler correctness, assembled bytes or external EVM validation.
+
+| Obligation | Observation that must be preserved | Existing model declaration |
+| --- | --- | --- |
+| Multisig.submit | Fresh-ID mapping initialization at the old transaction count | `submit_obligation` remains UNKNOWN. |
+| Multisig.confirm | Old/new Boolean flag, owner disjunction and old count | `confirm_obligation` remains UNKNOWN. |
+| EnglishAuction.bid | Snapshot-dependent old-bidder refund key | `spec_bid` is already a theorem; the historical pending status is not current. |
+| EnglishAuction.withdraw | Payment/oldNet and failure-credit restoration | `spec_withdraw` is already a theorem; retain its full specification. |
+| EnglishAuction.auctionEnd | Symbolic recipient and oldNet | `spec_auctionEnd` is already a theorem; retain its full specification. |
+
+The complete original-source support verdict for every family above remains
+UNKNOWN. Neither these existing model theorems nor the historical count of
+accepted model declarations discharges complete-original admission and execution.
+Retain originals, their full import closure, explicit declarations and inherited
+or generated obligations; flattened or reduced fixtures cannot replace them.
+
+#### Model-leaf producer/consumer boundary
+
+The model-leaves delivery's candidate interfaces below are separate from the
+original model declarations in the ledger. They identify what a verified delivery
+can supply, not a claim that these modules are integrated or that their proofs
+have been rechecked here. Paths are relative to `Solidity/`.
+
+| Candidate producer | Exact consumer and retained boundary |
+| --- | --- |
+| Theory/GovernanceLeaves/Snapshots.lean: `GovernanceLeaves.find_saved_snapshot_index` | Given numeric equality of current/captured indices and a successful `Storage.save`, obtains `after.find` at the captured index. The Multisig confirmations initialization and auction old-bidder refund checks instantiate it; successful writes remain hypotheses. |
+| Same module: `mapping_same_value_reads` | Two observation-map writes of the same value preserve both reads, including aliased keys. The Multisig owner-flag component check adds no distinct-owner premise. This observation law alone is not the whole submit proof. |
+| Same module: `restore_snapshot_observations` | Given the old read and successful clear/restore saves, concludes `restored.obs = before.obs`. The auction refund-restoration check consumes it; it does not assert storage representation equality or arbitrary callback rollback. |
+| Same module: `pay_preserves_oldNet`, `pay_snapshot_debit` | Preserves the snapshot local; with `captured : σ.locV .oldNet snapshot = σ.net`, derives the exact recipient ledger debit, retaining the zero-debit self-payment branch. Withdraw and beneficiary-payment component checks instantiate it. Funding, recipient acceptance and callback success remain operational obligations. |
+| Same module: `word_eq_getD` | Relates a primitive storage observation to its existing defaulted read. The private model consumer `write_preserves_same_read` combines it with successful-write and old-read premises, including aliasing; it does not turn a defaulted read into evidence that a storage entry exists. |
+| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Candidate conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
+| Same consumer module: auction specification examples | Consume `EnglishAuction.spec_bid`, `spec_withdraw` and `spec_auctionEnd` directly at `⊢ spec!{ bid }`, `⊢ spec!{ withdraw }` and `⊢ spec!{ auctionEnd }`. These are reuse of existing model proofs, not new full-original specifications. |
+
+Acceptance of this producer would discharge only the matching model proof
+components. Complete-original admission, arbitrary foreign payload/callee
+association, faithful state/log/return/failure observations, retained-specification
+transport and the forward/backward compiler and external-execution obligations
+still require their separate interfaces and proofs below. The generic observation
+and payment leaves do not construct those interfaces. No proposed full-original
+path is assigned to the model-leaves lane by this mapping.
+
+#### Reconciled admission, observation and theorem interfaces
+
+The sibling fragments `bc-gov-admission-review.md`,
+`bc-gov-observation-review.md` and `bc-gov-contract-review.md` supply complementary requirements.
+Their technical findings do not allocate implementation or approve a signature.
+The theorem proposal is the governance component only; every other retained
+corpus component remains required. Its proposed roles are not Lean declarations.
+
+The joint boundary is complete retained source/import closure → actual admitted
+and elaborated artifacts → faithful executable observations and clause-preserving
+intrinsic derivations → compiler endpoint → assembled bytes → separately justified
+external execution. Each arrow needs actual producer-output identity and its
+own correctness connection. Recognized names, typed call nodes, selected models
+and observation-local admission cannot replace any arrow.
+
+Source lookup resolves the following potentially ambiguous joins:
+
+* `Source/ExpressionTyping.lean`'s `extOverloads` and `Typed.extCall` require
+  exactly one argument-compatible public/external overload; `extCallValue`
+  additionally requires payable mutability and a uint256-compatible value.
+  This is not a declaration-to-foreign-code association. `Source/Infer.lean`
+  admission/context guards remain separate from `Source/Resolve.lean` recognition.
+* `Syntax/Elab/Stmt.lean` dispatches through active `C.funs`;
+  `Semantics/Run.lean`'s `ExtCall.keyT` uses receiver/name/primitive arguments.
+  `ExtCall.keyT_mode_invocation` leaves that key unchanged when metadata changes.
+  Static invocation consumers nevertheless use mode/site hypotheses. Neither
+  erasing metadata nor treating it as complete invocation authentication is valid.
+* `Syntax/Elab/Lower.lean`'s `extCallStmt` makes ordinary-call failure arms bare
+  revert. Explicit catch/data paths are separate. `TRun.tryCall` uses an external
+  response table for foreign calls, whereas its recognized self path runs the
+  supplied body. Entry-state catch behavior and `TRun.seq` halt propagation do
+  not prove transaction-wide foreign ledger/log/callback rollback.
+* Payment acceptance in `State.canPay` includes a missing oracle entry when
+  funded; a missing foreign-call entry in `TRun.tryCall` reverts. These distinct
+  defaults must not be conflated into one external-world adequacy claim.
+* `Roadmap/G49Final/PassCorrect.lean`'s `need_ok` uses source `Ready`
+  (admissibility, Forward and Guard). Its `back` retains target Allowed,
+  admissibility and Guard **without** an added backward Forward premise.
+  Both directions, environment soundness/surjectivity and exact adjacent
+  endpoints survive composition; the fold does not establish missing public
+  correctness fields or original observation adequacy.
+
+The retained seven roots/59 explicit records/13-file OpenZeppelin closure are
+not the entire specification domain. Preserve the theorem packet's exhaustive
+retained declaration table, inherited/generated obligations and all later
+retained originals. Ownable2Step/GovernorCounting historical original bytes and
+full closures remain UNVERIFIABLE where absent; their correctness obligations
+remain UNKNOWN. The observation packet's Governor revert-bubbling requirement
+is a retained requirement to authenticate against that delivery, not proof of
+recovered Governor bytes. SimpleAuction is the selected EnglishAuction original;
+BlindAuction is not its substitute. DutchAuction's IERC721.transferFrom identity
+is distinct from the Timelock ERC721 receiver API. Imported Strings/Math library
+bodies remain closure obligations without being misclassified as base contracts.
+
+#### Candidate disjoint delivery map (unallocated, unapproved)
+
+All paths below are relative to `Solidity/`. New candidate paths are design
+proposals, not existing exports, registrations, leases or owner assignments.
+Candidate destinations are written as plain text, not citations to existing files.
+They separate delivery surfaces; they do not establish that additive files alone
+can implement missing language/semantic support. Existing producer files above
+remain dependencies under their existing ownership. Any required change to
+Source must use its H16 single writer; any frozen-v1 change needs a separate
+scope decision. R11's possible additive v2 route does not approve these designs.
+
+| Missing obligation | Required producer → consumer interface | Exact candidate new delivery paths |
+| --- | --- | --- |
+| Complete original identity, imports and nonempty original specification domain, including the two missing historical families | Retained bytes/declaration identities/full resolved closure and clause identities → admission, transport and every family proof. Missing historical evidence remains UNVERIFIABLE; unresolved identities cannot be deleted from the domain. | Interfaces/Governance/InventoryV2.lean |
+| Complete admission and actual produced artifacts | Exact closure → successful parser/resolver/elaborator output equations for every declaration/reachable body, modifiers, inheritance, getters, libraries and receive/fallback; delivered to call association, transport and passes. Review against existing Resolve/Infer/ExpressionTyping and Raw/Grammar/Scoped/Elab, not a feature-label certificate. | Frontend/Governance/AdmissionV2.lean |
+| Arbitrary payload, foreign API and invocation association | Actual admitted/elaborated output plus resolved receiver/code/ABI → target/value/calldata/return/error and invocation association consumed by observations and source-to-intrinsic correctness. Preserve all frozen ExtCall fields and consumers; empty calldata is only a control. | Frontend/Governance/CallAssociationV2.lean |
+| Faithful execution and termination observations | Original and actual executable semantics over all allowed states/sequences/resources → full storage/heap/aliasing, account/credit, ordered call/callback/log, return/error/panic and code/termination observations, including correct commit/rollback boundaries. Consumed by specification transport and both pass directions. Preserve selfdestruct exclusion; no terminal substitution is proposed. | Semantics/Governance/ObservationsV2.lean |
+| Original clause identity and faithful proof reuse | Exact original clauses and actual intrinsic obligations plus observation correspondence → bidirectional clause translation and transport of kernel derivations to original validity. Preserve modality, old state, frame, invariants, failure and recipient guards; consume `SpecPiecesContextV1`/`Proves` only at their actual boundaries. | Calculus/Governance/SpecTransportV2.lean |
+| Full multisig and timelock proofs | Inventory/admission/call/observation/transport deliveries → every original declaration/specification, arbitrary owners/data, roles/hash/batches/predecessors, ordering and rollback. Existing model proofs require transport; live model-leaf obligations are not reassigned. | Examples/Benchmark/GovernanceOriginal/Multisig.lean; Examples/Benchmark/GovernanceOriginal/Timelock.lean |
+| Full delegated ballot and both auctions | Same deliveries → complete delegation/names/queries; auction errors/events/refund/final payout; original NFT/refund/termination behavior. Existing selfdestruct exclusion leaves DutchAuction full-original closure blocked, not narrowed. | Examples/Benchmark/GovernanceOriginal/DelegatedBallot.lean; Examples/Benchmark/GovernanceOriginal/EnglishAuction.lean; Examples/Benchmark/GovernanceOriginal/DutchAuction.lean |
+| Complete inherited OpenZeppelin specifications and dependencies | Exact inheritance/import/library/interface identity and observations → original APIs, modifiers, context, role/event/error and Governor lifecycle/snapshot/weight obligations. Include all retained closure declarations, overloads and generated obligations, not only model entrypoints. | Examples/Benchmark/GovernanceOriginal/Ownable.lean; Examples/Benchmark/GovernanceOriginal/Pausable.lean; Examples/Benchmark/GovernanceOriginal/AccessControl.lean; Examples/Benchmark/GovernanceOriginal/Ownable2Step.lean; Examples/Benchmark/GovernanceOriginal/GovernorCounting.lean; Examples/Benchmark/GovernanceOriginal/ImportClosure.lean |
+| Source/intrinsic/compiler/assembly pass correctness | Actual artifact identities and approved full-observation endpoints → both directions of each `PassCorrect`, with unchanged guards/resources and environment laws; consumed by the proposed conjunction. No arbitrary witness program or projected outcome tag. | Roadmap/G49Final/GovernancePassesV2.lean |
+| Authentic compiler, assembled-byte and external execution boundary | Exact pinned settings/artifacts/deployed bytes and approved execution/trust correspondence → separate compiler and external-EVM boundary facts. Consume `Interfaces/FrontendExecution.lean` and `FrontendValidation.lean` at their distinct boundaries. Tests certify only their runs. | Interfaces/Governance/ExternalExecutionV2.lean |
+| Governance conjunction and eventual whole-corpus binding | All preceding constructed conclusions, original validity and intrinsic derivations for every retained specification → the theorem packet's exact proposed governance conjunction, then composition with every other original corpus obligation. | Examples/Goals/GovernanceOriginalV2.lean for a proposed governance consumer; existing `Goals/BenchmarkCorpus.lean` and `Examples/Goals/BenchmarkCorpus.lean` remain separate binding/pin dependencies, read-only here. |
+
+These candidate files are pairwise distinct; dependency arrows do not grant
+concurrent writes to shared existing producers. The recorded live `bc-gov-model-leaves` assignment retains its model-leaf
+proof work; references to the original model paths are dependencies, not an
+assertion of its exact current file leases. Its recorded plan scope (not a
+claim that the delivery files have landed) is
+Theory/GovernanceLeaves/**, Examples/Benchmark/Governance/ModelLeaves.lean
+and the repository-relative fragment
+`docs/module-map/examples.d/bc-gov-model-leaves.md`. The recorded
+`implementation_owner = null` does not erase that live assignment or identify
+a full-original implementation owner. This parent neither duplicates that
+work nor assumes that its completion supplies full-original proofs. The three packet identities identify review deliveries,
+not implementation owners. The parent owns this documentation reconciliation
+and retains composition/approval/acceptance obligations, not the proposed files.
+No named implementation owner for these new paths follows from the packets.
+Actual allocation must be reconciled by the native scheduler against current
+leases using the existing registrations, not guessed from filenames or history.
+
+Cards 2036/2045 must separately resolve the concrete inventory/specification
+and observation types, producer equations, semantic/foreign-call/termination
+contracts, both pass interfaces and exact full-original theorem statement.
+Administrative allocation cannot supply that approval. Every existential
+artifact, admission, fidelity and proof component in the proposed conjunction
+is a conclusion to construct, never a premise restricting the claim to an
+accepted subset. No new exclusion, convenient observer, empty clause domain,
+no-reentry premise or success-only theorem may close a gap. Until these actual
+deliveries and approvals exist, the candidate map is actionable review input,
+not approved support: benchmarkCorpus stays Unstated, originals stay UNKNOWN,
+and the complete original acceptance obligations remain with this parent.
+
+#### Full-observation composition beside the frozen roadmap
+
+`Roadmap/Contracts.lean` fixes `Outcome` as success/revert bytes and `Event`
+as deploy, call, create, answer, tx, reenter, reentered and credit. It has no
+receipt-log constructor. Its `SessionEnv` supplies history-dependent requests,
+callee strategy, opening balances and code-existence queries; these fields do
+not themselves execute a foreign world. `EvmSpec.worlds` exposes abstract
+transaction-boundary worlds and balances, not a proof of original storage,
+heap, receipt logs or rollback correspondence. `G49Final.Behaviour` and
+`PassCorrect` use this fixed Event/Outcome pair. Thus even a certificate at
+these exact endpoints does not alone establish the richer observations required
+by the original governance specifications.
+
+The old Contracts header describes logs as excluded. This does not grant this
+lane an exclusion: `docs/solidity-scope.md` records that the earlier G00
+exclusions were reopened by the full-scope decision, and the complete-original
+governance requirement expressly retains events. Conversely, that general
+reopening does not remove this assignment's retained DutchAuction selfdestruct
+exclusion. Preserve the frozen roadmap source/EVM separation, pin and resource
+contracts; selecting a different fork or making EVM tests define source validity
+is not an unresolved choice delegated to this fragment.
+
+`Yul/World/Observations.lean` already supplies the additive YQ6 carrier:
+`Log` records emitter, 0–4 ordered topics and data; `Observation` retains an
+old event or a full log. `emit_yul_agree`, `ObservationAgreement` and the
+`rollbackTrace` laws are reuse candidates, not missing definitions.
+`rollback_events` retains interactions; `rollback_logs` keeps the supplied
+caller prefix and removes failed-suffix logs, with nested/enclosing laws.
+The adapter still owes the **actual** frame-entry prefix/suffix association.
+`ObservationAgreement` is conditional on its supplied relation; it does not
+construct total actual-execution correspondence or the missing governance
+state, resource-prefix and both-direction pass/specification transport.
+Neither proposal below authorizes a duplicate event/log carrier or restates
+these existing laws for individual contracts.
+
+The remaining design choice is how to carry the additional required observation
+proofs beside the unchanged roadmap interfaces. Both alternatives below are
+unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
+
+| Proposal | Producer/consumer shape and required laws |
+| --- | --- |
+| A — additive rich observation type | Carry session events, ordered logs and required state/rollback observations together in a versioned richer observation/pass interface beside frozen v1. Inputs identify retained artifacts, actual source/intrinsic/compiler/byte executions, shared environment, resource prefix and call/frame occurrence. Prove full-observation refinement plus a compatibility projection supplying the unchanged v1 certificates. Family-spec transport consumes the richer laws, not merely their projection. Projection must preserve prefix/terminal structure and frozen observations; it cannot erase the separate full-observation obligations or introduce a backward Forward premise. No frozen v1 constructor or statement changes. |
+| B — synchronized observation pair | Pair the frozen trace with a separate log/state journal indexed to the same actual executions, shared environment, frame boundaries and resource prefixes. Prove refinement of the complete pair, synchronization laws and compatibility with frozen consumers. Family-spec transport consumes the joined relation, not two unrelated existential witnesses. Retain both directions with their exact existing resource/guard conditions; success-only laws, a freely selected journal or a frozen certificate alone are insufficient. |
+
+Both routes require concrete owner-reviewed observation types, actual
+execution associations and proofs for receipt-log topics/data/order and the
+correct frame/transaction commit and rollback boundaries. Logs in a reverted
+frame or transaction do not survive into its committed receipt. For example,
+original SimpleAuction.auctionEnd's AuctionEnded log rolls back when its
+uncaught transfer fails. Logs in a surviving caller frame are not erased merely
+because a child call failed. Retaining an internal execution witness does not
+make a reverted log a committed event.
+Neither route may define an observer just to equate outputs, encode logs as
+fictitious calls, choose a favorable external response table, narrow the
+original execution domain or assume away callbacks, resource failures, aliases
+or recipient guards. All exact original clauses, pass obligations, fixed pins
+and separate external-execution trust requirements survive; a projected v1
+certificate cannot close the proposed full-original conjunction. Selecting a
+drafting route alone neither approves its eventual semantic laws nor binds
+`benchmarkCorpus`.
+
+#### Additive v2 review draft: actual-execution obligations
+
+Assumed for this proposal: develop A using the existing YQ6 observation carrier
+because it retains event/log ordering and has ordered rollback laws. R11
+(H314, narrowed H1392) permits considering additive v2 beside unchanged v1;
+it neither selects A nor approves these proposed interfaces or semantic laws.
+B remains an alternative, not a rejected specification. This working presentation
+changes no lease, signature, semantics or goal statement.
+
+Each row below is a required producer conclusion for the corresponding consumer,
+not an assumed predicate that makes a chosen pair of outputs agree. The candidate
+ObservationsV2/SpecTransportV2/GovernancePassesV2 destinations above remain
+unallocated proposals; existing modules are reuse references, not write grants.
+
+| Required law | Actual inputs, output and consumer obligation |
+| --- | --- |
+| Produced execution identity | For each retained source/import closure and actual admitted artifact, identify the reached source/intrinsic/target executions, shared environment, resource prefix and call/frame occurrence. Supply actual producer-output equations and endpoint identities. The rich observer and state witness must refer to these executions, not independently chosen witnesses or an accepted subset. |
+| Existing trace compatibility | Reuse `Yul.World.Observation` and `interactionEvents`; establish that the rich trace projects to the **same execution's** frozen trace. Prove prefix/terminal compatibility at the approved observation points. `ObservationAgreement.exact_observations` is conditional on a supplied relation and does not establish these producer facts or both pass directions. |
+| Actual frame association and log encoding | Produce emitter/indexed topics/data including anonymous-event encoding from each original emit, and identify actual caller-prefix/callee-suffix boundaries before using `rollbackTrace` laws. Preserve complete ordered interactions/logs, nested and enclosing rollback and static restrictions; never infer interleaving from separate unordered event/log collections. |
+| State and journal association | Tie persistent/transient storage, heap/aliases, accounts/credits, code/termination and frame journals to those same executions and boundaries. Reuse an existing consumer's complete representation where applicable. `Yul/World/PendingCoupling.lean`'s `WorldLogAt` already lists entry/final representation, actual producer Step, execution, returndata and trace obligations; it supplies no instance and no complete governance correspondence. Preserve its raw-halt/returndata and coarse target-revert endpoint distinctions. |
+| Resource-prefix adequacy | Construct full observations for every allowed execution/resource prefix and prove the required consistency. The existing list rollback laws do not prove a monotone raw trace: a later enclosing revert removes logs that were not irrevocably committed. Do not equate that mutable journal with `Prefix.events` or silently drop required observations to obtain prefix consistency. Concrete visibility/commit representation and its correspondence remain review obligations. |
+| Full pass and specification transport | Supply full-observation forward and backward laws with unchanged environment soundness/surjectivity, admissibility and guards; retain the exact v1 asymmetry with no backward Forward premise. Establish the rich state/log facts beyond the compatibility projection. Consumers transport every original clause at its original observation point, preserving old state, frame, modality, failure and recipient guards, then conjoin the separate compiler/assembly/external-execution requirements. |
+
+These laws expose what a concrete v2 signature must demand from producers and
+supply to consumers; they do not define new predicates, certify original
+executions, settle visibility semantics or authorize an interface freeze.
+
+#### Representation counterexamples required by the observation draft
+
+The following are algebraic checks on existing carriers, not new Lean exports,
+reachable governance executions, a counterexample to a proved theorem or a
+selection of new observation semantics. They make two producer obligations
+concrete without rebuilding the retained inventory or changing any source.
+
+For any `Roadmap.Event` value `e` and `Yul.World.Log` value `l`, let
+`u = [Observation.event e, Observation.log l]` and
+`v = [Observation.log l, Observation.event e]`. Unfolding the existing
+`interactionEvents` and `committedLogs` in `Yul/World/Observations.lean` gives:
+
+```text
+interactionEvents u = [e] = interactionEvents v
+committedLogs u     = [l] = committedLogs v
+u != v
+```
+
+The last inequality follows from the different head constructors
+(`event_ne_log`). Therefore even two separately ordered projection lists do not
+recover their joint interleaving. This does not refute proposal B: its required
+execution/frame/resource indices and synchronization must carry enough
+information to recover the full order. `WorldLogAt.events` is not a substitute
+for `WorldLogAt.observations`; a producer cannot discharge the latter merely by
+proving equality of the two projections. A reachable-domain reconstruction
+argument would have to prove losslessness for every allowed original execution,
+not assume away the executions it cannot reconstruct.
+
+For the pending frame journal `j = [Observation.log l, Observation.event e]`,
+the existing definition yields `rollbackTrace [] j = [Observation.event e]`.
+The nonempty list `j` is not a prefix of that singleton. Consequently, encoding
+these two journals directly as successive `Prefix.events` with `final = none`
+violates the first conjunct of `Roadmap.Prefix.Le`, irrespective of its terminal
+clause. This is a failure of that proposed encoding, not evidence that these
+journals are already prefixes of an implemented original observer. Receipt-log
+visibility, the actual frame boundary and resource-prefix correspondence must
+be supplied before the generic `Prefixes.Consistent` contract can be applied.
+Neither weakening `Prefix.Le` nor discarding required observations is authorized.
+
+Existing `Yul/World/WorldChecks.lean` exports `no_log_erasure`,
+`mixed_rollback_exact`, `mixed_negative`, `nested_trace_law_control`,
+`successful_prefix_law_control`, `committed_enclosing_law_control` and
+`window_trace_negative_controls`. Reuse these ordered trace controls rather
+than claim new governance coverage from them: their trace-transformer facts do
+not provide an actual reachable source/target invocation or an emit encoder.
+The actual-execution, full-state, prefix and specification laws above still
+require producer deliveries and independent review; neither example permits
+changing a frozen interface, adding a premise or closing an original verdict.
+
+| Module | Its examples |
+|---|---|
 | `Examples/Benchmark/Governance/Ownable.lean` | OpenZeppelin owner state machine; all four function specifications proved by `sol_prove`. |
 | `Examples/Benchmark/Governance/Pausable.lean` | OpenZeppelin pause state machine; all four function specifications proved by `sol_prove`. |
 | `Examples/Benchmark/Governance/Voting.lean` | Direct-vote Ballot variant: one vote and tally/frame effects; all three function specifications proved by `sol_prove`. |
@@ -347,6 +1221,7 @@
 | `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | Witness: an invariant `address(this).balance == 0` is assumed at entry and `get`'s specification proved; forced ether makes `get()` fail its `assert` under solc. |
 | `Examples/RedTeam/StorageLayout/BoolPacking.lean` | Concrete full-word/solc mismatches for adjacent booleans, fixed and dynamic boolean arrays, packed structs and the following field. External metadata reproduced by `check-solc.cjs` and `Layout.sol` beside the module. |
 | `Examples/RedTeam/StorageLayout/ReferenceChecks.lean` | Executable independent Keccak vectors for dynamic arrays, mappings inside mapped structs, packed boolean array base and ERC-7201 namespace; reference runner `check-reference.py`. |
+| `Examples/RedTeam/Statement.lean` | Unfrozen draft candidate for `Solidity.Goals.soundnessRedTeam` (corpus closure): `RedTeamCorpusClosed` asserts every catalogued red-team finding (42 modules, each with its family, kind and the exact types of its named witnesses) holds, proved by `redTeamCorpusClosed`; `uncovered` lists the 13 modules with only evaluation or metaprogramming evidence; `#red_team_census` checks the two lists partition the imported corpus. No module imports it (only the generated root); binds no goal. |
 | `Examples/RedTeam/Source/Run.lean` | Red-team harness: source text through the checked parser, `elaborate`, `deploy` and `runTx` in the toy environment; the outcomes and the log data. |
 | `Examples/RedTeam/Source/AnonymousEvent.lean` | Red-team witness: `emit` of an anonymous event records four selector bytes where solc logs empty data and no topics; logs are not observations, no theorem refuted here. |
 | `Examples/RedTeam/Source/BaseArgOrder.lean` | Red-team witness: base-constructor arguments run in source order (`a = 1`, `b = 2`) where solc runs `B`'s first (`a = 2`, `b = 1`), both pipelines; a second text differs under legacy only; no theorem refuted here. |
