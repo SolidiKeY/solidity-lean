@@ -156,6 +156,40 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
     rw [inferred_body]
     rfl
   rw [Expr.at_reannotate found, Mode.replace_at]
+/-- The inferred outer left cast has its own actual raw origin through a common conversion. -/
+private def leftCastPlacement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ true)
+      (Expr.mk (castByte false) ((mode true).at [0, 0])) where
+  path := [0, 0]
+  occurrence := by
+    change (Expr.mk (inferred T Γ).2.val.typed.toR (mode true)).at _ = _
+    rw [inferred_body]
+    rfl
+  rawPath := [0, 0]
+  original := rawByte 1
+  tree := Tree.fromRaw true (rawByte 1)
+  origin := by
+    rw [(inferred T Γ).2.property.2]
+    rw [Tree.fromRaw_at_child true (i := 0) rfl [0]]
+    exact Tree.fromRaw_at_child true (i := 0) rfl []
+  checked := (Tree.checked_fromRaw true (rawByte 1)).symm
+private def pairedPlacements (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :=
+  (leftCastPlacement T Γ).replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    (Mode.node true la) (Mode.node true rb)
+    (Tree.checked_fromRaw true (rawByte 1)).symm (Tree.checked_fromRaw true rawSubtraction).symm
+/-- Both independent complete child modes coexist under the same actual inferred parent. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
+    let updated := Expr.mk (annotated T Γ true).term
+      (((mode true).replace [0, 0] (Mode.node true la)).replace [1, 0] (Mode.node true rb))
+    updated.at [0, 0] = some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) (Mode.node true la)⟩ ∧
+      updated.at [1, 0] = some ⟨.int Source.IntTy.u8, Expr.mk subtraction (Mode.node true rb)⟩ :=
+  ⟨(pairedPlacements T Γ la rb).1.occurrence, (pairedPlacements T Γ la rb).2.occurrence⟩
+/-- Installation retains the two original raw origins without asserting a path bijection. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
+    (pairedPlacements T Γ la rb).1.rawPath = [0, 0] ∧
+      (pairedPlacements T Γ la rb).2.rawPath = [0, 1] ∧
+      (pairedPlacements T Γ la rb).1.tree = (leftCastPlacement T Γ).tree ∧
+      (pairedPlacements T Γ la rb).2.tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl, rfl⟩
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
