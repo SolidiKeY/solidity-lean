@@ -1187,8 +1187,13 @@ private def countChildren (env : Environment) (fuel : Nat)
     match ha : a.val with
     | .error err => return ⟨.error err, by
         have qa := a.property.trans ha
-        cases hd : derive env fuel t <;>
-          simp_all [countSpec, collect, Except.map]⟩
+        cases hd : derive env fuel t with
+        | error childErr =>
+          have he : childErr = err :=
+            Except.error.inj (by simpa only [countSpec, hd, Except.map] using qa)
+          cases he
+          simp only [List.map_cons, hd, collect, Except.map]
+        | ok tree => simp only [countSpec, hd, Except.map] at qa; cases qa⟩
     | .ok n =>
       -- Encoding none is not a derivation error: still visit all siblings.
       let b ← countChildren env fuel recur ts
