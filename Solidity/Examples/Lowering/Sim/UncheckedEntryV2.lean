@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Semantics.RunFuel
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedEntryV2
@@ -126,5 +126,98 @@ theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
     simp only [Checked.touch, Checked.cmpU, Checked.cmpI, Val.evalT, h,
       BinOp.shortT, BinOp.evalT, BinOp.evalNum, BinOp.evalBool, TRes.ofOpt, bind, Except.bind,
       pure, Except.pure, ite_self]
+
+/-! ## The documented obstruction, through actual lowering and elaboration -/
+
+/-- Root operators of the emitted local assignments, in program order. -/
+private def assignedOps {C : Contract} : SProg C → List BinOp
+  | [] => []
+  | ⟨_, _, .assignLocal _ (.binop op _ _ _ _)⟩ :: rest => op :: assignedOps rest
+  | _ :: rest => assignedOps rest
+
+/-- Lower with the v1 `lowerLoops`, elaborate with the v1 producer or the v2
+entry under the given caller flag, place with `SProg.chain`, and run from
+`z = 0, a = 2^256 - 1, b = 1`, requiring `z = expected` afterwards. -/
+private def produce (v2 unc : Bool) (raw : List RawStmt) (expected : Nat := 0) :
+    Except String (List BinOp × Option THalt) := do
+  let _ : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+  let C : Contract := { vars := [] }
+  let entry := if v2 then Solidity.UncheckedEntryV2.elabStmtsP C else Solidity.elabStmtsP C
+  let action : ElabM (SProg C) := do
+    entry (← lowerLoops none raw)
+  let p ← (action.runFrom' { funs := [], unchecked := unc }
+    ([("z", .val .uint), ("a", .val .uint), ("b", .val .uint)], 0))
+  let Γ : NCtx := [(.user "z", .val .uint), (.user "a", .val .uint), (.user "b", .val .uint)]
+  if h : PrimTy.uint.inRange (expected : Int) = true then do
+    let post : SProg C := [.of Γ (.require (.binop .eqB rfl rfl
+      (.simple (.local .here)) (.simple (.lit expected h))))]
+    let ⟨_, code⟩ ← SProg.chain Γ.names Γ.ctx (p ++ post)
+    let state := (((State.init C).push (t := .val .uint) (uintOfNat 1)).push
+      (t := .val .uint) (uintOfNat (2 ^ 256 - 1))).push (t := .val .uint) (uintOfNat 0)
+    pure (assignedOps p, (code.runF 20 state).halt?)
+  else throw "invalid expectation"
+
+-- Obstruction: under an unchecked caller flag the v1 producer emits the
+-- checked operator for an ordinary node, and the overflowing run halts
+-- (the model's checked overflow is `THalt.revert`).
+#guard (match produce false true [assignment] with
+  | .ok ([.add], some .revert) => true | _ => false)
+-- The v2 entry emits the wrapping operator; the same run completes with `z = 0`.
+#guard (match produce true true [assignment] with
+  | .ok ([.addW], none) => true | _ => false)
+-- It is v1 on the explicit wrapping spelling: `wordOp`'s node, same result.
+#guard (match produce false true [.assign (.name "z") (.binop .addW (.name "a") (.name "b"))] with
+  | .ok ([.addW], none) => true | _ => false)
+-- Checked control: under a checked caller the entry emits what v1 emits.
+#guard (match produce true false [assignment], produce false false [assignment] with
+  | .ok ([.add], some .revert), .ok ([.add], some .revert) => true | _, _ => false)
+-- Nested checked-region control: an explicit checked region under the
+-- unchecked caller keeps its checked operator (the region's overflow guard
+-- panics); the statement after it wraps.
+#guard (match produce true true [.checked .checking [assignment]] with
+  | .ok ([.add], some .panic) => true | _ => false)
+#guard (match produce true true
+    [.checked .checking [.assign (.name "z") (.binop .add (.name "b") (.name "b"))], assignment] with
+  | .ok ([.add, .addW], none) => true | _ => false)
+-- Evaluation order: two wrapping statements run in source order (`z = b - a`
+-- wraps to 2, then `z = z * a` wraps to `2^256 - 2`).
+#guard (match produce true true
+    [.assign (.name "z") (.binop .sub (.name "b") (.name "a")),
+     .assign (.name "z") (.binop .mul (.name "z") (.name "a"))] (2 ^ 256 - 2) with
+  | .ok ([.subW, .mulW], none) => true | _ => false)
+
+/-! ## Draft consumer contract: shape checks only (nothing is bound or frozen) -/
+
+section Contract
+open Solidity.Goals.Shrink.Lowering
+
+-- The parametrized obligations are the frozen ones at the frozen production
+-- and the checked mode, definitionally.
+example [FreshNames] (D : Diagram) :
+    D.SimulatesOver Production (fun _ => true) = D.SimulatesV2 := rfl
+example [FreshNames] (D : Diagram) :
+    D.FrameTotalOver Production (fun _ => true) = D.FrameTotal := rfl
+
+/-- At a checked elaboration scope the draft production is v3's `ProductionV2`. -/
+theorem production_checked_iff [FreshNames] (b : Body) (u : Emitted)
+    (h : u.output.elabScope.unchecked = false) :
+    Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.Production b u ↔ ProductionV2 b u := by
+  unfold Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.Production ProductionV2
+    Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.ElaborationReceipt
+    Solidity.Correctness.Lowering.Checker.ElaborationReceipt
+  rw [Solidity.UncheckedEntryV2.elabStmtsP_checked _ _ _ h]
+
+end Contract
+
+/--
+info: 'Solidity.Examples.Lowering.Sim.UncheckedEntryV2.production_checked_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms production_checked_iff
+/-- info: 'Solidity.UncheckedEntryV2.elabStmtsP_cons' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.UncheckedEntryV2.elabStmtsP_cons
+/-- info: 'Solidity.UncheckedEntryV2.prepareExpr_binop' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.UncheckedEntryV2.prepareExpr_binop
 
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
