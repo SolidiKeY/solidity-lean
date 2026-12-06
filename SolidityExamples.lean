@@ -504,6 +504,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Dispatch
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
