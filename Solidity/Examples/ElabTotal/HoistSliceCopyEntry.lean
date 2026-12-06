@@ -97,53 +97,57 @@ private theorem uintDecl : elabDeclTy C0 (.named "uint") = .ok (.uint, 256) := b
   rw [elabTy]
   rfl
 
+-- Shared tactic script; each invocation produces its own kernel proof.
+local macro "literal_decl_control" : tactic => `(tactic|
+  (refine ⟨?_, ?_⟩
+   case refine_2 =>
+     conv => lhs; whnf
+     conv => pattern (RawStmt.mapExprsM _ _)
+             simp only [RawStmt.mapExprsM, Option.mapM, (fnPure_other C0 _).1,
+               pure, Except.pure, bind, Except.bind]
+     conv => pattern (ElabM.lift _ _ _ _); whnf
+     simp only [pure_bind]
+     conv => lhs; whnf
+     rw [bytesDecl]
+     conv => pattern (ElabM.lift _ _ _ _); whnf
+     conv => lhs; whnf
+     conv => pattern (forIn _ _ _); whnf
+     dsimp only
+     simp only [Bool.false_eq_true, ↓reduceIte]
+     rw [(narrowWholeUse?_other C0 _).1]
+     conv => lhs; whnf
+     conv => pattern (RawStmt.mapExprsM _ _)
+             simp only [RawStmt.mapExprsM, Option.mapM, (narrowPure_other C0 _ _).1,
+               pure, Except.pure, bind, Except.bind]
+     conv => pattern (ElabM.lift _ _ _ _); whnf
+     conv => lhs; whnf
+     conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
+     conv => pattern (ElabM.lift _ _ _ _); whnf
+     conv => lhs; whnf
+     rw [uintDecl]
+     conv => lhs; whnf
+     conv => pattern (StateT.lift _ _); whnf
+     conv => lhs; whnf
+     dsimp only
+     simp only [pure, StateT.pure, Except.pure]
+     conv => lhs; whnf
+     simp only [nctx, bind, ReaderT.bind, StateT.bind, Except.bind]
+     conv => lhs; whnf
+     simp only [get, pure, ReaderT.pure, StateT.pure, Except.pure, Option.mapM, checkIn]
+     simp only [getThe, MonadStateOf.get]
+     simp only [liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.get, pure, StateT.pure, Except.pure]
+     rw [check.eq_def]
+     conv => lhs; whnf
+     rw [uintBytes]
+     rfl))
+
 /-- The first statement of the supported generated copy block succeeds with
 its actual context, counter and memo. This is a component control, not a
 full-entry success theorem. -/
 theorem supported_length_declaration : ∃ P,
     knotF C0 (unfoldKnot 2) (.stmt (.decl (.named "uint") "se1" (some (.num 1)))) sc (source (.prim .uint), 4) {} =
       .ok ((P, (("se1", .val .uint) :: source (.prim .uint), 4)), {}) := by
-  refine ⟨?_, ?_⟩
-  case refine_2 =>
-    conv => lhs; whnf
-    conv => pattern (RawStmt.mapExprsM _ _)
-            simp only [RawStmt.mapExprsM, Option.mapM, (fnPure_other C0 _).1,
-              pure, Except.pure, bind, Except.bind]
-    conv => pattern (ElabM.lift _ _ _ _); whnf
-    simp only [pure_bind]
-    conv => lhs; whnf
-    rw [bytesDecl]
-    conv => pattern (ElabM.lift _ _ _ _); whnf
-    conv => lhs; whnf
-    conv => pattern (forIn _ _ _); whnf
-    dsimp only
-    simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [(narrowWholeUse?_other C0 _).1]
-    conv => lhs; whnf
-    conv => pattern (RawStmt.mapExprsM _ _)
-            simp only [RawStmt.mapExprsM, Option.mapM, (narrowPure_other C0 _ _).1,
-              pure, Except.pure, bind, Except.bind]
-    conv => pattern (ElabM.lift _ _ _ _); whnf
-    conv => lhs; whnf
-    conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
-    conv => pattern (ElabM.lift _ _ _ _); whnf
-    conv => lhs; whnf
-    rw [uintDecl]
-    conv => lhs; whnf
-    conv => pattern (StateT.lift _ _); whnf
-    conv => lhs; whnf
-    dsimp only
-    simp only [pure, StateT.pure, Except.pure]
-    conv => lhs; whnf
-    simp only [nctx, bind, ReaderT.bind, StateT.bind, Except.bind]
-    conv => lhs; whnf
-    simp only [get, pure, ReaderT.pure, StateT.pure, Except.pure, Option.mapM, checkIn]
-    simp only [getThe, MonadStateOf.get]
-    simp only [liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.get, pure, StateT.pure, Except.pure]
-    rw [check.eq_def]
-    conv => lhs; whnf
-    rw [uintBytes]
-    rfl
+  literal_decl_control
 
 private def alloc : RawStmt := .declMemory (.array (.named "uint")) "mv3"
   (some (.newArr (.array (.named "uint")) (.name "se1")))
@@ -232,4 +236,12 @@ theorem supported_allocation : ∃ P,
     conv => lhs; whnf
     rfl
     all_goals intros; contradiction
+private def afterAllocation : ECtx := ("mv3", .mem (.array (.prim .uint))) :: afterLength
+/-- The generated index initializer succeeds after the allocation callback,
+retaining its memory local, fresh counter and memo. -/
+theorem supported_index_declaration : ∃ P,
+    knotF C0 (unfoldKnot 2) (.stmt (.decl (.named "uint") "se2" (some (.num 0)))) sc (afterAllocation, 4) {} =
+      .ok ((P, (("se2", .val .uint) :: afterAllocation, 4)), {}) := by
+  literal_decl_control
+
 end Solidity.Examples.ElabTotal.HoistSliceCopyEntry
