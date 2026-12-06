@@ -214,6 +214,57 @@ theorem narrow_caller_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
   simp [produce, Policy, request, siteCallee, callerBody, emptyBody, Coverage.body,
     callerEmitted, callerScope, Total.Decode.locals, Total.Decode.localTy]
 
+/-- A nonempty nested Boolean sequence uses the already-owned grammar. -/
+def booleanSequence : List RawStmt :=
+  [.assign (.name "b") (.bool true),
+   .whileLoop {} (.name "b")
+     [.ite (.name "b") [.assign (.name "b") (.bool false), .cont] [.brk]],
+   .block []]
+
+private def mixedPrimitives : List (String × PrimTy) :=
+  [("b", .bool), ("x", .uint), ("b", .int)]
+
+/-- The first `b` is Boolean; a later signed binding does not replace it.
+The counter, memo and other ambient scope fields remain arbitrary. -/
+def booleanRequest (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, booleanSequence, callerScope sc,
+    ⟨(mixedPrimitives.map (fun (x, p) => (x, .val p 256 [])), next), memo⟩⟩, none⟩
+
+/-- Structural membership uses actual first-binding lookup, not an inference
+or producer-success assumption. -/
+theorem boolean_sequence_input (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    BooleanSequenceInput (booleanRequest next memo sc) := by
+  refine ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    mixedPrimitives, ["b"], rfl, ?_, ?_⟩
+  · exact .cons (.assign (by simp) (.bool true))
+      (.cons (.whileLoop (.name (by simp))
+        (.cons (.ite (.name (by simp))
+          (.cons (.assign (by simp) (.bool false)) (.cons .cont .nil))
+          (.cons .brk .nil)) .nil)) (.cons (.block .nil) .nil))
+  · intro x hx
+    have eq : x = "b" := by simpa using hx
+    subst x
+    rfl
+
+/-- Nonempty fixed-producer success is kernel-proved. It is not a claim that
+public partial elaboration supplies an unconditional production receipt. -/
+theorem boolean_sequence_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (booleanRequest next memo sc) = some s :=
+  (boolean_sequence_input next memo sc).produced
+
+/-- The regression really exercises nonempty raw input. -/
+theorem boolean_sequence_nonempty (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    (booleanRequest next memo sc).input.raw ≠ [] := by
+  intro h
+  cases h
+
+#print axioms EmptyPrimitiveInput.booleanSequence
+#print axioms BooleanSequenceInput.produced
+#print axioms BooleanSequenceInput.associated
+#print axioms boolean_sequence_input
+#print axioms boolean_sequence_produced
+#print axioms boolean_sequence_nonempty
+
 #print axioms EmptyPrimitiveInput.produced
 #print axioms EmptyPrimitiveInput.associated
 #print axioms caller_production
