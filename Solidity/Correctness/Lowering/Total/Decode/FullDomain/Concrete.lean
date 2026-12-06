@@ -898,4 +898,278 @@ example (i : Input) (loc : Source.DataLoc) (h : read i .caller 0 = some loc) :
 
 end ReferenceLocation.Packet
 
+namespace LocatedFrames
+
+abbrev Input := ReferenceLocation.Packet.Input
+
+private def memory : LocalTy → Option (RefTy × List (String × Nat))
+  | .mem R rows => some (R, rows)
+  | _ => none
+
+private theorem memory_eq_some (original : LocalTy) (R : RefTy) (rows : List (String × Nat)) :
+    memory original = some (R, rows) ↔ original = .mem R rows := by
+  cases original <;> simp [memory]
+
+structure Reading where
+  name : String
+  ref : RefTy
+  rows : List (String × Nat)
+  location : Source.DataLoc
+  spelling : Source.Syn .typeName
+  ty : Source.STy
+
+/-- Read the supplied location of this actual memory-shaped slot, then reuse
+landed reference spelling and Source inference at that exact location. Unread
+reference metadata remains a refusal, not an admission condition. -/
+def read (E : Source.Env) (scope : Option String) (i : Input)
+    (owner : LocalOwner) (index : Nat) : Option Reading := do
+  let L ← localTable i.base.request owner
+  let (name, original) ← L[index]?
+  let (R, rows) ← memory original
+  let loc ← ReferenceLocation.Packet.read i owner index
+  if ReferenceDecode.unread rows "" (.ref R) ≠ none then none else do
+    let spelling ← (ReferenceDecode.spellRef i.base.request.contract rows "" loc R).toOption
+    let ty ← spelling.ty E scope loc
+    pure ⟨name, R, rows, loc, spelling, ty⟩
+
+/-- All data belongs to the selected original slot and its positional packet. -/
+theorem read_eq_some (E : Source.Env) (scope : Option String) (i : Input)
+    (owner : LocalOwner) (index : Nat) (out : Reading) :
+    read E scope i owner index = some out ↔ ∃ L,
+      localTable i.base.request owner = some L ∧
+      L[index]? = some (out.name, .mem out.ref out.rows) ∧
+      ReferenceLocation.Packet.read i owner index = some out.location ∧
+      ReferenceDecode.unread out.rows "" (.ref out.ref) = none ∧
+      ReferenceDecode.spellRef i.base.request.contract out.rows "" out.location out.ref = .ok out.spelling ∧
+      out.spelling.ty E scope out.location = some out.ty := by
+  rcases out with ⟨name, R, rows, loc, spelling, ty⟩
+  simp [read, Option.bind_eq_some_iff, memory_eq_some, Reading.mk.injEq, StorageReading.except_some]
+  constructor
+  · rintro ⟨L, hl, n, o, hi, R, rows, rfl, loc, hp, hu, t, hs, ty, ht,
+      rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨L, hl, hi, hp, hu, hs, ht⟩
+  · rintro ⟨L, hl, hi, hp, hu, hs, ht⟩
+    exact ⟨L, hl, _, _, hi, _, _, rfl, _, hp, hu, _, hs, _, ht,
+      rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Conditional representation reuses the landed theorem; resolution and original
+Source provenance are not inferred from successful attachment. -/
+theorem read_rep (E : Source.Env) (scope : Option String) (i : Input)
+    (owner : LocalOwner) (index : Nat) (out : Reading)
+    (h : read E scope i owner index = some out)
+    (resolved : ∀ s ∈ ReferenceDecode.structsRef out.ref, ∀ w,
+      ReferenceDecode.written? i.base.request.contract s = some w →
+        ∃ d, ReferenceDecode.Resolved E scope w d) :
+    ReferenceDecode.Rep i.base.request.contract out.rows E scope "" out.location (.ref out.ref) out.ty := by
+  obtain ⟨_, _, _, _, _, hs, ht⟩ := (read_eq_some E scope i owner index out).mp h
+  obtain ⟨ty, htys, rep⟩ := ReferenceDecode.spellRef_typed out.ref "" out.location out.spelling hs resolved
+  have he : out.spelling.ty E scope out.location = some ty := by simp [Source.Syn.ty, htys]
+  cases Option.some.inj (ht.symm.trans he)
+  exact rep
+
+/-- Frozen marked, annotated and storage successes have priority even when the
+new packet is missing or inconsistent. Only refusal reaches the located reader. -/
+def slot (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (index : Nat) : Option Source.STy :=
+  match StorageReading.slot refs E scope i.base owner index with
+  | some ty => some ty
+  | none => (read E scope i owner index).map (·.ty)
+
+theorem slot_frozen (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (index : Nat) (ty : Source.STy)
+    (h : StorageReading.slot refs E scope i.base owner index = some ty) :
+    slot refs E scope i owner index = some ty := by simp only [slot, h]
+
+private def walk (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) : Nat → ECtx → Option (List (String × Source.STy))
+  | _, [] => some []
+  | index, (name, _) :: rest => do
+    let ty ← slot refs E scope i owner index
+    let tail ← walk refs E scope i owner (index + 1) rest
+    pure ((name, ty) :: tail)
+
+/-- Every actual slot is read in its original position; none is filtered or padded. -/
+def locals (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) : Option (List (String × Source.STy)) := do
+  let L ← localTable i.base.request owner
+  walk refs E scope i owner 0 L
+
+private theorem walk_frozen (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (whole : ECtx)
+    (hl : localTable i.base.request owner = some whole) (remaining : ECtx) :
+    ∀ index out, whole.drop index = remaining →
+      MarkedFrames.walk refs E scope i.base owner index remaining = some out →
+      walk refs E scope i owner index remaining = some out := by
+  induction remaining with
+  | nil => intro index out _ h; cases h; rfl
+  | cons head rest ih =>
+    rcases head with ⟨name, original⟩
+    intro index out htail h
+    have hi := congrArg (fun xs : ECtx => xs[0]?) htail
+    simp only [List.getElem?_drop, Nat.add_zero, List.getElem?_cons_zero] at hi
+    have next : whole.drop (index + 1) = rest := by
+      rw [List.drop_add_one_eq_tail_drop, htail]; rfl
+    simp only [MarkedFrames.walk, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨ty, ht, tail, hr, h⟩ := h
+    cases h
+    have hs := slot_frozen refs E scope i owner index ty
+      (StorageReading.slot_frozen refs E scope i.base owner index whole name original ty hl hi ht)
+    simp [walk, hs, ih (index + 1) tail next hr]
+
+/-- Prior complete-frame successes are kept for every new packet, without requiring
+location entries for already successful slots. The index invariant is internal. -/
+theorem locals_frozen (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (out : List (String × Source.STy))
+    (h : MarkedFrames.locals refs E scope i.base owner = some out) :
+    locals refs E scope i owner = some out := by
+  obtain ⟨L, hl, hw⟩ := Option.bind_eq_some_iff.mp h
+  exact Option.bind_eq_some_iff.mpr ⟨L, hl, walk_frozen refs E scope i owner L hl L 0 out rfl hw⟩
+
+private theorem walk_names (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (L : ECtx) :
+    ∀ index out, walk refs E scope i owner index L = some out → out.map Prod.fst = L.map Prod.fst := by
+  induction L with
+  | nil => intro index out h; cases h; rfl
+  | cons head rest ih =>
+    rcases head with ⟨name, original⟩
+    intro index out h
+    simp only [walk, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨ty, _, tail, ht, h⟩ := h
+    cases h
+    simpa only [List.map_cons] using congrArg (List.cons name) (ih (index + 1) tail ht)
+
+theorem locals_names (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (out : List (String × Source.STy))
+    (h : locals refs E scope i owner = some out) :
+    ∃ L, localTable i.base.request owner = some L ∧ out.map Prod.fst = L.map Prod.fst := by
+  obtain ⟨L, hl, hw⟩ := Option.bind_eq_some_iff.mp h
+  exact ⟨L, hl, walk_names refs E scope i owner L 0 out hw⟩
+
+def entry (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) : Option Recursive.Contextual.Entry := do
+  let r := i.base.request
+  let u ← (Decode.Metadata.unit T R r.contract).toOption
+  let L ← locals refs u.env (some contractName) i (FrameReading.owner r)
+  let s ← Decode.Metadata.Slots.read T R r u.env L
+  let C : Source.Ctx :=
+    { env := u.env, scope := some contractName, locals := [],
+      rets := s.rets, msgValue := s.msgValue }
+  pure (C, .body, L)
+
+theorem entry_frozen (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) (e : Recursive.Contextual.Entry)
+    (h : MarkedFrames.entry T R refs i.base = some e) : entry T R refs i = some e := by
+  simp only [MarkedFrames.entry, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+  obtain ⟨u, hu, L, hl, s, hs, h⟩ := h
+  cases h
+  simp [entry, hu, locals_frozen refs u.env (some contractName) i _ L hl, hs]
+
+/-- The same original raw body and metadata registry. Fixed tables, independent
+association, recursive correspondence and full Request coverage remain open. -/
+def body (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) : Option SourceProgram :=
+  (entry T R refs i).bind fun e => Recursive.Contextual.body T
+    (Decode.Metadata.registry T R i.base.request.contract) e i.base.request.input.raw
+
+theorem body_frozen (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) (p : SourceProgram)
+    (h : MarkedFrames.body T R refs i.base = some p) : body T R refs i = some p := by
+  obtain ⟨e, he, hp⟩ := Option.bind_eq_some_iff.mp h
+  exact Option.bind_eq_some_iff.mpr ⟨e, entry_frozen T R refs i e he, hp⟩
+
+/-- Source inference follows the independently supplied location, including calldata. -/
+example (E : Source.Env) (scope : Option String) :
+    read E scope (ReferenceLocation.Packet.control .calldata) .caller 0 = some
+      ⟨"xs", .array .bool, [], .calldata, .array (.elem .bool) .none,
+        .array .calldata .bool none⟩ ∧
+    ReferenceDecode.Rep { vars := [] } [] E scope "" .calldata
+      (.ref (.array .bool)) (.array .calldata .bool none) := by
+  have h : read E scope (ReferenceLocation.Packet.control .calldata) .caller 0 = some
+      ⟨"xs", .array .bool, [], .calldata, .array (.elem .bool) .none,
+        .array .calldata .bool none⟩ := rfl
+  exact ⟨h, read_rep E scope _ .caller 0 _ h (by simp [ReferenceDecode.structsRef, ReferenceDecode.structsTy])⟩
+
+/-- Both locations reach complete actual frames over the same successful Request. -/
+example (refs : Refs) (E : Source.Env) (scope : Option String) :
+    locals refs E scope (ReferenceLocation.Packet.control .memory) .caller =
+      some [("xs", .array .memory .bool none)] ∧
+    locals refs E scope (ReferenceLocation.Packet.control .calldata) .caller =
+      some [("xs", .array .calldata .bool none)] ∧
+    (ReferenceLocation.Packet.project (ReferenceLocation.Packet.control .calldata)).Succeeds :=
+  ⟨rfl, rfl, ReferenceLocation.succeeds _⟩
+
+/-- A missing new location does not erase an already successful storage slot. -/
+example (refs : Refs) (E : Source.Env) (scope : Option String)
+    (i : Input) (owner : LocalOwner) (index : Nat) (L : ECtx)
+    (hl : localTable i.base.request owner = some L)
+    (hi : L[index]? = some ("xs", .alias (.array .bool) [])) :
+    slot refs E scope i owner index = some (.array .storage .bool none) := by
+  apply slot_frozen
+  simp only [StorageReading.slot, Option.bind_eq_bind, hl, Option.bind_some, hi]
+  have hr : StorageReading.read E scope i.base owner index = some
+      ⟨"xs", .array .bool, [], .array (.elem .bool) .none, .array .storage .bool none⟩ :=
+    (StorageReading.read_eq_some E scope i.base owner index _).mpr ⟨L, hl, hi, rfl, rfl, rfl⟩
+  change (StorageReading.read E scope i.base owner index).map (·.ty) = _
+  rw [hr]
+  rfl
+
+/-- Empty bodies already accepted by the previous component remain exactly equal. -/
+example (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) (C : Source.Ctx) (L : List (String × Source.STy))
+    (he : MarkedFrames.entry T R refs i.base = some (C, .body, L))
+    (hr : i.base.request.input.raw = []) : body T R refs i = some
+      ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L, .nil⟩ := by
+  apply body_frozen T R refs i
+  simp only [MarkedFrames.body, he, Option.bind_some, hr]
+  rfl
+
+/-- Actual frame names and count remain exact after located decoding. -/
+theorem entry_names (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) (C : Source.Ctx) (k : Source.SCtx) (L : List (String × Source.STy))
+    (h : entry T R refs i = some (C, k, L)) :
+    L.map Prod.fst = (Decode.Metadata.ctxLocals i.base.request).map Prod.fst ∧
+      L.length = (Decode.Metadata.ctxLocals i.base.request).length := by
+  simp only [entry, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+  obtain ⟨u, _, L', hl, s, _, hout⟩ := h
+  cases hout
+  obtain ⟨original, ho, hn⟩ := locals_names refs u.env (some contractName) i
+    (FrameReading.owner i.base.request) L hl
+  rw [FrameReading.owner_table] at ho
+  cases ho
+  exact ⟨hn, by simpa only [List.length_map] using congrArg List.length hn⟩
+
+/-- The actual new calldata reading reaches a complete intrinsic empty program. -/
+example (refs : Refs) : ∃ p,
+    body Decode.tables1 [] refs (ReferenceLocation.Packet.control .calldata) = some p ∧
+    p.before = [.array .calldata .bool none] ∧ p.after = [.array .calldata .bool none] := by
+  exact ⟨_, rfl, rfl, rfl⟩
+
+/-- No unused local is trimmed by a newly located empty-body reading. -/
+example (T : Tables) (R : CallSpellExt.Registry) (refs : Refs)
+    (i : Input) (C : Source.Ctx) (L : List (String × Source.STy))
+    (he : entry T R refs i = some (C, .body, L)) (hr : i.base.request.input.raw = []) :
+    body T R refs i = some
+      ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L, .nil⟩ ∧
+      L.length = (Decode.Metadata.ctxLocals i.base.request).length := by
+  constructor
+  · simp only [body, he, Option.bind_some, hr]; rfl
+  · exact (entry_names T R refs i C .body L he).2
+
+/-- Missing location data still refuses an ambiguous memory-shaped frame. -/
+example (refs : Refs) (E : Source.Env) (scope : Option String) :
+    locals refs E scope (ReferenceLocation.Packet.unresolved (ReferenceLocation.input .memory))
+      .caller = none := rfl
+
+/-- Nested function metadata is not ignored after a location has been supplied. -/
+example (E : Source.Env) (scope : Option String) (i : Input)
+    (owner : LocalOwner) (index : Nat) (L : ECtx)
+    (hl : localTable i.base.request owner = some L)
+    (hi : L[index]? = some ("xs", .mem (.array .uint) [("[]#function()", 0)])) :
+    read E scope i owner index = none := by
+  have hu : ReferenceDecode.unread [("[]#function()", 0)] "" (.ref (.array .uint)) ≠ none := by decide
+  cases hp : ReferenceLocation.Packet.read i owner index <;>
+    simp [read, hl, hi, memory, hp, hu]
+
+end LocatedFrames
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
