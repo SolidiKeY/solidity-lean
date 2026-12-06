@@ -11,6 +11,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
@@ -1113,5 +1114,66 @@ theorem callTail_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff :
         (fun _ => hs)
       simpa only [CallTailBelow, ConversionDispatchBelow, selected, hs,
         Bool.false_eq_true, if_false] using below
+
+
+/-- Only statements actually reached while opening this slice must decrease. -/
+def SlicePreludeBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) : Prop :=
+  ∀ opened st1 memo1, sliceDecodeOpen view sc st memo = .ok ((opened, st1), memo1) →
+    ∀ s st2 memo2, DecodeStmtReached C k sc opened.2 st1 memo1 s st2 memo2 →
+      WellFoundedRelation.rel (μ (.stmt s) sc) cutoff
+
+/-- The transformed child is inspected only after the actual opening and
+prelude succeed, with their returned context, counter and memo. -/
+def SliceResumeBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (next : SliceView → RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  ∀ out st1 memo1,
+    sliceDecodePrefix C (callBodyRec C k) view sc st memo = .ok ((out, st1), memo1) →
+    ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist (next out.1))
+      sc st1 memo1 site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Slice length agreement uses the opened length, not the original view,
+and preserves failures and the complete returned state. -/
+theorem sliceLength_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (length : SliceResumeBelow μ cutoff k view SliceView.len sc st memo) :
+    knotF C k (.hoist (.call "#sliceLength" [view])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceLength" [view])) sc st memo := by
+  exact (HoistSlice.sliceLength_covered C k sc st memo view
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (length out st1 memo1 run))).cut_run μ cutoff
+
+/-- Slice element access resumes at the exact generated subscript after its
+prelude; only recursive sites reached by that subscript need decrease. -/
+theorem sliceAt_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view ix : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (subscript : SliceResumeBelow μ cutoff k view (fun v => .index (.name v.base)
+      (.call "#sliceIndex" [v.off, v.len, ix, .field (.name v.base) "length"])) sc st memo) :
+    knotF C k (.hoist (.call "#sliceAt" [view, ix])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceAt" [view, ix])) sc st memo := by
+  exact (HoistSlice.sliceAt_covered C k sc st memo view ix
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (subscript out st1 memo1 run))).cut_run μ cutoff
+
+/-- Slice decoding retains the original trailing arguments while passing the
+opened view to the decoder at the successful prelude's complete state. -/
+theorem sliceDecode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (rest : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (decode : SliceResumeBelow μ cutoff k view (fun v => .call "abi.decode"
+      (.call sliceViewName [.name v.base, v.off, v.len] :: rest)) sc st memo) :
+    knotF C k (.hoist (.call "#sliceDecode" (view :: rest))) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceDecode" (view :: rest))) sc st memo := by
+  exact (HoistSlice.sliceDecode_covered C k sc st memo view rest
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (decode out st1 memo1 run))).cut_run μ cutoff
 
 end Solidity.ElabAgree.HoistConditional
