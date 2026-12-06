@@ -287,6 +287,8 @@ input. Filling target-only captures proves matching, not execution agreement
 for arbitrary capture values. There is no global alignment hypothesis. Frames still require `static = false`
 and `checked = true`. `ProductionV2`, `Accepted` and `SameInput` are unchanged.
 
+## Handoff boundary
+
 This interface establishes association and total initial/frame matching, not
 execution simulation or universal coverage. Remaining obligations include both
 forward and backward `SimulatesV2`, universal accepted-input `TotalV2` (including
@@ -301,6 +303,12 @@ retargeted. No consumer is retargeted here; frozen V3 remains unchanged. This
 module does not authorize assuming the registered goal, producer success,
 simulation, or coverage. Historical site evidence not available locally is
 UNVERIFIABLE and does not replace current kernel checks.
+
+The existing `Solidity.Examples.Lowering.Sim.CheckedOverflowV4.narrow_caller_gap`
+retains `ProductionV2` and `Accepted` while the fixed checked producer returns
+`none` for an 8-bit uint local. Parent and coverage-consumer work must retain
+this accepted-input case in the universal domain and discharge its association
+obligation. No missing export is needed for the bounded composition above.
 | Module | Responsibility |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input primitive-family producer completeness and same-input association derive success without a spelling/success premise. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |
