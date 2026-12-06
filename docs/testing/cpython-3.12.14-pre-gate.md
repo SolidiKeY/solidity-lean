@@ -1160,6 +1160,84 @@ complete suite, original tested handoff, signer limitations, exact workflow
 controls/equivalence and factory rollout/16 GiB enforcement remain open. Parent
 obligations, budgets and predecessor evidence are preserved.
 
+## Frozen-v2 optional ZIP complexity attempt
+
+A fresh owned venv copied the unchanged v2 executable and retained its source-
+tree library/extensions. Public PyPI metadata supplied the following pinned
+artifacts; each download matched its recorded SHA-256 before use:
+
+| Package / version | Artifact SHA-256 |
+|---|---|
+| big_O 0.11.0 (source tarball) | `e7eb227fac0cdd5a2349e00be26247175ae3e131c5141837d90096cb458db3db` |
+| NumPy 2.5.5 (same CPython 3.12 Linux wheel as above) | `704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507` |
+| pytest 9.2.0 | `07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588` |
+| iniconfig 2.3.1 | `9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7` |
+| packaging 26.4 | `81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2` |
+| pluggy 1.7.0 | `7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec` |
+| Pygments 2.21.0 | `2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9` |
+
+big_O's unmodified source was extracted with the data-safe tar filter and exposed
+through a `.pth` file only in this venv. Its setup script was inspected, not
+executed; it requires NumPy. Other packages came from compatible wheels, with
+pytest's applicable runtime dependencies above. No retry plugin or optional
+pytest extras were installed. Actual imports/version records are retained.
+This is metadata/byte integrity, not independent signatures or a reproducible
+NumPy build. No system package or interpreter installation changed.
+
+The retained `run-complexity.py` runs a package-free baseline, then adds the
+verified dependencies and source-path entry before the single enabled attempt.
+Never reuse the populated venv for a baseline. Its inner normal runner command is:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  test.test_zipfile._path.test_complexity
+```
+
+Here `$extra` is owned `complexity-extra`; run from the frozen v2 build directory.
+Retrieve the supervisor or review an equivalent; this command alone does not
+supply its guards. Admission before the pair requires 12 GiB available memory
+and free disk. Each run has 0.5-second memory polling, a fresh short temporary
+path, no core dumps, a 1,800-second outer deadline and owned-process-group
+SIGINT/30-second/SIGKILL cleanup. Numerical-library thread settings are one.
+
+The baseline exited 0 in 0.501 seconds with the whole module skipped for missing
+`big_o`: **zero executed cases**, not five passing/skipped cases. With dependencies,
+the one enabled attempt exited **2** in 1.502 seconds: five cases, four passes,
+one failure, no skips/errors. `test_implied_dirs_performance` failed its unchanged
+`assert best <= big_o.complexities.Linear`; the regex, glob-depth, glob-width and
+combined-width/depth cases passed. No retry was performed based on the four
+`pytest.mark.flaky` annotations; these are metadata under this unittest runner.
+The original fit/model and raw times were not captured by that assertion and
+cannot be reconstructed from its traceback. The runner also reported changed
+`warnings.filters`; an isolated import probe reproduced NumPy's added filters.
+That warning and the failure remain recorded, not suppressed or reclassified.
+
+One separate diagnostic called the same implied-directory operation with
+`return_raw_data=True`, preserving bounds 1..1000 and big_O defaults of ten
+measurement points, one repeat and one timing. It took 0.146 seconds and selected
+`Linear`; raw points/times and residuals are retained. This was not a regression
+rerun or an assertion verdict and does not replace the failed attempt. Its
+prelaunch 12 GiB memory check and 1,200-second timeout/30-second kill grace were
+separate from the regression polling supervisor. The differing observation
+supports timing sensitivity, but does not establish why the original fit failed
+or prove an asymptotic bound. No sample count, threshold, strategy, source or
+assertion was changed to obtain a pass.
+
+All selected groups completed; no timeout, interruption or guard stop occurred.
+Minimum sampled available memory in the paired runs was 17,699,663,872 bytes.
+This is not hard 16 GiB enforcement. V1/v2 hashes, all 4,577 source files and
+thirteen v2 extension hashes remained unchanged; big_O source files also still
+matched the archive. Empty owned temporary paths were removed and no owned
+interpreter remained running. Retain the venv, source, artifacts and private
+logs until review; rollback removes only `complexity-extra` after ownership and
+live-process checks. The new complexity failure, previous full-suite/timezone
+failures, remaining coverage, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+rollout/16 GiB enforcement remain open. Parent budgets, acceptance obligations
+and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
