@@ -208,5 +208,66 @@ deliveries and approvals exist, the candidate map is actionable review input,
 not approved support: benchmarkCorpus stays Unstated, originals stay UNKNOWN,
 and the complete original acceptance obligations remain with this parent.
 
+#### Full-observation composition beside the frozen roadmap
+
+`Roadmap/Contracts.lean` fixes `Outcome` as success/revert bytes and `Event`
+as deploy, call, create, answer, tx, reenter, reentered and credit. It has no
+receipt-log constructor. Its `SessionEnv` supplies history-dependent requests,
+callee strategy, opening balances and code-existence queries; these fields do
+not themselves execute a foreign world. `EvmSpec.worlds` exposes abstract
+transaction-boundary worlds and balances, not a proof of original storage,
+heap, receipt logs or rollback correspondence. `G49Final.Behaviour` and
+`PassCorrect` use this fixed Event/Outcome pair. Thus even a certificate at
+these exact endpoints does not alone establish the richer observations required
+by the original governance specifications.
+
+The old Contracts header describes logs as excluded. This does not grant this
+lane an exclusion: `docs/solidity-scope.md` records that the earlier G00
+exclusions were reopened by the full-scope decision, and the complete-original
+governance requirement expressly retains events. Conversely, that general
+reopening does not remove this assignment's retained DutchAuction selfdestruct
+exclusion. Preserve the frozen roadmap source/EVM separation, pin and resource
+contracts; selecting a different fork or making EVM tests define source validity
+is not an unresolved choice delegated to this fragment.
+
+`Yul/World/Observations.lean` already supplies the additive YQ6 carrier:
+`Log` records emitter, 0–4 ordered topics and data; `Observation` retains an
+old event or a full log. `emit_yul_agree`, `ObservationAgreement` and the
+`rollbackTrace` laws are reuse candidates, not missing definitions.
+`rollback_events` retains interactions; `rollback_logs` keeps the supplied
+caller prefix and removes failed-suffix logs, with nested/enclosing laws.
+The adapter still owes the **actual** frame-entry prefix/suffix association.
+`ObservationAgreement` is conditional on its supplied relation; it does not
+construct total actual-execution correspondence or the missing governance
+state, resource-prefix and both-direction pass/specification transport.
+Neither proposal below authorizes a duplicate event/log carrier or restates
+these existing laws for individual contracts.
+
+The remaining design choice is how to carry the additional required observation
+proofs beside the unchanged roadmap interfaces. Both alternatives below are
+unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
+
+| Proposal | Producer/consumer shape and required laws |
+| --- | --- |
+| A — additive rich observation type | Carry session events, ordered logs and required state/rollback observations together in a versioned richer observation/pass interface beside frozen v1. Inputs identify retained artifacts, actual source/intrinsic/compiler/byte executions, shared environment, resource prefix and call/frame occurrence. Prove full-observation refinement plus a compatibility projection supplying the unchanged v1 certificates. Family-spec transport consumes the richer laws, not merely their projection. Projection must preserve prefix/terminal structure and frozen observations; it cannot erase the separate full-observation obligations or introduce a backward Forward premise. No frozen v1 constructor or statement changes. |
+| B — synchronized observation pair | Pair the frozen trace with a separate log/state journal indexed to the same actual executions, shared environment, frame boundaries and resource prefixes. Prove refinement of the complete pair, synchronization laws and compatibility with frozen consumers. Family-spec transport consumes the joined relation, not two unrelated existential witnesses. Retain both directions with their exact existing resource/guard conditions; success-only laws, a freely selected journal or a frozen certificate alone are insufficient. |
+
+Both routes require concrete owner-reviewed observation types, actual
+execution associations and proofs for receipt-log topics/data/order and the
+correct frame/transaction commit and rollback boundaries. Logs in a reverted
+frame or transaction do not survive into its committed receipt. For example,
+original SimpleAuction.auctionEnd's AuctionEnded log rolls back when its
+uncaught transfer fails. Logs in a surviving caller frame are not erased merely
+because a child call failed. Retaining an internal execution witness does not
+make a reverted log a committed event.
+Neither route may define an observer just to equate outputs, encode logs as
+fictitious calls, choose a favorable external response table, narrow the
+original execution domain or assume away callbacks, resource failures, aliases
+or recipient guards. All exact original clauses, pass obligations, fixed pins
+and separate external-execution trust requirements survive; a projected v1
+certificate cannot close the proposed full-original conjunction. Selecting a
+drafting route alone neither approves its eventual semantic laws nor binds
+`benchmarkCorpus`.
+
 | Module | Its examples |
 |---|---|
