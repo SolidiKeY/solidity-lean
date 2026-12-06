@@ -1110,4 +1110,19 @@ theorem Expr.eval_convertExplicit {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (ch
       withLibraryCalldata known τ (do
         convExplicitRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
   simp only [Expr.convertExplicit, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Length construction retains the actual result-type guard and complete receiver annotation. -/
+def Expr.length {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) : Expr E Γ ρ :=
+  ⟨.length a.term result, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.length_child {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) :
+    (Expr.length checked a result).at [0] = some ⟨τ, a⟩ := rfl
+/-- Actual length access retains the parent frame, result conversion and failure branches. -/
+theorem Expr.eval_length {Γ τ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.length checked a result).eval G F (n + 1) p known = withLibraryCalldata known ρ (do
+      let k ← lengthOf {F with checked := checked} (← getV (← a.eval G F n p known))
+      match (motive := (ty : STy) → EM E Γ (RVal E.layout ty)) ρ with
+      | .int t => pure (.val (intWrap t k))
+      | _ => halt (.stuck "length type")) := by
+  simp only [Expr.length, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+  cases ρ <;> rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

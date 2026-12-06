@@ -1071,4 +1071,28 @@ example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob narrowC
     (narrowChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
   rw [narrowChosen_eq, Expr.eval_convertExplicit]
   rfl
+private def lengthEntry : CallSpelling := ⟨"#length", fun _ => some (.member (.ident "data") "length")⟩
+private def lengthChosen (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    Expr sliceCtx.env sliceCtx.tys (.int Source.IntTy.u256) :=
+  ((Registered.inferSyntax T [lengthEntry] sliceCtx "#length" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem lengthChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    lengthChosen T checked m = Expr.length checked ⟨.local .here, m⟩ (by rfl) := rfl
+/-- Actual chosen length inference retains the original calldata receiver and every mode suffix. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (lengthChosen T checked m).at [0] = some ⟨.bytes .calldata, ⟨.local .here, m⟩⟩ := by
+  rw [lengthChosen_eq]
+  exact Expr.length_child _ _ _
+/-- The actual calldata length returns uint256 while preserving caller locals and complete state. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env)
+    (F : Source.Fr) (state : Source.St sliceCtx.env) (off len : Nat) :
+    ((lengthChosen T checked m).eval G F 2).run (.cons (.cdRef rfl off len) .nil, state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 len)), (.cons (.cdRef rfl off len) .nil, state)) := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
+/-- Receiver timeout occurs before any length access. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (lengthChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
