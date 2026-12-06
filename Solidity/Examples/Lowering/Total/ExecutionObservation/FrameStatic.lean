@@ -247,4 +247,55 @@ theorem compatible_static_source_observation (spec : AnnotationInputProposal.Spe
   obtain ⟨receipt, hr⟩ := (compatibility_exhaustion h (LoopExhaustionReference.Program.ofSource source) input 12).mp refused
   cases hr
 
+/-- The unselected static write retains the complete successful raw Source snapshot. -/
+theorem proposal_snapshot_static_success :
+    Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource source) input 12) =
+      (.ok (.normal .nil), input.initial) := by
+  rw [LoopExhaustionReference.execute_ofSource, source_static_success,
+    Snapshot.sourceSnapshot_success]
+
+/-- The selected static write retains the actual revert and its complete Source state. -/
+theorem proposal_snapshot_static_failure :
+    Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource flagSource) (flagInput true) 12) =
+      (.error (.source (.revert [])), (flagInput true).initial) := by
+  rw [LoopExhaustionReference.execute_ofSource, flag_static_result,
+    Snapshot.sourceSnapshot_failure]
+
+/-- Equality to the static success endpoint retains exactly the public raw snapshot,
+without claiming equality of fuel-bearing receipts. -/
+theorem proposal_snapshot_static_fidelity
+    (r : LoopExhaustionReference.Result source.env source.before source.after) :
+    Snapshot.sourceSnapshot r = (.ok (.normal .nil), input.initial) ↔
+      LoopExhaustionReference.snapshot r = (.ok (.normal .nil), input.initial) := by
+  have h := Snapshot.sourceSnapshot_eq_iff r (LoopExhaustionReference.execute
+    (LoopExhaustionReference.Program.ofSource source) input 12)
+  rw [proposal_snapshot_static_success] at h
+  exact h
+
+/-- The actual static success keeps complete outer state/events, is not an intrinsic
+halt, and has a state-preserving nonrefusal view. No target execution is asserted. -/
+theorem proposal_snapshot_static_fields :
+    let r := LoopExhaustionReference.execute (LoopExhaustionReference.Program.ofSource source) input 12
+    (Snapshot.sourceSnapshot r).2 = input.initial ∧
+    (Snapshot.sourceSnapshot r).2.2.events = input.initial.2.events ∧
+    (∀ halt, (Snapshot.sourceSnapshot r).1 ≠ .error (.intrinsic halt)) ∧
+    ∃ v, Snapshot.nonrefusalView (Snapshot.sourceSnapshot r) = some v ∧
+      v.2 = input.initial ∧ Snapshot.nonrefusalView (Snapshot.sourceSnapshot r) ≠ none := by
+  dsimp only
+  have hs := Snapshot.sourceSnapshot_state (LoopExhaustionReference.execute
+    (LoopExhaustionReference.Program.ofSource source) input 12)
+  have hv : Snapshot.nonrefusalView (Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource source) input 12)) =
+      some (.ok (.normal .nil), input.initial) := by
+    rw [proposal_snapshot_static_success]
+    rfl
+  refine ⟨hs, Snapshot.sourceSnapshot_events _, fun halt => Snapshot.sourceSnapshot_not_intrinsic _ halt,
+    _, hv, (Snapshot.nonrefusalView_state _ _ hv).trans hs, ?_⟩
+  intro absent
+  obtain ⟨q, hq⟩ := (Snapshot.nonrefusalView_none_iff _).mp absent
+  rw [proposal_snapshot_static_success] at hq
+  cases hq
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic

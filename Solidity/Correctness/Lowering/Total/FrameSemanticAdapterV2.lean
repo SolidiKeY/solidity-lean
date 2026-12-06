@@ -74,3 +74,80 @@ theorem compatibility_silent (h : SourceCompatibility spec)
   rfl
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal
+
+/-! Retained Source snapshot data. No target receipt, execution or coupling is installed. -/
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
+
+inductive SnapshotStop (E : Source.Env) where
+  | source (halt : Source.Halt)
+  | intrinsic (halt : THalt)
+  | refused (state : LoopExhaustionReference.RefusalState E)
+
+abbrev AnnotatedSnapshot (E : Source.Env) (S T : Source.RCtx) :=
+  Except (SnapshotStop E) (Source.Out E.layout S T) × Source.EMState E []
+
+def sourceSnapshot {E : Source.Env} {S T : Source.RCtx}
+    (r : LoopExhaustionReference.Result E S T) : AnnotatedSnapshot E S T :=
+  let observed := LoopExhaustionReference.snapshot r
+  (match observed.1 with
+   | .ok out => .ok out
+   | .error (.inl halt) => .error (.source halt)
+   | .error (.inr refusal) => .error (.refused refusal), observed.2)
+
+abbrev OrdinarySnapshot (E : Source.Env) (S T : Source.RCtx) :=
+  Except (Source.Halt ⊕ THalt) (Source.Out E.layout S T) × Source.EMState E []
+
+def nonrefusalView {E : Source.Env} {S T : Source.RCtx}
+    (o : AnnotatedSnapshot E S T) : Option (OrdinarySnapshot E S T) :=
+  match o.1 with
+  | .ok out => some (.ok out, o.2)
+  | .error (.source halt) => some (.error (.inl halt), o.2)
+  | .error (.intrinsic halt) => some (.error (.inr halt), o.2)
+  | .error (.refused _) => none
+
+theorem sourceSnapshot_state {E : Source.Env} {S T : Source.RCtx}
+    (r : LoopExhaustionReference.Result E S T) : (sourceSnapshot r).2 = r.2 := rfl
+
+theorem sourceSnapshot_events {E : Source.Env} {S T : Source.RCtx}
+    (r : LoopExhaustionReference.Result E S T) :
+    (sourceSnapshot r).2.2.events = r.2.2.events := rfl
+
+theorem sourceSnapshot_eq_iff {E : Source.Env} {S T : Source.RCtx}
+    (r s : LoopExhaustionReference.Result E S T) :
+    sourceSnapshot r = sourceSnapshot s ↔
+      LoopExhaustionReference.snapshot r = LoopExhaustionReference.snapshot s := by
+  unfold sourceSnapshot
+  rcases LoopExhaustionReference.snapshot r with ⟨rx, rs⟩
+  rcases LoopExhaustionReference.snapshot s with ⟨sx, ss⟩
+  rcases rx with (rh | rq) | ro <;> rcases sx with (sh | sq) | so <;> simp
+
+theorem sourceSnapshot_not_intrinsic {E : Source.Env} {S T : Source.RCtx}
+    (r : LoopExhaustionReference.Result E S T) (halt : THalt) :
+    (sourceSnapshot r).1 ≠ .error (.intrinsic halt) := by
+  unfold sourceSnapshot
+  rcases LoopExhaustionReference.snapshot r with ⟨rx, rs⟩
+  rcases rx with (h | q) | o <;> simp
+
+theorem nonrefusalView_state {E : Source.Env} {S T : Source.RCtx}
+    (o : AnnotatedSnapshot E S T) (v : OrdinarySnapshot E S T)
+    (h : nonrefusalView o = some v) : v.2 = o.2 := by
+  rcases o with ⟨ox, st⟩
+  rcases ox with (halt | halt | q) | out <;> simp [nonrefusalView] at h <;>
+    cases h <;> rfl
+
+theorem nonrefusalView_none_iff {E : Source.Env} {S T : Source.RCtx}
+    (o : AnnotatedSnapshot E S T) :
+    nonrefusalView o = none ↔ ∃ q, o.1 = .error (.refused q) := by
+  rcases o with ⟨ox, st⟩
+  rcases ox with (halt | halt | q) | out <;> simp [nonrefusalView]
+
+theorem sourceSnapshot_success {E : Source.Env} {S T : Source.RCtx}
+    (out : Source.Out E.layout S T) (st : Source.EMState E []) :
+    sourceSnapshot (LoopExhaustionReference.inject (.ok out, st)) = (.ok out, st) := rfl
+
+theorem sourceSnapshot_failure {E : Source.Env} {S T : Source.RCtx}
+    (halt : Source.Halt) (st : Source.EMState E []) :
+    sourceSnapshot (S := S) (T := T) (LoopExhaustionReference.inject (.error halt, st)) =
+      (.error (.source halt), st) := rfl
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
