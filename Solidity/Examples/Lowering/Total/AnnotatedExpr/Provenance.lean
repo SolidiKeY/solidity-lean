@@ -1,0 +1,452 @@
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
+namespace Solidity.Examples.Lowering.Total.AnnotatedExpr
+open Solidity.Correctness.Lowering.Total
+open Decode.RegisteredAnnotation CallSpellExt Decode.AnnotatedExpr
+namespace ModeControl
+
+private def u8 (n : Nat) : Source.Syn .expr :=
+  .call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (Decode.num n) .nil))
+private def rawByte (n : Nat) : RawExpr := .call "uint8" [.num n]
+private def rawSubtraction : RawExpr := .binop .sub (rawByte 1) (rawByte 255)
+private def raw : RawExpr := .binop .addW (rawByte 1) rawSubtraction
+private def entry : CallSpelling := ⟨"#nested", fun
+  | [.binop .addW (.call "uint8" [.num outer])
+      (.binop .sub (.call "uint8" [.num left]) (.call "uint8" [.num right]))] =>
+      some (.addSub .add (u8 outer) (.addSub .sub (u8 left) (u8 right)))
+  | _ => none⟩
+private def originalCall : RawExpr := .call "#nested" [raw]
+private def inferred (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 true).get (by rfl)
+private def mode (innerChecked : Bool) : Mode
+  | [] => false
+  | [1, 0] => innerChecked
+  | _ => true
+private def annotated (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    Expr Γ.env Γ.tys (.int Source.IntTy.u8) := (inferred T Γ).2.val.annotate (mode innerChecked)
+private def castByte {E : Source.Env} {Δ : Source.RCtx} (b : Bool) :
+    Source.RExpr E Δ (.int Source.IntTy.u8) :=
+  if b then .convExplicit (.const (Source.Q.ofInt 255)) (by rfl)
+  else .convExplicit (.const (Source.Q.ofInt 1)) (by rfl)
+private def arg {E : Source.Env} {Δ : Source.RCtx} (b : Bool) :
+    Source.RExpr E Δ (.int Source.IntTy.u8) := .conv (castByte b) (.inr rfl)
+private def subtraction {E : Source.Env} {Δ : Source.RCtx} :
+    Source.RExpr E Δ (.int Source.IntTy.u8) := .binary .sub (arg false) (arg true)
+private def body {E : Source.Env} {Δ : Source.RCtx} :
+    Source.RExpr E Δ (.int Source.IntTy.u8) :=
+  .binary .add (arg false) (.conv subtraction (.inr rfl))
+private theorem inferred_body (T : Decode.Tables) (Γ : Source.Ctx) :
+    (inferred T Γ).2.val.typed.toR = body := rfl
+/-- The selected raw origin and root check accept both descendant mode assignments. -/
+def placed (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ innerChecked)
+      (annotated T Γ innerChecked) where
+  path := []
+  occurrence := rfl
+  rawPath := [0]
+  original := raw
+  tree := Tree.fromRaw true raw
+  origin := by
+    rw [(inferred T Γ).2.property.2]
+    exact Tree.fromRaw_at_child (raw := originalCall) (child := raw) true (i := 0) rfl []
+  checked := by
+    change false = (Tree.fromRaw true raw).checked
+    exact (Tree.checked_fromRaw true raw).symm
+/-- The selected original subtraction is actually present under the registered call. -/
+theorem raw_subtraction_origin (T : Decode.Tables) (Γ : Source.Ctx) :
+    (inferred T Γ).2.val.provenance.at [0, 1] =
+      some ⟨rawSubtraction, Tree.fromRaw true rawSubtraction⟩ := by
+  calc
+    (inferred T Γ).2.val.provenance.at [0, 1] = (Tree.fromRaw true originalCall).at [0, 1] :=
+      congrArg (fun tree => tree.at [0, 1]) (inferred T Γ).2.property.2
+    _ = (Tree.fromRaw true raw).at [1] :=
+      Tree.fromRaw_at_child true (i := 0) rfl [1]
+    _ = some ⟨rawSubtraction, Tree.fromRaw true rawSubtraction⟩ :=
+      Tree.fromRaw_at_child true (i := 1) rfl []
+/-- The inserted conversion makes the resolved child path longer than its direct typed slot. -/
+theorem resolved_subtraction_origin (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    (annotated T Γ innerChecked).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, ⟨subtraction, (mode innerChecked).at [1, 0]⟩⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode innerChecked)).at [1, 0] = _
+  rw [inferred_body] <;> rfl
+/-- The checked annotation agrees at this reached child; the unchecked option does not. -/
+theorem actual_descendant_mode (T : Decode.Tables) (Γ : Source.Ctx) :
+    (((inferred T Γ).2.val.provenance.at [0, 1]).map fun child => child.2.checked) = some true ∧
+      (annotated T Γ true).mode [1, 0] = true ∧ (annotated T Γ false).mode [1, 0] = false := by
+  simp only [raw_subtraction_origin, Option.map_some]
+  exact ⟨congrArg some (Tree.checked_fromRaw true rawSubtraction), rfl, rfl⟩
+/-- Checking the real nested subtraction propagates the arithmetic panic. -/
+theorem checked_subtraction (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (annotated T Γ true).eval G F 8 = Source.EM.lift (Source.panic .arithmetic) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode true)).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- With the same placement and an unchecked subtraction, the value is three. -/
+theorem unchecked_subtraction (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (annotated T Γ false).eval G F 8 = pure (.val (Source.intWrap Source.IntTy.u8 3)) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode false)).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Actual checkedness at the reached subtraction constructs its local child placement. -/
+def checked_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := raw_subtraction_origin T Γ
+  checked := by
+    change true = (Tree.fromRaw true rawSubtraction).checked
+    exact (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The unchecked child cannot be placed at these actual raw and resolved occurrences. -/
+theorem unchecked_not_placed (T : Decode.Tables) (Γ : Source.Ctx) :
+    ¬ ∃ link : Placement (inferred T Γ).2.val.provenance (annotated T Γ false)
+        (Expr.mk subtraction ((mode false).at [1, 0])),
+      link.path = [1, 0] ∧ link.rawPath = [0, 1] := by
+  rintro ⟨link, typedPath, rawPath⟩
+  have mismatch := link.mode_eq true
+  rw [typedPath, rawPath] at mismatch
+  simp only [Tree.mode, raw_subtraction_origin, Option.map_some, Option.getD_some,
+    Tree.checked_fromRaw] at mismatch
+  change false = true at mismatch
+  contradiction
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (checked_placement T Γ).path = [1, 0] ∧ (checked_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+/-- A generated conversion needs a typed link, not an invented raw origin. -/
+private def converted_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance ((annotated T Γ true).convert false (.inr rfl))
+      (Expr.mk subtraction ((mode true).at [1, 0])) :=
+  Placement.lift ⟨[0], Expr.convert_child false (annotated T Γ true) (.inr rfl)⟩
+    (checked_placement T Γ)
+/-- The extra typed conversion leaves the raw child origin unchanged. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (converted_placement T Γ).path = [0, 1, 0] ∧
+      (converted_placement T Γ).rawPath = [0, 1] :=
+  Placement.lift_paths _ (checked_placement T Γ)
+/-- Every checked child suffix survives beneath the new unchecked conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
+      (mode true).at [1, 0] :=
+  Expr.mode_at_of_at (converted_placement T Γ).occurrence
+/-- The selected wrapping subtree already supports its checked subtraction placement. -/
+private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true raw) (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual registered raw prefix adds no corresponding resolved node. -/
+private def rebased_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (relative_placement T Γ).rebaseRaw [0] (placed T Γ true).origin
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rebased_placement T Γ).path = [1, 0] ∧
+      (rebased_placement T Γ).rawPath = [0, 1] :=
+  Placement.rebaseRaw_paths _ [0] (placed T Γ true).origin
+/-- Rebasing recovers the complete original placement, not merely its root checked bit. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    rebased_placement T Γ = checked_placement T Γ := rfl
+/-- The selected call is the actual registered input already inferred above. -/
+private def selected_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.call "#nested" ((namedSelections ["x"] [raw] ["x"]).map Prod.snd)))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    change (Tree.fromRaw true (.call "#nested" [raw])).at [0, 1] = _
+    rw [← (inferred T Γ).2.property.2]
+    exact raw_subtraction_origin T Γ
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual first named origin transports the whole checked child placement. -/
+private def named_original_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (selected_placement T Γ).namedOriginal (j := 0) (i := 0) (key := "x") (suffix := [1]) rfl rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (named_original_placement T Γ).path = [1, 0] ∧
+      (named_original_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+/-- The unchanged callback's actual name/effect guards admit this pre-recursion selection. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x"] [raw]) = .ok (.call "#nested" [raw]) := rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    match (selected_placement T Γ).namedSource (j := 0) (key := "x") (suffix := [1]) rfl rfl with
+    | .inl link => link.rawPath = [0, 1]
+    | .inr _ => False := rfl
+/-- Repeated supplied names share the first zipped value; missing later values add no origin. -/
+private def duplicatedOriginal (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.named "#nested" ["x", "x"] [raw]))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  toChildLink := (named_original_placement T Γ).toChildLink
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    rw [Tree.fromRaw_at_child true (i := 0) rfl [1]]
+    exact Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- One established original child can inhabit two distinct declaration selections. -/
+private def duplicatedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :=
+  (duplicatedOriginal T Γ).namedSelected (ps := ["x", "x"]) (j := j.val)
+    (i := 0) (key := "x") (suffix := [1]) (by cases j using Fin.cases <;> simp_all) rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (duplicatedPlacement T Γ 0).rawPath = [0, 1] ∧
+      (duplicatedPlacement T Γ 1).rawPath = [1, 1] ∧
+      (duplicatedPlacement T Γ 0).path = (duplicatedPlacement T Γ 1).path ∧
+      (duplicatedPlacement T Γ 0).tree = (duplicatedPlacement T Γ 1).tree :=
+  ⟨rfl, rfl, rfl, rfl⟩
+/-- The selected duplicate retains the actual converted typed child and its entire mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :
+    (annotated T Γ true).at (duplicatedPlacement T Γ j).path =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (duplicatedPlacement T Γ j).occurrence
+/-- The real callback admits repeated declaration selections without fabricating a new origin. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint), ("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x", "x"] [raw]) = .ok (.call "#nested" [raw, raw]) := rfl
+/-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
+private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
+private def synthetic_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.num 0))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := .num 0
+  tree := Tree.fromRaw ambient (.num 0)
+  origin := rfl
+  checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) :=
+  (synthetic_placement ambient).namedDefault (j := 0) (key := "x") rfl rfl
+/-- The selected default retains its whole synthetic tree and actual typed root. -/
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    (default_placement (E := E) (Δ := Δ) ambient).rawPath = [0] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).path = [] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).tree = Tree.fromRaw ambient (.num 0) :=
+  ⟨rfl, rfl, rfl⟩
+/-- The actual callback admits a named default when no original value is zipped. -/
+example : namedStep [("f", { params := [("x", .prim .uint)], body := [] })]
+    (.named "f" ["x"] []) = .ok (.call "f" [.num 0]) := rfl
+/-- The default is not an occurrence in the empty original argument list. -/
+example : (Tree.fromRaw true (.named "f" ["x"] [])).at [0] = none := rfl
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    match (default_placement (E := E) (Δ := Δ) ambient).namedSource
+      (j := 0) (key := "x") (suffix := []) rfl rfl with
+    | .inl _ => False
+    | .inr link => link.rawPath = [] ∧ link.original = .num 0 := ⟨rfl, rfl⟩
+/-- Unchecking only the actual inferred parent keeps the nested checked subtraction. -/
+private def rootUnchecked (T : Decode.Tables) (Γ : Source.Ctx) :=
+  ((inferred T Γ).2.val.annotate (fun _ => true)).withRootMode false
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).mode.child 1 = (fun _ => true) :=
+  Expr.withRootMode_child _ false 1
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, ⟨subtraction, fun _ => true⟩⟩ := by
+  unfold rootUnchecked
+  rw [Expr.withRootMode_at]
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+  rw [inferred_body]
+  rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (rootUnchecked T Γ).eval G F 8 = Source.EM.lift (Source.panic .arithmetic) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR
+    (Mode.node false (fun _ _ => true))).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Parent-only mode replacement preserves this actual descendant's exact provenance. -/
+private def recheckedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :=
+  (checked_placement T Γ).withRootMode checked (by change [1, 0] ≠ []; decide)
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (recheckedPlacement T Γ checked).path = [1, 0] ∧
+      (recheckedPlacement T Γ checked).rawPath = [0, 1] ∧
+      (recheckedPlacement T Γ checked).tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    ((annotated T Γ true).withRootMode checked).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (recheckedPlacement T Γ checked).occurrence
+/-- Root links cannot meet the non-root precondition, even with valid root provenance. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) : ¬ (placed T Γ true).path ≠ [] := by
+  simp only [placed, ne_eq, not_true_eq_false, not_false_eq_true]
+/-- Arbitrary modes outside the reached subtree do not invalidate its local placement. -/
+private def retainedSubtractionMode (outside : Mode) : Mode :=
+  outside.replace [1, 0] ((mode true).at [1, 0])
+private def retainedSubtractionPlacement (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :=
+  (checked_placement T Γ).reannotate (retainedSubtractionMode outside)
+    (Mode.replace_at outside [1, 0] ((mode true).at [1, 0]))
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (retainedSubtractionPlacement T Γ outside).path = [1, 0] ∧
+      (retainedSubtractionPlacement T Γ outside).rawPath = [0, 1] ∧
+      (retainedSubtractionPlacement T Γ outside).tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (Expr.mk (annotated T Γ true).term (retainedSubtractionMode outside)).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (retainedSubtractionPlacement T Γ outside).occurrence
+example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] :=
+  congrFun (Mode.replace_child_ne outside 1 0 [0] ((mode true).at [1, 0]) (by decide)) [0]
+/-- Installation through the generated conversion path leaves the parent flag unchanged. -/
+example (outside : Mode) : retainedSubtractionMode outside [] = outside [] :=
+  Mode.replace_root outside 1 [0] ((mode true).at [1, 0])
+/-- Even absent suffix flags belong to the supplied complete child mode. -/
+example (outside : Mode) (suffix : List Nat) :
+    retainedSubtractionMode outside ([1, 0] ++ suffix) = (mode true).at [1, 0] suffix :=
+  congrFun (Mode.replace_at outside [1, 0] ((mode true).at [1, 0])) suffix
+private theorem installedChecked : retainedSubtractionMode (mode false) = mode true := by
+  funext path
+  match path with
+  | [] => rfl
+  | 0 :: rest => rfl
+  | [1] => rfl
+  | 1 :: 0 :: rest => rfl
+  | 1 :: (j + 1) :: rest => rfl
+  | (i + 2) :: rest => rfl
+/-- Installing the checked child changes the actual unchecked result into its arithmetic panic. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (Expr.mk (annotated T Γ false).term (retainedSubtractionMode (mode false))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rw [installedChecked]
+  exact checked_subtraction T Γ G F
+/-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
+example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
+    (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (m.at [0])).eval G F n p known =
+      (LValue.mk lhs (m'.at [0])).eval G F n p known :=
+  Term.eval_at_congr_modes agree [0] rfl G F n p known false
+/-- The selected tail is an argument helper; reverse evaluation and zero fuel remain covered. -/
+example {E Δ σ σs} (head : Source.RExpr E Δ σ) (tail : Source.RArgs E Δ σs) (m m' : Mode)
+    (agree : (Term.args (.cons head tail)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Term.args tail).eval G F n (m.at [1]) p known reverse =
+      (Term.args tail).eval G F n (m'.at [1]) p known reverse :=
+  Term.eval_at_congr_modes agree [1] rfl G F n p known reverse
+/-- Two actual whole-fold passes preserve the original tree and canonical final provenance. -/
+example (ambient : Bool)
+    (t : Tree (.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4))) :
+    (do
+      let ⟨mid, before⟩ ← t.produceSyntax RawExpr.foldConst ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax RawExpr.foldConst ambient
+      pure (⟨out, (before.val.1, after.val.2)⟩ : Σ out, Tree _ × Tree out)) =
+        .ok ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩ := by
+  rw [← Tree.produceSyntax_bind]
+  rw [Tree.produceSyntax_ok (out := .num 2) (success := by rfl)]
+  rfl
+/-- A first-stage fold refusal wins over any second-stage producer, without a new premise. -/
+example (ambient : Bool) (t : Tree (.binop .div (.num 1) (.num 2)))
+    (second : RawExpr → Except String RawExpr) :
+    (do
+      let ⟨mid, before⟩ ← t.produceSyntax RawExpr.foldConst ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax second ambient
+      pure (⟨out, (before.val.1, after.val.2)⟩ : Σ out, Tree _ × Tree out)) =
+        .error "a non-integral rational constant" := by
+  rw [← Tree.produceSyntax_bind]
+  rw [Tree.produceSyntax_error (failure := by rfl)]
+  rfl
+/-- Actual syntax inference retains uniform raw provenance under unchecked ambient mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.val.provenance =
+      Tree.decorate (fun _ => false) [] originalCall := by
+  exact (((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.property.2).trans
+    (Tree.fromRaw_false originalCall [])
+/-- Checked ambient mode is not uniform: the actual raw wrapping child remains unchecked. -/
+example : Tree.fromRaw true originalCall ≠ Tree.decorate (fun _ => true) [] originalCall := by
+  intro same
+  have flags := congrArg (fun t => (t.child ⟨0, by decide⟩).checked) same
+  dsimp only at flags
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw, Tree.child_decorate, Tree.checked_decorate] at flags
+  contradiction
+/-- Actual whole-fold output constructs root placement despite retained negative syntax. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ l : Literal T R Γ (.unop .neg (.num 2)),
+      Nonempty (Placement (Tree.fromRaw ambient (.unop .neg (.num 2)))
+        (l.annotate ambient) (l.annotate ambient)) ∧ (l.annotate ambient).at [0] = none ∧
+      ∀ G F n p known, (l.annotate ambient).eval G F (n + 1) p known = pure (.const l.value) := by
+  have run : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
+  rcases fold_literal (T := T) (R := R) (Γ := Γ) run with same | literal
+  · cases same
+  · obtain ⟨l⟩ := literal
+    exact ⟨l, ⟨l.placement ambient⟩, l.annotate_no_child ambient 0 [], fun G F n p known => l.eval _ G F n p known⟩
+/-- Its raw numeric child exists only in provenance, not as a fabricated resolved child. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
+      some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
+  Tree.fromRaw_at_child ambient (i := 0) rfl []
+/-- A whole fractional fold has an actual chosen constant derivation before normalization. -/
+private def foldRaw : RawExpr := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)
+private def foldSource : Source.Syn .expr :=
+  .mulDivMod .mul (.mulDivMod .div (Decode.num 1) (Decode.num 2)) (Decode.num 4)
+private def foldTyped (Γ : Source.Ctx) : Source.Typed Γ foldSource (.rational (Source.Q.ofInt 2)) :=
+  .const rfl rfl rfl
+private def foldInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C foldRaw foldSource :=
+  .binary rfl (.binary rfl (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 4))
+private def foldRoot (Γ : Source.Ctx) (ambient : Bool) :
+    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) :=
+  ⟨(foldTyped Γ).toR, (Tree.fromRaw ambient foldRaw).mode ambient⟩
+private def foldPlacement (Γ : Source.Ctx) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient foldRaw) (foldRoot Γ ambient) (foldRoot Γ ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := foldRaw
+  tree := Tree.fromRaw ambient foldRaw
+  origin := rfl
+  checked := rfl
+/-- The inferred output retains the original placement, not a fictional output raw subtree. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.num 2) t) ∧
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∃ moved : Placement (Tree.fromRaw ambient foldRaw)
+          (Expr.mk folded.toR ((Tree.fromRaw ambient foldRaw).mode ambient)) (foldRoot Γ ambient),
+        moved.path = [] ∧ moved.rawPath = [] ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨foldRaw, Tree.fromRaw ambient foldRaw⟩ :=
+  Placement.foldInput C 0 (foldInput C T R) rfl rfl _ _ (foldPlacement Γ ambient)
+/-- The same producer receipt separately constructs the genuinely different output provenance. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient foldRaw).produceSyntax RawExpr.foldConst ambient =
+      .ok ⟨.num 2, ⟨(Tree.fromRaw ambient foldRaw, Tree.fromRaw ambient (.num 2)), rfl, rfl⟩⟩ :=
+  Tree.produceSyntax_ok (Tree.fromRaw ambient foldRaw) RawExpr.foldConst ambient rfl
+/-- The original fractional child remains raw provenance only; no runtime child is fabricated. -/
+example (Γ : Source.Ctx) (ambient : Bool) :
+    (foldRoot Γ ambient).at [0] = none := rfl
+/-- Whole fractional folding decorates the actual stateful result without any callback replay. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩), st), memo) := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  rfl
+/-- A fold refusal is retained before recursive callbacks and creates no output provenance. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+/-- A negative fold still runs its real child callback; decoration retains that refusal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.num 2) sc st memo = .error msg) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C rc (k := 2) rfl]
+  simp [bind, ReaderT.bind, StateT.bind, callback, Except.bind, Except.map]
+/-- Erasing the decoration recovers the actual callback-free folded action at all states. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
+  rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+end ModeControl
+end Solidity.Examples.Lowering.Total.AnnotatedExpr

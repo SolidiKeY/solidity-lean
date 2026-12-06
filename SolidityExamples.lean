@@ -307,6 +307,7 @@ import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace
 import Solidity.Examples.ElabTotal.HoistArithmeticConditional
 import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
+import Solidity.Examples.ElabTotal.HoistArrayConditional
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
@@ -330,6 +331,7 @@ import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceConditional
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
+import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
@@ -340,6 +342,7 @@ import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
 import Solidity.Examples.ElabTotal.KnotLaws.Names
+import Solidity.Examples.ElabTotal.KnotStableHoist
 import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.KnotV2Laws
 import Solidity.Examples.ElabTotal.Lower
@@ -466,6 +469,7 @@ import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
+import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.Coverage
 import Solidity.Examples.Lowering.Sim.Coverage.ThreadedV2
 import Solidity.Examples.Lowering.Sim.CoverageBranch
@@ -491,6 +495,7 @@ import Solidity.Examples.Lowering.Total.AnnotatedExpr
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.ExternalCall
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.IndexedAccess
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.Projections
+import Solidity.Examples.Lowering.Total.AnnotatedExpr.Provenance
 import Solidity.Examples.Lowering.Total.ArgumentInference
 import Solidity.Examples.Lowering.Total.ArithmeticInference
 import Solidity.Examples.Lowering.Total.BoundaryV2
@@ -508,6 +513,7 @@ import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
 import Solidity.Examples.Lowering.Total.EnumUseDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation
+import Solidity.Examples.Lowering.Total.ExecutionObservation.Exhaustion
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
@@ -525,7 +531,10 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
+import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
+import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
+import Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
 import Solidity.Examples.Lowering.Total.FullDomainMetadata
 import Solidity.Examples.Lowering.Total.FullDomainRecursive
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
@@ -561,6 +570,8 @@ import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Conditional
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
