@@ -9,39 +9,53 @@ variable (C : Contract) [FreshNames]
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- The result part of the declared-call arm, in production order, over the
-callback record of `knotF`: `P` and `args` are what `hoistCallArgs` returned. -/
+open Lean Meta Elab Term in
+/-- Extract the unique production continuation following argument preparation.
+The search fails closed unless all such binds have one identical continuation. -/
+private partial def callResultContinuations (e : Expr) : MetaM (Array Expr) := do
+  if e.isAppOfArity ``Bind.bind 6 then
+    let action := e.getAppArgs[4]!
+    if action.isAppOfArity ``ElabRec.hoistCallArgs 4 then
+      let callee := action.getAppArgs[2]!
+      unless callee.isFVar do throwError "production call callee is not a binder"
+      return #[← mkLambdaFVars #[callee] e.getAppArgs[5]!] ++
+        (← callResultContinuations e.getAppArgs[5]!)
+  match e with
+  | .letE _ _ value body _ => callResultContinuations (body.instantiate1 value)
+  | .lam .. => lambdaTelescope e fun _ body => callResultContinuations body
+  | .app .. =>
+    let mut found ← callResultContinuations e.getAppFn
+    for arg in e.getAppArgs do
+      found := found ++ (← callResultContinuations arg)
+    return found
+  | .mdata _ body => callResultContinuations body
+  | _ => return #[]
+
+open Lean Meta Elab Term in
+/-- Elaborate the actual arm continuation, without maintaining a second evaluator. -/
+elab "production_call_result% " contract:term ", " callbacks:term ", "
+    callee:term ", " prepared:term : term => do
+  let applied ← elabTerm (← `(hoistWith $contract $callbacks)) none
+  let applied ← instantiateMVars applied
+  let info ← getConstInfo ``hoistWith
+  let some body := info.value? | throwError "hoistWith has no body"
+  let body ← instantiateLambda body applied.getAppArgs
+  -- Zeta expansion duplicates do-notation joins; compare their exact terms.
+  let found := (← callResultContinuations body).toList.eraseDups.toArray
+  unless found.size == 1 do
+    throwError "expected one distinct production hoistCallArgs continuation, found {found.size}"
+  let f ← elabTerm callee (some (mkConst ``String))
+  let continuation := found[0]!.beta #[f]
+  let pair ← elabTerm prepared (some (← inferType continuation).bindingDomain!)
+  let result := continuation.beta #[pair]
+  discard <| Lean.Meta.check result
+  return result
+
+/-- The result continuation extracted from `hoistWith`, over the callback
+record of `knotF`: `P` and `args` are what `hoistCallArgs` returned. -/
 abbrev declaredCallResult (K : DecodeKnot C) (f : String) (P : SProg C)
-    (args : List RawExpr) : ElabM (SProg C × RawExpr) := do
-  let some (_, d) := (← read).funs.find? (·.1 == f)
-    | throw s!"{f} is not a function declared before this one"
-  match d.ret with
-    | some (r, .prim p) =>
-      let n := (lookupBy r d.widths).getD 256
-      let Γ ← nctx
-      let x ← freshCapture "se"
-      let Q ← (callBodyRec C K).elabCall f args (some (x, p)) n (resNew := true)
-      declare C (toString x) (.val p n)
-      declareShape (toString x) (shapeUnder d.widths r)
-      pure (P ++ [.of Γ (.declLocal p x none)] ++ Q, .name (toString x))
-    | some (r, .ref R) =>
-      if d.retStorage then
-        let x ← freshCapture "sp"
-        let Q ← (callBodyRec C K).elabStorageCall f args R fun Γ r =>
-          pure (.of ((r, .alias R) :: Γ) (.declStorage R x (some (.path (.alias .here)))))
-        declare C (toString x) (.alias R)
-        declareShape (toString x) (shapeUnder d.widths r)
-        pure (P ++ Q, .name (toString x))
-      else
-        let x ← freshCapture "mv"
-        let Q ← (callBodyRec C K).elabMemCall f args R fun Γ r hm =>
-          pure (.of ((r, .mem R) :: Γ) (.declMem R x (some (.alias (.var .here hm))) rfl hm))
-        declare C (toString x) (.mem R)
-        declareShape (toString x) (shapeUnder d.widths r)
-        pure (P ++ Q, .name (toString x))
-    | none =>
-      if d.rets.isEmpty then throw s!"{f} returns no value"
-      else throw s!"{f} returns {d.rets.length} values, which a tuple assignment takes"
+    (args : List RawExpr) : ElabM (SProg C × RawExpr) :=
+  production_call_result% C, (callBodyRec C K), f, (P, args)
 
 /-- The declared-call arm from its argument preparation on. -/
 abbrev declaredCall (K : DecodeKnot C) (f : String) (args : List RawExpr) :
@@ -178,7 +192,8 @@ theorem declaredCallResult_trace (k : DecodeKnot C) (f : String) (P : SProg C)
         intro site reached
         cases List.mem_singleton.mp reached
         exact ⟨rfl, rfl, rfl, g, d, found, .inr ⟨r, R, ret, rfl⟩⟩
-      · apply constantThen_sites C k (freshCapture "mv")
+      · simp only [pure_bind]
+        apply constantThen_sites C k (freshCapture "mv")
         intro x next nextMemo returned
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := by simpa only [fresh, Except.ok.injEq, Prod.mk.injEq] using returned
         refine ⟨_, thenConstant_trace C

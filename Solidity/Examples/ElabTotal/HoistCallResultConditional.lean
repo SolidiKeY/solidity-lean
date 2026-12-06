@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 
-/-! Controls for the declared-call result helper: each return kind, both
+/-! Controls for the declared-call result helper: each return kind, lookup and return
 refusals, the exact reached entry and what removing its decrease changes. They
 make no claim about execution of the elaborated program. -/
 namespace Solidity.Examples.ElabTotal.HoistCallResultConditional
@@ -17,8 +17,8 @@ private def sc : ElabScope := { top := false, funs := [
   ("silent", { params := [], body := [] }),
   ("pair", { params := [], rets := [("a", .prim .uint), ("b", .prim .bool)], body := [] })] }
 
-/-- Answers only the three entries the result part may reach; each leaves a
-mark in the counter and the memo. -/
+/-- Answers only the three entries the result part may reach; with observable outputs
+and selected counter and memo changes. -/
 private def marker : DecodeKnot C
   | .callRet "scalar" [.num 4] (some (x, .uint)) 8 false false true false => do
     unless x == .fresh "se" 5 do throw "wrong fresh result name"
@@ -116,8 +116,9 @@ left by the callback, and the `declLocal` prefix after the prepared program. -/
   | .error msg => msg == ""
   | .ok _ => false
 
-/- The production Hoist entry runs this arm for a declared callee: the same
-complete result as `declaredCall`, here with a literal argument. -/
+/- Production-entry controls compare selected outputs with the extracted arm.
+The conditional theorems above compare complete results; these executable
+checks pin dispatch and observable outputs for the concrete callees. -/
 #guard match knotF C marker (.hoist (.call "scalar" [.num 4])) sc ([], 5) {},
     declaredCall C marker "scalar" [.num 4] sc ([], 5) {} with
   | .ok (((p, .name x), (Γ, counter)), memo), .ok (((q, .name y), (Δ, counter')), memo') =>
