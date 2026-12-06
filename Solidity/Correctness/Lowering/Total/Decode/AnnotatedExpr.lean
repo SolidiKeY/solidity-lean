@@ -61,6 +61,49 @@ theorem Term.at_append {Γ} (root : Term E Γ) (p q : List Nat) :
   | cons i p ih => simp only [List.cons_append, Term.at]; cases root.parts[i]? <;> simp_all
 /-- A subtree retains all of its own descendant modes, independent of its parent. -/
 def Mode.at (m : Mode) (path : List Nat) : Mode := fun suffix => m (path ++ suffix)
+/-- Install an entire child mode at a structural path, retaining every sibling branch.
+This constructs mode data only; an actual occurrence is still required for placement. -/
+def Mode.replace (m : Mode) (path : List Nat) (subtree : Mode) : Mode :=
+  match path with
+  | [] => subtree
+  | i :: rest => Mode.node (m []) fun j =>
+      if j = i then (m.child i).replace rest subtree else m.child j
+/-- The selected suffix is exactly the supplied complete mode, including all descendants. -/
+theorem Mode.replace_at (m : Mode) (path : List Nat) (subtree : Mode) :
+    (m.replace path subtree).at path = subtree := by
+  induction path generalizing m with
+  | nil => rfl
+  | cons i rest ih =>
+    funext suffix
+    simpa [Mode.replace, Mode.at, Mode.node] using congrFun (ih (m.child i)) suffix
+/-- Installing below a child leaves the current node flag unchanged. -/
+theorem Mode.replace_root (m : Mode) (i : Nat) (path : List Nat) (subtree : Mode) :
+    m.replace (i :: path) subtree [] = m [] := rfl
+/-- A different immediate branch retains its entire mode, not merely its root flag. -/
+theorem Mode.replace_child_ne (m : Mode) (i j : Nat) (path : List Nat) (subtree : Mode)
+    (different : j ≠ i) : (m.replace (i :: path) subtree).child j = m.child j := by
+  funext suffix
+  simp [Mode.replace, Mode.child, Mode.node, different]
+/-- Installation below a shared prefix is exactly local installation in that suffix mode. -/
+theorem Mode.replace_at_prefix (m : Mode) (stem path : List Nat) (subtree : Mode) :
+    (m.replace (stem ++ path) subtree).at stem = (m.at stem).replace path subtree := by
+  induction stem generalizing m with
+  | nil => rfl
+  | cons i rest ih =>
+    funext suffix
+    simpa [Mode.replace, Mode.at, Mode.node] using congrFun (ih (m.child i)) suffix
+/-- Divergent branches below any common stem retain complete modes independently.
+No claim is made for overlapping paths or for existence of a typed occurrence. -/
+theorem Mode.replace_at_diverge (m : Mode) (stem left right : List Nat)
+    (i j : Nat) (subtree : Mode) (different : j ≠ i) :
+    (m.replace (stem ++ i :: left) subtree).at (stem ++ j :: right) =
+      m.at (stem ++ j :: right) := by
+  induction stem generalizing m with
+  | nil =>
+    exact congrArg (fun mode => mode.at right) (Mode.replace_child_ne m i j left subtree different)
+  | cons k rest ih =>
+    funext suffix
+    simpa [Mode.replace, Mode.at, Mode.node] using congrFun (ih (m.child k)) suffix
 /-- Query an expression occurrence through any helper containers without losing its index. -/
 def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Expr E Γ σ) := do
   match ← (Term.expr root.term).at path with
