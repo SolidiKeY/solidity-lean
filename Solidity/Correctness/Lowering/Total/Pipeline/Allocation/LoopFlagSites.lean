@@ -658,6 +658,51 @@ theorem production_guards_reserved [FreshNames] (rs : Option (List String))
   · have provenance := orderedNames_reserved ks bodyfl names start st.2 floor
     simpa only [result] using provenance
 
+/-- Actual recursive list-guard execution after successful head and tail calls.
+The reserved floor is derived through both production prefixes, not assumed at
+the guard. Origins are relative to the tail's final flags/counter. -/
+theorem list_guard_reserved [FreshNames] (rs : Option (List String))
+    (s head : RawStmt) (ss tail : List RawStmt) (ab ab' : List Abrupt)
+    (fl mid next : LoopFlags) (sc : ElabScope) (before st1 st2 : ECtx × Nat)
+    (memo m1 m2 : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (headRun : ((((lowerStmt rs s).run fl).run sc).run before).run memo =
+      .ok ((((head, ab), mid), st1), m1))
+    (tailRun : ((((lowerList rs ss).run mid).run sc).run st1).run m1 =
+      .ok ((((tail, ab'), next), st2), m2))
+    (abrupt : ab.isEmpty = false) (notJump : s.isJump = false)
+    (nonempty : tail.isEmpty = false) :
+    let (xs, final, n) := orderedNames ab next st2.2
+    let g := match (xs.map fun x => RawExpr.unop .not (.name x)).reverse with
+      | g :: rest => RawExpr.andAll rest.reverse g
+      | [] => RawExpr.bool true
+    ((((lowerList rs (s :: ss)).run fl).run sc).run before).run memo =
+      .ok (((([head, RawStmt.ite g tail []], Abrupt.union ab ab'), final),
+        (st2.1, n)), m2) ∧
+    st2.1 = before.1 ∧ m2 = memo ∧ ValuesV2.nextIndex names start ≤ n ∧
+      (∀ x ∈ xs, ReservedOrigin next st2.2 names x) ∧
+      (∀ k x, selected k final = some x → ReservedOrigin next st2.2 names x) := by
+  obtain ⟨ctx1, grow1, cache1⟩ := LoopCounter.lowerStmt_preserves_flags rs s head ab
+    fl mid sc before st1 memo m1 headRun
+  obtain ⟨ctx2, grow2, cache2⟩ := LoopCounter.lowerList_preserves_flags rs ss tail ab'
+    mid next sc st1 st2 m1 m2 tailRun
+  have floor := Nat.le_trans reserved (Nat.le_trans grow1 grow2)
+  rcases result : orderedNames ab next st2.2 with ⟨xs, final, n⟩
+  have guard := notAny_ordered_bare ab next sc st2.1 st2.2 m2
+  simp only [result] at guard
+  constructor
+  · rw [LowerKernel.fixed.1]
+    simp only [LowerKernel.listStep]
+    rw [run_bind_ok _ _ fl mid sc before st1 memo m1 _ headRun]
+    simp only [abrupt, notJump, Bool.false_eq_true, ↓reduceIte]
+    rw [run_bind_ok _ _ mid next sc st1 st2 m1 m2 _ tailRun]
+    simp only [nonempty, Bool.false_eq_true, ↓reduceIte]
+    rw [run_bind_ok _ _ next final sc _ _ m2 m2 _ guard]
+    rfl
+  · refine ⟨ctx2.trans ctx1, cache2.trans cache1, ?_⟩
+    have provenance := orderedNames_reserved ab next names start st2.2 floor
+    simpa only [result] using provenance
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)

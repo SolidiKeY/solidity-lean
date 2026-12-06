@@ -727,4 +727,27 @@ example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (u : RawStmt) (body : Li
     (locals, counter) memo rfl
   simpa [orderedNames, selectStep, selected, base, install] using law
 
+/-- Actual recursive production prefixes: a block allocates cnt9; the following
+list guard reuses it after lowering the tail, without another counter advance. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerList none [.block [.cont], RawStmt.setBool "z" true]).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok (((([.block [RawStmt.setBool "cnt9" true],
+          .ite (.unop .not (.name "cnt9")) [RawStmt.setBool "z" true] []], [Abrupt.cnt]),
+        { cnt := some "cnt9", ret := some alias, inLoop := true }), (locals, 10)), memo) := by
+  have law := list_guard_reserved none (.block [.cont]) (.block [RawStmt.setBool "cnt9" true])
+    [RawStmt.setBool "z" true] [RawStmt.setBool "z" true] [.cnt] []
+    { ret := some alias, inLoop := true }
+    { cnt := some "cnt9", ret := some alias, inLoop := true }
+    { cnt := some "cnt9", ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 10) (locals, 10) memo memo memo ["cnt008"] 0
+    (by change ValuesV2.nextIndex ["cnt008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl) rfl rfl rfl
+  simpa [orderedNames, selectStep, selected, base, install, Abrupt.union] using law.1
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
