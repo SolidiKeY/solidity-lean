@@ -271,6 +271,8 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/HoistCallResultConditional.lean` | Controls for primitive, storage, memory and refusing ordinary calls. |
 | `Correctness/Elab/KnotStable/HoistSliceConditional.lean` | Conditional cut agreement for the Hoist slice family and byte indexing, at one complete initial state. |
 | `Examples/ElabTotal/HoistSliceConditional.lean` | Controls for conditional cut agreement of the Hoist slice family: observed state and memo, exact fresh names, refusals before any callback, and the failure when a reached decrease is removed. |
+| `Correctness/Elab/KnotStable/HoistFunctionValueConditional.lean` | Conditional cut agreement for the `#callValue` and named function-value Hoist arms at one complete state. |
+| `Examples/ElabTotal/HoistFunctionValueConditional.lean` | Controls for the function-value Hoist arms: scalar call capture state, redirect, refusals without decreases, and the failure when the reached decrease is omitted. |
 | `Correctness/Elab/KnotStable/HoistStructConditional.lean` | Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, in both evaluation orders. |
 | `Examples/ElabTotal/HoistStructConditional.lean` | Controls for the struct literal arm: both evaluation orders with a value and a reference member, the member-count refusal, a failing member and the strict cut. |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | AST-only full-word sizes, member offsets and bounds; preserves the established `Solidity.Evm` definitions and equation lemmas. |
