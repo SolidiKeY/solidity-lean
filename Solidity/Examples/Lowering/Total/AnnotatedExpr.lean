@@ -1399,5 +1399,36 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
 /-- Root links cannot meet the non-root precondition, even with valid root provenance. -/
 example (T : Decode.Tables) (Γ : Source.Ctx) : ¬ (placed T Γ true).path ≠ [] := by
   simp only [placed, ne_eq, not_true_eq_false, not_false_eq_true]
+/-- Arbitrary modes outside the reached subtree do not invalidate its local placement. -/
+private def retainedSubtractionMode (outside : Mode) : Mode
+  | 1 :: 0 :: suffix => (mode true).at [1, 0] suffix
+  | path => outside path
+private def retainedSubtractionPlacement (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :=
+  (checked_placement T Γ).reannotate (retainedSubtractionMode outside) rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (retainedSubtractionPlacement T Γ outside).path = [1, 0] ∧
+      (retainedSubtractionPlacement T Γ outside).rawPath = [0, 1] ∧
+      (retainedSubtractionPlacement T Γ outside).tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (Expr.mk (annotated T Γ true).term (retainedSubtractionMode outside)).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (retainedSubtractionPlacement T Γ outside).occurrence
+example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] := rfl
+/-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
+example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
+    (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (m.at [0])).eval G F n p known =
+      (LValue.mk lhs (m'.at [0])).eval G F n p known :=
+  Term.eval_at_congr_modes agree [0] rfl G F n p known false
+/-- The selected tail is an argument helper; reverse evaluation and zero fuel remain covered. -/
+example {E Δ σ σs} (head : Source.RExpr E Δ σ) (tail : Source.RArgs E Δ σs) (m m' : Mode)
+    (agree : (Term.args (.cons head tail)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Term.args tail).eval G F n (m.at [1]) p known reverse =
+      (Term.args tail).eval G F n (m'.at [1]) p known reverse :=
+  Term.eval_at_congr_modes agree [1] rfl G F n p known reverse
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
