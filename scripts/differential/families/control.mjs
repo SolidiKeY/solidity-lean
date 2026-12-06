@@ -51,7 +51,7 @@ export function render(spec) {
   return {...spec, program, function:'run()', args:[]};
 }
 
-/** Family-local entry point because the frozen registry only admits arithmetic.
+/** Retained family-local entry point; the shared runner also dispatches control.
  * Uses production source admission, interpreter and reference EVM; refusals and
  * incomplete shrinking fail the campaign and remain in its denominator.
  * node scripts/differential/families/control.mjs --fuzz SEED COUNT --family control --compiler /path/to/soljson.js --out /absolute/path
@@ -165,7 +165,7 @@ export async function main(args) {
   const summary = {requested:opts.count, generated:0, agree:0, mismatch:0, invalid:0, blocked:0, unresolved:0, findings:[]};
   const deadline = performance.now() + opts.budget * 1000;
   const timeout = () => Math.max(1,Math.min(300000,deadline-performance.now()));
-  // Replay only this family's committed fixtures; generic replay is arithmetic-only.
+  // This standalone campaign replays only its own family's committed fixtures.
   const paths = call('git',['ls-tree','-r','--name-only','HEAD','--','scripts/differential/findings/'])
     .split('\n').filter(p => /\/control-[0-9a-f]+\.json$/.test(p));
   summary.known = [];
