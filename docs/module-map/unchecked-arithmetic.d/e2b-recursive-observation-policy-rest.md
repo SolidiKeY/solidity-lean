@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | Draft terminal policy for independent decorations of complete recursive Source executions: all-horizon consistency, actual refusal equivalence and exact same-horizon legacy prefix projection. No canonical binding or ordered-event claim. |
+| `Examples/Lowering/Total/RecursiveObservationRefinement.lean` | Recursive loop-body refusal and a smaller unresolved horizon for arbitrary full execution inputs, including plans, calldata knowledge, frame and placeholder. |
