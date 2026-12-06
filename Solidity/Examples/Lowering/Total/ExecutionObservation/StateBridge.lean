@@ -174,10 +174,9 @@ theorem event_refusal_control (tgt : TRes (Out xContract eventEntry.H [.val .uin
     .ordinary (.error .timeout, (.nil, eventInput.initial.2)) from rfl]
   exact corresponds_iff_of_source _ _
 open Source.AssumptionV2 in
-/-- **The closed recursive family, given `hEv`** (assumed, not proved). The legacy root of the
-eventful call corresponds from horizon 20 on, with the same two events; below, a prefix. -/
+/-- The legacy root of the actual recursive family corresponds from horizon 20 on, with
+the same two ordered events. At earlier horizons it retains a prefix of those events. -/
 theorem event_recursive_control
-    (hEv : EventPrefixMonotone eventInput.glob (Program.legacy eventInput.glob.prog) eventInput.plan)
     (path bodyPath modsPath : List Nat) (calls : List Source.Decl) :
     let run := fun k => ((Traversal.Invocation.items eventInput.frame eventInput.calldataKnown path
       calls eventInput.nps
@@ -193,7 +192,7 @@ theorem event_recursive_control
   intro run
   have view : View.ofRecursive (run 20) = .ordinary (eventInput.result 20) :=
     recursive_legacy_view (s := eventSource) eventInput 20 path bodyPath modsPath calls
-  have stable := recursive_corresponds_stable (s := eventSource) hEv storageRel eventMap eventMap .refl
+  have stable := recursive_corresponds_stable (s := eventSource) storageRel eventMap eventMap .refl
     eventInput.frame _ (.nil, eventInput.initial.2) 20 _ (view ▸ event_corresponds)
     (by intro bad; cases bad)
   refine ⟨fun k le => ⟨(stable.1 k le).2, ?_⟩, stable.2⟩
