@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generate,render,kinds} from './abi.mjs';
+import {seeded} from '../generate.mjs';
+import {compiler} from '../../evm-reference/generated.mjs';
+import {referenceCompiler} from '../../test-compiler.mjs';
+
+test('ABI family is deterministic, bounded, and covers its operation/shape matrix',()=>{
+  const left=seeded(1204), right=seeded(1204), operations=new Set(), shapes=new Set();
+  const seen=new Set();
+  for(let i=0;i<2000;i++) {
+    const a=generate(left,3), b=generate(right,3);
+    assert.deepEqual(a,b); assert.deepEqual(render(a),a);
+    assert.equal(a.family,'abi'); assert.equal(a.function,'run()'); assert.deepEqual(a.args,[]);
+    assert.match(a.program,/returns \(uint256\)/);
+    assert.doesNotMatch(a.program,/\b(assembly|gasleft|delegatecall|staticcall)\b|msg\.(data|sig)/);
+    if(a.kind === 'event') {
+      assert.match(a.program,/emit Observed\(keccak256\(abi\.encode\(v\)\), eventTag\([012]\)\);/);
+      assert.match(a.program,/abi\.encode\(Seen\.selector, v, observedEventCount\)/);
+      assert.match(a.program,/require\(tag != 0, "event argument"\)/);
+      assert.match(a.program,/function run\(\) external returns/);
+    }
+    operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
+  }
+  assert.deepEqual([...operations].sort(),[...kinds].sort());
+  assert.equal(shapes.size,13); assert.ok(seen.size>1200);
+  for(const size of [0,-1,33,1.5,NaN]) assert.throws(()=>generate(seeded(0),size),/size/);
+});
+
+test('ABI templates compile across operation/shape combinations and size bounds',()=>{
+  const compile=compiler(referenceCompiler()), rng=seeded(4821), covered=new Set();
+  for(let i=0;i<2400;i++) {
+    const record=generate(rng,i%2 ? 1 : 32), key=record.kind+':'+record.shape;
+    if(covered.has(key)) continue;
+    const output=compile({language:'Solidity',sources:{'test.sol':{content:record.program}},
+      settings:{outputSelection:{'*':{'':['ast']}}}});
+    assert.deepEqual((output.errors??[]).filter(e=>e.severity==='error'),[],record.program);
+    covered.add(key);
+  }
+  assert.equal(covered.size,kinds.length*13);
+});
+
+test('ABI minimization preserves reproduced mismatches and records blocked reductions',async()=>{
+  const {minimizeAbi}=await import('./abi.mjs');
+  const spec=render({family:'abi',declarations:[],statements:['bytes memory v = hex"aabbff";'],expression:'keccak256(v)'});
+  const evaluate=async r=>({status:/hex"[a-f0-9]*ff"/.test(r.program)?'mismatch':'invalid'});
+  const reduced=await minimizeAbi(spec,evaluate);
+  assert.equal(reduced.complete,true);
+  assert.deepEqual(reduced.record.statements,['bytes memory v = hex"ff";']);
+  const blocked=await minimizeAbi(reduced.record,async r=>({status:r.program===reduced.record.program?'mismatch':'blocked'}));
+  assert.equal(blocked.complete,false); assert.ok(blocked.unresolved>0);
+});
+
+
+test('ABI return projection preserves payloads and refuses unsupported failures',async()=>{
+  const {observeAbiReturn}=await import('./abi.mjs');
+  const logs=[['opaque event log']], bytes=new Uint8Array(32); bytes[31]=7;
+  const exec={returnValue:bytes,executionGasUsed:1n,logs};
+  assert.deepEqual(await observeAbiReturn(exec,{}),
+    {status:'observed',failed:false,returnData:'0x'+'00'.repeat(31)+'07'});
+  assert.equal(exec.logs,logs);
+  assert.deepEqual(await observeAbiReturn({...exec,returnValue:Uint8Array.of(0xab,0xcd),exceptionError:{error:'revert'}},{}),
+    {status:'observed',failed:true,returnData:'0xabcd'});
+  for(const error of ['out of gas','stack overflow','unknown failure'])
+    await assert.rejects(observeAbiReturn({...exec,exceptionError:{error}},{}),/incomplete ABI|unadapted EVM/);
+  await assert.rejects(observeAbiReturn({...exec,returnValue:new Uint8Array(0)},{}),/incomplete ABI/);
+  await assert.rejects(observeAbiReturn({...exec,returnValue:Uint8Array.of(1)},{}),/non-word ABI/);
+});

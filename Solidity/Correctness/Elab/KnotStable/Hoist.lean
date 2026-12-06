@@ -1,0 +1,224 @@
+import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Syntax.Elab.CallMeasure
+import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
+
+/-! The nonrecursive part of the production Hoist dispatch. This checkpoint
+ does not discharge the universal Hoist premise of `stableOfArms`: recursive
+ families still require the published rank and their reached-state decreases. -/
+namespace Solidity.ElabKnotLaws.Hoist
+
+open Semantics ElabAgree.HoistConditional
+
+/-- The selected production cases covered here, computed from the actual fold
+result, builtin-shadowing guard, hash selection and arity test. This is a case
+partition for assembly, not a restriction on the eventual universal theorem. -/
+def NonrecursiveDispatch (e : RawExpr) (sc : ElabScope) : Prop :=
+  match e.foldConst with
+  | .error _ => True
+  | .ok folded => match folded with
+    | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+    | .call f args =>
+      sc.funs.all (·.1 != f) = true ∧ isHashName f = true ∧
+        (if f = "ecrecover" then args.length ≠ 4 else args.length ≠ 1)
+    | _ => False
+
+/-- Assemble the selected nonrecursive production cases at the measured knot
+and its actual entry cutoff. Equality of `.run sc` retains every incoming
+context, locals, counter and memo, and the complete success or error result.
+No recursive callback or decrease premise is needed in these cases. -/
+theorem nonrecursive_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : NonrecursiveDispatch e sc) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  funext st memo
+  cases folded_to : e.foldConst with
+  | error err =>
+    exact foldError_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+      e sc st memo err folded_to
+  | ok folded =>
+    cases folded with
+    | num n =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.num n) sc st memo folded_to trivial
+    | name x =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.name x) sc st memo folded_to trivial
+    | bool b =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.bool b) sc st memo folded_to trivial
+    | env key =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.env key) sc st memo folded_to trivial
+    | tuple es =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.tuple es) sc st memo folded_to trivial
+    | call f args =>
+      simp only [NonrecursiveDispatch, folded_to] at selected
+      obtain ⟨builtin, hash, bad⟩ := selected
+      cases kind_eq : HashKind.ofName? f with
+      | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
+      | some kind =>
+        have name_eq : kind.toStr = f := by
+          unfold HashKind.ofName? at kind_eq
+          split at kind_eq <;> cases kind_eq <;> rfl
+        have original : RawExpr.call f args = e := by
+          rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+          · exact same
+          · cases lit
+        subst e
+        rw [← name_eq] at builtin bad ⊢
+        exact hashBadArity_entry_cut_run μ (μ (.hoist (.call kind.toStr args)) sc)
+          (knotWith μ C) kind args sc st memo builtin bad
+    | _ => simp only [NonrecursiveDispatch, folded_to] at selected
+
+attribute [local irreducible] hoistWith
+
+/-- The selected compound-assignment refusal reaches no callback. The guard
+is read from the actual folded constructor; all other write cases remain open.
+This applies the production write congruence without assuming callback agreement. -/
+theorem opAssign_refusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.opAssign _ l _) => l.hasIncDec = true
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | opAssign op l r =>
+      simp only [folded_to] at selected
+      have original : RawExpr.opAssign op l r = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.opAssign op l r) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) (knotWith μ C)))
+        (.opAssign op l r) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.opAssign op l r) sc st memo
+      exact ElabAgree.hoistWith_opAssign_agree C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) (knotWith μ C)))
+        (ElabAgree.callBodyRec C (knotWith μ C)) sc op l r
+        (fun pure_target => by simp only [selected, Bool.true_eq_false] at pure_target) st memo
+    | _ => simp only [folded_to] at selected
+
+/-- A unary arm with an actual folded numeric operand uses the closed
+structural numeric producer. This includes negative constants produced by
+folding a different source constructor, without a recursive cut obligation. -/
+theorem numericUnary_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.unop _ (.num _)) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | unop op a =>
+      cases a with
+      | num n =>
+        funext st memo
+        change hoistWith C
+          (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))) e sc st memo =
+          hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) e sc st memo
+        exact ElabAgree.hoistWith_unop_agree C _ _ sc e (.num n) op folded_to
+          (by rw [ElabAgree.Arithmetic.closed_num_eq, ElabAgree.Arithmetic.closed_num_eq]
+              exact ElabAgree.agree_refl _ _) st memo
+      | _ => simp only [folded_to] at selected
+    | _ => simp only [folded_to] at selected
+
+/-- Actual builtin decoder calls with the wrong argument count refuse before
+any callback. The selected fold, name guard and arity determine the production
+branch; no observation or reached-state decrease is supplied by the caller. -/
+theorem decodeBadArity_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧
+          (f == "abi.decode" || f == abiDecodeName) = true ∧
+          args.length ≠ (if f = "abi.decode" then 2 else 4)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, decoder, bad⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      have name : f = "abi.decode" ∨ f = abiDecodeName := by
+        simpa only [Bool.or_eq_true, beq_iff_eq] using decoder
+      funext st memo
+      apply decodeBadArity_entry_cut_run μ (μ (.hoist (.call f args)) sc)
+        (knotWith μ C) f args sc st memo name builtin
+      · intro hpublic b ty shape
+        apply bad
+        simp only [hpublic, ↓reduceIte, shape, List.length_cons, List.length_nil]
+      · intro hinternal b ty i n shape
+        apply bad
+        simp only [hinternal, ↓reduceIte, shape, List.length_cons, List.length_nil]
+    | _ => simp only [folded_to] at selected
+
+/-- A builtin ERC-7201 call with one literal namespace performs no callback.
+The fold, builtin selection, single argument and bytes recognition are read
+from the actual production dispatch before applying the entry equality. -/
+theorem erc7201Literal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧ f = "erc7201" ∧
+          match args with
+          | [arg] => arg.bytesLit?.isSome = true
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, name, literal⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      subst f
+      cases args with
+      | nil => contradiction
+      | cons arg rest =>
+        cases rest with
+        | cons next rest => contradiction
+        | nil =>
+          cases bytes : arg.bytesLit? with
+          | none => simp only [bytes, Option.isSome_none, Bool.false_eq_true] at literal
+          | some bs =>
+            funext st memo
+            exact erc7201Literal_entry_cut_run μ (μ (.hoist (.call "erc7201" [arg])) sc)
+              (knotWith μ C) arg bs sc st memo builtin bytes
+    | _ => simp only [folded_to] at selected
+
+end Solidity.ElabKnotLaws.Hoist
