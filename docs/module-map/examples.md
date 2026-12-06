@@ -905,6 +905,40 @@ Neither these laws nor their use in a future governance consumer discharges
 full-original termination/exclusion requirements. No new owner or interface
 approval follows from this reusable producer.
 
+#### Exact specification-compilation output required for transport
+
+`Calculus/SurfaceSpec.lean`'s `SpecPiecesContextV1 C name` records the selected
+intrinsic declaration equation, the actual post context, compiled ensures, and
+`legacy` posts equal to `invariants ++ ensures ++ frame`. These are typed
+compilation facts, not an association with original Solidity bytes or clauses.
+`specPiecesWithContextV1` can refuse missing declarations, `skip`, unsupported
+reference returns and other invalid inputs; a refusal cannot remove an original
+obligation from the retained domain.
+
+`Calculus/Spec.lean`'s `SpecModalContextV1` additionally records the successful
+`SProg.chain`, output names/context, compiled post conjunction and box formula.
+`specObligationWithContextV1` builds the closed implication from the actual
+preconditions and body, inserting the resolved snapshot/payment update when
+nonempty. A transport consumer must retain this output, including parameter
+binders, old storage/ledger, payable booking, invariants and assignable frame;
+a proof of the compiled ensures alone is not the whole obligation.
+
+In particular, merely supplying a value of `SpecObligationContextV1 C name`
+is insufficient: its `formula` field has no record-level equation tying it to
+its `pieces` and `modal`. The required connection is the actual successful
+producer equation `specObligationWithContextV1 C name = .ok context` (or a
+proved equivalent), not an arbitrary record with plausible fields.
+`specObligationWithContextV1_forget` then connects that output's formula to
+`specObligation C name`; it does not authenticate a manually selected formula.
+This is a consumer provenance requirement, not a change to the frozen record.
+
+The proposed SpecTransportV2 consumer must therefore connect retained original
+clause/declaration identity to that exact compilation output and to a derivation
+of the same formula under the actual `Proves` contract, rule set and hypotheses.
+Original-clause semantics and faithful execution correspondence are still needed
+to transport validity in both required directions. None of the context records
+or forget equations supplies that missing original-source correspondence.
+
 #### Candidate disjoint delivery map (unallocated, unapproved)
 
 All paths below are relative to `Solidity/`. New candidate paths are design
