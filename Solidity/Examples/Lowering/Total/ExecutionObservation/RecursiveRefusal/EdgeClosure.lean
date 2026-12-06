@@ -12,7 +12,7 @@ variable {E : Source.Env} {G : Source.Glob E} {program : Program G.prog}
 
 /-- A creating invocation itself needs no concrete edge law at length zero. -/
 theorem zero_edges {terminal : Config E} (leaf : Leaf G program plan terminal receipt) :
-    Path (AggregateEdge G program plan) 0 terminal terminal ∧
+    Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure.Path (AggregateEdge G program plan) 0 terminal terminal ∧
     terminal.Refused G program plan receipt ∧ 0 + terminal.fuel = terminal.fuel ∧
     0 < terminal.fuel := by
   obtain ⟨pred, fuel, _⟩ :=
@@ -23,8 +23,8 @@ theorem zero_edges {terminal : Config E} (leaf : Leaf G program plan terminal re
 retaining arbitrary typed context, continuation, frame, inputs and states. -/
 theorem statement_creation {R M k Γ Δ} (n : Nat) (F : Source.Fr) (known : Bool)
     (sitePath : List Nat) (calls : List Source.Decl) (nps : Nat) (ph : Option (Continuation E))
-    (guard : Guard E Γ) (next : Stmt E R M k Γ Δ) (locals : Source.Locals E.layout Γ)
-    (before : State E []) (after : State E Γ)
+    (guard : Guard E Γ) (next : Source.AssumptionV2.Stmt E R M k Γ Δ) (locals : Source.Locals E.layout Γ)
+    (before : Source.AssumptionV2.State E []) (after : Source.AssumptionV2.State E Γ)
     (evaluation : (((family G program plan n).blockCalls known).boolean F (sitePath ++ [0]) calls
       guard.expression).run (locals, before.2) = (.ok false, after)) :
     let terminal := Config.of (n + 1)
@@ -59,7 +59,7 @@ theorem two_edges (transport : SingleEdgeTransport G program plan)
 leaf after closure, without identifying any ancestor state with them. -/
 theorem creation_identity (transport : SingleEdgeTransport G program plan)
     {n : Nat} {root terminal : Config E}
-    (path : Path (AggregateEdge G program plan) n root terminal)
+    (path : Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure.Path (AggregateEdge G program plan) n root terminal)
     (leaf : Leaf G program plan terminal receipt) :
     root.Refused G program plan receipt ∧
     Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt.creation G plan terminal =
@@ -67,7 +67,7 @@ theorem creation_identity (transport : SingleEdgeTransport G program plan)
   obtain ⟨rootRefused, _, _, pred, _, created, _⟩ := exact_receipt transport path leaf
   exact ⟨rootRefused, created⟩
 
-#print axioms Path.fuel
+#print axioms Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure.Path.fuel
 #print axioms refused
 #print axioms exact_receipt
 #print axioms zero_edges
