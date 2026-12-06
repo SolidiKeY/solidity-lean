@@ -801,4 +801,101 @@ example (E : Source.Env) (decode : Input WithMetadata.Occurrence → Option Sour
 
 end ReferenceLocation
 
+namespace ReferenceLocation.Packet
+
+/-- Independently supplied original location at an actual caller/callee slot. -/
+structure Entry where
+  owner : LocalOwner
+  index : Nat
+  location : Source.DataLoc
+  deriving DecidableEq
+
+/-- R11 additive successor: the existing mutability input is retained unchanged.
+Attachment checks do not themselves establish original Source provenance. -/
+structure Input where
+  base : V2.Input WithMetadata.Occurrence
+  locations : List Entry
+
+def unresolved (base : V2.Input WithMetadata.Occurrence) : Input := ⟨base, []⟩
+
+def project (i : Input) : Request := i.base.request
+
+/-- Every prior input still projects to exactly the same Request and success domain. -/
+theorem success_unresolved (base : V2.Input WithMetadata.Occurrence) :
+    (project (unresolved base)).Succeeds ↔ base.request.Succeeds := Iff.rfl
+
+/-- Check only the distinction retained by the actual local constructor.
+This does not infer a location when memory and calldata are both possible. -/
+def fits : LocalTy → Source.DataLoc → Bool
+  | .alias _ _, .storage => true
+  | .mem _ _, .memory | .mem _ _, .calldata => true
+  | _, _ => false
+
+def selected (i : Input) (owner : LocalOwner) (index : Nat) : List Entry :=
+  i.locations.filter fun e => decide (e.owner = owner ∧ e.index = index)
+
+/-- Reject absent/duplicate entries and inconsistent constructors at this slot;
+other entries are not silently claimed to be globally validated. -/
+def read (i : Input) (owner : LocalOwner) (index : Nat) : Option Source.DataLoc := do
+  let L ← localTable (project i) owner
+  let (_, original) ← L[index]?
+  match selected i owner index with
+  | [e] => if fits original e.location then some e.location else none
+  | _ => none
+
+/-- Exact positional attachment and constructor check, separate from provenance. -/
+theorem read_eq_some (i : Input) (owner : LocalOwner) (index : Nat) (loc : Source.DataLoc) :
+    read i owner index = some loc ↔ ∃ L name original e,
+      localTable (project i) owner = some L ∧ L[index]? = some (name, original) ∧
+      selected i owner index = [e] ∧ fits original e.location = true ∧ e.location = loc := by
+  simp only [read, Option.bind_eq_bind, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨L, hl, ⟨name, original⟩, hi, h⟩
+    cases hs : selected i owner index with
+    | nil => simp [hs] at h
+    | cons e rest =>
+      cases rest with
+      | cons a rest => simp [hs] at h
+      | nil =>
+        simp only [hs] at h
+        split at h
+        · rename_i hf
+          exact ⟨L, name, original, e, hl, hi, rfl, hf, Option.some.inj h⟩
+        · cases h
+  · rintro ⟨L, name, original, e, hl, hi, hs, hf, rfl⟩
+    exact ⟨L, hl, (name, original), hi, by simp only [hs, hf, if_true]⟩
+
+/-- The selected entry belongs to this exact positional site. -/
+theorem selected_site (i : Input) (owner : LocalOwner) (index : Nat) (e : Entry)
+    (h : selected i owner index = [e]) : e.owner = owner ∧ e.index = index := by
+  have hm : e ∈ selected i owner index := by rw [h]; simp
+  exact of_decide_eq_true (List.mem_filter.mp hm).2
+
+/-- The two original locations are retained as distinct packets over the identical Request. -/
+def control (loc : Source.DataLoc) : Input :=
+  ⟨ReferenceLocation.input loc, [⟨.caller, 0, loc⟩]⟩
+
+example : project (control .memory) = project (control .calldata) := rfl
+example : control .memory ≠ control .calldata := by intro h; cases h
+example : read (control .memory) .caller 0 = some .memory := rfl
+example : read (control .calldata) .caller 0 = some .calldata := rfl
+example : (project (control .calldata)).Succeeds := ReferenceLocation.succeeds _
+example : (project (unresolved (ReferenceLocation.input .memory))).Succeeds :=
+  (success_unresolved _).mpr (ReferenceLocation.succeeds _)
+example : read (unresolved (ReferenceLocation.input .memory)) .caller 0 = none := rfl
+example : read ⟨ReferenceLocation.input .memory,
+    [⟨.caller, 0, .storage⟩]⟩ .caller 0 = none := rfl
+example : read ⟨ReferenceLocation.input .memory,
+    [⟨.caller, 0, .memory⟩, ⟨.caller, 0, .calldata⟩]⟩ .caller 0 = none := rfl
+
+/-- A successful attachment retains a real original slot and that exact packet site. -/
+example (i : Input) (loc : Source.DataLoc) (h : read i .caller 0 = some loc) :
+    ∃ L name original, ∃ e : Entry, localTable (project i) .caller = some L ∧
+      L[0]? = some (name, original) ∧ e.owner = .caller ∧ e.index = 0 ∧ e.location = loc := by
+  obtain ⟨L, name, original, e, hl, hi, hs, _, he⟩ := (read_eq_some _ _ _ _).mp h
+  obtain ⟨ho, hn⟩ := selected_site i .caller 0 e hs
+  exact ⟨L, name, original, e, hl, hi, ho, hn, he⟩
+
+end ReferenceLocation.Packet
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
