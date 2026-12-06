@@ -772,12 +772,14 @@ test ! -e "$extra/venv" && test ! -L "$extra/venv"
 "$source/python" -I -m venv --copies --without-pip "$extra/venv"
 curl --fail --location --max-time 60 https://pypi.org/pypi/tzdata/2026.6/json \
   -o "$extra/pypi.json"
-# Retrieve the wheel URL from that JSON, verify the pinned digest above, then
-# extract its safe relative members into venv/lib/python3.12/site-packages.
+# Download the wheel URL from that JSON and verify the pinned digest above.
+# Leave this fresh venv package-free: the supervisor extracts only AFTER baseline.
 ```
 
 The retained `run-zoneinfo.py` runs the following normal runner first without
 and then with the wheel; it records each command, XML, verbose log and exit.
+Never rerun its baseline against the retained, already populated venv; use a
+fresh owned directory and package-free venv.
 Retrieve it from the private checkpoint evidence or review an equivalent
 supervisor before reuse. This inner command is not a standalone guarded launch:
 
@@ -787,8 +789,9 @@ cd "$source"
   --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" test_zoneinfo
 ```
 
-Both launches used fresh short owned temporary paths, no core dumps, a 12 GiB
-available-memory and free-disk admission check, 0.5-second memory polling,
+Both launches used fresh short owned temporary paths and no core dumps. The
+supervisor checked 12 GiB available memory and free disk once before the pair;
+each launch then used 0.5-second memory polling,
 1,800-second outer deadline and owned-process-group SIGINT/30-second/SIGKILL
 cleanup. These sampled controls do not establish hard 16 GiB enforcement.
 Neither run timed out, was interrupted or triggered the guard. Without the
