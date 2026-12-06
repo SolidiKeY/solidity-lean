@@ -1028,4 +1028,45 @@ theorem Expr.eval_internalCall {Γ ps rs} (G : Glob E) (F : Fr) (n : Nat) (check
         let vs ← args.eval G {F with checked := checked} n p known
         let (r, _) ← sub (L0 E) (Source.callInternal G {F with checked := checked} n d vs rs p known)
         pure r) := rfl
+/-- Dynamic allocation retains the actual length expression and original type guards. -/
+def Expr.newArray {Γ} {τ σ : STy} (checked : Bool) (newable : τ.newable = true)
+    (len : Expr E Γ σ) (index : σ.isIndex = true) : Expr E Γ τ :=
+  ⟨.newArray newable len.term index, Mode.node checked (fun _ => len.mode)⟩
+theorem Expr.newArray_length {Γ} {τ σ : STy} (checked : Bool) (newable : τ.newable = true)
+    (len : Expr E Γ σ) (index : σ.isIndex = true) :
+    (Expr.newArray checked newable len index).at [0] = some ⟨σ, len⟩ := rfl
+/-- Length conversion, the allocation bound, initialization and heap effects stay exact. -/
+theorem Expr.eval_newArray {Γ} {τ σ : STy} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (newable : τ.newable = true) (len : Expr E Γ σ) (index : σ.isIndex = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.newArray checked newable len index).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let k ← indexNat (← len.eval G F n p known)
+        if 2 ^ 64 ≤ k then lift (panic .alloc)
+        else pure (.val (← allocRef (← lift (newData τ k))))) := by
+  simp only [Expr.newArray, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked]
+/-- Slices retain all three real operands, even when the end is interpreted as the source length. -/
+def Expr.slice {Γ τ σ ρ} (checked toEnd : Bool) (a : Expr E Γ τ) (sliceable : τ.sliceable = true)
+    (start : Expr E Γ σ) (hs : σ.isIndex = true) (finish : Expr E Γ ρ) (he : ρ.isIndex = true) : Expr E Γ τ :=
+  ⟨.slice a.term sliceable start.term hs finish.term he toEnd,
+    Mode.node checked (fun i => if i = 0 then a.mode else if i = 1 then start.mode else finish.mode)⟩
+theorem Expr.slice_children {Γ τ σ ρ} (checked toEnd : Bool) (a : Expr E Γ τ) (sliceable : τ.sliceable = true)
+    (start : Expr E Γ σ) (hs : σ.isIndex = true) (finish : Expr E Γ ρ) (he : ρ.isIndex = true) :
+    (Expr.slice checked toEnd a sliceable start hs finish he).at [0] = some ⟨τ, a⟩ ∧
+      (Expr.slice checked toEnd a sliceable start hs finish he).at [1] = some ⟨σ, start⟩ ∧
+      (Expr.slice checked toEnd a sliceable start hs finish he).at [2] = some ⟨ρ, finish⟩ := ⟨rfl, rfl, rfl⟩
+/-- Both pipelines evaluate receiver, start and end in that order before the actual slice check. -/
+theorem Expr.eval_slice {Γ τ σ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked toEnd : Bool)
+    (a : Expr E Γ τ) (sliceable : τ.sliceable = true) (start : Expr E Γ σ) (hs : σ.isIndex = true)
+    (finish : Expr E Γ ρ) (he : ρ.isIndex = true) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.slice checked toEnd a sliceable start hs finish he).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let av ← getV (← a.eval G F n p known)
+        let si ← indexNat (← start.eval G F n p known)
+        let ei ← indexNat (← finish.eval G F n p known)
+        pure (.val (← lift (sliceR av si ei toEnd)))) := by
+  simp only [Expr.slice, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Mode.child_node, ↓reduceIte, evalE_checked]
+  rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

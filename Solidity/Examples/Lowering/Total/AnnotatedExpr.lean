@@ -914,4 +914,74 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : So
     (internalChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
   rw [internalChosen_eq, Expr.eval_internalCall]
   rfl
+private def newArraySize (large : Bool) : Nat := if large then 18446744073709551616 else 3
+private def newArrayEntry (large : Bool) : CallSpelling := ⟨"#new", fun _ => some
+  (.call (.new (.array (.elem .bool) .none)) (.positional (.cons (Decode.num (newArraySize large)) .nil)))⟩
+private def newArrayChosen (T : Decode.Tables) (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.array .memory .bool none) := by
+  cases large
+  · exact ((Registered.inferSyntax T [newArrayEntry false] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+  · exact ((Registered.inferSyntax T [newArrayEntry true] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+private def newArrayLength (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.rational (Source.Q.ofInt (newArraySize large))) :=
+  ⟨.const (Source.Q.ofInt (newArraySize large)), m⟩
+private theorem newArrayChosen_eq (T : Decode.Tables) (large : Bool) (m : Mode) :
+    newArrayChosen T large (Mode.node false (fun _ => m)) =
+      Expr.newArray false (by rfl) (newArrayLength large m) (by cases large <;> rfl) := by
+  cases large <;> rfl
+/-- Actual registered allocation has one evaluated length, with its complete independent mode. -/
+example (T : Decode.Tables) (large : Bool) (m : Mode) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).at [0] =
+      some ⟨_, newArrayLength large m⟩ := by
+  rw [newArrayChosen_eq]
+  exact Expr.newArray_length _ _ _ _
+/-- The inferred small allocation uses actual default initialization and heap allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (newArrayChosen T false (Mode.node false (fun _ => m))).eval G F 2 p known =
+      (do pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData (.array .memory .bool none) 3))))) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  cases known <;> rfl
+/-- A successfully inferred length at the exact boundary retains allocation panic. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T true (Mode.node false (fun _ => m))).eval G F 2 =
+      Source.EM.lift (Source.panic .alloc) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
+example (T : Decode.Tables) (large : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).eval G F 1 = Source.EM.halt .timeout := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
+private def sliceCtx : Source.Ctx := callCtx.push "data" (.bytes .calldata)
+private def sliceEntry : CallSpelling := ⟨"#slice", fun _ => some
+  (.slice (.ident "data") (.some (Decode.num 1)) (.some (Decode.num 3)))⟩
+private def sliceChosen (T : Decode.Tables) (ma ms me : Mode) : Expr sliceCtx.env sliceCtx.tys (.bytes .calldata) :=
+  ((Registered.inferSyntax T [sliceEntry] sliceCtx "#slice" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node false (fun i => if i = 0 then ma else if i = 1 then ms else me))
+private theorem sliceChosen_eq (T : Decode.Tables) (ma ms me : Mode) :
+    sliceChosen T ma ms me = Expr.slice false false ⟨.local .here, ma⟩ (by rfl)
+      ⟨.const (Source.Q.ofInt 1), ms⟩ (by rfl) ⟨.const (Source.Q.ofInt 3), me⟩ (by rfl) := rfl
+/-- Actual chosen inference preserves three independently annotated operands. -/
+example (T : Decode.Tables) (ma ms me : Mode) :
+    (sliceChosen T ma ms me).at [0] = some ⟨.bytes .calldata, ⟨.local .here, ma⟩⟩ ∧
+      (sliceChosen T ma ms me).at [1] = some ⟨.rational (Source.Q.ofInt 1), ⟨.const (Source.Q.ofInt 1), ms⟩⟩ ∧
+      (sliceChosen T ma ms me).at [2] = some ⟨.rational (Source.Q.ofInt 3), ⟨.const (Source.Q.ofInt 3), me⟩⟩ := by
+  rw [sliceChosen_eq]
+  exact Expr.slice_children _ _ _ _ _ _ _ _
+/-- A real calldata slice adjusts its offset and length without changing the machine state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 4) .nil, state) =
+      (.ok (.val (.cdRef rfl 11 2)), (.cons (.cdRef rfl 10 4) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+/-- An end beyond the original length retains the actual revert and complete state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 2) .nil, state) =
+      (.error (.revert []), (.cons (.cdRef rfl 10 2) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (sliceChosen T ma ms me).eval G F 1 = Source.EM.halt .timeout := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

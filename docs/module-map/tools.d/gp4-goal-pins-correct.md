@@ -1,0 +1,1 @@
+| `Tools/GoalPins/Correct.lean` | Every goal-pin `Laws` field for `operations` except the stated `check_exact`, refuted by `GoalPinsUnsat.goalPinsCorrect_false`; the observed-snapshot form, and `laws_of_check_exact` (`Laws operations` from that one field). |
