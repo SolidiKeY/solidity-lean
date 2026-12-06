@@ -1,30 +1,17 @@
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Metadata
 
 /-!
-# Full-domain decoding: nested loop bodies and entered callee bodies
+# Nested bodies, entered callees, and recorded-frame associations
 
-An additive component beside the landed decoders, which are unchanged.
-
-* **Nested bodies.** The raw syntax has lost braces, and the landed traversal
-  reads a one-statement body unbraced (`unbrace`). Source typing refuses an
-  unbraced declaration as a loop body or a branch, so `while (c) { uint x = 1; }`
-  has no landed reading (controls: nested, under a block and `unchecked`).
-  `brace` keeps the block exactly there; `stmt`/`items` are the landed
-  traversal with `brace`, equal on every typed landed spelling (`items_frozen`).
-* **Callers.** `caller` is `WithExpr.decode` over that traversal.
-* **Entered callee bodies.** `callee` reads the raw input as the body of the
-  entered declaration: its header and own parameter and return lists as frame,
-  the version's unit as environment (`tables1` refuses a unit with functions).
-* `decode` selects by `Request.callee`; every request `Calls.decode`, hence the
-  frozen `Decode.decode`, reads is read the same (`decode_calls`, `decode_frozen`).
-
-Recursive frames, inlined ranges and, for a callee, the caller's return slots,
-`unchecked` flag, renaming and frame context are not read (`decode_frames`,
-`decode_site`). Refusals kept, never guessed: a `SourceProgram` is one item list
-with no modifier invocation, constructor initializer or self-call frame
-(`callee_refused`); `checked` blocks, nested `unchecked`, overflow scopes and
-the unit's contents belong to sibling components. No coverage, admission or
-semantic claim is made here.
+The additive traversal keeps a lone declaration braced where Source typing
+requires it; `decode_frozen` preserves every frozen successful reading.
+`decode` reads caller inputs and bare entered bodies. Its ignored recursive
+frames and unsupported modifiers, constructor/self entries and overflow scopes
+are implementation gaps, not admission exclusions or impossibility results.
+`decodeV2` additionally records declaration-derived Source program readings in
+request order, retaining the original intrinsic frames and every failed reading.
+It does not filter requests or claim thunk fidelity or `Request.Succeeds` coverage.
+The parent still owns composition and the production/semantic correspondence.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 
@@ -204,46 +191,26 @@ theorem items_frozen {C : Source.Ctx} : (k : SCtx) → (b : List RawStmt) →
         | unchecked Db Dr =>
           simp only [items, items_frozen _ b hb Db, items_frozen _ rest hr Dr, uncheckedItem,
             Option.bind_eq_bind, Option.pure_def, Option.bind_some]
-  | k, (.assign ..) :: rest, out, L, L', h, d
-  | k, (.decl ..) :: rest, out, L, L', h, d
-  | k, (.declStorage ..) :: rest, out, L, L', h, d
-  | k, (.declMemory ..) :: rest, out, L, L', h, d
-  | k, (.delete ..) :: rest, out, L, L', h, d
-  | k, (.opAssign ..) :: rest, out, L, L', h, d
-  | k, (.incDec ..) :: rest, out, L, L', h, d
-  | k, (.pushOpAssign ..) :: rest, out, L, L', h, d
-  | k, (.pushIncDec ..) :: rest, out, L, L', h, d
-  | k, (.call ..) :: rest, out, L, L', h, d
-  | k, (.assignIncDec ..) :: rest, out, L, L', h, d
-  | k, (.assignPush ..) :: rest, out, L, L', h, d
-  | k, (.declStoragePush ..) :: rest, out, L, L', h, d
-  | k, (.declPush ..) :: rest, out, L, L', h, d
-  | k, (.require ..) :: rest, out, L, L', h, d
-  | k, (.assert ..) :: rest, out, L, L', h, d
-  | k, (.revertMsg ..) :: rest, out, L, L', h, d
-  | k, (.requireMsg ..) :: rest, out, L, L', h, d
-  | k, (.revertReason ..) :: rest, out, L, L', h, d
-  | k, (.requireReason ..) :: rest, out, L, L', h, d
-  | k, (.revertRaw ..) :: rest, out, L, L', h, d
-  | k, (.revertErr ..) :: rest, out, L, L', h, d
-  | k, (.requireErr ..) :: rest, out, L, L', h, d
-  | k, (.eval ..) :: rest, out, L, L', h, d
-  | k, (.checked ..) :: rest, out, L, L', h, d
-  | k, (.tryCall ..) :: rest, out, L, L', h, d
-  | k, (.send ..) :: rest, out, L, L', h, d
-  | k, (.tupleDecl ..) :: rest, out, L, L', h, d
-  | k, (.tupleAssign ..) :: rest, out, L, L', h, d
-  | k, (.ite ..) :: rest, out, L, L', h, d
-  | k, (.ret ..) :: rest, out, L, L', h, d
-  | k, (.block ..) :: rest, out, L, L', h, d
-  | k, (.whileLoop ..) :: rest, out, L, L', h, d
-  | k, (.forLoop ..) :: rest, out, L, L', h, d
-  | k, (.doWhile ..) :: rest, out, L, L', h, d
-  | k, (.loop ..) :: rest, out, L, L', h, d
-  | k, .revert :: rest, out, L, L', h, d
-  | k, .assumeFalse :: rest, out, L, L', h, d
-  | k, .hole :: rest, out, L, L', h, d
-  | k, .brk :: rest, out, L, L', h, d
+  | k, (.assign ..) :: rest, out, L, L', h, d | k, (.decl ..) :: rest, out, L, L', h, d
+  | k, (.declStorage ..) :: rest, out, L, L', h, d | k, (.declMemory ..) :: rest, out, L, L', h, d
+  | k, (.delete ..) :: rest, out, L, L', h, d | k, (.opAssign ..) :: rest, out, L, L', h, d
+  | k, (.incDec ..) :: rest, out, L, L', h, d | k, (.pushOpAssign ..) :: rest, out, L, L', h, d
+  | k, (.pushIncDec ..) :: rest, out, L, L', h, d | k, (.call ..) :: rest, out, L, L', h, d
+  | k, (.assignIncDec ..) :: rest, out, L, L', h, d | k, (.assignPush ..) :: rest, out, L, L', h, d
+  | k, (.declStoragePush ..) :: rest, out, L, L', h, d | k, (.declPush ..) :: rest, out, L, L', h, d
+  | k, (.require ..) :: rest, out, L, L', h, d | k, (.assert ..) :: rest, out, L, L', h, d
+  | k, (.revertMsg ..) :: rest, out, L, L', h, d | k, (.requireMsg ..) :: rest, out, L, L', h, d
+  | k, (.revertReason ..) :: rest, out, L, L', h, d | k, (.requireReason ..) :: rest, out, L, L', h, d
+  | k, (.revertRaw ..) :: rest, out, L, L', h, d | k, (.revertErr ..) :: rest, out, L, L', h, d
+  | k, (.requireErr ..) :: rest, out, L, L', h, d | k, (.eval ..) :: rest, out, L, L', h, d
+  | k, (.checked ..) :: rest, out, L, L', h, d | k, (.tryCall ..) :: rest, out, L, L', h, d
+  | k, (.send ..) :: rest, out, L, L', h, d | k, (.tupleDecl ..) :: rest, out, L, L', h, d
+  | k, (.tupleAssign ..) :: rest, out, L, L', h, d | k, (.ite ..) :: rest, out, L, L', h, d
+  | k, (.ret ..) :: rest, out, L, L', h, d | k, (.block ..) :: rest, out, L, L', h, d
+  | k, (.whileLoop ..) :: rest, out, L, L', h, d | k, (.forLoop ..) :: rest, out, L, L', h, d
+  | k, (.doWhile ..) :: rest, out, L, L', h, d | k, (.loop ..) :: rest, out, L, L', h, d
+  | k, .revert :: rest, out, L, L', h, d | k, .assumeFalse :: rest, out, L, L', h, d
+  | k, .hole :: rest, out, L, L', h, d | k, .brk :: rest, out, L, L', h, d
   | k, .cont :: rest, out, L, L', h, d => by
       simp only [Tables.WithExpr.items, Option.bind_eq_bind, Option.pure_def,
         Option.bind_eq_some_iff, Option.some.injEq] at h
@@ -270,16 +237,14 @@ def caller (spell : RawExpr → Option (Syn .expr)) (r : Request) : Option Sourc
     pure ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩
   else none
 
-/-- The callee requests a `SourceProgram` can hold: no modifier around the
-body, no constructor initializers before it, no self-call frame, and no
-overflow scope (the caller guard's, left to the checkedness component). -/
+/-- Current callee support guard. Refused forms remain coverage gaps;
+this is not an admission restriction or a representability theorem. -/
 def bare (r : Request) (c : CalleeRequest) : Bool :=
   c.declaration.mods.isEmpty && !c.constructor && !c.selfFrame &&
     r.input.scope.overflow.isNone
 
-/-- The Source frame of an entered callee: the version's unit as environment,
-the declaration's retained header and its own parameter and return lists, and
-the request's raw input as the body. -/
+/-- Entered frame: versioned unit, retained declaration header/signature,
+and the request's raw body. -/
 def frame (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     Option (Source.Env × Source.Frame) := do
   let u ← T.unit r.contract
@@ -291,8 +256,7 @@ def frame (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     (Source.readsValue (some vis) (Callee.sourceMutability source.mutability)) false
   pure (u.env, f)
 
-/-- The callee decoder: the frame's body, typed and resolved by Source in the
-frame's own context. That the frame is a declaration's of the unit is not shown. -/
+/-- The frame's body typed in its own context; unit membership is not shown. -/
 def callee (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     Option SourceProgram :=
   if bare r c then do
@@ -313,8 +277,8 @@ theorem decode_caller {R : CallSpellExt.Registry} {r : Request} (h : r.callee = 
     decode T R r = caller T (Calls.expr T R) r := by
   simp only [decode, h]
 
-/-- Checked refusal: a modifier, a constructor entry, a self-call frame or an
-overflow scope has no place in a `SourceProgram`, so it is not guessed. -/
+/-- The current support guard refuses these inputs. No claim is made that
+they cannot succeed or that Source cannot represent them. -/
 theorem callee_refused {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
     (h : bare r c = false) : callee T R r c = none := by
   simp only [callee, h, Bool.false_eq_true, if_false]
@@ -325,11 +289,8 @@ theorem decode_frames (R : CallSpellExt.Registry) (r : Request) (recs : List Rec
     decode T R { r with input := { r.input with
       scope := { r.input.scope with recs := recs, inlined := inlined } } } = decode T R r := rfl
 
-/-- A callee's reading depends on its declaration, the contract, the raw body
-and the overflow scope only: not on the call site's renaming, frame context,
-function scope or start index, nor on the caller's return slots (which
-`Request.success` does not pass to a callee) or `unchecked` flag (which
-`Request.elabScope` resets). That the frame context agrees is not checked. -/
+/-- The current callee reading ignores these call-site fields. Frame-context
+agreement remains unproved; this equation is not semantic preservation. -/
 theorem decode_site (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest)
     (names : List (String × String)) (locals : ECtx) (scope : List (Name × FunDecl))
     (start : Nat) (slots : Option (List String)) (u : Bool) :
@@ -337,9 +298,7 @@ theorem decode_site (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest
       { c with names := names, locals := locals, scope := scope, start := start } =
       callee T R r c := rfl
 
-/-- The frame is the declaration's: its parameter and return names in order,
-their table-corresponding slots, the request's raw input as body, and never a
-modifier frame. -/
+/-- Declared names, slot types, raw body, and non-modifier frame flag. -/
 theorem frame_faithful {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
     {E : Source.Env} {f : Source.Frame} (h : frame T R r c = some (E, f)) :
     f.names = c.declaration.params.map (fun p => some p.1) ∧
@@ -385,6 +344,122 @@ theorem decode_frozen {r : Request} {s : SourceProgram} (h : Decode.decode r = s
     decode tables1 [] r = some s :=
   decode_calls (by rw [Calls.decode_empty, decode_tables1]; exact h)
 
+/-- An ordinary declaration-body candidate from the effective function scope.
+Constructor/self flags are false; correspondence to the recorded thunk is unproved. -/
+def recordedFrame (T : Tables) (R : CallSpellExt.Registry) (r : Request)
+    (rf : RecFrame) : Option SourceProgram := do
+  let d ← Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)
+  callee T R { r with input.raw := d.body } ⟨d, [], false, false, [], [], 0⟩
+
+/-- Structural traversal retains every frame, including unreadable ones.
+The original frame retains parameter/return bindings, depth and intrinsic thunk. -/
+def recordedFrames (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    List RecFrame → List (RecFrame × Option SourceProgram)
+  | [] => []
+  | rf :: rest => (rf, recordedFrame T R r rf) :: recordedFrames T R r rest
+
+theorem recordedFrames_cons (T : Tables) (R : CallSpellExt.Registry) (r : Request)
+    (rf : RecFrame) (rest : List RecFrame) :
+    recordedFrames T R r (rf :: rest) =
+      (rf, recordedFrame T R r rf) :: recordedFrames T R r rest := rfl
+
+/-- No frame is dropped, reordered, rewritten, or made an admission guard. -/
+theorem recordedFrames_original (T : Tables) (R : CallSpellExt.Registry) (r : Request)
+    (recs : List RecFrame) : (recordedFrames T R r recs).map Prod.fst = recs := by
+  induction recs with
+  | nil => rfl
+  | cons rf rest ih => simp only [recordedFrames, List.map_cons, ih]
+
+/-- Versioned association output; optional readings expose all coverage gaps. -/
+def decodeV2 (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    Option SourceProgram × List (RecFrame × Option SourceProgram) :=
+  (decode T R r, recordedFrames T R r r.input.scope.recs)
+
+theorem decodeV2_program (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    (decodeV2 T R r).1 = decode T R r := rfl
+
+theorem decodeV2_frozen {r : Request} {s : SourceProgram}
+    (h : Decode.decode r = some s) : (decodeV2 tables1 [] r).1 = some s :=
+  decode_frozen h
+
 end Decoders
+
+/-! The composable version leaves environment, binding and checkedness interpretation
+with the parent. Callbacks cannot replace bodies or programs. Declaration selection,
+raw traversal, Source inference and preservation of the original frames remain here.
+Completeness of the context adapters and semantic correspondence belong to composition. -/
+namespace Contextual
+
+abbrev Entry := Source.Ctx × SCtx × List (String × STy)
+
+/-- Executable context readers, with the original call/frame data available. -/
+structure Contexts where
+  entered : Request → CalleeRequest → Option Entry
+  recorded : Request → RecFrame → FunDecl → Option Entry
+
+/-- Read the actual body at the supplied context, including its nested loops. -/
+def body (T : Tables) (R : CallSpellExt.Registry) (entry : Entry)
+    (raw : List RawStmt) : Option SourceProgram := do
+  let (C, k, L) := entry
+  let b ← items T (Calls.expr T R) k raw
+  let ⟨L', d⟩ ← Source.ItemsD.infer C L b
+  pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
+
+/-- Entered bodies have no recursion-specific guard on entry mode or metadata. -/
+def entered (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (c : CalleeRequest) : Option SourceProgram := do
+  body T R (← X.entered r c) r.input.raw
+
+/-- Select the retained declaration in the effective scope, without synthetic flags. -/
+def recorded (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) : Option SourceProgram := do
+  let d ← Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)
+  body T R (← X.recorded r rf d) d.body
+
+/-- Structural traversal preserves even frames whose reading fails. -/
+def frames (T : Tables) (R : CallSpellExt.Registry) (X : Contexts) (r : Request) :
+    List RecFrame → List (RecFrame × Option SourceProgram)
+  | [] => []
+  | rf :: rest => (rf, recorded T R X r rf) :: frames T R X r rest
+
+def decode (T : Tables) (R : CallSpellExt.Registry) (X : Contexts) (r : Request) :
+    Option SourceProgram × List (RecFrame × Option SourceProgram) :=
+  (match r.callee with
+   | none => caller T (Calls.expr T R) r
+   | some c => entered T R X r c,
+   frames T R X r r.input.scope.recs)
+
+theorem entered_body (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (c : CalleeRequest) :
+    entered T R X r c = (X.entered r c).bind (fun e => body T R e r.input.raw) := rfl
+
+theorem recorded_body (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) : recorded T R X r rf =
+    (Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)).bind
+      (fun d => (X.recorded r rf d).bind (fun e => body T R e d.body)) := rfl
+
+theorem frames_cons (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) (rest : List RecFrame) :
+    frames T R X r (rf :: rest) = (rf, recorded T R X r rf) :: frames T R X r rest := rfl
+
+theorem frames_original (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (recs : List RecFrame) : (frames T R X r recs).map Prod.fst = recs := by
+  induction recs with
+  | nil => rfl
+  | cons rf rest ih => simp only [frames, List.map_cons, ih]
+
+/-- Frozen successes are preserved independently of both context adapters. -/
+theorem decode_frozen (X : Contexts) {r : Request} {s : SourceProgram}
+    (h : Decode.decode r = some s) : (decode tables1 [] X r).1 = some s := by
+  have hc : Calls.decode tables1 [] r = some s := by
+    rw [Calls.decode_empty, decode_tables1]; exact h
+  have hn : r.callee = none := by
+    have g := WithExpr.decode_guard tables1 _ hc
+    simp only [plain, Bool.and_eq_true, Option.isNone_iff_eq_none] at g
+    exact g.1.1.1
+  simp only [decode, hn]
+  exact caller_frozen hc
+
+end Contextual
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive

@@ -20,8 +20,6 @@ def loopOf (body : List RawStmt) : RawStmt := .whileLoop {} (.name "b") body
 
 def declaration : RawStmt := .decl (.named "uint") "x" (some (.num 1))
 
-/-! ### Doubly nested loops -/
-
 /-- `while (b) while (b) { uint x = 1; }`: the frozen decoder reads the inner
 body unbraced, which Source refuses; the component keeps its block. -/
 def nested : Request := callerRequest [loopOf [loopOf [declaration]]]
@@ -36,8 +34,6 @@ def nestedUnder : Request :=
 example : Decode.decode nestedUnder = none := rfl
 example : (Recursive.decode tables1 [] nestedUnder).isSome = true := rfl
 
-/-! ### A frozen-success case -/
-
 def frozen : Request :=
   callerRequest [loopOf [loopOf [.assign (.name "b") (.bool false)]]]
 
@@ -47,9 +43,9 @@ example : (Decode.decode frozen).isSome = true := rfl
 example : Recursive.decode tables1 [] frozen = Decode.decode frozen := by
   cases h : Decode.decode frozen with
   | none => exact absurd (show (Decode.decode frozen).isSome = true from rfl) (by simp [h])
-  | some s => exact Recursive.decode_frozen h
-
-/-! ### A recursive callee input -/
+  | some s =>
+    rw [← Recursive.decodeV2_program tables1 [] frozen]
+    exact Recursive.decodeV2_frozen h
 
 /-- `function f(uint n) internal returns (uint r) { while (r < n) r = f(n); }` -/
 def recursive : FunDecl :=
@@ -72,12 +68,13 @@ def calleeRequest (d : FunDecl) (ctor self : Bool) : Request :=
   ⟨{ vars := [], funs := [("f", recursive)] },
     ⟨names, none, d.body,
       { funs := [("f", recursive)],
-        recs := [⟨"f", [], [], 1, ⟨{ vars := [] }, [], default⟩⟩] },
+        recs := [⟨"f", [.user "n1"], [.user "r1"], 1,
+          ⟨{ vars := [], funs := [("f", recursive)] }, [.val .uint, .val .uint], default⟩⟩] },
       ⟨([], 0), {}⟩⟩,
     some ⟨d, [("r", "r1"), ("n", "n1")], ctor, self,
       [("r1", .val .uint), ("n1", .val .uint)], [("f", recursive)], 0⟩⟩
 
--- Source's typing of the call `f(n)` does not reduce in the kernel: checked by evaluation.
+-- Evaluated control only; this does not prove Request.Succeeds or thunk fidelity.
 #guard (Recursive.decode unitTables [] (calleeRequest recursive false false)).isSome
 
 example : (Recursive.decode unitTables []
@@ -88,8 +85,6 @@ example : ((calleeRequest recursive false false).callee.bind
 
 /-- Every landed decoder refuses the same request. -/
 example : Calls.decode unitTables [] (calleeRequest recursive false false) = none := rfl
-
-/-! ### Kept refusals and laws -/
 
 example : Recursive.decode unitTables [] (calleeRequest recursive true false) = none := rfl
 example {T : Tables} {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
@@ -105,4 +100,54 @@ example {r : Request} {c : CalleeRequest} {E : Source.Env} {f : Source.Frame}
     (h : Recursive.frame unitTables [] r c = some (E, f)) :
     f.names = c.declaration.params.map (fun p => some p.1) := (Recursive.frame_faithful h).1
 
+example (r : Request) : ((Recursive.decodeV2 unitTables [] r).2).map Prod.fst =
+    r.input.scope.recs := Recursive.recordedFrames_original _ _ _ _
+
+example (r : Request) (rf : RecFrame) : Recursive.recordedFrames unitTables [] r [rf] =
+    [(rf, Recursive.recordedFrame unitTables [] r rf)] :=
+  Recursive.recordedFrames_cons _ _ _ _ []
+#guard (Recursive.decodeV2 unitTables [] (calleeRequest recursive false false)).2.all
+  (fun entry => entry.2.isSome)
+
+/-- Ordinary control contexts come from the landed frame builder. The parent
+supplies the other entry modes and checkedness contexts when composing decoders. -/
+def entryContext (r : Request) (c : CalleeRequest) : Option Recursive.Contextual.Entry := do
+  let (E, f) ← Recursive.frame unitTables [] r c
+  pure (f.ctx E (some contractName), .body, f.locals)
+
+def contexts : Recursive.Contextual.Contexts :=
+  ⟨entryContext, fun r _ d => entryContext { r with input.raw := d.body }
+    ⟨d, [], false, false, [], [], 0⟩⟩
+
+#guard (Recursive.Contextual.decode unitTables [] contexts
+  (calleeRequest recursive false false)).1.isSome
+#guard (Recursive.Contextual.decode unitTables [] contexts
+  (calleeRequest recursive false false)).2.all (fun e => e.2.isSome)
+example : (Recursive.Contextual.decode unitTables [] contexts
+    (calleeRequest { recursive with body := [loopOf'] } false false)).1.isSome = true := rfl
+example : (Recursive.Contextual.decode tables1 [] contexts nestedUnder).1.isSome = true := rfl
+example (X : Recursive.Contextual.Contexts) {r : Request} {s : SourceProgram}
+    (h : Decode.decode r = some s) : (Recursive.Contextual.decode tables1 [] X r).1 = some s :=
+  Recursive.Contextual.decode_frozen X h
+example (r : Request) (c : CalleeRequest) :
+    Recursive.Contextual.entered unitTables [] contexts r c =
+      (entryContext r c).bind (fun e => Recursive.Contextual.body unitTables [] e r.input.raw) :=
+  Recursive.Contextual.entered_body _ _ _ _ _
+example (r : Request) (rf : RecFrame) :
+    Recursive.Contextual.recorded unitTables [] contexts r rf =
+      (Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)).bind
+        (fun d => (contexts.recorded r rf d).bind
+          (fun e => Recursive.Contextual.body unitTables [] e d.body)) :=
+  Recursive.Contextual.recorded_body _ _ _ _ _
+example (r : Request) (rf : RecFrame) :
+    Recursive.Contextual.frames unitTables [] contexts r [rf] =
+      [(rf, Recursive.Contextual.recorded unitTables [] contexts r rf)] :=
+  Recursive.Contextual.frames_cons _ _ _ _ _ []
+example (r : Request) :
+    ((Recursive.Contextual.decode unitTables [] contexts r).2).map Prod.fst = r.input.scope.recs :=
+  Recursive.Contextual.frames_original _ _ _ _ _
+example (C : Source.Ctx) (k : Source.SCtx) (L : List (String × Source.STy)) :
+    (Recursive.Contextual.body unitTables [] (C, k, L) []).map (·.control) = some k := rfl
+example (C : Source.Ctx) (L : List (String × Source.STy)) :
+    (Recursive.Contextual.body unitTables [] (C, ⟨true, true⟩, L) [.cont]).isSome = true := rfl
 end Solidity.Examples.Lowering.Total.FullDomainRecursive
