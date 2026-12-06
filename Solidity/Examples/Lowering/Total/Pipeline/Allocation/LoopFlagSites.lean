@@ -909,4 +909,52 @@ example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
     rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
     rfl
 
+/-- A nested direct loop exposes its actual body under reset break/continue flags. -/
+example (b c r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ body kinds flags st m,
+      ((((lowerList none [.brk]).run (entry
+        { brk := some b, cnt := some c, ret := some r, inLoop := true })).run sc).run
+        (locals, 9)).run memo =
+        .ok ((((body, kinds), flags), st), m) ∧ st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 := by
+  let outer : LoopFlags := { brk := some b, cnt := some c, ret := some r, inLoop := true }
+  have parent : ∃ out ab final,
+      ((((lowerLoop none (.loop {} (.bool true) [.brk])).run outer).run sc).run
+        (locals, 9)).run memo = .ok ((((out, ab), final), (locals, 10)), memo) := by
+    exact ⟨_, _, _, by
+      rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ none _ (Nat.lt_succ_self _)]
+      rfl⟩
+  obtain ⟨out, ab, final, run⟩ := parent
+  have receipt := loop_success_prefixes_reserved none (.loop {} (.bool true) [.brk]) out ab
+    outer final sc (locals, 9) (locals, 10) memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide) run
+  obtain ⟨body, kinds, flags, st, m, bodyRun, ctx, cache, grow, floor⟩ := receipt
+  change 9 ≤ st.2 at floor
+  exact ⟨body, kinds, flags, st, m, bodyRun, ctx, cache, floor⟩
+
+/-- An effectful while guard exposes its actual rewrite call with unchanged input state. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ out ab final,
+      ((((lowerLoop none (LowerKernel.loopRewrite (.whileLoop {}
+        (.binop .lt (.incDec .postInc (.name "i")) (.num 1)) []))).run
+        { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+        .ok ((((out, ab), final), (locals, 10)), memo) := by
+  let input := RawStmt.whileLoop {} (.binop .lt (.incDec .postInc (.name "i")) (.num 1)) []
+  have parent : ∃ out ab final,
+      ((((lowerLoop none input).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .ok ((((out, ab), final), (locals, 10)), memo) := by
+    exact ⟨_, _, _, by
+      rw [LowerKernel.fixed.2.2, Solidity.Correctness.Lowering.Total.Coverage.loopStep_rewrite _ _ none input
+        (by simp [input, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+      rw [LowerKernel.fixed.2.2, Solidity.Correctness.Lowering.Total.Coverage.loopStep_finish _ _ none _
+        (by simp [input, LowerKernel.loopGuard, LowerKernel.loopRewrite,
+          LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl⟩
+  obtain ⟨out, ab, final, run⟩ := parent
+  have receipt := loop_success_prefixes_reserved none input out ab
+    { ret := some alias, inLoop := true } final sc (locals, 9) (locals, 10) memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide) run
+  refine ⟨out, ab, final, ?_⟩
+  simpa [input, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any] using receipt
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

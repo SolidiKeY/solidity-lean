@@ -892,6 +892,41 @@ theorem list_success_prefixes_reserved [FreshNames] (rs : Option (List String))
       else pure ([head, RawStmt.ite (← notAny ah) tail []], Abrupt.union ah other))
     simpa only [quiet, notJump, Bool.false_eq_true, ↓reduceIte] using rest
 
+/-- Actual loop success exposes its rewrite call or its body at the exact entry flags. -/
+theorem loop_success_prefixes_reserved [FreshNames] (rs : Option (List String)) (s : RawStmt)
+    (out : RawStmt) (ab : List Abrupt) (outer final : LoopFlags) (sc : ElabScope)
+    (before after : ECtx × Nat) (memo memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerLoop rs s).run outer).run sc).run before).run memo =
+      .ok ((((out, ab), final), after), memo')) :
+    if LowerKernel.loopGuard s then
+      ((((lowerLoop rs (LowerKernel.loopRewrite s)).run outer).run sc).run before).run memo =
+        .ok ((((out, ab), final), after), memo')
+    else ∃ body kinds flags st m,
+      ((((lowerList rs (LowerKernel.loopBody s)).run (entry outer)).run sc).run before).run memo =
+        .ok ((((body, kinds), flags), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 := by
+  cases mode : LowerKernel.loopGuard s with
+  | true =>
+    simp only [mode, ↓reduceIte]
+    rwa [LowerKernel.fixed.2.2, Coverage.loopStep_rewrite _ _ rs s mode] at run
+  | false =>
+    simp only [mode, Bool.false_eq_true, ↓reduceIte]
+    rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs s mode] at run
+    rcases parts : LowerKernel.loopParts s with ⟨spec, c, init, upd, source, isDo⟩
+    simp only [parts, LowerKernel.loopBody] at run
+    obtain ⟨K, hK⟩ := loopFinish_entry spec c init upd isDo (lowerList rs source)
+    rw [hK] at run
+    change ((((lowerList rs source >>= K outer).run (entry outer)).run sc).run before).run memo =
+      .ok ((((out, ab), final), after), memo') at run
+    obtain ⟨⟨body, kinds⟩, flags, st, m, bodyRun, finish⟩ :=
+      (run_bind_success_iff _ _ (entry outer) final sc before after memo memo' (out, ab)).mp run
+    obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags
+      rs source body kinds (entry outer) flags sc before st memo m bodyRun
+    refine ⟨body, kinds, flags, st, m, ?_, ctx, cache, grow, Nat.le_trans reserved grow⟩
+    simpa only [LowerKernel.loopBody, parts] using bodyRun
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
