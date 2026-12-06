@@ -537,4 +537,82 @@ private def observedSlice : RawExpr :=
   | .error "" => true
   | _ => false
 
+
+/-- A refused copy opening cannot reach a generated block even at zero cut. -/
+example : run k (.call "#sliceCopy" [.num 0]) =
+    run (ElabV2.cut rank 0 k) (.call "#sliceCopy" [.num 0]) := by
+  apply slice_entry_cut_run rank 0 k "#sliceCopy" [.num 0] sc st memo
+  change SlicePreludeBelow rank 0 k (.num 0) sc st memo ∧
+    SliceCopyBodyBelow rank 0 k (.num 0) sc st memo
+  constructor
+  · exact fun _ _ _ refused => nomatch refused
+  · exact fun _ _ _ _ refused => nomatch refused
+
+/-- Copy dispatch retains arbitrary generated bodies and complete states;
+the admitting cut supplies inequalities only when those statements are reached. -/
+example (view : RawExpr) : run k (.call "#sliceCopy" [view]) =
+    run (cut k) (.call "#sliceCopy" [view]) := by
+  apply slice_entry_cut_run rank 1 k "#sliceCopy" [view] sc st memo
+  change SlicePreludeBelow rank 1 k view sc st memo ∧
+    SliceCopyBodyBelow rank 1 k view sc st memo
+  constructor
+  · unfold SlicePreludeBelow
+    intros; exact Nat.zero_lt_succ 0
+  · unfold SliceCopyBodyBelow
+    intros; exact Nat.zero_lt_succ 0
+
+/-- Slice-index dispatch needs no hypothesis on its unvisited fourth argument. -/
+example (off len ix past : RawExpr) : run k (.call "#sliceIndex" [off, len, ix, past]) =
+    run (cut k) (.call "#sliceIndex" [off, len, ix, past]) := by
+  apply slice_entry_cut_run rank 1 k "#sliceIndex" [off, len, ix, past] sc st memo
+  refine ⟨?_, ?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; constructor <;> (intros; exact Nat.zero_lt_succ 0)
+
+/-- Byte-index dispatch follows both operand captures and its numeric width. -/
+example (b i : RawExpr) (n : Nat) : run k (.call "#bytesIndex" [b, i, .num n]) =
+    run (cut k) (.call "#bytesIndex" [b, i, .num n]) := by
+  apply slice_entry_cut_run rank 1 k "#bytesIndex" [b, i, .num n] sc st memo
+  refine ⟨?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; constructor <;> (intros; exact Nat.zero_lt_succ 0)
+
+/-- A malformed arity or nonliteral byte width is unselected, preserving the
+ordinary call/struct fallthrough rather than imposing another route's premise. -/
+example (b i : RawExpr) :
+    ¬ SliceEntryBelow rank 1 k "#sliceLength" [b, i] sc st memo ∧
+    ¬ SliceEntryBelow rank 1 k "#bytesIndex" [b, i, .name "width"] sc st memo := by
+  exact ⟨fun h => h, fun h => h⟩
+
+private def indexCaptureHook : DecodeKnot C := fun entry => match entry with
+  | .hoist (.call "heldIndex" []) => do
+    modify fun (Γ, n) => (Γ, n + 4)
+    modifyThe CallMemo fun m => {m with starts := ("index", 11) :: m.starts}
+    pure ([], .binop .add (.num 1) (.num 2))
+  | .stmt (.decl (.named "uint") x (some (.binop .add (.num 1) (.num 2)))) => do
+    let (_, n) ← get
+    let m ← getThe CallMemo
+    throw s!"held {x} at {n} memo {m.starts.length}"
+  | _ => throw "unexpected index request"
+private def indexOnly (entry : ElabV2.Call) (_ : ElabScope) : Nat :=
+  match entry with | .hoist _ => 0 | _ => 1
+
+-- The reached declaration uses the counter and memo returned by index
+-- hoisting. Removing just that statement's decrease changes the refusal.
+#guard match run indexCaptureHook
+    (.call "#sliceIndex" [.num 0, .num 9, .call "heldIndex" [], .call "unvisited" []]) with
+  | .error "held se11 at 12 memo 2" => true
+  | _ => false
+#guard match run (ElabV2.cut indexOnly 1 indexCaptureHook)
+    (.call "#sliceIndex" [.num 0, .num 9, .call "heldIndex" [], .call "unvisited" []]) with
+  | .error "" => true
+  | _ => false
+
+-- A direct literal index reaches no declaration or fourth-argument callback.
+#guard match run (ElabV2.cut rank 0 indexCaptureHook)
+    (.call "#sliceIndex" [.num 0, .num 9, .num 2, .call "unvisited" []]) with
+  | .ok (((P, .num 2), ([], 7)), m) => P.length == 1 && m.starts == [("seed", 3)]
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
