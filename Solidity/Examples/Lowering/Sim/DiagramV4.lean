@@ -10,6 +10,16 @@ open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
 local instance : FreshNames := productionNames
 
+/-- Loop fixture 1a8107d954d3 retains its exact production input and output. -/
+theorem checked_site_identity :
+    CheckedOverflowV4.emptyBody = CoverageV3.Loop.overflowBody ∧
+    CheckedOverflowV4.emptyEmitted = CoverageV3.Loop.overflowEmitted := ⟨rfl, rfl⟩
+
+/-- Constructor fixture 579bd4adf3ad retains its exact production input/output. -/
+theorem constructor_site_identity :
+    ConstructorV4.constructorBody = CoverageV3.Callee.constructorBody ∧
+    ConstructorV4.constructorEmitted = CoverageV3.Callee.constructorEmitted := ⟨rfl, rfl⟩
+
 /-- The actual old unchecked production survives without changing its body. -/
 theorem old_control :
     @ProductionV2 productionNames Coverage.uncheckedBody Coverage.uncheckedEmitted ∧
