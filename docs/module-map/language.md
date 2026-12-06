@@ -628,9 +628,9 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | The full-width signed-division expansion and its traversal as a call argument. |
 | `Correctness/Elab/CaptureAtoms.lean` | Capture atoms and successful `forceArg` / paired `eagerArgsWith` capture facts, independent of the statement knot. |
 | `Correctness/Elab/PowerBody.lean` | Guarded power body shape, exact loop count and height equation, and height bound from successful operand capture in either evaluation order. |
-| `Examples/ElabTotal/KnotStableHoist.lean` | Kernel-checked production applications of decoder wrong-count stability. |
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | Local append bounds for slice-bound declarations and guards. |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | Production controls for local slice-bound declarations and guards. |
+| `Examples/ElabTotal/KnotStableHoist.lean` | Kernel-checked production applications of decoder wrong-count stability. |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
