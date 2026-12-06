@@ -2471,6 +2471,7 @@ import Solidity.Correctness.Lowering.Total.StructUnitInference.Leading
 import Solidity.Correctness.Lowering.Total.Support
 import Solidity.Correctness.Lowering.Total.TransientDecode
 import Solidity.Correctness.Lowering.Total.Versions
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Functions
