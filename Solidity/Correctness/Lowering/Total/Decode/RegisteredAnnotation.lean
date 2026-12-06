@@ -117,14 +117,32 @@ theorem Placement.mode_eq {e E Δ τ σ} {raw : Tree e}
         congrFun (AnnotatedExpr.Expr.mode_at_of_at link.occurrence) []
     _ = link.tree.checked := link.checked
     _ = raw.mode fallback link.rawPath := by simp only [Tree.mode, link.origin, Option.map_some, Option.getD_some]
+/-- Lift an established placement through an actual typed prefix, including generated
+conversions with no raw counterpart. The original raw path and entire child remain unchanged. -/
+def Placement.lift {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {parent : AnnotatedExpr.Expr E Δ σ}
+    {child : AnnotatedExpr.Expr E Δ ρ} (outer : AnnotatedExpr.ChildLink root parent)
+    (inner : Placement raw parent child) : Placement raw root child where
+  toChildLink := outer.compose inner.toChildLink
+  rawPath := inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := inner.origin
+  checked := inner.checked
+/-- Only the typed path grows when crossing a generated typed prefix. -/
+theorem Placement.lift_paths {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {parent : AnnotatedExpr.Expr E Δ σ}
+    {child : AnnotatedExpr.Expr E Δ ρ} (outer : AnnotatedExpr.ChildLink root parent)
+    (inner : Placement raw parent child) :
+    (Placement.lift outer inner).path = outer.path ++ inner.path ∧
+      (Placement.lift outer inner).rawPath = inner.rawPath := ⟨rfl, rfl⟩
 /-- Compose actual child placements, retaining the grandchild's entire annotation.
 This transports established occurrences, not an assumed raw/spelled semantic relation. -/
 def Placement.compose {e E Δ τ σ ρ} {raw : Tree e}
     {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
     {grandchild : AnnotatedExpr.Expr E Δ ρ} (outer : Placement raw root child)
     (inner : Placement outer.tree child grandchild) : Placement raw root grandchild where
-  path := outer.path ++ inner.path
-  occurrence := (AnnotatedExpr.Expr.at_after outer.occurrence inner.path).trans inner.occurrence
+  toChildLink := outer.toChildLink.compose inner.toChildLink
   rawPath := outer.rawPath ++ inner.rawPath
   original := inner.original
   tree := inner.tree
