@@ -115,13 +115,18 @@ the census or establish that the real workflow rejects another patch release.
 
 ## Operator acceptance boundary
 
-The exact H6660/H7113 interpreter-resolution command is absent from the public
-workflows at base `bed8575d7e0d6d12bbdf2f031dd3757493d635ab`.
-The generic `3.12` pin in `prose-budget.yml` is insufficient. Factory decision
-H7503 (`PY31214-CMD`, option B) confirms that this command is unavailable to
-this lane. The exact missing evidence is the unchanged command and its
-non-secret interpreter-resolution environment contract, plus its observed
-positive and different-patch behavior. Unchanged-workflow equivalence remains
+The public workflows at base
+`bed8575d7e0d6d12bbdf2f031dd3757493d635ab` do not identify the exact
+H6660/H7113 interpreter-resolution command. The generic `3.12` pin in
+`prose-budget.yml` is insufficient. The factory land review through H7518
+reports that H7234/H7501 select a command and environment contract. Their exact
+command and contract text were not supplied in this lane's inputs or exercised
+in this rehearsal. This handoff does not infer that H7503 supersedes those
+decisions or settle command availability from the earlier option-B response.
+
+The missing rehearsal evidence is the selected unchanged command, its non-secret
+interpreter-resolution environment contract, and its observed positive and
+actual different-patch behavior. Unchanged-workflow equivalence remains
 **unverified**. The diagnostic above must not be represented as that command.
 
 Before using this prerequisite, operators need all of the following evidence:
