@@ -638,4 +638,190 @@ example (r : Request) (c : CalleeRequest) (h : r.callee = some c)
   simp only [localMarker, localTable, h, Option.map_some, Option.bind_eq_bind, Option.bind_some]
 
 
+/-- Constructor-tagged body edges preserve distinct regions and loop headers. -/
+inductive BodyEdge where
+  | ifThen | ifElse | block | unchecked
+  | checked (mode : OFMode)
+  | whileBody | doBody | loopBody | forInit | forUpdate | forBody
+  | tryOk | tryError | tryPanic | tryOther
+  deriving DecidableEq
+
+/-- Select the original child body, without rewriting operators or overflow modes. -/
+def bodyChild (edge : BodyEdge) (stmt : RawStmt) : Option (List RawStmt) := do
+  let index ← match edge, stmt with
+    | .ifThen, .ite .. | .block, .block .. | .unchecked, .unchecked ..
+    | .whileBody, .whileLoop .. | .doBody, .doWhile .. | .loopBody, .loop ..
+    | .forInit, .forLoop .. | .tryOk, .tryCall .. => some 0
+    | .ifElse, .ite .. | .forBody, .forLoop .. | .tryError, .tryCall .. => some 1
+    | .forUpdate, .forLoop .. | .tryPanic, .tryCall .. => some 2
+    | .tryOther, .tryCall .. => some 3
+    | .checked expected, .checked actual _ => if expected = actual then some 0 else none
+    | _, _ => none
+  stmt.blocks[index]?
+
+/-- Each edge includes its parent statement's original list position. -/
+def bodyAt (raw : List RawStmt) : List (Nat × BodyEdge) → Option (List RawStmt)
+  | [] => some raw
+  | (slot, edge) :: path => do
+      let stmt ← raw[slot]?
+      let child ← bodyChild edge stmt
+      bodyAt child path
+
+/-- Prefix composition retains the selected raw body, including refusals. -/
+theorem bodyAt_append (raw : List RawStmt) (p q : List (Nat × BodyEdge)) :
+    bodyAt raw (p ++ q) = (bodyAt raw p).bind (fun b => bodyAt b q) := by
+  induction p generalizing raw with
+  | nil => rfl
+  | cons step p ih =>
+    rcases step with ⟨slot, edge⟩
+    simp only [List.cons_append, bodyAt, Option.bind_eq_bind, Option.bind_assoc, ih]
+
+/-- Query the landed raw child order without decoding any operand. -/
+def exprAt (e : RawExpr) : List Nat → Option RawExpr
+  | [] => some e
+  | i :: path => (e.parts[i]?).bind fun child => exprAt child path
+
+theorem exprAt_append (e : RawExpr) (p q : List Nat) :
+    exprAt e (p ++ q) = (exprAt e p).bind (fun child => exprAt child q) := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih => simp only [List.cons_append, exprAt, Option.bind_assoc, ih]
+
+/-- Declaration slots retain tuple holes and return indices. Allocation roots
+are indexed in the existing `RawStmt.exprs` list, not in a respelled expression.
+That list's completeness for independently associated Source remains unproved. -/
+inductive TypeCarrier where
+  | value | storage | memory | storagePush | valuePush | send
+  | tuple (slot : Nat) | tryReturn (slot : Nat)
+  | newArray (root : Nat) (operands : List Nat)
+  deriving DecidableEq
+
+def declaredType : TypeCarrier → RawStmt → Option RawTy
+  | .value, .decl t _ _ | .storage, .declStorage t _ _
+  | .memory, .declMemory t _ _ | .storagePush, .declStoragePush t _ _
+  | .valuePush, .declPush t _ _ => some t
+  | .send, .send t _ _ _ _ => t
+  | .tuple i, .tupleDecl ts _ => do pure (← (← ts[i]?)).1
+  | .tryReturn i, .tryCall _ _ _ ts _ _ _ _ _ => (ts[i]?).map (·.1)
+  | .newArray root path, stmt => do
+      let e ← stmt.exprs[root]?
+      match ← exprAt e path with
+      | .newArr t _ => some t
+      | _ => none
+  | _, _ => none
+
+/-- Type constructors remain distinct even when their children have equal text. -/
+inductive TypeEdge where
+  | array | fixed | mappingKey | mappingValue
+  deriving DecidableEq
+
+def typeChild : TypeEdge → RawTy → Option RawTy
+  | .array, .array t | .fixed, .fixed t _
+  | .mappingKey, .mapping t _ | .mappingValue, .mapping _ t => some t
+  | _, _ => none
+
+def typeAt (t : RawTy) : List TypeEdge → Option RawTy
+  | [] => some t
+  | edge :: path => (typeChild edge t).bind fun child => typeAt child path
+
+/-- Nested type paths compose without changing the selected type. -/
+theorem typeAt_append (t : RawTy) (p q : List TypeEdge) :
+    typeAt t (p ++ q) = (typeAt t p).bind (fun child => typeAt child q) := by
+  induction p generalizing t with
+  | nil => rfl
+  | cons edge p ih =>
+    simp only [List.cons_append, typeAt, Option.bind_assoc, ih]
+
+/-- A raw type occurrence under the Request's original body. Metadata owners
+and paths outside the landed expression-root list need separate treatment. -/
+structure RawTypeSite where
+  body : List (Nat × BodyEdge)
+  statement : Nat
+  carrier : TypeCarrier
+  typePath : List TypeEdge
+  deriving DecidableEq
+
+/-- Read the actual spelling, even if it is noncanonical or the parser refuses it. -/
+def rawMarker (r : Request) (s : RawTypeSite) : Option String := do
+  let body ← bodyAt r.input.raw s.body
+  let stmt ← body[s.statement]?
+  let ty ← declaredType s.carrier stmt
+  match ← typeAt ty s.typePath with
+  | .named text => some text
+  | _ => none
+
+/-- Packet consistency for a raw type occurrence, without a domain filter. -/
+def readRaw (i : Input RawTypeSite) (e : Entry RawTypeSite) : Option (Part Mutability) := do
+  let text ← rawMarker i.request e.site
+  if text = e.retainedText then readAnnotated text e.annotations else none
+
+theorem readRaw_eq_some (i : Input RawTypeSite) (e : Entry RawTypeSite)
+    (t : Part Mutability) :
+    readRaw i e = some t ↔
+      rawMarker i.request e.site = some e.retainedText ∧ Attached e t := by
+  unfold readRaw
+  cases rawMarker i.request e.site with
+  | none => simp
+  | some text =>
+    by_cases h : text = e.retainedText
+    · subst text; simp [attachment_exact]
+    · simp [h]
+
+/-- A successful prefix gives the same remaining body query at every suffix. -/
+example (raw child : List RawStmt) (p q : List (Nat × BodyEdge))
+    (h : bodyAt raw p = some child) : bodyAt raw (p ++ q) = bodyAt child q := by
+  rw [bodyAt_append, h]; rfl
+
+/-- Mapping values under an array use the same path-composition law. -/
+example (k v : RawTy) (p : List TypeEdge) :
+    typeAt (.array (.mapping k v)) ([.array, .mappingValue] ++ p) = typeAt v p := by
+  rw [typeAt_append]; rfl
+
+private def nestedRaw (left right : String) : List RawStmt :=
+  [.whileLoop {} (.bool true)
+    [.checked .ignoring [.ite (.bool true)
+      [.tupleDecl [none, some (.array (.named left), "f")] (.num 0)]
+      [.decl (.named right) "f" none]]]]
+
+private def rawRequest (left right : String) : Request :=
+  let r := FunctionMutability.request .pure
+  { r with input := { r.input with raw := nestedRaw left right } }
+
+/-- Nested loops, explicit overflow regions, tuple holes and both arms remain distinct. -/
+example (left right : String) :
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 1, [.array]⟩ = some left ∧
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifElse)], 0, .value, []⟩ = some right :=
+  ⟨rfl, rfl⟩
+
+example (left right : String) :
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 0, []⟩ = none ∧
+    bodyAt (nestedRaw left right) [(0, .whileBody), (0, .unchecked)] = none := ⟨rfl, rfl⟩
+
+/-- Local exactness uses the independent stream, not the other arm's spelling.
+This control asserts no successful lowering or global Source association. -/
+example (m : Mutability) (other : String) :
+    readRaw ⟨rawRequest (Part.fn false m .nil .nil).spell other, []⟩
+      ⟨⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 1, [.array]⟩,
+        (Part.fn false m .nil .nil).spell, [m]⟩ = some (.fn false m .nil .nil) := by
+  apply (readRaw_eq_some _ _ _).mpr
+  refine ⟨rfl, ?_⟩
+  exact (attachment_exact _ _).mp (readAnnotated_fn_roundtrip
+    (α := Mutability) (ext := false) (a := m) (ps := .nil) (rs := .nil) ⟨True.intro, True.intro⟩)
+
+/-- Allocation children keep exact operand paths below a call. -/
+example (t : RawTy) (n : RawExpr) (p : List Nat) :
+    exprAt (.call "f" [.newArr t n]) ([0] ++ p) = exprAt (.newArr t n) p := by
+  rw [exprAt_append]; rfl
+
+example (text : String) : declaredType (.newArray 0 [0])
+    (.ret (some (.call "f" [.newArr (.array (.named text)) (.num 1)]))) =
+      some (.array (.named text)) := rfl
+
+example (raw : List RawStmt) :
+    bodyChild (.checked .checking) (.checked .ignoring raw) = none ∧
+    bodyChild .forUpdate (.forLoop {} [] none [.revert] raw) = some [.revert] := ⟨rfl, rfl⟩
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
