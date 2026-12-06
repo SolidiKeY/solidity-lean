@@ -173,9 +173,8 @@ private def produce (v2 unc : Bool) (raw : List RawStmt) (expected : Nat := 0) :
 -- Checked control: under a checked caller the entry emits what v1 emits.
 #guard (match produce true false [assignment], produce false false [assignment] with
   | .ok ([.add], some .revert), .ok ([.add], some .revert) => true | _, _ => false)
--- Unsigned power wraps too (`a ** a` is `2^256 - 1`).
-#guard (match produce true true [.assign (.name "z") (.binop .pow (.name "a") (.name "a"))]
-    (2 ^ 256 - 1) with
+-- Unsigned power wraps too (`a ** 2` is `1`).
+#guard (match produce true true [.assign (.name "z") (.binop .pow (.name "a") (.num 2))] 1 with
   | .ok ([.powW], none) => true | _ => false)
 -- Nested checked-region control: v1 and the entry agree on the region (`elabStmtsP_region`);
 -- an explicit checked region under the
