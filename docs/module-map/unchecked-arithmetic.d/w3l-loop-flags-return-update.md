@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | Exact return-containing for-loop finishing runs with nonempty updates, ordered flag allocation, invariant heads, return propagation and complete state. |
+| `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | Actual for-loop controls for return/update suppression, mixed flags, initializer and invariant order, and nested reuse; a finishing-theorem control for fresh allocation. |
