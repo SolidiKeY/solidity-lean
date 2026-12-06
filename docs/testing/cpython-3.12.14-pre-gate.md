@@ -1517,6 +1517,89 @@ and factory 16 GiB enforcement remain open. No systemd scope, hard memory
 enforcement or runtime PASS is claimed. Parent budgets, acceptance obligations
 and predecessor evidence remain preserved.
 
+## Cached upstream fixture coverage on frozen v2
+
+This supplement retains executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. It supplies missing
+test data through the normal cache; no source, assertion or helper is replaced.
+It is cached-fixture coverage, not successful access to the original HTTP URLs.
+
+Fixture provenance is the upstream `https://github.com/python/pythontestdotnet.git`
+repository at commit `a226968296ab3054903aa4d0b453714310ebf3e7`, retrieved using
+normal Git HTTPS with inherited proxy/trust settings. No network-policy or proxy
+change was made. The private manifest records each original URL, repository
+path, Git blob ID, byte size and SHA256. These identify the inspected repository
+bytes; no signer verification or equality with current HTTP responses is claimed.
+The original CPython artifact-integrity/signer limitations remain unchanged.
+
+The 23 files (9,181,371 bytes total) comprise fourteen maps under `www/unicode/`:
+`gb-18030-2000.xml`, `EUC-CN.TXT`, `CP936.TXT`, `BIG5HKSCS-2004.TXT`, `CP932.TXT`,
+`EUC-JISX0213.TXT`, `EUC-JP.TXT`, `SHIFTJIS.TXT`, `SHIFT_JISX0213.TXT`,
+`CP949.TXT`, `EUC-KR.TXT`, `JOHAB.TXT`, `BIG5.TXT`, `CP950.TXT`; eight vectors
+under `www/hashlib/`: `blake2b.txt`, `blake2s.txt`, `sha3_224.txt`, `sha3_256.txt`,
+`sha3_384.txt`, `sha3_512.txt`, `shake_128.txt`, `shake_256.txt`; and
+`www/unicode/15.0.0/NormalizationTest.txt`. The unchanged normalization test
+retains its Unicode-version check. No older normalization data was substituted.
+`www/unicode/15.0.0/NamedSequences.txt` is absent at this commit; its previously
+skipped case remains uncovered, without using another version's file.
+
+`support.open_urlresource` checks `Lib/test/data/<URL basename>` before requiring
+`urlfetch`. The task-owned v2 cache had none of the 23 target names. The staging
+wrapper used exclusive creation to add only these verified files temporarily;
+it did not overwrite existing entries or modify `support.TEST_DATA_DIR`. After
+the supervised run, it checked their hashes and removed only those additions.
+The private `fixtures.json`, `selectors.txt`, `stage-run.py`, `run-resources.py`
+and cache copies preserve the exact reproduction inputs and cleanup procedure.
+
+The normal runner's inner command, from the frozen v2 build directory, was:
+
+```sh
+./python -E -Wd -m test -j1 -v -u network,cpu --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" --matchfile="$selectors" \
+  test_codecmaps_cn test_codecmaps_hk test_codecmaps_jp \
+  test_codecmaps_kr test_codecmaps_tw test_hashlib test_unicodedata
+```
+
+`$selectors` is the archived exact list of 51 previously skipped case IDs. It
+selects the three map methods (`test_errorhandle`, `test_mapping_file`,
+`test_mapping_supplemental`) for each of the fourteen map classes, the eight
+hash-vector cases, and `NormalizationTest.test_normalization`. `network,cpu`
+satisfy the existing normalization decorators; **`urlfetch` remains disabled**.
+An absent cache entry therefore cannot trigger an `open_urlresource` download.
+This does not certify external-host availability or the original workflow.
+
+Retrieve the staging wrapper and supervisor or review an equivalent before
+reproduction; the inner command alone does not stage data or supply guards.
+The supervisor retains 12 GiB available-memory/free-disk admission, 0.5-second
+memory polling, disabled core dumps, a 1,800-second outer deadline and
+owned-process-group SIGINT/30-second/SIGKILL cleanup. Staging and execution held
+the repository writer lock. Reproduce the outer launch as
+`flock "$writer_lock" python3 "$extra/stage-run.py"`, where `$writer_lock` is
+the repository-prescribed lock and `$extra` is owned `resource-extra`. Neither
+Python script acquires that lock itself; the exact original launch command is
+also archived. The short temporary path and XML are task-owned.
+
+The run exited 0 in **5.011 seconds: 51 passes, no skips/errors/failures**, all
+seven selected groups completed. Counts were CN 9, HK 3, JP 15, KR 9, TW 6,
+hashlib 8, normalization 1. No timeout, interruption or guard stop occurred;
+minimum sampled available memory was 17,641,549,824 bytes. All 23 added cache
+files were removed, the owned test temporary path was removed, and preservation
+checks passed for both executable hashes, all 4,577 source files and thirteen
+v2 extensions. Retain the private repository snapshot, cache copies, hashes,
+selectors and logs in owned `resource-extra` until review. Rollback removes only
+that directory after ownership/live-process checks and confirming the manifest's
+temporary cache additions are absent; preserve earlier rehearsal artifacts.
+
+These results supplement, rather than rewrite, the original skip ledger. The
+full-suite/network failures, timezone-data mismatch, ZIP complexity failure,
+Tcl guard interruption, missing named-sequence data and remaining coverage stay
+open, as do successful complete-suite acceptance, original tested handoff,
+H7503/H7505 exact-command controls and resolution environment, workflow
+equivalence, actual-host rollout and factory 16 GiB enforcement. No systemd
+scope, hard memory enforcement or runtime PASS is claimed. Parent budgets,
+acceptance obligations and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
