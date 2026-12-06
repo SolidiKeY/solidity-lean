@@ -131,9 +131,37 @@ theorem typed_roundtrip (D : Source.Layout) :
   typed_reencode (members D) (member D false) (by simp [members]) (separated D)
     Source.Storage.empty typedInitial (typed_before D) (.bool true)
 
+/-- A dirty loaded word decodes to the represented Boolean, not its whole-word value. -/
+theorem loaded_bool (D : Source.Layout) :
+    canonicalScalarDecode (member D false).codec
+      ((member D false).field.findWord (0xa50000 : Scalar.Word).toFin) =
+      some (Source.Val.bool false) := by
+  have ran : storageStep (.op .SLOAD) [7, 99] typedInitial =
+      some ([0xa50000, 99], typedInitial) := by
+    simpa only [slots, typedInitial, encode_environmentWord, BitVec.ofFin_toFin] using
+      sload typedInitial (member D false).slot [99]
+  exact (sload_typed (members D) (member D false) (by simp [members])
+    Source.Storage.empty typedInitial (typed_before D) [99] [99] 0xa50000 typedInitial ran).2.2
+
+/-- The actual packed store result retains the typed view and dirty complement. -/
+theorem stored_bool (D : Source.Layout) :
+    let c := member D false
+    let next := write typedInitial c.slot c.field (c.codec.encode (.bool true))
+    finiteView (members D)
+      ((Source.Storage.empty : Source.Storage D (fun _ => .bool)).write c.path (.bool true))
+      (slots next) ∧ packedMask (members D) (slots next) =
+        packedMask (members D) (slots typedInitial) := by
+  have result := sstore_typed (members D) (member D false) (by simp [members])
+    (separated D) Source.Storage.empty typedInitial (typed_before D) (.bool true)
+    [99] [99] _ (sstore typedInitial (member D false).slot (member D false).field
+      ((member D false).codec.encode (.bool true)) [99])
+  exact ⟨result.2.1, result.2.2.1⟩
+
 /-- Noncanonical Boolean bits are not silently decoded as a typed value. -/
 theorem invalid_bool (D : Source.Layout) : (boolCodec D).decode ⟨2, by decide⟩ = none := rfl
 
+#print axioms loaded_bool
+#print axioms stored_bool
 #print axioms exact_word
 #print axioms instructions
 #print axioms full_width

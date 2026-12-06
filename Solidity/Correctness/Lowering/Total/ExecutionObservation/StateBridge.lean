@@ -1,9 +1,10 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
+import Solidity.Source.AssumptionV2.EventApproximation.Family
 
 /-! Complete terminal-state correspondence and ordered Source events (eo-state-bridge), additive
 over the frozen `Simulation.Final` and both `Matches`. The closed recursive family's event-prefix
-monotonicity is the one named hypothesis `hEv : EventPrefixMonotone`; it is not proved here. -/
+monotonicity follows from the actual Source horizon theorem. -/
 namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 open Solidity.Source (panicData)
 /-- A Source terminal view: any ordinary result, or an assumption refusal, with its full state. -/
@@ -259,11 +260,11 @@ theorem EventPrefixMonotone.le {E : Source.Env} {G : Source.Glob E} {program : P
     · exact .inl ⟨timeout, tracePrefix.trans (next.events before)⟩
     · exact same ▸ next.step before
 
-/-- **The same for the closed recursive family, under `hEv`.** Once the actual root invocation
-corresponds at a resolved horizon, every larger horizon has the same complete result (refusals
-too), hence correspondence and trace; every smaller horizon shows a prefix of that trace. -/
+/-- Once an actual recursive invocation corresponds at a resolved horizon, every larger horizon
+keeps the complete run, including refusals, and its correspondence. Every smaller horizon shows
+an ordered prefix of the same trace. -/
 theorem recursive_corresponds_stable {G : Source.Glob s.env} {program : Program G.prog}
-    {plan : Source.FailureExecution.RuntimePlan} (hEv : EventPrefixMonotone G program plan)
+    {plan : Source.FailureExecution.RuntimePlan}
     (rel : Simulation.StateRelation s.env C) (m : Lowering.V07.ContextMap s.before Γ)
     (m' : Lowering.V07.ContextMap s.after Δ) (emb : Thin Γ Δ) (F : Source.Fr)
     (root : Traversal.Invocation s.env [] (Source.Out s.env.layout s.before s.after))
@@ -275,6 +276,9 @@ theorem recursive_corresponds_stable {G : Source.Glob s.env} {program : Program 
       Corresponds rel m m' emb G F (View.ofRecursive ((root.run G program plan k).run before)) tgt) ∧
     (∀ k, k ≤ n → ((root.run G program plan k).run before).2.2.events <+:
       ((root.run G program plan n).run before).2.2.events) := by
+  have hEv : EventPrefixMonotone G program plan := by
+    intro fuel Θ α invocation
+    exact @ClosedEventHorizon.actualAdjacent s.env G program plan fuel Θ α invocation
   refine ⟨fun k le => ?_, fun k le => (hEv.le le root).events before⟩
   rcases (hEv.le le root).step before with ⟨timeout, _⟩ | same
   · refine (resolved ((Corresponds.timedOut_iff corresponds).mp ?_)).elim
