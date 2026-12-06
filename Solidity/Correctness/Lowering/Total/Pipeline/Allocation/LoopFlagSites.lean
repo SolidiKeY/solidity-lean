@@ -828,6 +828,107 @@ theorem loop_exit_break_continue_update [FreshNames] (spec : RawLoopSpec) (c : R
   simp only [guard]
   rfl
 
+/-- A return-only `for` with a nonempty update guards both the update and the
+condition by its held return spelling. Outermost loops declare and discharge it;
+nested loops propagate it. The complete final state is the body's actual state. -/
+theorem loop_exit_return_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (z : String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.ret]), { ret := some z, inLoop := i }), st), memo')) :
+    let w := RawStmt.loop (exitSpec spec [z] false)
+      (.binop .and (.unop .not (.name z)) c)
+      (body ++ [RawStmt.ite (.unop .not (.name z)) upd []])
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if outer.inLoop then
+          ((if init.isEmpty then w else RawStmt.block (init ++ [w])), [Abrupt.ret])
+        else (RawStmt.block (init ++ [RawStmt.declBool z false, w,
+          RawStmt.ite (.name z) [.ret none] []]), [])),
+        { outer with ret := if !outer.inLoop then outer.ret else some z }), st), memo') := by
+  dsimp only
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  rcases outer with ⟨ob, oc, orr, oi⟩
+  cases oi <;> cases hi : init.isEmpty <;> simp [exitSpec, nonempty, hi] <;>
+    simp only [bare, bind, Except.bind] <;> simp only [guard] <;> rfl
+
+/-- Every return-containing abrupt list finishes a `while`/`for` with no update
+in its actual order, including duplicates and missing flags. The one ordered
+condition traversal determines final names/counter; both nesting modes retain
+exact flags, body locals and memo, without held or canonical-spelling premises. -/
+theorem loop_exit_return_no_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (ab : List Abrupt) (hasReturn : Abrupt.ret ∈ ab)
+    (fl : LoopFlags) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, ab), fl), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init [] false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      let exits := ab.filter (· != .cnt)
+      let (xs, final, n) := orderedNames exits fl st.2
+      let before := init ++ final.brk.toList.map (fun x => RawStmt.declBool x false)
+      let heads := (if exits.contains .brk then final.brk.toList else []) ++ final.ret.toList
+      let w := RawStmt.loop (exitSpec spec heads (exits.contains .brk))
+        (RawExpr.andAll (xs.map fun x => .unop .not (.name x)) c)
+        (fl.cnt.toList.map (fun x => RawStmt.declBool x false) ++ body)
+      .ok ((((if !outer.inLoop then
+          (RawStmt.block (before ++ [RawStmt.declBool (final.ret.getD "") false, w,
+            RawStmt.ite (.name (final.ret.getD "")) [.ret none] []]), [])
+        else ((if before.isEmpty then w else RawStmt.block (before ++ [w])), [Abrupt.ret])),
+        { outer with ret := if !outer.inLoop then outer.ret else final.ret }),
+        (st.1, n)), memo') := by
+  let exits := ab.filter (· != .cnt)
+  have returns : exits.contains .ret = true := by
+    simp only [exits, List.contains_iff_mem, List.mem_filter]
+    exact ⟨hasReturn, rfl⟩
+  have retMem : Abrupt.ret ∈ exits := List.contains_iff_mem.mp returns
+  have exitsNonempty : exits.isEmpty = false := by
+    cases h : exits with
+    | nil => simp only [h, List.contains_nil, Bool.false_eq_true] at returns
+    | cons k ks => rfl
+  rcases allocation : orderedNames exits fl st.2 with ⟨xs, final, n⟩
+  have guard := notAny_ordered_condition exits fl c sc st.1 st.2 memo'
+  simp only [allocation] at guard
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  simp only [show ab.filter (· != .cnt) = exits from rfl, allocation]
+  cases hc : fl.cnt <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, List.isEmpty_nil, exitsNonempty,
+      List.contains_eq_mem, decide_eq_true_eq, retMem, decide_true, Bool.true_and,
+      Bool.not_eq_eq_eq_not, Bool.not_true, List.append_assoc, List.cons_append,
+      List.nil_append, Bool.not_not, Bool.and_eq_true, List.isEmpty_iff,
+      List.append_eq_nil_iff, reduceCtorEq, and_false, false_and, List.map_append,
+      bind_pure_comp, map_pure, pure_bind, List.cons_ne_self,
+      StateT.run_bind, StateT.run_get, hc, ReaderT.run_bind] <;>
+    simp only [guard, bind, Except.bind] <;>
+    by_cases breaks : Abrupt.brk ∈ exits <;>
+    cases hb : final.brk <;> cases ho : outer.inLoop <;>
+    simp only [breaks, ↓reduceIte, Bool.and_eq_true, List.isEmpty_iff,
+      Option.toList_none, List.map_nil, List.nil_append, decide_true, Bool.or_true,
+      Bool.not_false, List.append_nil, exitSpec, List.contains_eq_mem,
+      Bool.true_eq_false, retMem, Bool.not_true, Bool.and_false, Bool.and_true,
+      Option.toList_some, List.map_cons, List.cons_append,
+      List.append_eq_nil_iff, List.cons_ne_self, and_false,
+      decide_false, Bool.or_false] <;>
+    first | rfl | (cases hi : init.isEmpty <;>
+      simp only [List.contains_eq_mem, Bool.not_true, Bool.and_false, Bool.not_false,
+        Bool.and_true, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true,
+        List.isEmpty_iff, List.append_nil,
+        hi, Bool.and_self] <;> rfl)
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :
