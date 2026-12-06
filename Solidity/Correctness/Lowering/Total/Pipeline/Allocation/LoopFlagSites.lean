@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 
 /-! Exact local allocation sites in the existing raw loop lowerer, their
 attribution to the actual `lowerStmt` jump sites, nested-loop entry flags and
@@ -621,6 +622,41 @@ theorem guard_prefix_fresh [FreshNames] (ks : List Abrupt) (k : Abrupt) (fl : Lo
   · rw [run_bind_ok _ _ fl next sc _ _ memo memo _ guardRun]
     exact flag_fresh k next sc locals n memo miss
   · exact fresh_disjoint k names start n (Nat.le_trans reserved floor)
+
+/-- Actual production body lowering retains the reservation floor before an
+ordered guard traversal. This attributes the body-to-guard boundary, without
+assuming that an arbitrary `LowerM` computation preserves the counter. -/
+theorem production_guards_reserved [FreshNames] (rs : Option (List String))
+    (input body : List RawStmt) (ab ks : List Abrupt) (fl bodyfl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (st : ECtx × Nat) (memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ counter)
+    (runs : ((((lowerList rs input).run fl).run sc).run (locals, counter)).run memo =
+      .ok ((((body, ab), bodyfl), st), memo')) :
+    let (xs, final, n) := orderedNames ks bodyfl st.2
+    ((((do let _ ← lowerList rs input
+           ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
+         LowerM (List RawExpr)).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((xs.map (fun x => RawExpr.unop .not (.name x)), final), (locals, n)), memo) ∧
+    ValuesV2.nextIndex names start ≤ n ∧
+    (∀ x ∈ xs, ReservedOrigin bodyfl st.2 names x) ∧
+    (∀ k x, selected k final = some x → ReservedOrigin bodyfl st.2 names x) := by
+  obtain ⟨sameLocals, grows, sameMemo⟩ :=
+    LoopCounter.lowerList_preserves_flags rs input body ab fl bodyfl sc
+      (locals, counter) st memo memo' runs
+  have floor := Nat.le_trans reserved grows
+  rcases result : orderedNames ks bodyfl st.2 with ⟨xs, final, n⟩
+  constructor
+  · rw [run_bind_ok _ _ fl bodyfl sc _ _ memo memo' _ runs]
+    have guards := guards_ordered ks bodyfl sc st.1 st.2 memo'
+    simp only [result, sameLocals, sameMemo] at guards ⊢
+    cases st with
+    | mk l n =>
+      change l = locals at sameLocals
+      subst l
+      exact guards
+  · have provenance := orderedNames_reserved ks bodyfl names start st.2 floor
+    simpa only [result] using provenance
 
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/

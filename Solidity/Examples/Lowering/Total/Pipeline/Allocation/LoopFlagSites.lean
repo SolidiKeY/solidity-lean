@@ -574,4 +574,38 @@ example (spec : RawLoopSpec) (c : RawExpr) (pre : RawStmt) (body : List RawStmt)
     { cnt := some cntAlias, ret := some retAlias, inLoop := true } (locals, 7) memo rfl
   simpa [orderedNames, selectStep, selected, base, install] using law
 
+/-- An actual continue body allocates cnt9 before the guard traversal allocates
+brk10, reuses it on a duplicate, and retains an arbitrary held return spelling. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((do let _ ← lowerList none [.cont]
+           [Abrupt.brk, .cnt, .brk, .ret].mapM fun k => do
+             pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
+         LowerM (List RawExpr)).run { ret := some alias, inLoop := true }).run sc).run
+      (locals, 9)).run memo =
+      .ok ((([.unop .not (.name "brk10"), .unop .not (.name "cnt9"),
+        .unop .not (.name "brk10"), .unop .not (.name alias)],
+        { brk := some "brk10", cnt := some "cnt9", ret := some alias, inLoop := true }),
+        (locals, 11)), memo) := by
+  have stmtRun :
+      ((((lowerStmt none .cont).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo =
+        .ok ((((RawStmt.setBool "cnt9" true, [Abrupt.cnt]),
+          { cnt := some "cnt9", ret := some alias, inLoop := true }), (locals, 10)), memo) := by
+    rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 9 memo rfl]
+    rfl
+  have bodyRun :
+      ((((lowerList none [.cont]).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo =
+        .ok ((((([RawStmt.setBool "cnt9" true], [Abrupt.cnt]),
+          { cnt := some "cnt9", ret := some alias, inLoop := true }), (locals, 10)), memo)) := by
+    rw [LowerKernel.fixed.1]
+    simp only [LowerKernel.listStep]
+    rw [run_bind_ok _ _ _ _ sc _ _ memo memo _ stmtRun]
+    rfl
+  have law := production_guards_reserved none [.cont] [RawStmt.setBool "cnt9" true]
+    [.cnt] [.brk, .cnt, .brk, .ret] { ret := some alias, inLoop := true }
+    { cnt := some "cnt9", ret := some alias, inLoop := true }
+    sc locals 9 memo (locals, 10) memo ["brk008"] 0 (by decide) bodyRun
+  simpa [orderedNames, selectStep, selected, base, install] using law.1
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
