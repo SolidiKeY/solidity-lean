@@ -10,7 +10,6 @@ open Solidity.Source (panicData)
 inductive View (E : Source.Env) (Γ Δ : Source.RCtx) where
   | ordinary (result : Source.ExecutionObservation.Result E Γ Δ)
   | refused (state : Source.Locals E.layout [] × Source.St E)
-
 namespace View
 variable {E : Source.Env} {Γ Δ : Source.RCtx}
 /-- The complete retained state (with its ordered events), also on failure and refusal. -/
@@ -137,7 +136,9 @@ theorem matches_run_iff {Γ₀ : Ctx} (p : Blk C Γ₀) (e : SourceExecution s) 
     Corresponds rel m m' emb e.glob e.frame (.ordinary result) tgt))
 /-- The Source state a run commits, by definition: its final state on success, the entry state
 otherwise (a failure rolls back to it; a refusal or timeout has committed nothing). Not derived
-from the evaluator's `rollbackTo`: a control compares the two. Failure states stay in `View.state`. -/
+from the evaluator's `rollbackTo`: a control compares the two. Failure states stay in `View.state`.
+H7209/H7211 defer adequacy: `rollbackTo` updates the journal and logs but preserves the incoming
+heap; caller-side heap restoration in `callLibrary` and `enterInstance` is a separate operation. -/
 def sourceCommitted (initial : Source.St s.env) : View s.env s.before s.after → Source.St s.env
   | .ordinary (.ok _, state) => state.2
   | _ => initial
@@ -172,7 +173,6 @@ theorem true_legacy_corresponds (spec : AnnotationInputProposal.Specification) (
       LoopExhaustionReference.forget_inject],
     (AnnotationInputProposal.true_legacy_matches_iff spec s label e n rel m m' emb tgt).trans (final_iff _ _),
     (AnnotationInputProposal.true_legacy_final_iff s label e n rel m m' emb tgt).trans (final_iff _ _)⟩
-
 end Correspondence
 section Annotated
 open AnnotationInputProposal (Input Env execute)
