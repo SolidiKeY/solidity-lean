@@ -1,0 +1,27 @@
+{
+ "Solidity/Source/AssumptionV2/EventApproximation/Control.lean:Solidity.Source.AssumptionV2.EventControl.items": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Source/AssumptionV2/EventApproximation/Control.lean:Solidity.Source.AssumptionV2.EventControl.loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Source/AssumptionV2/EventApproximation/Control.lean:Solidity.Source.AssumptionV2.EventControl.modifiers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Source/AssumptionV2/EventApproximation/Control.lean:Solidity.Source.AssumptionV2.EventControl.statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Source/AssumptionV2/EventApproximation/Control.lean:Solidity.Source.AssumptionV2.EventControl.successor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
