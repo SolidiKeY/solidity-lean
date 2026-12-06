@@ -6,6 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -545,5 +547,96 @@ theorem namedFunctionValue_entry_cut_run (f : String) (args : List RawExpr) (ty 
   exact CallDispatchConditional.memory_cut C μ a k sc (.name f) ty args st memo
     (memory_lt ps r ext parts mem)
 end FunctionValue
+
+/-- The selected ERC-7201 entry uses decreases only for the actual synthesized
+nonliteral traversal; other arities and literals impose no callback obligation. -/
+theorem erc7201_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "erc7201") = true)
+    (synth_lt : ∀ a, args = [a] → a.bytesLit? = none → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist (erc7201Synth a)) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "erc7201" args)) sc st memo =
+      knotF C k (.hoist (.call "erc7201" args)) sc st memo := by
+  change hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call "erc7201" args) sc st memo =
+    hoistWith C (callBodyRec C k) (.call "erc7201" args) sc st memo
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call "erc7201" args).foldConst : ElabM RawExpr) =
+      pure (.call "erc7201" args) := rfl
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo =
+    ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo
+  rw [read_at, read_at]
+  have hprefix : "erc7201".startsWith "#bytesPrefix" = false := by decide
+  have name : ("erc7201" == "erc7201") = true := rfl
+  simp -zeta only [builtin, hprefix, name, Bool.true_and, Bool.false_eq_true,
+    if_false, if_true, bind_pure]
+  exact hoistERC7201_cut_run C μ cutoff k sc st memo args synth_lt
+
+/-- Plain ABI encoding uses the actual transformed argument trace and the
+standard encoder's reached statement categories at its returned complete state. -/
+theorem standardEncode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "abi.encode") = true)
+    (argument_lt : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ site, DecodeReached k
+        (fun K => (callBodyRec C K).hoistArgs
+          ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a))
+        sc s m site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_sites : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ P args' s' m', (callBodyRec C k).hoistArgs
+        ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m =
+          .ok (((P, args'), s'), m') →
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ cutoff k false
+        (encodeRestored (encodeInputs args) args') marks none sc s' m' site) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "abi.encode" args)) sc st memo =
+      knotF C k (.hoist (.call "abi.encode" args)) sc st memo := by
+  have entry (K : DecodeKnot C) : knotF C K (.hoist (.call "abi.encode" args)) sc st memo =
+      (do let marks ← abiMarks C args
+          let (P, args') ← (callBodyRec C K).hoistArgs
+            ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+          let (Q, e) ← abiEncodeWith C (callBodyRec C K) true false
+            (encodeRestored (encodeInputs args) args') marks none
+          pure (P ++ Q, e)) sc st memo := by
+    change hoistWith C (callBodyRec C K) (.call "abi.encode" args) sc st memo = _
+    have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+        (read >>= F) sc st memo = F sc sc st memo := rfl
+    have fold : (liftM (RawExpr.call "abi.encode" args).foldConst : ElabM RawExpr) =
+        pure (.call "abi.encode" args) := rfl
+    have hp : "abi.encode".startsWith "#bytesPrefix" = false := by
+      apply prefix_first_ne _ _ <;> decide
+    have he : ("abi.encode" == "erc7201") = false := by decide
+    have hh : isHashName "abi.encode" = false := rfl
+    have hs : ("abi.encode" == "abi.encodeWithSelector" || "abi.encode" == "abi.encodeWithSignature" ||
+        "abi.encode" == "abi.encodeCall") = false := by decide
+    have ha : ("abi.encode" == "abi.encode" || "abi.encode" == "abi.encodePacked" ||
+        "abi.encode" == "string.concat" || "abi.encode" == "bytes.concat") = true := by decide
+    have hn : ("abi.encode" == "abi.encode") = true := rfl
+    have ht : ("abi.encode" == "string.concat") = false := by decide
+    unfold hoistWith
+    rw [fold]
+    simp -zeta only [pure_bind]
+    change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+    rw [read_at]
+    simp -zeta only [builtin, hp, he, hh, hs, ha, hn, ht, Bool.true_and,
+      Bool.false_eq_true, if_false, if_true]
+    rfl
+  rw [entry, entry]
+  apply bind_run sc st memo _ _ _ _ rfl
+  intro marks s m hm
+  obtain ⟨sites, trace⟩ := HoistArgumentTrace.callBodyHoistArgs_trace C k
+    ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m
+  apply bind_run sc s m _ _ _ _
+    (trace.cut_run μ cutoff (fun site hs => argument_lt marks s m hm site ⟨sites, trace, hs⟩)).symm
+  intro ⟨P, args'⟩ s' m' ha
+  apply bind_run sc s' m' _ _ _ _
+  · apply HoistEncodeConditional.EncodingM.standard_cut_run
+    all_goals exact encoding_sites marks s m hm P args' s' m' ha _
+  · intros; rfl
 
 end Solidity.ElabAgree.HoistConditional

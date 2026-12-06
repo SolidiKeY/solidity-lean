@@ -200,4 +200,28 @@ example (f ty : String) (args : List RawExpr) (store : ECtx × Nat)
   · intros; exact dispatch_memory_one k _ _ _ _ _ _
   · intros; exact Nat.zero_lt_succ 0
 
+/-- Nonliteral ERC-7201 forwards the exact synthesized masking expression;
+its reached structural requests suffice for complete outer-entry agreement. -/
+example : run (cut k) (.call "erc7201" [.name "namespace"]) =
+    run k (.call "erc7201" [.name "namespace"]) := by
+  apply erc7201_entry_cut_run rank 1 k _ sc st memo rfl
+  intros; exact Nat.zero_lt_succ 0
+
+/-- ERC-7201 arity refusal reaches no callback, even at a zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.call "erc7201" []) = run k (.call "erc7201" []) := by
+  apply erc7201_entry_cut_run rank 0 k [] sc st memo rfl
+  intro a h; cases h
+
+/-- Plain ABI encoding composes argument traversal with all reached standard
+statement categories, including nested and dynamic routes selected by the input. -/
+example (args : List RawExpr) : run (cut k) (.call "abi.encode" args) =
+    run k (.call "abi.encode" args) := by
+  apply standardEncode_entry_cut_run rank 1 k args sc st memo rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intro marks s m hm P args' s' m' ha site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+#guard packedObservation 1 "abi.encode" [.num 7, .bytesLit [65]]
+#guard !packedObservation 0 "abi.encode" [.num 7, .bytesLit [65]]
+
 end Solidity.Examples.ElabTotal.HoistConditional
