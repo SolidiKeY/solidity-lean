@@ -230,4 +230,29 @@ example : ∃ sites, DecodeTraceV2 contract entered producer scope (boolState, 0
 #print axioms original_headline_counterexample
 #print axioms original_headline_false
 
+/-- The replacement supplies a nonempty certificate for the refuting send root.
+The same selected sites admit bound one; bound zero remains impossible above. -/
+theorem selected_send_control :
+    ∃ sites, DecodeTraceV2 contract entered producer scope (boolState, 0) {} sites ∧
+      sites ≠ [] ∧ (∀ site ∈ sites, (0 : Nat) < 1) ∧
+      producer entered scope (boolState, 0) {} =
+        producer (cut (fun _ _ => (0 : Nat)) 1 entered) scope (boolState, 0) {} := by
+  obtain ⟨sites, traced, transport⟩ :=
+    knotF_stmt_selected_trace_cut_v2 contract entered statement scope (boolState, 0) {}
+  have nonempty : sites ≠ [] := by
+    intro empty
+    exact selected_rank_impossible ⟨sites, traced, by simp [empty]⟩
+  have ranked : ∀ site ∈ sites, (0 : Nat) < 1 := by intros; decide
+  exact ⟨sites, traced, nonempty, ranked, transport (fun _ _ => (0 : Nat)) 1 ranked⟩
+
+example : Solidity.Goals.hoistElabStmtSelectedTraceCutV2 := knotF_stmt_selected_trace_cut_v2
+
+/--
+info: proved Solidity.Goals.hoistElabStmtSelectedTraceCutV2 ← Solidity.ElabAgree.StmtTraceExistence.knotF_stmt_selected_trace_cut_v2 plan w1t-stmt-trace-existence
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.hoistElabStmtSelectedTraceCutV2
+
+#print axioms selected_send_control
+
 end Solidity.Examples.ElabTotal.StmtTraceExistence

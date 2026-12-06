@@ -100,6 +100,25 @@ theorem knotF_stmt_trace_exists_v2 (k : DecodeKnot C) (s : RawStmt)
     (fun K => {callBodyRec C K with elabStmtP := elabStmtPWith C (callBodyRec C K)})
     hh inner hb (hoistStmt_trace_v2 C k) (elabStmt1_trace_v2 C k) s sc st memo
 
+/-- H7884 replacement: select one production-root V2 certificate before choosing
+any rank. Cut agreement is conditional on strict decrease at that same list of
+sites. This does not discharge the original V1 rank premise or assert a unique
+operational callback history beyond the existing V2 trace interface. -/
+theorem knotF_stmt_selected_trace_cut_v2 (k : DecodeKnot C) (s : RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => knotF C K (.stmt s)) sc st memo sites ∧
+      ∀ {α : Type} [WellFoundedRelation α]
+        [DecidableRel (WellFoundedRelation.rel (α := α))]
+        (μ : Call → ElabScope → α) (level : α),
+        (∀ site ∈ sites, WellFoundedRelation.rel (μ site.entry site.scope) level) →
+        knotF C k (.stmt s) sc st memo = knotF C (cut μ level k) (.stmt s) sc st memo := by
+  obtain ⟨sites, traced⟩ := knotF_stmt_trace_exists_v2 C k s sc st memo
+  refine ⟨sites, traced, ?_⟩
+  intro α _ _ μ level decreases
+  exact knotF_stmt_cut_intermediate_v2 C μ level k s sc st memo ⟨sites, traced, decreases⟩
+
+#print axioms knotF_stmt_selected_trace_cut_v2
+
 #print axioms knotF_stmt_trace_exists_v2
 
 end Solidity.ElabAgree.StmtTraceExistence
