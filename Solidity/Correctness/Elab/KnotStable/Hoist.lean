@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Syntax.Elab.CallMeasure
+import Solidity.Correctness.Elab.HoistWriteCongruence
 
 /-! The nonrecursive part of the production Hoist dispatch. This checkpoint
  does not discharge the universal Hoist premise of `stableOfArms`: recursive
@@ -75,5 +76,41 @@ theorem nonrecursive_dispatch {C : Contract} [FreshNames]
         exact hashBadArity_entry_cut_run μ (μ (.hoist (.call kind.toStr args)) sc)
           (knotWith μ C) kind args sc st memo builtin bad
     | _ => simp only [NonrecursiveDispatch, folded_to] at selected
+
+attribute [local irreducible] hoistWith
+
+/-- The selected compound-assignment refusal reaches no callback. The guard
+is read from the actual folded constructor; all other write cases remain open.
+This applies the production write congruence without assuming callback agreement. -/
+theorem opAssign_refusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.opAssign _ l _) => l.hasIncDec = true
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | opAssign op l r =>
+      simp only [folded_to] at selected
+      have original : RawExpr.opAssign op l r = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.opAssign op l r) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) (knotWith μ C)))
+        (.opAssign op l r) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.opAssign op l r) sc st memo
+      exact ElabAgree.hoistWith_opAssign_agree C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) (knotWith μ C)))
+        (ElabAgree.callBodyRec C (knotWith μ C)) sc op l r
+        (fun pure_target => by simp only [selected, Bool.true_eq_false] at pure_target) st memo
+    | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist
