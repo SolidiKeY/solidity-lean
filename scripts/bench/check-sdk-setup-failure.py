@@ -46,6 +46,17 @@ def line(process, expected, deadline):
     need(bytes(data) == expected, 'unexpected kernel-control handshake')
 
 
+def check_stderr(case, stderr):
+    if case in ('off', 'valid'):
+        need(stderr == b'', 'unexpected diagnostic on successful setup')
+    else:
+        # send(MSG_DONTWAIT) can be silent on pipe stderr. Permit only the pinned
+        # observer diagnostic, including repeats, never unrelated runtime output.
+        expected = b'U01_TELEMETRY_ERROR: native kernel observer invalid\n'
+        need(all(row == expected for row in stderr.splitlines(keepends=True)),
+             'unrelated or malformed setup-failure diagnostic')
+
+
 def run(binding, case, directory):
     directory.chmod(0o755 if case == 'public-directory' else 0o700)
     context = 'g' * 64 if case == 'invalid-context' else 'b' * 64
@@ -78,7 +89,7 @@ def run(binding, case, directory):
         stdout, stderr = process.communicate(b'go\n', timeout=remaining)
         end = time.monotonic_ns()
         need(process.returncode == 0 and stdout == b'', 'kernel-control behavior changed')
-        # Failure diagnostics are recorded separately from the semantic transcript.
+        check_stderr(case, stderr)
         files = list(directory.iterdir())
         records = None
         if case == 'valid':
