@@ -52,4 +52,48 @@ theorem assign_static_location_error (l : Loc C Γ T) (r : Src C Γ T)
     assign .static l r σ = .error e := by
   rw [assign_static, rhs, location]
 
+/-- Same-shape memory copy in an ordinary frame agrees as a complete
+state/error computation with the existing memory assignment step. -/
+theorem assign_copyMem_call {R : RefTy} (l : Loc C Γ (.ref R))
+    (p : MPath C Γ (.ref R)) :
+    assign .call l (.copyMem p) = TRun.assignFromMem l p := by
+  funext σ
+  cases mem : p.mvalT σ <;>
+    simp [assign, TRun.assign, TRun.assignFromMem, Src.valueT, mem]
+
+/-- Static same-shape memory copy evaluates the actual source first, then
+resolves the destination, preserving either failure before refusing the write. -/
+theorem assign_copyMem_static {R : RefTy} (l : Loc C Γ (.ref R))
+    (p : MPath C Γ (.ref R)) (σ : State C Γ) :
+    assign .static l (.copyMem p) σ =
+      (match p.mvalT σ with
+      | .error e => .error e
+      | .ok _ => match l.resolveT σ with
+        | .error e => .error e
+        | .ok _ => .error .revert) := by
+  rw [assign_static]
+  cases mem : p.mvalT σ <;> cases dest : l.resolveT σ <;>
+    simp only [Src.valueT, mem, Bind.bind, Except.bind, Pure.pure, Except.pure]
+
+/-- Static same-shape storage copy resolves and reads the actual source before
+resolving the destination. Missing source values revert; mapping-freedom is
+exactly the existing `Src.copy` condition. No reached write is performed. -/
+theorem assign_copy_static {R : RefTy} (l : Loc C Γ (.ref R))
+    (p : SPath C Γ (.ref R)) (hm : (Ty.ref R).mapFree = true)
+    (σ : State C Γ) :
+    assign .static l (.copy p hm) σ =
+      (match p.resolveT σ with
+      | .error e => .error e
+      | .ok ref => match σ.storage.find ref with
+        | none => .error .revert
+        | some _ => match l.resolveT σ with
+          | .error e => .error e
+          | .ok _ => .error .revert) := by
+  rw [assign_static]
+  cases source : p.resolveT σ with
+  | error e => simp only [Src.valueT, source, Bind.bind, Except.bind]
+  | ok ref =>
+    cases value : σ.storage.find ref <;> cases dest : l.resolveT σ <;>
+      simp only [Src.valueT, source, Bind.bind, Except.bind, TRes.ofOpt, value]
+
 end Solidity.FrameExecution

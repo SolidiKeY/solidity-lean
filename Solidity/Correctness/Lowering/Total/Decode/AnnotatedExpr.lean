@@ -147,6 +147,17 @@ theorem Expr.mode_at_of_at {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ �
     cases t <;> simp only [h, Option.bind_some] at occurrence
     case expr e => cases Option.some.inj occurrence; rfl
     all_goals contradiction
+/-- Reannotation preserves an actual intrinsic occurrence and selects the new complete suffix mode. -/
+theorem Expr.at_reannotate {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {path : List Nat} (occurrence : root.at path = some ⟨σ, child⟩) (m : Mode) :
+    (Expr.mk root.term m).at path = some ⟨σ, Expr.mk child.term (m.at path)⟩ := by
+  unfold Expr.at at occurrence ⊢
+  cases h : (Term.expr root.term).at path with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e => cases Option.some.inj occurrence; simp only [h, Option.bind_some]; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
@@ -299,6 +310,14 @@ def ChildLink.reannotate {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
     dsimp only
     rw [agree]
     exact link.occurrence
+/-- Install a new complete mode at an actual child occurrence, retaining its intrinsic term.
+Changing operational flags may change evaluation; no semantic invariance is asserted. -/
+def ChildLink.replaceMode {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (m : Mode) :
+    ChildLink (Expr.mk root.term (root.mode.replace link.path m)) (Expr.mk child.term m) where
+  path := link.path
+  occurrence := by
+    rw [Expr.at_reannotate link.occurrence, Mode.replace_at]
 /-- Changing the parent flag retains an established non-root child in full.
 The nonempty-path guard is essential: a root query would return the changed annotation. -/
 def ChildLink.withRootMode {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
