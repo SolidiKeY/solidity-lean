@@ -1412,8 +1412,7 @@ private theorem execute_eq : execute = digest := by
           have hn : message.length = 4 + ((Encoding.number header.length).length + header.length) +
               1 + (Encoding.number body.length).length + body.length + 1 := by
             simp only [message, List.length_append, List.length_cons, List.length_nil,
-              Nat.zero_add, Nat.add_assoc]
-            simp only [← Nat.add_assoc]
+              Nat.zero_add, ← Nat.add_assoc]
           have hs : push (body.foldl push start) 0 = message.foldl push
               (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
             simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
