@@ -328,6 +328,68 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
 example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
     ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 0 none true =
       Source.EM.halt .timeout := rfl
+private def invalidBoolWord : List UInt8 := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
+private def calldataBools : Source.STy := .array .calldata .bool none
+private def memoryBools : Source.STy := .array .memory .bool none
+private theorem invalidBoolValue : Source.beValue (Source.fitBytes 32 invalidBoolWord) = 2 := by decide
+private theorem invalidBoolDecode {E : Source.Env} (F : Source.Fr) :
+    Source.decodeWord E.layout (Source.cdWordAt {F with cd := invalidBoolWord} 0) .bool =
+      .error (.revert []) := by
+  change Source.decodeWord E.layout (Source.beValue (Source.fitBytes 32 invalidBoolWord)) .bool = _
+  rw [invalidBoolValue]
+  rfl
+private theorem invalidBoolConversion {E : Source.Env} {Δ : Source.RCtx} (F : Source.Fr) :
+    (Source.cdToMem {F with cd := invalidBoolWord} memoryBools 0 1 : Source.EM E Δ _) =
+      Source.EM.halt (.revert []) := by
+  simp only [Source.cdToMem, memoryBools]
+  simp only [Source.STy.loc?]
+  rw [show List.range 1 = [0] from rfl, List.mapM_cons, List.mapM_nil]
+  rw [Nat.mul_zero, Nat.zero_add, invalidBoolDecode (E := E) F]
+  rfl
+private def calldataArgs {E : Source.Env} (m : Mode) :
+    Decode.AnnotatedExpr.Args E [calldataBools] [calldataBools] :=
+  Decode.AnnotatedExpr.Args.cons ⟨.local .here, m⟩ Decode.AnnotatedExpr.Args.nil
+/-- The stateful read succeeds before conversion, retaining the exact calldata reference and state. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    ((calldataArgs m).eval G {F with cd := invalidBoolWord} 2 none true false).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.ok (.cons (.val (.cdRef rfl 0 1)) .nil), (.cons (.cdRef rfl 0 1) .nil, state)) := rfl
+private theorem calldataArgs_run {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval G F 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+    ((do
+      let v ← Source.cdToMem F memoryBools 0 1
+      let x ← Source.getV v
+      pure (.cons x .nil)) : Source.EM E [calldataBools] (Source.Vals E.layout [memoryBools])).run
+        (.cons (.cdRef rfl 0 1) .nil, state) := rfl
+/-- Actual calldata-to-memory conversion rejects Boolean word two, before allocation or tail effects. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval
+      G {F with cd := invalidBoolWord} 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.error (.revert []), (.cons (.cdRef rfl 0 1) .nil, state)) := by
+  rw [calldataArgs_run G {F with cd := invalidBoolWord} m state]
+  rw [invalidBoolConversion F]
+  rfl
+/-- Changing only this real local child's mode preserves the complete converted action at every horizon. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (old fresh : Mode) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((calldataArgs old).convert [memoryBools] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk (calldataArgs (E := E) old).term
+        ((calldataArgs (E := E) old).mode.replace [0] fresh)).convert [memoryBools] (by rfl)).eval G F n p known := by
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.local .here) [0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The local-read specialization composes through a real explicit conversion without assuming its result. -/
+example {E : Source.Env} {Δ : Source.RCtx} (i : Source.Idx Δ (.int Source.IntTy.u8))
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (old fresh : Mode)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let root := Expr.convertExplicit true (Expr.mk (.local i) old)
+      (show (Source.STy.int Source.IntTy.u8).explicit E.isBase E.mapFree (.int Source.IntTy.u256) = true from rfl)
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace [0] fresh)).eval G F n p known := by
+  dsimp only
+  exact (⟨[0], rfl⟩ : ChildLink _ (Expr.mk (.local i) old)).eval_replace_local fresh G F n p known
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
