@@ -349,6 +349,23 @@ def Placement.namedSelected {ambient f ns args ps E Δ τ σ}
     rw [pathEq] at found
     exact (subtrees suffix).trans found
   checked := inner.checked
+/-- A missing zipped value selects the separate synthetic-zero provenance tree.
+The selected placement gains a declaration prefix, never a fictional original argument. -/
+def Placement.namedDefault {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.num 0)) root child)
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [missing] at subtrees
+    exact (subtrees inner.rawPath).trans inner.origin
+  checked := inner.checked
 /-- Transport a selected child's placement back to its actual first-match named origin.
 This is pre-recursion selection only; a synthetic default has no original occurrence. -/
 def Placement.namedOriginal {ambient f ns args ps E Δ τ σ}
@@ -540,6 +557,31 @@ theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
     out = e ∨ Nonempty (Literal T R Γ out) := (ElabHoist.foldConst_same_or_lit e out run).imp id fun h => by
   unfold RawExpr.isLit at h; split at h <;> cases h <;>
     exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
+/-- Actual inferred folding transports an established placement while retaining ORIGINAL
+raw provenance and the complete resolved mode. Output provenance remains a separate tree. -/
+theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (mode : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR mode) child) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ := by
+  obtain ⟨t, folded, carrier, inferred, aligned, _⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  let moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child := {
+    path := link.path
+    occurrence := by simpa only [← aligned] using link.occurrence
+    rawPath := link.rawPath
+    original := link.original
+    tree := link.tree
+    origin := link.origin
+    checked := link.checked }
+  exact ⟨t, folded, carrier, inferred, moved, rfl, rfl, rfl⟩
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where

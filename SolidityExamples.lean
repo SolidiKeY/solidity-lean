@@ -307,6 +307,7 @@ import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace
 import Solidity.Examples.ElabTotal.HoistArithmeticConditional
 import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
+import Solidity.Examples.ElabTotal.HoistArrayConditional
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
@@ -341,6 +342,7 @@ import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
 import Solidity.Examples.ElabTotal.KnotLaws.Names
+import Solidity.Examples.ElabTotal.KnotStableHoist
 import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.KnotV2Laws
 import Solidity.Examples.ElabTotal.Lower
@@ -467,6 +469,7 @@ import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
+import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.Coverage
 import Solidity.Examples.Lowering.Sim.Coverage.ThreadedV2
 import Solidity.Examples.Lowering.Sim.CoverageBranch
@@ -528,6 +531,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
+import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
 import Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
 import Solidity.Examples.Lowering.Total.FullDomainMetadata
