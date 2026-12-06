@@ -244,6 +244,18 @@ def ChildLink.compose {Γ τ σ ρ} {root : Expr E Γ τ} {child : Expr E Γ σ}
     ChildLink root grandchild where
   path := outer.path ++ inner.path
   occurrence := (Expr.at_after outer.occurrence inner.path).trans inner.occurrence
+/-- Changing the parent flag retains an established non-root child in full.
+The nonempty-path guard is essential: a root query would return the changed annotation. -/
+def ChildLink.withRootMode {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (checked : Bool) (nonroot : link.path ≠ []) :
+    ChildLink (root.withRootMode checked) child where
+  path := link.path
+  occurrence := by
+    cases h : link.path with
+    | nil => exact False.elim (nonroot h)
+    | cons i path =>
+      rw [Expr.withRootMode_at]
+      simpa only [h] using link.occurrence
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
