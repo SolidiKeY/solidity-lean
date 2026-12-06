@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.association_cannot_identify": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.request_eq": [
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.signature_typeName": [],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.source_type": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.enteredWithLexicalScopes_of_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean:Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.recordedWithLexicalScopes_of_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
