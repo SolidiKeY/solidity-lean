@@ -397,4 +397,34 @@ theorem address_refusal_propagates {E : Env} {G : Glob E} {program : Program G.p
         Bool.false_eq_true, event]
       exact match_refuses _ _ _ _ refused
 
+private theorem check_refuses {E Γ} (evaluate : RExpr E Γ .bool → AM E Γ Bool)
+    (site : Point E Γ) (before : State E Γ) (receipt : Refusal E)
+    (refused : ((evaluate site.site.guard.expression).run before).1 = .error (.refused receipt)) :
+    ((AM.check evaluate site).run before).1 = .error (.refused receipt) := by
+  rcases step : (evaluate site.site.guard.expression).run before with ⟨result, after⟩
+  simp only [AM.check, ExceptT.run, ExceptT.mk] at step refused ⊢
+  rw [step] at refused ⊢
+  change result = _ at refused
+  cases refused
+  rfl
+
+/-- Item tails retain their actual successful prefix and restoration; nested guard
+refusal escapes the check without replacing its receipt. -/
+theorem items_refusal_propagates {E : Env} {G : Glob E} {program : Program G.prog}
+    {plan : FailureExecution.RuntimePlan} {parent child : Config E} {receipt : Refusal E}
+    (selected : ItemsEdge G program plan parent child)
+    (refused : child.Refused G program plan receipt) : parent.Refused G program plan receipt := by
+  unfold Config.Refused Config.run at refused ⊢
+  cases selected <;>
+    change ((ItemsStep.run G _ _ _ plan _ ((family G program plan _).itemsCalls _) _ _ _ _).run _).1 = _
+  all_goals first | cases ‹ItemSequence _ _ _› | cases ‹UncheckedSequence _ _ _› | skip
+  all_goals
+    simp only [Config.of, point, ItemsStep.run, ItemsStep.stmt, ItemsStep.unchecked,
+      Family.itemsCalls, Family.blockCalls] at *
+    first
+    | exact bind_refuses_first _ _ _ _ refused
+    | (simp only [AM.run_bind, *]; first | exact refused | exact match_refuses _ _ _ _ refused)
+    | (apply bind_refuses_first; apply sub_refuses; apply check_refuses
+       exact bind_refuses_first _ _ _ _ refused)
+
 end Solidity.Source.AssumptionV2.Traversal
