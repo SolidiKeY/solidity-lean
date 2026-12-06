@@ -293,7 +293,7 @@ equivalence of these denotations is **UNVERIFIABLE**; no outside separator was
 established. Solver/reifier/printer migrations are structurally reviewed, not
 externally certified or re-proved.
 
-[SolKey updateRules.key](https://github.com/SolidiKeY/solkey/blob/719ba93ad767208438a8c373f2e75cc2e36ee9c0/solkey-core/src/main/resources/de/uka/ilkd/key/proof/rules/updateRules.key)
+[SolKey updateRules.key](https://github.com/SolidiKeY/solkey/blob/719ba93ad767208438a8c373f2e75cc2e36ee9c0/keyext.solidity.core/src/main/resources/org/key_project/solidity/proof/rules/updateRules.key)
 provides the sequential-to-parallel update shape and guarded effectless-update
 simplification compared with `f4bd70a`; the generalized route remains separately
 named `mergeHidden`. Primitive deletion/default and mapping exceptions were
