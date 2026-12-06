@@ -1600,6 +1600,69 @@ equivalence, actual-host rollout and factory 16 GiB enforcement. No systemd
 scope, hard memory enforcement or runtime PASS is claimed. Parent budgets,
 acceptance obligations and predecessor evidence remain preserved.
 
+## Unicode 15.0 named-sequence fixture on frozen v2
+
+The preceding CPython fixture-repository pin lacks `15.0.0/NamedSequences.txt`.
+A separate, later rehearsal uses the versioned Unicode upstream file, without
+substituting an older version or changing the test's version check. V2 retains
+SHA256 `6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`.
+
+The fixture is from `https://github.com/unicode-org/unicodetools.git` commit
+`dab2709cbea876ec702b6cb150921e8e611e4891`, path
+`unicodetools/data/ucd/15.0.0/NamedSequences.txt`, retrieved from the corresponding
+commit-pinned `raw.githubusercontent.com` URL using normal HTTPS with inherited
+proxy/trust settings. Its first line is `# NamedSequences-15.0.0.txt`; it is
+20,776 bytes with 461 non-comment data rows and SHA256
+`1d5202155f14841973aa540b1625f4befbde185ac77ce5aceaaaa0501a68bd66`.
+The private manifest records the exact URL/download command and a locally
+computed Git blob ID. No signer verification or equality with the unavailable
+original HTTP response is claimed; original integrity limitations remain open.
+
+The normal download-cache name `Lib/test/data/NamedSequences.txt` was absent.
+Under the repository writer lock, the staging wrapper exclusively created it
+from the verified owned copy, executed the normal runner, then checked its hash
+and removed that one addition. No existing file, helper or assertion was changed.
+Reproduce the outer launch as
+`flock "$writer_lock" python3 "$extra/stage-run.py"`, with the prescribed writer
+lock and owned `named-extra`; neither Python script acquires the lock itself.
+The exact launch and cleanup receipts are archived. The inner command, from the
+frozen v2 build directory, was:
+
+```sh
+./python -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*UnicodeNamesTest.test_named_sequences_full' test_ucn
+```
+
+All optional resources, including `urlfetch`, remain disabled. The unchanged
+helper reads the validated cache first; an absent or rejected cache cannot
+trigger downloading. The selected case retains the header-version check and
+checks every row's lookup, rejection in `\N{...}` syntax, and absence from the
+Unicode 3.2 database. The result is **one passing case**, not 461 passing tests:
+exit 0 in 0.501 seconds, no skips/errors/failures. This supplements the original
+skip without establishing access to `www.pythontest.net`.
+
+The retained supervisor still requires 12 GiB available memory/free disk,
+polls memory every 0.5 seconds, disables core dumps, and applies a 1,800-second
+outer deadline with owned-process-group SIGINT/30-second/SIGKILL cleanup.
+Retrieve it or review an equivalent; the inner command alone lacks these guards.
+No timeout, interruption or guard stop occurred; minimum sampled available
+memory was 17,705,435,136 bytes. The cache addition and empty test temporary path
+were removed. Both executable hashes, all 4,577 source files and thirteen v2
+extension hashes remained unchanged. Retain `named-extra` privately until review;
+rollback removes only that directory after ownership/live-process checks and
+confirming its cache addition is absent, preserving earlier artifacts.
+
+The fixture-based named-sequence case is now exercised. The original HTTP and
+workflow observations, full-suite/network failures, timezone-data mismatch,
+ZIP complexity failure, Tcl interruption and other remaining coverage remain
+open, together with successful complete-suite acceptance, original tested
+handoff, H7503/H7505 exact-command controls and resolution environment,
+workflow equivalence, actual-host rollout and factory 16 GiB enforcement.
+No systemd scope, hard memory enforcement or runtime PASS is claimed. Parent
+budgets, acceptance obligations and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
