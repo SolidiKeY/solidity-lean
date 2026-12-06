@@ -3,6 +3,7 @@ import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Dispatch
 
 /-! Child-to-parent propagation from selected evaluator edges and exact child refusal. -/
 namespace Solidity.Source.AssumptionV2.Traversal
