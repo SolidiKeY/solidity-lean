@@ -1574,7 +1574,11 @@ reproduction; the inner command alone does not stage data or supply guards.
 The supervisor retains 12 GiB available-memory/free-disk admission, 0.5-second
 memory polling, disabled core dumps, a 1,800-second outer deadline and
 owned-process-group SIGINT/30-second/SIGKILL cleanup. Staging and execution held
-the repository writer lock. The short temporary path and XML are task-owned.
+the repository writer lock. Reproduce the outer launch as
+`flock "$writer_lock" python3 "$extra/stage-run.py"`, where `$writer_lock` is
+the repository-prescribed lock and `$extra` is owned `resource-extra`. Neither
+Python script acquires that lock itself; the exact original launch command is
+also archived. The short temporary path and XML are task-owned.
 
 The run exited 0 in **5.011 seconds: 51 passes, no skips/errors/failures**, all
 seven selected groups completed. Counts were CN 9, HK 3, JP 15, KR 9, TW 6,
