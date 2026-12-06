@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Examples.Source.AssumptionV2EventFamily.actualCallAnswer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Source.AssumptionV2.ClosedEventHorizon.actualAdjacent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Source.AssumptionV2.ClosedEventHorizon.actualEventPrefix": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Source.AssumptionV2.ClosedEventHorizon.actualInvocation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Source.AssumptionV2.ClosedEventHorizon.actualOrdered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventFamily.lean:Solidity.Source.AssumptionV2.ClosedEventHorizon.actualRunEq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

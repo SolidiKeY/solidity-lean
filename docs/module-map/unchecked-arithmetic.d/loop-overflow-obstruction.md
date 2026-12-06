@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Sim/CoverageV3/Loop.lean` | Standalone loop coverage obstruction The exact `Solidity.Goals.loweringBySimulationV3` coverage boundary admits an empty checked production with an explicit overflow policy. |
+| `Examples/Lowering/Sim/CoverageV3/Loop.lean` | Checks actual production, acceptance, caller placement and the fixed-diagram overflow-scope obstruction, with axiom reports for its proofs. |
