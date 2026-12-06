@@ -23,11 +23,6 @@ def NonrecursiveDispatch (e : RawExpr) (sc : ElabScope) : Prop :=
         (if f = "ecrecover" then args.length ≠ 4 else args.length ≠ 1)
     | _ => False
 
-private theorem hashName_eq {f : String} {kind : HashKind}
-    (h : HashKind.ofName? f = some kind) : kind.toStr = f := by
-  unfold HashKind.ofName? at h
-  split at h <;> cases h <;> rfl
-
 /-- Assemble the selected nonrecursive production cases at the measured knot
 and its actual entry cutoff. Equality of `.run sc` retains every incoming
 context, locals, counter and memo, and the complete success or error result.
@@ -67,7 +62,9 @@ theorem nonrecursive_dispatch {C : Contract} [FreshNames]
       cases kind_eq : HashKind.ofName? f with
       | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
       | some kind =>
-        have name_eq := hashName_eq kind_eq
+        have name_eq : kind.toStr = f := by
+          unfold HashKind.ofName? at kind_eq
+          split at kind_eq <;> cases kind_eq <;> rfl
         have original : RawExpr.call f args = e := by
           rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
           · exact same
