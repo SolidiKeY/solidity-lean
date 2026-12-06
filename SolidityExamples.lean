@@ -479,6 +479,7 @@ import Solidity.Examples.Lowering.Total.CalleeBinding
 import Solidity.Examples.Lowering.Total.CalleeInference
 import Solidity.Examples.Lowering.Total.CalleeResolution
 import Solidity.Examples.Lowering.Total.CalleeSelection
+import Solidity.Examples.Lowering.Total.CaptureComponents.Function
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
