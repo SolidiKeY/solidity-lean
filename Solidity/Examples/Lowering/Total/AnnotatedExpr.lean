@@ -1364,5 +1364,26 @@ example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
       (j := 0) (key := "x") (suffix := []) rfl rfl with
     | .inl _ => False
     | .inr link => link.rawPath = [] ∧ link.original = .num 0 := ⟨rfl, rfl⟩
+/-- Unchecking only the actual inferred parent keeps the nested checked subtraction. -/
+private def rootUnchecked (T : Decode.Tables) (Γ : Source.Ctx) :=
+  ((inferred T Γ).2.val.annotate (fun _ => true)).withRootMode false
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).mode.child 1 = (fun _ => true) :=
+  Expr.withRootMode_child _ false 1
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, ⟨subtraction, fun _ => true⟩⟩ := by
+  unfold rootUnchecked
+  rw [Expr.withRootMode_at]
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+  rw [inferred_body]
+  rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (rootUnchecked T Γ).eval G F 8 = Source.EM.lift (Source.panic .arithmetic) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR
+    (Mode.node false (fun _ _ => true))).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
