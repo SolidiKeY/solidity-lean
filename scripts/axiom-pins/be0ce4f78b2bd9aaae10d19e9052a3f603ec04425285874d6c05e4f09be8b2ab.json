@@ -24,11 +24,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Source.AssumptionV2.EventSuccessor.family_step": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Source.AssumptionV2.EventSuccessor.successor": [
   "Classical.choice",
   "Quot.sound",

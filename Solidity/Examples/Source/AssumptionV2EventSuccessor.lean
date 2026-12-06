@@ -57,8 +57,9 @@ theorem send_runs :
     ((sendInvocation.run G program none 4).run (locals, s0)).2.2.events = [callA, answer] := by
   exact ⟨rfl, rfl⟩
 
-/-- The assembled step applied to the actual pair (horizons 2 and 3) of a real
-program, with the control arms as the only named premises. -/
+/-- The assembled successor lemma applied to the actual families at horizons 2
+and 3 of a real program (`family 3`, `family 4` are their successors), with the
+control arms as the only named premises besides the predecessor comparison. -/
 theorem assembled_step
     (hStatement : StatementArm G program none 2 (family G program none 2) (family G program none 3))
     (hItems : ItemsArm G program none 2 (family G program none 2) (family G program none 3))
@@ -66,7 +67,7 @@ theorem assembled_step
     (hModifiers : ModifiersArm G program none 2 (family G program none 2) (family G program none 3))
     (ih : FamilyEventApprox (family G program none 2) (family G program none 3)) :
     FamilyEventApprox (family G program none 3) (family G program none 4) :=
-  family_step G program none 2 hStatement hItems hLoop hModifiers ih
+  successor G program none 2 ih hStatement hItems hLoop hModifiers
 
 /-- The assembled family comparison reaches actual `a.send(0)` evaluation through
 `inFamily_actual`: the timeout trace is a prefix of the answered trace. -/
@@ -104,9 +105,6 @@ end Solidity.Examples.Source.AssumptionV2EventSuccessor
 
 /-- info: 'Solidity.Source.AssumptionV2.EventSuccessor.successor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.AssumptionV2.EventSuccessor.successor
-
-/-- info: 'Solidity.Source.AssumptionV2.EventSuccessor.family_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.Source.AssumptionV2.EventSuccessor.family_step
 
 /-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs

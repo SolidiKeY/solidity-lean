@@ -101,17 +101,5 @@ theorem successor (G : Glob E) (program : Program G.prog)
   | dispatch F path calls input =>
     exact RuntimeEvent.dispatch G program plan n ih F path calls input
 
-/-- Actual-family step: the comparison of horizons `n` and `n + 1` and the four
-control arms at those families give the comparison of `n + 1` and `n + 2`. -/
-theorem family_step (G : Glob E) (program : Program G.prog)
-    (plan : FailureExecution.RuntimePlan) (n : Nat)
-    (hStatement : StatementArm G program plan n (family G program plan n) (family G program plan (n + 1)))
-    (hItems : ItemsArm G program plan n (family G program plan n) (family G program plan (n + 1)))
-    (hLoop : LoopArm G program plan n (family G program plan n) (family G program plan (n + 1)))
-    (hModifiers : ModifiersArm G program plan n (family G program plan n) (family G program plan (n + 1)))
-    (ih : FamilyEventApprox (family G program plan n) (family G program plan (n + 1))) :
-    FamilyEventApprox (family G program plan (n + 1)) (family G program plan (n + 2)) :=
-  successor G program plan n ih hStatement hItems hLoop hModifiers
-
 end EventSuccessor
 end Solidity.Source.AssumptionV2
