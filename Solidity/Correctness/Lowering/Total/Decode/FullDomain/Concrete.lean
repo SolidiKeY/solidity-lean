@@ -1300,6 +1300,127 @@ example : ∃ t ps, reference "bool[]" = some t ∧
     obtain ⟨ps, hl, hd, hp⟩ := reference_derives _ _ h
     exact ⟨t, ps, rfl, hl, hd, hp⟩
 
+/-- Change only the two ambient flags in the existing request; all positional
+annotations, locations, metadata, locals and raw statements are retained. -/
+def withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool) (mode : Option OFMode) :
+    ReferenceLocation.Packet.Input :=
+  { i with base := { i.base with request := { i.base.request with
+      input := { i.base.request.input with scope :=
+        { i.base.request.input.scope with unchecked := u, overflow := mode } } } } }
+
+/-- The current candidate does not inspect ambient mode flags. This exposes an
+association obligation, not a proof that ambient modes are semantically irrelevant. -/
+theorem candidate_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
+    (mode : Option OFMode) : candidate (withAmbient i u mode) = candidate i := by
+  have hw (E : Source.Env) (scope : Option String) (owner : LocalOwner)
+      (L : ECtx) : ∀ index,
+      LocatedFrames.walk refs E scope (withAmbient i u mode) owner index L =
+        LocatedFrames.walk refs E scope i owner index L := by
+    induction L with
+    | nil => intro index; rfl
+    | cons head rest ih =>
+      intro index
+      simp only [LocatedFrames.walk, ih]
+      rfl
+  simp only [candidate, LocatedFrames.body, LocatedFrames.entry, LocatedFrames.locals]
+  simp only [withAmbient, localTable, FrameReading.owner] at hw ⊢
+  simp only [hw]
+  rfl
+
+/-- Nondefault flags select this same candidate for every request and packet.
+The legacy branch refuses these flags; this is not an admission criterion. -/
+theorem decode_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
+    (mode : Option OFMode) (h : u = true ∨ mode ≠ none) :
+    decode (withAmbient i u mode) = candidate i := by
+  rw [← candidate_withAmbient i u mode]
+  have hp : Decode.plain (withAmbient i u mode).base.request = false := by
+    rcases h with rfl | hm
+    · simp [Decode.plain, withAmbient]
+    · cases mode with
+      | none => exact False.elim (hm rfl)
+      | some m => simp [Decode.plain, withAmbient]
+  have hr (raw : List RawStmt) :
+      Decode.plain { (withAmbient i u mode).base.request with input :=
+        { (withAmbient i u mode).base.request.input with raw := raw } } = false := hp
+  simp only [decode, Version.AddressEnvironment.decode, Decode.decode, hp,
+    Bool.false_eq_true, ↓reduceIte, Version.AddressEnvironment.candidate,
+    Decode.Calls.decode, Decode.WithExpr.decode, hr]
+
+namespace RawModes
+
+/-- Direct one-local input: ambient mode and operator spelling are independent. -/
+def request (u : Bool) (mode : Option OFMode) (raw : List RawStmt) : Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, raw,
+    { funs := [], unchecked := u, overflow := mode },
+    ⟨([("x", .val .uint)], 1), {}⟩⟩, none⟩
+
+def bump : RawStmt := .assign (.name "x") (.binop .add (.name "x") (.num 1))
+
+def input (u : Bool) (mode : Option OFMode) (raw : List RawStmt) :
+    ReferenceLocation.Packet.Input :=
+  ReferenceLocation.Packet.unresolved (unresolved WithMetadata.Occurrence (request u mode raw))
+
+/-- Nondefault ambient flags select the new reader, preserving its exact output. -/
+theorem ambient (u : Bool) (mode : Option OFMode) (raw : List RawStmt)
+    (h : u = true ∨ mode ≠ none) :
+    decode (input u mode raw) = candidate (input false none raw) := by
+  exact decode_withAmbient (input false none raw) u mode h
+
+/-- The selected program retains the complete uint frame at both ends. -/
+theorem ordinary : ∃ p, candidate (input false none [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := ⟨_, rfl, rfl, rfl⟩
+
+/-- Explicit ignoring regions are still a gap of this fixed partial decoder. -/
+theorem explicit_ignoring : decode (input false none [.checked .ignoring [bump]]) = none := rfl
+
+example : ∃ p, decode (input true none [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := by
+  simpa only [ambient _ _ [bump] (Or.inl rfl)] using ordinary
+
+example : ∃ p, decode (input false (some .ignoring) [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := by
+  simpa only [ambient false (some .ignoring) [bump] (Or.inr (by decide))] using ordinary
+
+example : decode (input false none [.checked .ignoring [bump]]) ≠
+    decode (input false (some .ignoring) [bump]) := by
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [explicit_ignoring, ambient false (some .ignoring) [bump] (Or.inr (by decide)), hp]
+  exact Option.noConfusion
+
+/-- Actual lowering preserves this ordinary raw add and the entire snapshot,
+regardless of ambient flags. This alone is not Request.Succeeds. -/
+theorem lowering (u : Bool) (mode : Option OFMode) :
+    SuccessfulProductionRun (request u mode [bump]).input
+      ⟨[bump], (request u mode [bump]).input.before⟩ := by
+  simp only [SuccessfulProductionRun, request, lowerLoops, lowerList.eq_def, lowerStmt.eq_def, bump]
+  rfl
+
+/-- The explicit ignoring region survives lowering, including its body and mode. -/
+theorem lowering_region :
+    SuccessfulProductionRun (request false none [.checked .ignoring [bump]]).input
+      ⟨[.checked .ignoring [bump]], (request false none [.checked .ignoring [bump]]).input.before⟩ := by
+  simp only [SuccessfulProductionRun, request, lowerLoops, lowerList.eq_def, lowerStmt.eq_def, bump]
+  rfl
+
+/-- The refusal is downstream of a genuine lowering success, not a lowering filter. -/
+example : SuccessfulProductionRun (request false none [.checked .ignoring [bump]]).input
+      ⟨[.checked .ignoring [bump]], (request false none [.checked .ignoring [bump]]).input.before⟩ ∧
+    decode (input false none [.checked .ignoring [bump]]) = none :=
+  ⟨lowering_region, explicit_ignoring⟩
+
+example : SuccessfulProductionRun (request true (some .ignoring) [bump]).input
+      ⟨[bump], (request true (some .ignoring) [bump]).input.before⟩ ∧
+    (decode (input true (some .ignoring) [bump])).isSome = true := by
+  refine ⟨lowering _ _, ?_⟩
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [ambient _ _ [bump] (Or.inl rfl), hp]
+  rfl
+
+end RawModes
+
 end Fixed
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
