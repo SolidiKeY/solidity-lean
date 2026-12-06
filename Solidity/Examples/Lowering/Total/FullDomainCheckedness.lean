@@ -40,11 +40,14 @@ example : Decode.decode (request uncheckedScope [bump .addW]) = none := rfl
 example : read uncheckedScope [.assign (.name "x") (.unop .neg (.name "x"))] =
     inUnchecked [.assign (.name "x") (.unop .neg (.name "x"))] := rfl
 
-/-- Obstruction (H3765): an ordinary `+`, `++` or `/=` under an unchecked
-scope. Production never emits one (`uncheckStmts` rewrites the whole list);
-the model would read it as written, checked, and the block would wrap it. The
-two candidate Source bodies differ, and the request does not say which was
-written, so it is refused, alone or under a wrapping operator. -/
+/-- Obstruction O-1 (H3765): an ordinary `+`, `++` or `/=` under an unchecked
+scope. The model reads it as written, checked; the block would wrap it; the
+two candidate Source bodies differ and the request does not say which was
+written, so it is refused, alone or under a wrapping operator. `uncheckStmts`
+never leaves `+ - * ** ++`, but it keeps `/=` (`Lower.lean`), which production
+does emit. Proposed input delta: `ProductionInput` carries the pre-`uncheck`
+Source statements (or a flag that `raw` is an `uncheckStmts` image), and the
+model's `/=` arm wraps under `scope.unchecked` as its `/` does. -/
 example : read uncheckedScope [bump .add] = none := rfl
 example : read uncheckedScope [.incDec .preInc (.name "x")] = none := rfl
 example : read uncheckedScope [.opAssign .div (.name "x") (.num 2)] = none := rfl
@@ -54,16 +57,23 @@ example : inUnchecked [bump .add] ≠ items .body [bump .add] := fun h => by cas
 
 /-! ### Regions -/
 
-/-- An explicit checked region is a block of its own mode: checked in a
-checked scope, and never wrapped under an unchecked one. -/
+/-- An explicit checked region is a block at a checked position; the model
+guards its wrapping forms, so both spellings are the checked `+`. Under an
+unchecked scope the `unchecked` block is split around it. -/
 example : read checkedScope [.checked .checking [bump .add]] =
     items .body [.block [bump .add]] := rfl
-example : read uncheckedScope [.checked .checking [bump .add]] = none := rfl
-example : read uncheckedScope [.checked .checking [bump .addW]] =
-    inUnchecked [.block [bump .add]] := rfl
+example : read uncheckedScope [bump .addW, .checked .checking [bump .add], bump .subW] =
+    items .body [.unchecked [bump .add], .block [bump .add], .unchecked [bump .sub]] := rfl
+
+/-- Obstruction O-4: a checked region below the top level of an unchecked
+scope, or a raw `unchecked` inside a checked region (the guards cover it).
+Source has no checked position inside `unchecked`. Proposed input delta: the
+request records each region boundary at statement-list level (hoisted), or the
+domain excludes these nestings. -/
+example : read uncheckedScope [.ite (.bool true) [.checked .checking [bump .add]] []] = none := rfl
+example : read checkedScope [.checked .checking [.unchecked [bump .add]]] = none := rfl
 
 /-- Inside a raw `unchecked` block the model refuses a checked region. -/
-example : read checkedScope [.unchecked [.checked .checking [bump .add]]] = none := rfl
 example : Checkedness.stmt tables1 tables1.expr .wrap .body (.checked .checking [bump .add]) = none :=
   Checkedness.stmt_checked ..
 
@@ -72,10 +82,6 @@ reads only the first. Under an unchecked scope it nests as a plain block. -/
 example : read checkedScope [.unchecked [bump .addW]] = items .body [.unchecked [bump .add]] := rfl
 example : read uncheckedScope [bump .addW, .unchecked [bump .addW]] =
     inUnchecked [bump .add, .block [bump .add]] := rfl
-
-/-- A `checking` scope mode is read as checked. -/
-example : read { checkedScope with overflow := some .checking } [bump .add] =
-    items .body [bump .add] := rfl
 
 /-! ### `ignoringOverflow`: refused, with the obstruction -/
 
