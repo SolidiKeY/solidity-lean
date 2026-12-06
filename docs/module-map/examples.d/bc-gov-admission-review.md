@@ -17,6 +17,32 @@ This is prerequisite evidence, not a rebuilt inventory or a replay of its old
 lease/plan-edit instructions. Its five model obligations and the support
 fragment's complete-original ledger remain intact.
 
+#### Retained originals and their call sites
+
+The retained report-4 packet at private evidence commit
+`d919fb9ba95a59e0cf14384fda1d472b2e26d148` supplies seven primary source files,
+59 primary explicit declaration records and a 13-file OpenZeppelin v4.9.6
+import closure. All 20 source-file entries match the existing ledger's hashes and retained
+checksum manifest; every relative OpenZeppelin import resolves within that closure.
+This checks retained bytes, not upstream execution or a newly rebuilt inventory.
+The original declaration ledger, including inherited/generated obligations,
+is preserved. Detailed source anchors and provenance stay in private evidence.
+
+| Retained original | Concrete admission requirement (original verdict UNKNOWN in every row) |
+| --- | --- |
+| MultiSigWallet | `submitTransaction(address,uint256,bytes memory)` stores arbitrary data; `executeTransaction(uint256)` sets executed before `transaction.to.call{value: transaction.value}(transaction.data)` and requires success. Empty-calldata send cannot replace this payload or its failure/rollback behavior. Arbitrary owner arrays, confirmations, revocation, getters and events remain obligations. |
+| TimelockController | `execute(address,uint256,bytes calldata,bytes32,bytes32)` and batch execution reach `_execute(address,uint256,bytes calldata)` and `target.call{value:value}(data)`. Hashes, roles, predecessors, batches, post-call readiness, self-only delay changes and receiver interfaces remain required; explicit model IDs or owner-only transfers are insufficient. |
+| DutchAuction | `buy() external payable` invokes `IERC721.transferFrom(address,address,uint256) external`, refunds with payable-address transfer, then `selfdestruct(seller)`. The interface's declaration is not active-contract callee association. The selfdestruct exclusion is preserved; sold/winner state or seller transfer is no substitute. |
+| SimpleAuction (the selected EnglishAuction source) | `withdraw() external returns (bool)` uses payable(msg.sender).send(amount), restores pendingReturns on failure and returns false; `auctionEnd() external` marks ended, emits, then transfers highestBid to beneficiary. Typed scalar payment admission does not prove complete errors/events/callback/rollback observations. The separate BlindAuction example in the retained RST is not the selected contract. |
+| Ballot (delegated voting) | `delegate(address) external` follows delegation chains with cycle guards and storage aliases; `winnerName() external view returns (bytes32)` calls winningProposal and reads stored proposal names. There is no low-level payment call to replace; omitting delegation, names or failure paths still fails complete-original coverage. |
+| Ownable, Pausable and AccessControl | Retained inheritance includes Context, IAccessControl, ERC165/IERC165, Strings and Math/SignedMath; Timelock also imports ERC721/ERC1155 receiver interfaces. Context._msgData() returns msg.data, explicitly excluded by Source member status; Strings/Math retain assembly bodies. Ownable.transferOwnership(address) changes ownership, not Ether balances. Modifiers, role administration, errors/events and inherited APIs must survive admission and elaboration. A flattened owner/storage model is insufficient. |
+
+Ownable2Step and GovernorCounting original files and their complete import
+closures are absent from this retained packet: their historical original
+artifacts are **UNVERIFIABLE**, not reconstructed from local Lean/DSL fixtures
+or fetched current replacements. Their support-fragment obligations remain
+UNKNOWN. The 13-file closure does not certify these additional families.
+
 #### Existing admission boundaries
 
 Paths below are relative to `Solidity/`. These are distinct producers, not a
@@ -66,7 +92,7 @@ TStep C Γ Γ` and `TRun.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) 
 TStep C Γ Γ`. Both evaluate receiver then amount. `State.canPay` checks
 funding and the send-key entry of the transaction's external response table
 (absent entry or an ok response accepts when funded);
-transfer refusal reverts, while `sendT` leaves balance/net unchanged and
+transfer refusal reverts, while `sendT` on refusal leaves balance/net unchanged and
 sets the Boolean false. `ExtCall.keyT` constructs a typed receiver/name/argument
 key, not original calldata bytes. These executable model definitions do not
 prove physical gas, external-world response adequacy or original callback behavior.
