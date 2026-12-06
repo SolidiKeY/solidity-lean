@@ -386,8 +386,8 @@ theorem leafBinary_dispatch {C : Contract} [FreshNames]
       exact ElabAgree.hoistBinopWith_agree C _ _ sc op a b (child a left) (child b right)
     | _ => simp only [folded_to] at selected
 
-/-- Actual short-circuit dispatch with a leaf left operand and scalar right
-operand needs no generated statement callback: its reached effects test is false.
+/-- Actual short-circuit dispatch with a leaf left operand and a number, name,
+boolean or environment expression on the right needs no generated statement callback: its reached effects test is false.
 Other short-circuit inputs remain obligations of the universal Hoist theorem. -/
 theorem leafShortCircuit_dispatch {C : Contract} [FreshNames]
     {α : Type} [WellFoundedRelation α]
@@ -433,8 +433,9 @@ theorem leafShortCircuit_dispatch {C : Contract} [FreshNames]
       intro captured st₁ memo₁ reached needed
       cases b <;> try contradiction
       all_goals
-        simp [RawExpr.hasCall, RawExpr.hasIncDec, RawExpr.any, hasNarrow,
-          checkedNarrow?, powerDataNeeded] at needed
+        simp only [RawExpr.hasCall, RawExpr.any, Bool.or_self, RawExpr.hasIncDec, hasNarrow,
+          checkedNarrow?, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq,
+          Option.isSome_none, powerDataNeeded, Bool.and_false, Bool.false_eq_true] at needed
     | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist
