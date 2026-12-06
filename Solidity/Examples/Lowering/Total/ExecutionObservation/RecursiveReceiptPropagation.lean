@@ -24,6 +24,18 @@ theorem mutated_loop_body_propagates {E : Env} (G : Glob E) (F : Fr) (state : St
     rfl
   · rfl
 
+/-- The same loop at fuel one enters its condition but times out before
+mutating locals or visiting the refusing body; its whole outer state is unchanged. -/
+theorem mutated_loop_condition_timeout {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let cond : ROptBool E [.bool] := .some (.assign (.local .here) (.bool true))
+    let post : ROptExpr E [.bool] := .some (.assign (.local .here) (.bool false))
+    let guard : Guard E [.bool] := ⟨"selected-loop-body", .bool false⟩
+    let next : Solidity.Source.AssumptionV2.Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .legacy (.expr (.bool true))
+    let body : Solidity.Source.AssumptionV2.Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .assume guard next
+    (Config.of 1 (.loop F true [] [] 0 none cond post body (.cons (.bool false) .nil))
+      (.nil, state)).run G (Program.legacy G.prog) none =
+        (.error (.source .timeout), (.nil, state)) := rfl
+
 /-- The selected decorated body refuses through the checked internal frame;
  the same invocation at zero horizon has an ordinary finite timeout. -/
 theorem entered_internal_body_propagates {E : Env} (G : Glob E) (F : Fr) (state : St E) :
@@ -111,6 +123,7 @@ theorem selected_internal_creation_path {E : Env} (G : Glob E) (F : Fr) (state :
 #print axioms loop_refusal_propagates
 #print axioms internal_refusal_propagates
 #print axioms mutated_loop_body_propagates
+#print axioms mutated_loop_condition_timeout
 #print axioms entered_internal_body_propagates
 
 #print axioms pair_refusal_propagates
