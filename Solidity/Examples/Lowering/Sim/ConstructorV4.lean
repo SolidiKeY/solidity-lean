@@ -165,8 +165,8 @@ theorem binding_exists : ∃ s, produce bindingSite constructorEmitted.C constru
   | some body => exact ⟨_, rfl⟩
 
 /-- The same production input now has a genuinely constructor-bound Source body. -/
-theorem associated : ∃ b, b.SameInput constructorBody ∧
-    ∃ m, AssocV4 b constructorEmitted m := by
+theorem constructor_witness : ∃ b, b.SameInput constructorBody ∧
+    ∃ m, Nonempty (Witness b constructorEmitted m) := by
   obtain ⟨s, hs⟩ := binding_exists
   obtain ⟨_, _, _, _, _, _, _, hf, _, hb, _⟩ := produce_bound hs
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hn, hr, _⟩ := produce_constructor hs
@@ -185,13 +185,19 @@ theorem associated : ∃ b, b.SameInput constructorBody ∧
     { E := source.res.env, returns := rs, modifier := inModifier, control := .body,
       ctx := [], input := ⟨[], .block items, some [], { funs := [] }, ⟨([], 0), {}⟩⟩,
       site := .callee constructorDeclaration [] true false [] [] 0 }
-  refine ⟨b, ⟨rfl, rfl, rfl, rfl, rfl⟩, ContextMap.empty, Or.inr ⟨?_⟩⟩
+  refine ⟨b, ⟨rfl, rfl, rfl, rfl, rfl⟩, ContextMap.empty, ⟨?_⟩⟩
   refine ⟨bindingSite, ⟨constructorDeclaration, [], true, false, [], [], 0⟩,
     ⟨source, declaration, f, ⟨ps, rs, inModifier, [], after, items, mods⟩⟩,
     rfl, rfl, hs, ?_, ⟨after, items, rfl, rfl⟩,
     captureAligned_of_aligned Aligned.nil, (by intro τ i; cases i), ?_⟩
   · exact constructor_production
   · intro x T mem; cases mem
+
+/-- The positive control contributes the genuine constructor branch. -/
+theorem associated : ∃ b, b.SameInput constructorBody ∧
+    ∃ m, AssocV4 b constructorEmitted m := by
+  obtain ⟨b, same, m, witness⟩ := constructor_witness
+  exact ⟨b, same, m, Or.inr witness⟩
 
 -- Executable controls use the full constructor producer, retaining parameters/body.
 def parameterConstructor : FunDecl :=
@@ -244,6 +250,7 @@ theorem capture_slot_rejected : ¬ RenamedSlots captureMap slotCallee slotFrame 
 #print axioms produce_constructor
 #print axioms constructor_production
 #print axioms binding_exists
+#print axioms constructor_witness
 #print axioms associated
 
 end Solidity.Examples.Lowering.Sim.ConstructorV4
