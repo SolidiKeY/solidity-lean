@@ -2482,6 +2482,7 @@ import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
+import Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Correctness.Lowering.Total.ReferenceDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStateDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStatePlacement
