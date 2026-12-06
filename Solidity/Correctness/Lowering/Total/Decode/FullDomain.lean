@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 
 /-!
@@ -379,3 +380,500 @@ The expected messages below are checker inputs, not validation receipts. -/
  Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase
+
+/-! ## Additive v2 mutability packets
+
+H7883 authorizes the finite positional representation alongside frozen v1.
+These exact local laws advance `Solidity.Goals.lowerLoopsCorrect`; they do not
+supply full-domain decoding or independent Source provenance. Missing packet
+entries are unresolved information, distinct from an explicit `none` annotation.
+-/
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
+open FunctionTypeDecode
+
+mutual
+def partAnnotations {α : Type} : Part α → List α
+  | .elem _ | .named _ | .located _ _ => []
+  | .fn _ a ps rs => a :: (partsAnnotations ps ++ partsAnnotations rs)
+def partsAnnotations {α : Type} : Parts α → List α
+  | .nil => []
+  | .cons t ts => partAnnotations t ++ partsAnnotations ts
+end
+
+mutual
+def attachPart {α : Type} : Part Unit → List α → Option (Part α × List α)
+  | .elem e, as => some (.elem e, as)
+  | .named n, as => some (.named n, as)
+  | .located b l, as => some (.located b l, as)
+  | .fn _ _ _ _, [] => none
+  | .fn ext _ ps rs, a :: as => do
+      let (ps', as') ← attachParts ps as
+      let (rs', rest) ← attachParts rs as'
+      pure (.fn ext a ps' rs', rest)
+def attachParts {α : Type} : Parts Unit → List α → Option (Parts α × List α)
+  | .nil, as => some (.nil, as)
+  | .cons t ts, as => do
+      let (t', as') ← attachPart t as
+      let (ts', rest) ← attachParts ts as'
+      pure (.cons t' ts', rest)
+end
+
+mutual
+theorem attachPart_erase {α : Type} (t : Part α) (rest : List α) :
+    attachPart t.erase (partAnnotations t ++ rest) = some (t, rest) := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs =>
+    simp [Part.erase, partAnnotations, attachPart, List.append_assoc,
+      attachParts_erase ps (partsAnnotations rs ++ rest), attachParts_erase rs rest]
+theorem attachParts_erase {α : Type} (ts : Parts α) (rest : List α) :
+    attachParts ts.erase (partsAnnotations ts ++ rest) = some (ts, rest) := by
+  cases ts with
+  | nil => rfl
+  | cons t ts =>
+    simp [Parts.erase, partsAnnotations, attachParts, List.append_assoc,
+      attachPart_erase t (partsAnnotations ts ++ rest), attachParts_erase ts rest]
+end
+
+mutual
+theorem attachPart_data {α : Type} (t : Part Unit) {as rest : List α} {out : Part α}
+    (h : attachPart t as = some (out, rest)) :
+    out.erase = t ∧ partAnnotations out ++ rest = as := by
+  cases t with
+  | elem e => cases h; exact ⟨rfl, rfl⟩
+  | named n => cases h; exact ⟨rfl, rfl⟩
+  | located b l => cases h; exact ⟨rfl, rfl⟩
+  | fn ext u ps rs =>
+    cases u
+    cases as with
+    | nil => simp [attachPart] at h
+    | cons a as =>
+      simp only [attachPart, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+      obtain ⟨⟨ps', as'⟩, hp, ⟨⟨rs', remaining⟩, hr, hOut⟩⟩ := h
+      cases hOut
+      obtain ⟨ep, ap⟩ := attachParts_data ps hp
+      obtain ⟨er, ar⟩ := attachParts_data rs hr
+      exact ⟨by simp [Part.erase, ep, er],
+        by simp [partAnnotations, List.append_assoc, ar, ap]⟩
+theorem attachParts_data {α : Type} (ts : Parts Unit) {as rest : List α} {out : Parts α}
+    (h : attachParts ts as = some (out, rest)) :
+    out.erase = ts ∧ partsAnnotations out ++ rest = as := by
+  cases ts with
+  | nil => cases h; exact ⟨rfl, rfl⟩
+  | cons t ts =>
+    simp only [attachParts, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨t', as'⟩, ht, ⟨⟨ts', remaining⟩, hts, hOut⟩⟩ := h
+    cases hOut
+    obtain ⟨et, at'⟩ := attachPart_data t ht
+    obtain ⟨ets, ats⟩ := attachParts_data ts hts
+    exact ⟨by simp [Parts.erase, et, ets],
+      by simp [partsAnnotations, List.append_assoc, ats, at']⟩
+end
+
+def attachExact {α : Type} (shape : Part Unit) (as : List α) : Option (Part α) := do
+  let (t, rest) ← attachPart shape as
+  match rest with
+  | [] => some t
+  | _ :: _ => none
+
+theorem attachExact_eq_some {α : Type} {shape : Part Unit} {as : List α} {t : Part α} :
+    attachExact shape as = some t ↔ t.erase = shape ∧ partAnnotations t = as := by
+  constructor
+  · intro h
+    obtain ⟨⟨out, rest⟩, hAttach, hRest⟩ := Option.bind_eq_some_iff.mp h
+    cases rest with
+    | nil => cases hRest; simpa using attachPart_data shape hAttach
+    | cons a rest => cases hRest
+  · rintro ⟨hShape, hAnn⟩
+    have h : attachPart shape as = some (t, []) := by
+      rw [← hShape, ← hAnn]
+      simpa using attachPart_erase t []
+    simp [attachExact, h]
+
+def readAnnotated {α : Type} (marker : String) (as : List α) : Option (Part α) :=
+  (readSig marker).bind fun shape => attachExact shape as
+
+theorem readAnnotated_eq_some {α : Type} {marker : String} {as : List α} {t : Part α} :
+    readAnnotated marker as = some t ↔
+      readSig marker = some t.erase ∧ partAnnotations t = as := by
+  constructor
+  · intro h
+    obtain ⟨shape, hShape, decoded⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨erased, recorded⟩ := (attachExact_eq_some (shape := shape)).mp decoded
+    exact ⟨by simpa only [erased] using hShape, recorded⟩
+  · rintro ⟨hShape, recorded⟩
+    exact Option.bind_eq_some_iff.mpr ⟨_, hShape, (attachExact_eq_some (shape := t.erase)).mpr ⟨rfl, recorded⟩⟩
+
+theorem readAnnotated_fn_roundtrip {α : Type} {ext : Bool} {a : α} {ps rs : Parts α}
+    (canon : (Part.fn ext a ps rs).Canon) :
+    readAnnotated (Part.fn ext a ps rs).spell (partAnnotations (Part.fn ext a ps rs)) =
+      some (Part.fn ext a ps rs) :=
+  (readAnnotated_eq_some (t := Part.fn ext a ps rs)).mpr
+    ⟨FunctionTypeRoundTrip.readSig_roundtrip canon, rfl⟩
+
+/-! The packet separates data retention from occurrence validation. The site
+parameter allows successive concrete readers without changing the frozen Request.
+No complete occurrence enumerator or independent Source association is claimed. -/
+abbrev Mutability := Option Source.Mutability
+
+structure Entry (Site : Type) where
+  site : Site
+  /-- Observed text is retained verbatim; it is not reconstructed by Part.spell. -/
+  retainedText : String
+  /-- Root first, then recursive parameters, then recursive returns. -/
+  annotations : List Mutability
+
+structure Input (Site : Type) where
+  request : Request
+  entries : List (Entry Site)
+
+/-- A packet with no annotations is unresolved, not a claim of absent mutability. -/
+def unresolved (Site : Type) (r : Request) : Input Site := ⟨r, []⟩
+
+def project {Site : Type} (i : Input Site) : Request := i.request
+
+/-- Data-only retention is unconditional, even for requests whose markers refuse. -/
+theorem project_unresolved (Site : Type) (r : Request) : project (unresolved Site r) = r := rfl
+
+/-- This is projection of the old success predicate, not Source-association coverage. -/
+theorem success_unresolved (Site : Type) (r : Request) :
+    (project (unresolved Site r)).Succeeds ↔ r.Succeeds := Iff.rfl
+
+/-- Local attachment remains separate from Input inhabitance and full coverage. -/
+def Attached {Site : Type} (e : Entry Site) (t : Part Mutability) : Prop :=
+  readSig e.retainedText = some t.erase ∧ partAnnotations t = e.annotations
+
+theorem attachment_exact {Site : Type} (e : Entry Site) (t : Part Mutability) :
+    readAnnotated e.retainedText e.annotations = some t ↔ Attached e t :=
+  readAnnotated_eq_some
+
+
+/-- Disjoint positional owners, even when caller and callee use equal names. -/
+inductive LocalOwner where
+  | caller
+  | callee
+  deriving DecidableEq
+
+/-- A local slot, shape-row index and key. Equal names or marker strings never
+identify different occurrences. Full-table first-match agreement is separate. -/
+structure LocalSite where
+  owner : LocalOwner
+  slot : Nat
+  row : Nat
+  key : String
+  deriving DecidableEq
+
+/-- Read the original local table without selecting the active context. -/
+def localTable (r : Request) : LocalOwner → Option ECtx
+  | .caller => some r.input.before.locals.1
+  | .callee => r.callee.map (·.locals)
+
+/-- Preserve the exact landed `fnRow?` substring, including noncanonical text. -/
+def localMarker (r : Request) (s : LocalSite) : Option String := do
+  let locals ← localTable r s.owner
+  let (_, ty) ← locals[s.slot]?
+  let row ← ty.shape[s.row]?
+  fnRow? [row] s.key
+
+/-- A packet entry cannot substitute its retained text for the Request carrier.
+A refusal here is not an exclusion of the Request from the successful domain. -/
+def readLocal (i : Input LocalSite) (e : Entry LocalSite) : Option (Part Mutability) := do
+  let marker ← localMarker i.request e.site
+  if marker = e.retainedText then readAnnotated marker e.annotations else none
+
+/-- Exact carrier agreement and recursive attachment are both necessary and
+sufficient for this local reader. Membership, uniqueness and global coverage of
+packet entries, and independently sourced annotations, remain separate duties. -/
+theorem readLocal_eq_some (i : Input LocalSite) (e : Entry LocalSite)
+    (t : Part Mutability) :
+    readLocal i e = some t ↔
+      localMarker i.request e.site = some e.retainedText ∧ Attached e t := by
+  unfold readLocal
+  cases hm : localMarker i.request e.site with
+  | none => simp
+  | some marker =>
+    by_cases he : marker = e.retainedText
+    · subst marker
+      simp [attachment_exact]
+    · simp [he]
+
+/-- An annotation packet extends the collision input without choosing a different
+Request or rewriting its marker. -/
+private def collisionInput (m : Source.Mutability) : Input LocalSite :=
+  ⟨FunctionMutability.request .pure,
+    [⟨⟨.caller, 0, 0, ""⟩, (FunctionMutability.signature .pure).spell, [some m]⟩]⟩
+
+example : project (collisionInput .pure) = project (collisionInput .view) := rfl
+example : (project (collisionInput .view)).Succeeds := FunctionMutability.succeeds .pure
+example : localMarker (project (collisionInput .pure)) ⟨.callee, 0, 0, ""⟩ = none := rfl
+example : readLocal (collisionInput .view)
+    ⟨⟨.caller, 0, 0, ""⟩, (FunctionMutability.signature .pure).spell, [some .view]⟩ =
+      some (.fn false (some .view) .nil .nil) := by
+  apply (readLocal_eq_some _ _ _).mpr
+  constructor
+  · change fnRow? [("#" ++ (FunctionMutability.signature .pure).spell, 0)] "" = _
+    exact FunctionTypeRoundTrip.fnRow?_marker ""
+      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+  · have h := readAnnotated_fn_roundtrip (α := Mutability) (ext := false)
+      (a := some Source.Mutability.view) (ps := .nil) (rs := .nil) (by decide)
+    exact (attachment_exact _ _).mp h
+
+/-- An empty packet retains the successful collision request; it does not
+supply the missing mutability information. -/
+example :
+    project (unresolved LocalSite (FunctionMutability.request .pure)) =
+      FunctionMutability.request .pure ∧
+    (project (unresolved LocalSite (FunctionMutability.request .pure))).Succeeds :=
+  ⟨project_unresolved LocalSite _,
+    (success_unresolved LocalSite _).mpr (FunctionMutability.succeeds .pure)⟩
+
+example (r : Request) (c : CalleeRequest) (h : r.callee = some c)
+    (slot row : Nat) (key : String) :
+    localMarker r ⟨.callee, slot, row, key⟩ = (do
+      let (_, ty) ← c.locals[slot]?
+      let selected ← ty.shape[row]?
+      fnRow? [selected] key) := by
+  simp only [localMarker, localTable, h, Option.map_some, Option.bind_eq_bind, Option.bind_some]
+
+
+/-- Constructor-tagged body edges preserve distinct regions and loop headers. -/
+inductive BodyEdge where
+  | ifThen | ifElse | block | unchecked
+  | checked (mode : OFMode)
+  | whileBody | doBody | loopBody | forInit | forUpdate | forBody
+  | tryOk | tryError | tryPanic | tryOther
+  deriving DecidableEq
+
+/-- Select the original child body, without rewriting operators or overflow modes. -/
+def bodyChild (edge : BodyEdge) (stmt : RawStmt) : Option (List RawStmt) := do
+  let index ← match edge, stmt with
+    | .ifThen, .ite .. | .block, .block .. | .unchecked, .unchecked ..
+    | .whileBody, .whileLoop .. | .doBody, .doWhile .. | .loopBody, .loop ..
+    | .forInit, .forLoop .. | .tryOk, .tryCall .. => some 0
+    | .ifElse, .ite .. | .forBody, .forLoop .. | .tryError, .tryCall .. => some 1
+    | .forUpdate, .forLoop .. | .tryPanic, .tryCall .. => some 2
+    | .tryOther, .tryCall .. => some 3
+    | .checked expected, .checked actual _ => if expected = actual then some 0 else none
+    | _, _ => none
+  stmt.blocks[index]?
+
+/-- Each edge includes its parent statement's original list position. -/
+def bodyAt (raw : List RawStmt) : List (Nat × BodyEdge) → Option (List RawStmt)
+  | [] => some raw
+  | (slot, edge) :: path => do
+      let stmt ← raw[slot]?
+      let child ← bodyChild edge stmt
+      bodyAt child path
+
+/-- Prefix composition retains the selected raw body, including refusals. -/
+theorem bodyAt_append (raw : List RawStmt) (p q : List (Nat × BodyEdge)) :
+    bodyAt raw (p ++ q) = (bodyAt raw p).bind (fun b => bodyAt b q) := by
+  induction p generalizing raw with
+  | nil => rfl
+  | cons step p ih =>
+    rcases step with ⟨slot, edge⟩
+    simp only [List.cons_append, bodyAt, Option.bind_eq_bind, Option.bind_assoc, ih]
+
+/-- Query the landed raw child order without decoding any operand. -/
+def exprAt (e : RawExpr) : List Nat → Option RawExpr
+  | [] => some e
+  | i :: path => (e.parts[i]?).bind fun child => exprAt child path
+
+theorem exprAt_append (e : RawExpr) (p q : List Nat) :
+    exprAt e (p ++ q) = (exprAt e p).bind (fun child => exprAt child q) := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih => simp only [List.cons_append, exprAt, Option.bind_assoc, ih]
+
+/-- Declaration slots retain tuple holes and return indices. Allocation roots
+are indexed in the existing `RawStmt.exprs` list, not in a respelled expression.
+That list's completeness for independently associated Source remains unproved. -/
+inductive TypeCarrier where
+  | value | storage | memory | storagePush | valuePush | send
+  | tuple (slot : Nat) | tryReturn (slot : Nat)
+  | newArray (root : Nat) (operands : List Nat)
+  deriving DecidableEq
+
+def declaredType : TypeCarrier → RawStmt → Option RawTy
+  | .value, .decl t _ _ | .storage, .declStorage t _ _
+  | .memory, .declMemory t _ _ | .storagePush, .declStoragePush t _ _
+  | .valuePush, .declPush t _ _ => some t
+  | .send, .send t _ _ _ _ => t
+  | .tuple i, .tupleDecl ts _ => do pure (← (← ts[i]?)).1
+  | .tryReturn i, .tryCall _ _ _ ts _ _ _ _ _ => (ts[i]?).map (·.1)
+  | .newArray root path, stmt => do
+      let e ← stmt.exprs[root]?
+      match ← exprAt e path with
+      | .newArr t _ => some t
+      | _ => none
+  | _, _ => none
+
+/-- Type constructors remain distinct even when their children have equal text. -/
+inductive TypeEdge where
+  | array | fixed | mappingKey | mappingValue
+  deriving DecidableEq
+
+def typeChild : TypeEdge → RawTy → Option RawTy
+  | .array, .array t | .fixed, .fixed t _
+  | .mappingKey, .mapping t _ | .mappingValue, .mapping _ t => some t
+  | _, _ => none
+
+def typeAt (t : RawTy) : List TypeEdge → Option RawTy
+  | [] => some t
+  | edge :: path => (typeChild edge t).bind fun child => typeAt child path
+
+/-- Nested type paths compose without changing the selected type. -/
+theorem typeAt_append (t : RawTy) (p q : List TypeEdge) :
+    typeAt t (p ++ q) = (typeAt t p).bind (fun child => typeAt child q) := by
+  induction p generalizing t with
+  | nil => rfl
+  | cons edge p ih =>
+    simp only [List.cons_append, typeAt, Option.bind_assoc, ih]
+
+/-- A raw type occurrence under the Request's original body. Metadata owners
+and paths outside the landed expression-root list need separate treatment. -/
+structure RawTypeSite where
+  body : List (Nat × BodyEdge)
+  statement : Nat
+  carrier : TypeCarrier
+  typePath : List TypeEdge
+  deriving DecidableEq
+
+/-- Read the actual spelling, even if it is noncanonical or the parser refuses it. -/
+def rawMarker (r : Request) (s : RawTypeSite) : Option String := do
+  let body ← bodyAt r.input.raw s.body
+  let stmt ← body[s.statement]?
+  let ty ← declaredType s.carrier stmt
+  match ← typeAt ty s.typePath with
+  | .named text => some text
+  | _ => none
+
+/-- Packet consistency for a raw type occurrence, without a domain filter. -/
+def readRaw (i : Input RawTypeSite) (e : Entry RawTypeSite) : Option (Part Mutability) := do
+  let text ← rawMarker i.request e.site
+  if text = e.retainedText then readAnnotated text e.annotations else none
+
+theorem readRaw_eq_some (i : Input RawTypeSite) (e : Entry RawTypeSite)
+    (t : Part Mutability) :
+    readRaw i e = some t ↔
+      rawMarker i.request e.site = some e.retainedText ∧ Attached e t := by
+  unfold readRaw
+  cases rawMarker i.request e.site with
+  | none => simp
+  | some text =>
+    by_cases h : text = e.retainedText
+    · subst text; simp [attachment_exact]
+    · simp [h]
+
+/-- A successful prefix gives the same remaining body query at every suffix. -/
+example (raw child : List RawStmt) (p q : List (Nat × BodyEdge))
+    (h : bodyAt raw p = some child) : bodyAt raw (p ++ q) = bodyAt child q := by
+  rw [bodyAt_append, h]; rfl
+
+/-- Mapping values under an array use the same path-composition law. -/
+example (k v : RawTy) (p : List TypeEdge) :
+    typeAt (.array (.mapping k v)) ([.array, .mappingValue] ++ p) = typeAt v p := by
+  rw [typeAt_append]; rfl
+
+private def nestedRaw (left right : String) : List RawStmt :=
+  [.whileLoop {} (.bool true)
+    [.checked .ignoring [.ite (.bool true)
+      [.tupleDecl [none, some (.array (.named left), "f")] (.num 0)]
+      [.decl (.named right) "f" none]]]]
+
+private def rawRequest (left right : String) : Request :=
+  let r := FunctionMutability.request .pure
+  { r with input := { r.input with raw := nestedRaw left right } }
+
+/-- Nested loops, explicit overflow regions, tuple holes and both arms remain distinct. -/
+example (left right : String) :
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 1, [.array]⟩ = some left ∧
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifElse)], 0, .value, []⟩ = some right :=
+  ⟨rfl, rfl⟩
+
+example (left right : String) :
+    rawMarker (rawRequest left right)
+      ⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 0, []⟩ = none ∧
+    bodyAt (nestedRaw left right) [(0, .whileBody), (0, .unchecked)] = none := ⟨rfl, rfl⟩
+
+/-- Local exactness uses the independent stream, not the other arm's spelling.
+This control asserts no successful lowering or global Source association. -/
+example (m : Mutability) (other : String) :
+    readRaw ⟨rawRequest (Part.fn false m .nil .nil).spell other, []⟩
+      ⟨⟨[(0, .whileBody), (0, .checked .ignoring), (0, .ifThen)], 0, .tuple 1, [.array]⟩,
+        (Part.fn false m .nil .nil).spell, [m]⟩ = some (.fn false m .nil .nil) := by
+  apply (readRaw_eq_some _ _ _).mpr
+  refine ⟨rfl, ?_⟩
+  exact (attachment_exact _ _).mp (readAnnotated_fn_roundtrip
+    (α := Mutability) (ext := false) (a := m) (ps := .nil) (rs := .nil) ⟨True.intro, True.intro⟩)
+
+/-- Allocation children keep exact operand paths below a call. -/
+example (t : RawTy) (n : RawExpr) (p : List Nat) :
+    exprAt (.call "f" [.newArr t n]) ([0] ++ p) = exprAt (.newArr t n) p := by
+  rw [exprAt_append]; rfl
+
+example (text : String) : declaredType (.newArray 0 [0])
+    (.ret (some (.call "f" [.newArr (.array (.named text)) (.num 1)]))) =
+      some (.array (.named text)) := rfl
+
+example (raw : List RawStmt) :
+    bodyChild (.checked .checking) (.checked .ignoring raw) = none ∧
+    bodyChild .forUpdate (.forLoop {} [] none [.revert] raw) = some [.revert] := ⟨rfl, rfl⟩
+
+/-- The currently implemented occurrence owners share one finite packet. -/
+abbrev Occurrence := LocalSite ⊕ RawTypeSite
+
+def marker (r : Request) : Occurrence → Option String
+  | .inl s => localMarker r s
+  | .inr s => rawMarker r s
+
+/-- Read exactly one packet entry for this occurrence. Even identical duplicates
+refuse; missing entries never invent annotations. This is not a Request filter. -/
+def readAt (i : Input Occurrence) (site : Occurrence) : Option (Part Mutability) := do
+  match i.entries.filter (fun e => decide (e.site = site)) with
+  | [e] =>
+      let text ← marker i.request site
+      if text = e.retainedText then readAnnotated text e.annotations else none
+  | _ => none
+
+/-- Exact packet selection, retained carrier and recursive attachment. No
+independent Source provenance or complete occurrence coverage is implied. -/
+theorem readAt_eq_some (i : Input Occurrence) (site : Occurrence) (t : Part Mutability) :
+    readAt i site = some t ↔ ∃ e,
+      i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+      marker i.request site = some e.retainedText ∧ Attached e t := by
+  cases hs : i.entries.filter (fun e => decide (e.site = site)) with
+  | nil => simp [readAt, hs]
+  | cons e rest =>
+    cases rest with
+    | cons next rest => simp [readAt, hs]
+    | nil =>
+      cases hm : marker i.request site with
+      | none => simp [readAt, hs, hm]
+      | some text =>
+        by_cases ht : text = e.retainedText
+        · subst text; simp [readAt, hs, hm, attachment_exact]
+        · simp [readAt, hs, hm, ht]
+
+/-- Successful lookup supplies an actual packet member at the queried site. -/
+theorem readAt_mem (i : Input Occurrence) (site : Occurrence) (t : Part Mutability)
+    (h : readAt i site = some t) : ∃ e ∈ i.entries, e.site = site ∧ Attached e t := by
+  obtain ⟨e, he, _, ha⟩ := (readAt_eq_some i site t).mp h
+  have hm : e ∈ i.entries.filter (fun e => decide (e.site = site)) := by simp [he]
+  have hm := List.mem_filter.mp hm
+  exact ⟨e, hm.1, of_decide_eq_true hm.2, ha⟩
+
+example (r : Request) (s : Occurrence) : readAt ⟨r, []⟩ s = none := by
+  cases h : readAt ⟨r, []⟩ s with
+  | none => rfl
+  | some t =>
+    obtain ⟨e, he, _⟩ := readAt_mem ⟨r, []⟩ s t h
+    simp at he
+example (r : Request) (e : Entry Occurrence) : readAt ⟨r, [e, e]⟩ e.site = none := by
+  simp [readAt]
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2

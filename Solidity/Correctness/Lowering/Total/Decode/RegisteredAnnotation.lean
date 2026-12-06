@@ -33,6 +33,9 @@ def rootMode (ambient : Bool) : RawExpr → Bool
     | .addW | .subW | .mulW | .powW => false
     | _ => ambient
   | _ => ambient
+/-- Unchecked ambient mode makes every raw root unchecked, regardless of its tag. -/
+theorem rootMode_false (e : RawExpr) : rootMode false e = false := by
+  cases e <;> first | rfl | (simp only [rootMode]; split <;> rfl)
 /-- Total raw annotation, including opaque registered data, derived from actual wrapping tags. -/
 def Tree.fromRaw (ambient : Bool) (e : RawExpr) : Tree e :=
   .node e (rootMode ambient e) fun i => fromRaw ambient ((children e)[i])
@@ -43,6 +46,16 @@ theorem Tree.checked_fromRaw (ambient : Bool) (e : RawExpr) :
 /-- A wrapping parent's flag never replaces the inherited mode used to annotate its child. -/
 theorem Tree.child_fromRaw (ambient : Bool) (e : RawExpr) (i : Fin (children e).length) :
     (Tree.fromRaw ambient e).child i = Tree.fromRaw ambient ((children e)[i]) := by rw [Tree.fromRaw]; rfl
+/-- The entire syntax-derived unchecked tree is uniform, including opaque data.
+The arbitrary decoration prefix records no extra assumption about raw or typed paths. -/
+theorem Tree.fromRaw_false (e : RawExpr) (path : List Nat) :
+    Tree.fromRaw false e = Tree.decorate (fun _ => false) path e := by
+  rw [Tree.fromRaw, Tree.decorate, rootMode_false]
+  congr 1
+  funext i
+  exact Tree.fromRaw_false ((children e)[i]) (path ++ [i.val])
+termination_by sizeOf e
+decreasing_by exact RawExpr.measure_sizeOf.part _ _ (List.getElem_mem i.isLt)
 /-- Query original raw paths, including children hidden by registered spellings. -/
 def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
   | [] => some ⟨e, t⟩
@@ -475,6 +488,27 @@ structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) 
   spelling : ExprX T R out source
   inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
   resolved : typed.toR = .const value
+/-- Annotate the actual chosen literal using its complete syntax-derived output provenance.
+Raw descendants remain provenance only: the resolved constant has no expression children. -/
+def Literal.annotate {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    AnnotatedExpr.Expr Γ.env Γ.tys (.rational l.value) :=
+  ⟨l.typed.toR, (Tree.fromRaw ambient out).mode ambient⟩
+/-- A folded output root has an actual placement without a pre-fold semantic assumption. -/
+def Literal.placement {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient out) (l.annotate ambient) (l.annotate ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := out
+  tree := Tree.fromRaw ambient out
+  origin := rfl
+  checked := rfl
+/-- Constant collapse does not fabricate runtime children for retained raw syntax. -/
+theorem Literal.annotate_no_child {T R Γ out} (l : Literal T R Γ out)
+    (ambient : Bool) (i : Nat) (path : List Nat) : (l.annotate ambient).at (i :: path) = none := by
+  simp only [Literal.annotate, AnnotatedExpr.Expr.at, l.resolved,
+    AnnotatedExpr.Term.at, AnnotatedExpr.Term.parts]
+  cases i <;> rfl
 /-- The actual literal branch has a complete Source-compatible constant computation. -/
 theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
@@ -544,6 +578,22 @@ theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.
     · split
       · rfl
       · simp only [Option.map_some, Tree.decorate_mode]
+/-- Unchecked ambient inference preserves the entire legacy registered record,
+including raw provenance and the chosen derivation, after removing certificate wrappers. -/
+theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) :
+    (Registered.inferSyntax T R Γ f args n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.fromRaw_false (.call f args) []]
 /-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
 theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
