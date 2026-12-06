@@ -678,4 +678,47 @@ example (f : String) (args : List RawExpr) (scope : ElabScope)
   | .error "a fixed byte prefix takes one bytes argument" => true
   | _ => false
 
+/-- Shared plain/packed obligations admit precisely the reached requests. -/
+private theorem encodingPayloadAdmitted (f : String) (args : List RawExpr) :
+    PlainEncodingBelow rank 1 k f args sc st memo := by
+  refine ⟨?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intro marks s m hm P args' s' m' ha
+    split
+    · intro site statement scope store cache reached
+      exact Nat.zero_lt_succ 0
+    · exact packed_below_one k _ _ _ _
+
+/-- Selector preparation and its successful encoder suffix retain their own
+reached states; a failed preparation introduces no suffix obligation. -/
+private theorem selectorAdmitted (f : String) (args : List RawExpr) :
+    (∀ site, DecodeReached k (fun K => selectorPreparation K f args) sc st memo site →
+      rank site.entry site.scope < 1) ∧
+    (∀ P sel rest marks s m,
+      selectorPreparation k f args sc st memo = .ok (((P, sel, rest, marks), s), m) →
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow rank 1 k false
+        rest marks (some sel) sc s m site) := by
+  constructor
+  · intros; exact Nat.zero_lt_succ 0
+  · intro P sel rest marks s m returned site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+/-- The unified dispatcher covers every encoding name with arbitrary inputs
+and callback behavior, preserving the existing nonempty memo control. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨
+      f = "abi.encodeCall" ∨ f = "abi.encode" ∨ f = "abi.encodePacked" ∨
+      f = "string.concat" ∨ f = "bytes.concat") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals apply encoding_entry_cut_run rank 1 k _ args sc st memo
+  all_goals first | exact selectorAdmitted k _ args | exact encodingPayloadAdmitted k _ args
+
+/-- A shadowed encoding name is excluded, so no builtin decrease premise
+can replace the ordinary-call dispatch obligation. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope)
+    (shadowed : scope.funs.all (·.1 != f) = false) :
+    ¬ EncodingEntryBelow rank 1 k f args scope st memo := by
+  simp only [EncodingEntryBelow, shadowed, Bool.false_eq_true, if_false, not_false_eq_true]
+
 end Solidity.Examples.ElabTotal.HoistConditional
