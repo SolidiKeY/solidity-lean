@@ -1298,5 +1298,71 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
       (mode true).at [1, 0] :=
   Expr.mode_at_of_at (converted_placement T Γ).occurrence
+/-- The selected wrapping subtree already supports its checked subtraction placement. -/
+private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true raw) (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual registered raw prefix adds no corresponding resolved node. -/
+private def rebased_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (relative_placement T Γ).rebaseRaw [0] (placed T Γ true).origin
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rebased_placement T Γ).path = [1, 0] ∧
+      (rebased_placement T Γ).rawPath = [0, 1] :=
+  Placement.rebaseRaw_paths _ [0] (placed T Γ true).origin
+/-- Rebasing recovers the complete original placement, not merely its root checked bit. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    rebased_placement T Γ = checked_placement T Γ := rfl
+/-- The selected call is the actual registered input already inferred above. -/
+private def selected_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.call "#nested" ((namedSelections ["x"] [raw] ["x"]).map Prod.snd)))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    change (Tree.fromRaw true (.call "#nested" [raw])).at [0, 1] = _
+    rw [← (inferred T Γ).2.property.2]
+    exact raw_subtraction_origin T Γ
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual first named origin transports the whole checked child placement. -/
+private def named_original_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (selected_placement T Γ).namedOriginal (j := 0) (i := 0) (key := "x") (suffix := [1]) rfl rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (named_original_placement T Γ).path = [1, 0] ∧
+      (named_original_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+/-- The unchanged callback's actual name/effect guards admit this pre-recursion selection. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x"] [raw]) = .ok (.call "#nested" [raw]) := rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    match (selected_placement T Γ).namedSource (j := 0) (key := "x") (suffix := [1]) rfl rfl with
+    | .inl link => link.rawPath = [0, 1]
+    | .inr _ => False := rfl
+/-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
+private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := [0]
+  original := .num 0
+  tree := Tree.fromRaw ambient (.num 0)
+  origin := Tree.fromRaw_at_child ambient (i := 0) rfl []
+  checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    match (default_placement (E := E) (Δ := Δ) ambient).namedSource
+      (j := 0) (key := "x") (suffix := []) rfl rfl with
+    | .inl _ => False
+    | .inr link => link.rawPath = [] ∧ link.original = .num 0 := ⟨rfl, rfl⟩
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
