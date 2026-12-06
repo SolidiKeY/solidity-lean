@@ -639,4 +639,152 @@ theorem standardEncode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cu
     all_goals exact encoding_sites marks s m hm P args' s' m' ha _
   · intros; rfl
 
+/-- The receiver effect prefix selected by the original encodeCall arguments. -/
+def selectorReceiver (k : DecodeKnot C) (f : String) (args : List RawExpr) : ElabM (SProg C) :=
+  match f, args with
+  | "abi.encodeCall", [.field r _, _] => do
+    if r.isPure then pure [] else
+      let (P, r') ← (callBodyRec C k).hoist r
+      let (Q, _) ← captureExpr C r'
+      pure (P ++ Q)
+  | _, _ => pure []
+
+/-- The optional receiver prefix has a production trace; a pure receiver or a
+failed hoist introduces no capture-suffix obligation. -/
+theorem selectorReceiver_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => selectorReceiver K f args) sc st memo sites := by
+  unfold selectorReceiver
+  split
+  · split
+    · exact ⟨[], .constant _ _ _ _⟩
+    · apply DecodeTrace.bind_exists
+      · exact HoistArgumentTrace.callBodyHoist_trace C k _ sc st memo
+      rintro ⟨P, r⟩ next nextMemo _
+      exact ⟨[], .constant _ _ _ _⟩
+  · exact ⟨[], .constant _ _ _ _⟩
+
+/-- The selector's bytes marker is stripped exactly once before hoisting. -/
+def stripEncodeSelector (sel : RawExpr) : RawExpr :=
+  match sel with
+  | .call g [x] => if (abiBytesMark? g).isSome then x else sel
+  | _ => sel
+
+/-- Preparation preserves selection refusals, receiver effects, selector hoist,
+marks and transformed arguments in their production order. -/
+def selectorPreparation (k : DecodeKnot C) (f : String) (args : List RawExpr) :
+    ElabM (SProg C × RawExpr × List RawExpr × List (Option AbiKind)) := do
+  let some (sel, rest) ← ElabM.lift (encodeSelector? C (← ctx) f args)
+    | throw s!"{f}: its selector or signature first"
+  let H ← selectorReceiver k f args
+  let (P, sel') ← (callBodyRec C k).hoist (stripEncodeSelector sel)
+  let marks ← abiMarks C rest
+  let (Q, rest') ← (callBodyRec C k).hoistArgs
+    ((encodeInputs rest).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+  pure (H ++ P ++ Q, sel', encodeRestored (encodeInputs rest) rest', marks)
+
+/-- Every preparation trace is built from the actual successful prefixes,
+including the post-capture context, counter and memo. No trace is assumed. -/
+theorem selectorPreparation_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => selectorPreparation K f args) sc st memo sites := by
+  unfold selectorPreparation
+  apply DecodeTrace.bind_exists
+  · exact ⟨[], .constant ctx sc st memo⟩
+  intro Γ s m _
+  apply DecodeTrace.bind_exists
+  · exact ⟨[], .constant _ sc s m⟩
+  intro selected s1 m1 _
+  cases selected with
+  | none => exact ⟨[], .constant _ _ _ _⟩
+  | some selected =>
+    rcases selected with ⟨sel, rest⟩
+    apply DecodeTrace.bind_exists
+    · exact selectorReceiver_trace k f args sc s1 m1
+    intro H s2 m2 _
+    apply DecodeTrace.bind_exists
+    · exact HoistArgumentTrace.callBodyHoist_trace C k _ sc s2 m2
+    rintro ⟨P, sel'⟩ s3 m3 _
+    apply DecodeTrace.bind_exists
+    · exact ⟨[], .constant _ sc s3 m3⟩
+    intro marks s4 m4 _
+    apply DecodeTrace.bind_exists
+    · exact HoistArgumentTrace.callBodyHoistArgs_trace C k _ sc s4 m4
+    rintro ⟨Q, rest'⟩ s5 m5 _
+    exact ⟨[], .constant _ sc s5 m5⟩
+
+/-- The outer selector/signature/encodeCall route is precisely its preparation
+followed by standard encoding with the actual hoisted selector. -/
+theorem selector_entry_run (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (builtin : sc.funs.all (·.1 != f) = true) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      (do let (P, sel, rest, marks) ← selectorPreparation k f args
+          let (Q, e) ← abiEncodeWith C (callBodyRec C k) true false rest marks (some sel)
+          pure (P ++ Q, e)) sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    (do let (P, sel, rest, marks) ← selectorPreparation k f args
+        let (Q, e) ← (callBodyRec C k).abiEncode true false rest marks (some sel)
+        pure (P ++ Q, e)) sc st memo
+  unfold selectorPreparation selectorReceiver
+  generalize callBodyRec C k = rc
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) = pure (.call f args) := rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by
+    apply prefix_first_ne _ _ (by decide)
+    rcases route with rfl | rfl | rfl <;> decide
+  have he : (f == "erc7201") = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" ||
+      f == "abi.encodeCall") = true := by rcases route with rfl | rfl | rfl <;> decide
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  rcases route with rfl | rfl | rfl
+  all_goals
+    change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+    rw [read_at]
+    simp -zeta only [builtin, hp, he, hh, hs, Bool.true_and, Bool.false_eq_true, if_false, if_true]
+    simp -zeta only [stripEncodeSelector, encodeInputs, encodeRestored, bind_assoc, pure_bind]
+    apply bind_run sc st memo _ _ _ _ rfl
+    intro Γ s m _
+    apply bind_run sc s m _ _ _ _ rfl
+    intro selected s' m' _
+    cases selected with
+    | none => rfl
+    | some selected =>
+      rcases selected with ⟨sel, rest⟩
+      split <;> simp only [bind_assoc, pure_bind]
+      all_goals try { exfalso; exact (by decide : "abi.encodeWithSelector" ≠ "abi.encodeCall") ‹_› }
+      all_goals try { exfalso; exact (by decide : "abi.encodeWithSignature" ≠ "abi.encodeCall") ‹_› }
+      all_goals first | rfl | (split <;> (try simp only [bind_assoc, pure_bind]) <;> rfl)
+
+/-- Selector-route agreement follows only from reached preparation callbacks
+and reached encoder statements after that exact successful preparation. -/
+theorem selector_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (preparation_lt : ∀ site,
+      DecodeReached k (fun K => selectorPreparation K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_lt : ∀ P sel rest marks s m,
+      selectorPreparation k f args sc st memo = .ok (((P, sel, rest, marks), s), m) →
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ cutoff k false
+        rest marks (some sel) sc s m site) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  rw [selector_entry_run _ _ _ _ _ _ route builtin, selector_entry_run _ _ _ _ _ _ route builtin]
+  obtain ⟨sites, trace⟩ := selectorPreparation_trace k f args sc st memo
+  apply bind_run sc st memo _ _ _ _
+    (trace.cut_run μ cutoff (fun site hs => preparation_lt site ⟨sites, trace, hs⟩)).symm
+  rintro ⟨P, sel, rest, marks⟩ s m returned
+  apply bind_run sc s m _ _ _ _
+  · apply HoistEncodeConditional.EncodingM.standard_cut_run
+    all_goals exact encoding_lt P sel rest marks s m returned _
+  · intros; rfl
+
 end Solidity.ElabAgree.HoistConditional
