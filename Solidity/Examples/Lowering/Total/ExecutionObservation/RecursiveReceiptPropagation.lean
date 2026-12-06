@@ -112,6 +112,19 @@ theorem selected_internal_creation_path {E : Env} (G : Glob E) (F : Fr) (state :
         [(FamilyExamples.calleeGlob G).dispatchFn F.contract FamilyExamples.calleeDecl] (.nil, state))))
   · exact .items 4 _ true [1, 0, 0] [_] 0 none _ _ .nil _ _ rfl
 
+#print axioms SelectedPath.toIndexed
+#print axioms SelectedPath.ofIndexed
+#print axioms SelectedPath.indexed_length_eq
+#print axioms SelectedPath.refused_of_transport
+open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure in
+#print axioms indexed_of_refusal_path
+open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure in
+#print axioms refusal_path_of_indexed
+open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure in
+#print axioms refusal_path_iff_indexed
+open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure in
+#print axioms observed_refusal_iff_indexed_leaf
+
 #print axioms SelectedPath.refl
 #print axioms SelectedPath.single
 #print axioms SelectedPath.trans
