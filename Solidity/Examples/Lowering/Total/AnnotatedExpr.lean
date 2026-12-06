@@ -1452,5 +1452,18 @@ example (ambient : Bool) (t : Tree (.binop .div (.num 1) (.num 2)))
   rw [← Tree.produceSyntax_bind]
   rw [Tree.produceSyntax_error (failure := by rfl)]
   rfl
+/-- Actual syntax inference retains uniform raw provenance under unchecked ambient mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.val.provenance =
+      Tree.decorate (fun _ => false) [] originalCall := by
+  exact (((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.property.2).trans
+    (Tree.fromRaw_false originalCall [])
+/-- Checked ambient mode is not uniform: the actual raw wrapping child remains unchecked. -/
+example : Tree.fromRaw true originalCall ≠ Tree.decorate (fun _ => true) [] originalCall := by
+  intro same
+  have flags := congrArg (fun t => (t.child ⟨0, by decide⟩).checked) same
+  dsimp only at flags
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw, Tree.child_decorate, Tree.checked_decorate] at flags
+  contradiction
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
