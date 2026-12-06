@@ -294,6 +294,7 @@ import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.CallBodyCut
 import Solidity.Examples.ElabTotal.CallDispatchCaptures
+import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallFrameIntegrationV2
 import Solidity.Examples.ElabTotal.CallInternalDispatch
