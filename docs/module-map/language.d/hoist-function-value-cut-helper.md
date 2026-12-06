@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistFunctionValueConditional.lean` | Conditional cut agreement for the `#callValue` and named function-value Hoist arms at one complete state. |
+| `Examples/ElabTotal/HoistFunctionValueConditional.lean` | Controls for the function-value Hoist arms: scalar call capture state, redirect, refusals without decreases, and the failure when the reached decrease is omitted. |
