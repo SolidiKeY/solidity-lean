@@ -176,10 +176,11 @@ was changed to make any check pass.
 
 ## Repeating this audit
 
-Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py`
+Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py --generated-catalog`
 to check the write scope, unchanged frozen semantic inputs and cited local
-commit identities. The guard enforces the strict two-path lease without
-exceptions for generated outputs. Add `--history` to reproduce the focused master pickaxe
+commit identities. Without the opt-in the guard enforces the strict two-path
+lease. The opt-in permits only the factory-requested catalog path and also
+requires the navigation generator check to pass. Add `--history` to reproduce the focused master pickaxe
 searches. This script checks review inputs, not semantic correctness; repeat
 the human comparison against E/Y/S/T and the finder/skeptic review when inputs
 change. Build output and handoff records are external evidence, not this
