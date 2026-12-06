@@ -91,8 +91,8 @@ quantifiers and forward/backward PassCorrect obligations require owner review.
 No signature, premise, semantic choice or exclusion is selected or frozen here.
 Missing historical artifacts are **UNVERIFIABLE**, never reconstructed.
 
-Required signature questions for the parent/owners (both unapproved, no
-recommendation or current-lane implementation authorization):
+Required signature questions for the parent/owners (proposal content remains
+unapproved; routing responses below supply no implementation authorization):
 
 - **GOV-SIG-1** [Source/ExpressionTyping Typed.extCall; Syntax/Elab/Stmt callValueWith;
   H16/H22]: Which next-step review route establishes actual foreign-callee,
@@ -114,7 +114,12 @@ versioned v2 may be considered beside frozen v1, preserving every v1 body and
 statement, with owner review and normal gates; changing v1 still requires a
 question. This procedural route does not select or approve a signature,
 semantic law, premise or exclusion. No v2 is defined by this packet.
-Neither question's options change this lane's scope. These dependencies do not transfer the parent's ownership.
+The GOV-SIG-2 response (H7762) selects A through the existing separately
+owned bc-gov-observation-review and bc-gov-contract-review packets, without
+duplicate work. Their proposals still need separate approval; this supplies
+no semantics, signature, premise or implementation approval and preserves
+original UNKNOWN verdicts and the DutchAuction exclusion.
+Neither routing response changes this lane's scope. These dependencies do not transfer the parent's ownership.
 
 | Module | Its examples |
 |---|---|
