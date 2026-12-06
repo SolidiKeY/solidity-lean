@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistSliceConditional.lean` | Conditional cut agreement for the Hoist slice family and byte indexing, at one complete initial state. |
+| `Examples/ElabTotal/HoistSliceConditional.lean` | Controls for conditional cut agreement of the Hoist slice family: observed state and memo, exact fresh names, refusals before any callback, and the failure when a reached decrease is removed. |
