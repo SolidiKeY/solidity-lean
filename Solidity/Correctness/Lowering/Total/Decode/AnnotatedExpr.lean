@@ -84,6 +84,26 @@ theorem Mode.replace_child_ne (m : Mode) (i j : Nat) (path : List Nat) (subtree 
     (different : j ≠ i) : (m.replace (i :: path) subtree).child j = m.child j := by
   funext suffix
   simp [Mode.replace, Mode.child, Mode.node, different]
+/-- Installation below a shared prefix is exactly local installation in that suffix mode. -/
+theorem Mode.replace_at_prefix (m : Mode) (stem path : List Nat) (subtree : Mode) :
+    (m.replace (stem ++ path) subtree).at stem = (m.at stem).replace path subtree := by
+  induction stem generalizing m with
+  | nil => rfl
+  | cons i rest ih =>
+    funext suffix
+    simpa [Mode.replace, Mode.at, Mode.node] using congrFun (ih (m.child i)) suffix
+/-- Divergent branches below any common stem retain complete modes independently.
+No claim is made for overlapping paths or for existence of a typed occurrence. -/
+theorem Mode.replace_at_diverge (m : Mode) (stem left right : List Nat)
+    (i j : Nat) (subtree : Mode) (different : j ≠ i) :
+    (m.replace (stem ++ i :: left) subtree).at (stem ++ j :: right) =
+      m.at (stem ++ j :: right) := by
+  induction stem generalizing m with
+  | nil =>
+    exact congrArg (fun mode => mode.at right) (Mode.replace_child_ne m i j left subtree different)
+  | cons k rest ih =>
+    funext suffix
+    simpa [Mode.replace, Mode.at, Mode.node] using congrFun (ih (m.child k)) suffix
 /-- Query an expression occurrence through any helper containers without losing its index. -/
 def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Expr E Γ σ) := do
   match ← (Term.expr root.term).at path with
