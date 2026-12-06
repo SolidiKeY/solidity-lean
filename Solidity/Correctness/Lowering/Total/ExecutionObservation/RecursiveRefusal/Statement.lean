@@ -1,4 +1,5 @@
 import Solidity.Source.AssumptionV2.StatementTraversal
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 
 /-! Statement-edge propagation for `Solidity.Goals.lowerLoopsCorrect`.
 The receipt is retained verbatim; these exports do not assert root reachability. -/
@@ -399,14 +400,8 @@ theorem statement_primitive_expression_refusal_propagates {E R M k Γ Δ τ}
       (locals, before.2)).Refused G program plan receipt) :
     (Config.of (n+1) (.statement F known path calls nps ph parent locals)
       before).Refused G program plan receipt := by
-  cases shape <;>
-    change ((StatementStep.old G F n nps ph ((family G program plan n).statementCalls known)
-      path calls _ locals).run before).1 = _
-  all_goals
-    unfold StatementStep.old
-    apply statement_bind_refused
-    apply statement_sub_refused
-    first | exact refused | exact statement_bind_refused _ _ _ receipt refused
+  exact Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.primitiveExpression
+    G program plan shape receipt refused
 
 /-- Converted arguments refuse before return storage, event encoding or reversion. -/
 theorem statement_primitive_converted_refusal_propagates {E R M k Γ Δ ps}
@@ -418,13 +413,8 @@ theorem statement_primitive_converted_refusal_propagates {E R M k Γ Δ ps}
       (locals, before.2)).Refused G program plan receipt) :
     (Config.of (n+1) (.statement F known path calls nps ph parent locals)
       before).Refused G program plan receipt := by
-  cases shape <;>
-    change ((StatementStep.old G F n nps ph ((family G program plan n).statementCalls known)
-      path calls _ locals).run before).1 = _
-  all_goals
-    unfold StatementStep.old
-    apply statement_bind_refused
-    exact statement_sub_refused locals _ before receipt refused
+  exact Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.primitiveConverted
+    G program plan shape receipt refused
 
 /-- Legacy placeholder resumption retains the checked frame and continuation origin. -/
 theorem statement_placeholder_legacy_refusal_propagates {E R M k Γ}
@@ -439,14 +429,8 @@ theorem statement_placeholder_legacy_refusal_propagates {E R M k Γ}
       cont.bodyPath cont.modsPath cont.calls) afterRead).Refused G program plan receipt) :
     (Config.of (n+1) (.statement F known path calls nps (some cont)
       (.legacy (.placeholder permit) : Stmt E R M k Γ Γ) locals) before).Refused G program plan receipt := by
-  change ((PlaceholderStep.run G.pipeline n ((family G program plan n).resume F known)
-    (some cont) locals).run before).1 = _
-  cases snapshot
-  cases frame
-  unfold PlaceholderStep.run
-  rw [AM.run_bind, read]
-  simp only [dite_true, pipeline, pure_bind]
-  exact statement_bind_refused _ _ afterRead receipt refused
+  exact Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.placeholderLegacy
+    G program plan read frame pipeline receipt refused
 
 /-- Via-IR placeholder resumption uses the successfully zeroed locals and state. -/
 theorem statement_placeholder_viaIR_refusal_propagates {E R M k Γ}
@@ -462,13 +446,8 @@ theorem statement_placeholder_viaIR_refusal_propagates {E R M k Γ}
       cont.bodyPath cont.modsPath cont.calls) afterInit).Refused G program plan receipt) :
     (Config.of (n+1) (.statement F known path calls nps (some cont)
       (.legacy (.placeholder permit) : Stmt E R M k Γ Γ) locals) before).Refused G program plan receipt := by
-  change ((PlaceholderStep.run G.pipeline n ((family G program plan n).resume F known)
-    (some cont) locals).run before).1 = _
-  unfold PlaceholderStep.run
-  rw [AM.run_bind, read]
-  simp only [frame, dite_true, pipeline]
-  rw [AM.run_bind, zeroed]
-  exact statement_bind_refused _ _ afterInit receipt refused
+  exact Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.placeholderViaIR
+    G program plan read frame pipeline zeroed receipt refused
 
 section LibraryRefusal
 variable {E R M k Γ Δ Θ ps rs}
