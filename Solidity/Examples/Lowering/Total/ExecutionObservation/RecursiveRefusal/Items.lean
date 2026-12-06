@@ -1,4 +1,4 @@
-import Solidity.Source.AssumptionV2.Traversal
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal
@@ -12,7 +12,8 @@ theorem sequence_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
       G (Program.legacy G.prog) none
       ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
         (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
-  rfl
+  items_refusal_propagates (Traversal.Examples.mutation_then_leaf G F state).1
+    (Traversal.Examples.mutation_then_leaf G F state).2.refused
 
 /-- `unchecked { x = false; } assume(x);` restores the frame before refusing. -/
 theorem unchecked_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
@@ -24,7 +25,7 @@ theorem unchecked_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
       G (Program.legacy G.prog) none
       ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
         (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
-  rfl
+  items_refusal_propagates (Traversal.Examples.unchecked_rest G F state) rfl
 
 /-- `assume(x = true); assume(false);` retains the guard's changed locals. -/
 theorem guard_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
@@ -35,7 +36,7 @@ theorem guard_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
       G (Program.legacy G.prog) none
       ⟨[.bool], point G none F true 0 none [1] [] (.items nextGuard (.nil : Items E [] false .body [.bool] [.bool])),
         (.cons (.bool true) .nil, state), (.cons (.bool true) .nil, state)⟩ :=
-  rfl
+  items_refusal_propagates (Traversal.Examples.true_mutation_next G F state) rfl
 
 /-- The same assignment sequence exhausts at fuel one before changing any state. -/
 theorem sequence_exhausts {E} (G : Glob E) (F : Fr) (state : St E) :
