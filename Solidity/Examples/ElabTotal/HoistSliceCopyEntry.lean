@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
@@ -496,4 +497,232 @@ theorem supported_increment_assignment :
     .ok (.simple (.lit 1 (by decide))) from by rw [check]; rfl]
   rfl
   all_goals intros; contradiction
+private def copyBody : List RawStmt :=
+  [.assign (.index (.name "mv3") (.name "se2")) (.index (.name "input") (.name "se2")),
+   .assign (.name "se2") (.binop .add (.name "se2") (.num 1))]
+private def copyLoop : RawStmt := .whileLoop {} (.binop .lt (.name "se2") (.name "se1")) copyBody
+private theorem bytesLoop : bytesStmt C0 afterIndex (.whileLoop {} (.binop .lt (.name "se2") (.name "se1")) copyBody) = .ok copyLoop := by
+  simp only [copyLoop, bytesStmt, RawStmt.mapExprsM, RawLoopSpec.mapM,
+    bytesPure_binop, (bytesPure_other C0 afterIndex).2.1, pure, Except.pure, bind, Except.bind]
+  rfl
+private theorem bytesLoopCore : bytesStmt C0 afterIndex
+    (.loop {} (.binop .lt (.name "se2") (.name "se1")) copyBody) =
+    .ok (.loop {} (.binop .lt (.name "se2") (.name "se1")) copyBody) := by
+  simp only [bytesStmt, RawStmt.mapExprsM, RawLoopSpec.mapM,
+    bytesPure_binop, (bytesPure_other C0 afterIndex).2.1, pure, Except.pure, bind, Except.bind]
+  rfl
+private theorem lowerAssign (a b : RawExpr) :
+    lowerStmt none (.assign a b) = pure (.assign a b, []) := by
+  rw [LowerKernel.fixed.2.1]
+  funext fl
+  rcases fl with ⟨brk, cnt, ret, inside⟩
+  cases inside <;> rfl
+private theorem lowerCopyLoop : lowerLoops none [copyLoop] sc (afterIndex, 4) {} =
+    .ok (([.loop {} (.binop .lt (.name "se2") (.name "se1")) copyBody], (afterIndex, 4)), {}) := by
+  unfold lowerLoops
+  rw [LowerKernel.fixed.1]
+  simp only [LowerKernel.listStep]
+  rw [LowerKernel.fixed.2.1]
+  simp only [copyLoop, LowerKernel.stmtStep, ↓reduceIte, bind_pure_comp]
+  rw [LowerKernel.fixed.2.2]
+  simp only [LowerKernel.loopStep,
+    show (RawExpr.binop .lt (.name "se2") (.name "se1")).hasIncDec = false from by simp [RawExpr.hasIncDec, RawExpr.any],
+    Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte, bind_pure_comp]
+  rw [LowerKernel.fixed.1]
+  simp only [copyBody, LowerKernel.listStep, lowerAssign, pure_bind, List.isEmpty_nil, ↓reduceIte, LowerKernel.fixed.1]
+  rfl
+private theorem condNarrow : narrowWholeUse? C0 afterIndex
+    (.binop .lt (.name "se2") (.name "se1")) = none := by
+  simp only [narrowWholeUse?_binop, narrowWholeUse?_name]
+  rfl
+private theorem condTy : intTyOf C0 afterIndex
+    (.binop .lt (.name "se2") (.name "se1")) = some (.bool, 256) := by
+  rfl
+private theorem condWrap : narrowWrapNode C0 false afterIndex
+    (.binop .lt (.name "se2") (.name "se1")) = .ok (.binop .lt (.name "se2") (.name "se1")) := by
+  unfold narrowWrapNode
+  rw [condTy]
+  rfl
+private theorem condPure : narrowPure C0 false afterIndex
+    (.binop .lt (.name "se2") (.name "se1")) = .ok (.binop .lt (.name "se2") (.name "se1")) := by
+  rw [narrowPure_binop]
+  simp only [(narrowPure_other C0 false afterIndex).2.1, pure, Except.pure, bind, Except.bind]
+  exact condWrap
+private theorem captureCond : captureBefore C0 (.name "se1") [.name "se2"] { funs := [] } (afterIndex, 4) {} =
+    .ok ((([], .name "se1"), (afterIndex, 4)), {}) := by
+  simp only [captureBefore, List.any_cons, List.any_nil, RawExpr.hasIncDec, RawExpr.any]
+  rfl
+private theorem checkSe1 : check C0 afterIndex.toNCtx .uint (.name "se1") =
+    .ok (.simple (.local (.there (.there .here)))) := by
+  rw [check, checkVia, synth]
+  rfl
+  all_goals intros; contradiction
+private theorem body_run : ∃ b,
+    elabScopeWith C0 (elabBranchWith C0 (fun s => unfoldKnot 1 (.stmt s)))
+      afterIndex.toNCtx copyBody {funs := []} (afterIndex, 4) {} =
+      .ok ((b, (afterIndex, 4)), {}) := by
+  refine ⟨?_, ?_⟩
+  case refine_2 =>
+    apply Solidity.Correctness.Lowering.Sim.CoverageBranch.scope_run
+    · apply Solidity.Correctness.Lowering.Sim.CoverageBranch.branch_run
+      exact .cons supported_copy_assignment (.cons supported_increment_assignment (.nil _ _))
+    · rfl
+private theorem loop_run : ∃ P,
+    knotF C0 (unfoldKnot 2) (.stmt copyLoop) sc (afterIndex, 4) {} =
+      .ok ((P, (afterIndex, 4)), {}) := by
+  obtain ⟨b, hb⟩ := body_run
+  refine ⟨?_, ?_⟩
+  case refine_2 =>
+    conv => lhs; whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, RawLoopSpec.mapM, fnPure_binop,
+              (fnPure_other C0 _).2.1, pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    simp only [pure_bind]
+    conv => lhs; whnf
+    simp only [List.reverse_nil]
+    rw [bytesLoop]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    dsimp only
+    rw [lowerCopyLoop]
+    conv => lhs; whnf
+    conv => pattern (ElabRec.elabStmtsP _ _ _ _ _); whnf
+    dsimp only
+    conv => pattern (unfoldKnot _ _ _ _ _); whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, RawLoopSpec.mapM, fnPure_binop,
+              (fnPure_other C0 _).2.1, pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    simp only [pure_bind]
+    conv => lhs; whnf
+    simp only [List.reverse_nil]
+    control_state
+    rw [bytesLoopCore]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    control_state
+    conv => lhs; whnf
+    dsimp only [pure, StateT.pure, Except.pure, sc]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    conv => lhs; whnf
+    control_state
+    conv => pattern (forIn _ _ _); whnf
+    dsimp only
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [condNarrow]
+    conv => lhs; whnf
+    control_state
+    conv => lhs; whnf
+    conv => pattern (List.forIn'.loop _ _ _ _ _); whnf
+    control_state
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, RawLoopSpec.mapM, condPure, pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    dsimp only
+    conv => pattern (ElabRec.hoistStmt _ _ _ _ _); whnf
+    dsimp only
+    control_state
+    conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
+    conv => pattern (ElabRec.loopExpr _ _ _ _ _ _ _ _); whnf
+    conv => pattern (hoistWithCallbacks _ _ _ _ _ _ _ _); whnf
+    conv => pattern (ElabRec.hoistBinop _ _ _ _ _ _ _); whnf
+    conv => pattern (hoistPairWith _ _ _ _ _ _ _); whnf
+    rw [captureCond]
+    dsimp only
+    simp only [RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, hasNarrow,
+      RawExpr.any, checkedNarrow?, powerDataNeeded]
+    control_state
+    simp only [Bool.false_or, Bool.false_and, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+    control_state
+    simp only [show C0.evalOrder.binaryLeftToRight = false from rfl, Bool.false_eq_true, ↓reduceIte]
+    conv => pattern (narrowCapture _ _ _ _ _); whnf
+    dsimp only
+    simp only [List.nil_append, List.isEmpty_nil, ↓reduceIte]
+    control_state
+    simp only [checkIn]
+    rw [check]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    simp only [bind, Option.bind]
+    rw [checkVia, synth]
+    simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte, pure_bind, bind, Option.bind]
+    rw [synth]
+    conv => pattern (StateT.lift _ _); whnf
+    control_state
+    conv => pattern (NCtx.lookupTy _ _); whnf
+    simp only [LocalTy.toLTy]
+    conv => pattern (NCtx.idx _ _ _); whnf
+    dsimp only
+    simp only [TExpr.toVal?, show (PrimTy.uint == PrimTy.int) = false from rfl,
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte, BinOp.accepts, BinOp.ret]
+    dsimp only [PrimTy.isNumeric, BinOp.isArith]
+    rw [checkSe2, checkSe1]
+    dsimp only
+    simp only [Bool.false_eq_true, ↓reduceIte, List.reverse_nil, List.isEmpty_nil, Bool.not_true, Bool.and_false]
+    simp only [dite_true, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Option.map_none, Option.getD_none]
+    control_state
+    rw [hb]
+    rfl
+    all_goals intros; contradiction
+/-- The real supported entry elaborates its generated copy loop and preserves
+its exact result name, final locals, fresh counter and memo. -/
+theorem supported_entry : ∃ P,
+    knotF C0 (unfoldKnot 3) request sc (source (.prim .uint), 0) {} =
+      .ok (((P, .name "mv3"), (afterIndex, 4)), {}) := by
+  obtain ⟨P1, h1⟩ := supported_length_declaration
+  obtain ⟨P2, h2⟩ := supported_allocation
+  obtain ⟨P3, h3⟩ := supported_index_declaration
+  obtain ⟨P4, h4⟩ := loop_run
+  have hb : Solidity.Correctness.Lowering.Sim.CoverageBranch.Runs
+      (elabStmtsPWith C0 (fun s => unfoldKnot 3 (.stmt s))
+        [.decl (.named "uint") "se1" (some (.num 1)), alloc,
+         .decl (.named "uint") "se2" (some (.num 0)), copyLoop])
+      sc (source (.prim .uint), 4) {} (P1 ++ (P2 ++ (P3 ++ (P4 ++ [])))) (afterIndex, 4) {} := by
+    apply Solidity.Correctness.Lowering.Sim.CoverageBranch.list_run
+    exact .cons h1 (.cons h2 (.cons h3 (.cons h4 (.nil _ _))))
+  refine ⟨?_, ?_⟩
+  case refine_2 =>
+    conv => lhs; whnf
+    rw [show synth C0 (source (.prim .uint)).toNCtx (.name "input") =
+      .ok (.mpath (.ref (.array (.prim .uint))) (.var .here rfl)) from by rw [synth]; rfl]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    dsimp only
+    rw [show exprShape C0 (source (.prim .uint)) (.name "input") = [] from by
+      rw [exprShape]
+      rfl
+      all_goals intros; contradiction]
+    simp only [List.any_nil, Bool.false_eq_true, if_false]
+    dsimp only [freshCapture, get, getThe, set, MonadStateOf.get, MonadStateOf.set, StateT.get, StateT.set,
+      liftM, MonadLift.monadLift, MonadLiftT.monadLift, bind, ReaderT.bind, StateT.bind,
+      pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+    rw [show toString (Var.fresh "se" (0 + 1)) = "se1" from rfl,
+      show toString (Var.fresh "se" (0 + 1 + 1)) = "se2" from rfl,
+      show toString (Var.fresh "mv" (0 + 1 + 1 + 1)) = "mv3" from rfl]
+    rw [supported_element_copy]
+    dsimp only
+    rw [show (abiTyName [] "" (.ref (.array (.prim .uint))) == some "bytes") = false from by
+      rw [abiTyName]
+      simp only [show lookupBy ("" ++ "[]#bytes") ([] : List (String × Nat)) = none from rfl]
+      rw [abiTyName]
+      rfl]
+    simp only [Bool.false_eq_true, if_false]
+    rw [show rawTyW [] (.ref (.array (.prim .uint))) "" = .array (.named "uint") from by
+      rw [rawTyW_eq]
+      dsimp only
+      rw [rawTyW_eq]
+      rfl]
+    conv => pattern (ElabRec.elabStmtsP _ _ _ _ _)
+            change elabStmtsPWith C0 (fun s => unfoldKnot 3 (.stmt s))
+              [.decl (.named "uint") "se1" (some (.num 1)), alloc,
+               .decl (.named "uint") "se2" (some (.num 0)), copyLoop]
+              sc (source (.prim .uint), 4) {}
+    dsimp only [Solidity.Correctness.Lowering.Sim.CoverageBranch.Runs, ReaderT.run, StateT.run] at hb
+    rw [hb]
+/-- The admitted strict cut also completes the real supported entry. -/
+theorem supported_cut_success : ∃ P,
+    knotF C0 (ElabV2.cut rank 1 (unfoldKnot 3)) request sc (source (.prim .uint), 0) {} =
+      .ok (((P, .name "mv3"), (afterIndex, 4)), {}) := by
+  obtain ⟨P, ran⟩ := supported_entry
+  exact ⟨P, supported_cut_agreement.symm.trans ran⟩
 end Solidity.Examples.ElabTotal.HoistSliceCopyEntry
