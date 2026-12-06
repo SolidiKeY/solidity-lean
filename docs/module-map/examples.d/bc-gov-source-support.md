@@ -182,7 +182,12 @@ scope decision. R11's possible additive v2 route does not approve these designs.
 These candidate files are pairwise distinct; dependency arrows do not grant
 concurrent writes to shared existing producers. The recorded live `bc-gov-model-leaves` assignment retains its model-leaf
 proof work; references to the original model paths are dependencies, not an
-assertion of its exact current file leases. This parent neither duplicates that
+assertion of its exact current file leases. Its recorded plan scope is
+`Theory/GovernanceLeaves/**`, `Examples/Benchmark/Governance/ModelLeaves.lean`
+and the repository-relative fragment
+`docs/module-map/examples.d/bc-gov-model-leaves.md`. The recorded
+`implementation_owner = null` does not erase that live assignment or identify
+a full-original implementation owner. This parent neither duplicates that
 work nor assumes that its completion supplies full-original proofs. The three packet identities identify review deliveries,
 not implementation owners. The parent owns this documentation reconciliation
 and retains composition/approval/acceptance obligations, not the proposed files.
