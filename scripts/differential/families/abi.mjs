@@ -125,14 +125,19 @@ export function generate(rng, size) {
   }
   if (kind === 'event') {
     declarations.push(`event Seen(${value.type} indexed value, uint256 tag);`);
-    expression = 'keccak256(abi.encode(Seen.selector, v))';
+    // Logs remain unobserved, but admitted emit arguments must execute and
+    // propagate reverts. Observe the helper's state effect in the return digest.
+    declarations.push('uint256 eventCount;',
+      'function eventTag(uint256 tag) internal returns (uint256) { require(tag != 0, "event argument"); eventCount += 1; return tag; }');
+    setup.push(`emit Seen(v, eventTag(${rng.int(3)}));`);
+    expression = 'keccak256(abi.encode(Seen.selector, v, eventCount))';
   }
   return render({family:'abi',kind,shape, declarations, statements:setup, expression});
 }
 
 /** A pure renderer also used by shrinking; no compiler or oracle side effects. */
 export function render(spec) {
-  return {...spec, program:`pragma solidity 0.8.38; contract Generated { ${spec.declarations.join(' ')} function run() external view returns (uint256) { ${spec.statements.join(' ')} return uint256(${spec.expression}); } }`, function:'run()', args:[]};
+  return {...spec, program:`pragma solidity 0.8.38; contract Generated { ${spec.declarations.join(' ')} function run() external${spec.kind === 'event' ? '' : ' view'} returns (uint256) { ${spec.statements.join(' ')} return uint256(${spec.expression}); } }`, function:'run()', args:[]};
 }
 
 /** Reduce ABI payloads as well as the framework's statement/numeric grammar.
