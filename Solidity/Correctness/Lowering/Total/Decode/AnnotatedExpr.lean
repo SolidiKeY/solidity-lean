@@ -939,6 +939,40 @@ theorem Term.eval_replace_action {Γ} {root child : Term E Γ} (m subtree : Mode
         · exact evalArgsRev_congr_children G F n m _ es p known (children F)
       | convArgs es => exact evalConvArgs_congr_children G F n m _ es p known (children F)
       | lval l => exact evalLoc_congr_children G F n m _ l p known (children F)
+/-- Lift an established expression child's bounded complete-action equation to its parent.
+At the empty path this is the supplied equation itself; proper descendants compose through
+all actual helpers, using the complete mode retained by the occurrence witness. -/
+theorem ChildLink.eval_replace {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (m : Mode) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool)
+    (localAction : ∀ frame k, k ≤ n →
+      child.eval G frame k p known = (Expr.mk child.term m).eval G frame k p known) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  have found : (Term.expr root.term).at link.path = some (.expr child.term) := by
+    have occurrence := link.occurrence
+    unfold Expr.at at occurrence
+    cases h : (Term.expr root.term).at link.path with
+    | none => simp [h] at occurrence
+    | some t =>
+      cases t <;> simp only [h, Option.bind_some] at occurrence
+      case expr e =>
+        have aligned := congrArg (fun (a : Σ τ, Expr E Γ τ) => (Term.expr a.2.term : Term E Γ))
+          (Option.some.inj occurrence)
+        simpa only [h] using congrArg some aligned
+      all_goals contradiction
+  apply Term.eval_replace_action root.mode m link.path found G F n p known false
+  intro frame k fuel reverse
+  rw [Expr.mode_at_of_at link.occurrence]
+  exact localAction frame k fuel
+/-- A reached resolved constant discharges its complete local equation by computation.
+All of its mode flags may change, without a child inference or success-only premise. -/
+theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.const q) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
 /-- A queried expression or helper retains its complete computation under occurrence-mode
 agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
 theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
