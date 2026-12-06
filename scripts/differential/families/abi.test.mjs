@@ -13,7 +13,13 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
     assert.deepEqual(a,b); assert.deepEqual(render(a),a);
     assert.equal(a.family,'abi'); assert.equal(a.function,'run()'); assert.deepEqual(a.args,[]);
     assert.match(a.program,/returns \(uint256\)/);
-    assert.doesNotMatch(a.program,/\b(assembly|gasleft|delegatecall|staticcall|emit)\b|msg\.(data|sig)/);
+    assert.doesNotMatch(a.program,/\b(assembly|gasleft|delegatecall|staticcall)\b|msg\.(data|sig)/);
+    if(a.kind === 'event') {
+      assert.match(a.program,/emit Seen\(v, eventTag\([012]\)\);/);
+      assert.match(a.program,/abi\.encode\(Seen\.selector, v, eventCount\)/);
+      assert.match(a.program,/require\(tag != 0, "event argument"\)/);
+      assert.match(a.program,/function run\(\) external returns/);
+    }
     operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
   }
   assert.deepEqual([...operations].sort(),[...kinds].sort());
