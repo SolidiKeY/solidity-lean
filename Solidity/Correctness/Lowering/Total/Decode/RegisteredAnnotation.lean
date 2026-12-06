@@ -557,6 +557,22 @@ theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.
     · split
       · rfl
       · simp only [Option.map_some, Tree.decorate_mode]
+/-- Unchecked ambient inference preserves the entire legacy registered record,
+including raw provenance and the chosen derivation, after removing certificate wrappers. -/
+theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) :
+    (Registered.inferSyntax T R Γ f args n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.fromRaw_false (.call f args) []]
 /-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
 theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
