@@ -1663,6 +1663,103 @@ workflow equivalence, actual-host rollout and factory 16 GiB enforcement.
 No systemd scope, hard memory enforcement or runtime PASS is claimed. Parent
 budgets, acceptance obligations and predecessor evidence remain preserved.
 
+## Staged installation and installed-path failures on frozen v2
+
+This later user-owned provisioning rehearsal preserves the original v2 build
+and its earlier outcomes. The configured prefix was an existing empty directory,
+so it was left untouched. A fresh `DESTDIR` and an independent build copy were
+used instead; this does not establish a working installation at the compiled-in
+prefix or on the real host.
+
+The copy was made with `shutil.copytree(..., symlinks=True, copy_function=shutil.copy2)`
+after refusing an existing destination. Every original symlink resolved within
+the build tree; its relative target was preserved in the copy. A post-run audit
+confirmed that 7,085 copied regular files did not share inodes with originals.
+This prevents `altinstall` dependencies on `all` from rebuilding the frozen tree.
+The serial dry-run install plan was inspected before execution. The actual
+command, from the owned build copy, was:
+
+```sh
+make -j1 altinstall DESTDIR="$extra/destdir" COMPILEALL_OPTS=-j1
+```
+
+The supervisor refused an existing `destdir`, including a symlink. The staged
+installation prefix is `$extra/destdir$configured_prefix`, where the absolute
+`$configured_prefix` is the unchanged value in the v2 Makefile. All installation
+destinations were under that fresh owned root. `COMPILEALL_OPTS=-j1` remained
+explicit; logged compileall commands use `-j1`. Configured `ENSUREPIP=no` kept
+the ensurepip branch inactive. No system package or global alias was installed.
+
+Installation exited 0 in **30.050 seconds**, reporting 111 modules: 31 built-in,
+79 shared, one not applicable, zero disabled/missing/import failures. The source
+copy and staged executable retained SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. An isolated-mode probe
+reported `sys.prefix == sys.base_prefix ==` the staged prefix,
+`sysconfig.is_python_build() == False`, and the staged standard library.
+All thirteen optional-extension imports succeeded and matched original v2
+extension hashes. An additional audit matched 1,801 installed `.py` files to
+their frozen `Lib/` counterparts, including the regression source. These import
+checks are not full functional coverage of every optional module. The retained
+owned dependency overlay is still required; this is not a self-contained host
+package or a reproducible-build claim.
+
+The normal runner then executed the two previously build-tree-skipped cases:
+
+```sh
+"$staged_prefix/bin/python3.12" -E -Wd -m test -j1 -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*ProcessTestCase.test_executable_without_cwd' \
+  --match '*ProcessTestCaseNoPoll.test_executable_without_cwd' test_subprocess
+```
+
+**Both cases failed**, exit 2 in 1.003 seconds, with no skips/errors. Their
+unchanged assertions expected child exit 47 but observed 1. With deliberately
+nonexistent `argv[0]` (`somethingyoudonthave`), each child's path diagnostic
+selected the compiled-in prefix rather than the relocated staged prefix, then
+failed to import `encodings`. `PYTHONHOME` and `PYTHONPATH` were unset in those
+diagnostics. The configured prefix remained empty. This records a limitation
+of this staged-path rehearsal, not proof of failure at a correctly populated
+compiled-in prefix. No `PYTHONHOME` workaround, forced build predicate, assertion
+change, prefix overwrite or failing-test retry was used.
+
+A separate smoke check created a fresh owned venv successfully:
+
+```sh
+"$staged_prefix/bin/python3.12" -I -m venv --copies --without-pip "$extra/venv"
+```
+
+It exited 0 in 0.501 seconds. Its executable hash and thirteen extension hashes
+matched v2; its distinct `sys.prefix` was the venv and `sys.base_prefix` the
+staged installation, with the staged standard library. This demonstrates
+ordinary venv creation/imports only; it does not waive the two path failures.
+
+Run each archived supervisor (`run-install.py`, `run-installed-tests.py`,
+`run-venv.py`) through `flock "$writer_lock" python3 "$extra/<script>"` with the
+repository-prescribed lock; exact launches and identity probes are archived.
+The unchanged guards require 12 GiB available memory/free disk, poll memory
+every 0.5 seconds, disable core dumps and impose a 1,800-second outer deadline
+with owned-process-group SIGINT/30-second/SIGKILL cleanup. Minimum sampled
+available memory was respectively 17,616,744,448, 17,638,379,520 and
+17,669,074,944 bytes. No timeout, interruption or guard stop occurred. Original
+v1/v2 hashes, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged; the existing configured prefix remained empty. Empty owned test
+temporary paths were removed.
+
+Retain the build copy, staged installation, venv and private evidence in owned
+`install-extra` until review. Rollback removes only that directory after checking
+ownership and live processes; leave the frozen source, dependency overlay and
+pre-existing empty configured prefix untouched. Static libraries over 50 MB stay
+on the VM with paths, sizes and SHA256 in the private retained-artifact manifest.
+
+The two new regression failures remain open alongside prior full-suite/network,
+timezone-data and ZIP complexity failures, Tcl interruption and uncovered cases.
+Successful complete-suite acceptance, original tested handoff, artifact-integrity
+and signer limitations, H7503/H7505 exact-command controls and resolution
+environment, workflow equivalence, real-host rollout and factory 16 GiB enforcement
+remain unfinished. No systemd scope, hard enforcement or runtime PASS is claimed.
+Parent budgets, acceptance obligations and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
