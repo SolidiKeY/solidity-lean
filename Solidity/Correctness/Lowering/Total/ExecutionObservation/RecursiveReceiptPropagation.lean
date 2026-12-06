@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
+import Solidity.Source.AssumptionV2.LoopTraversal
+import Solidity.Source.AssumptionV2.Traversal
 
 /-! Child-to-parent propagation from selected evaluator edges and exact child refusal. -/
 namespace Solidity.Source.AssumptionV2.Traversal
