@@ -98,6 +98,46 @@ installation prefix. This venv shares that installed standard library; it is
 not a second independent source installation. The full CPython regression
 suite was not run.
 
+## Regression rehearsal applicability
+
+Before reusing a retained runtime, distinguish the source-built installation
+above from the cloud tooling runtime. Inspect its version, executable path,
+build configuration, and the origin of its regression package:
+
+```sh
+python3 -I -c 'import sys, sysconfig, importlib.util; print(sys.version); print(sys.executable); print(sys.prefix); print(sysconfig.get_config_var("CONFIG_ARGS")); print(importlib.util.find_spec("test"))'
+python3 -I -m test --help
+```
+
+On the continuation VM, the pre-existing runtime reported 3.12.14 built with
+Clang 22.1.3, rather than the predecessor GCC source build. Its `test` import
+resolved to an unrelated `site-packages/test/__init__.py`; the CPython standard
+library regression package was absent. The runner command above exited 1
+because `test.__main__` was unavailable. A matching version string and an
+importable package named `test` therefore do not establish an applicable
+regression installation. Do not copy a different release's tests into this
+runtime or count its imports as coverage of the predecessor source build.
+
+The predecessor staging archive, source tree, and installed prefix were absent
+at their documented locations. A fresh request to the official artifact URL
+returned HTTP 403 (`CONNECT tunnel failed`). The isolated source rehearsal
+requires delivery of the recorded archive or restored official download access,
+followed by the size and SHA-256 checks above. Signer verification remains open.
+No regression test group ran in this continuation: completed groups, failing
+groups, skipped groups, timed-out groups, and interrupted groups are all zero;
+the entire suite is still unexecuted. This is a prerequisite failure, not a
+passing empty suite. All thirteen predecessor optional-module gaps remain
+unresolved; availability in another interpreter cannot close them.
+
+After an applicable source build is available, run its normal `-m test` runner
+serially from the owned build tree, preserving its executable and configuration
+identity throughout investigation. Retain the full runner output outside the
+public branch, including skips and unavailable optional modules, and distinguish
+completed groups from any remainder if execution is bounded or interrupted.
+Use only owned temporary/build paths and stop only processes started by this
+rehearsal. Neither this applicability check nor subsequent cloud regression
+results establish workflow equivalence or actual-host resource enforcement.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
