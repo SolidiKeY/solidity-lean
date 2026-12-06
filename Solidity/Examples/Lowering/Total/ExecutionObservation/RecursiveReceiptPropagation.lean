@@ -53,4 +53,15 @@ theorem entered_internal_body_propagates {E : Env} (G : Glob E) (F : Fr) (state 
 #print axioms mutated_loop_body_propagates
 #print axioms entered_internal_body_propagates
 
+#print axioms pair_refusal_propagates
+#print axioms args_refusal_propagates
+#print axioms reversed_refusal_propagates
+#print axioms converted_refusal_propagates
+#print axioms builtin_refusal_propagates
+#print axioms location_refusal_propagates
+#print axioms payment_refusal_propagates
+#print axioms entry_refusal_propagates
+#print axioms modifier_refusal_propagates
+#print axioms library_refusal_propagates
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
