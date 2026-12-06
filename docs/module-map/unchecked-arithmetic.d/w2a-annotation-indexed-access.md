@@ -1,0 +1,2 @@
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/IndexedAccess.lean` | Intrinsic array, mapping and unrestricted byte-index assembly; exact child occurrences, independent modes and full predecessor-fuel evaluation equations. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr/IndexedAccess.lean` | Actual successful accesses, array/byte bounds panic, byte refusal and computational mixed-mode controls with complete state preservation. |
