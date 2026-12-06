@@ -105,6 +105,18 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Retain an established non-root placement when only the typed parent flag changes.
+Raw provenance, both paths and the entire child annotation are preserved. -/
+def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (checked : Bool) (nonroot : link.path ≠ []) :
+    Placement raw (root.withRootMode checked) child where
+  toChildLink := link.toChildLink.withRootMode checked nonroot
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := link.checked
 /-- A placed child's recorded raw and resolved paths have equal flags.
 This transports one actual placement; it does not assert placement of every descendant. -/
 theorem Placement.mode_eq {e E Δ τ σ} {raw : Tree e}
@@ -263,6 +275,49 @@ theorem named_selected_subtrees (ambient : Bool) (f : String)
     rw [Tree.fromRaw_at_child ambient selected, Tree.fromRaw_at_child ambient original]
     exact congrArg (fun value : Option RawExpr =>
       (Tree.fromRaw ambient (value.getD (.num 0))).at suffix) lookup
+/-- Transport a selected child's placement back to its actual first-match named origin.
+This is pre-recursion selection only; a synthetic default has no original occurrence. -/
+def Placement.namedOriginal {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child)
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i) (pathEq : inner.rawPath = j :: suffix) :
+    Placement (Tree.fromRaw ambient (.named f ns args)) root child where
+  toChildLink := inner.toChildLink
+  rawPath := i :: suffix
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [selected] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).symm.trans found
+  checked := inner.checked
+/-- Total pre-recursion source transport: actual origins remain in the named tree;
+missing zipped values retain a separate synthetic-zero tree instead of a fictional origin. -/
+def Placement.namedSource {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child)
+    {j : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (pathEq : inner.rawPath = j :: suffix) :
+    Placement (Tree.fromRaw ambient (.named f ns args)) root child ⊕
+      Placement (Tree.fromRaw ambient (.num 0)) root child := by
+  cases origin : namedOrigin key ns args with
+  | some i => exact .inl (inner.namedOriginal keyAt origin pathEq)
+  | none =>
+    refine .inr {
+      toChildLink := inner.toChildLink
+      rawPath := suffix
+      original := inner.original
+      tree := inner.tree
+      checked := inner.checked
+      origin := ?_ }
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [origin] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).symm.trans found
 /-- Reordered or repeated origins retain their entire original mode subtree.
 Synthetic arguments have an explicit mode, rather than borrowing a missing child's mode. -/
 def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) : AnnotatedExpr.Mode :=
