@@ -11,13 +11,13 @@ every request it decodes (`decode_withExpr`, `decode_frozen`).
 
 A raw position is read in a `Mode`; the frozen reading is kept wherever it
 succeeds. An unchecked caller scope is one Source `unchecked` block around the
-body, split only at a top-level `checked { … }` region, which the model guards
-(`Prog.withOF`): that region is a block at a checked position, its wrapping
-forms spelled as the checked operators. Refused, not guessed (`none` is a gap):
+body, split only at a top-level `checked { … }` region: a block at a checked
+position, its checked operators as written. Refused (`none` is a gap):
 * an operator the model checks (`+ - * ** ++ /=`) in the scope's `unchecked`
   block, which would wrap it (`uncheckStmts` does keep `/=`, `Lower.lean`);
-* a `checked` region below the top level of an unchecked scope, or a raw
-  `unchecked` inside a `checked` region: Source has no position for either;
+* in such a region, what the model still wraps there: `+%`…, unguarded
+  (`Checked.lean`), and `/` and unary `-`, wrapped by the scope flag if signed;
+* a `checked` region below the top level of an unchecked scope;
 * `ignoringOverflow`, whose guard assumes the run away as no Source statement does.
 That a `some` means what the model gives the same request is not shown here
 (the frozen `unchecked { x /= y; }` wraps a signed quotient the model checks).
@@ -34,7 +34,7 @@ inductive Mode where
   | wrap
   /-- Unchecked scope, in its Source `unchecked` block: only wrapping forms. -/
   | scoped
-  /-- Inside `checked { … }`, at a checked position: wrapping forms are guarded. -/
+  /-- A `checked { … }` region of an unchecked scope: only what the model checks. -/
   | guarded
   deriving DecidableEq, Repr
 
@@ -46,11 +46,14 @@ def unwrap : BinOp → BinOp
 def Mode.arith : Mode → BinOp → Option BinOp
   | .plain, op => some op
   | .scoped, .add | .scoped, .sub | .scoped, .mul | .scoped, .pow => none
+  | .guarded, .addW | .guarded, .subW | .guarded, .mulW | .guarded, .powW | .guarded, .div => none
+  | .guarded, op => some op
   | _, op => some (unwrap op)
 
 /-- Compound assignment: as `arith`, but `/=` is checked under every scope. -/
 def Mode.compound : Mode → BinOp → Option BinOp
   | .scoped, .div => none
+  | .guarded, .div => some .div
   | m, op => m.arith op
 
 /-- `++`/`--` are checked in the model: not in the scope's `unchecked` block. -/
@@ -62,7 +65,7 @@ def norm (m : Mode) : RawExpr → Option RawExpr
   | .binop op a b => do pure (.binop (← m.arith op) (← norm m a) (← norm m b))
   | .opAssign op l r => do pure (.opAssign (← m.compound op) (← norm m l) (← norm m r))
   | .incDec op e => if m.bumps then (norm m e).map (.incDec op) else none
-  | .unop op a => (norm m a).map (.unop op)
+  | .unop op a => if m = .guarded ∧ op = .neg then none else (norm m a).map (.unop op)
   | .field e f => (norm m e).map (.field · f)
   | .index e k => do pure (.index (← norm m e) (← norm m k))
   | .ternary c a b => do pure (.ternary (← norm m c) (← norm m a) (← norm m b))
@@ -132,7 +135,7 @@ def stmt (m : Mode) (k : SCtx) : RawStmt → Option (Syn (.stmt k))
   | .ret (some e) => (m.read spell (·.expr e)).map fun e => .returnStmt (.some e)
   | .block b => (items m k b).map fun b => .blockStmt (.block b)
   | .checked .checking b =>
-      if m.regions then (items .guarded k b).map fun b => .blockStmt (.block b) else none
+      if m.regions then (items m k b).map fun b => .blockStmt (.block b) else none
   | .whileLoop _ c b | .loop _ c b => do
       pure (.whileStmt (← m.read spell (·.expr c)) (unbrace (← items m ⟨true, k.unchecked⟩ b)))
   | .doWhile _ b c => do
@@ -147,11 +150,10 @@ def stmt (m : Mode) (k : SCtx) : RawStmt → Option (Syn (.stmt k))
   | .brk => jump true k
   | .cont => jump false k
   | s => (m.read spell fun R => (R.hd s).bind (Tables.WithExpr.simple T R.expr)).map .simpleStmt
-/-- Items; a raw `unchecked` is read in `wrap` mode, and not in a `checked` region. -/
+/-- Items in a mode; a raw `unchecked` block is read in `wrap` mode (`region`). -/
 def items (m : Mode) (k : SCtx) : List RawStmt → Option (Syn (.list (.item k)))
   | [] => some .nil
   | .unchecked b :: rest => do
-      if m = .guarded then none
       pure (.cons (region k (← items .wrap ⟨k.loop, true⟩ b)) (← items m k rest))
   | s :: rest => do pure (.cons (.stmtItem (← stmt m k s)) (← items m k rest))
 end
@@ -199,8 +201,7 @@ def decode (r : Request) : Option SourceProgram :=
 /-- An explicit checked region stays checked, and is refused inside `unchecked`. -/
 theorem stmt_checked (m : Mode) (k : SCtx) (b : List RawStmt) :
     stmt T spell m k (.checked .checking b) =
-      if m.regions then (items T spell .guarded k b).map fun b => .blockStmt (.block b)
-      else none := by
+      if m.regions then (items T spell m k b).map fun b => .blockStmt (.block b) else none := by
   simp only [stmt]
 
 theorem stmt_ignoring (m : Mode) (k : SCtx) (b : List RawStmt) :
@@ -326,8 +327,7 @@ theorem items_keeps : (k : SCtx) → (b : List RawStmt) → ∀ (m : Mode), m.ke
       obtain ⟨b', hb, u, hu, rest', hr, rfl⟩ := h
       have hreg : u = region k b' := by
         rcases k with ⟨l, _ | _⟩ <;> simp_all [uncheckedItem, region]
-      have hg : m ≠ .guarded := by rintro rfl; cases hm
-      simp [items, hg, items_keeps _ b .wrap rfl b' hb, items_keeps k rest m hm rest' hr, hreg]
+      simp [items, items_keeps _ b .wrap rfl b' hb, items_keeps k rest m hm rest' hr, hreg]
   | k, (.assign ..) :: rest | k, (.decl ..) :: rest | k, (.declStorage ..) :: rest
   | k, (.declMemory ..) :: rest | k, (.delete ..) :: rest | k, (.opAssign ..) :: rest
   | k, (.incDec ..) :: rest | k, (.pushOpAssign ..) :: rest | k, (.pushIncDec ..) :: rest

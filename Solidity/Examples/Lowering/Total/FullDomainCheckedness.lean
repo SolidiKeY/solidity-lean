@@ -57,21 +57,23 @@ example : inUnchecked [bump .add] ≠ items .body [bump .add] := fun h => by cas
 
 /-! ### Regions -/
 
-/-- An explicit checked region is a block at a checked position; the model
-guards its wrapping forms, so both spellings are the checked `+`. Under an
-unchecked scope the `unchecked` block is split around it. -/
+/-- An explicit checked region is a block at a checked position, its checked
+operators as written; an unchecked scope's block is split around it. -/
 example : read checkedScope [.checked .checking [bump .add]] =
     items .body [.block [bump .add]] := rfl
 example : read uncheckedScope [bump .addW, .checked .checking [bump .add], bump .subW] =
     items .body [.unchecked [bump .add], .block [bump .add], .unchecked [bump .sub]] := rfl
+example : (read uncheckedScope [.checked .checking [bump .add]]).isSome = true := rfl
 
-/-- Obstruction O-4: a checked region below the top level of an unchecked
-scope, or a raw `unchecked` inside a checked region (the guards cover it).
-Source has no checked position inside `unchecked`. Proposed input delta: the
-request records each region boundary at statement-list level (hoisted), or the
-domain excludes these nestings. -/
+/-- Obstruction O-4: in a region of an unchecked scope the model still wraps
+`+%` (unguarded) and, by the scope flag, signed `/` and unary `-`, which the
+request does not type; and Source has no checked position below the top level
+of `unchecked`. Refused. Proposed input delta: the elaborator clears
+`scope.unchecked` inside a `checked` region and rejects wrapping forms there,
+and the request records region boundaries at statement-list level. -/
+example : read uncheckedScope [.checked .checking [bump .addW]] = none := rfl
+example : read uncheckedScope [.checked .checking [bump .div]] = none := rfl
 example : read uncheckedScope [.ite (.bool true) [.checked .checking [bump .add]] []] = none := rfl
-example : read checkedScope [.checked .checking [.unchecked [bump .add]]] = none := rfl
 
 /-- Inside a raw `unchecked` block the model refuses a checked region. -/
 example : Checkedness.stmt tables1 tables1.expr .wrap .body (.checked .checking [bump .add]) = none :=
@@ -94,7 +96,8 @@ example (m : Checkedness.Mode) (b : List RawStmt) :
 /-- The mode's guard assumes a failing run away (`assumeFalse`, which the
 model runs to exhaustion): no Source statement has that reading, and the
 frozen final relation matches exhaustion with no Source result
-(`FullDomain.exhausted_unmatched`). -/
+(`FullDomain.exhausted_unmatched`). Proposed input delta (O-2): ignoring-mode
+requests leave the full domain, or the final relation accepts exhaustion. -/
 theorem ignoring_guard {C : Contract} {Γ : Ctx} (g : Val C Γ .bool) (self : Bool) :
     OFMode.ignoring.guardStmt g self = .ite g .nil (.cons .assumeFalse .nil) := by
   cases self <;> rfl
