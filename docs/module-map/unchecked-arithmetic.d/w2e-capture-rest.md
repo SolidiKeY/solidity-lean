@@ -7,3 +7,5 @@
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Nominal.lean` | Actual contract/interface capture runs and nominal initializer refusal controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/UDVT.lean` | Scalar UDVT capture with actual Source inference, metadata classification and refusal boundaries. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/UDVT.lean` | Actual scalar UDVT capture and nominal refusal controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Conditional.lean` | Conditional capture derives metadata transport and actual nominal child inference. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Conditional.lean` | Conditional allocation and distinct nominal identity refusal controls. |
