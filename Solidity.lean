@@ -2349,6 +2349,7 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
+import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
