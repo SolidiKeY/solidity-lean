@@ -1,0 +1,31 @@
+{
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.add_eq_addImpl": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.add_run": [
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.find_eq_findImpl": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.find_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.insert_eq_insertImpl": [
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.lookup_eq_lookupImpl": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.lookup_insert": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Syntax/QuoteMemoV2.lean:Solidity.QMemoV2.model_insert": [
+  "propext"
+ ]
+}

@@ -1069,4 +1069,45 @@ theorem Expr.eval_slice {Γ τ σ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked t
   simp only [Expr.slice, Expr.eval, Expr.erase, evalE, Mode.node_root,
     Mode.child_node, ↓reduceIte, evalE_checked]
   rfl
+/-- Tuple construction keeps actual argument expressions and their complete helper mode. -/
+def Expr.tuple {Γ τs} (checked : Bool) (args : Args E Γ τs) : Expr E Γ (.tuple τs) :=
+  ⟨.tuple args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.tuple_at {Γ τs} (checked : Bool) (args : Args E Γ τs) (path : List Nat) :
+    (Expr.tuple checked args).at (0 :: path) = args.at path := rfl
+theorem Expr.tuple_args {Γ τs} (checked : Bool) (args : Args E Γ τs) :
+    (Term.expr (Expr.tuple checked args).term).at [0] = some (.args args.term) ∧
+      (Expr.tuple checked args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Tuple arguments use forward helper order in both pipelines and retain the whole EM action. -/
+theorem Expr.eval_tuple {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (args : Args E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.tuple checked args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.tuple τs) (do
+        pure (.tuple (← args.eval G {F with checked := checked} n p known false))) := rfl
+/-- Unary operators select their own checkedness without changing the operand annotation. -/
+def Expr.unary {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.unary op a.term, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.unary_child {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) :
+    (Expr.unary op checked a).at [0] = some ⟨τ, a⟩ := rfl
+/-- The actual unary value operation follows operand evaluation and extraction at predecessor fuel. -/
+theorem Expr.eval_unary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.PrefixOp)
+    (checked : Bool) (a : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.unary op checked a).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let x ← getV (← a.eval G F n p known)
+      pure (.val (← lift (unaryVal checked op x)))) := by
+  simp only [Expr.unary, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Explicit conversions retain their own Source guard and the operand's full annotation. -/
+def Expr.convertExplicit {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) : Expr E Γ τ :=
+  ⟨.convExplicit a.term conversion, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.convertExplicit_child {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) :
+    (Expr.convertExplicit checked a conversion).at [0] = some ⟨σ, a⟩ := rfl
+/-- The actual explicit converter keeps the parent frame and predecessor fuel. -/
+theorem Expr.eval_convertExplicit {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ σ) (conversion : σ.explicit E.isBase E.mapFree τ = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.convertExplicit checked a conversion).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        convExplicitRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
+  simp only [Expr.convertExplicit, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
