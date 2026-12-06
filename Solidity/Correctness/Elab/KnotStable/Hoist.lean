@@ -221,4 +221,48 @@ theorem erc7201Literal_dispatch {C : Contract} [FreshNames]
               (knotWith μ C) arg bs sc st memo builtin bytes
     | _ => simp only [folded_to] at selected
 
+/-- A public decoder with a tuple type refuses before the generated internal
+call. Its actual folded shape and builtin guard discharge the entry theorem
+without a callback or rank-decrease premise. -/
+theorem publicDecodeTuple_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [_, .tuple _]) =>
+          sc.funs.all (·.1 != f) = true ∧ f = "abi.decode"
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons b rest =>
+        cases rest with
+        | nil => simp only [folded_to] at selected
+        | cons ty rest =>
+          cases rest with
+          | cons next rest => simp only [folded_to] at selected
+          | nil =>
+            cases ty with
+            | tuple ts =>
+              simp only [folded_to] at selected
+              obtain ⟨builtin, name⟩ := selected
+              subst f
+              funext st memo
+              exact publicDecode_entry_cut_run μ
+                (μ (.hoist (.call "abi.decode" [b, .tuple ts])) sc)
+                (knotWith μ C) b (.tuple ts) sc st memo builtin (by simp)
+            | _ => simp only [folded_to] at selected
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
