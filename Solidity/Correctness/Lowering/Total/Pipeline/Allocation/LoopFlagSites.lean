@@ -832,6 +832,66 @@ theorem ite_success_reserved [FreshNames] (rs : Option (List String)) (c : RawEx
     cache1, cache2.trans cache1, grow1, grow2, Nat.le_trans reserved grow1,
     Nat.le_trans reserved (Nat.le_trans grow1 grow2)⟩
 
+/-- A successful nonempty list exposes its actual head and every called tail prefix. -/
+theorem list_success_prefixes_reserved [FreshNames] (rs : Option (List String))
+    (s : RawStmt) (ss out : List RawStmt) (ab : List Abrupt)
+    (fl final : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerList rs (s :: ss)).run fl).run sc).run before).run memo =
+      .ok ((((out, ab), final), after), memo')) :
+    ∃ head ah mid st m,
+      ((((lowerStmt rs s).run fl).run sc).run before).run memo =
+        .ok ((((head, ah), mid), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      after.1 = before.1 ∧ memo' = memo ∧
+      ((ah.isEmpty = true ∨ s.isJump = false) →
+        ∃ tail tailKinds next st2 m2,
+          ((((lowerList rs ss).run mid).run sc).run st).run m =
+            .ok ((((tail, tailKinds), next), st2), m2) ∧
+          st2.1 = before.1 ∧ m2 = memo ∧ st.2 ≤ st2.2 ∧
+          ValuesV2.nextIndex names start ≤ st2.2) := by
+  obtain ⟨ctxRoot, growRoot, cacheRoot⟩ := LoopCounter.lowerList_preserves_flags
+    rs (s :: ss) out ab fl final sc before after memo memo' run
+  rw [LowerKernel.fixed.1] at run
+  simp only [LowerKernel.listStep] at run
+  obtain ⟨⟨head, ah⟩, mid, st, m, headRun, rest⟩ :=
+    (run_bind_success_iff _ _ fl final sc before after memo memo' (out, ab)).mp run
+  obtain ⟨ctx1, grow1, cache1⟩ := LoopCounter.lowerStmt_preserves_flags
+    rs s head ah fl mid sc before st memo m headRun
+  have floor1 := Nat.le_trans reserved grow1
+  refine ⟨head, ah, mid, st, m, headRun, ctx1, cache1, grow1, floor1,
+    ctxRoot, cacheRoot, ?_⟩
+  intro called
+  have tail_bound (k : (List RawStmt × List Abrupt) → LowerM (List RawStmt × List Abrupt))
+      (success : ((((lowerList rs ss >>= k).run mid).run sc).run st).run m =
+        .ok ((((out, ab), final), after), memo')) :
+      ∃ tail tailKinds next st2 m2,
+        ((((lowerList rs ss).run mid).run sc).run st).run m =
+          .ok ((((tail, tailKinds), next), st2), m2) ∧
+        st2.1 = before.1 ∧ m2 = memo ∧ st.2 ≤ st2.2 ∧
+        ValuesV2.nextIndex names start ≤ st2.2 := by
+    obtain ⟨⟨tail, tailKinds⟩, next, st2, m2, tailRun, finish⟩ :=
+      (run_bind_success_iff _ _ mid final sc st after m memo' (out, ab)).mp success
+    obtain ⟨ctx2, grow2, cache2⟩ := LoopCounter.lowerList_preserves_flags
+      rs ss tail tailKinds mid next sc st st2 m m2 tailRun
+    exact ⟨tail, tailKinds, next, st2, m2, tailRun, ctx2.trans ctx1, cache2.trans cache1,
+      grow2, Nat.le_trans floor1 grow2⟩
+  cases quiet : ah.isEmpty with
+  | true =>
+    apply tail_bound (fun (tail, other) => pure (head :: tail, other))
+    simpa only [quiet, ↓reduceIte] using rest
+  | false =>
+    have notJump : s.isJump = false := by
+      rcases called with h | h
+      · rw [quiet] at h; cases h
+      · exact h
+    apply tail_bound (fun (tail, other) => do
+      if tail.isEmpty then pure ([head], ah)
+      else pure ([head, RawStmt.ite (← notAny ah) tail []], Abrupt.union ah other))
+    simpa only [quiet, notJump, Bool.false_eq_true, ↓reduceIte] using rest
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
