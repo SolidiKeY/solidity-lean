@@ -99,6 +99,45 @@ typed target index after production renaming. These are explicit input relations
 not conclusions of mere producer success. Frame matching quantifies over every
 Source state and transactional frame with the existing static/checked premises.
 
+The association export signatures below fix declaration identities for review
+(implicit `b`, `u`, `m` have the types in `Witness`):
+
+```lean
+theorem of_constructor (h : ConstructorV4.AssocV4 b u m) : AssocV4 b u m
+
+theorem loop_iff (hl : b.site = .loop) :
+  AssocV4 b u m ↔ UncheckedV2.AssocV3 b u m
+
+theorem AssocV4.captureAligned (h : AssocV4 b u m) :
+  ConstructorV4.CaptureAligned m
+
+theorem AssocV4.storageTyped (h : AssocV4 b u m) : StorageTyped b.E u.C
+
+theorem Witness.lowered (w : Witness b u m) :
+  b.input.raw = w.callee.declaration.body ∧
+  Total.SuccessfulCalleeBodyRun productionNames u.C w.callee.declaration
+    w.callee.names false w.callee.selfFrame w.callee.locals
+    b.input.scope b.input.before ⟨u.output.raw, u.output.afterLower⟩
+
+theorem Witness.checked (w : Witness b u m) :
+  u.output.elabScope.unchecked = false
+
+theorem Witness.placement (w : Witness b u m) :
+  u.Γ = (@ECtx.toNCtx productionNames w.callee.locals).ctx ∧
+  u.output.names = (@ECtx.toNCtx productionNames w.callee.locals).names
+
+theorem initial_matching (h : AssocV4 b u m) (src : Source.EMState b.E b.ctx) :
+  ∃ tgt : State u.C u.Γ,
+    m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧ globRel src.2 tgt
+
+theorem frame_matching (h : AssocV4 b u m) (G : Source.Glob b.E) (F : Source.Fr)
+    (static : F.static = false) (checked : F.checked = true)
+    (src : Source.EMState b.E b.ctx) :
+  ∃ tgt : State u.C u.Γ,
+    m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧
+    globRel src.2 tgt ∧ frameRel G F tgt
+```
+
 ## Exact remaining obligations and controls
 
 Producer success does not prove `Reads`, storage typing, capture alignment or
