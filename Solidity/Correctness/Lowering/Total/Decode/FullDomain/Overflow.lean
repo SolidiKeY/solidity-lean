@@ -146,4 +146,18 @@ theorem guarded_ne_parts (o : OFMode) : guarded o ≠ parts := by
   rw [guarded_length] at lengths
   cases lengths
 
+/-- This particular fixed selector is not a certificate of unconditional request
+coverage. The witness retains an explicit guard absent from the ordinary parts. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    guarded .ignoring ≠ parts ∧
+      ¬ (∀ i : V2.ReferenceLocation.Packet.Input,
+        (V2.ReferenceLocation.Packet.project i).Succeeds → (V2.Fixed.decode i).isSome = true) := by
+  refine ⟨guarded_ne_parts .ignoring, ?_⟩
+  intro covered
+  obtain ⟨hs, hd⟩ := ignoring_coverage_gap hk
+  have h := covered (V2.Fixed.RawModes.input false none
+    [.checked .ignoring [V2.Fixed.RawModes.bump]]) hs
+  rw [hd] at h
+  cases h
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
