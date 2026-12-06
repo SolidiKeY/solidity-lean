@@ -687,7 +687,7 @@ private structure QueryState (env : Environment) where
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
-  if state.typeCount ≥ 65536 then return
+  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
   let key := close task.locals (erase task.expression)
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
   let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
