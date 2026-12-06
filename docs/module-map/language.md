@@ -267,6 +267,8 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/Guard.lean` | The guarded cycle `elabStmtP → elabStmt1 → hoist → elabStmtsP` at `x = 0;` (`no_guard_cycle`; one decrease proved, three `#guard`ed); clause 2 of `elabKernelTotal` from the arms' decrease at the knot's record (`elabKernelInduction_of_stableAt`). |
 | `Correctness/Elab/KnotStable/HoistCallResultConditional.lean` | State-sensitive cut agreement for the production ordinary-call result continuation. |
 | `Examples/ElabTotal/HoistCallResultConditional.lean` | Controls for primitive, storage, memory and refusing ordinary calls. |
+| `Correctness/Elab/KnotStable/HoistStructConditional.lean` | Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, in both evaluation orders. |
+| `Examples/ElabTotal/HoistStructConditional.lean` | Controls for the struct literal arm: both evaluation orders with a value and a reference member, the member-count refusal, a failing member and the strict cut. |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | AST-only full-word sizes, member offsets and bounds; preserves the established `Solidity.Evm` definitions and equation lemmas. |
 | `Solidity/Semantics/IntrinsicStorage/Layout.lean` | Typed full-word locations for dependent storage paths, nested hash ancestry, bounded keys and lossless byte encoding of preimages; reuses the shared type layout. |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Calls.lean` | The observed run with fuel of typed programs (`Observe.program`; its result is the actual fuelled typed run) and the completed typed-frame observers `Frame.call` and `Frame.create`: each finite observation approximates the actual frame result and keeps the inputs it hashed, also before a caught or uncaught revert. |
@@ -416,6 +418,10 @@ reused-frame no-op does not check `memo.bodies`; the body-dominates re-entry
 check does not assert the first exit counter is 9 (covered by the
 first-entry check); no finite control pins a refusal through
 `elabCallRetWith`'s erasure (the theorem covers it symbolically).
+| Module | What it defines |
+|---|---|
+| `Syntax/QuoteMemoV2.lean` | Additive `QMemoV2 Body`: retained typed bodies, frames, context expressions and quoted results; list-model/explicit safe array-entrypoint agreement (no compiler override) for lookup, insertion and stateful operations in every monad, preserving append order and oldest matching entry. Body comparison is explicit and arbitrary; no consumer-correctness or expression-equality claim. V1 and both original consumers remain unchanged. The parent owns comparator soundness, cache validity, original consumer equality, other twin links and composition. |
+| `Examples/Syntax/QuoteMemoV2.lean` | Kernel-checked generic representation examples and compiled checks of empty/missing keys, body/frame/context mismatches, oldest duplicate, comparator collisions, retention and stateful operations. These are intrinsic memo checks, not EVM tests. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
