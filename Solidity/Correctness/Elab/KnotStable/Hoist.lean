@@ -140,4 +140,43 @@ theorem numericUnary_dispatch {C : Contract} [FreshNames]
       | _ => simp only [folded_to] at selected
     | _ => simp only [folded_to] at selected
 
+/-- Actual builtin decoder calls with the wrong argument count refuse before
+any callback. The selected fold, name guard and arity determine the production
+branch; no observation or reached-state decrease is supplied by the caller. -/
+theorem decodeBadArity_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧
+          (f == "abi.decode" || f == abiDecodeName) = true ∧
+          args.length ≠ (if f = "abi.decode" then 2 else 4)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, decoder, bad⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      have name : f = "abi.decode" ∨ f = abiDecodeName := by
+        simpa only [Bool.or_eq_true, beq_iff_eq] using decoder
+      funext st memo
+      apply decodeBadArity_entry_cut_run μ (μ (.hoist (.call f args)) sc)
+        (knotWith μ C) f args sc st memo name builtin
+      · intro hpublic b ty shape
+        apply bad
+        simp only [hpublic, ↓reduceIte, shape, List.length_cons, List.length_nil]
+      · intro hinternal b ty i n shape
+        apply bad
+        simp only [hinternal, ↓reduceIte, shape, List.length_cons, List.length_nil]
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
