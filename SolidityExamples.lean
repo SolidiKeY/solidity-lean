@@ -17,6 +17,7 @@ import Solidity.Examples.Backend.BytesFullMachine.PhysicalFit
 import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
+import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -309,6 +310,7 @@ import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
+import Solidity.Examples.ElabTotal.HoistBranchConditional
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
@@ -327,6 +329,7 @@ import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceConditional
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
+import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
 import Solidity.Examples.ElabTotal.HoistViewCongruence
 import Solidity.Examples.ElabTotal.HoistWriteCongruence
@@ -353,6 +356,7 @@ import Solidity.Examples.ElabTotal.StmtReceiverPushConditional
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
+import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
@@ -510,6 +514,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.En
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
@@ -536,6 +541,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Return
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
+import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement
@@ -549,6 +555,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

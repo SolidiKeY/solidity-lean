@@ -240,6 +240,35 @@ theorem Tree.produceSyntax_error {e msg} (t : Tree e) (producer : RawExpr → Ex
   unfold Tree.produceSyntax
   rw [receipt]
   rfl
+/-- Sequential annotation agrees with annotating the actual composed producer.
+Only certificates are projected away; the complete original and final trees remain.
+The intermediate output is passed unchanged to the second producer. -/
+theorem Tree.produceSyntax_bind {e} (t : Tree e)
+    (first second : RawExpr → Except String RawExpr) (ambient : Bool) :
+    ((t.produceSyntax (fun raw => first raw >>= second) ambient).map
+      (fun ⟨out, ts⟩ => (⟨out, ts.val⟩ : Σ out, Tree e × Tree out))) = (do
+      let ⟨mid, before⟩ ← t.produceSyntax first ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax second ambient
+      pure ⟨out, (before.val.1, after.val.2)⟩) := by
+  have casesFirst : (∃ mid, first e = .ok mid) ∨ (∃ msg, first e = .error msg) := by
+    cases h : first e with
+    | ok mid => exact .inl ⟨mid, rfl⟩
+    | error msg => exact .inr ⟨msg, rfl⟩
+  rcases casesFirst with ⟨mid, hfirst⟩ | ⟨msg, hfirst⟩
+  · have casesSecond : (∃ out, second mid = .ok out) ∨ (∃ msg, second mid = .error msg) := by
+      cases h : second mid with
+      | ok out => exact .inl ⟨out, rfl⟩
+      | error msg => exact .inr ⟨msg, rfl⟩
+    rcases casesSecond with ⟨out, hsecond⟩ | ⟨msg, hsecond⟩
+    · have composed : (first e >>= second) = .ok out := by rw [hfirst]; exact hsecond
+      rw [Tree.produceSyntax_ok t _ ambient composed, Tree.produceSyntax_ok t first ambient hfirst]
+      simp [Bind.bind, Except.bind, Except.map, Tree.produceSyntax_ok _ second ambient hsecond] <;> rfl
+    · have composed : (first e >>= second) = .error msg := by rw [hfirst]; exact hsecond
+      rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_ok t first ambient hfirst]
+      simp [Bind.bind, Except.bind, Except.map, Tree.produceSyntax_error _ second ambient hsecond]
+  · have composed : (first e >>= second) = .error msg := by rw [hfirst]; rfl
+    rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_error t first ambient hfirst]
+    rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)

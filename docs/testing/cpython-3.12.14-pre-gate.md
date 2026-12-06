@@ -672,6 +672,341 @@ These are external CPython test observations, not Lean proof or runtime-gate
 acceptance. All parent obligations, `budget_root`, `recut_kept` and predecessor
 evidence remain preserved; missing historical evidence remains UNVERIFIABLE.
 
+## Additional Tix and debugger coverage with frozen v2
+
+This separate selection retains v2's executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+all 4,577 archive source files and the thirteen inspected extension hashes.
+It does not replace the preceding full-run failures or skips.
+
+Nine packages were downloaded using the same isolated APT configuration and
+checked against authenticated package SHA256 metadata, then extracted into the
+new task-owned `coverage-extra/overlay`; no system packages were installed:
+
+```sh
+/usr/bin/apt-get download gdb=16.3-1 tix=8.4.3-14 libbabeltrace1=1.5.11-4+b2 libdebuginfod-common=0.192-4 libdebuginfod1t64=0.192-4 libdw1t64=0.192-4 libipt2=2.1.2-1 libsource-highlight-common=3.1.9-4.3 libsource-highlight4t64=3.1.9-4.3+b1
+```
+
+Run that command in a fresh owned archive directory with `APT_CONFIG` pointing
+to the previously described owned configuration. The private handoff retains
+package bytes, pins, hashes and the exact wrappers. GDB is Debian 16.3-1; its
+embedded Python reports 3.13.5. That embedded debugger runtime is distinct from
+the unchanged CPython 3.12.14 executable being tested.
+
+A command-local wrapper selects the extracted GDB data directory and adds only
+its owned library directory to `LD_LIBRARY_PATH`. Tix's packaged index names
+`/usr/lib`, so a separate owned `tix-loader/pkgIndex.tcl` contains:
+
+```tcl
+package ifneeded Tix 8.4.3 [list load /workspace/scratch/cpython-31214-r1206-2/coverage-extra/overlay/usr/lib/libTix8.4.3.so.1 Tix]
+```
+
+The original package index remains unchanged. `TCLLIBPATH` selects that loader;
+`TIX_LIBRARY` selects the extracted `usr/share/tcltk/tcl8.6/Tix8.4.3` scripts.
+These are explicit dependency-resolution settings, not a workflow environment.
+The normal runner's supervised inner command was:
+
+```sh
+./python -E -Wd -m test -j1 -v -u all,extralargefile --timeout=1200 --tempdir=/workspace/scratch/v2extra-h2dutwl4 --junit-xml="$out/regression.xml" test_tix test.test_gdb.test_backtrace test.test_gdb.test_cfunction test.test_gdb.test_cfunction_full test.test_gdb.test_misc test.test_gdb.test_pretty_print
+```
+
+This block is not a standalone guarded launch. Retrieve the retained
+`coverage-extra/run-selected.py` and checked overlay from the private handoff,
+then invoke `python3 "$out/run-selected.py"` with `out` naming that owned
+coverage directory, or review an equivalent supervisor. It creates a fresh
+short temporary path and authenticated owned Xvfb, requires 12 GiB available
+memory/free disk at launch, samples memory every 0.5 seconds and interrupts
+below 12 GiB or after 1,800 seconds, with a 30-second escalation grace.
+As before, polling is not a hard cap or continuous reserve guarantee.
+
+The selection exited 0 in 15.534 seconds: six group outcomes, 58 cases,
+34 skips, zero failures/errors, and no timeout/interruption/guard stop.
+Minimum sampled available memory was 17,669,849,088 bytes. Counts are:
+
+| Group | Cases / skips |
+|---|---:|
+| `test_tix` | 1 / 0 |
+| GDB `test_backtrace` | 5 / 5 |
+| GDB `test_cfunction`; `test_cfunction_full` | 6 / 6 each |
+| GDB `test_misc` | 13 / 11 |
+| GDB `test_pretty_print` | 27 / 6 |
+
+All 34 skip nodes reconcile with the XML and runner summary: 28 explicitly
+require a non-optimized Python build, and six report `' ?? ()' found in gdb
+output`. A same-v2 raw `id(42)` backtrace locates an unresolved frame in the
+host `libc.so.6`. Its installed revision is `2.41-12+deb13u4`, Build ID
+`5e5b51f4c39af9ac589408c1dc432ba390a273cc`; the authenticated index offers
+debug package `2.41-12+deb13u5`, not matching debug metadata for that revision.
+No runtime replacement, source change or assertion change was made. These
+34 cases remain untested; group-level OK does not close them. Tix's single
+availability case is now exercised, not a claim about all widget behavior.
+
+The supervisor removed its display authority and the empty owned temporary
+path was removed after the run. Retain the checked archives, overlay, scripts,
+logs and skip ledger until review. After checking for owned live processes,
+rollback removes only `coverage-extra`; never remove system libraries or shared
+display sockets. V1, v2, the seven-failure full-run result, remaining optional,
+resource/platform/debug coverage and every original workflow, signer, tested-
+handoff and factory host acceptance obligation remain preserved and unfinished.
+
+## Frozen-v2 timezone package and environment-dependent coverage
+
+A separate owned venv copied the unchanged v2 executable (same SHA-256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`).
+It reported the same CPython 3.12.14 build, resolved its standard library and
+extensions from the frozen source build, and used only its own site-packages.
+Its prefix differs deliberately from the source build; this is a dependency
+coverage rehearsal, not workflow-resolution equivalence. No system package,
+source, assertion, v1/v2 executable or extension was changed.
+
+The pinned optional wheel was `tzdata-2026.6-py2.py3-none-any.whl`, SHA-256
+`0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec`,
+obtained from the URL in the public PyPI JSON metadata and checked against its
+SHA-256 before extraction. It reports IANA `2026f`. This is HTTPS metadata/byte
+integrity, not independent signer verification. Reproduce in fresh owned paths:
+
+```sh
+extra=/workspace/scratch/cpython-31214-r1206-2/zoneinfo-extra
+source=/workspace/scratch/cpython-31214-r1206-2/optional-build-final/Python-3.12.14
+test ! -e "$extra/venv" && test ! -L "$extra/venv"
+"$source/python" -I -m venv --copies --without-pip "$extra/venv"
+curl --fail --location --max-time 60 https://pypi.org/pypi/tzdata/2026.6/json \
+  -o "$extra/pypi.json"
+# Download the wheel URL from that JSON and verify the pinned digest above.
+# Leave this fresh venv package-free: the supervisor extracts only AFTER baseline.
+```
+
+The retained `run-zoneinfo.py` runs the following normal runner first without
+and then with the wheel; it records each command, XML, verbose log and exit.
+Never rerun its baseline against the retained, already populated venv; use a
+fresh owned directory and package-free venv.
+Retrieve it from the private checkpoint evidence or review an equivalent
+supervisor before reuse. This inner command is not a standalone guarded launch:
+
+```sh
+cd "$source"
+"$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" test_zoneinfo
+```
+
+Both launches used fresh short owned temporary paths and no core dumps. The
+supervisor checked 12 GiB available memory and free disk once before the pair;
+each launch then used 0.5-second memory polling,
+1,800-second outer deadline and owned-process-group SIGINT/30-second/SIGKILL
+cleanup. These sampled controls do not establish hard 16 GiB enforcement.
+Neither run timed out, was interrupted or triggered the guard. Without the
+package: exit 0 in 1.002 seconds, 187 cases, 26 skips, no failures/errors.
+With it: **exit 2** in 1.001 seconds, 187 cases, no skips/errors and **26 failure
+records**. Minimum sampled available memory was respectively 17,835,216,896 and
+17,818,484,736 bytes. All selected cases completed; no selected remainder exists.
+
+The 26 failures are subtest records across six methods: in each of the C and
+pure-Python implementations, `test_folds_and_gaps` has five records,
+`test_folds_from_utc` three, and `test_unambiguous` five. They concern only
+America/Santiago, Australia/Sydney and Europe/Dublin historical data. XML root
+counts record all 26, but XML contains no failure child nodes for these subtests;
+the verbose failure ledger is required. Do not equate 26 records with 26 failing
+methods or treat the former 26 skips as now passing.
+
+The unchanged tests explicitly compare the package against frozen `2020a` data.
+A same-interpreter `ZoneInfo.from_file` comparison of fixture and package bytes
+reproduced Santiago's 1889 offset difference (-16966 versus -16965 seconds),
+Dublin's 1880 difference (-1500 versus -1521 seconds), and Sydney's 1917 fold
+(AEST/+10 versus AEDT/+11 at 01:00, fold=1). Both implementations failed the same
+conditions. This supports a data-version mismatch; it does not waive failures,
+prove all timezone behavior, or justify replacing fixtures/package versions to
+obtain a pass. The complete failure inventory and comparison script are retained.
+
+A separate selection used the original v2 executable, without `-E`, with
+command-local `TZ=EST5EDT` and `PYTHONWARNDEFAULTENCODING=1`:
+
+```sh
+TZ=EST5EDT PYTHONWARNDEFAULTENCODING=1 ./python -Wd -X warn_default_encoding \
+  -m test -j1 -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*TestBreakpoint.test_envar_*' \
+  --match '*TestSSLDebug.test_keylog_env' \
+  --match '*BasicSocketTests.test_cert_time_to_seconds_timezone' \
+  --match '*StrptimeTests.test_bad_timezone' \
+  --match '*TestPath.test_encoding_warnings' \
+  test_builtin test_ssl test_strptime test_zipfile
+```
+
+The same supervisor controls applied. The initial attempt using only parent
+`-X warn_default_encoding` exited 0 in 1.001 seconds with ten cases and one skip:
+the worker's ZIP encoding-warning condition was not enabled. The inherited
+environment flag then exercised all ten cases, no skips/failures/errors, exit 0
+in 1.508 seconds; minimum sampled available memory 17,797,189,632 bytes. The glob
+selected six breakpoint cases, not four; some overlap earlier successful cases.
+The selected SSL cases use contexts/timestamps without external connections.
+Both observations remain distinct; neither rewrites a full-suite result.
+
+Afterward, v1/v2 hashes, all 4,577 archive source files and thirteen v2 extension
+hashes still matched. Empty owned temporary directories were removed. Retain the
+venv, wheel and private scripts/logs until review; rollback, after checking for
+owned live processes, removes only this checkpoint's `zoneinfo-extra` directory.
+There is no global installation or shell configuration to undo. The new timezone
+failures, prior full-run failures, other skipped/optional coverage, complete
+successful suite, original tested handoff, signer limitations, H7503/H7505 exact
+workflow controls/equivalence and factory host rollout/16 GiB enforcement remain
+unfinished. All parent obligations and frozen predecessor evidence are preserved.
+
+## Frozen-v2 locale coverage with isolated locale data
+
+This continuation used the unchanged v2 executable and test sources, adding only
+command-local locale resolution. The `locales_2.41-12+deb13u5_all.deb` source-data
+package (3,929,736 bytes, SHA-256
+`b80a4fa51108cf50410d28341bad4c95f43b776103a1f154317b610a4523a3c8`)
+was downloaded with the native `/usr/bin/apt-get` and the earlier owned APT
+configuration, checked against its authenticated index digest, then extracted
+with `dpkg-deb -x` into owned staging. No package scripts or system installation
+ran. The existing compiler was `localedef` from GLIBC `2.41-12+deb13u4`; the newer
+package supplies locale source data, not a replacement libc/runtime.
+
+An initial invocation incorrectly passed absolute compressed `.gz` charmaps to
+`localedef`, which parsed them as raw bytes and produced syntax errors. The shell
+exited 4; the original tool output was truncated and a complete original log is
+unavailable. No locale from that attempt was used. Corrected commands first
+decompressed the authenticated charmaps, then compiled into a fresh directory:
+
+```sh
+extra=/workspace/scratch/cpython-31214-r1206-2/locale-extra
+mkdir "$extra/charmaps" "$extra/compiled-corrected"
+gzip -dc "$extra/overlay/usr/share/i18n/charmaps/EUC-JP.gz" > "$extra/charmaps/EUC-JP"
+gzip -dc "$extra/overlay/usr/share/i18n/charmaps/ISO-8859-1.gz" > "$extra/charmaps/ISO-8859-1"
+I18NPATH="$extra/overlay/usr/share/i18n" /usr/bin/localedef --no-archive \
+  -i ja_JP -f "$extra/charmaps/EUC-JP" "$extra/compiled-corrected/ja_JP"
+I18NPATH="$extra/overlay/usr/share/i18n" /usr/bin/localedef --no-archive \
+  -i es_UY -f "$extra/charmaps/ISO-8859-1" "$extra/compiled-corrected/es_UY"
+```
+
+Both corrected compilations exited 0 (0.463/0.576 seconds). A further 33 exact
+names/encodings from the package's `SUPPORTED` list compiled serially without
+errors into `compiled-expanded`. Four encoding-qualified spellings then used
+matching definitions/charmaps in `compiled-qualified`: `fr_FR.ISO8859-15@euro`
+uses `fr_FR@euro`/ISO-8859-15; `ko_KR.eucKR` uses `ko_KR`/EUC-KR;
+`lzh_TW.UTF-8` and `bn_IN.UTF-8` use their corresponding UTF-8 definitions.
+No different encoding was aliased to satisfy a test. Exact commands, package
+metadata and all compiled-file hashes are retained privately.
+
+The retained `run-locales.py`, `run-expanded.py` and `run-qualified.py` use the
+same serial supervisor: 12 GiB available-memory/free-disk admission, 0.5-second
+memory polling, 1,800-second outer deadline, no core dumps, fresh short temporary
+paths and owned-process-group SIGINT/30-second/SIGKILL cleanup. Admission occurs
+once per supervisor invocation. The following is the inner final command, not
+a standalone guarded launch; retrieve the supervisor or review an equivalent:
+
+```sh
+cd /workspace/scratch/cpython-31214-r1206-2/optional-build-final/Python-3.12.14
+LOCPATH="$extra/compiled-qualified:/usr/lib/locale" LC_ALL=fr_FR.utf8 TZ=EST5EDT \
+  ./python -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" test__locale test_strptime
+```
+
+Each normal-runner selection completed both groups, 62 cases, zero failures or
+errors, exit 0. The first two-locale run had 86 skipped subtests (1.001 seconds);
+the expanded run had 13 (1.001 seconds); the final run had six (1.003 seconds).
+Skips can exceed case counts because one case contains many locale subtests.
+The final six comprise `no_NO` and `sr_YU` in each of `test_alt_digits_nl_langinfo`
+and `test_era_nl_langinfo`, plus absent `ALT_DIGITS` for `ar_AE.UTF-8` and
+`bn_IN.UTF-8`. The two unsupported names were not invented or substituted.
+XML retains only one skip child per affected method; the verbose ledger is
+required to reconcile all subtest skips. No selected group remains unexecuted.
+
+Separately, with command-local `LC_ALL=fr_FR.utf8`, the same serial runner selected
+`--match '*BasicSocketTests.test_cert_time_to_seconds_locale' test_ssl`.
+It passed its one case without skips in 0.503 seconds, exit 0. This case converts
+certificate timestamps without an external connection. No run timed out, was
+interrupted or triggered the guard. Minimum sampled available memory across
+these runs was 17,518,419,968 bytes; this is not hard host memory enforcement.
+
+V1/v2 binaries, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged. Empty owned temporary paths were removed; no owned interpreter was
+left running. Retain the package, locale trees and evidence until review.
+Rollback, after checking ownership/live processes, removes only this checkpoint's
+`locale-extra` staging; command-local `LOCPATH`, `LC_ALL` and `TZ` require no
+system rollback. Prior timezone/full-suite failures, these six skips and all
+other optional/debug/platform gaps, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+host rollout/16 GiB enforcement remain unfinished. Parent obligations, budgets
+and predecessor evidence remain preserved.
+
+## Frozen-v2 terminal and UUID discovery coverage
+
+An owned controlling PTY exercised ten terminal-dependent cases on the unchanged
+v2 executable. The retained `run-pty.py` uses `pty.fork()`, sets the child terminal
+to 24 rows by 80 columns, and drains its master descriptor into a private log.
+The normal regression runner is serial `--single-process`, so tests inherit
+terminal descriptors rather than a worker's redirected streams. No test source,
+assertion or interpreter setting was patched to override a skip.
+
+The initial run included `--junit-xml`: exit 0 in 0.700 seconds, ten cases with
+four skips. CPython's normal JUnit path enables output capture in
+`test.libregrtest.single._run_suite`, replacing `sys.stdout` with a buffered
+stream. Thus three builtin input cases and one UTF-8 device-encoding case still
+reported non-terminal streams. The subsequent `run-plain-pty.py` omitted only
+the JUnit option, keeping the complete verbose PTY transcript. It exited 0 in
+1.239 seconds with **all ten cases passing, no skips/failures/errors** across
+five groups. This separate mode does not rewrite the earlier skipped run.
+
+Retrieve the retained supervisor or review an equivalent before reuse. This is
+its inner command, not a standalone resource/PTY setup:
+
+```sh
+./python -E -Wd -m test --single-process -v -u all --timeout=1200 \
+  --tempdir="$TMPDIR" \
+  --match '*PtyTests.test_input_tty*' \
+  --match '*OtherFileTests.testStdin' \
+  --match '*DeviceEncodingTests.test_device_encoding' \
+  --match '*TermsizeTests.test_does_not_crash' \
+  --match '*TermsizeTests.test_stty_match' \
+  --match '*TestGetTerminalSize.test_stty_match' \
+  --match '*UTF8ModeTests.test_device_encoding' \
+  test_builtin test_file test_os test_shutil test_utf8_mode
+```
+
+The command runs from the frozen v2 build directory with command-local
+`TERM=xterm-256color` and a fresh short `TMPDIR`. The supervisor disables core
+dumps, requires 12 GiB available memory/free disk before launch, samples memory
+with at most 0.5-second select waits, and enforces a 1,800-second outer deadline.
+Guard/deadline cleanup signals only its owned process group: SIGINT, then SIGKILL
+after 30 seconds; exceptional supervisor cleanup kills and reaps that group.
+No timeout, interruption or guard stop occurred. These are sampled VM controls,
+not hard 16 GiB host enforcement.
+
+Two additional UUID cases used an owned extraction of
+`net-tools_2.10-1.3_amd64.deb` (245,436 bytes, SHA-256
+`e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139`).
+The native `/usr/bin/apt-get` downloaded the pinned version using the earlier
+owned APT configuration; bytes matched the authenticated index digest before
+`dpkg-deb -x`. No system package installation or interface configuration ran.
+Only the extracted `usr/sbin` was prepended to the test command's PATH:
+
+```sh
+PATH="$extra/overlay/usr/sbin:$PATH" ./python -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*test_ifconfig_getnode' test_uuid
+```
+
+Here `$extra` is the owned `terminal-extra` directory. The normal worker selected
+`TestInternalsWithExtModule.test_ifconfig_getnode` and its without-extension
+counterpart. Both passed without skips/failures/errors, exit 0 in 0.506 seconds.
+Upstream invokes `ifconfig` only to read interface listings; any discovered
+interface details remain private. Its retained `run-uuid.py` uses the same
+12 GiB admission/polling and owned-process cleanup policy. Minimum sampled
+available memory across the three runs was 17,780,011,008 bytes. All selected
+groups completed; there is no interrupted or unexecuted selected remainder.
+
+The v1/v2 hashes, 4,577 source files and thirteen v2 extension hashes remained
+unchanged. PTY descriptors/children were closed/reaped, empty owned temporary
+paths removed, and no owned interpreter remained running. Retain the package,
+extracted tool and evidence until review; rollback removes only `terminal-extra`
+after checking ownership/live processes. Command-local PATH/TERM require no
+system rollback. Prior full-suite/timezone failures, all other skipped or
+optional/debug/platform coverage, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+host rollout/16 GiB enforcement remain open. Parent budgets, acceptance
+obligations and predecessor evidence are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias

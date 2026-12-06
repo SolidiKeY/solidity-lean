@@ -220,7 +220,7 @@ is preserved. Detailed source anchors and provenance stay in private evidence.
 | DutchAuction | `buy() external payable` invokes `IERC721.transferFrom(address,address,uint256) external`, refunds with payable-address transfer, then `selfdestruct(seller)`. The interface's declaration is not active-contract callee association. The selfdestruct exclusion is preserved; sold/winner state or seller transfer is no substitute. |
 | SimpleAuction (the selected EnglishAuction source) | `withdraw() external returns (bool)` uses payable(msg.sender).send(amount), restores pendingReturns on failure and returns false; `auctionEnd() external` marks ended, emits, then transfers highestBid to beneficiary. Typed scalar payment admission does not prove complete errors/events/callback/rollback observations. The separate BlindAuction example in the retained RST is not the selected contract. |
 | Ballot (delegated voting) | `delegate(address) external` follows delegation chains with cycle guards and storage aliases; `winnerName() external view returns (bytes32)` calls winningProposal and reads stored proposal names. There is no low-level payment call to replace; omitting delegation, names or failure paths still fails complete-original coverage. |
-| Ownable, Pausable and AccessControl | Retained inheritance includes Context, IAccessControl, ERC165/IERC165, Strings and Math/SignedMath; Timelock also imports ERC721/ERC1155 receiver interfaces. Context._msgData() returns msg.data, explicitly excluded by Source member status; Strings/Math retain assembly bodies. Ownable.transferOwnership(address) changes ownership, not Ether balances. Modifiers, role administration, errors/events and inherited APIs must survive admission and elaboration. A flattened owner/storage model is insufficient. |
+| Ownable, Pausable and AccessControl | Retained inheritance and import closure include Context, IAccessControl, ERC165/IERC165, Strings and Math/SignedMath; Timelock also imports ERC721/ERC1155 receiver interfaces. Context._msgData() returns msg.data, explicitly excluded by Source member status; Strings/Math retain assembly bodies. Ownable.transferOwnership(address) changes ownership, not Ether balances. Modifiers, role administration, errors/events and inherited APIs must survive admission and elaboration. A flattened owner/storage model is insufficient. |
 
 Ownable2Step and GovernorCounting original files and their complete import
 closures are absent from this retained packet: their historical original
@@ -238,7 +238,7 @@ single certified source-to-model pipeline.
 | `Source/Resolve.lean`, `Env.resolve (E : Env) (locals : List String) (scope : Option String) (x : String) : Option Denot` | Locals, declarations, then builtin name recognition; no status check. `Builtin.status` excludes selfdestruct. `addressMemberStatus` excludes call/delegatecall/staticcall; the value option label does not admit a payload call. |
 | `Source/Infer.lean`, `tryMagic`, `Typed.inferN`; `Source/ExpressionTyping.lean`, `Builtin.callTy` | Magic members require admitted member status, member type and context guards (including msg.value). Named builtin calls require admitted status and a successful call type. No selfdestruct call type is provided. Namespace recognition does not admit all namespace members. |
 | `Source/ExpressionTyping.lean`, `Typed.transfer`, `Typed.send`; `Source/Infer.lean`, member-call arm | A payable-address receiver and one argument implicitly convertible to uint256 yield empty tuple / Boolean respectively. Nonpayable receiver, wrong arity/type or other address calls refuse. |
-| `Source/ExpressionTyping.lean`, `Typed.extCall`, `Typed.extCallValue`, `extOverloads`, `Decl.fnSig` | Contract receiver, typed arguments, exactly one public/external overload and a signature yield `STy.ret rs`. The value variant additionally requires implicit uint256 value and payable mutability, with exactly the single named value option. This is typing, not foreign callee-closure certification. |
+| `Source/ExpressionTyping.lean`, `Typed.extCall`, `Typed.extCallValue`, `extOverloads`, `Decl.fnSig` | Contract receiver, typed arguments, exactly one argument-compatible public/external overload and a signature yield `STy.ret rs`. The value variant additionally requires implicit uint256 value and payable mutability, with exactly the single named value option. This is typing, not foreign callee-closure certification. |
 | `Syntax/Grammar.lean`, `expandStmt`; `Syntax/Raw.lean`, `RawStmt.send (T : Option RawTy) (x r a : RawExpr) (full : Bool)` | The special `(ok,) = r.call{value:a}("")` and Boolean-declaration forms produce send with full=true. Nonempty literal calldata is explicitly refused. The node has no payload field; bare discarded send is not read. |
 | `Syntax/Scoped.lean`, `Stmt.transfer (r a : Val C Γ .uint) : Stmt C Γ Γ`, `Stmt.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) (full : Bool) : Stmt C Γ Γ` | Intrinsic payment operands are uint values, distinct from Source payable-address typing. `Syntax/Elab/Arms.lean` checks operands and the Boolean send destination. |
 | `Syntax/Elab/Stmt.lean`, `callValueWith`, `elabValueCallWith` | External member dispatch looks up the function in active `C.funs` and requires primitive returns; missing function refuses. Empty-calldata self-receive specialization creates a receive call with no arguments, otherwise send with full=true (a model flag, not a physical-gas theorem). Neither path establishes arbitrary original payload or foreign API association. |
@@ -246,8 +246,14 @@ single certified source-to-model pipeline.
 `Syntax/Scoped.lean` already defines `ExtCall (C : Contract) (Γ : Ctx)` with
 `addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`,
 `mode : CallMode`, and `invocation : InvocationId`. Its existence is not an
-original payload producer law; the documented mode/invocation fields are not
-yet read by semantics/rules. No replacement or extension is authorized here.
+original payload producer law. The frozen oracle key ignores mode/invocation
+(`StaticInvocation.inheritCall_key` in `Semantics/StaticInvocation.lean`),
+but additive consumers already read them: `StaticInvocation.inheritCall`
+propagates static mode, and `ExecS.static_tryOk_of_storage_frame` in
+`Calculus/StaticInvocation.lean` requires mode and invocation-site hypotheses.
+These conditional intrinsic frame/transport declarations do not authenticate
+an original call site or establish payload/ABI association. No replacement
+or extension is authorized here.
 Raw/scoped require, assert, revert and revert-data paths are not selfdestruct.
 `Stmt.assumeFalse` is explicitly non-source assumed-away execution and cannot
 replace original termination.
