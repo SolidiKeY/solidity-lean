@@ -1130,4 +1130,19 @@ example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat
 example {e : RawExpr} (t : Tree e) :
     Tree.decorate (t.mode false) [] e = Tree.decorate (t.mode true) [] e := by
   rw [Tree.decorate_mode, Tree.decorate_mode]
+/-- The legacy API now constructs the whole syntax-derived record for ignored raw payloads. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (fallback : Bool) :
+    (Registered.infer T [dataEntry] Γ "#data" rawArgs 1
+      ((Tree.fromRaw true (.call "#data" rawArgs)).mode fallback)).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) =
+      some ⟨.bool, { registered T Γ with provenance := Tree.fromRaw true (.call "#data" rawArgs) }⟩ := by
+  rw [← Registered.inferSyntax_records T [dataEntry] Γ "#data" rawArgs 1 true fallback]
+  rfl
+/-- The compatibility bridge retains zero-fuel refusal, not only successful records. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (fallback : Bool) :
+    (Registered.infer T [dataEntry] Γ "#data" rawArgs 0
+      ((Tree.fromRaw true (.call "#data" rawArgs)).mode fallback)).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) = none := by
+  rw [← Registered.inferSyntax_records T [dataEntry] Γ "#data" rawArgs 0 true fallback]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
