@@ -179,19 +179,64 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     match (selected_placement T Γ).namedSource (j := 0) (key := "x") (suffix := [1]) rfl rfl with
     | .inl link => link.rawPath = [0, 1]
     | .inr _ => False := rfl
+/-- Repeated supplied names share the first zipped value; missing later values add no origin. -/
+private def duplicatedOriginal (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.named "#nested" ["x", "x"] [raw]))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  toChildLink := (named_original_placement T Γ).toChildLink
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    rw [Tree.fromRaw_at_child true (i := 0) rfl [1]]
+    exact Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- One established original child can inhabit two distinct declaration selections. -/
+private def duplicatedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :=
+  (duplicatedOriginal T Γ).namedSelected (ps := ["x", "x"]) (j := j.val)
+    (i := 0) (key := "x") (suffix := [1]) (by cases j using Fin.cases <;> simp_all) rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (duplicatedPlacement T Γ 0).rawPath = [0, 1] ∧
+      (duplicatedPlacement T Γ 1).rawPath = [1, 1] ∧
+      (duplicatedPlacement T Γ 0).path = (duplicatedPlacement T Γ 1).path ∧
+      (duplicatedPlacement T Γ 0).tree = (duplicatedPlacement T Γ 1).tree :=
+  ⟨rfl, rfl, rfl, rfl⟩
+/-- The selected duplicate retains the actual converted typed child and its entire mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :
+    (annotated T Γ true).at (duplicatedPlacement T Γ j).path =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (duplicatedPlacement T Γ j).occurrence
+/-- The real callback admits repeated declaration selections without fabricating a new origin. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint), ("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x", "x"] [raw]) = .ok (.call "#nested" [raw, raw]) := rfl
 /-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
 private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
-private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
-    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+private def synthetic_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.num 0))
       (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
   path := []
   occurrence := rfl
-  rawPath := [0]
+  rawPath := []
   original := .num 0
   tree := Tree.fromRaw ambient (.num 0)
-  origin := Tree.fromRaw_at_child ambient (i := 0) rfl []
+  origin := rfl
   checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) :=
+  (synthetic_placement ambient).namedDefault (j := 0) (key := "x") rfl rfl
+/-- The selected default retains its whole synthetic tree and actual typed root. -/
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    (default_placement (E := E) (Δ := Δ) ambient).rawPath = [0] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).path = [] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).tree = Tree.fromRaw ambient (.num 0) :=
+  ⟨rfl, rfl, rfl⟩
+/-- The actual callback admits a named default when no original value is zipped. -/
+example : namedStep [("f", { params := [("x", .prim .uint)], body := [] })]
+    (.named "f" ["x"] []) = .ok (.call "f" [.num 0]) := rfl
+/-- The default is not an occurrence in the empty original argument list. -/
+example : (Tree.fromRaw true (.named "f" ["x"] [])).at [0] = none := rfl
 example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     match (default_placement (E := E) (Δ := Δ) ambient).namedSource
       (j := 0) (key := "x") (suffix := []) rfl rfl with
@@ -233,11 +278,11 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
 example (T : Decode.Tables) (Γ : Source.Ctx) : ¬ (placed T Γ true).path ≠ [] := by
   simp only [placed, ne_eq, not_true_eq_false, not_false_eq_true]
 /-- Arbitrary modes outside the reached subtree do not invalidate its local placement. -/
-private def retainedSubtractionMode (outside : Mode) : Mode
-  | 1 :: 0 :: suffix => (mode true).at [1, 0] suffix
-  | path => outside path
+private def retainedSubtractionMode (outside : Mode) : Mode :=
+  outside.replace [1, 0] ((mode true).at [1, 0])
 private def retainedSubtractionPlacement (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :=
-  (checked_placement T Γ).reannotate (retainedSubtractionMode outside) rfl
+  (checked_placement T Γ).reannotate (retainedSubtractionMode outside)
+    (Mode.replace_at outside [1, 0] ((mode true).at [1, 0]))
 example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
     (retainedSubtractionPlacement T Γ outside).path = [1, 0] ∧
       (retainedSubtractionPlacement T Γ outside).rawPath = [0, 1] ∧
@@ -246,7 +291,61 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
     (Expr.mk (annotated T Γ true).term (retainedSubtractionMode outside)).at [1, 0] =
       some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
   (retainedSubtractionPlacement T Γ outside).occurrence
-example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] := rfl
+example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] :=
+  congrFun (Mode.replace_child_ne outside 1 0 [0] ((mode true).at [1, 0]) (by decide)) [0]
+/-- Installation through the generated conversion path leaves the parent flag unchanged. -/
+example (outside : Mode) : retainedSubtractionMode outside [] = outside [] :=
+  Mode.replace_root outside 1 [0] ((mode true).at [1, 0])
+/-- Even absent suffix flags belong to the supplied complete child mode. -/
+example (outside : Mode) (suffix : List Nat) :
+    retainedSubtractionMode outside ([1, 0] ++ suffix) = (mode true).at [1, 0] suffix :=
+  congrFun (Mode.replace_at outside [1, 0] ((mode true).at [1, 0])) suffix
+private theorem installedChecked : retainedSubtractionMode (mode false) = mode true := by
+  funext path
+  match path with
+  | [] => rfl
+  | 0 :: rest => rfl
+  | [1] => rfl
+  | 1 :: 0 :: rest => rfl
+  | 1 :: (j + 1) :: rest => rfl
+  | (i + 2) :: rest => rfl
+/-- Installing the checked child changes the actual unchecked result into its arithmetic panic. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (Expr.mk (annotated T Γ false).term (retainedSubtractionMode (mode false))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rw [installedChecked]
+  exact checked_subtraction T Γ G F
+/-- Two actual cast children below the subtraction's conversion prefix receive independent modes. -/
+private def installedCastModes (outside left right : Mode) : Mode :=
+  (outside.replace [1, 0, 0, 0] left).replace [1, 0, 1, 0] right
+private theorem installedCastModes_left (outside left right : Mode) :
+    (installedCastModes outside left right).at [1, 0, 0, 0] = left := by
+  change ((outside.replace [1, 0, 0, 0] left).replace ([1, 0] ++ 1 :: [0]) right).at
+    ([1, 0] ++ 0 :: [0]) = left
+  rw [Mode.replace_at_diverge _ [1, 0] [0] [0] 1 0 right (by decide)]
+  exact Mode.replace_at outside [1, 0, 0, 0] left
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside left right : Mode) :
+    (Expr.mk (annotated T Γ true).term (installedCastModes outside left right)).at [1, 0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) left⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (installedCastModes outside left right)).at _ = _
+  rw [inferred_body]
+  change (some ⟨_, Expr.mk (castByte false) ((installedCastModes outside left right).at [1, 0, 0, 0])⟩ :
+    Option (Σ σ, Expr Γ.env Γ.tys σ)) = _
+  rw [installedCastModes_left]
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside left right : Mode) :
+    (Expr.mk (annotated T Γ true).term (installedCastModes outside left right)).at [1, 0, 1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte true) right⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (installedCastModes outside left right)).at _ = _
+  rw [inferred_body]
+  change (some ⟨_, Expr.mk (castByte true)
+    (((outside.replace [1, 0, 0, 0] left).replace [1, 0, 1, 0] right).at [1, 0, 1, 0])⟩ :
+    Option (Σ σ, Expr Γ.env Γ.tys σ)) = _
+  rw [Mode.replace_at]
+/-- The shared conversion prefix exposes the exact local replacement, including unused suffixes. -/
+example (outside child : Mode) (path : List Nat) :
+    (outside.replace ([1, 0] ++ path) child).at [1, 0] =
+      (outside.at [1, 0]).replace path child :=
+  Mode.replace_at_prefix outside [1, 0] path child
 /-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
 example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
     (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
@@ -314,5 +413,71 @@ example (ambient : Bool) :
     (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
       some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
   Tree.fromRaw_at_child ambient (i := 0) rfl []
+/-- A whole fractional fold has an actual chosen constant derivation before normalization. -/
+private def foldRaw : RawExpr := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)
+private def foldSource : Source.Syn .expr :=
+  .mulDivMod .mul (.mulDivMod .div (Decode.num 1) (Decode.num 2)) (Decode.num 4)
+private def foldTyped (Γ : Source.Ctx) : Source.Typed Γ foldSource (.rational (Source.Q.ofInt 2)) :=
+  .const rfl rfl rfl
+private def foldInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C foldRaw foldSource :=
+  .binary rfl (.binary rfl (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 4))
+private def foldRoot (Γ : Source.Ctx) (ambient : Bool) :
+    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) :=
+  ⟨(foldTyped Γ).toR, (Tree.fromRaw ambient foldRaw).mode ambient⟩
+private def foldPlacement (Γ : Source.Ctx) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient foldRaw) (foldRoot Γ ambient) (foldRoot Γ ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := foldRaw
+  tree := Tree.fromRaw ambient foldRaw
+  origin := rfl
+  checked := rfl
+/-- The inferred output retains the original placement, not a fictional output raw subtree. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.num 2) t) ∧
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∃ moved : Placement (Tree.fromRaw ambient foldRaw)
+          (Expr.mk folded.toR ((Tree.fromRaw ambient foldRaw).mode ambient)) (foldRoot Γ ambient),
+        moved.path = [] ∧ moved.rawPath = [] ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨foldRaw, Tree.fromRaw ambient foldRaw⟩ :=
+  Placement.foldInput C 0 (foldInput C T R) rfl rfl _ _ (foldPlacement Γ ambient)
+/-- The same producer receipt separately constructs the genuinely different output provenance. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient foldRaw).produceSyntax RawExpr.foldConst ambient =
+      .ok ⟨.num 2, ⟨(Tree.fromRaw ambient foldRaw, Tree.fromRaw ambient (.num 2)), rfl, rfl⟩⟩ :=
+  Tree.produceSyntax_ok (Tree.fromRaw ambient foldRaw) RawExpr.foldConst ambient rfl
+/-- The original fractional child remains raw provenance only; no runtime child is fabricated. -/
+example (Γ : Source.Ctx) (ambient : Bool) :
+    (foldRoot Γ ambient).at [0] = none := rfl
+/-- Whole fractional folding decorates the actual stateful result without any callback replay. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩), st), memo) := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  rfl
+/-- A fold refusal is retained before recursive callbacks and creates no output provenance. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+/-- A negative fold still runs its real child callback; decoration retains that refusal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.num 2) sc st memo = .error msg) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C rc (k := 2) rfl]
+  simp [bind, ReaderT.bind, StateT.bind, callback, Except.bind, Except.map]
+/-- Erasing the decoration recovers the actual callback-free folded action at all states. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
+  rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

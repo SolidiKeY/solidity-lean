@@ -1452,6 +1452,427 @@ controls and environment, workflow equivalence, actual-host rollout and factory
 PASS is claimed. Parent budgets, acceptance obligations and predecessors remain
 preserved.
 
+## Descriptor-limit and single-process coverage on frozen v2
+
+This supplement retains executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`, with unchanged
+source/assertions. The normal runner executes inside an owned child with only
+its soft `RLIMIT_NOFILE` lowered. A separate probe observed parent limits
+`(16384, 16384)` and child limits `(1024, 16384)`; the hard limit and parent
+were not changed. This does not enforce a memory limit.
+
+From the v2 build directory, the supervised inner commands are:
+
+```sh
+/usr/bin/prlimit --nofile=1024: -- ./python -E -Wd -m test -j1 -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FileTests.test_closerange' \
+  --match '*TestInvalidFD.test_closerange' \
+  --match '*ProcessTestCase.test_no_leaking' \
+  --match '*ProcessTestCaseNoPoll.test_no_leaking' test_os test_subprocess
+/usr/bin/prlimit --nofile=1024: -- ./python -E -Wd -m test --single-process -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FileTests.test_closerange' \
+  --match '*TestInvalidFD.test_closerange' test_os
+```
+
+Each invocation has a fresh short owned `$TMPDIR` and distinct private XML path.
+The archived `fd-extra/run-fd.py` and `run-closerange.py` retain 12 GiB
+available-memory/free-disk admission, 0.5-second memory polling, disabled core
+dumps, a 1,800-second outer deadline and owned-process-group
+SIGINT/30-second/SIGKILL cleanup. Retrieve them or review an equivalent first;
+the inner commands alone do not supply those guards. No `-u` resource is enabled.
+
+The first invocation exited 0 in 1.509 seconds: four reported cases, **two
+subprocess passes and two OS skips**, no failures/errors. The unchanged leak
+tests open descriptors until `EMFILE`, close ten, and create fifteen subprocesses
+to check for descriptor leaks. The lower child limit lets them reach that
+prerequisite within their unchanged 1,026-open attempt bound. The OS cases still
+skipped with `couldn't allocate two consecutive fds` and `Unable to acquire a
+range of invalid file descriptors`; those results remain in the original ledger.
+
+The separate single-process invocation avoids worker communication descriptors
+and executes only the two unchanged OS cases. Both passed without skips,
+failures or errors, exit 0 in 0.502 seconds. No descriptor numbers were forced,
+no arbitrary inherited descriptors closed, and no test helper replaced. This
+observation does not prove which specific descriptor caused the earlier skips.
+Together these runs cover four distinct cases; do not sum all six reported
+case records as distinct coverage.
+
+No timeout, interruption or guard stop occurred. Minimum sampled available
+memory was 17,684,692,992 bytes in the first run and 17,703,944,192 in the second.
+Preservation checks passed for both executable hashes, all 4,577 source files
+and thirteen v2 extensions. Empty owned temporary paths were removed. Retain
+private logs, XML, limit probe and supervisors in owned `fd-extra` until review;
+rollback removes only that directory after ownership/live-process checks and
+preserves earlier rehearsal artifacts.
+
+These passes do not rewrite earlier full-suite failures/skips, the Tcl guard
+interruption, timezone-data mismatch or ZIP complexity failure. Remaining
+optional/platform/debug/memory coverage, successful complete suite, original
+tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact-command
+controls and resolution environment, workflow equivalence, actual-host rollout
+and factory 16 GiB enforcement remain open. No systemd scope, hard memory
+enforcement or runtime PASS is claimed. Parent budgets, acceptance obligations
+and predecessor evidence remain preserved.
+
+## Cached upstream fixture coverage on frozen v2
+
+This supplement retains executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. It supplies missing
+test data through the normal cache; no source, assertion or helper is replaced.
+It is cached-fixture coverage, not successful access to the original HTTP URLs.
+
+Fixture provenance is the upstream `https://github.com/python/pythontestdotnet.git`
+repository at commit `a226968296ab3054903aa4d0b453714310ebf3e7`, retrieved using
+normal Git HTTPS with inherited proxy/trust settings. No network-policy or proxy
+change was made. The private manifest records each original URL, repository
+path, Git blob ID, byte size and SHA256. These identify the inspected repository
+bytes; no signer verification or equality with current HTTP responses is claimed.
+The original CPython artifact-integrity/signer limitations remain unchanged.
+
+The 23 files (9,181,371 bytes total) comprise fourteen maps under `www/unicode/`:
+`gb-18030-2000.xml`, `EUC-CN.TXT`, `CP936.TXT`, `BIG5HKSCS-2004.TXT`, `CP932.TXT`,
+`EUC-JISX0213.TXT`, `EUC-JP.TXT`, `SHIFTJIS.TXT`, `SHIFT_JISX0213.TXT`,
+`CP949.TXT`, `EUC-KR.TXT`, `JOHAB.TXT`, `BIG5.TXT`, `CP950.TXT`; eight vectors
+under `www/hashlib/`: `blake2b.txt`, `blake2s.txt`, `sha3_224.txt`, `sha3_256.txt`,
+`sha3_384.txt`, `sha3_512.txt`, `shake_128.txt`, `shake_256.txt`; and
+`www/unicode/15.0.0/NormalizationTest.txt`. The unchanged normalization test
+retains its Unicode-version check. No older normalization data was substituted.
+`www/unicode/15.0.0/NamedSequences.txt` is absent at this commit; its previously
+skipped case remains uncovered, without using another version's file.
+
+`support.open_urlresource` checks `Lib/test/data/<URL basename>` before requiring
+`urlfetch`. The task-owned v2 cache had none of the 23 target names. The staging
+wrapper used exclusive creation to add only these verified files temporarily;
+it did not overwrite existing entries or modify `support.TEST_DATA_DIR`. After
+the supervised run, it checked their hashes and removed only those additions.
+The private `fixtures.json`, `selectors.txt`, `stage-run.py`, `run-resources.py`
+and cache copies preserve the exact reproduction inputs and cleanup procedure.
+
+The normal runner's inner command, from the frozen v2 build directory, was:
+
+```sh
+./python -E -Wd -m test -j1 -v -u network,cpu --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" --matchfile="$selectors" \
+  test_codecmaps_cn test_codecmaps_hk test_codecmaps_jp \
+  test_codecmaps_kr test_codecmaps_tw test_hashlib test_unicodedata
+```
+
+`$selectors` is the archived exact list of 51 previously skipped case IDs. It
+selects the three map methods (`test_errorhandle`, `test_mapping_file`,
+`test_mapping_supplemental`) for each of the fourteen map classes, the eight
+hash-vector cases, and `NormalizationTest.test_normalization`. `network,cpu`
+satisfy the existing normalization decorators; **`urlfetch` remains disabled**.
+An absent cache entry therefore cannot trigger an `open_urlresource` download.
+This does not certify external-host availability or the original workflow.
+
+Retrieve the staging wrapper and supervisor or review an equivalent before
+reproduction; the inner command alone does not stage data or supply guards.
+The supervisor retains 12 GiB available-memory/free-disk admission, 0.5-second
+memory polling, disabled core dumps, a 1,800-second outer deadline and
+owned-process-group SIGINT/30-second/SIGKILL cleanup. Staging and execution held
+the repository writer lock. Reproduce the outer launch as
+`flock "$writer_lock" python3 "$extra/stage-run.py"`, where `$writer_lock` is
+the repository-prescribed lock and `$extra` is owned `resource-extra`. Neither
+Python script acquires that lock itself; the exact original launch command is
+also archived. The short temporary path and XML are task-owned.
+
+The run exited 0 in **5.011 seconds: 51 passes, no skips/errors/failures**, all
+seven selected groups completed. Counts were CN 9, HK 3, JP 15, KR 9, TW 6,
+hashlib 8, normalization 1. No timeout, interruption or guard stop occurred;
+minimum sampled available memory was 17,641,549,824 bytes. All 23 added cache
+files were removed, the owned test temporary path was removed, and preservation
+checks passed for both executable hashes, all 4,577 source files and thirteen
+v2 extensions. Retain the private repository snapshot, cache copies, hashes,
+selectors and logs in owned `resource-extra` until review. Rollback removes only
+that directory after ownership/live-process checks and confirming the manifest's
+temporary cache additions are absent; preserve earlier rehearsal artifacts.
+
+These results supplement, rather than rewrite, the original skip ledger. The
+full-suite/network failures, timezone-data mismatch, ZIP complexity failure,
+Tcl guard interruption, missing named-sequence data and remaining coverage stay
+open, as do successful complete-suite acceptance, original tested handoff,
+H7503/H7505 exact-command controls and resolution environment, workflow
+equivalence, actual-host rollout and factory 16 GiB enforcement. No systemd
+scope, hard memory enforcement or runtime PASS is claimed. Parent budgets,
+acceptance obligations and predecessor evidence remain preserved.
+
+## Unicode 15.0 named-sequence fixture on frozen v2
+
+The preceding CPython fixture-repository pin lacks `15.0.0/NamedSequences.txt`.
+A separate, later rehearsal uses the versioned Unicode upstream file, without
+substituting an older version or changing the test's version check. V2 retains
+SHA256 `6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`.
+
+The fixture is from `https://github.com/unicode-org/unicodetools.git` commit
+`dab2709cbea876ec702b6cb150921e8e611e4891`, path
+`unicodetools/data/ucd/15.0.0/NamedSequences.txt`, retrieved from the corresponding
+commit-pinned `raw.githubusercontent.com` URL using normal HTTPS with inherited
+proxy/trust settings. Its first line is `# NamedSequences-15.0.0.txt`; it is
+20,776 bytes with 461 non-comment data rows and SHA256
+`1d5202155f14841973aa540b1625f4befbde185ac77ce5aceaaaa0501a68bd66`.
+The private manifest records the exact URL/download command and a locally
+computed Git blob ID. No signer verification or equality with the unavailable
+original HTTP response is claimed; original integrity limitations remain open.
+
+The normal download-cache name `Lib/test/data/NamedSequences.txt` was absent.
+Under the repository writer lock, the staging wrapper exclusively created it
+from the verified owned copy, executed the normal runner, then checked its hash
+and removed that one addition. No existing file, helper or assertion was changed.
+Reproduce the outer launch as
+`flock "$writer_lock" python3 "$extra/stage-run.py"`, with the prescribed writer
+lock and owned `named-extra`; neither Python script acquires the lock itself.
+The exact launch and cleanup receipts are archived. The inner command, from the
+frozen v2 build directory, was:
+
+```sh
+./python -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*UnicodeNamesTest.test_named_sequences_full' test_ucn
+```
+
+All optional resources, including `urlfetch`, remain disabled. The unchanged
+helper reads the validated cache first; an absent or rejected cache cannot
+trigger downloading. The selected case retains the header-version check and
+checks every row's lookup, rejection in `\N{...}` syntax, and absence from the
+Unicode 3.2 database. The result is **one passing case**, not 461 passing tests:
+exit 0 in 0.501 seconds, no skips/errors/failures. This supplements the original
+skip without establishing access to `www.pythontest.net`.
+
+The retained supervisor still requires 12 GiB available memory/free disk,
+polls memory every 0.5 seconds, disables core dumps, and applies a 1,800-second
+outer deadline with owned-process-group SIGINT/30-second/SIGKILL cleanup.
+Retrieve it or review an equivalent; the inner command alone lacks these guards.
+No timeout, interruption or guard stop occurred; minimum sampled available
+memory was 17,705,435,136 bytes. The cache addition and empty test temporary path
+were removed. Both executable hashes, all 4,577 source files and thirteen v2
+extension hashes remained unchanged. Retain `named-extra` privately until review;
+rollback removes only that directory after ownership/live-process checks and
+confirming its cache addition is absent, preserving earlier artifacts.
+
+The fixture-based named-sequence case is now exercised. The original HTTP and
+workflow observations, full-suite/network failures, timezone-data mismatch,
+ZIP complexity failure, Tcl interruption and other remaining coverage remain
+open, together with successful complete-suite acceptance, original tested
+handoff, H7503/H7505 exact-command controls and resolution environment,
+workflow equivalence, actual-host rollout and factory 16 GiB enforcement.
+No systemd scope, hard memory enforcement or runtime PASS is claimed. Parent
+budgets, acceptance obligations and predecessor evidence remain preserved.
+
+## Staged installation and installed-path failures on frozen v2
+
+This later user-owned provisioning rehearsal preserves the original v2 build
+and its earlier outcomes. The configured prefix was an existing empty directory,
+so it was left untouched. A fresh `DESTDIR` and an independent build copy were
+used instead; this does not establish a working installation at the compiled-in
+prefix or on the real host.
+
+The copy was made with `shutil.copytree(..., symlinks=True, copy_function=shutil.copy2)`
+after refusing an existing destination. Every original symlink resolved within
+the build tree; its relative target was preserved in the copy. A post-run audit
+confirmed that 7,085 copied regular files did not share inodes with originals.
+This prevents `altinstall` dependencies on `all` from rebuilding the frozen tree.
+The serial dry-run install plan was inspected before execution. The actual
+command, from the owned build copy, was:
+
+```sh
+make -j1 altinstall DESTDIR="$extra/destdir" COMPILEALL_OPTS=-j1
+```
+
+The supervisor refused an existing `destdir`, including a symlink. The staged
+installation prefix is `$extra/destdir$configured_prefix`, where the absolute
+`$configured_prefix` is the unchanged value in the v2 Makefile. All installation
+destinations were under that fresh owned root. `COMPILEALL_OPTS=-j1` remained
+explicit; logged compileall commands use `-j1`. Configured `ENSUREPIP=no` kept
+the ensurepip branch inactive. No system package or global alias was installed.
+
+Installation exited 0 in **30.050 seconds**, reporting 111 modules: 31 built-in,
+79 shared, one not applicable, zero disabled/missing/import failures. The source
+copy and staged executable retained SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. An isolated-mode probe
+reported `sys.prefix == sys.base_prefix ==` the staged prefix,
+`sysconfig.is_python_build() == False`, and the staged standard library.
+All thirteen optional-extension imports succeeded and matched original v2
+extension hashes. An additional audit matched 1,801 installed `.py` files to
+their frozen `Lib/` counterparts, including the regression source. These import
+checks are not full functional coverage of every optional module. The retained
+owned dependency overlay is still required; this is not a self-contained host
+package or a reproducible-build claim.
+
+The normal runner then executed the two previously build-tree-skipped cases:
+
+```sh
+"$staged_prefix/bin/python3.12" -E -Wd -m test -j1 -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*ProcessTestCase.test_executable_without_cwd' \
+  --match '*ProcessTestCaseNoPoll.test_executable_without_cwd' test_subprocess
+```
+
+**Both cases failed**, exit 2 in 1.003 seconds, with no skips/errors. Their
+unchanged assertions expected child exit 47 but observed 1. With deliberately
+nonexistent `argv[0]` (`somethingyoudonthave`), each child's path diagnostic
+selected the compiled-in prefix rather than the relocated staged prefix, then
+failed to import `encodings`. `PYTHONHOME` and `PYTHONPATH` were unset in those
+diagnostics. The configured prefix remained empty. This records a limitation
+of this staged-path rehearsal, not proof of failure at a correctly populated
+compiled-in prefix. No `PYTHONHOME` workaround, forced build predicate, assertion
+change, prefix overwrite or failing-test retry was used.
+
+The existing-prefix refusal also applies to an owned empty directory. Do not
+populate the compiled-in prefix temporarily, replace it, or remove it to make
+the destination appear fresh. Additive versioning does not waive this guard.
+Correctly populated compiled-prefix observations are therefore deferred; both
+`DESTDIR` relocation failures above remain unwaived. This restriction does not
+establish installation acceptance or discharge source-validation obligations.
+
+A separate smoke check created a fresh owned venv successfully:
+
+```sh
+"$staged_prefix/bin/python3.12" -I -m venv --copies --without-pip "$extra/venv"
+```
+
+It exited 0 in 0.501 seconds. Its executable hash and thirteen extension hashes
+matched v2; its distinct `sys.prefix` was the venv and `sys.base_prefix` the
+staged installation, with the staged standard library. This demonstrates
+ordinary venv creation/imports only; it does not waive the two path failures.
+
+Run each archived supervisor (`run-install.py`, `run-installed-tests.py`,
+`run-venv.py`) through `flock "$writer_lock" python3 "$extra/<script>"` with the
+repository-prescribed lock; exact launches and identity probes are archived.
+The unchanged guards require 12 GiB available memory/free disk, poll memory
+every 0.5 seconds, disable core dumps and impose a 1,800-second outer deadline
+with owned-process-group SIGINT/30-second/SIGKILL cleanup. Minimum sampled
+available memory was respectively 17,616,744,448, 17,638,379,520 and
+17,669,074,944 bytes. No timeout, interruption or guard stop occurred. Original
+v1/v2 hashes, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged; the existing configured prefix remained empty. Empty owned test
+temporary paths were removed.
+
+Retain the build copy, staged installation, venv and private evidence in owned
+`install-extra` until review. Rollback removes only that directory after checking
+ownership and live processes; leave the frozen source, dependency overlay and
+pre-existing empty configured prefix untouched. Static libraries over 50 MB stay
+on the VM with paths, sizes and SHA256 in the private retained-artifact manifest.
+
+The two new regression failures remain open alongside prior full-suite/network,
+timezone-data and ZIP complexity failures, Tcl interruption and uncovered cases.
+Successful complete-suite acceptance, original tested handoff, artifact-integrity
+and signer limitations, H7503/H7505 exact-command controls and resolution
+environment, workflow equivalence, real-host rollout and factory 16 GiB enforcement
+remain unfinished. No systemd scope, hard enforcement or runtime PASS is claimed.
+Parent budgets, acceptance obligations and predecessor evidence remain preserved.
+
+## GLE library discovery on frozen v2
+
+The full v2 run skipped `test.test_ctypes.test_find.Test_OpenGL_libs.test_gle`
+because `lib_gle` was unavailable. A later isolated supplement downloaded Debian
+`libgle3` and `libgle3-dev`, both `3.1.2-1+b2`, using the retained authenticated
+APT metadata and native `/usr/bin/apt-get download`. Their 50,560-byte and
+57,444-byte archives matched the package-index SHA256 values. `dpkg-deb -x`
+extracted them into a fresh owned `gle-extra/overlay`; no installation scripts,
+system changes or fabricated library links were used. The development package
+supplies the authentic linker entry needed by library discovery. Existing system
+GL/GLU and their dependencies remain external dependencies, recorded by `ldd`.
+
+With `$extra` naming the owned `gle-extra` directory, the archived supervisor
+prepends its `overlay/usr/lib/x86_64-linux-gnu` to command-local
+`LD_LIBRARY_PATH`, preserving any inherited value, and executes:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/gle.xml" \
+  --match '*Test_OpenGL_libs.test_gle' test_ctypes
+```
+
+Launch it with `flock "$writer_lock" python3 "$extra/run-gle.py"` from
+`/workspace`. The ordinary runner reported **one pass, no skips/errors/failures**,
+exit 0 in **1.001 seconds** measured by the supervisor. All resource flags were
+disabled. The unchanged test discovers and loads the library and resolves
+`gleGetJoinStyle`; it does not call that function or validate graphics rendering.
+The original full-run skip remains in its ledger rather than being rewritten.
+
+The executable remains SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+CPython `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. Post-run preservation
+checks matched v1/v2 binaries, all 4,577 source files and thirteen v2 extensions.
+The original 12 GiB available-memory/free-disk admission, 0.5-second memory
+sampling, disabled core dumps, 1,800-second outer deadline and owned-process-group
+cleanup remained in force; minimum sampled available memory was 17,629,130,752
+bytes, with no guard stop or timeout. The empty test temporary directory was
+removed and the compiled prefix remained empty.
+
+Retain the owned overlay and receipts until review. Rollback removes only
+`gle-extra` after ownership and live-process checks; command-local library paths
+require no system rollback. This is supplementary external-library test coverage,
+not signer verification of the CPython archive or installation acceptance.
+Both relocated-installation failures, all earlier failures/interruption and
+remaining coverage, successful complete-suite validation, original tested
+handoff, H7503/H7505 exact-command/environment controls, workflow equivalence,
+actual-host rollout and factory 16 GiB enforcement remain open. No parent budget,
+source assertion or existing-prefix refusal changes.
+
+## Explicit datetime timezone-resource coverage on frozen v2
+
+The regression runner excludes `tzdata` from `-u all`. Therefore the earlier
+full run's `-u all,extralargefile` did not construct `ZoneInfoCompleteTest`'s
+per-zone cases, even though its `test_datetime` group completed. Installing a
+`tzdata` wheel for the separate `test_zoneinfo` module does not fill this gap.
+
+This supplement used the unchanged test's `/usr/share/zoneinfo` root read-only.
+Its `tzdata.zi` identified version **2026b** and `zone.tab` listed **418 zones**.
+The private before/after manifest records size and SHA256 for both metadata files
+and every referenced zone file; all remained identical. No timezone file was
+installed, rewritten or substituted. This is measured system-data identity,
+not independent signer verification or a claim that the data matches the
+separate 2020a fixture used by `test_zoneinfo`.
+
+From the frozen v2 build, the normal runner command was:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v -u tzdata --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/tzdata.xml" \
+  --match '*ZoneInfoTest[[]*' test_datetime
+```
+
+Here `$extra` is the owned `tzresource-extra` directory. Launch its archived
+supervisor with `flock "$writer_lock" python3 "$extra/run-tzdata.py"` from
+`/workspace`. The quoted filter uses `[[]` to match the literal opening bracket
+in dynamically generated class names. It selects only the previously disabled
+per-zone tests, not the already exercised ordinary datetime cases.
+
+The run exited 0 in **51.699 seconds** with **2,508 passes**, no skips, failures
+or errors. The XML's unique case IDs exactly match 418 zones times three methods
+(`test_folds`, `test_gaps`, `test_system_transitions`) times two implementations
+(`Pure` and `Fast`): 1,254 cases each. No generated case was left unexecuted in
+this selection. The tests retain their source-defined transition ranges and
+platform conditions; in particular, system-transition checks stop at year 2037.
+A pass does not imply exhaustive validation of every historical/future instant.
+
+The same CPython 3.12.14 v2 executable retained SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`.
+Post-run checks preserved both frozen binaries, all 4,577 source files and
+thirteen v2 extension hashes. Serial execution and the original 12 GiB
+available-memory/free-disk admission, 0.5-second polling, disabled core dumps,
+1,800-second outer deadline and owned-process cleanup remained unchanged.
+Minimum sampled available memory was **17,476,489,216 bytes**; no timeout,
+interruption or guard stop occurred. The empty owned temporary directory was
+removed and the refused compiled prefix remained empty.
+
+Retain `tzresource-extra` and its private receipts until review; rollback removes
+only this owned directory after ownership/live-process checks. System timezone
+data needs no rollback because it was only read. These additional passes do not
+waive the earlier `test_zoneinfo` data-assertion failures, installed-path failures,
+other regression failures or Tcl interruption. Remaining optional/platform/memory
+coverage, successful complete-suite validation, original tested handoff,
+artifact-integrity/signer limitations, H7503/H7505 exact-command/environment
+controls, workflow equivalence, actual-host rollout and factory 16 GiB enforcement
+remain open. Parent budgets, assertions and prefix guards are unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias

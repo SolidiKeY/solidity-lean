@@ -727,4 +727,234 @@ example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (u : RawStmt) (body : Li
     (locals, counter) memo rfl
   simpa [orderedNames, selectStep, selected, base, install] using law
 
+/-- Actual recursive production prefixes: a block allocates cnt9; the following
+list guard reuses it after lowering the tail, without another counter advance. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerList none [.block [.cont], RawStmt.setBool "z" true]).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok (((([.block [RawStmt.setBool "cnt9" true],
+          .ite (.unop .not (.name "cnt9")) [RawStmt.setBool "z" true] []], [Abrupt.cnt]),
+        { cnt := some "cnt9", ret := some alias, inLoop := true }), (locals, 10)), memo) := by
+  have law := list_guard_reserved none (.block [.cont]) (.block [RawStmt.setBool "cnt9" true])
+    [RawStmt.setBool "z" true] [RawStmt.setBool "z" true] [.cnt] []
+    { ret := some alias, inLoop := true }
+    { cnt := some "cnt9", ret := some alias, inLoop := true }
+    { cnt := some "cnt9", ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 10) (locals, 10) memo memo memo ["cnt008"] 0
+    (by change ValuesV2.nextIndex ["cnt008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl) rfl rfl rfl
+  simpa [orderedNames, selectStep, selected, base, install, Abrupt.union] using law.1
+
+/-- The compiler lowers both branches: first allocates brk9, second reuses it. -/
+example (c : RawExpr) (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt none (.ite c [.brk] [.brk])).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((((RawStmt.ite c [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true],
+        [Abrupt.brk]), { brk := some "brk9", ret := some alias, inLoop := true }),
+        (locals, 10)), memo) := by
+  have law := ite_reserved none c [.brk] [.brk]
+    [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true] [.brk] [.brk]
+    { ret := some alias, inLoop := true }
+    { brk := some "brk9", ret := some alias, inLoop := true }
+    { brk := some "brk9", ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 10) (locals, 10) memo memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+  simpa [Abrupt.union] using law.1
+
+/-- Both branches preserve an arbitrary pre-held spelling without allocation. -/
+example (c : RawExpr) (held alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt none (.ite c [.brk] [.brk])).run
+      { brk := some held, ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((((RawStmt.ite c [RawStmt.setBool held true] [RawStmt.setBool held true],
+        [Abrupt.brk]), { brk := some held, ret := some alias, inLoop := true }),
+        (locals, 9)), memo) := by
+  have law := ite_reserved none c [.brk] [.brk]
+    [RawStmt.setBool held true] [RawStmt.setBool held true] [.brk] [.brk]
+    { brk := some held, ret := some alias, inLoop := true }
+    { brk := some held, ret := some alias, inLoop := true }
+    { brk := some held, ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 9) (locals, 9) memo memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+  simpa [Abrupt.union] using law.1
+
+/-- A real successful conditional supplies both actual child receipts and counter bounds. -/
+example (c : RawExpr) (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ t' e' a b mid st m,
+      ((((lowerList none [.brk]).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .ok ((((t', a), mid), st), m) ∧
+      ((((lowerList none [.brk]).run mid).run sc).run st).run m =
+        .ok ((((e', b), { brk := some "brk9", ret := some alias, inLoop := true }),
+          (locals, 10)), memo) ∧
+      st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 ∧ st.2 ≤ 10 := by
+  obtain ⟨t', e', a, b, mid, st, m, ht, he, ho, ha, ctx1, ctx2, cache1, cache2,
+      grow1, grow2, floor1, floor2⟩ :=
+    ite_success_reserved none c [.brk] [.brk]
+      (.ite c [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true]) [.brk]
+      { ret := some alias, inLoop := true }
+      { brk := some "brk9", ret := some alias, inLoop := true } sc
+      (locals, 9) (locals, 10) memo memo ["brk008"] 0
+      (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+        rfl)
+  exact ⟨t', e', a, b, mid, st, m, ht, he, ctx1, cache1, grow1, grow2⟩
+
+/-- Outside-loop extraction preserves aliases and forces an unchanged branch counter. -/
+example (c : RawExpr) (held alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ t' e' a b mid st m,
+      ((((lowerList none [RawStmt.setBool "z" true]).run
+        { brk := some held, ret := some alias }).run sc).run (locals, 9)).run memo =
+        .ok ((((t', a), mid), st), m) ∧
+      ((((lowerList none []).run mid).run sc).run st).run m =
+        .ok ((((e', b), { brk := some held, ret := some alias }), (locals, 9)), memo) ∧
+      st.2 = 9 ∧ st.1 = locals ∧ m = memo := by
+  obtain ⟨t', e', a, b, mid, st, m, ht, he, ho, ha, ctx1, ctx2, cache1, cache2,
+      grow1, grow2, floor1, floor2⟩ :=
+    ite_success_reserved none c [RawStmt.setBool "z" true] []
+      (.ite c [RawStmt.setBool "z" true] []) []
+      { brk := some held, ret := some alias } { brk := some held, ret := some alias } sc
+      (locals, 9) (locals, 9) memo memo ["brk008"] 0
+      (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+        rfl)
+  exact ⟨t', e', a, b, mid, st, m, ht, he, Nat.le_antisymm grow2 grow1, ctx1, cache1⟩
+
+/-- A guarded list exposes actual head/tail receipts with both reservation floors. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ head ah mid st m tail tailKinds next st2 m2,
+      ((((lowerStmt none (.block [.cont])).run { ret := some alias, inLoop := true }).run
+        sc).run (locals, 9)).run memo = .ok ((((head, ah), mid), st), m) ∧
+      ((((lowerList none [RawStmt.setBool "z" true]).run mid).run sc).run st).run m =
+        .ok ((((tail, tailKinds), next), st2), m2) ∧ 9 ≤ st.2 ∧ 9 ≤ st2.2 := by
+  obtain ⟨head, ah, mid, st, m, headRun, ctx1, cache1, grow1, floor1,
+      ctxRoot, cacheRoot, tailCalled⟩ :=
+    list_success_prefixes_reserved none (.block [.cont]) [RawStmt.setBool "z" true]
+      [.block [RawStmt.setBool "cnt9" true],
+        .ite (.unop .not (.name "cnt9")) [RawStmt.setBool "z" true] []] [.cnt]
+      { ret := some alias, inLoop := true }
+      { cnt := some "cnt9", ret := some alias, inLoop := true } sc
+      (locals, 9) (locals, 10) memo memo ["cnt008"] 0
+      (by change ValuesV2.nextIndex ["cnt008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+        rfl)
+  obtain ⟨tail, tailKinds, next, st2, m2, tailRun, ctx2, cache2, grow2, floor2⟩ :=
+    tailCalled (Or.inr rfl)
+  change 9 ≤ st.2 at floor1
+  change 9 ≤ st2.2 at floor2
+  exact ⟨head, ah, mid, st, m, tail, tailKinds, next, st2, m2, headRun, tailRun, floor1, floor2⟩
+
+/-- Quiet metadata still calls the tail after a syntactic return outside a loop. -/
+example (held alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ head ah mid st m tail tailKinds next st2 m2,
+      ((((lowerStmt (some []) (.ret none)).run { brk := some held, ret := some alias }).run
+        sc).run (locals, 9)).run memo = .ok ((((head, ah), mid), st), m) ∧
+      ah.isEmpty = true ∧
+      ((((lowerList (some []) [RawStmt.setBool "z" true]).run mid).run sc).run st).run m =
+        .ok ((((tail, tailKinds), next), st2), m2) ∧ st.2 = 9 ∧ 9 ≤ st2.2 := by
+  obtain ⟨head, ah, mid, st, m, headRun, ctx1, cache1, grow1, floor1,
+      ctxRoot, cacheRoot, tailCalled⟩ :=
+    list_success_prefixes_reserved (some []) (.ret none) [RawStmt.setBool "z" true]
+      [.ret none, RawStmt.setBool "z" true] []
+      { brk := some held, ret := some alias } { brk := some held, ret := some alias } sc
+      (locals, 9) (locals, 9) memo memo ["brk008"] 0
+      (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ (some []) _ (Nat.lt_succ_self _)]
+        rfl)
+  have headKnown : ((((lowerStmt (some []) (.ret none)).run
+      { brk := some held, ret := some alias }).run sc).run (locals, 9)).run memo =
+      .ok ((((RawStmt.ret none, []), { brk := some held, ret := some alias }), (locals, 9)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ (some []) _ (Nat.lt_succ_self _)]
+    rfl
+  have pairs := headKnown.symm.trans headRun
+  simp only [Except.ok.injEq, Prod.mk.injEq] at pairs
+  have hAH : ([] : List Abrupt) = ah := pairs.1.1.1.2
+  have hState : (locals, 9) = st := pairs.1.2
+  have quiet : ah.isEmpty = true := by rw [← hAH]; rfl
+  obtain ⟨tail, tailKinds, next, st2, m2, tailRun, ctx2, cache2, grow2, floor2⟩ :=
+    tailCalled (Or.inl quiet)
+  change 9 ≤ st2.2 at floor2
+  exact ⟨head, ah, mid, st, m, tail, tailKinds, next, st2, m2, headRun, quiet, tailRun,
+    (congrArg Prod.snd hState).symm, floor2⟩
+
+/-- An abrupt jump succeeds without calling a tail that would otherwise refuse. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerList none [.brk, .ret none]).run { ret := some alias, inLoop := true }).run sc).run
+      (locals, 9)).run memo = .ok (((([RawStmt.setBool "brk9" true], [Abrupt.brk]),
+        { brk := some "brk9", ret := some alias, inLoop := true }), (locals, 10)), memo) ∧
+    ((((lowerList none [.ret none]).run
+      { brk := some "brk9", ret := some alias, inLoop := true }).run sc).run
+      (locals, 10)).run memo = .error "`return` outside a function's body" := by
+  constructor
+  all_goals
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+
+/-- A nested direct loop exposes its actual body under reset break/continue flags. -/
+example (b c r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ body kinds flags st m,
+      ((((lowerList none [.brk]).run (entry
+        { brk := some b, cnt := some c, ret := some r, inLoop := true })).run sc).run
+        (locals, 9)).run memo =
+        .ok ((((body, kinds), flags), st), m) ∧ st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 := by
+  let outer : LoopFlags := { brk := some b, cnt := some c, ret := some r, inLoop := true }
+  have parent : ∃ out ab final,
+      ((((lowerLoop none (.loop {} (.bool true) [.brk])).run outer).run sc).run
+        (locals, 9)).run memo = .ok ((((out, ab), final), (locals, 10)), memo) := by
+    exact ⟨_, _, _, by
+      rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ none _ (Nat.lt_succ_self _)]
+      rfl⟩
+  obtain ⟨out, ab, final, run⟩ := parent
+  have receipt := loop_success_prefixes_reserved none (.loop {} (.bool true) [.brk]) out ab
+    outer final sc (locals, 9) (locals, 10) memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide) run
+  obtain ⟨body, kinds, flags, st, m, bodyRun, ctx, cache, grow, floor⟩ := receipt
+  change 9 ≤ st.2 at floor
+  exact ⟨body, kinds, flags, st, m, bodyRun, ctx, cache, floor⟩
+
+/-- An effectful while guard exposes its actual rewrite call with unchanged input state. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ out ab final,
+      ((((lowerLoop none (LowerKernel.loopRewrite (.whileLoop {}
+        (.binop .lt (.incDec .postInc (.name "i")) (.num 1)) []))).run
+        { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+        .ok ((((out, ab), final), (locals, 10)), memo) := by
+  let input := RawStmt.whileLoop {} (.binop .lt (.incDec .postInc (.name "i")) (.num 1)) []
+  have parent : ∃ out ab final,
+      ((((lowerLoop none input).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .ok ((((out, ab), final), (locals, 10)), memo) := by
+    exact ⟨_, _, _, by
+      rw [LowerKernel.fixed.2.2, Solidity.Correctness.Lowering.Total.Coverage.loopStep_rewrite _ _ none input
+        (by simp [input, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+      rw [LowerKernel.fixed.2.2, Solidity.Correctness.Lowering.Total.Coverage.loopStep_finish _ _ none _
+        (by simp [input, LowerKernel.loopGuard, LowerKernel.loopRewrite,
+          LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl⟩
+  obtain ⟨out, ab, final, run⟩ := parent
+  have receipt := loop_success_prefixes_reserved none input out ab
+    { ret := some alias, inLoop := true } final sc (locals, 9) (locals, 10) memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide) run
+  refine ⟨out, ab, final, ?_⟩
+  simpa [input, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any] using receipt
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
