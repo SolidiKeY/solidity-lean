@@ -1,4 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain
+import Solidity.Correctness.Lowering.Total.Decode.Self
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
+import Solidity.Frontend.Checked.Check
 
 /-! Concrete composition begins with positional annotated local reading.
 H8005/H8006 authorize this companion; full coverage and association remain open. -/
@@ -1171,5 +1174,283 @@ example (E : Source.Env) (scope : Option String) (i : Input)
     simp [read, hl, hi, memory, hp, hu]
 
 end LocatedFrames
+
+namespace Fixed
+
+/-- Opaque reference spelling must not introduce a function-type constructor
+outside the retained Part tree's annotation stream. This syntax check follows
+array elements and mapping values; it is not nominal-layout provenance. -/
+def referenceShape : Source.Syn .typeName → Bool
+  | .fnType .. => false
+  | .array t _ | .mapping _ _ t _ => referenceShape t
+  | _ => true
+
+/-- Parse exactly the retained UTF-8 bytes with the landed checked grammar.
+Failure is a decoder gap, never a restriction on Request.Succeeds. Function
+annotations belong to the independently supplied packet, not this opaque reader. -/
+def reference (text : String) : Option (Source.Syn .typeName) := do
+  let t ← (Frontend.Checked.parseType text.toUTF8.data.toList).toOption
+  if referenceShape t then some t else none
+
+theorem reference_eq_some (text : String) (t : Source.Syn .typeName) :
+    reference text = some t ↔
+      Frontend.Checked.parseType text.toUTF8.data.toList = .ok t ∧ referenceShape t = true := by
+  simp [reference, Option.bind_eq_some_iff, StorageReading.except_some]
+
+/-- The selected spelling derives the tokens of the exact retained byte input;
+this is grammar evidence, not original Source or model-type association. -/
+theorem reference_derives (text : String) (t : Source.Syn .typeName)
+    (h : reference text = some t) :
+    ∃ ps, Frontend.Checked.lex text.toUTF8.data.toList = .ok ps ∧
+      t.Derives (Frontend.Checked.tokensOf ps) ∧ t.prec = true :=
+  Frontend.Checked.parseType_derives ((reference_eq_some text t).mp h).1
+
+/-- Located components supply their location separately through Part.loc. -/
+def refs : Refs := ⟨reference, reference⟩
+
+/-- One fixed executable choice of tables, call spelling and reference reader.
+Environment correspondence, registry well-formedness, independent association
+and full successful-domain coverage remain unproved. -/
+def candidate (i : ReferenceLocation.Packet.Input) : Option SourceProgram :=
+  LocatedFrames.body Decode.tablesT [Version.AddressEnvironment.spelling] refs i
+
+/-- Fixed partial decoder: every landed address-version success wins exactly.
+Only its refusal reaches the new actual-frame reader on the same input. The
+legacy branch retains its own scoped-loop policy; it is not rewritten here. -/
+def decode (i : ReferenceLocation.Packet.Input) : Option SourceProgram :=
+  match Version.AddressEnvironment.decode i.base.request with
+  | some p => some p
+  | none => candidate i
+
+theorem preserves (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (h : Version.AddressEnvironment.decode i.base.request = some p) :
+    decode i = some p := by simp only [decode, h]
+
+/-- The original frozen decoder's complete Source program is unchanged. -/
+theorem preserves_frozen (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (h : Decode.decode i.base.request = some p) : decode i = some p :=
+  preserves i p (Version.AddressEnvironment.preserves h)
+
+/-- Even arbitrary extra packet data cannot displace a frozen primitive program. -/
+example (packet : List ReferenceLocation.Packet.Entry) :
+    let r : Request := ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+      { funs := [] }, ⟨([( "b", .val .bool 256 [])], 0), {}⟩⟩, none⟩
+    let i : ReferenceLocation.Packet.Input := ⟨unresolved WithMetadata.Occurrence r, packet⟩
+    ∃ p, decode i = some p ∧ p.before = [.bool] ∧ p.after = [.bool] := by
+  dsimp only
+  exact ⟨_, preserves_frozen _ _ rfl, rfl, rfl⟩
+
+/-- Both branches consume this same Request; no unrelated fallback input is supplied. -/
+theorem decode_eq_some (i : ReferenceLocation.Packet.Input) (p : SourceProgram) :
+    decode i = some p ↔ Version.AddressEnvironment.decode i.base.request = some p ∨
+      (Version.AddressEnvironment.decode i.base.request = none ∧ candidate i = some p) := by
+  cases h : Version.AddressEnvironment.decode i.base.request <;> simp [decode, h]
+
+/-- The new branch retains the exact entry, original raw statements and fixed registry.
+This equation deliberately does not assert an independent Source association. -/
+theorem new_branch (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (old : Version.AddressEnvironment.decode i.base.request = none)
+    (h : decode i = some p) :
+    ∃ e, LocatedFrames.entry Decode.tablesT [Version.AddressEnvironment.spelling] refs i = some e ∧
+      Recursive.Contextual.body Decode.tablesT
+        (Decode.Metadata.registry Decode.tablesT [Version.AddressEnvironment.spelling] i.base.request.contract)
+        e i.base.request.input.raw = some p := by
+  have hc : candidate i = some p := by
+    rcases (decode_eq_some i p).mp h with hp | ⟨_, hp⟩
+    · rw [old] at hp; cases hp
+    · exact hp
+  exact Option.bind_eq_some_iff.mp hc
+
+/-- A retained compound reference leaf is actually parsed and checked. -/
+private theorem reference_array : (reference "bool[]").isSome = true := by
+  change (if referenceShape (.array (.elem .bool) .none) then
+    some (.array (.elem .bool) .none : Source.Syn .typeName) else none).isSome = true
+  simp [referenceShape]
+
+/-- Opaque syntax cannot smuggle an unrecorded function annotation into the type tree. -/
+example : reference "function() external view" = none := by
+  change (if referenceShape (.fnType .nil (some .external) (some .view) .nil) then
+    some (.fnType .nil (some .external) (some .view) .nil : Source.Syn .typeName) else none) = none
+  simp [referenceShape]
+
+/-- UTF-8, not the lossy byte truncation of individual Unicode code points. -/
+example : "é".toUTF8.data.toList = [195, 169] := by rfl
+
+/-- Fixed decoding reaches the actual located calldata program without parameters. -/
+example : ∃ p, decode (ReferenceLocation.Packet.control .calldata) = some p ∧
+    p.before = [.array .calldata .bool none] ∧ p.after = [.array .calldata .bool none] := by
+  exact ⟨_, rfl, rfl, rfl⟩
+
+/-- On the fixed new branch, the actual empty input remains the selected raw body. -/
+example (p : SourceProgram)
+    (h : decode (ReferenceLocation.Packet.control .calldata) = some p) :
+    ∃ e, LocatedFrames.entry Decode.tablesT [Version.AddressEnvironment.spelling] refs
+        (ReferenceLocation.Packet.control .calldata) = some e ∧
+      Recursive.Contextual.body Decode.tablesT
+        (Decode.Metadata.registry Decode.tablesT [Version.AddressEnvironment.spelling] { vars := [] }) e [] = some p :=
+  new_branch _ p rfl h
+
+/-- Parsed references retain the checked grammar evidence even before type inference. -/
+example : ∃ t ps, reference "bool[]" = some t ∧
+    Frontend.Checked.lex "bool[]".toUTF8.data.toList = .ok ps ∧
+    t.Derives (Frontend.Checked.tokensOf ps) ∧ t.prec = true := by
+  cases h : reference "bool[]" with
+  | none => have ha := reference_array; simp [h] at ha
+  | some t =>
+    obtain ⟨ps, hl, hd, hp⟩ := reference_derives _ _ h
+    exact ⟨t, ps, rfl, hl, hd, hp⟩
+
+/-- Change only the two ambient flags in the existing request; all positional
+annotations, locations, metadata, locals and raw statements are retained. -/
+def withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool) (mode : Option OFMode) :
+    ReferenceLocation.Packet.Input :=
+  { i with base := { i.base with request := { i.base.request with
+      input := { i.base.request.input with scope :=
+        { i.base.request.input.scope with unchecked := u, overflow := mode } } } } }
+
+/-- The current candidate does not inspect ambient mode flags. This exposes an
+association obligation, not a proof that ambient modes are semantically irrelevant. -/
+theorem candidate_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
+    (mode : Option OFMode) : candidate (withAmbient i u mode) = candidate i := by
+  have hw (E : Source.Env) (scope : Option String) (owner : LocalOwner)
+      (L : ECtx) : ∀ index,
+      LocatedFrames.walk refs E scope (withAmbient i u mode) owner index L =
+        LocatedFrames.walk refs E scope i owner index L := by
+    induction L with
+    | nil => intro index; rfl
+    | cons head rest ih =>
+      intro index
+      simp only [LocatedFrames.walk, ih]
+      rfl
+  simp only [candidate, LocatedFrames.body, LocatedFrames.entry, LocatedFrames.locals]
+  simp only [withAmbient, localTable, FrameReading.owner] at hw ⊢
+  simp only [hw]
+  rfl
+
+/-- Nondefault flags select this same candidate for every request and packet.
+The legacy branch refuses these flags; this is not an admission criterion. -/
+theorem decode_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
+    (mode : Option OFMode) (h : u = true ∨ mode ≠ none) :
+    decode (withAmbient i u mode) = candidate i := by
+  rw [← candidate_withAmbient i u mode]
+  have hp : Decode.plain (withAmbient i u mode).base.request = false := by
+    rcases h with rfl | hm
+    · simp [Decode.plain, withAmbient]
+    · cases mode with
+      | none => exact False.elim (hm rfl)
+      | some m => simp [Decode.plain, withAmbient]
+  have hr (raw : List RawStmt) :
+      Decode.plain { (withAmbient i u mode).base.request with input :=
+        { (withAmbient i u mode).base.request.input with raw := raw } } = false := hp
+  simp only [decode, Version.AddressEnvironment.decode, Decode.decode, hp,
+    Bool.false_eq_true, ↓reduceIte, Version.AddressEnvironment.candidate,
+    Decode.Calls.decode, Decode.WithExpr.decode, hr]
+
+namespace RawModes
+
+/-- Direct one-local input: ambient mode and operator spelling are independent. -/
+def request (u : Bool) (mode : Option OFMode) (raw : List RawStmt) : Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, raw,
+    { funs := [], unchecked := u, overflow := mode },
+    ⟨([("x", .val .uint)], 1), {}⟩⟩, none⟩
+
+def bump : RawStmt := .assign (.name "x") (.binop .add (.name "x") (.num 1))
+
+def input (u : Bool) (mode : Option OFMode) (raw : List RawStmt) :
+    ReferenceLocation.Packet.Input :=
+  ReferenceLocation.Packet.unresolved (unresolved WithMetadata.Occurrence (request u mode raw))
+
+/-- Nondefault ambient flags select the new reader, preserving its exact output. -/
+theorem ambient (u : Bool) (mode : Option OFMode) (raw : List RawStmt)
+    (h : u = true ∨ mode ≠ none) :
+    decode (input u mode raw) = candidate (input false none raw) := by
+  exact decode_withAmbient (input false none raw) u mode h
+
+/-- The selected program retains the complete uint frame at both ends. -/
+theorem ordinary : ∃ p, candidate (input false none [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := ⟨_, rfl, rfl, rfl⟩
+
+/-- Explicit ignoring regions are still a gap of this fixed partial decoder. -/
+theorem explicit_ignoring : decode (input false none [.checked .ignoring [bump]]) = none := rfl
+
+example : ∃ p, decode (input true none [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := by
+  simpa only [ambient _ _ [bump] (Or.inl rfl)] using ordinary
+
+example : ∃ p, decode (input false (some .ignoring) [bump]) = some p ∧
+    p.before = [Source.Agreement.sourceTy .uint] ∧
+    p.after = [Source.Agreement.sourceTy .uint] := by
+  simpa only [ambient false (some .ignoring) [bump] (Or.inr (by decide))] using ordinary
+
+example : decode (input false none [.checked .ignoring [bump]]) ≠
+    decode (input false (some .ignoring) [bump]) := by
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [explicit_ignoring, ambient false (some .ignoring) [bump] (Or.inr (by decide)), hp]
+  exact Option.noConfusion
+
+/-- Actual lowering preserves this ordinary raw add and the entire snapshot,
+regardless of ambient flags. This alone is not Request.Succeeds. -/
+theorem lowering (u : Bool) (mode : Option OFMode) :
+    SuccessfulProductionRun (request u mode [bump]).input
+      ⟨[bump], (request u mode [bump]).input.before⟩ := by
+  simp only [SuccessfulProductionRun, request, lowerLoops, lowerList.eq_def, lowerStmt.eq_def, bump]
+  rfl
+
+/-- The explicit ignoring region survives lowering, including its body and mode. -/
+theorem lowering_region :
+    SuccessfulProductionRun (request false none [.checked .ignoring [bump]]).input
+      ⟨[.checked .ignoring [bump]], (request false none [.checked .ignoring [bump]]).input.before⟩ := by
+  simp only [SuccessfulProductionRun, request, lowerLoops, lowerList.eq_def, lowerStmt.eq_def, bump]
+  rfl
+
+/-- The refusal is downstream of a genuine lowering success, not a lowering filter. -/
+example : SuccessfulProductionRun (request false none [.checked .ignoring [bump]]).input
+      ⟨[.checked .ignoring [bump]], (request false none [.checked .ignoring [bump]]).input.before⟩ ∧
+    decode (input false none [.checked .ignoring [bump]]) = none :=
+  ⟨lowering_region, explicit_ignoring⟩
+
+example : SuccessfulProductionRun (request true (some .ignoring) [bump]).input
+      ⟨[bump], (request true (some .ignoring) [bump]).input.before⟩ ∧
+    (decode (input true (some .ignoring) [bump])).isSome = true := by
+  refine ⟨lowering _ _, ?_⟩
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [ambient _ _ [bump] (Or.inl rfl), hp]
+  rfl
+
+/-- The actual direct request succeeds through lowering, intrinsic elaboration
+and placement under the existing open kernel hypothesis, for every ambient mode. -/
+theorem succeeds (hk : Solidity.Goals.elabKernelTotal) (u : Bool) (mode : Option OFMode) :
+    (request u mode [bump]).Succeeds := by
+  letI : FreshNames := RawAddKernel.names
+  have he : elabStmtsP RawAddKernel.contract [RawAddKernel.statement]
+      { funs := [], unchecked := u, overflow := mode } (RawAddKernel.locals, 1) {} =
+      .ok ((RawAddKernel.parts, (RawAddKernel.locals, 1)), {}) := by
+    rw [show elabStmtsP RawAddKernel.contract [RawAddKernel.statement] = (do
+      let P ← elabStmtP RawAddKernel.contract RawAddKernel.statement
+      let Q ← elabStmtsP RawAddKernel.contract []
+      pure (P ++ Q)) from (hk.1 RawAddKernel.contract).1.2.1 _ []]
+    rw [elabStmtsP_nil]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [RawAddKernel.elaborated hk]
+    rfl
+  refine ⟨⟨[bump], (request u mode [bump]).input.before⟩,
+    (request u mode [bump]).input.before, RawAddKernel.parts, ?_, lowering u mode, he, ?_⟩
+  case refine_2 => rfl
+
+/-- The newly read ambient-ignoring add is an actual successful pipeline, not
+an input admitted by a decoder-success or frontend-origin premise. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    (request false (some .ignoring) [bump]).Succeeds ∧
+      (decode (input false (some .ignoring) [bump])).isSome = true := by
+  refine ⟨succeeds hk _ _, ?_⟩
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [ambient false (some .ignoring) [bump] (Or.inr (by decide)), hp]
+  rfl
+
+end RawModes
+
+end Fixed
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
