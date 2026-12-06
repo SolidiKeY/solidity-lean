@@ -570,6 +570,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Conditional
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
