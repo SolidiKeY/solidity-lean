@@ -2397,6 +2397,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.Decode.Marked
 import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
 import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
@@ -2424,6 +2425,7 @@ import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
@@ -4078,6 +4080,7 @@ import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 import Solidity.Source.AssumptionV2.EventApproximation.Control
 import Solidity.Source.AssumptionV2.EventApproximation.Expressions
+import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
