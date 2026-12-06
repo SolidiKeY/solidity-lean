@@ -14,9 +14,7 @@ def edges : List BodyEdge :=
    .tryOk, .tryError, .tryPanic, .tryOther]
 
 theorem mem_edges (edge : BodyEdge) : edge ∈ edges := by
-  cases edge <;> simp [edges]
-  rename_i mode
-  cases mode <;> simp
+  cases edge <;> first | decide | (rename_i mode; cases mode <;> decide)
 
 /-- Successful immediate children retain their edge even when bodies are equal. -/
 def children (stmt : RawStmt) : List (BodyEdge × List RawStmt) :=
@@ -24,14 +22,16 @@ def children (stmt : RawStmt) : List (BodyEdge × List RawStmt) :=
 
 theorem mem_children_iff (stmt : RawStmt) (edge : BodyEdge) (body : List RawStmt) :
     (edge, body) ∈ children stmt ↔ bodyChild edge stmt = some body := by
-  simp [children, List.mem_flatMap, List.mem_map, mem_edges]
+  simp only [children, List.mem_flatMap, mem_edges, List.mem_map, Option.mem_toList,
+    Prod.mk.injEq, exists_eq_right_right, true_and, exists_eq_right]
 
 /-- The existing lookup selects only one of the existing syntax blocks. -/
 theorem child_mem_blocks {stmt : RawStmt} {edge : BodyEdge} {body : List RawStmt}
     (h : bodyChild edge stmt = some body) : body ∈ stmt.blocks := by
   unfold bodyChild at h
-  obtain ⟨index, _, hi⟩ := Option.bind_eq_some_iff.mp h
-  exact List.mem_of_getElem? hi
+  split at h <;> (try split at h) <;>
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
+  all_goals exact List.mem_of_getElem? h
 
 /-- Preorder body occurrences, rooted at the empty path. No deduplication occurs. -/
 def enumerate (raw : List RawStmt) : List (List (Nat × BodyEdge) × List RawStmt) :=
@@ -51,8 +51,20 @@ theorem mem_enumerate_iff (raw : List RawStmt) (path : List (Nat × BodyEdge))
     (path, body) ∈ enumerate raw ↔ bodyAt raw path = some body := by
   induction path generalizing raw with
   | nil =>
-    rw [enumerate]
-    simp [bodyAt, eq_comm]
+    constructor
+    · intro h
+      rw [enumerate] at h
+      obtain h | h := List.mem_cons.mp h
+      · exact congrArg some (congrArg Prod.snd h).symm
+      obtain ⟨stmt, _, hs⟩ := List.mem_flatMap.mp h
+      obtain ⟨child, _, hc⟩ := List.mem_flatMap.mp hs
+      obtain ⟨⟨p, b⟩, _, heq⟩ := List.mem_map.mp hc
+      cases heq
+    · intro h
+      have hb : raw = body := Option.some.inj h
+      subst body
+      rw [enumerate]
+      exact List.mem_cons_self
   | cons step path ih =>
     rcases step with ⟨slot, edge⟩
     constructor
@@ -63,6 +75,7 @@ theorem mem_enumerate_iff (raw : List RawStmt) (path : List (Nat × BodyEdge))
       obtain ⟨stmt, _, hs⟩ := List.mem_flatMap.mp h
       obtain ⟨child, _, hc⟩ := List.mem_flatMap.mp hs
       obtain ⟨⟨p, b⟩, hp, heq⟩ := List.mem_map.mp hc
+      dsimp only at heq
       have heq' := Prod.mk.inj heq
       have hstep := List.cons.inj heq'.1
       have hpair := Prod.mk.inj hstep.1
