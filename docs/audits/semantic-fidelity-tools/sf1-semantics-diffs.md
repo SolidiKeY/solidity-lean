@@ -69,7 +69,7 @@ Solidity meaning. They do not prove external conformance of the inherited model.
 | Commits | Inspected change | Conclusion |
 |---|---|---|
 | `2ebc24b08c920b81ea7fd413c6d9c24a7efd168f`, `9abbcc9a6226b34d1cc90b7c474abfd37b17dc4a`, `973760c79eb01f4c1ebf13400c1f2d9c6de74a6c`, `89a1f07070fda3f9765b900f33fc5923d7657ea5`, `2ebb5824bdc7641e75182d526c38213e9d166170`, `f94dc3c0e863684ae227c9df59ee099b517e9441` | Event-prefix predicates, selector adapters and proofs. | No evaluator change in these patches. |
-| `14c7867aebb94cf408b88f3ceeee709675b4e122`, `0809808b4bd1a1337de083e4be55b77488eb64ec`, `3d58a121a758816ad25d604769694890564d7ef1`, `7eb14b91bb06336b838256e4bf5275dc8e17e473`, `9dac3b52c12709b6f019fe3cd9577903c0cc9593` | Proof-body repairs. | No changed evaluator or theorem premise identified. |
+| `14c7867aebb94cf408b88f3ceeee709675b4e122`, `0809808b4bd1a1337de083e4be55b77488eb64ec`, `3d58a121a758816ad25d604769694890564d7ef1`, `7eb14b91bb06336b838256e4bf5275dc8e17e473`, `9dac3b52c12709b6f019fe3cd9577903c0cc9593` | Proof-body repairs and an additive helper lemma. | No changed evaluator or theorem premise identified. |
 | `d2d861d4fd4e90223cfc0f6f66a034dcbdd9c7b2`, `65ff7fc9ad3baf84f30e77ab5da96698210f26a0` | Additive legacy-preservation proofs. The latter keeps original placeholders, plans and calldata-knowledge flags, with full result/state equality. | No external Solidity fidelity follows from this internal equality. |
 | `6aa3bcbd3a556015e5722952c09e96212b2a31fe`, `e0c5255179249ae9808bd932ffafb262a6325ad3` | Reachability comments and example controls. | No evaluator change. |
 | `68a3ff07c64591f380d959ec380529484edaa117` | `Source/CalldataNestedCopyControls.lean:dynamic_elements_stuck` records an existing refusal. | Added control exposes a copy gap; it does not change copying to fit a compiler. The underlying introduction still needs review. |
@@ -91,6 +91,35 @@ UNVERIFIABLE without an external binding argument; none is inferred here.
 The static assignment maps refusal to model `.revert`; EVM
 `WriteInStaticContext` is an exceptional halt, not the REVERT opcode. The narrow
 clean classification above does not equate these outcomes or their gas effects.
+
+## Merge-resolution checks
+
+The history query includes merges, not just lane commits. For the inspected
+master tip, `git log --since=2026-10-11T00:00:00Z --merges --format=%H --
+Solidity/Semantics Solidity/Source Solidity/Typing Solidity/Calculus` selects
+241 merge candidates. `git show --remerge-diff` has an in-scope patch for 24;
+the other 217 have no in-scope difference from Git's reconstructed merge.
+That is a merge-resolution check, not external validation of their inherited
+parents. Parent changes remain subject to the chronological audit.
+
+| Merge commits | Resolution reviewed | Conclusion |
+|---|---|---|
+| `9e30f0b65ff0` | Deletes `EventSuccessor.family_step` corollary; successor/evaluators unchanged. | No executable semantics change. |
+| `8c5cc79c2357` | Keeps generalized `source_cons_normal_run` instead of same-context private lemma; adapts callers. | Proof interface choice, not evaluator change. |
+| `febf70a6ba99` | `CallbackDerive.movesAt` combines live-formula callback inspection with weak-head normalization. | Proof search changes; no rule premise or transition equation changed. |
+| `67576ad839b5` | Explicit proof types and dependent equality binders in written-hash certificates. | Proof elaboration repair; no hashing or observation equation change. |
+| `6ef20e1223f9`, `127c2ee59de1`, `b6e05eb63cd4` | Combine decision-procedure fallbacks/imports and their proof adapters. | No Solidity transition or calculus rule meaning change; inherited decision claims not externally recertified. |
+| `2ee846384576`, `738fdc7791bc`, `c6491d36e319`, `02b1ab418025`, `209854fcef18`, `622e132b0b31`, `38ea2a4ede9d`, `fa25431f9b96`, `fa316863c03f` | Whitespace, feature numbering, documentation and merged imports. | No semantic equation change in the resolution. |
+| `23d23377414c` | Resolve decision imports to `MemHoist` plus `KIntBinder`; feature-number comments. | No rule/transition change. |
+| `de68527b0fce` | Array-reduction proof search uses computed `readBudget` and adjusts completeness coverage predicate. | Changes solver coverage, not Solidity behavior or rule semantics; no external runtime claim inferred. |
+| `94bdea9f7c11` | Combines fresh-index tracking with conditional branch hypotheses and negative-modal proof search in `ProvesDerive`. | Proof-search adapter; no new Solidity transition or changed rule constructor. |
+| `7b7c3bb1c0e8` | Removes obsolete untyped equivalence/havoc helper lemmas. | No evaluator change. |
+| `cebf18808c5c` | Unifies duplicate specification/notation formula resolvers, passes the same empty type hint at specification call sites. | No Solidity rule semantics change. |
+
+The three larger resolutions `b4e3bf01d1c0`, `adb43441bdf6`, and `8ff7f2d1d42e`
+are being checked separately; they are not included in the clean conclusions
+above until that review is complete. Short commit names in this section resolve
+uniquely in the inspected repository.
 
 ## Remaining obligations
 
