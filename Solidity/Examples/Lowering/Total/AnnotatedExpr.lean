@@ -1255,5 +1255,32 @@ theorem unchecked_subtraction (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.
   rw [inferred_body]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+/-- Actual checkedness at the reached subtraction constructs its local child placement. -/
+def checked_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := raw_subtraction_origin T Γ
+  checked := by
+    change true = (Tree.fromRaw true rawSubtraction).checked
+    exact (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The unchecked child cannot be placed at these actual raw and resolved occurrences. -/
+theorem unchecked_not_placed (T : Decode.Tables) (Γ : Source.Ctx) :
+    ¬ ∃ link : Placement (inferred T Γ).2.val.provenance (annotated T Γ false)
+        (Expr.mk subtraction ((mode false).at [1, 0])),
+      link.path = [1, 0] ∧ link.rawPath = [0, 1] := by
+  rintro ⟨link, typedPath, rawPath⟩
+  have mismatch := link.mode_eq true
+  rw [typedPath, rawPath] at mismatch
+  simp only [Tree.mode, raw_subtraction_origin, Option.map_some, Option.getD_some,
+    Tree.checked_fromRaw] at mismatch
+  change false = true at mismatch
+  contradiction
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (checked_placement T Γ).path = [1, 0] ∧ (checked_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
