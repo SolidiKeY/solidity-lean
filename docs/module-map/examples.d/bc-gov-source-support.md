@@ -269,5 +269,32 @@ certificate cannot close the proposed full-original conjunction. Selecting a
 drafting route alone neither approves its eventual semantic laws nor binds
 `benchmarkCorpus`.
 
+#### Additive v2 review draft: actual-execution obligations
+
+Assumed for this proposal: develop A using the existing YQ6 observation carrier
+because it retains event/log ordering and has ordered rollback laws. R11
+(H314, narrowed H1392) permits considering additive v2 beside unchanged v1;
+it neither selects A nor approves these proposed interfaces or semantic laws.
+B remains an alternative, not a rejected specification. This working presentation
+changes no lease, signature, semantics or goal statement.
+
+Each row below is a required producer conclusion for the corresponding consumer,
+not an assumed predicate that makes a chosen pair of outputs agree. The candidate
+ObservationsV2/SpecTransportV2/GovernancePassesV2 destinations above remain
+unallocated proposals; existing modules are reuse references, not write grants.
+
+| Required law | Actual inputs, output and consumer obligation |
+| --- | --- |
+| Produced execution identity | For each retained source/import closure and actual admitted artifact, identify the reached source/intrinsic/target executions, shared environment, resource prefix and call/frame occurrence. Supply actual producer-output equations and endpoint identities. The rich observer and state witness must refer to these executions, not independently chosen witnesses or an accepted subset. |
+| Existing trace compatibility | Reuse `Yul.World.Observation` and `interactionEvents`; establish that the rich trace projects to the **same execution's** frozen trace. Prove prefix/terminal compatibility at the approved observation points. `ObservationAgreement.exact_observations` is conditional on a supplied relation and does not establish these producer facts or both pass directions. |
+| Actual frame association and log encoding | Produce emitter/indexed topics/data including anonymous-event encoding from each original emit, and identify actual caller-prefix/callee-suffix boundaries before using `rollbackTrace` laws. Preserve complete ordered interactions/logs, nested and enclosing rollback and static restrictions; never infer interleaving from separate unordered event/log collections. |
+| State and journal association | Tie persistent/transient storage, heap/aliases, accounts/credits, code/termination and frame journals to those same executions and boundaries. Reuse an existing consumer's complete representation where applicable. `Yul/World/PendingCoupling.lean`'s `WorldLogAt` already lists entry/final representation, actual producer Step, execution, returndata and trace obligations; it supplies no instance and no complete governance correspondence. Preserve its raw-halt/returndata and coarse target-revert endpoint distinctions. |
+| Resource-prefix adequacy | Construct full observations for every allowed execution/resource prefix and prove the required consistency. The existing list rollback laws do not prove a monotone raw trace: a later enclosing revert removes logs that were not irrevocably committed. Do not equate that mutable journal with `Prefix.events` or silently drop required observations to obtain prefix consistency. Concrete visibility/commit representation and its correspondence remain review obligations. |
+| Full pass and specification transport | Supply full-observation forward and backward laws with unchanged environment soundness/surjectivity, admissibility and guards; retain the exact v1 asymmetry with no backward Forward premise. Establish the rich state/log facts beyond the compatibility projection. Consumers transport every original clause at its original observation point, preserving old state, frame, modality, failure and recipient guards, then conjoin the separate compiler/assembly/external-execution requirements. |
+
+These laws expose what a concrete v2 signature must demand from producers and
+supply to consumers; they do not define new predicates, certify original
+executions, settle visibility semantics or authorize an interface freeze.
+
 | Module | Its examples |
 |---|---|
