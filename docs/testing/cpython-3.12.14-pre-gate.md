@@ -1086,6 +1086,80 @@ successful complete suite, original tested handoff, signer limitations, exact
 workflow controls/equivalence and factory rollout/16 GiB enforcement remain open.
 All parent obligations, budgets and predecessor evidence are preserved.
 
+## Frozen-v2 property and fake-filesystem coverage
+
+A fresh owned, package-free venv copied the unchanged v2 executable (same
+SHA-256 `6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`)
+with `-I -m venv --copies --without-pip`. It uses the frozen source-tree library
+and extensions with separate site-packages. Four compatible pure-Python wheels
+were downloaded from public PyPI metadata URLs and verified before extraction:
+
+| Package / version | Wheel SHA-256 |
+|---|---|
+| Hypothesis 6.111.2 | `055e8228958e22178d6077e455fd86a72044d02dac130dbf9c8b31e161b9809c` |
+| attrs 26.1.0 | `c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309` |
+| sortedcontainers 2.4.0 | `a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0` |
+| pyfakefs 6.3.2 | `20b9889981459dde1fe1548b0e6c298a72c373951f9bd81a3c397ddda8591c55` |
+
+Hypothesis follows the frozen source's `Tools/requirements-hypothesis.txt` pin,
+not the latest version discovered during metadata lookup. Its required attrs
+and sortedcontainers dependencies satisfy metadata constraints; the
+`exceptiongroup` requirement applies only below Python 3.11. No optional extras
+were selected. Actual imports resolved all four packages from this venv and
+confirmed that neither Hypothesis nor pyfakefs fallback stubs remained active.
+This establishes metadata/byte integrity, not independent package signatures.
+
+The retained `run-properties.py` first runs a fresh package-free baseline, then
+extracts safe relative wheel members and repeats the identical selection. Never
+reuse its populated venv as a baseline. Its inner normal-runner command is:
+
+```sh
+CI=1 HYPOTHESIS_STORAGE_DIRECTORY="$extra/hypothesis-state" \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*NextafterTests.*' \
+  --match '*InaccessibleSysPath.test_discovery' \
+  test_math_property test_importlib
+```
+
+Here `$extra` is owned `property-extra`; the working directory is the frozen v2
+build. Retrieve the retained supervisor or review an equivalent: this block is
+not a standalone guarded launch. Before the pair, it requires 12 GiB available
+memory/free disk. Each run disables core dumps, uses a fresh short temporary
+path, polls memory every 0.5 seconds, and has a 1,800-second outer deadline with
+owned-process-group SIGINT/30-second/SIGKILL cleanup.
+
+Command-local `CI=1` selects the source's existing CI behavior and avoids its
+non-CI GitHub artifact-database replay. It does not claim workflow equivalence.
+The unchanged helper loads `slow-is-ok`: `deadline=None`, health checks
+`too_slow` and `differing_executors` suppressed. Other observed settings remain
+`max_examples=100`, `derandomize=False`, and all six default phases. No example
+limit, strategy, assertion or exclusion was changed. The owned example-database
+location was configured, but no state directory was created in this successful
+run. Remote historical examples were not replayed; generated examples are
+stochastic, and the runner's case count is not an example count or exhaustive
+proof.
+
+The baseline completed both groups: three cases, all three skipped, exit 0 in
+1.004 seconds. With dependencies: **three cases passed, no skips/failures/errors**,
+exit 0 in 2.002 seconds. The math cases test `nextafter` repeated-step agreement
+and composition using their unchanged declared strategies. The import case
+uses pyfakefs to create an inaccessible fake directory and checks distribution
+discovery; it does not create `/access-denied` on the real filesystem. Separate
+serial workers isolate the two groups. No group remained unexecuted or was
+interrupted, and no timeout or guard stop occurred. Minimum sampled available
+memory was 17,693,036,544 bytes, not a hard host memory guarantee.
+
+V1/v2 hashes, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged. Empty owned temporary paths were removed and no owned interpreter
+remained running. Retain the venv, wheels, metadata and private records until
+review; rollback removes only `property-extra` after ownership/live-process
+checks. No system packages or persistent environment settings need reverting.
+Earlier full-suite/timezone failures, other remaining coverage, successful
+complete suite, original tested handoff, signer limitations, exact workflow
+controls/equivalence and factory rollout/16 GiB enforcement remain open. Parent
+obligations, budgets and predecessor evidence are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
