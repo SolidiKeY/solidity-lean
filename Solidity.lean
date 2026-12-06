@@ -2253,6 +2253,7 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
+import Solidity.Correctness.Elab.KnotStable.Hoist
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
@@ -2334,6 +2335,7 @@ import Solidity.Correctness.Lowering.Sim.Coverage.SpellingObstruction
 import Solidity.Correctness.Lowering.Sim.Coverage.ThreadedV2
 import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Lowering.Sim.CoverageControl
+import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 import Solidity.Correctness.Lowering.Sim.Expr.Capture
 import Solidity.Correctness.Lowering.Sim.Expr.Frame
