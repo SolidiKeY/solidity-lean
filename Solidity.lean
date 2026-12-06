@@ -1149,6 +1149,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
+import Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
@@ -2359,6 +2360,7 @@ import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
+import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
@@ -2445,6 +2447,14 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedIndex
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedSource
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
@@ -2477,6 +2487,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
+import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws

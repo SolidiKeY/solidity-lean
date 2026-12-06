@@ -11,3 +11,14 @@
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Conditional.lean` | Conditional allocation and distinct nominal identity refusal controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ArrayRows.lean` | Array-child metadata transport preserves first-match observations and root-width omission. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Index.lean` | Actual nested-array capture and declaration refusal controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IndexedDeclaration.lean` | Exhaustive target resolution and declaration guards for actual array-head indexing. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryContext.lean` | Memory and calldata context transport derived from actual nested-array capture. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryDeclaration.lean` | Composed memory capture, retained contexts, identifier inference and declaration guards. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryIndex.lean` | Exact memory-array capture transitions, including mapping and freshness refusals. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/IndexedDeclaration.lean` | Array-index declarations exercise target resolution and both Source refusal guards. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/MemoryIndex.lean` | Actual nested memory-array capture, duplicate rows and Source location controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedContext.lean` | Retained context correspondence for actual fixed-array reference captures. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedDeclaration.lean` | Selected Source declaration correspondence for successful fixed storage capture. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedIndex.lean` | Fixed-array capture keeps actual bounds, mapping and fresh-name refusal precedence. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedSource.lean` | Fixed-array head inference derives the literal bound and retains declaration refusals. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Fixed.lean` | Actual fixed-array captures, retained duplicate rows and distinct zero-length refusals. |
