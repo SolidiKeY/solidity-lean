@@ -55,6 +55,32 @@ theorem caught_self_body_keeps_snapshot :
   intro _ _
   exact Nat.zero_lt_succ 0
 
+private def readerReturning : DecodeKnot contract
+  | .stmt _ => fun sc st memo =>
+      if sc.top then .error "branch reader not installed"
+      else .ok (([], ([], if sc.unchecked then st.2 + 1 else st.2 * 2)), memo)
+  | _ => fun _ _ _ => .error "unexpected callback"
+
+/-- The production block `{ revert; }`, with a supplied child callback, installs
+its branch reader and retains the incoming unchecked flag. The child returns a
+new counter and clears locals; the production return restores the caller's
+locals and preserves the exact memo. Calling the child at the original top-level
+reader refuses, so the successful production results observe the reader change. -/
+theorem production_block_reads_and_returns (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    knotF contract readerReturning (.stmt (.block [.revert]))
+      {scope with unchecked := true} (Γ, n) memo = .ok (([], (Γ, n + 1)), memo) ∧
+    knotF contract readerReturning (.stmt (.block [.revert]))
+      scope (Γ, n) memo = .ok (([], (Γ, n * 2)), memo) ∧
+    readerReturning (.stmt .revert) scope (Γ, n) memo =
+      .error "branch reader not installed" := by
+  refine ⟨?_, ?_, rfl⟩
+  · exact (knotF_block contract readerReturning [.revert]
+      {scope with unchecked := true} (Γ, n) memo).trans (by rfl)
+  · exact (knotF_block contract readerReturning [.revert]
+      scope (Γ, n) memo).trans (by rfl)
+
+#print axioms production_block_reads_and_returns
+
 #print axioms literal_target_refuses_at_zero_cut
 #print axioms caught_self_body_keeps_snapshot
 
