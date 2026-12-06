@@ -30,14 +30,14 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
 test('ABI templates compile across operation/shape combinations and size bounds',()=>{
   const compile=compiler(referenceCompiler()), rng=seeded(4821), covered=new Set();
   for(let i=0;i<2400;i++) {
-    const record=generate(rng,i%2 ? 1 : 32), key=record.kind+':'+record.shape;
+    const size=i%2 ? 1 : 32, record=generate(rng,size), key=record.kind+':'+record.shape+':'+size;
     if(covered.has(key)) continue;
     const output=compile({language:'Solidity',sources:{'test.sol':{content:record.program}},
       settings:{outputSelection:{'*':{'':['ast']}}}});
     assert.deepEqual((output.errors??[]).filter(e=>e.severity==='error'),[],record.program);
     covered.add(key);
   }
-  assert.equal(covered.size,kinds.length*13);
+  assert.equal(covered.size,kinds.length*13*2);
 });
 
 test('ABI minimization preserves reproduced mismatches and records blocked reductions',async()=>{
