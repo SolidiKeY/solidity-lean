@@ -3,7 +3,12 @@
 Audit subject: `203da071f130006167665108435788785007c44e`. This is a read-only
 semantic audit, not a proof of Ethereum conformance. H7586 forbids changes to
 Lean files, the registered goal, premises, registration and plans. All audit
-changes stay under `docs/audits/semantic-fidelity-tools/`. In particular,
+content stays under `docs/audits/semantic-fidelity-tools/`. H7669 explicitly authorizes
+this lane to include only the generated catalog link to this report, using
+`check-doc-navigation.py --write` and preserving unrelated entries. This scope
+ruling supersedes H7668; it does not claim applied native scope or landing.
+The review guard allows this generated output only with `--generated-catalog`
+and checks it against the generator. In particular,
 `Solidity.Goals.soundnessRedTeam` remains `Unstated`; this document does not
 close that proposition.
 
@@ -172,10 +177,11 @@ was changed to make any check pass.
 
 ## Repeating this audit
 
-Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py`
+Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py --generated-catalog`
 to check the write scope, unchanged frozen semantic inputs and cited local
-commit identities. The guard enforces the strict two-path lease without
-exceptions for generated outputs. Add `--history` to reproduce the focused master pickaxe
+commit identities. Without the opt-in the guard enforces the strict two-path
+lease. The opt-in permits only the factory-requested catalog path and also
+requires the navigation generator check to pass. Add `--history` to reproduce the focused master pickaxe
 searches. This script checks review inputs, not semantic correctness; repeat
 the human comparison against E/Y/S/T and the finder/skeptic review when inputs
 change. Build output and handoff records are external evidence, not this
