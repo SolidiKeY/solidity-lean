@@ -302,4 +302,224 @@ theorem loop_stmt_dispatch [FreshNames] (rs : Option (List String)) (s : RawStmt
   rw [LowerKernel.fixed.2.1]
   cases s <;> simp_all [LowerKernel.stmtStep]
 
+/-- An actual bind refuses either in its prefix or after an exact successful prefix receipt. -/
+theorem run_bind_error_iff {α β : Type} (x : LowerM α) (f : α → LowerM β)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((x >>= f).run fl).run sc).run before).run memo = .error why ↔
+    (((x.run fl).run sc).run before).run memo = .error why ∨
+    ∃ a mid st m, (((x.run fl).run sc).run before).run memo =
+      .ok (((a, mid), st), m) ∧
+      ((((f a).run mid).run sc).run st).run m = .error why := by
+  constructor
+  · intro run
+    cases hx : (((x.run fl).run sc).run before).run memo with
+    | error err =>
+      simp only [StateT.run, ReaderT.run, bind, StateT.bind, ReaderT.bind] at hx run
+      simp only [hx, Except.bind] at run
+      cases run
+      exact Or.inl rfl
+    | ok receipt =>
+      rcases receipt with ⟨⟨⟨a, mid⟩, st⟩, m⟩
+      refine Or.inr ⟨a, mid, st, m, rfl, ?_⟩
+      rw [run_bind_ok _ _ fl mid sc before st memo m a hx] at run
+      exact run
+  · rintro (hx | ⟨a, mid, st, m, hx, hf⟩)
+    · simp only [StateT.run, ReaderT.run, bind, StateT.bind, ReaderT.bind] at hx ⊢
+      simp only [hx, Except.bind]
+    · rw [run_bind_ok _ _ fl mid sc before st memo m a hx]
+      exact hf
+
+
+/-- Mapping a successful value cannot introduce a raw lowering refusal. -/
+theorem run_bind_pure_error_iff {α β : Type} (x : LowerM α) (f : α → β)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((x >>= fun a => pure (f a)).run fl).run sc).run before).run memo = .error why ↔
+    (((x.run fl).run sc).run before).run memo = .error why := by
+  rw [run_bind_error_iff]
+  constructor
+  · rintro (hx | ⟨a, mid, st, m, hx, hf⟩)
+    · exact hx
+    · change Except.ok (((f a, mid), st), m) = Except.error why at hf
+      cases hf
+  · exact Or.inl
+
+/-- Outside refusal is exactly its child's refusal from empty flags; no final state is exposed. -/
+theorem outside_error_iff [FreshNames] {α : Type} (x : LowerM α)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((LowerM.outside x).run fl).run sc).run before).run memo = .error why ↔
+    (((x.run {}).run sc).run before).run memo = .error why := by
+  rcases before with ⟨locals, counter⟩
+  rw [outside_run]
+  cases h : (((x.run {}).run sc).run (locals, counter)).run memo <;> simp [Except.map]
+
+/-- Actual ordered guard allocation never refuses, for either condition form. -/
+theorem notAny_ne_error [FreshNames] (ks : List Abrupt) (condition : Option RawExpr)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((notAny ks condition).run fl).run sc).run before).run memo ≠ .error why := by
+  rcases before with ⟨locals, counter⟩
+  rcases h : orderedNames ks fl counter with ⟨xs, final, n⟩
+  cases condition with
+  | none => rw [notAny_ordered_bare]; simp [h]
+  | some c => rw [notAny_ordered_condition]; simp [h]
+
+private theorem list_finish_ne_error [FreshNames] (head : RawStmt) (ah : List Abrupt)
+    (tail : List RawStmt) (other : List Abrupt) (fl : LoopFlags) (sc : ElabScope)
+    (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((do
+      if tail.isEmpty then pure ([head], ah)
+      else pure ([head, RawStmt.ite (← notAny ah) tail []], Abrupt.union ah other) :
+        LowerM (List RawStmt × List Abrupt)).run fl).run sc).run before).run memo ≠
+      .error why := by
+  cases empty : tail.isEmpty with
+  | true =>
+    simp only [empty, ↓reduceIte]
+    intro bad
+    change Except.ok (((([head], ah), fl), before), memo) = Except.error why at bad
+    cases bad
+  | false =>
+    simp only [empty, Bool.false_eq_true, ↓reduceIte]
+    change ((((notAny ah >>= fun guard => pure
+      ([head, RawStmt.ite guard tail []], Abrupt.union ah other)).run fl).run sc).run
+        before).run memo ≠ .error why
+    intro bad
+    have refused := (run_bind_pure_error_iff (notAny ah)
+      (fun guard => ([head, RawStmt.ite guard tail []], Abrupt.union ah other))
+      fl sc before memo why).mp bad
+    exact notAny_ne_error ah none fl sc before memo why refused
+
+/-- Actual list refusal occurs in the head, or in the tail at the exact successful head state. -/
+theorem list_error_iff [FreshNames] (rs : Option (List String)) (s : RawStmt)
+    (ss : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((lowerList rs (s :: ss)).run fl).run sc).run before).run memo = .error why ↔
+    ((((lowerStmt rs s).run fl).run sc).run before).run memo = .error why ∨
+    ∃ head ah mid st m,
+      ((((lowerStmt rs s).run fl).run sc).run before).run memo =
+        .ok ((((head, ah), mid), st), m) ∧
+      (ah.isEmpty = true ∨ s.isJump = false) ∧
+      ((((lowerList rs ss).run mid).run sc).run st).run m = .error why := by
+  let rest (head : RawStmt) (ah : List Abrupt) : LowerM (List RawStmt × List Abrupt) := do
+    if ah.isEmpty then
+      let (tail, other) ← lowerList rs ss
+      pure (head :: tail, other)
+    else if s.isJump then pure ([head], ah)
+    else
+      let (tail, other) ← lowerList rs ss
+      if tail.isEmpty then pure ([head], ah)
+      else pure ([head, RawStmt.ite (← notAny ah) tail []], Abrupt.union ah other)
+  have suffix (head : RawStmt) (ah : List Abrupt) (mid : LoopFlags)
+      (st : ECtx × Nat) (m : CallMemo) :
+      ((((rest head ah).run mid).run sc).run st).run m = .error why ↔
+      (ah.isEmpty = true ∨ s.isJump = false) ∧
+      ((((lowerList rs ss).run mid).run sc).run st).run m = .error why := by
+    cases quiet : ah.isEmpty with
+    | true =>
+      simp only [rest, quiet, ↓reduceIte]
+      rw [run_bind_pure_error_iff]
+      simp
+    | false =>
+      cases jump : s.isJump with
+      | true =>
+        simp only [rest, quiet, jump, Bool.false_eq_true, ↓reduceIte]
+        change (Except.ok (((([head], ah), mid), st), m) = Except.error why) ↔ _
+        simp
+      | false =>
+        simp only [rest, quiet, jump, Bool.false_eq_true, ↓reduceIte]
+        rw [run_bind_error_iff]
+        constructor
+        · rintro (bad | ⟨⟨tail, other⟩, next, st2, m2, child, finish⟩)
+          · exact ⟨by simp, bad⟩
+          · exact False.elim (list_finish_ne_error head ah tail other next sc st2 m2 why finish)
+        · rintro ⟨called, bad⟩
+          exact Or.inl bad
+  rw [LowerKernel.fixed.1]
+  change ((((lowerStmt rs s >>= fun (head, ah) => rest head ah).run fl).run sc).run
+    before).run memo = .error why ↔ _
+  rw [run_bind_error_iff]
+  constructor
+  · rintro (bad | ⟨⟨head, ah⟩, mid, st, m, child, finish⟩)
+    · exact Or.inl bad
+    · exact Or.inr ⟨head, ah, mid, st, m, child, (suffix head ah mid st m).mp finish⟩
+  · rintro (bad | ⟨head, ah, mid, st, m, child, called, tail⟩)
+    · exact Or.inl bad
+    · exact Or.inr ⟨(head, ah), mid, st, m, child,
+        (suffix head ah mid st m).mpr ⟨called, tail⟩⟩
+
+/-- A refusing list preserves reservation up to its actual successful head prefix. -/
+theorem list_error_prefix_reserved [FreshNames] (rs : Option (List String)) (s : RawStmt)
+    (ss : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerList rs (s :: ss)).run fl).run sc).run before).run memo = .error why) :
+    ((((lowerStmt rs s).run fl).run sc).run before).run memo = .error why ∨
+    ∃ head ah mid st m,
+      ((((lowerStmt rs s).run fl).run sc).run before).run memo =
+        .ok ((((head, ah), mid), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      (ah.isEmpty = true ∨ s.isJump = false) ∧
+      ((((lowerList rs ss).run mid).run sc).run st).run m = .error why := by
+  rcases (list_error_iff rs s ss fl sc before memo why).mp run with bad | receipt
+  · exact Or.inl bad
+  · rcases receipt with ⟨head, ah, mid, st, m, child, called, tail⟩
+    obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerStmt_preserves_flags
+      rs s head ah fl mid sc before st memo m child
+    exact Or.inr ⟨head, ah, mid, st, m, child, ctx, cache, grow,
+      Nat.le_trans reserved grow, called, tail⟩
+
+/-- Actual ite lowering visits the then branch first, then the else branch at its exact state. -/
+theorem ite_error_iff [FreshNames] (rs : Option (List String)) (c : RawExpr)
+    (t e : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.ite c t e)).run fl).run sc).run before).run memo = .error why ↔
+    ((((lowerList rs t).run fl).run sc).run before).run memo = .error why ∨
+    ∃ lowered kinds mid st m,
+      ((((lowerList rs t).run fl).run sc).run before).run memo =
+        .ok ((((lowered, kinds), mid), st), m) ∧
+      ((((lowerList rs e).run mid).run sc).run st).run m = .error why := by
+  have site : ((((lowerStmt rs (.ite c t e)).run fl).run sc).run before).run memo =
+      ((((do let (x, ax) ← lowerList rs t
+             let (y, ay) ← lowerList rs e
+             pure (RawStmt.ite c x y, if fl.inLoop then Abrupt.union ax ay else []) :
+               LowerM _).run fl).run sc).run before).run memo := by
+    rw [LowerKernel.fixed.2.1]
+    rcases fl with ⟨brk, cnt, ret, inLoop⟩
+    cases inLoop <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside,
+      LowerKernel.stmtInside, bind_assoc, pure_bind] <;> rfl
+  rw [site, run_bind_error_iff]
+  constructor
+  · rintro (bad | ⟨⟨lowered, kinds⟩, mid, st, m, child, finish⟩)
+    · exact Or.inl bad
+    · exact Or.inr ⟨lowered, kinds, mid, st, m, child,
+        (run_bind_pure_error_iff _ _ mid sc st m why).mp finish⟩
+  · rintro (bad | ⟨lowered, kinds, mid, st, m, child, finish⟩)
+    · exact Or.inl bad
+    · exact Or.inr ⟨(lowered, kinds), mid, st, m, child,
+        (run_bind_pure_error_iff _ _ mid sc st m why).mpr finish⟩
+
+/-- A refusing ite preserves reservation up to its actual successful then-prefix. -/
+theorem ite_error_prefix_reserved [FreshNames] (rs : Option (List String)) (c : RawExpr)
+    (t e : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerStmt rs (.ite c t e)).run fl).run sc).run before).run memo = .error why) :
+    ((((lowerList rs t).run fl).run sc).run before).run memo = .error why ∨
+    ∃ lowered kinds mid st m,
+      ((((lowerList rs t).run fl).run sc).run before).run memo =
+        .ok ((((lowered, kinds), mid), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      ((((lowerList rs e).run mid).run sc).run st).run m = .error why := by
+  rcases (ite_error_iff rs c t e fl sc before memo why).mp run with bad | receipt
+  · exact Or.inl bad
+  · rcases receipt with ⟨lowered, kinds, mid, st, m, child, finish⟩
+    obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags
+      rs t lowered kinds fl mid sc before st memo m child
+    exact Or.inr ⟨lowered, kinds, mid, st, m, child, ctx, cache, grow,
+      Nat.le_trans reserved grow, finish⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
