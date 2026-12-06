@@ -1160,6 +1160,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Storage
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckLiteral
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTrace
@@ -2456,6 +2457,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
