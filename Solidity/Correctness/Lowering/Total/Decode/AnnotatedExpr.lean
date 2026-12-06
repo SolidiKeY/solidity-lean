@@ -983,6 +983,15 @@ theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q
   apply link.eval_replace m G F n p known
   intro frame k fuel
   cases k <;> cases known <;> rfl
+/-- A local-variable read also discharges its complete equation independently of node flags.
+The real indexed lookup, state, timeout and outer calldata guard remain unchanged. -/
+theorem ChildLink.eval_replace_local {Γ τ σ} {root : Expr E Γ τ} {i : Source.Idx Γ σ} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.local i) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
 /-- Agreement on original argument expression occurrences preserves the converted helper action.
 The real conversion and value extraction still run under the unchanged caller frame. -/
 theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
