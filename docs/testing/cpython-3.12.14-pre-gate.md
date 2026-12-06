@@ -1723,6 +1723,13 @@ of this staged-path rehearsal, not proof of failure at a correctly populated
 compiled-in prefix. No `PYTHONHOME` workaround, forced build predicate, assertion
 change, prefix overwrite or failing-test retry was used.
 
+The existing-prefix refusal also applies to an owned empty directory. Do not
+populate the compiled-in prefix temporarily, replace it, or remove it to make
+the destination appear fresh. Additive versioning does not waive this guard.
+Correctly populated compiled-prefix observations are therefore deferred; both
+`DESTDIR` relocation failures above remain unwaived. This restriction does not
+establish installation acceptance or discharge source-validation obligations.
+
 A separate smoke check created a fresh owned venv successfully:
 
 ```sh
@@ -1759,6 +1766,55 @@ and signer limitations, H7503/H7505 exact-command controls and resolution
 environment, workflow equivalence, real-host rollout and factory 16 GiB enforcement
 remain unfinished. No systemd scope, hard enforcement or runtime PASS is claimed.
 Parent budgets, acceptance obligations and predecessor evidence remain preserved.
+
+## GLE library discovery on frozen v2
+
+The full v2 run skipped `test.test_ctypes.test_find.Test_OpenGL_libs.test_gle`
+because `lib_gle` was unavailable. A later isolated supplement downloaded Debian
+`libgle3` and `libgle3-dev`, both `3.1.2-1+b2`, using the retained authenticated
+APT metadata and native `/usr/bin/apt-get download`. Their 50,560-byte and
+57,444-byte archives matched the package-index SHA256 values. `dpkg-deb -x`
+extracted them into a fresh owned `gle-extra/overlay`; no installation scripts,
+system changes or fabricated library links were used. The development package
+supplies the authentic linker entry needed by library discovery. Existing system
+GL/GLU and their dependencies remain external dependencies, recorded by `ldd`.
+
+With `$extra` naming the owned `gle-extra` directory, the archived supervisor
+prepends its `overlay/usr/lib/x86_64-linux-gnu` to command-local
+`LD_LIBRARY_PATH`, preserving any inherited value, and executes:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/gle.xml" \
+  --match '*Test_OpenGL_libs.test_gle' test_ctypes
+```
+
+Launch it with `flock "$writer_lock" python3 "$extra/run-gle.py"` from
+`/workspace`. The ordinary runner reported **one pass, no skips/errors/failures**,
+exit 0 in **1.001 seconds** measured by the supervisor. All resource flags were
+disabled. The unchanged test discovers and loads the library and resolves
+`gleGetJoinStyle`; it does not call that function or validate graphics rendering.
+The original full-run skip remains in its ledger rather than being rewritten.
+
+The executable remains SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+CPython `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. Post-run preservation
+checks matched v1/v2 binaries, all 4,577 source files and thirteen v2 extensions.
+The original 12 GiB available-memory/free-disk admission, 0.5-second memory
+sampling, disabled core dumps, 1,800-second outer deadline and owned-process-group
+cleanup remained in force; minimum sampled available memory was 17,629,130,752
+bytes, with no guard stop or timeout. The empty test temporary directory was
+removed and the compiled prefix remained empty.
+
+Retain the owned overlay and receipts until review. Rollback removes only
+`gle-extra` after ownership and live-process checks; command-local library paths
+require no system rollback. This is supplementary external-library test coverage,
+not signer verification of the CPython archive or installation acceptance.
+Both relocated-installation failures, all earlier failures/interruption and
+remaining coverage, successful complete-suite validation, original tested
+handoff, H7503/H7505 exact-command/environment controls, workflow equivalence,
+actual-host rollout and factory 16 GiB enforcement remain open. No parent budget,
+source assertion or existing-prefix refusal changes.
 
 ## Exact local resolution and actual-patch negative control
 
