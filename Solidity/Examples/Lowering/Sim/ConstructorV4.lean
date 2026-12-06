@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
+import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 /-! H7536's genuine constructor fixture (579bd4adf3ad) with empty ambient
 tables. Kernel proofs and executable producer checks are distinguished below. -/
 namespace Solidity.Examples.Lowering.Sim.ConstructorV4
@@ -56,26 +57,8 @@ theorem constructor_unassociated (b : Body) (u : Emitted)
     (d : FunDecl) (ρ : List (String × String)) (selfFrame : Bool)
     (Γf : ECtx) (funs : List (Name × FunDecl)) (k₀ : Nat)
     (site : b.site = .callee d ρ true selfFrame Γf funs k₀)
-    (m : ContextMap b.ctx u.Γ) : ¬ diagramV3.Assoc b u m := by
-  intro assoc
-  rcases assoc with old | unchecked
-  · rcases old.2.2.2 with ⟨s, spells, _⟩ | ⟨alias, binding, c, s, _, bound, _⟩
-    · have plain := spells.1
-      simp only [Total.Decode.plain, request, site, siteCallee,
-        Option.isNone, Bool.false_and] at plain
-      cases plain
-    · have callee := bound.toBound.callee
-      simp only [request, site, siteCallee, Option.some.injEq] at callee
-      subst c
-      cases bound.toBound.ordinaryEntry
-  · rcases unchecked.2.2.2.2.2 with ⟨raw, s, _, spells, _⟩ | empty
-    · have plain := spells.1
-      simp only [Total.Decode.plain, UncheckedV2.wrapped, request, site,
-        siteCallee, Option.isNone, Bool.false_and] at plain
-      cases plain
-    · have callee := empty.1
-      simp only [request, site, siteCallee] at callee
-      cases callee
+    (m : ContextMap b.ctx u.Γ) : ¬ diagramV3.Assoc b u m :=
+  CoverageV3.Callee.constructor_unassociated b u d ρ selfFrame Γf funs k₀ site m
 
 theorem constructor_no_sameInput (b : Body) (same : b.SameInput constructorBody)
     (m : ContextMap b.ctx constructorEmitted.Γ) : ¬ diagramV3.Assoc b constructorEmitted m :=
