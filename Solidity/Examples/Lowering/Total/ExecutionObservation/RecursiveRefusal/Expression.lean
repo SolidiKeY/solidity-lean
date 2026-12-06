@@ -58,6 +58,7 @@ theorem tuple_call {E : Env} (G : Glob E) (F : Fr) (state : St E) :
 #print axioms ExpressionRefusal.sole
 #print axioms ExpressionRefusal.assignment_rhs
 #print axioms ExpressionRefusal.assignment_location
+#print axioms ExpressionRefusal.index_base
 #print axioms ExpressionRefusal.propagates
 #print axioms conditional_yes
 #print axioms conditional_no_and_timeout

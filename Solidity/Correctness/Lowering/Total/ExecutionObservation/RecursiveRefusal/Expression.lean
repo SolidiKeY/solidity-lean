@@ -91,6 +91,21 @@ theorem assignment_location {E Γ τ σ} (G : Glob E) (program : Program G.prog)
     apply bind_next _ _ _ _ _ _ prior
     exact bind_first _ _ _ _ refused
 
+/-- Each index form evaluates its base before its index or normalization tail. -/
+theorem index_base {E Γ τ σ ρ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls)
+    (e : RExpr E Γ τ) (a : RExpr E Γ σ) (i : RExpr E Γ ρ)
+    (site : IndexExpression e a i) (before : State E Γ)
+    (admitted : known = true ∨ τ.containsCalldata = false) (receipt : Refusal E)
+    (refused : (Config.of n (.expression F known (path ++ [0]) calls a) before).Refused G program plan receipt) :
+    (Config.of (n+1) (.expression F known path calls e) before).Refused G program plan receipt := by
+  cases site
+  all_goals
+    change ((ExpressionStep.run _ _ _ _ _ _ _).run before).1 = _
+    simp only [ExpressionStep.run, Family.expressionCalls, Family.arguments,
+      admitted_action _ _ _ admitted]
+    exact bind_first _ _ _ _ refused
+
 /-- Every existing expression edge propagates the identical child receipt.
 No root refusal or syntactic reachability assumption is used. -/
 theorem propagates {E : Env} {G : Glob E} {program : Program G.prog}
@@ -130,12 +145,7 @@ theorem propagates {E : Env} {G : Glob E} {program : Program G.prog}
     apply bind_first
     exact sub_refusal _ _ _ _ refused
   | indexBase n F known path calls e a i site before admitted =>
-    cases site
-    all_goals
-      change ((ExpressionStep.run _ _ _ _ _ _ _).run before).1 = _
-      simp only [ExpressionStep.run, Family.expressionCalls, Family.arguments,
-        admitted_action _ _ _ admitted]
-      exact bind_first _ _ _ _ refused
+    exact index_base G program plan n F known path calls e a i site before admitted receipt refused
   | indexArray n F known path calls a i h before middle after value av admitted prior normal =>
     change ((ExpressionStep.run _ _ _ _ _ _ _).run before).1 = _
     simp only [ExpressionStep.run, Family.expressionCalls, Family.arguments,
