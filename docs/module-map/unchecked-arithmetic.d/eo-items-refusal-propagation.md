@@ -1,0 +1,2 @@
+- `Solidity/Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Items.lean`: `Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.itemsEdge_refused` transports the exact receipt through every published `ItemsEdge`, using actual successful prefixes for tails.
+- `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Items.lean`: executed sequence, unchecked restoration, mutating guard and finite-exhaustion controls. These are Source-model claims, not external EVM tests or canonical lowering-goal acceptance.
