@@ -156,4 +156,17 @@ example :
 #print axioms hoistArgs_trace_v2
 #print axioms hoistCallArgs_trace_v2
 #print axioms tuple_trace_v2
+
+/-- The constructed first-refusal traversal trace contains only the first callback site. -/
+example (s t : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTraceV2 contract refusing (fun K => [s, t].mapM (fun x => K (.stmt x)))
+      sc st memo [⟨.stmt s, sc, st, memo⟩] := by
+  simp only [List.mapM_cons]
+  exact .bindError (.ofV1 (.call _ _ _ _)) rfl
+/-- An absent optional annotation does not call the supplied producer. -/
+example (k : DecodeKnot contract) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTraceV2 contract k (fun K => (none : Option RawStmt).mapM (fun x => K (.stmt x)))
+      sc st memo [] := .ofV1 (.constant (pure none) sc st memo)
+#print axioms mapM_trace_v2
+#print axioms optionMapM_trace_v2
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final

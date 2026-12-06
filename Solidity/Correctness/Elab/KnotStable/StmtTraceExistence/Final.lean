@@ -617,4 +617,34 @@ theorem tuple_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
     | (intro v)
     | (dsimp only [panicProducerWithCallbacks])
     | split
+/-- List traversal retains the actual output and state of each reached element. -/
+theorem mapM_trace_v2 {C : Contract} {δ β : Type} (k : DecodeKnot C)
+    (xs : List δ) (F : DecodeKnot C → δ → ElabM β) (sc st memo)
+    (body : ∀ x ∈ xs, ∀ st memo,
+      ∃ sites, DecodeTraceV2 C k (fun K => F K x) sc st memo sites) :
+    ∃ sites, DecodeTraceV2 C k (fun K => xs.mapM (F K)) sc st memo sites := by
+  induction xs generalizing st memo with
+  | nil => exact ⟨[], .ofV1 (.constant (pure []) sc st memo)⟩
+  | cons x xs ih =>
+    simp only [List.mapM_cons]
+    apply DecodeTraceV2.bind_exists (body x (by simp) st memo)
+    intro value next store returned
+    apply DecodeTraceV2.bind_exists (ih next store (fun y hy => body y (by simp [hy])))
+    intros
+    exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+
+/-- Optional traversal observes no callback for none and one actual computation
+for some, including its refusal and its full returned state and memo. -/
+theorem optionMapM_trace_v2 {C : Contract} {δ β : Type} (k : DecodeKnot C)
+    (x : Option δ) (F : DecodeKnot C → δ → ElabM β) (sc st memo)
+    (body : ∀ v, x = some v → ∃ sites, DecodeTraceV2 C k (fun K => F K v) sc st memo sites) :
+    ∃ sites, DecodeTraceV2 C k (fun K => x.mapM (F K)) sc st memo sites := by
+  cases x with
+  | none => exact ⟨[], .ofV1 (.constant (pure none) sc st memo)⟩
+  | some v =>
+    change ∃ sites, DecodeTraceV2 C k
+      (fun K => F K v >>= fun a => pure (some a)) sc st memo sites
+    apply DecodeTraceV2.bind_exists (body v rfl)
+    intros
+    exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
 end Solidity.ElabAgree.StmtTraceExistence
