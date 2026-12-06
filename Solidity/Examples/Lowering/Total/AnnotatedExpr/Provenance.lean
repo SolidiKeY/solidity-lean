@@ -212,6 +212,37 @@ example {E : Source.Env} {Δ : Source.RCtx} :
   intro agree
   have rootFlag := agree [] subtraction rfl
   cases rootFlag
+/-- A real constant's changed checked bit has equal full actions at every child horizon.
+The parent remains the actual chosen registered term, including both conversion edges. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .expr (inferred T Γ).2.val.typed.toR
+    root.eval G F n (mode innerChecked) p known reverse =
+      root.eval G F n ((mode innerChecked).replace [0, 0, 0] (fun _ => false)) p known reverse := by
+  dsimp only
+  apply Term.eval_replace_action (child := .expr (.const (Source.Q.ofInt 1)))
+    (path := [0, 0, 0]) (found := rfl)
+  intro frame k fuel direction
+  cases k <;> cases known <;> rfl
+/-- The selected constant is an actual expression whose flag differs, not a helper-only edit. -/
+example {E : Source.Env} {Δ : Source.RCtx} (innerChecked : Bool) :
+    ¬ (Term.expr (E := E) (Γ := Δ) (.const (Source.Q.ofInt 1))).ModesAgree
+      ((mode innerChecked).at [0, 0, 0]) (fun _ => false) := by
+  intro agree
+  have rootFlag := agree [] (.const (Source.Q.ofInt 1)) rfl
+  cases rootFlag
+/-- The same local constant equation composes through forward or reverse argument evaluation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .args (.cons (inferred T Γ).2.val.typed.toR .nil)
+    root.eval G F n (fun _ => true) p known reverse =
+      root.eval G F n (Mode.replace (fun _ => true) [0, 0, 0, 0] (fun _ => false)) p known reverse := by
+  dsimp only
+  apply Term.eval_replace_action (child := .expr (.const (Source.Q.ofInt 1)))
+    (path := [0, 0, 0, 0]) (found := rfl)
+  intro frame k fuel direction
+  cases k <;> cases known <;> rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
