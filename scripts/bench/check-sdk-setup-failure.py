@@ -4,7 +4,8 @@
 The caller supplies a hash-bound prior runtime identity record (binary, sdkId,
 loadedFiles). No compilation, SDK selection, baseline or full coverage claim.
 Loaded files are sampled at HOLD, not a proof of lifetime loader closure.
-The fixture must exercise accepted, rejected and unchecked kernel submissions.
+Either a static or dynamic compiled fixture may be bound. It must exercise
+accepted, rejected and unchecked kernel submissions.
 """
 import argparse
 import hashlib
@@ -140,8 +141,11 @@ def main():
             results.append(run(binding, case, directory))
     need(len({(r['exit'], r['semanticTranscript']) for r in results}) == 1, 'noninterference mismatch')
     print(json.dumps(dict(status='FOCUSED_SETUP_CONTROLS_PASS_NOT_SDK_ACCEPTANCE',
-        bindingSha256=args.binding_sha256, sdkId=binding['sdkId'], results=results,
-        boundary='Sampled dynamic runtime only; no lifetime, descendant, full ABI, suite or baseline acceptance.'), indent=2))
+        bindingSha256=args.binding_sha256, sdkId=binding['sdkId'],
+        selectedRuntime=dict(binary=binding['binary'],
+                             sha256=binding['loadedFiles'][binding['binary']]),
+        results=results,
+        boundary='One bound compiled runtime sampled only; no lifetime, descendant, full ABI, suite or baseline acceptance.'), indent=2))
 
 
 if __name__ == '__main__':
