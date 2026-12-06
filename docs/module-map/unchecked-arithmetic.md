@@ -128,6 +128,8 @@
 | `Examples/Lowering/Total/EnumUseDecode.lean` | Checks of the enum-use decoder: successful members and bounds through resolution, typing and value; local, state, absent-member, absent-enum, empty-table and memberless failures. |
 | `Solidity/Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Environment.lean` | Exact refusal propagation through operational environment credit, entry, and reentered edges. |
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Environment.lean` | Environment refusal propagation and ordinary rejection controls. |
+| `Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Exact child-to-parent refusal propagation for every existing expression edge, retaining runtime plans, typed contexts, fuel, successful prefixes, branch selection and complete receipt snapshots. Named sole and assignment exports support composition. |
+| `Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Kernel-reduced controls for both conditional selections and tuple/callee refusal, with a finite-timeout comparison and standard axiom audits. |
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Items.lean` | executed parent refusal after assignment, unchecked restoration and a mutating guard; the same sequence also has an exact finite-exhaustion control. These are Source-model claims, not external EVM tests or canonical lowering-goal acceptance. The refusal controls reuse the published `Solidity.Source.AssumptionV2.Traversal.items_refusal_propagates`; universal propagation remains with the recursive-refusal owner. |
 | Module | Role |
 | --- | --- |
