@@ -57,7 +57,11 @@ test('retained Simple discovery authenticates identity and closure before select
   const otherFile = path.join(perf, other.fixture), otherBytes = fs.readFileSync(otherFile);
   try {
     fs.appendFileSync(otherFile, '\n');
-    assert.throws(() => W.selectWorkloads(W.discoverWorkloads(root, perf), input));
+    assert.throws(() => W.selectWorkloads(W.discoverWorkloads(root, perf), input), error => {
+      assert.equal(error.code, 'ERR_ASSERTION');
+      assert.ok(error.message.startsWith('Fixture changed: ' + other.fixture));
+      return true;
+    });
   } finally { fs.writeFileSync(otherFile, otherBytes); }
   positive();
 });
