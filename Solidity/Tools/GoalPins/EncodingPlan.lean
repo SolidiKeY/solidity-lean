@@ -4,6 +4,15 @@ import Solidity.Goals.GoalPinsSpec
 namespace Solidity.GoalPins.ActiveMembership
 open Lean Solidity.Goals.GoalPinSpecV2
 
+theorem erase_idem (e : Expr) : erase (erase e) = erase e := by
+  induction e <;> simp_all [erase]
+theorem step_erase (env : Environment) (fuel : Nat) (t : Task) :
+    step env fuel { t with expression := erase t.expression } = step env fuel t := by
+  cases t
+  simp only [step, inferred, label, folded, argumentTasks, child, template,
+    erase_idem]
+  rfl
+
 def TaskRel (a b : Task) : Prop :=
   a.params = b.params ∧ a.locals = b.locals ∧
   a.expression = b.expression ∧ ∀ n, a.active.contains n = b.active.contains n

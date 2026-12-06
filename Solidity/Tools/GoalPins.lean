@@ -311,12 +311,15 @@ def derive (env : Environment) : Nat → Task → Except Error Tree
       let children ← collect (tasks.map (derive env fuel))
       pure (.node label children)
 private def forgetTask (t : Task) : Task :=
-  match t.expression with
-  | .sort _ | .bvar _ | .lit _ => { t with active := [] }
-  | _ => t
+  match erase t.expression with
+  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
+  | e => { t with expression := e }
 private theorem step_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel (forgetTask t) = step env fuel t := by
-  cases t with | mk ps ls active e => cases e <;> rfl
+  apply Eq.trans _ (ActiveMembership.step_erase env fuel t)
+  cases t with | mk ps ls active e =>
+    generalize he : erase e = erased
+    cases erased <;> simp only [forgetTask, he] <;> rfl
 private theorem derive_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     derive env fuel (forgetTask t) = derive env fuel t := by
   cases fuel <;> simp only [derive, step_forget_active]
