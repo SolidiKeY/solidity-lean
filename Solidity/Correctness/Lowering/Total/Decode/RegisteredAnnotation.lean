@@ -131,6 +131,50 @@ def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
   tree := link.tree
   origin := link.origin
   checked := link.checked
+/-- Installing on a divergent branch preserves an established placement in full.
+The explicit path split proves disjointness; no whole-parent evaluation equality is claimed. -/
+def Placement.replaceElsewhere {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (stem target suffix : List Nat) (i j : Nat)
+    (m : AnnotatedExpr.Mode) (pathEq : link.path = stem ++ j :: suffix) (different : j ≠ i) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (root.mode.replace (stem ++ i :: target) m)) child :=
+  link.reannotate _ (by
+    rw [pathEq]
+    apply (AnnotatedExpr.Mode.replace_at_diverge root.mode stem target suffix i j m different).trans
+    simpa only [pathEq] using AnnotatedExpr.Expr.mode_at_of_at link.occurrence)
+/-- Install a complete child mode while retaining its exact raw provenance.
+The new root flag must agree with that provenance; descendant coherence remains separate. -/
+def Placement.replaceMode {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (m : AnnotatedExpr.Mode)
+    (checked : m [] = link.tree.checked) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (root.mode.replace link.path m))
+      (AnnotatedExpr.Expr.mk child.term m) where
+  toChildLink := link.toChildLink.replaceMode m
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := checked
+/-- Install two complete child annotations under one root, retaining both raw placements.
+Their resolved branches must diverge; repeated raw origins are not excluded. -/
+def Placement.replacePair {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {a : AnnotatedExpr.Expr E Δ σ} {b : AnnotatedExpr.Expr E Δ ρ}
+    (left : Placement raw root a) (right : Placement raw root b)
+    (stem lp rp : List Nat) (i j : Nat)
+    (leftPath : left.path = stem ++ i :: lp) (rightPath : right.path = stem ++ j :: rp)
+    (different : j ≠ i) (ma mb : AnnotatedExpr.Mode)
+    (checkedA : ma [] = left.tree.checked) (checkedB : mb [] = right.tree.checked) :
+    let updated := AnnotatedExpr.Expr.mk root.term ((root.mode.replace left.path ma).replace right.path mb)
+    Placement raw updated (AnnotatedExpr.Expr.mk a.term ma) ×
+      Placement raw updated (AnnotatedExpr.Expr.mk b.term mb) := by
+  let installedLeft := left.replaceMode ma checkedA
+  let keptLeft := installedLeft.replaceElsewhere stem rp lp j i mb leftPath (Ne.symm different)
+  let keptRight := right.replaceElsewhere stem lp rp i j ma rightPath different
+  let installedRight := keptRight.replaceMode mb checkedB
+  have keptPath : keptRight.path = right.path := rfl
+  exact ⟨by simpa only [leftPath, rightPath] using keptLeft,
+    by simpa only [keptPath, leftPath, rightPath] using installedRight⟩
 /-- Retain an established non-root placement when only the typed parent flag changes.
 Raw provenance, both paths and the entire child annotation are preserved. -/
 def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}
