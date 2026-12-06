@@ -356,6 +356,7 @@ import Solidity.Examples.ElabTotal.StmtReceiverPushConditional
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
+import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
