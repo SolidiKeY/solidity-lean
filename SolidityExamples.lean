@@ -318,6 +318,7 @@ import Solidity.Examples.ElabTotal.HoistBytesIndexEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
+import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistConversionConditional
