@@ -177,7 +177,9 @@ def specialSource : Solidity.Source.Program specialEnv where
   baseArgs _ := []
   contracts := ["C"]
 
+/-- Solidity `bool public constant flag = true;` supplies the sole getter candidate. -/
 private theorem getter_candidates : getterEnv.getters frame.contract = [(scalarDecl, [], .bool)] := rfl
+/-- The scalar getter fixture declares no named functions, so named dispatch is skipped. -/
 private theorem getter_functions : getterEnv.exposed frame.contract = [] := rfl
 
 /-- The actual getter selector selects the scalar constant with no named candidate. -/

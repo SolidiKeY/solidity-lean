@@ -75,6 +75,26 @@ theorem Tree.mode_at {e child} (fallback : Bool) (t : Tree e) (subtree : Tree ch
   rfl
 /-- Actual roots use their stored annotation rather than the fallback. -/
 theorem Tree.mode_root {e} (fallback : Bool) (t : Tree e) : t.mode fallback [] = t.checked := rfl
+/-- Reconstruct every raw annotation from its complete mode at an actual prefix.
+No child decoding or typed occurrence is required, including opaque registered data. -/
+theorem Tree.decorate_of_mode {e} (t : Tree e) (m : AnnotatedExpr.Mode) (path : List Nat)
+    (fallback : Bool) (agree : m.at path = t.mode fallback) : Tree.decorate m path e = t := by
+  cases t with
+  | node e checked descendants =>
+    rw [Tree.decorate]
+    congr 1
+    · simpa [AnnotatedExpr.Mode.at, Tree.mode, Tree.at, Tree.checked] using congrFun agree []
+    · funext i
+      apply Tree.decorate_of_mode (descendants i) m (path ++ [i.val]) fallback
+      funext suffix
+      have h := congrFun agree (i.val :: suffix)
+      simpa [AnnotatedExpr.Mode.at, Tree.mode, Tree.at, i.isLt, Tree.child, List.append_assoc] using h
+termination_by sizeOf e
+decreasing_by exact RawExpr.measure_sizeOf.part _ _ (List.getElem_mem i.isLt)
+/-- The fallback affects only nonexistent paths and cannot change the reconstructed tree. -/
+theorem Tree.decorate_mode {e} (t : Tree e) (fallback : Bool) :
+    Tree.decorate (t.mode fallback) [] e = t :=
+  Tree.decorate_of_mode t _ [] fallback rfl
 /-- A local placement certifies real raw and typed occurrences and their root mode.
 Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
 Compose still supplies the actual child producer, context and inference equations. -/
@@ -85,6 +105,18 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- A placed child's recorded raw and resolved paths have equal flags.
+This transports one actual placement; it does not assert placement of every descendant. -/
+theorem Placement.mode_eq {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (fallback : Bool) :
+    root.mode link.path = raw.mode fallback link.rawPath := by
+  calc
+    _ = child.mode [] := by
+      simpa only [AnnotatedExpr.Mode.at, List.append_nil] using
+        congrFun (AnnotatedExpr.Expr.mode_at_of_at link.occurrence) []
+    _ = link.tree.checked := link.checked
+    _ = raw.mode fallback link.rawPath := by simp only [Tree.mode, link.origin, Option.map_some, Option.getD_some]
 /-- Compose actual child placements, retaining the grandchild's entire annotation.
 This transports established occurrences, not an assumed raw/spelled semantic relation. -/
 def Placement.compose {e E Δ τ σ ρ} {raw : Tree e}
@@ -110,6 +142,47 @@ def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr)
   match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
 theorem Tree.produce_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) :
     (t.produce producer m).map Sigma.fst = producer e := by unfold Tree.produce; generalize h : producer e = result; cases result <;> rfl
+/-- Retain an unchanged producer receipt and derive the complete output annotation
+from its returned syntax. This does not equate original and output semantics. -/
+def Tree.produceSyntax {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (ambient : Bool) :
+    Except String (Σ out, { ts : Tree e × Tree out //
+      producer e = .ok out ∧ ts.2 = Tree.fromRaw ambient out }) :=
+  (t.produce producer (fun _ => ambient)).map fun ⟨out, ts⟩ =>
+    ⟨out, ⟨(ts.val.1, Tree.fromRaw ambient out), ts.property, rfl⟩⟩
+/-- Deriving output provenance adds no refusal or recursive child requirement. -/
+theorem Tree.produceSyntax_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) : (t.produceSyntax producer ambient).map Sigma.fst = producer e := by
+  calc
+    _ = (t.produce producer (fun _ => ambient)).map Sigma.fst := by
+      unfold Tree.produceSyntax
+      generalize t.produce producer (fun _ => ambient) = result
+      cases result <;> rfl
+    _ = producer e := Tree.produce_result t producer _
+/-- Actual success preserves the entire original tree and constructs the entire output tree. -/
+theorem Tree.produceSyntax_ok {e out} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) (success : producer e = .ok out) :
+    t.produceSyntax producer ambient = .ok ⟨out, ⟨(t, Tree.fromRaw ambient out), success, rfl⟩⟩ := by
+  have receipt : t.produce producer (fun _ => ambient) =
+      .ok ⟨out, ⟨(t, Tree.decorate (fun _ => ambient) [] out), success⟩⟩ := by
+    unfold Tree.produce
+    revert success
+    generalize producer e = result
+    intro success
+    cases success
+    rfl
+  unfold Tree.produceSyntax
+  rw [receipt]
+  rfl
+/-- Actual refusal preserves the producer's exact error before any output annotation exists. -/
+theorem Tree.produceSyntax_error {e msg} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) (failure : producer e = .error msg) :
+    t.produceSyntax producer ambient = .error msg := by
+  have receipt : t.produce producer (fun _ => ambient) = .error msg := by
+    unfold Tree.produce
+    rw [failure]
+  unfold Tree.produceSyntax
+  rw [receipt]
+  rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
@@ -326,6 +399,22 @@ def Registered.inferSyntax (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : St
 theorem Registered.inferSyntax_isSome (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) :
     (Registered.inferSyntax T R Γ f args n ambient).isSome = (R.lookup f).any (fun c => (c.spell args).any (fun s => (Typed.inferN n Γ s).isSome)) := by
   simp only [Registered.inferSyntax, Option.isSome_map, Registered.infer_isSome]
+/-- The legacy inference API can construct the same complete registered record from
+syntax-derived raw modes. This equates chosen derivations and provenance, not resolved placement. -/
+theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) (ambient fallback : Bool) :
+    (Registered.inferSyntax T R Γ f args n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n ((Tree.fromRaw ambient (.call f args)).mode fallback)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.decorate_mode]
 /-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
 theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
