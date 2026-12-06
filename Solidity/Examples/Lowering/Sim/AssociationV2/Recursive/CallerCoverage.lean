@@ -2,7 +2,8 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCov
 
 /-! Concrete assembly controls. These kernel statements retain complete mutable
 state and distinguish fresh checking, reuse without an event, and refusal.
-They do not yet establish public caller reachability.
+A public early-refusal control is also proved; successful public caller reachability
+remains unfinished.
 -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
 
@@ -55,8 +56,26 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
       (some (bad.depth, reused bad)) sc st memo =
         .error "internal: f's recursive frame has another context" := rfl
 
+/-- The actual public call on the candidate contract refuses an empty function-value call before
+lowering or checking any frame, for arbitrary complete caller state. -/
+example (hk : Solidity.Goals.elabKernelTotal) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    elabCallRet modifiedC callValueName [] none 256 true false false false sc st memo =
+      .error "internal: a call through a value with no callee" := by
+  rw [public_call_eq hk]
+  rfl
+
+/-- Its actual traced route has the same refusal, without an invented event. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabCallRetWithTraceV2 modifiedC (elabRec modifiedC ()) callValueName [] none
+      256 true false false false sc st memo =
+        .error "internal: a call through a value with no callee" := rfl
+
 #print axioms selected_functions
 #print axioms assembled
 #print axioms checked_assembly
+#print axioms child_event
+#print axioms child_receipt
+#print axioms associated_child
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
