@@ -6,6 +6,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
+import Solidity.Examples.Backend.BytesFullMachine.ExitObservation
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.HeapRepresentation
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
@@ -648,6 +649,7 @@ import Solidity.Examples.Source.AssumptionV2EventExpressions
 import Solidity.Examples.Source.AssumptionV2EventFamily
 import Solidity.Examples.Source.AssumptionV2EventHorizon
 import Solidity.Examples.Source.AssumptionV2EventRuntime
+import Solidity.Examples.Source.AssumptionV2EventSuccessor
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
 import Solidity.Examples.Source.DispatchTraversal.EmptySpecial
@@ -672,6 +674,7 @@ import Solidity.Examples.Summaries.Support
 import Solidity.Examples.Summaries.Token
 import Solidity.Examples.Summaries.Vault
 import Solidity.Examples.Syntax.Elab.ValuesV2
+import Solidity.Examples.Syntax.QuoteMemoV2
 import Solidity.Examples.Tactics.AbiFeatures
 import Solidity.Examples.Tactics.AbiFeaturesImport
 import Solidity.Examples.Tactics.AbiHexCall
