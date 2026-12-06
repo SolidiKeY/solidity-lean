@@ -1452,6 +1452,71 @@ controls and environment, workflow equivalence, actual-host rollout and factory
 PASS is claimed. Parent budgets, acceptance obligations and predecessors remain
 preserved.
 
+## Descriptor-limit and single-process coverage on frozen v2
+
+This supplement retains executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`, with unchanged
+source/assertions. The normal runner executes inside an owned child with only
+its soft `RLIMIT_NOFILE` lowered. A separate probe observed parent limits
+`(16384, 16384)` and child limits `(1024, 16384)`; the hard limit and parent
+were not changed. This does not enforce a memory limit.
+
+From the v2 build directory, the supervised inner commands are:
+
+```sh
+/usr/bin/prlimit --nofile=1024: -- ./python -E -Wd -m test -j1 -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FileTests.test_closerange' \
+  --match '*TestInvalidFD.test_closerange' \
+  --match '*ProcessTestCase.test_no_leaking' \
+  --match '*ProcessTestCaseNoPoll.test_no_leaking' test_os test_subprocess
+/usr/bin/prlimit --nofile=1024: -- ./python -E -Wd -m test --single-process -v \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FileTests.test_closerange' \
+  --match '*TestInvalidFD.test_closerange' test_os
+```
+
+Each invocation has a fresh short owned `$TMPDIR` and distinct private XML path.
+The archived `fd-extra/run-fd.py` and `run-closerange.py` retain 12 GiB
+available-memory/free-disk admission, 0.5-second memory polling, disabled core
+dumps, a 1,800-second outer deadline and owned-process-group
+SIGINT/30-second/SIGKILL cleanup. Retrieve them or review an equivalent first;
+the inner commands alone do not supply those guards. No `-u` resource is enabled.
+
+The first invocation exited 0 in 1.509 seconds: four reported cases, **two
+subprocess passes and two OS skips**, no failures/errors. The unchanged leak
+tests open descriptors until `EMFILE`, close ten, and create fifteen subprocesses
+to check for descriptor leaks. The lower child limit lets them reach that
+prerequisite within their unchanged 1,026-open attempt bound. The OS cases still
+skipped with `couldn't allocate two consecutive fds` and `Unable to acquire a
+range of invalid file descriptors`; those results remain in the original ledger.
+
+The separate single-process invocation avoids worker communication descriptors
+and executes only the two unchanged OS cases. Both passed without skips,
+failures or errors, exit 0 in 0.502 seconds. No descriptor numbers were forced,
+no arbitrary inherited descriptors closed, and no test helper replaced. This
+observation does not prove which specific descriptor caused the earlier skips.
+Together these runs cover four distinct cases; do not sum all six reported
+case records as distinct coverage.
+
+No timeout, interruption or guard stop occurred. Minimum sampled available
+memory was 17,684,692,992 bytes in the first run and 17,703,944,192 in the second.
+Preservation checks passed for both executable hashes, all 4,577 source files
+and thirteen v2 extensions. Empty owned temporary paths were removed. Retain
+private logs, XML, limit probe and supervisors in owned `fd-extra` until review;
+rollback removes only that directory after ownership/live-process checks and
+preserves earlier rehearsal artifacts.
+
+These passes do not rewrite earlier full-suite failures/skips, the Tcl guard
+interruption, timezone-data mismatch or ZIP complexity failure. Remaining
+optional/platform/debug/memory coverage, successful complete suite, original
+tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact-command
+controls and resolution environment, workflow equivalence, actual-host rollout
+and factory 16 GiB enforcement remain open. No systemd scope, hard memory
+enforcement or runtime PASS is claimed. Parent budgets, acceptance obligations
+and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
