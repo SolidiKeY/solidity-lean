@@ -792,6 +792,76 @@ theorem loop_exit_break_continue [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   simp only [guard]
   rfl
 
+/-- A `for` body that may break and continue resets the continue flag each
+iteration, guards the nonempty update by the break flag, and retains the exact
+caller state and nested return spelling after restoring the outer flags. -/
+theorem loop_exit_break_continue_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x y : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk, Abrupt.cnt]),
+        { brk := some x, cnt := some y, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false,
+          RawStmt.loop (exitSpec spec [x] true)
+            (.binop .and (.unop .not (.name x)) c)
+            (RawStmt.declBool y false ::
+              (body ++ [RawStmt.ite (.unop .not (.name x)) upd []]))]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.brk]
+    { brk := some x, cnt := some y, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.brk]
+    { brk := some x, cnt := some y, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  simp [exitSpec, nonempty]
+  simp only [bare, bind, Except.bind]
+  simp only [guard]
+  rfl
+
+/-- A return-only `for` with a nonempty update guards both the update and the
+condition by its held return spelling. Outermost loops declare and discharge it;
+nested loops propagate it. The complete final state is the body's actual state. -/
+theorem loop_exit_return_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (z : String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.ret]), { ret := some z, inLoop := i }), st), memo')) :
+    let w := RawStmt.loop (exitSpec spec [z] false)
+      (.binop .and (.unop .not (.name z)) c)
+      (body ++ [RawStmt.ite (.unop .not (.name z)) upd []])
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if outer.inLoop then
+          ((if init.isEmpty then w else RawStmt.block (init ++ [w])), [Abrupt.ret])
+        else (RawStmt.block (init ++ [RawStmt.declBool z false, w,
+          RawStmt.ite (.name z) [.ret none] []]), [])),
+        { outer with ret := if !outer.inLoop then outer.ret else some z }), st), memo') := by
+  dsimp only
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  rcases outer with ⟨ob, oc, orr, oi⟩
+  cases oi <;> cases hi : init.isEmpty <;> simp [exitSpec, nonempty, hi] <;>
+    simp only [bare, bind, Except.bind] <;> simp only [guard] <;> rfl
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :

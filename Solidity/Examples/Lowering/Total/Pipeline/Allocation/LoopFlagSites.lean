@@ -456,4 +456,75 @@ example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   simp only [orderedNames, selectStep, selected, base, install] at law
   exact ⟨(law True.intro).1, (law True.intro).2.2.1⟩
 
+/-- Direct actual continue and break calls (not through `lowerList`) followed by
+a for-update: its emitted guard omits the continue flag. Both fresh allocations
+retain caller data; this is a computation law, not dynamic reachability. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (step : RawStmt) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (do
+      let (s₁, _) ← lowerStmt none .cont
+      let (s₂, _) ← lowerStmt none .brk
+      pure ([s₁, s₂], [Abrupt.brk, Abrupt.cnt]))).run {}).run sc).run (locals, 4)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk5" false,
+          RawStmt.loop (exitSpec spec ["brk5"] true) (.binop .and (.unop .not (.name "brk5")) c)
+            [RawStmt.declBool "cnt4" false, RawStmt.setBool "cnt4" true,
+              RawStmt.setBool "brk5" true,
+              RawStmt.ite (.unop .not (.name "brk5")) [step] []]], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_break_continue_update spec c [] [step] rfl _ {} sc locals 4 memo
+    [RawStmt.setBool "cnt4" true, RawStmt.setBool "brk5" true] "brk5" "cnt4" none true
+    (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ { cnt := some "cnt4", inLoop := true } sc _ (locals, 5) memo memo
+      (RawStmt.setBool "cnt4" true, [Abrupt.cnt])]
+    · rw [run_bind_ok _ _ _ { brk := some "brk5", cnt := some "cnt4", inLoop := true } sc _
+        (locals, 6) memo memo (RawStmt.setBool "brk5" true, [Abrupt.brk])]
+      · rfl
+      · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 5 memo rfl]
+        rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
+      rfl
+
+/-- An outermost return-only for-loop allocates ret5, guards its update and
+condition, discharges the return after the loop, and restores caller flags. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (step : RawStmt) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run {}).run sc).run (locals, 5)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "ret5" false,
+          RawStmt.loop (exitSpec spec ["ret5"] false)
+            (.binop .and (.unop .not (.name "ret5")) c)
+            [RawStmt.block [RawStmt.setBool "ret5" true],
+              RawStmt.ite (.unop .not (.name "ret5")) [step] []],
+          RawStmt.ite (.name "ret5") [.ret none] []], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_return_update spec c [] [step] rfl _ {} sc locals 5 memo
+    [RawStmt.block [RawStmt.setBool "ret5" true]] "ret5" true (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool "ret5" true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
+      rfl
+
+/-- A nested return-only for-loop reuses an arbitrary return spelling, wraps its
+nonempty initializer, guards the update, and preserves caller counter and memo. -/
+example (spec : RawLoopSpec) (c : RawExpr) (pre step : RawStmt) (alias : String)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [pre] [step] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run
+        { brk := some "brk0", ret := some alias, inLoop := true }).run sc).run
+        (locals, counter)).run memo =
+      .ok ((((RawStmt.block [pre, RawStmt.loop (exitSpec spec [alias] false)
+            (.binop .and (.unop .not (.name alias)) c)
+            [RawStmt.block [RawStmt.setBool alias true],
+              RawStmt.ite (.unop .not (.name alias)) [step] []]], [Abrupt.ret]),
+        { brk := some "brk0", ret := some alias, inLoop := true }), (locals, counter)), memo) := by
+  rw [loop_exit_return_update spec c [pre] [step] rfl _ _ sc locals counter memo
+    [RawStmt.block [RawStmt.setBool alias true]] alias true (locals, counter) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool alias true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_reuse .ret _ alias sc locals counter memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

@@ -952,4 +952,36 @@ example (T : Decode.Tables) (large : Bool) (m : Mode) (G : Source.Glob callCtx.e
     (newArrayChosen T large (Mode.node false (fun _ => m))).eval G F 1 = Source.EM.halt .timeout := by
   rw [newArrayChosen_eq, Expr.eval_newArray]
   rfl
+private def sliceCtx : Source.Ctx := callCtx.push "data" (.bytes .calldata)
+private def sliceEntry : CallSpelling := ⟨"#slice", fun _ => some
+  (.slice (.ident "data") (.some (Decode.num 1)) (.some (Decode.num 3)))⟩
+private def sliceChosen (T : Decode.Tables) (ma ms me : Mode) : Expr sliceCtx.env sliceCtx.tys (.bytes .calldata) :=
+  ((Registered.inferSyntax T [sliceEntry] sliceCtx "#slice" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node false (fun i => if i = 0 then ma else if i = 1 then ms else me))
+private theorem sliceChosen_eq (T : Decode.Tables) (ma ms me : Mode) :
+    sliceChosen T ma ms me = Expr.slice false false ⟨.local .here, ma⟩ (by rfl)
+      ⟨.const (Source.Q.ofInt 1), ms⟩ (by rfl) ⟨.const (Source.Q.ofInt 3), me⟩ (by rfl) := rfl
+/-- Actual chosen inference preserves three independently annotated operands. -/
+example (T : Decode.Tables) (ma ms me : Mode) :
+    (sliceChosen T ma ms me).at [0] = some ⟨.bytes .calldata, ⟨.local .here, ma⟩⟩ ∧
+      (sliceChosen T ma ms me).at [1] = some ⟨.rational (Source.Q.ofInt 1), ⟨.const (Source.Q.ofInt 1), ms⟩⟩ ∧
+      (sliceChosen T ma ms me).at [2] = some ⟨.rational (Source.Q.ofInt 3), ⟨.const (Source.Q.ofInt 3), me⟩⟩ := by
+  rw [sliceChosen_eq]
+  exact Expr.slice_children _ _ _ _ _ _ _ _
+/-- A real calldata slice adjusts its offset and length without changing the machine state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 4) .nil, state) =
+      (.ok (.val (.cdRef rfl 11 2)), (.cons (.cdRef rfl 10 4) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+/-- An end beyond the original length retains the actual revert and complete state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 2) .nil, state) =
+      (.error (.revert []), (.cons (.cdRef rfl 10 2) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (sliceChosen T ma ms me).eval G F 1 = Source.EM.halt .timeout := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
