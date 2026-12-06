@@ -643,6 +643,7 @@ import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
 import Solidity.Examples.Source.AssumptionV2EventControl
 import Solidity.Examples.Source.AssumptionV2EventExpressions
+import Solidity.Examples.Source.AssumptionV2EventFamily
 import Solidity.Examples.Source.AssumptionV2EventHorizon
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal
