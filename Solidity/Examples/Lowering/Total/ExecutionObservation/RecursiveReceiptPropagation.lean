@@ -133,6 +133,49 @@ theorem selected_internal_creation_path {E : Env} (G : Glob E) (F : Fr) (state :
         [(FamilyExamples.calleeGlob G).dispatchFn F.contract FamilyExamples.calleeDecl] (.nil, state))))
   · exact .items 4 _ true [1, 0, 0] [_] 0 none _ _ .nil _ _ rfl
 
+/-- The selected mutated-loop leaf alone now derives the parent's refusal
+through concrete aggregate transport, without a child-refusal hypothesis. -/
+theorem loop_leaf_derives_root_refusal {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let cond : ROptBool E [.bool] := .some (.assign (.local .here) (.bool true))
+    let post : ROptExpr E [.bool] := .some (.assign (.local .here) (.bool false))
+    let guard : Guard E [.bool] := ⟨"selected-loop-body", .bool false⟩
+    let next : Solidity.Source.AssumptionV2.Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .legacy (.expr (.bool true))
+    let body : Solidity.Source.AssumptionV2.Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .assume guard next
+    let parent := Config.of 9 (.loop F true [] [] 0 none cond post body (.cons (.bool false) .nil)) (.nil, state)
+    let child := Config.of 8 (.statement F true [1] [] 0 none body (.cons (.bool true) .nil)) (.nil, state)
+    let snapshot : Solidity.Source.AssumptionV2.State E [.bool] := (.cons (.bool true) .nil, state)
+    let receipt : Refusal E := ⟨[.bool], point G none F true 0 none [1] [] (.statement guard next), snapshot, snapshot⟩
+    parent.Refused G (Program.legacy G.prog) none receipt := by
+  have evidence := selected_loop_creation_path G F state
+  exact evidence.1.refused evidence.2
+
+/-- The entered-call path and its creating items leaf derive the root's
+identical receipt through both actual edges, without any assumed refusal. -/
+theorem internal_leaf_derives_root_refusal {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let declaration := source.dispatchFn F.contract FamilyExamples.calleeDecl
+    let frame := { F with checked := true }
+    let body := FamilyExamples.calleeBody E
+    let decorated := program.body declaration body rfl
+    let call : Invocation E [] (RVal E.layout (.ret [])) :=
+      .internal F true [1] [] FamilyExamples.calleeDecl (.nil : Vals E.layout []) []
+    let terminal := Config.of 5 (.items frame true [1, 0, 0] [declaration] 0 none
+      decorated.items .nil) (.nil, state)
+    let receipt : Refusal E := ⟨[], ⟨.items (R := []) (M := false) (k := .body) (FamilyExamples.calleeGuard E) .nil,
+      [1, 0, 0], [declaration], source, frame, 0, none, none, true⟩, (.nil, state), (.nil, state)⟩
+    (Config.of 7 call (.nil, state)).Refused source program none receipt := by
+  have evidence := selected_internal_creation_path G F state
+  exact evidence.1.refused evidence.2
+
+#print axioms aggregate_transport
+#print axioms SelectedPath.refused
+#print axioms recursive_observed_refusal_iff_indexed_leaf
+#print axioms indexed_leaf_descend
+#print axioms selected_leaf_refusal_first
+#print axioms loop_leaf_derives_root_refusal
+#print axioms internal_leaf_derives_root_refusal
+
 #print axioms SelectedPath.toIndexed
 #print axioms SelectedPath.ofIndexed
 #print axioms SelectedPath.indexed_length_eq

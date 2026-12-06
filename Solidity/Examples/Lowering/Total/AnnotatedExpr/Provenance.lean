@@ -131,6 +131,118 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
       (mode true).at [1, 0] :=
   Expr.mode_at_of_at (converted_placement T Γ).occurrence
+/-- Installation in the left cast preserves the right subtraction below a shared generated conversion. -/
+private def independentlyPlaced (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :=
+  (converted_placement T Γ).replaceElsewhere [0] [0] [0] 0 1 other rfl (by decide)
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (independentlyPlaced T Γ other).path = [0, 1, 0] ∧
+      (independentlyPlaced T Γ other).rawPath = [0, 1] ∧
+      (independentlyPlaced T Γ other).tree = (converted_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+/-- The selected child keeps its entire annotation after the independent installation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (Expr.mk ((annotated T Γ true).convert false (.inr rfl)).term
+      (((annotated T Γ true).convert false (.inr rfl)).mode.replace [0, 0, 0] other)).at [0, 1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (independentlyPlaced T Γ other).occurrence
+/-- The installation actually reaches the separate left cast, not a fictional sibling slot. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (Expr.mk ((annotated T Γ true).convert false (.inr rfl)).term
+      (((annotated T Γ true).convert false (.inr rfl)).mode.replace [0, 0, 0] other)).at [0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) other⟩ := by
+  have found : ((annotated T Γ true).convert false (.inr rfl)).at [0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false)
+        (((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 0, 0])⟩ := by
+    change (Expr.mk (.conv (inferred T Γ).2.val.typed.toR (.inr rfl)) _).at _ = _
+    rw [inferred_body]
+    rfl
+  rw [Expr.at_reannotate found, Mode.replace_at]
+/-- The inferred outer left cast has its own actual raw origin through a common conversion. -/
+private def leftCastPlacement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ true)
+      (Expr.mk (castByte false) ((mode true).at [0, 0])) where
+  path := [0, 0]
+  occurrence := by
+    change (Expr.mk (inferred T Γ).2.val.typed.toR (mode true)).at _ = _
+    rw [inferred_body]
+    rfl
+  rawPath := [0, 0]
+  original := rawByte 1
+  tree := Tree.fromRaw true (rawByte 1)
+  origin := by
+    rw [(inferred T Γ).2.property.2]
+    rw [Tree.fromRaw_at_child true (i := 0) rfl [0]]
+    exact Tree.fromRaw_at_child true (i := 0) rfl []
+  checked := (Tree.checked_fromRaw true (rawByte 1)).symm
+private def pairedPlacements (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :=
+  (leftCastPlacement T Γ).replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    (Mode.node true la) (Mode.node true rb)
+    (Tree.checked_fromRaw true (rawByte 1)).symm (Tree.checked_fromRaw true rawSubtraction).symm
+/-- Both independent complete child modes coexist under the same actual inferred parent. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
+    let updated := Expr.mk (annotated T Γ true).term
+      (((mode true).replace [0, 0] (Mode.node true la)).replace [1, 0] (Mode.node true rb))
+    updated.at [0, 0] = some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) (Mode.node true la)⟩ ∧
+      updated.at [1, 0] = some ⟨.int Source.IntTy.u8, Expr.mk subtraction (Mode.node true rb)⟩ :=
+  ⟨(pairedPlacements T Γ la rb).1.occurrence, (pairedPlacements T Γ la rb).2.occurrence⟩
+/-- Installation retains the two original raw origins without asserting a path bijection. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
+    (pairedPlacements T Γ la rb).1.rawPath = [0, 0] ∧
+      (pairedPlacements T Γ la rb).2.rawPath = [0, 1] ∧
+      (pairedPlacements T Γ la rb).1.tree = (leftCastPlacement T Γ).tree ∧
+      (pairedPlacements T Γ la rb).2.tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl, rfl⟩
+/-- A tuple's actual argument helper has no operational root flag; all expression flags stay checked. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .expr (.tuple (.cons (inferred T Γ).2.val.typed.toR .nil))
+    root.eval G F n (fun _ => true) p known reverse =
+      root.eval G F n (Mode.replace (fun _ => true) [0] (Mode.node false (fun _ _ => true)))
+        p known reverse := by
+  dsimp only
+  apply Term.eval_replace_modes (path := [0]) (found := rfl)
+  intro query τ e occurrence
+  cases query with
+  | nil => cases occurrence
+  | cons i suffix => rfl
+/-- The installed helper flag really differs, so this is not equality of complete mode functions. -/
+example : (Mode.replace (fun _ => true) [0] (Mode.node false (fun _ _ => true))) [0] = false := rfl
+/-- A reached subtraction's checked flag cannot be discarded by local occurrence agreement. -/
+example {E : Source.Env} {Δ : Source.RCtx} :
+    ¬ (Term.expr (subtraction (E := E) (Δ := Δ))).ModesAgree
+      ((mode true).at [1, 0]) ((mode false).at [1, 0]) := by
+  intro agree
+  have rootFlag := agree [] subtraction rfl
+  cases rootFlag
+/-- A real constant's changed checked bit has equal full actions at every child horizon.
+The parent remains the actual chosen registered term, including both conversion edges. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .expr (inferred T Γ).2.val.typed.toR
+    root.eval G F n (mode innerChecked) p known reverse =
+      root.eval G F n ((mode innerChecked).replace [0, 0, 0] (fun _ => false)) p known reverse := by
+  dsimp only
+  apply Term.eval_replace_action (child := .expr (.const (Source.Q.ofInt 1)))
+    (path := [0, 0, 0]) (found := rfl)
+  intro frame k fuel direction
+  cases k <;> cases known <;> rfl
+/-- The selected constant is an actual expression whose flag differs, not a helper-only edit. -/
+example {E : Source.Env} {Δ : Source.RCtx} (innerChecked : Bool) :
+    ¬ (Term.expr (E := E) (Γ := Δ) (.const (Source.Q.ofInt 1))).ModesAgree
+      ((mode innerChecked).at [0, 0, 0]) (fun _ => false) := by
+  intro agree
+  have rootFlag := agree [] (.const (Source.Q.ofInt 1)) rfl
+  cases rootFlag
+/-- The same local constant equation composes through forward or reverse argument evaluation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .args (.cons (inferred T Γ).2.val.typed.toR .nil)
+    root.eval G F n (fun _ => true) p known reverse =
+      root.eval G F n (Mode.replace (fun _ => true) [0, 0, 0, 0] (fun _ => false)) p known reverse := by
+  dsimp only
+  apply Term.eval_replace_action (child := .expr (.const (Source.Q.ofInt 1)))
+    (path := [0, 0, 0, 0]) (found := rfl)
+  intro frame k fuel direction
+  cases k <;> cases known <;> rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
@@ -346,6 +458,23 @@ example (outside child : Mode) (path : List Nat) :
     (outside.replace ([1, 0] ++ path) child).at [1, 0] =
       (outside.at [1, 0]).replace path child :=
   Mode.replace_at_prefix outside [1, 0] path child
+/-- A new complete annotation is installed at the real subtraction under its conversion. -/
+private def replacedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :=
+  (checked_placement T Γ).replaceMode (Mode.node true descendants)
+    (by exact (Tree.checked_fromRaw true rawSubtraction).symm)
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    (Expr.mk (annotated T Γ true).term ((mode true).replace [1, 0] (Mode.node true descendants))).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction (Mode.node true descendants)⟩ :=
+  (replacedPlacement T Γ descendants).occurrence
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    (replacedPlacement T Γ descendants).rawPath = [0, 1] ∧
+      (replacedPlacement T Γ descendants).tree = (checked_placement T Γ).tree := ⟨rfl, rfl⟩
+/-- The actual raw root guard rejects unchecked replacement for this ordinary subtraction. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    ¬ (Mode.node false descendants) [] = (checked_placement T Γ).tree.checked := by
+  change ¬ false = (Tree.fromRaw true rawSubtraction).checked
+  rw [Tree.checked_fromRaw]
+  decide
 /-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
 example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
     (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')

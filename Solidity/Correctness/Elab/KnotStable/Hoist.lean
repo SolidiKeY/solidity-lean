@@ -221,4 +221,122 @@ theorem erc7201Literal_dispatch {C : Contract} [FreshNames]
               (knotWith μ C) arg bs sc st memo builtin bytes
     | _ => simp only [folded_to] at selected
 
+/-- A public decoder with a tuple type refuses before the generated internal
+call. Its actual folded shape and builtin guard discharge the entry theorem
+without a callback or rank-decrease premise. -/
+theorem publicDecodeTuple_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [_, .tuple _]) =>
+          sc.funs.all (·.1 != f) = true ∧ f = "abi.decode"
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons b rest =>
+        cases rest with
+        | nil => simp only [folded_to] at selected
+        | cons ty rest =>
+          cases rest with
+          | cons next rest => simp only [folded_to] at selected
+          | nil =>
+            cases ty with
+            | tuple ts =>
+              simp only [folded_to] at selected
+              obtain ⟨builtin, name⟩ := selected
+              subst f
+              funext st memo
+              exact publicDecode_entry_cut_run μ
+                (μ (.hoist (.call "abi.decode" [b, .tuple ts])) sc)
+                (knotWith μ C) b (.tuple ts) sc st memo builtin (by intro impossible; cases impossible)
+            | _ => simp only [folded_to] at selected
+    | _ => simp only [folded_to] at selected
+
+/-- The internal decoder refuses four arguments when the offset or length is
+not a numeric constructor. The selected production shape supplies the refusal;
+no callback observation or rank-decrease premise is needed. -/
+theorem internalDecodeMalformed_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧ f = abiDecodeName ∧
+          match args with
+          | [_, _, .num _, .num _] => False
+          | [_, _, _, _] => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, name, malformed⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      subst f
+      funext st memo
+      apply decodeBadArity_entry_cut_run μ (μ (.hoist (.call abiDecodeName args)) sc)
+        (knotWith μ C) abiDecodeName args sc st memo (Or.inr rfl) builtin
+      · intro h
+        exact False.elim ((by decide : abiDecodeName ≠ "abi.decode") h)
+      · intro _ b ty i n shape
+        simp only [shape] at malformed
+    | _ => simp only [folded_to] at selected
+
+/-- Unary dispatch over an actual leaf operand uses only the structural
+closure and the leaf producer. This preserves name/environment reads and tuple
+refusal as well as literals, without any recursive callback or decrease premise. -/
+theorem leafUnary_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.unop _ a) => match a with
+          | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | unop op a =>
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))).hoist a)
+          ((ElabAgree.callBodyRec C (knotWith μ C)).hoist a) := by
+        intro st memo
+        have leaf_run := leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C) a a sc st memo
+        cases a <;> simp only [folded_to] at selected
+        case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+        all_goals
+          simp only [structural_entry]
+          exact leaf_run rfl trivial
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))) e sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) e sc st memo
+      exact ElabAgree.hoistWith_unop_agree C _ _ sc e a op folded_to child st memo
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
