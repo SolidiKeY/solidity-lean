@@ -5,7 +5,7 @@ open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.T
 
 /-- `x = false; assume(x);` refuses at the post-assignment locals. -/
 theorem sequence_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
-    let first : Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
+    let first : Solidity.Source.AssumptionV2.Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
     let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
     let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
     (Config.of 9 (.items F true [] [] 0 none (.stmt first rest) (.cons (.bool true) .nil)) (.nil, state)).Refused
@@ -40,7 +40,7 @@ theorem guard_refuses {E} (G : Glob E) (F : Fr) (state : St E) :
 
 /-- The same assignment sequence exhausts at fuel one before changing any state. -/
 theorem sequence_exhausts {E} (G : Glob E) (F : Fr) (state : St E) :
-    let first : Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
+    let first : Solidity.Source.AssumptionV2.Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
     let rest : Items E [] false .body [.bool] [.bool] := .assume ⟨"after-assignment", .local .here⟩ .nil
     (Config.of 1 (.items F true [] [] 0 none (.stmt first rest) (.cons (.bool true) .nil)) (.nil, state)).run
       G (Program.legacy G.prog) none = (.error (.source .timeout), (.nil, state)) := rfl
