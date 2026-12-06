@@ -15,13 +15,18 @@ with published SHA-256
 Reading this metadata alone does not verify downloaded artifact bytes or an
 installed interpreter's provenance.
 
-## Required upstream verification (not completed here)
+## Verified source bytes and remaining boundary
 
-The cloud proxy denies the artifact URL with HTTP 403 (CONNECT tunnel failed).
-No official source archive has yet been obtained or checksum-verified here.
-No checksum comparison, signature verification, or build from these official
-bytes has passed. Do not treat the managed binary rehearsal below as official
-source-artifact verification.
+The direct cloud download remains denied with HTTP 403 (CONNECT tunnel failed).
+Under H7543, the factory delivered the exact official XZ archive: 20,820,300
+bytes. Before extracting or consuming it, this lane ran `sha256sum` locally
+and obtained the published digest above, then checked an owned staging copy
+with `sha256sum --check --strict`; both matched. This verifies archive bytes
+against the recorded upstream HTTPS release metadata. It is not signature
+verification, an installation result, or workflow-equivalence evidence.
+The owned staging archive is
+`/workspace/scratch/cpython-31214-source/Python-3.12.14.tar.xz`.
+The source-install rehearsal follows below once its build checks finish.
 
 On an operator-owned build machine with approved upstream access, the intended
 source procedure is the following. These commands are **unexecuted guidance**;
@@ -115,19 +120,15 @@ the census or establish that the real workflow rejects another patch release.
 
 ## Operator acceptance boundary
 
-The public workflows at base
-`bed8575d7e0d6d12bbdf2f031dd3757493d635ab` do not identify the exact
-H6660/H7113 interpreter-resolution command. The generic `3.12` pin in
-`prose-budget.yml` is insufficient. The factory land review through H7518
-reports that H7234/H7501 select a command and environment contract. Their exact
-command and contract text were not supplied in this lane's inputs or exercised
-in this rehearsal. This handoff does not infer that H7503 supersedes those
-decisions or settle command availability from the earlier option-B response.
+H7543 confirms that H7503/H7505 are authoritative: the selected unchanged
+workflow command and its non-secret environment contract remain unavailable
+to this lane, and workflow equivalence must remain **unverified**. The earlier
+H7234/H7501 command-publication attempt is superseded and was not replayed.
+The diagnostic above must not be represented as the unchanged workflow command.
 
-The missing rehearsal evidence is the selected unchanged command, its non-secret
-interpreter-resolution environment contract, and its observed positive and
-actual different-patch behavior. Unchanged-workflow equivalence remains
-**unverified**. The diagnostic above must not be represented as that command.
+The exact missing evidence is that command and environment contract, plus
+observed positive and actual different-patch behavior when running it. Factory
+operators own subsequent application and verification on the real host.
 
 Before using this prerequisite, operators need all of the following evidence:
 
