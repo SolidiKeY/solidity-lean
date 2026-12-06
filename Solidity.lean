@@ -1149,6 +1149,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
+import Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
@@ -2483,6 +2484,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
+import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
