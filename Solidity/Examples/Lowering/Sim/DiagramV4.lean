@@ -33,8 +33,8 @@ theorem checked_control : ∃ b, b.SameInput CheckedOverflowV4.emptyBody ∧
     @ProductionV2 productionNames b CheckedOverflowV4.emptyEmitted ∧
     Accepted CheckedOverflowV4.emptyEmitted ∧
     ∃ m, diagramV4.Assoc b CheckedOverflowV4.emptyEmitted m := by
-  obtain ⟨b, same, receipt, accepted, m, assoc⟩ := CheckedOverflowV4.empty_associated
-  exact ⟨b, same, receipt, accepted, m, Sim.DiagramV4.of_checked assoc⟩
+  exact Sim.DiagramV4.checked_associated _ _ rfl CheckedOverflowV4.empty_production
+    CheckedOverflowV4.empty_accepted _ CheckedOverflowV4.empty_produced
 
 /-- This checked site genuinely requires an additive branch. -/
 theorem checked_not_old (b : Body) (same : b.SameInput CheckedOverflowV4.emptyBody)
@@ -55,6 +55,38 @@ theorem constructor_not_old (b : Body) (same : b.SameInput ConstructorV4.constru
     (m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ) :
     ¬ diagramV3.Assoc b ConstructorV4.constructorEmitted m :=
   ConstructorV4.constructor_no_sameInput b same m
+
+/-- At the actual constructor site, exact elimination must return its witness. -/
+theorem constructor_branch {b : Body} (same : b.SameInput ConstructorV4.constructorBody)
+    {m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ}
+    (h : diagramV4.Assoc b ConstructorV4.constructorEmitted m) :
+    Nonempty (Sim.ConstructorV4.Witness b ConstructorV4.constructorEmitted m) := by
+  rcases Sim.DiagramV4.assoc_iff.mp h with old | checked | ctor
+  · exact False.elim (constructor_not_old b same m old)
+  · have loop := checked.1
+    rw [same.1] at loop
+    cases loop
+  · exact ctor
+
+/-- The actual checked-loop site cannot acquire a constructor branch. -/
+theorem checked_branch {b : Body} (same : b.SameInput CheckedOverflowV4.emptyBody)
+    {m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ}
+    (h : diagramV4.Assoc b CheckedOverflowV4.emptyEmitted m) :
+    Sim.CheckedOverflowV4.AssocV4 b CheckedOverflowV4.emptyEmitted m :=
+  (Sim.DiagramV4.loop_iff same.1).mp h
+
+/-- The actual checked production matches every Source initial state. -/
+theorem checked_initial : ∃ b : Body, b.SameInput CheckedOverflowV4.emptyBody ∧
+    ∃ m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ,
+      ∀ src : Source.EMState b.E b.ctx,
+        ∃ tgt : State CheckedOverflowV4.emptyEmitted.C CheckedOverflowV4.emptyEmitted.Γ,
+          m.Related (fun τ v => diagramV4.valRel τ v) src.1 tgt.env ∧
+            diagramV4.globRel src.2 tgt := by
+  obtain ⟨b, same, _, _, m, assoc⟩ := checked_control
+  exact ⟨b, same, m, Sim.DiagramV4.initial_matching b _ m assoc⟩
+
+/-- Restoring V3 association recovers the complete original diagram record. -/
+example : { diagramV4 with Assoc := diagramV3.Assoc } = diagramV3 := rfl
 
 /-- Frozen V3 fuel transport is definitionally unchanged. -/
 example : diagramV4.fuel = diagramV3.fuel := rfl
