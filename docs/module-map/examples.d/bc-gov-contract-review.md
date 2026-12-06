@@ -43,8 +43,10 @@ GovernanceOriginalCorrect :=
 This is a proposed exact conjunction, with the following required meanings for
 its still-missing interfaces. Its existential artifacts and all producer,
 admission, fidelity and proof facts are **conclusions to construct**, not
-hypotheses permitting an empty accepted subset. `R` is the fixed retained
-original domain described below, not the set of contracts a checker accepts.
+hypotheses permitting an empty accepted subset. `R` is the union of the historical roots/import closures and all later retained
+governance originals/import closures, including Ownable2Step and
+GovernorCountingSimple. Unresolved identities remain delivery obligations,
+not removable members. It is not the set of contracts a checker accepts.
 An unsupported member prevents closure. No implication of the form
 “if accepted, then correct” may substitute for this conjunction.
 
@@ -210,7 +212,7 @@ remain unstated. Existing corpus declarations do not fill that binding:
 | --- | --- |
 | `Solidity.Proves.sound`, `Proves.fmlValid`, `Proves.valid` | Interpret actual intrinsic sequent/spec derivations. Original-clause identity and faithful execution transport must be proved separately. |
 | `Solidity.SpecPiecesContextV1`, `specPiecesWithContextV1` in `Calculus/SurfaceSpec.lean` | Same-computation declaration, ensures and posts equations can retain clause provenance; posts include invariants, ensures and frame. No complete-original parser/import-closure correctness follows. |
-| `Solidity.Decide.decideGoal_sound`, `decideGoal_refutes` | Sound bounded validity (`Fml.ValidH`) or typed-state refutation, not an unrestricted original-contract validity theorem. Unknown results must stay UNKNOWN. |
+| `Solidity.Decide.decideGoal_sound`, `decideGoal_refutes` | Sound goal-local hash-premised validity (`Fml.ValidH`) or certified typed-state refutation of `holdsH`, not an unrestricted original-contract validity theorem. Unknown results must stay UNKNOWN. |
 | `Solidity.Corpus.runs_of_run`, `diamond_of_runOk`, `runs_of_proved`, `diamond_of_proved`, `box_of_proved` | Typed execution/transport facts; imported proofs concern no-parameter obligations at initial storage with their wt/pre conditions. `Corpus.Diamond` admits exhaustion under decision 15; it is not universal normal termination. `Corpus.outcome` tags omit required observations. |
 | `Solidity.Roadmap.G49Final.PassCorrect`, `PassCorrect.trans`, `PassList.fold`, `public_end_to_end` | Reuse both directions and environment/resource guards on identical full-observation endpoints. They compose supplied certificates, not missing original producers; the semantic fold alone does not establish all PublicCorrectness fields. |
 | `Solidity.Interfaces.FrontendExecution` / `FrontendValidation` contracts | Separate authenticated external compiler execution from structural decoding/validation. Merely choosing metadata predicates that accept an input does not establish authentic execution or compiler semantics. |
@@ -227,10 +229,10 @@ blanket absence of external calls. Name recognition in `Source/Resolve.lean`
 is distinct from admitted/type/context checks in `Source/Infer.lean` and from
 observation-local status in `Frontend/Admission/RootObservations.lean`.
 
-The audits [proof coverage](../../audits/proof-coverage.md),
-[theorem premises](../../audits/semantic-fidelity-tools/sf2-theorem-premises.md),
-[frontend trust boundaries](../../audits/frontend-interfaces.md), and
-[project direction](../../audits/direction.md) motivate keeping source,
+The audits `docs/audits/proof-coverage.md`,
+`docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md`,
+`docs/audits/frontend-interfaces.md`, and `docs/audits/direction.md`
+motivate keeping source,
 intrinsic model, compiler endpoint, assembled bytes and external EVM claims
 separate. Historical audit findings carry their stated revision boundaries;
 they are not fresh kernel/runtime validation or automatic current defects.
