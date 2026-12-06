@@ -11,6 +11,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -998,5 +999,119 @@ theorem conversionDispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α)
     exact dispatch_entry_cut_run μ cutoff k f args sc st memo
       (conversion_fallthrough_entry sc f args generic bytes earlier selected (noStruct selected))
       (by simpa only [ConversionDispatchBelow, selected] using below)
+
+/-- Exact-shape routing to the existing struct implementation. Reserved
+internal names are allowed when their dedicated argument shape does not match. -/
+theorem struct_entry_run (rc : ElabRec C) (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true) :
+    hoistWith C rc (.call f args) sc =
+      HoistStructConditional.structLiteral C rc.elabStmtsP f args sc := by
+  have hs := hstruct
+  simp only [Bool.and_eq_true, Bool.not_eq_true] at hs
+  obtain ⟨hfun, hfields⟩ := hs
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  have prior : f.startsWith "#bytesPrefix" = false ∧ (f == "erc7201") = false ∧
+      isHashName f = false ∧
+      (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall") = false ∧
+      (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat") = false ∧
+      (f == "abi.decode" || f == abiDecodeName) = false ∧ (f == "address") = false := by
+    simp_all [Conversion.earlierBuiltin, Bool.or_eq_false_iff]
+    exact address hfun
+  obtain ⟨hprefix, herc, hhash, hsel, henc, hdec, haddr⟩ := prior
+  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) =
+      pure (.call f args) := rfl
+  funext st memo
+  change HoistFunctionValue.RunEq sc st memo (hoistWith C rc (.call f args))
+    (HoistStructConditional.structLiteral C rc.elabStmtsP f args)
+  unfold hoistWith
+  rw [hfold, pure_bind]
+  dsimp +zetaDelta only
+  split
+  all_goals try (rename_i heq; cases heq; first | done | (simp [Conversion.dedicated] at generic; done))
+  all_goals try (exfalso; rename_i h _ _ _; exact h f args rfl)
+  rename_i heq
+  cases heq
+  rw [bytes]
+  dsimp only
+  simp -zeta only [hprefix, herc, hhash, hsel, henc, hdec, haddr, enums, cast, hfields,
+    Option.isSome_none, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Bool.and_true,
+    Bool.not_false, pure_bind]
+  change ((read : ElabM ElabScope) >>= _) sc st memo = _
+  have readLeft (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      ((read : ElabM ElabScope) >>= F) sc st memo = F sc sc st memo := rfl
+  simp -zeta only [readLeft, hfun, ↓reduceIte]
+  rfl
+
+/-- Struct agreement uses only the existing reached generated-statement
+inequalities, with exact production routing and complete initial state. -/
+theorem struct_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true)
+    (below : HoistStructConditional.Below C μ cutoff k sc f args st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call f args) sc st memo
+  rw [struct_entry_run _ _ _ _ generic bytes earlier selected hstruct,
+    struct_entry_run _ _ _ _ generic bytes earlier selected hstruct]
+  exact (HoistStructConditional.structLiteral_cut_run C μ cutoff k sc st memo f args below).symm
+
+/-- The selected tail of a generic call: conversion, then struct construction,
+then function dispatch. Each branch retains its own actual reached decreases. -/
+def CallTailBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ConversionDispatchBelow μ cutoff k f args sc st memo
+  | none => if sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty then
+      HoistStructConditional.Below C μ cutoff k sc f args st memo
+    else DispatchBelow μ cutoff k f args sc st memo
+
+/-- The entire conversion/struct/function tail agrees after the earlier
+production shapes, byte literal and builtin routes have fallen through. -/
+theorem callTail_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+    · intro impossible; rw [selected] at impossible; cases impossible
+    · simpa only [CallTailBelow, selected] using below
+  | none =>
+    cases hs : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) with
+    | true =>
+      exact struct_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier selected hs
+        (by simpa only [CallTailBelow, selected, hs, if_true] using below)
+    | false =>
+      apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+        (fun _ => hs)
+      simpa only [CallTailBelow, ConversionDispatchBelow, selected, hs,
+        Bool.false_eq_true, if_false] using below
 
 end Solidity.ElabAgree.HoistConditional
