@@ -1,0 +1,258 @@
+import Solidity.Goals.StmtTraceExistence
+
+namespace Solidity.Examples.ElabTotal.StmtTraceExistence
+open Semantics ElabV2 ElabAgree ElabAgree.StmtTraceExistence
+
+private def contract : Contract :=
+  { vars := [], funs := [("receive", { params := [], body := [] })] }
+private def scope : ElabScope := { funs := contract.funs }
+private def boolState : ECtx := [("ok", .val .bool)]
+private def statement : RawStmt :=
+  .send none (.name "ok") (.num 0) (.num 0) true
+private def refusing : DecodeKnot contract := fun _ _ _ _ => .error "bottom"
+private def entered : DecodeKnot contract
+  | .callRet .. => fun _ st memo =>
+      .ok ((([.of st.1.toNCtx (.call "receive" .nil .none .nil)], none, []), st), memo)
+  | _ => fun _ _ _ => .error "entered"
+private def producer (k : DecodeKnot contract) := knotF contract k (.stmt statement)
+
+private theorem lift_ok {α : Type} (a : α) :
+    ElabM.lift (pure a) = (pure a : ElabM α) := rfl
+private theorem liftM_ok {α : Type} (a : α) :
+    (liftM (pure a : Except String α) : ElabM α) = pure a := rfl
+private theorem lift_ok_explicit {α : Type} (a : α) :
+    ElabM.lift (.ok a) = (pure a : ElabM α) := rfl
+attribute [local simp] lift_ok liftM_ok lift_ok_explicit
+
+private theorem prepared (k : DecodeKnot contract) :
+    (callBodyRec contract k).hoistStmt statement = pure ([], statement) := by
+  rw [StmtConditional.statementPrepare_eq]
+  simp only [statement, hoistStmtWith]
+  change (do
+    let (P, r) ← hoistWithCallbacks contract (fun e => k (.hoist e))
+      (fun s => k (.stmt s))
+      (fun f args res w t c rn sf => k (.callRet f args res w t c rn sf)) (.num 0)
+    let (Pc, r) ← captureBefore contract r [.num 0]
+    let (Q, a) ← hoistWithCallbacks contract (fun e => k (.hoist e))
+      (fun s => k (.stmt s))
+      (fun f args res w t c rn sf => k (.callRet f args res w t c rn sf)) (.num 0)
+    pure (P ++ Pc ++ Q, RawStmt.send none (.name "ok") r a true)) = _
+  rw [hoistWithCallbacks_num]
+  simp [captureBefore, hasNarrow, checkedNarrow?, RawExpr.any, RawExpr.hasIncDec]
+  funext sc st memo
+  rfl
+
+private theorem preprocess (rc : ElabRec contract)
+    (hh : rc.hoistStmt statement = pure ([], statement)) :
+    elabStmtPWith contract rc statement scope (boolState, 0) {} =
+      rc.elabStmt1 statement scope (boolState, 0) {} := by
+  simp only [statement] at hh
+  simp [elabStmtPWith, statement, RawStmt.mapExprsM, orderNamed_leaves,
+    fnPure_other, bytesStmt, bytesPure_other, narrowPure_other, hh,
+    RawStmt.exprs, narrowWholeUse?_other, narrowWholeUse?, narrowWhole, placeShape]
+  rfl
+
+private theorem producer_eq (k : DecodeKnot contract) :
+    producer k scope (boolState, 0) {} =
+      (callBodyRec contract k).elabStmt1 statement scope (boolState, 0) {} := by
+  exact preprocess _ (prepared k)
+
+private theorem check_zero (Γ : NCtx) :
+    check contract Γ .uint (.num 0) = .ok (.simple (.lit 0 (by decide))) := by
+  rw [check]
+  rfl
+private theorem synth_ok : synth contract boolState.toNCtx (.name "ok") =
+    .ok (.val .bool (.simple (.local .here))) := by
+  rw [synth]
+  rfl
+
+private def finalSend (rc : ElabRec contract) (T : Option RawTy) (x e a : RawExpr)
+    (g : Bool) : ElabM (SProg contract) := do
+  let Γ ← nctx
+  let r ← checkIn contract Γ .uint e
+  let v ← checkIn contract Γ .uint a
+  match T, x with
+  | some T, .name n =>
+    let (.prim .bool, w) ← ElabM.lift (elabDeclTy contract T)
+      | throw s!"{n}: `send` returns a bool"
+    declare contract n (.val .bool w)
+    let ⟨Γ', th, ix⟩ ← afterCapture Γ (Var.ofName n) (.val .bool)
+    if g then
+      return [.of Γ (.declLocal .bool (Var.ofName n) none)] ++
+        (← rc.elabValueCall Γ' ix (.name n) e a)
+    pure [.of Γ (.declLocal .bool (Var.ofName n) none), .of Γ' (.send ix (r.wk th) (v.wk th) g)]
+  | some _, _ => throw "`T x = r.send(a);` declares a name"
+  | none, x =>
+    match ← ElabM.lift (synth contract Γ x) with
+    | .val .bool (.simple (.local y)) =>
+      if g then rc.elabValueCall Γ y x e a else pure [.of Γ (.send y r v g)]
+    | _ => throw s!"{x.toStr}: a send's result goes to a bool local"
+
+set_option smartUnfolding false in
+private theorem final_send_eq (rc : ElabRec contract) (T : Option RawTy)
+    (x e a : RawExpr) (g : Bool) :
+    elabStmt1With contract rc (.send T x e a g) = finalSend rc T x e a g := by
+  dsimp only [elabStmt1With, finalSend]
+  rfl
+
+set_option smartUnfolding false in
+private theorem final_step (rc : ElabRec contract) :
+    elabStmt1With contract rc statement scope (boolState, 0) {} =
+      rc.elabValueCall boolState.toNCtx .here (.name "ok") (.num 0) (.num 0)
+        scope (boolState, 0) {} := by
+  simp only [statement, final_send_eq, finalSend, checkIn, check_zero, lift_ok_explicit, pure_bind, if_true]
+  dsimp only [nctx]
+  change (do
+    match ← ElabM.lift (synth contract boolState.toNCtx (.name "ok")) with
+    | .val .bool (.simple (.local y)) =>
+      rc.elabValueCall boolState.toNCtx y (.name "ok") (.num 0) (.num 0)
+    | _ => throw s!"{(RawExpr.name "ok").toStr}: a send's result goes to a bool local")
+      scope (boolState, 0) {} = _
+  rw [synth_ok]
+  rfl
+
+private def producers (k : DecodeKnot contract) : PanicProducerRec contract :=
+  panicProducerWithCallbacks contract (fun s => k (.stmt s))
+    (fun f args res w t c rn sf => k (.callRet f args res w t c rn sf))
+private theorem valueCall_eq (k : DecodeKnot contract) :
+    (callBodyRec contract k).elabValueCall = elabValueCallWith contract (producers k) := rfl
+
+/-- The production statement catches a refused receive callback and succeeds. -/
+private theorem refusing_result : ∃ out, producer refusing scope (boolState, 0) {} = .ok out := by
+  rw [producer_eq, StmtConditional.statementFinal_eq, final_step]
+  simp only [valueCall_eq, elabValueCallWith, simpleOf, checkIn, check_zero, pure_bind]
+  exact ⟨_, rfl⟩
+/-- Entering the receive body reaches the later statement callback. -/
+private theorem entered_result : producer entered scope (boolState, 0) {} = .error "entered" := by
+  rw [producer_eq, StmtConditional.statementFinal_eq, final_step]
+  simp only [valueCall_eq, elabValueCallWith, simpleOf, checkIn, check_zero, pure_bind]
+  rfl
+/-- Cutting every callback selects the successful caught-refusal fallback. -/
+private theorem cut_result : ∃ out,
+    producer (cut (fun _ _ => (0 : Nat)) 0 entered) scope (boolState, 0) {} = .ok out := by
+  rw [producer_eq, StmtConditional.statementFinal_eq, final_step]
+  simp only [valueCall_eq, elabValueCallWith, simpleOf, checkIn, check_zero, pure_bind]
+  exact ⟨_, rfl⟩
+
+/-- A V1 trace must preserve every successful run of an everywhere-refusing
+replacement. Caught failures in the production computation can violate this. -/
+private theorem trace_bottom_success {C : Contract} {k b : DecodeKnot C}
+    {β : Type} {F : DecodeKnot C → ElabM β} {sc st memo sites}
+    (tr : DecodeTrace C k F sc st memo sites)
+    (bad : ∀ i scope state store, b i scope state store = .error "bottom") :
+    ∀ out, F b sc st memo = .ok out → F k sc st memo = .ok out := by
+  induction tr with
+  | constant => intro out h; exact h
+  | call i sc st memo =>
+      intro out h
+      have contra := (bad i sc st memo).symm.trans h
+      cases contra
+  | @bindError β γ F G sc st memo es err prior failed ih =>
+      intro out h
+      change (do let ((v, next), nextMemo) ← F b sc st memo
+                 G b v sc next nextMemo) = .ok out at h
+      cases hb : F b sc st memo with
+      | error e =>
+          simp only [hb, bind, Except.bind] at h
+          cases h
+      | ok r =>
+          have hk := ih r hb
+          rw [failed] at hk
+          cases hk
+  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihP ihS =>
+      intro out h
+      change (do let ((v, next), nextMemo) ← F b sc st memo
+                 G b v sc next nextMemo) = .ok out at h
+      cases hb : F b sc st memo with
+      | error e =>
+          simp only [hb, bind, Except.bind] at h
+          cases h
+      | ok r =>
+          have hk := ihP r hb
+          have he : ((v, next), nextMemo) = r := Except.ok.inj (returned.symm.trans hk)
+          subst r
+          have hs : G b v sc next nextMemo = .ok out := by
+            simpa only [hb, bind, Except.bind] using h
+          have final := ihS out hs
+          change (do let ((v, next), nextMemo) ← F k sc st memo
+                     G k v sc next nextMemo) = .ok out
+          simpa only [returned, bind, Except.bind] using final
+  | reader f inner ih => exact ih
+
+/-- No frozen V1 trace describes this complete production statement run. -/
+private theorem no_v1_trace :
+    ¬ ∃ sites, DecodeTrace contract entered producer scope (boolState, 0) {} sites := by
+  rintro ⟨sites, traced⟩
+  obtain ⟨out, returned⟩ := refusing_result
+  have same := trace_bottom_success (b := refusing) traced (by intros; rfl) out returned
+  rw [entered_result] at same
+  cases same
+
+/-- The original reached-decrease premise is vacuous for the full root,
+while cutting at zero changes its refusal to a success. -/
+theorem original_headline_counterexample :
+    (∀ site, DecodeReached entered producer scope (boolState, 0) {} site →
+      (0 : Nat) < 0) ∧
+    producer entered scope (boolState, 0) {} ≠
+      producer (cut (fun _ _ => (0 : Nat)) 0 entered) scope (boolState, 0) {} := by
+  constructor
+  · rintro site ⟨sites, traced, _⟩
+    exact False.elim (no_v1_trace ⟨sites, traced⟩)
+  · intro equal
+    obtain ⟨out, returned⟩ := cut_result
+    rw [entered_result, returned] at equal
+    cases equal
+
+/-- The frozen headline cannot be proved by discharging only its two trace
+premises: V1 reachability misses an actual caught callback at the full root. -/
+theorem original_headline_false : ¬ Solidity.Goals.hoistElabStmtTraceExists := by
+  intro headline
+  exact original_headline_counterexample.2
+    (headline contract (fun _ _ => (0 : Nat)) 0 entered statement scope (boolState, 0) {}
+      original_headline_counterexample.1)
+
+/-- The selected V2 cut consumer rules out joint strict decrease for every
+possible production witness of this root, despite the old premise holding. -/
+theorem selected_rank_impossible :
+    ¬ ∃ sites, DecodeTraceV2 contract entered producer scope (boolState, 0) {} sites ∧
+      ∀ site ∈ sites, (0 : Nat) < 0 := by
+  intro selected
+  exact original_headline_counterexample.2
+    (knotF_stmt_cut_intermediate_v2 contract (fun _ _ => (0 : Nat)) 0 entered statement
+      scope (boolState, 0) {} selected)
+
+/-- Actual ordered V2 trace existence still holds for the refuting root. -/
+example : ∃ sites, DecodeTraceV2 contract entered producer scope (boolState, 0) {} sites :=
+  knotF_stmt_trace_exists_v2 contract entered statement scope (boolState, 0) {}
+
+#print axioms selected_rank_impossible
+
+#print axioms original_headline_counterexample
+#print axioms original_headline_false
+
+/-- The replacement supplies a nonempty certificate for the refuting send root.
+The same selected sites admit bound one; bound zero remains impossible above. -/
+theorem selected_send_control :
+    ∃ sites, DecodeTraceV2 contract entered producer scope (boolState, 0) {} sites ∧
+      sites ≠ [] ∧ (∀ site ∈ sites, (0 : Nat) < 1) ∧
+      producer entered scope (boolState, 0) {} =
+        producer (cut (fun _ _ => (0 : Nat)) 1 entered) scope (boolState, 0) {} := by
+  obtain ⟨sites, traced, transport⟩ :=
+    knotF_stmt_selected_trace_cut_v2 contract entered statement scope (boolState, 0) {}
+  have nonempty : sites ≠ [] := by
+    intro empty
+    exact selected_rank_impossible ⟨sites, traced, by simp [empty]⟩
+  have ranked : ∀ site ∈ sites, (0 : Nat) < 1 := by intros; decide
+  exact ⟨sites, traced, nonempty, ranked, transport (fun _ _ => (0 : Nat)) 1 ranked⟩
+
+example : Solidity.Goals.hoistElabStmtSelectedTraceCutV2 := knotF_stmt_selected_trace_cut_v2
+
+/--
+info: proved Solidity.Goals.hoistElabStmtSelectedTraceCutV2 ← Solidity.ElabAgree.StmtTraceExistence.knotF_stmt_selected_trace_cut_v2 plan w1t-stmt-trace-existence
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.hoistElabStmtSelectedTraceCutV2
+
+#print axioms selected_send_control
+
+end Solidity.Examples.ElabTotal.StmtTraceExistence
