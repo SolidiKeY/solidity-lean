@@ -160,4 +160,93 @@ example (hk : Solidity.Goals.elabKernelTotal) :
   rw [hd] at h
   cases h
 
+namespace Runtime
+
+abbrev frame : Ctx := [.val .uint]
+
+def add : Val contract frame .uint :=
+  .binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))
+
+def bound : Val contract frame .bool :=
+  Checked.cmpU .le rfl rfl (.simple (.local .here))
+    (Checked.arU .addW rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide))))
+
+def ordinary : Prog contract frame frame := .cons (.assignLocal .here add) .nil
+
+def explicit (o : OFMode) : Prog contract frame frame :=
+  .cons (o.guardStmt bound false) ordinary
+
+/-- The programs below are the exact production placements, not a surrogate run. -/
+theorem place_ordinary : SProg.chain [.user "x"] frame parts = .ok ⟨frame, ordinary⟩ := rfl
+
+theorem place_explicit (o : OFMode) :
+    SProg.chain [.user "x"] frame (guarded o) = .ok ⟨frame, explicit o⟩ := by cases o <;> rfl
+
+/-- The same initial state is used for both modes of operation. -/
+def maximum : State contract frame :=
+  (State.init contract).push (t := .val .uint) (uintOfNat (2 ^ 256 - 1))
+
+theorem bound_false : bound.evalT maximum = .ok false := rfl
+
+theorem ordinary_reverts : Prog.run maximum ordinary = .error .revert := rfl
+
+theorem ignoring_exhausts : Prog.run maximum (explicit .ignoring) = .error .exhausted := rfl
+
+/-- The ambient-mode receipt exposes the exact placed program and all snapshots. -/
+theorem ordinary_pipeline (hk : Solidity.Goals.elabKernelTotal) (u : Bool)
+    (mode : Option OFMode) :
+    let r := V2.Fixed.RawModes.request u mode [V2.Fixed.RawModes.bump]
+    r.pipeline ⟨[V2.Fixed.RawModes.bump], r.input.before⟩ r.input.before
+      parts ⟨frame, ordinary⟩ := by
+  refine ⟨V2.Fixed.RawModes.lowering u mode, ?_, place_ordinary⟩
+  change elabStmtsP contract [statement]
+    { funs := [], unchecked := u, overflow := mode } (RawAddKernel.locals, 1) {} =
+      .ok ((parts, (RawAddKernel.locals, 1)), {})
+  rw [show elabStmtsP contract [statement] = (do
+    let P ← elabStmtP contract statement
+    let Q ← elabStmtsP contract []
+    pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+  rw [elabStmtsP_nil]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [RawAddKernel.elaborated hk]
+  rfl
+
+/-- The explicit ignoring receipt retains the guard in its actual placement. -/
+theorem ignoring_pipeline (hk : Solidity.Goals.elabKernelTotal) :
+    let raw := [.checked .ignoring [V2.Fixed.RawModes.bump]]
+    let r := V2.Fixed.RawModes.request false none raw
+    r.pipeline ⟨raw, r.input.before⟩ r.input.before
+      (guarded .ignoring) ⟨frame, explicit .ignoring⟩ := by
+  refine ⟨V2.Fixed.RawModes.lowering_region, ?_, place_explicit .ignoring⟩
+  change elabStmtsP contract [.checked .ignoring [statement]] { funs := [] }
+    (RawAddKernel.locals, 1) {} = .ok ((guarded .ignoring, (RawAddKernel.locals, 1)), {})
+  rw [show elabStmtsP contract [.checked .ignoring [statement]] = (do
+    let P ← elabStmtP contract (.checked .ignoring [statement])
+    let Q ← elabStmtsP contract []
+    pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+  rw [elabStmtsP_nil]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [region hk]
+  rfl
+
+/-- The actual two programs cannot share an exact intrinsic execution result. -/
+theorem different_outcomes : Prog.run maximum ordinary ≠ Prog.run maximum (explicit .ignoring) := by
+  rw [ordinary_reverts, ignoring_exhausts]
+  intro h
+  cases h
+
+/-- Both successful direct pipelines are retained; changing ambient flags does
+not turn an ordinary add into the explicit ignoring-region operation. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    (let r := V2.Fixed.RawModes.request false (some .ignoring) [V2.Fixed.RawModes.bump];
+      r.pipeline ⟨[V2.Fixed.RawModes.bump], r.input.before⟩ r.input.before parts ⟨frame, ordinary⟩) ∧
+    (let raw := [.checked .ignoring [V2.Fixed.RawModes.bump]];
+      let r := V2.Fixed.RawModes.request false none raw;
+      r.pipeline ⟨raw, r.input.before⟩ r.input.before (guarded .ignoring) ⟨frame, explicit .ignoring⟩) ∧
+    bound.evalT maximum = .ok false ∧
+    Prog.run maximum ordinary ≠ Prog.run maximum (explicit .ignoring) :=
+  ⟨ordinary_pipeline hk false (some .ignoring), ignoring_pipeline hk, bound_false, different_outcomes⟩
+
+end Runtime
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
