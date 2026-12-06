@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
@@ -1154,5 +1155,55 @@ example (m : Mutability) (a : String) :
       ⟨True.intro, True.intro⟩)
 
 end Metadata
+
+namespace ActualContext
+
+/-- H7965: read the actual body locals separately from declaration-derived return
+metadata. Existing component refusals remain coverage gaps; this reader does not
+assert declaration-frame coherence, annotation association or overflow policy. -/
+def entry (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    Option Recursive.Contextual.Entry := do
+  let u ← (Decode.Metadata.unit T R r.contract).toOption
+  let L ← T.locals (Decode.Metadata.ctxLocals r)
+  let s ← Decode.Metadata.Slots.read T R r u.env L
+  let C : Source.Ctx :=
+    { env := u.env, scope := some contractName, locals := [],
+      rets := s.rets, msgValue := s.msgValue }
+  pure (C, .body, L)
+
+/-- Selecting an entered request reads its actual local table, not a frame
+reconstructed from its declaration. -/
+theorem entered_locals (r : Request) (c : CalleeRequest) (h : r.callee = some c) :
+    Decode.Metadata.ctxLocals r = c.locals := by
+  simp only [Decode.Metadata.ctxLocals, h, Option.map_some, Option.getD_some]
+
+/-- The recursive reader consumes the request's original body at this context. -/
+def body (T : Tables) (R : CallSpellExt.Registry) (r : Request) : Option SourceProgram :=
+  (entry T R r).bind fun e => Recursive.Contextual.body T
+    (Decode.Metadata.registry T R r.contract) e r.input.raw
+
+/-- Factoring context selection does not change any metadata-finish result. -/
+theorem body_eq_finish (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    body T R r = Decode.Metadata.finish T R r
+      (Recursive.items T (Decode.Metadata.spell T R r.contract) .body r.input.raw) := by
+  simp only [body, entry, Recursive.Contextual.body, Decode.Metadata.finish,
+    Decode.Metadata.spell, Option.bind_eq_bind, Option.bind_assoc, Option.pure_def, Option.bind_some]
+
+/-- The typed local list is selected independently of the declaration's slots. -/
+example (T : Tables) (r : Request) (c : CalleeRequest) (h : r.callee = some c) :
+    T.locals (Decode.Metadata.ctxLocals r) = T.locals c.locals := by
+  rw [entered_locals r c h]
+
+/-- A requested return slot absent from an empty actual caller frame still
+refuses, irrespective of how the contract unit is read. -/
+example (T : Tables) (R : CallSpellExt.Registry) (r : Request) (x : String)
+    (hc : r.callee = none) (hl : r.input.before.locals.1 = [])
+    (hr : r.input.returnSlots = some [x]) : body T R r = none := by
+  rw [body_eq_finish]
+  cases hu : (Decode.Metadata.unit T R r.contract).toOption <;>
+    simp [Decode.Metadata.finish, hu, Decode.Metadata.ctxLocals, hc, hl,
+      Tables.locals, Decode.Metadata.Slots.read, hr]
+
+end ActualContext
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
