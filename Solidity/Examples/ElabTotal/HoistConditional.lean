@@ -830,4 +830,48 @@ example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × 
   apply genericCall_entry_cut_run rank 1 k f args scope store memo generic bytes
   simpa only [GenericCallBelow, shadowed, Bool.false_eq_true, if_false] using below
 
+/-- The complete dispatcher keeps an array type refusal under a zero cut,
+without a decrease premise for its never-reached generated block. -/
+example (args : List RawExpr) (err : String)
+    (refused : inlineArrayTy C st.1 args = .error err) :
+    run (ElabV2.cut rank 0 k) (.call "#array" args) = run k (.call "#array" args) := by
+  apply hoist_cut_agreement rank k
+  change ∀ T, inlineArrayTy C st.1 args = .ok T → _
+  intro T typed
+  rw [refused] at typed
+  cases typed
+
+/-- The whole-entry theorem consumes the reached array callback decreases. -/
+example : run (cut k) (.call "#array" [.num 7, .num 8]) =
+    run k (.call "#array" [.num 7, .num 8]) := by
+  apply hoist_entry_cut_run rank 1 k
+  change ∀ T, inlineArrayTy C st.1 [.num 7, .num 8] = .ok T → _
+  intro T typed s next store reached
+  exact Nat.zero_lt_one
+
+/-- Literal materialization is selected by the full dispatcher with the actual
+allocation counter and memo, not a generic-call or unrelated slice obligation. -/
+example : run (cut k) (.call "#bytes" [.num 0, .num 255]) =
+    run k (.call "#bytes" [.num 0, .num 255]) := by
+  apply hoist_entry_cut_run rank 1 k
+  change ∀ s next store, HoistArrayStmtReached C k sc
+    (bytesLiteralBody [0, 255] (toString (Var.fresh "mv" st.2)))
+    (st.1, st.2 + 1) memo s next store → _
+  intro s next store reached
+  exact Nat.zero_lt_one
+
+/-- A malformed special-name arity falls through; the whole-entry theorem
+requires its selected generic footprint, not the valid slice-copy footprint. -/
+example (below : GenericCallBelow rank 1 k "#sliceCopy" [] sc st memo) :
+    run (cut k) (.call "#sliceCopy" []) = run k (.call "#sliceCopy" []) := by
+  exact hoist_entry_cut_run rank 1 k _ sc st memo below
+
+/-- Non-call expressions retain only their actual structural callback sites. -/
+example (x : String) (rhs : RawExpr)
+    (below : ∀ site, DecodeReached k
+      (fun K => (callBodyRec C K).hoist (.assign (.name x) rhs)) sc st memo site →
+      rank site.entry site.scope < 1) :
+    run (cut k) (.assign (.name x) rhs) = run k (.assign (.name x) rhs) :=
+  hoist_entry_cut_run rank 1 k _ sc st memo below
+
 end Solidity.Examples.ElabTotal.HoistConditional

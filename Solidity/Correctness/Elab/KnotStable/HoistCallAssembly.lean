@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 
 /-! Conditional assembly of the selected Hoist call families. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -159,5 +160,85 @@ theorem encodingBelow_generic (μ : ElabV2.Call → ElabScope → α) (cutoff : 
   rw [builtin, if_pos rfl, hp]
   rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals exact below
+
+/-- Actual call-entry routing: array type refusals require no callback descent;
+recognized literals and dedicated shapes select only their reached production body. -/
+def CallEntryBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if f = "#array" then
+    ∀ T, inlineArrayTy C st.1 args = .ok T → ∀ s next store,
+      HoistArrayStmtReached C k sc
+        (inlineArrayBody T args (toString (Var.fresh "mv" st.2)))
+        (st.1, st.2 + 1) memo s next store →
+      WellFoundedRelation.rel (μ (.stmt s) sc) cutoff
+  else if Conversion.dedicated f args then SliceEntryBelow μ cutoff k f args sc st memo
+  else match (RawExpr.call f args).bytesLit? with
+    | some bs => ∀ s next store,
+        HoistArrayStmtReached C k sc (bytesLiteralBody bs (toString (Var.fresh "mv" st.2)))
+          (st.1, st.2 + 1) memo s next store →
+        WellFoundedRelation.rel (μ (.stmt s) sc) cutoff
+    | none => GenericCallBelow μ cutoff k f args sc st memo
+
+/-- Every call shape preserves its complete entry run. Malformed dedicated
+names fall through by argument shape, rather than imposing another arm's decreases. -/
+theorem call_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : CallEntryBelow μ cutoff k f args sc st memo) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  unfold CallEntryBelow at below
+  split at below
+  · rename_i array
+    subst f
+    exact hoistArray_cut_run C μ cutoff k args sc st.1 st.2 memo below
+  · split at below
+    · exact (slice_entry_cut_run μ cutoff k f args sc st memo below).symm
+    · rename_i generic
+      have hg : Conversion.dedicated f args = false := Bool.eq_false_iff.mpr generic
+      cases bytes : (RawExpr.call f args).bytesLit? with
+      | some bs =>
+        simp only [bytes] at below
+        exact hoistBytesLiteral_cut_run C μ cutoff k f args bs bytes sc st.1 st.2 memo below
+      | none =>
+        simp only [bytes] at below
+        exact genericCall_entry_cut_run μ cutoff k f args sc st memo hg bytes below
+
+/-- Strict decreases for exactly the selected Hoist entry's reached callback
+sites. Structural traversal supplies its trace internally; calls use their
+production route and successful-prefix states. -/
+def HoistEntryBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (e : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match e with
+  | .call f args => CallEntryBelow μ cutoff k f args sc st memo
+  | _ => ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist e) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Conditional Hoist agreement for every expression, reader and complete
+initial state under an arbitrary supported well-founded measure. All recursive
+comparisons follow from the cut and actual-site strict inequalities; concrete
+rank discharge and whole-knot stability remain separate obligations. -/
+theorem hoist_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (e : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : HoistEntryBelow μ cutoff k e sc st memo) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist e) sc st memo =
+      knotF C k (.hoist e) sc st memo := by
+  cases e <;> first
+    | exact call_entry_cut_run μ cutoff k _ _ sc st memo below
+    | exact structural_entry_cut_run μ cutoff k _ sc st memo
+        (by intro f args h; cases h) below
+
+/-- Hoist's own measure cutoff, ready for a stability consumer to discharge
+with its concrete rank. This theorem does not assume whole-entry stability. -/
+theorem hoist_cut_agreement (μ : ElabV2.Call → ElabScope → α)
+    (k : DecodeKnot C) (e : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (actual_site_decreases : HoistEntryBelow μ (μ (.hoist e) sc) k e sc st memo) :
+    knotF C (ElabV2.cut μ (μ (.hoist e) sc) k) (.hoist e) sc st memo =
+      knotF C k (.hoist e) sc st memo :=
+  hoist_entry_cut_run μ (μ (.hoist e) sc) k e sc st memo actual_site_decreases
 
 end Solidity.ElabAgree.HoistConditional
