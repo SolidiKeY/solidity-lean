@@ -190,6 +190,43 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
       (pairedPlacements T Γ la rb).2.rawPath = [0, 1] ∧
       (pairedPlacements T Γ la rb).1.tree = (leftCastPlacement T Γ).tree ∧
       (pairedPlacements T Γ la rb).2.tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl, rfl⟩
+private def quietCastMode : Mode := ((mode true).at [0, 0]).replace [0] (fun _ => false)
+private def quietSubMode : Mode := ((mode true).at [1, 0]).replace [0, 0, 0] (fun _ => false)
+private def castConstant {E : Source.Env} {Δ : Source.RCtx} :
+    ChildLink (Expr.mk (castByte (E := E) (Δ := Δ) false) ((mode true).at [0, 0]))
+      (Expr.mk (.const (Source.Q.ofInt 1)) (((mode true).at [0, 0]).at [0])) where
+  path := [0]
+  occurrence := rfl
+private def subConstant {E : Source.Env} {Δ : Source.RCtx} :
+    ChildLink (Expr.mk (subtraction (E := E) (Δ := Δ)) ((mode true).at [1, 0]))
+      (Expr.mk (.const (Source.Q.ofInt 1)) (((mode true).at [1, 0]).at [0, 0, 0])) where
+  path := [0, 0, 0]
+  occurrence := rfl
+private def quietPair (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (leftCastPlacement T Γ).replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    quietCastMode quietSubMode
+    (Tree.checked_fromRaw true (rawByte 1)).symm (Tree.checked_fromRaw true rawSubtraction).symm
+/-- Independently derived constant actions preserve the actual inferred parent under both installations. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (annotated T Γ true).eval G F n p known =
+      (Expr.mk (annotated T Γ true).term
+        (((mode true).replace [0, 0] quietCastMode).replace [1, 0] quietSubMode)).eval G F n p known :=
+  (leftCastPlacement T Γ).eval_replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    quietCastMode quietSubMode G F n p known
+    (fun frame k _ => castConstant.eval_replace_const (fun _ => false) G frame k p known)
+    (fun frame k _ => subConstant.eval_replace_const (fun _ => false) G frame k p known)
+/-- The same updated root also retains both actual raw placements, under their separate root guards. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    let updated := Expr.mk (annotated T Γ true).term
+      (((mode true).replace [0, 0] quietCastMode).replace [1, 0] quietSubMode)
+    updated.at [0, 0] = some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) quietCastMode⟩ ∧
+      updated.at [1, 0] = some ⟨.int Source.IntTy.u8, Expr.mk subtraction quietSubMode⟩ ∧
+      (quietPair T Γ).1.rawPath = [0, 0] ∧ (quietPair T Γ).2.rawPath = [0, 1] :=
+  ⟨(quietPair T Γ).1.occurrence, (quietPair T Γ).2.occurrence, rfl, rfl⟩
+/-- Each real constant's flag changes, while both placed child roots remain checked. -/
+example : quietCastMode [0] = false ∧ quietSubMode [0, 0, 0] = false ∧
+    quietCastMode [] = true ∧ quietSubMode [] = true := ⟨rfl, rfl, rfl, rfl⟩
 /-- A tuple's actual argument helper has no operational root flag; all expression flags stay checked. -/
 example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
     (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :

@@ -1419,6 +1419,36 @@ example : SuccessfulProductionRun (request true (some .ignoring) [bump]).input
   rw [ambient _ _ [bump] (Or.inl rfl), hp]
   rfl
 
+/-- The actual direct request succeeds through lowering, intrinsic elaboration
+and placement under the existing open kernel hypothesis, for every ambient mode. -/
+theorem succeeds (hk : Solidity.Goals.elabKernelTotal) (u : Bool) (mode : Option OFMode) :
+    (request u mode [bump]).Succeeds := by
+  letI : FreshNames := RawAddKernel.names
+  have he : elabStmtsP RawAddKernel.contract [RawAddKernel.statement]
+      { funs := [], unchecked := u, overflow := mode } (RawAddKernel.locals, 1) {} =
+      .ok ((RawAddKernel.parts, (RawAddKernel.locals, 1)), {}) := by
+    rw [show elabStmtsP RawAddKernel.contract [RawAddKernel.statement] = (do
+      let P ← elabStmtP RawAddKernel.contract RawAddKernel.statement
+      let Q ← elabStmtsP RawAddKernel.contract []
+      pure (P ++ Q)) from (hk.1 RawAddKernel.contract).1.2.1 _ []]
+    rw [elabStmtsP_nil]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [RawAddKernel.elaborated hk]
+    rfl
+  refine ⟨⟨[bump], (request u mode [bump]).input.before⟩,
+    (request u mode [bump]).input.before, RawAddKernel.parts, ?_, lowering u mode, he, ?_⟩
+  case refine_2 => rfl
+
+/-- The newly read ambient-ignoring add is an actual successful pipeline, not
+an input admitted by a decoder-success or frontend-origin premise. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    (request false (some .ignoring) [bump]).Succeeds ∧
+      (decode (input false (some .ignoring) [bump])).isSome = true := by
+  refine ⟨succeeds hk _ _, ?_⟩
+  obtain ⟨p, hp, _, _⟩ := ordinary
+  rw [ambient false (some .ignoring) [bump] (Or.inr (by decide)), hp]
+  rfl
+
 end RawModes
 
 end Fixed

@@ -4,6 +4,8 @@ import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
 
 /-!
 # Full-domain decoding: lexical composition and retained-type obstruction
@@ -1351,3 +1353,124 @@ example (refs : Refs) :
 end TypeReading
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
+
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.RawAddKernel
+
+def names : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+local instance : FreshNames := names
+def contract : Contract := { vars := [] }
+def locals : ECtx := [("x", .val .uint)]
+def expression : RawExpr := .binop .add (.name "x") (.num 1)
+def statement : RawStmt := .assign (.name "x") expression
+
+/-- Actual arithmetic hoisting retains the original operator, complete locals,
+counter and memo; only the existing open kernel equation hypothesis is used. -/
+theorem hoisted (hk : Solidity.Goals.elabKernelTotal)
+    (sc : ElabScope) (n : Nat) (memo : CallMemo) :
+    hoistAssign contract (.name "x") expression sc (locals, n) memo =
+      .ok ((([], statement), (locals, n)), memo) := by
+  have hn : hoist contract (.name "x") = pure ([], .name "x") := by
+    rw [show hoist contract = hoistWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.2.2.2]
+    exact Sim.hoist_name contract _ "x"
+  have hv : hoist contract (.num 1) = pure ([], .num 1) := by
+    rw [show hoist contract = hoistWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.2.2.2]
+    exact Sim.hoist_num contract _ 1
+  have ht : hoistTopWith contract (hoist contract) expression = pure ([], expression) := by
+    have ht' : hoistTopWith contract (hoist contract) expression =
+        hoistBinopWith contract (hoist contract) .add (.name "x") (.num 1) := by
+      funext sc st memo
+      rfl
+    rw [ht']
+    unfold hoistBinopWith hoistPairWith
+    simp only [contract, hn, hv]
+    funext sc st memo
+    conv => lhs; whnf
+    simp only [powerDataNeeded, captureBefore, hasNarrow, checkedNarrow?,
+      RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any,
+      List.any_cons, List.any_nil, Option.isSome_none, pure_bind,
+      Bool.and_false, Bool.or_false, Bool.false_or, Bool.false_and, Bool.false_eq_true, if_false]
+    rfl
+  unfold hoistAssign hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun name => name.toString.endsWith ".hoistAssignPartsWith")
+    let type ← Lean.Meta.deltaExpand type
+      (fun name => name.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [ht, pure_bind, hn, RawExpr.hasIncDec, RawExpr.any,
+    Bool.false_eq_true, if_false, if_true, Bool.or_false, List.nil_append, List.append_nil]
+  dsimp only [Bind.bind, Pure.pure, nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+    MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
+    pure, StateT.get, Except.bind, Except.pure]
+  rw [synth.eq_def]
+  rfl
+
+/-- The intrinsic ordinary add, without a wrapping rewrite or overflow guard. -/
+def parts : SProg contract :=
+  [.of (ECtx.toNCtx locals) (.assignLocal .here
+    (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))))]
+
+/-- Actual singleton-statement elaboration retains every incoming ambient mode
+and both state layers; this is not yet a whole Request pipeline theorem. -/
+theorem elaborated (hk : Solidity.Goals.elabKernelTotal) (u : Bool)
+    (mode : Option OFMode) (n : Nat) (memo : CallMemo) :
+    elabStmtP contract statement { funs := [], unchecked := u, overflow := mode }
+      (locals, n) memo = .ok ((parts, (locals, n)), memo) := by
+  cases u
+  all_goals
+    rw [show elabStmtP contract = elabStmtPWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.1]
+    conv => lhs; whnf
+    simp only [statement, expression, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    conv => lhs; whnf
+    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+    conv => lhs; whnf
+    simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+      Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name, narrowWholeUse?_binop]
+    conv => lhs; whnf
+    simp only [narrowPure_binop, narrowPure_other]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.2.1]
+    unfold hoistStmtWith
+    dsimp only
+    rw [(hk.1 contract).2.1.2.2.2.1]
+    dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hh (sc : ElabScope) : hoistAssign contract (.name "x")
+        (.binop .add (.name "x") (.num 1)) sc (locals, n) memo =
+        .ok ((([], statement), (locals, n)), memo) := hoisted hk sc n memo
+    rw [hh]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
+      ReaderT.pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.1]
+    unfold elabStmt1With
+    dsimp only [statement, expression]
+    conv => lhs; whnf
+    have hp (sc : ElabScope) : narrowPost contract (.name "x")
+        (.binop .add (.name "x") (.num 1))
+        sc (locals, n) memo =
+        .ok (([], (locals, n)), memo) := rfl
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [hp]
+    dsimp only [synthM, nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hs : synth contract (ECtx.toNCtx locals) (.name "x") =
+        .ok (.val .uint (.simple (.local .here))) := by rw [synth.eq_def]; rfl
+    rw [hs]
+    dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
+      Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+    have hv : check contract (ECtx.toNCtx locals) .uint
+        (.binop .add (.name "x") (.num 1)) = .ok
+        (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))) := by
+      simp only [check, RawExpr.constRat?, checkVia, synth.eq_def]
+      rfl
+    simp only [checkIn, hv]
+    rfl
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.RawAddKernel

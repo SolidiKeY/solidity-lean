@@ -175,6 +175,29 @@ def Placement.replacePair {e E Δ τ σ ρ} {raw : Tree e}
   have keptPath : keptRight.path = right.path := rfl
   exact ⟨by simpa only [leftPath, rightPath] using keptLeft,
     by simpa only [keptPath, leftPath, rightPath] using installedRight⟩
+/-- Two local child-action equations compose under one parent on divergent branches.
+This is evaluator preservation only; constructing the replaced raw placements separately
+requires the root guards of replacePair, not just these semantic equations. -/
+theorem Placement.eval_replacePair {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {a : AnnotatedExpr.Expr E Δ σ} {b : AnnotatedExpr.Expr E Δ ρ}
+    (left : Placement raw root a) (right : Placement raw root b)
+    (stem lp rp : List Nat) (i j : Nat)
+    (leftPath : left.path = stem ++ i :: lp) (rightPath : right.path = stem ++ j :: rp)
+    (different : j ≠ i) (ma mb : AnnotatedExpr.Mode)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (actionA : ∀ frame k, k ≤ n → a.eval G frame k p known =
+      (AnnotatedExpr.Expr.mk a.term ma).eval G frame k p known)
+    (actionB : ∀ frame k, k ≤ n → b.eval G frame k p known =
+      (AnnotatedExpr.Expr.mk b.term mb).eval G frame k p known) :
+    root.eval G F n p known =
+      (AnnotatedExpr.Expr.mk root.term ((root.mode.replace left.path ma).replace right.path mb)).eval
+        G F n p known := by
+  have first := left.toChildLink.eval_replace ma G F n p known actionA
+  let keptRight := right.replaceElsewhere stem lp rp i j ma rightPath different
+  have second := keptRight.toChildLink.eval_replace mb G F n p known actionB
+  rw [leftPath] at first ⊢
+  exact first.trans second
 /-- Retain an established non-root placement when only the typed parent flag changes.
 Raw provenance, both paths and the entire child annotation are preserved. -/
 def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}
