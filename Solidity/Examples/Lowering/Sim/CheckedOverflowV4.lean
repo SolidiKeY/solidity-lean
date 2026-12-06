@@ -150,6 +150,76 @@ private def arithmeticReceiptControl : Bool := Id.run do
 #guard_msgs in
 #eval arithmeticReceiptControl
 
+/-- A checked caller retains every other ambient scope field. -/
+def callerScope (sc : ElabScope) : ElabScope :=
+  { sc with unchecked := false, overflow := some .checking }
+
+/-- The empty actual input carries arbitrary caller locals, counter and memo. -/
+def callerBody (Γ : ECtx) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Body :=
+  { emptyBody with input :=
+    { emptyBody.input with scope := callerScope sc, before := ⟨(Γ, next), memo⟩ } }
+
+/-- Correct caller placement with the full state retained at both stages. -/
+def callerEmitted (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) : Emitted :=
+  { C := contract, Γ := (ECtx.toNCtx Γ).ctx, output :=
+    { raw := [], afterLower := ⟨(Γ, next), memo⟩, elabScope := callerScope sc,
+      beforeElab := ⟨(Γ, next), memo⟩, afterElab := ⟨(Γ, next), memo⟩,
+      elaborated := [], names := (ECtx.toNCtx Γ).names,
+      program := ⟨_, .nil⟩ } }
+
+/-- A kernel receipt for every empty caller, including callers outside the
+canonical decoder's primitive family. No elaboration oracle is assumed. -/
+theorem caller_production (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    @ProductionV2 productionNames (callerBody Γ next memo sc)
+      (callerEmitted contract Γ next memo sc) := by
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · simp only [callerBody, emptyBody, Coverage.body, callerEmitted,
+      lowerAt, lowerLoops, lowerList]
+    rfl
+  · change (((elabStmtsP contract []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- Every parameterized empty target is accepted, including decoder gaps. -/
+theorem caller_accepted (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    Accepted (callerEmitted contract Γ next memo sc) := .nil
+
+/-- This covers arbitrary primitive caller names (including shadowing), all
+three primitive types, and every initial counter, memo and ambient scope. -/
+theorem primitive_caller_associated (ps : List (String × PrimTy)) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    let Γ := ps.map (fun (x, p) => (x, .val p 256 []))
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ b' : Body, b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m, AssocV4 b' u m := by
+  dsimp only
+  apply EmptyPrimitiveInput.associated rfl ?_
+    (caller_production _ _ _ _ _) (caller_accepted _ _ _ _ _)
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, ps, rfl⟩
+
+/-- Accepted empty checked production with a narrow local remains a genuine
+gap. This is not an exclusion from universal same-input coverage. -/
+theorem narrow_caller_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      produce (request b u) = none := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, ?_⟩
+  simp [produce, Policy, request, siteCallee, callerBody, emptyBody, Coverage.body,
+    callerEmitted, callerScope, Total.Decode.locals, Total.Decode.localTy]
+
+#print axioms EmptyPrimitiveInput.produced
+#print axioms EmptyPrimitiveInput.associated
+#print axioms caller_production
+#print axioms primitive_caller_associated
+#print axioms narrow_caller_gap
+
 #print axioms produce_spelling
 #print axioms produce_eq_some_iff
 #print axioms Spelling.aligned
