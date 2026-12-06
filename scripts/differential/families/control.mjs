@@ -1,3 +1,6 @@
+import {realpathSync} from 'node:fs';
+import {resolve, dirname, basename} from 'node:path';
+
 /** Bounded control-flow programs. Statements are closed over a/b, so deletion
  * preserves scope during the framework's statement/literal minimization. */
 export function generate(rng, size) {
@@ -60,17 +63,27 @@ export async function controlOptions(args) {
   const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
   return {...fuzzOptions(parsed), family:'control'};
 }
+/** Resolve the existing parent before creating output: lexical containment alone
+ * lets an external symlink route campaign evidence back into the checkout. */
+export function outputDirectory(path, root) {
+  const target = resolve(path);
+  const actual = resolve(realpathSync(dirname(target)), basename(target));
+  const checkout = realpathSync(root);
+  if (actual === checkout || actual.startsWith(checkout + '/'))
+    throw Error('output must be outside checkout');
+  return actual;
+}
+
 export async function main(args) {
   const {evaluateFuzzBatch, finding, findingVerdict, validateExistingFinding} = await import('../run.mjs');
   const {seeded, minimize} = await import('../generate.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
   const {mkdirSync, appendFileSync, writeFileSync, readFileSync} = await import('node:fs');
-  const {resolve} = await import('node:path');
   const {execFileSync} = await import('node:child_process');
   const {createHash} = await import('node:crypto');
   const opts = await controlOptions(args);
   const root = resolve(import.meta.dirname, '../../..');
-  if (opts.out === root || opts.out.startsWith(root + '/')) throw Error('output must be outside checkout');
+  opts.out = outputDirectory(opts.out, root);
   mkdirSync(opts.out);
   const compile = compiler(opts.compiler), rng = seeded(opts.seed);
   const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');

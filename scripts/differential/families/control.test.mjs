@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generate, render, controlOptions} from './control.mjs';
+import {generate, render, controlOptions, outputDirectory} from './control.mjs';
 import {seeded} from '../generate.mjs';
 import {minimize} from '../generate.mjs';
 test('control generation is deterministic, bounded and covers control forms', () => {
@@ -30,4 +30,22 @@ test('family-local CLI accepts control and rejects wrong or duplicate families',
   assert.equal(opts.family,'control'); assert.equal(opts.count,20000);
   await assert.rejects(controlOptions(args.map(x => x === 'control' ? 'storage' : x)));
   await assert.rejects(controlOptions([...args,'--family','control']));
+});
+
+
+test('campaign output rejects symlink routes into the checkout', async () => {
+  const {mkdtempSync, mkdirSync, symlinkSync, rmSync, realpathSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const temp = mkdtempSync(join(tmpdir(), 'control-output-'));
+  try {
+    const root = join(temp, 'checkout');
+    mkdirSync(root);
+    symlinkSync(root, join(temp, 'alias'), 'dir');
+    assert.throws(() => outputDirectory(join(root, 'logs'), root), /outside checkout/);
+    assert.throws(() => outputDirectory(join(temp, 'alias', 'logs'), root), /outside checkout/);
+    assert.throws(() => outputDirectory(root, root), /outside checkout/);
+    assert.equal(outputDirectory(join(temp, 'checkout-logs'), root),
+      join(realpathSync(temp), 'checkout-logs'));
+  } finally { rmSync(temp, {recursive:true, force:true}); }
 });
