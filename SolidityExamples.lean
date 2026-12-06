@@ -312,7 +312,9 @@ import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchConditional
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
+import Solidity.Examples.ElabTotal.HoistBytesIndexEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
+import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
@@ -562,6 +564,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls

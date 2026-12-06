@@ -1238,6 +1238,149 @@ handoff, signer limitations, exact workflow controls/equivalence and factory
 rollout/16 GiB enforcement remain open. Parent budgets, acceptance obligations
 and predecessor evidence remain preserved.
 
+## Encoding and local socket coverage on frozen v2
+
+This supplement retains the v2 executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]` identity.
+It uses the original source-tree executable, unchanged tests, and the previously
+prepared locale data. No package, interpreter, system locale or source is changed.
+
+From the v2 build directory, the supervised inner commands are:
+
+```sh
+LOCPATH="$qualified_locales:/usr/lib/locale" LC_ALL=fr_FR.utf8 PYTHONUTF8=1 \
+  ./python -Wd -bb -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$encoding_xml" \
+  --match '*SysModuleTest.test_ioencoding_nonascii' \
+  --match '*AssortedBytesTest.test_compare' \
+  --match '*LocaleCoercionTests.test_PYTHONCOERCECLOCALE_set_to_one' \
+  test_sys test_bytes test_c_locale_coercion
+LOCPATH="$qualified_locales:/usr/lib/locale" LC_ALL=fr_FR.utf8 PYTHONUTF8=1 \
+  ./python -E -Wd -m test --single-process -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$socket_xml" \
+  --match '*TestUnixDomain.testStrAddr' \
+  --match '*TestUnixDomain.testBytesAddr' \
+  --match '*TestUnixDomain.testSurrogateescapeBind' \
+  --match '*TestUnixDomain.testUnencodableAddr' test_socket
+```
+
+`$qualified_locales` is the owned `locale-extra/compiled-qualified` directory
+from the locale supplement. Each invocation gets its own fresh short owned
+`$TMPDIR`; XML paths are private evidence destinations. The archived
+`run-encoding.py` supplies the unchanged 12 GiB available-memory/free-disk
+admission, 0.5-second memory polling, disabled core dumps, 1,800-second outer
+deadline and owned-process-group SIGINT/30-second/SIGKILL cleanup. Retrieve it
+or review an equivalent before executing; the inner commands alone do not
+supply those guards. No systemd scope or hard memory enforcement is claimed.
+
+The first invocation omits `-E` deliberately: inherited `PYTHONUTF8=1` makes
+filesystem and preferred encodings match for the non-ASCII subprocess test.
+`-bb` exercises bytes-warning coverage previously measured only on v1, while
+`fr_FR.utf8` satisfies the coercion test's non-C/non-coercion-target prerequisite.
+All three selected cases passed, no skips/errors/failures, exit 0 in 1.002 seconds.
+The second invocation keeps `-E` and uses the normal runner's single-process
+mode so its short temporary pathname is retained for AF_UNIX binds. All four
+selected local socket cases passed, no skips/errors/failures, exit 0 in 0.501
+seconds. These are local pathname operations, not network acceptance tests.
+
+All four selected groups completed; no timeout, interruption or guard stop
+occurred. Minimum sampled available memory was 17,715,785,728 bytes. Preservation
+checks passed for v1/v2 executable hashes, all 4,577 source files and thirteen
+v2 extension hashes. Empty owned temporary directories were removed. Retain
+private logs and supervisor in owned `encoding-extra` until review; rollback
+removes only that directory after checking ownership and live processes, and
+leaves the shared retained rehearsal and locale evidence intact.
+
+These seven selected passes supplement existing ledgers; they do not rewrite
+the full-suite failures/skips or establish a successful complete suite. The ZIP
+complexity failure, timezone-data mismatch, remaining optional/platform/debug
+coverage, original tested handoff, signer limitations, H7503/H7505 exact-command
+controls and resolution environment, workflow equivalence, actual-host rollout
+and factory 16 GiB enforcement remain open. All parent acceptance obligations,
+budgets and predecessor evidence remain preserved.
+
+## Full-size length and optional-module selections on frozen v2
+
+These runs retain the v2 executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]` identity,
+with unchanged source and assertions. They exercise selected `dry_run=False`
+cases omitted by the ordinary memory budget; `-M` is a test selection threshold,
+not an allocation limit or enforcement mechanism.
+
+From the frozen v2 build directory, the supervised inner commands are:
+
+```sh
+./python -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*ArrayTestCase.test_large_array' \
+  --match '*MiscTests.test_length_overflow' \
+  --match '*FileTests.test_large_read' test_ctypes test_xml_etree_c test_os
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FunctionTests.test_func_return_too_large_blob' test_sqlite3
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*TclTest.test_huge_string_builtins' test_tcl
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*LargeValuesTestCase.test_bytes' \
+  --match '*LargeValuesTestCase.test_str' \
+  --match '*LargeValuesTestCase.test_bytearray' test_marshal
+```
+
+Each invocation uses a fresh short owned `$TMPDIR` and distinct private `$xml`.
+No `-u` resources are enabled; all completed selected cases nevertheless execute
+without resource skips. The private `length-extra/run-*.py` supervisors require
+12 GiB available memory and free disk at admission, poll available memory every
+0.5 seconds, disable core dumps and impose a 1,800-second outer deadline with
+owned-process-group SIGINT/30-second/SIGKILL cleanup. Retrieve them or review
+an equivalent before running; the inner commands alone do not supply guards.
+
+| Selection | Exit | Completed cases | Outcome | Seconds | Minimum sampled available bytes |
+|---|---:|---:|---|---:|---:|
+| ctypes / ElementTree / OS length cases | 0 | 3 | Passed, no skips/errors/failures | 7.009 | 15,574,458,368 |
+| SQLite callback large blob | 0 | 1 | Passed, no skips/errors/failures | 7.006 | 15,650,725,888 |
+| Tcl huge-string builtins | 130 | 0 | Interrupted by available-memory guard | 17.795 | 12,589,400,064 |
+| marshal bytes / str / bytearray | 0 | 3 | Passed, no skips/errors/failures | 9.018 | 15,700,344,832 |
+
+The ctypes case constructs a type with length `2**31`, not an instance of that
+size. ElementTree allocates `2**31+100` bytes and checks `OverflowError` from
+`parser.feed`. The OS case requests `INT_MAX+10` bytes from a four-byte file
+and checks the short result; it does not demonstrate a multi-gigabyte file read.
+SQLite 3.46.1 checks callback blobs of `2**31-1` and `2**31` bytes against
+`DataError`. Marshal checks individual `2**31`-length values against `ValueError`;
+these are full-size checks, not reduced dry runs.
+
+The Tcl decorator estimates exactly 4 GiB (`size=2**31`, `memuse=2`). Its actual
+run crossed the 12 GiB available-memory stop: the supervisor sent SIGINT, and
+the runner reported `INTERRUPTED`, zero completed cases and `test_tcl` omitted.
+No XML was produced for that interrupted group. Its assertions are not credited
+as passing, and it was not retried with weaker limits. The sample does not
+establish peak RSS, which Tcl operation was active, or hard memory enforcement.
+There was no timeout. The later marshal selection kept the same guard and
+completed; other near-limit or larger allocations were left unexecuted.
+
+In particular, full-size binascii/zlib checksum buffers above 4 GiB, hashlib
+large buffers with possible additional copies, the remaining Tcl cases, larger
+SQLite text/blob cases, and bz2/lzma full-size cases remain uncovered here.
+This is seven completed cases across five groups plus one interrupted group,
+not a completed or passing full suite. Existing full-suite, timezone-data and
+ZIP complexity failures remain unchanged.
+
+Post-run preservation checks passed for both executable hashes, all 4,577 v2
+source files and thirteen extension hashes. Empty owned temporary directories
+were removed, including the interrupted run's directory. Keep private logs,
+JSON, completed-run XML and supervisors in owned `length-extra` until review;
+rollback removes only that directory after ownership/live-process checks, and
+retains prior rehearsal artifacts. No source, installation or assertion changed.
+Successful complete-suite coverage, original tested handoff, artifact-integrity
+and signer limitations, H7503/H7505 exact-command controls and environment,
+workflow equivalence, actual-host rollout and factory 16 GiB enforcement remain
+open. No systemd scope or runtime PASS is claimed; parent budgets, acceptance
+obligations and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
