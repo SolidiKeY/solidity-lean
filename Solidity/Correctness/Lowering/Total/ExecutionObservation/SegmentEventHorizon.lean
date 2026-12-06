@@ -20,13 +20,21 @@ theorem run_events_prefix {E R M k Γ Δ} (G : Glob E) (F : Fr) (n m nps : Nat)
     (le : n ≤ m) :
     (run G F n nps ph code locals state plan known path).2.2.events <+:
       (run G F m nps ph code locals state plan known path).2.2.events := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le le
-  clear le
-  induction d with
-  | zero => exact List.prefix_refl _
-  | succ d ih =>
-    exact ih.trans (AnnotationInputProposal.segment_events_step G F (n + d) nps ph code
-      locals state plan known path)
+  cases n with
+  | zero =>
+    have first : (run G F 0 nps ph code locals state plan known path).2.2.events =
+        state.2.events := by
+      cases code <;> rfl
+    rw [first]
+    exact run_events_grow G F m nps ph code locals state plan known path
+  | succ n =>
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le le
+    clear le
+    induction d with
+    | zero => exact List.prefix_refl _
+    | succ d ih =>
+      exact ih.trans (AnnotationInputProposal.segment_events_step G F (n + 1 + d) nps ph code
+        locals state plan known path)
 
 /-- At timeout retain an ordered prefix of the actual Source events. For every
 non-timeout result retain its complete snapshot, including fuel-independent refusal data. -/
