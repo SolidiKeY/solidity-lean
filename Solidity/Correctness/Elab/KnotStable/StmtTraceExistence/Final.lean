@@ -1004,4 +1004,26 @@ theorem elabStmt1_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
     | (dsimp -zeta only)
     | split
     | trace2_cases
+/-- H7412/H7455 conditional consumer for the actual final-field V2 producer.
+`chosen` retains one trace and correspondence for exactly its listed sites;
+`decreases` is applied only to those sites. The parent owns the matching V2
+preprocessing and headline composition. Production correspondence and decrease
+remain separate obligations: `elabStmt1_trace_v2` supplies trace existence only.
+The frozen `StmtConditional.knotF_stmt_cut_intermediate` uses `DecodeTrace`;
+this consumer uses `DecodeTraceV2` throughout and requires no V2-to-V1 converse. -/
+theorem elabStmt1_cut_selected_v2 (C : Contract) [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α) (k : DecodeKnot C)
+    (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (correspondence : DecodeSite → Prop)
+    (chosen : ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 s) sc st memo sites ∧
+      ∀ site ∈ sites, correspondence site)
+    (decreases : ∀ site, correspondence site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    (callBodyRec C k).elabStmt1 s sc st memo =
+      (callBodyRec C (cut μ level k)).elabStmt1 s sc st memo := by
+  obtain ⟨sites, traced, produced⟩ := chosen
+  exact traced.cut_run μ level (fun site member => decreases site (produced site member))
 end Solidity.ElabAgree.StmtTraceExistence

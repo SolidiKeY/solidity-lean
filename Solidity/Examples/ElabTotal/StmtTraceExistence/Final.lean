@@ -210,4 +210,26 @@ example (k : DecodeKnot contract) (sc : ElabScope) (st : ECtx × Nat) (memo : Ca
     abiEncodeNested? contract (abiKind contract) (callBodyRec contract k).abiMemBytes
       (elabStmtsPWith contract (fun s => k (.stmt s))) [] [] none sc st memo =
       .ok ((none, st), memo) := by rfl
+/-- The selected V2 consumer handles the actual callback-free revert arm at
+arbitrary input state and rank. No global callback-decrease premise is needed. -/
+example {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α) (k : DecodeKnot contract)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec contract k).elabStmt1 .revert sc st memo =
+      (callBodyRec contract (cut μ level k)).elabStmt1 .revert sc st memo := by
+  apply elabStmt1_cut_selected_v2 contract μ level k .revert sc st memo (fun _ => False)
+  · refine ⟨[], ?_, ?_⟩
+    · let action : ElabM (SProg contract) := do pure [.of (← nctx) .revert]
+      have arm (rc : ElabRec contract) : elabStmt1With contract rc .revert = action := rfl
+      have body : (fun K : DecodeKnot contract => (callBodyRec contract K).elabStmt1 .revert) =
+          fun _ => action := by
+        funext K
+        exact (StmtConditional.statementFinal_eq contract K .revert).trans (arm _)
+      rw [body]
+      exact .ofV1 (.constant action sc st memo)
+    · simp
+  · intro site impossible
+    exact impossible.elim
+#print axioms elabStmt1_cut_selected_v2
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
