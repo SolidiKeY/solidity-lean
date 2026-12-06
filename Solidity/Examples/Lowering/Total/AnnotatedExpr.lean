@@ -1145,4 +1145,28 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (fallback : Bool) :
       (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) = none := by
   rw [← Registered.inferSyntax_records T [dataEntry] Γ "#data" rawArgs 0 true fallback]
   rfl
+/-- Whole fractional folding retains original provenance and derives the literal output tree. -/
+example (t : Tree fractional) (ambient : Bool) :
+    (t.produceSyntax RawExpr.foldConst ambient).map
+      (fun ⟨out, ts⟩ => (ts.val.1, (⟨out, ts.val.2⟩ : Σ out, Tree out))) =
+      .ok (t, ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩) := by
+  rw [Tree.produceSyntax_ok t RawExpr.foldConst ambient (out := .num 2) (by rfl)]
+  rfl
+/-- The nonintegral child still refuses alone; provenance construction does not admit it. -/
+example (t : Tree (.binop .div (.num 1) (.num 2))) (ambient : Bool) :
+    t.produceSyntax RawExpr.foldConst ambient = .error "a non-integral rational constant" :=
+  Tree.produceSyntax_error t _ _ rfl
+/-- Division by zero retains the actual unchanged output and the entire original tree. -/
+example (t : Tree (.binop .div (.num 1) (.num 0))) (ambient : Bool) :
+    (t.produceSyntax RawExpr.foldConst ambient).map
+      (fun ⟨out, ts⟩ => (ts.val.1, (⟨out, ts.val.2⟩ : Σ out, Tree out))) =
+      .ok (t, ⟨.binop .div (.num 1) (.num 0), Tree.fromRaw ambient (.binop .div (.num 1) (.num 0))⟩) := by
+  rw [Tree.produceSyntax_ok t RawExpr.foldConst ambient (out := .binop .div (.num 1) (.num 0)) rfl]
+  rfl
+/-- The projection also retains actual named ordering with repeated selected origins. -/
+example (ambient : Bool) (t : Tree (.named "f" ["a", "a"] [.num 7])) :
+    (t.produceSyntax (RawExpr.orderNamed [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]) ambient).map
+      Sigma.fst = .ok (.call "f" [.num 7, .num 7]) := by
+  rw [Tree.produceSyntax_result]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
