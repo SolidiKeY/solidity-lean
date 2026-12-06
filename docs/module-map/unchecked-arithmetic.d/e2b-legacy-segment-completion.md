@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/ExecutionObservation/LegacySplice.lean` | The actual segment and recursive Source runs agree on completed legacy outcomes and complete post-state at their paired horizons. At timeout the starting run in each comparison retains an ordered Source event prefix. |
+| `Examples/Lowering/Total/ExecutionObservation/LegacySplice.lean` | Two real payments produce a strict event prefix when the recursive splice times out before the second answer; nonempty typed lists retain an abrupt return and complete state. |

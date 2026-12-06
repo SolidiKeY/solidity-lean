@@ -371,6 +371,11 @@ test('unsupported value shapes refuse with the functional prerequisite code',asy
 // The catalog keeps rows the v1 contract cannot admit as recorded refusals
 // (H6812). Every published row either binds or refuses for its pinned reason.
 const recordedRefusals={
+  Coin:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  ERC20:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  EtherWallet:'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  Mapping:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  Purchase:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
   'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
@@ -392,3 +397,33 @@ test('every published row binds or keeps its recorded refusal reason',async t=>{
   assert.deepEqual(refused,recordedRefusals);
 });
 function selectWorkloadsFor(d){return d.rows.map(r=>selectWorkloads(d,r.input)[0]);}
+
+// Exercise published selections through the actual CLI, independently of the
+// constructed fixture smoke. Strict budgets remain active; this opt-in check is
+// preparatory runner conformance, never full-corpus or native acceptance.
+if(process.env.WORKLOAD_CATALOG_RUNNER==='1')test('published catalog selections retain actual CLI admission and refusal',async t=>{
+  const {spawnSync}=require('node:child_process'),d=discoverWorkloads();
+  for(const row of d.rows)await t.test(row.input,()=>{
+    const name=row.input.slice('Solidity/Examples/Benchmark/'.length,-'.lean'.length);
+    const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--workloads','--input',row.input],
+      {encoding:'utf8',timeout:117000,killSignal:'SIGKILL',maxBuffer:16*1024*1024});
+    assert.equal(result.error,undefined,'runner process must finish within the bounded subprocess limit');
+    const discovery=JSON.parse(result.stderr.split('\n').find(line=>line.startsWith('{"kind":"prepared-discovery"')));
+    assert.deepEqual(discovery.mapping,d.baseline.inputs,'selection retains the complete authenticated baseline');
+    if(Object.hasOwn(recordedRefusals,name)){
+      assert.equal(result.status,1);
+      assert.ok(result.stderr.includes('Error: '+path.join(repository,'vscode/test/editor-workloads',row.workload.source.path)+': '+recordedRefusals[name]+'\n'),result.stderr);
+      assert.ok(result.stderr.includes("code: 'UNMET_FUNCTIONAL_PREREQUISITES'"),result.stderr);
+      assert.equal(result.stdout.trim(),'','refused rows must not publish measurements');
+    }else{
+      assert.equal(result.status,0,result.stderr);
+      const report=JSON.parse(result.stdout);
+      assert.equal(report.workloadMode,true);assert.equal(report.subset,true);
+      assert.deepEqual(report.preparedMapping,d.baseline.inputs);
+      assert.deepEqual(report.workloadSelections.map(s=>s.input),[row.input]);
+      assert.deepEqual(report.files.map(f=>f.file),['vscode/test/editor-workloads/'+row.workload.source.path]);
+      assert.equal(report.trialsPerFile,20);assert.equal(Object.keys(report.results).length,8);
+      assert.ok(report.backendCalls>0,'selected workload reaches injected backend transport');
+    }
+  });
+});
