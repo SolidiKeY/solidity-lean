@@ -105,6 +105,6 @@ example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
   h.2.2.2.2.2 owner spender
 
 -- Alias instantiation: no distinct-reference premise is required.
-example : _ := copied_roots_readback layout inputs.heap ⟨0, rfl⟩ ⟨0, rfl⟩
+example := copied_roots_readback layout inputs.heap ⟨0, rfl⟩ ⟨0, rfl⟩
 
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
