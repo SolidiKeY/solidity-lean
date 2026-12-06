@@ -105,6 +105,18 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- A placed child's recorded raw and resolved paths have equal flags.
+This transports one actual placement; it does not assert placement of every descendant. -/
+theorem Placement.mode_eq {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (fallback : Bool) :
+    root.mode link.path = raw.mode fallback link.rawPath := by
+  calc
+    _ = child.mode [] := by
+      simpa only [AnnotatedExpr.Mode.at, List.append_nil] using
+        congrFun (AnnotatedExpr.Expr.mode_at_of_at link.occurrence) []
+    _ = link.tree.checked := link.checked
+    _ = raw.mode fallback link.rawPath := by simp only [Tree.mode, link.origin, Option.map_some, Option.getD_some]
 /-- Compose actual child placements, retaining the grandchild's entire annotation.
 This transports established occurrences, not an assumed raw/spelled semantic relation. -/
 def Placement.compose {e E Δ τ σ ρ} {raw : Tree e}

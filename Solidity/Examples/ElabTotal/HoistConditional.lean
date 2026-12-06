@@ -337,4 +337,61 @@ private def failedArgument : DecodeKnot C := fun i => match i with
   | .error "missing is not a function declared before this one" => true
   | _ => false
 
+/-- The selected dispatch route can be discharged without assumptions about
+unselected routes, for arbitrary argument results, stores and callback behavior. -/
+private theorem dispatch_below_one (f : String) (args : List RawExpr)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    DispatchBelow rank 1 k f args scope store cache := by
+  unfold DispatchBelow
+  split
+  · constructor
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact dispatch_memory_one k _ _ _ _ _ _
+    · intros; exact Nat.zero_lt_succ 0
+  · split
+    · split
+      · constructor
+        · intros; exact dispatch_memory_one k _ _ _ _ _ _
+        · intros; exact Nat.zero_lt_succ 0
+      · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+
+/-- One theorem now selects indirect, named-value and declared-function calls
+while retaining the complete original scope and both state layers. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo :=
+  dispatch_entry_cut_run rank 1 k f args scope store memo entry
+    (dispatch_below_one k f args scope store memo)
+
+/-- A rejected named-function type has no callback obligation at a zero cut,
+and does not acquire obligations from the ordinary or indirect routes. -/
+example (f ty : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args)
+    (ordinary : (f == callValueName) = false)
+    (undeclared : scope.funs.all (·.1 != f) = true)
+    (typed : fnTyOf? C store.1 f = some ty) (unparsed : fnParts? ty = none) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (ElabV2.cut rank 0 k) (.hoist (.call f args)) scope store memo := by
+  apply dispatch_entry_cut_run rank 0 k f args scope store memo entry
+  simp only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+  constructor
+  · intro ps r ext parts _; rw [unparsed] at parts; cases parts
+  · intro ps r ext p n parts _ _; rw [unparsed] at parts; cases parts
+
+private def typedWorkStore : ECtx × Nat :=
+  ([("work", .val .uint 256 [("#function()returns(uint)", 0)])], 7)
+#guard (fnTyOf? C typedWorkStore.1 "work").isSome
+-- A declaration shadows that local function type. The ordinary hook accepts
+-- width16, whereas the named-value route would request width256.
+#guard match knotF C workHook (.hoist (.call "work" [.call "probe" []]))
+    workScope typedWorkStore memo with
+  | .ok (((_, .name x), (Γ, n)), m) => x == "se18" && n == 22 &&
+      Γ.map (·.1) == ["se18", "work"] &&
+      m.starts == [("result", 1), ("argument", 1), ("seed", 3)]
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
