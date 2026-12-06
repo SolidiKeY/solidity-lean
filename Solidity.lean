@@ -2448,6 +2448,10 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedIndex
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedSource
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
