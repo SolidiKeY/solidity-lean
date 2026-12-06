@@ -261,7 +261,7 @@ theorem publicDecodeTuple_dispatch {C : Contract} [FreshNames]
               funext st memo
               exact publicDecode_entry_cut_run μ
                 (μ (.hoist (.call "abi.decode" [b, .tuple ts])) sc)
-                (knotWith μ C) b (.tuple ts) sc st memo builtin (by simp)
+                (knotWith μ C) b (.tuple ts) sc st memo builtin (by intro impossible; cases impossible)
             | _ => simp only [folded_to] at selected
     | _ => simp only [folded_to] at selected
 
