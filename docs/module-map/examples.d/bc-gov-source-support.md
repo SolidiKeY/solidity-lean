@@ -102,9 +102,8 @@ or generated obligations; flattened or reduced fixtures cannot replace them.
 
 #### Reconciled admission, observation and theorem interfaces
 
-The [admission packet](bc-gov-admission-review.md),
-[observation packet](bc-gov-observation-review.md) and
-[theorem proposal](bc-gov-contract-review.md) supply complementary requirements.
+The sibling fragments `bc-gov-admission-review.md`,
+`bc-gov-observation-review.md` and `bc-gov-contract-review.md` supply complementary requirements.
 Their technical findings do not allocate implementation or approve a signature.
 The theorem proposal is the governance component only; every other retained
 corpus component remains required. Its proposed roles are not Lean declarations.
@@ -180,10 +179,10 @@ scope decision. R11's possible additive v2 route does not approve these designs.
 | Governance conjunction and eventual whole-corpus binding | All preceding constructed conclusions, original validity and intrinsic derivations for every retained specification → the theorem packet's exact proposed governance conjunction, then composition with every other original corpus obligation. | `Examples/Goals/GovernanceOriginalV2.lean` for a proposed governance consumer; existing `Goals/BenchmarkCorpus.lean` and `Examples/Goals/BenchmarkCorpus.lean` remain separate binding/pin dependencies, read-only here. |
 
 These candidate files are pairwise distinct; dependency arrows do not grant
-concurrent writes to shared existing producers. The original model paths in the
-retained ledger remain with the recorded live `bc-gov-model-leaves` assignment;
-this parent neither duplicates that work nor assumes that its completion supplies
-full-original proofs. The three packet identities identify review deliveries,
+concurrent writes to shared existing producers. The recorded live `bc-gov-model-leaves` assignment retains its model-leaf
+proof work; references to the original model paths are dependencies, not an
+assertion of its exact current file leases. This parent neither duplicates that
+work nor assumes that its completion supplies full-original proofs. The three packet identities identify review deliveries,
 not implementation owners. The parent owns this documentation reconciliation
 and retains composition/approval/acceptance obligations, not the proposed files.
 No named implementation owner for these new paths follows from the packets.
