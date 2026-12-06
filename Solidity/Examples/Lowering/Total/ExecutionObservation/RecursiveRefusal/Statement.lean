@@ -85,4 +85,73 @@ theorem while_resumption_receipt {E} (G : Glob E) (F : Fr) (state : St E) :
 #print axioms statement_for_loop_refusal_propagates
 #print axioms false_branch_receipt
 
+/-- Actual library refusal bypasses distinct refusing success/catch guards and
+retains the entered callee's cleared heap, checked frame and complete receipt. -/
+theorem library_refusal_bypasses_handlers {E} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let frame := { F with depth := 0 }
+    let entered := { state with heap := Heap.empty }
+    let callee := { frame with depth := 1, cd := G.selector (sigOf E.layout FamilyExamples.calleeDecl.name []) ++ [], checked := true }
+    let ok : Items E [] false .body [] [] := .assume ⟨"unexpected-success", .bool false⟩ .nil
+    let cat : Items E [] false .body [.string .memory] [.string .memory] :=
+      .assume ⟨"unexpected-catch", .bool false⟩ .nil
+    let parent := Config.of 6 (.statement frame true [] [] 0 none
+      (.tryLibrary FamilyExamples.calleeDecl (by rfl) (by rfl) .nil ok cat) .nil) (.nil,state)
+    let child := Config.of 5 (.library frame [1] [] FamilyExamples.calleeDecl .nil []) (.nil,state)
+    let receipt : Refusal E := ⟨[], point source none callee true 0 none [1,0,0,0]
+      [FamilyExamples.calleeDecl] (.items (FamilyExamples.calleeGuard E) (.nil : Items E [] false .body [] [])),
+      (.nil,entered), (.nil,entered)⟩
+    StatementEdge source program none parent child ∧
+      parent.run source program none = (.error (.refused receipt), (.nil,entered)) ∧
+      child.run source program none = (.error (.refused receipt), (.nil,entered)) := by
+  refine ⟨.libraryCall rfl rfl, rfl, rfl⟩
+
+/-- Depth exhaustion is an ordinary address revert and reaches the catch.
+A refusing catch preserves its exact receipt and ordered events; an empty catch
+instead returns normally from the same ordinary failure. -/
+theorem ordinary_address_failure_reaches_catch {E} (G : Glob E) (F : Fr)
+    (a : Solidity.Roadmap.Address) (events : List Solidity.Roadmap.Event) :
+    let source := { G with hasCode := fun _ _ => true }
+    let program := Program.legacy source.prog
+    let frame := { F with depth := 1024 }
+    let state : St E := ⟨⟨⟨fun _ => Account.empty _⟩, Transient.empty, []⟩,
+      Heap.empty, events, [], ⟨[], .nil⟩, FailureExecution.Cursor.empty⟩
+    let locals : Locals E.layout [.contract ⟨none,"Target"⟩] := .cons (.contract a) .nil
+    let target : RExpr E [.contract ⟨none,"Target"⟩] (.contract ⟨none,"Target"⟩) := .local .here
+    let guard : Guard E [.contract ⟨none,"Target"⟩] := ⟨"ordinary-address-catch", .bool false⟩
+    let cat : Items E [] false .body [.contract ⟨none,"Target"⟩] [.contract ⟨none,"Target"⟩] := .assume guard .nil
+    let parent := Config.of 6 (.statement frame true [] [] 0 none
+      (.tryCall target FamilyExamples.calleeDecl (by rfl) .nil .nil false cat) locals) (.nil,state)
+    let receipt : Refusal E := ⟨_, point source none frame true 0 none [4] []
+      (.items guard (Items.nil (R := []) (M := false) (k := .body))),
+      (locals,state), (locals,state)⟩
+    ((family source program none 5).address frame [2] [] a ⟨0, by decide⟩
+      (G.selector (sigOf E.layout FamilyExamples.calleeDecl.name []) ++ []) false).run (.nil,state) =
+        (.ok (.revert []), (.nil,state)) ∧
+    parent.run source program none = (.error (.refused receipt), (.nil,state)) ∧
+    (Config.of 6 (.statement frame true [] [] 0 none
+      (.tryCall target FamilyExamples.calleeDecl (by rfl) .nil .nil false .nil :
+        Stmt E [] false .body [.contract ⟨none,"Target"⟩] [.contract ⟨none,"Target"⟩]) locals)
+      (.nil,state)).run source program none = (.ok (.normal locals), (.nil,state)) := by
+  exact ⟨rfl, rfl, rfl⟩
+
+#print axioms statement_primitive_expression_refusal_propagates
+#print axioms statement_primitive_converted_refusal_propagates
+#print axioms statement_placeholder_legacy_refusal_propagates
+#print axioms statement_placeholder_viaIR_refusal_propagates
+#print axioms statement_library_arguments_refusal_propagates
+#print axioms statement_library_call_refusal_propagates
+#print axioms statement_library_ok_refusal_propagates
+#print axioms statement_library_catch_refusal_propagates
+#print axioms statement_call_target_refusal_propagates
+#print axioms statement_call_arguments_refusal_propagates
+#print axioms statement_call_address_refusal_propagates
+#print axioms statement_call_ok_refusal_propagates
+#print axioms statement_call_catch_bound_refusal_propagates
+#print axioms statement_call_catch_unbound_refusal_propagates
+#print axioms statement_refusal_propagates
+#print axioms library_refusal_bypasses_handlers
+#print axioms ordinary_address_failure_reaches_catch
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
