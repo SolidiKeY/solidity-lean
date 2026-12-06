@@ -389,4 +389,362 @@ theorem statement_do_again_refusal_propagates {E R M l u Γ Δ}
     simp only [AM.run_bind, prior, read]
     exact refused
 
+/-- Primitive expression refusal precedes conversion, binding or return storage. -/
+theorem statement_primitive_expression_refusal_propagates {E R M k Γ Δ τ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M k Γ Δ) (e : RExpr E Γ τ)
+    (shape : StatementExpression parent e) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of n (.expression F known (path ++ [0]) calls e)
+      (locals, before.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  cases shape <;>
+    change ((StatementStep.old G F n nps ph ((family G program plan n).statementCalls known)
+      path calls _ locals).run before).1 = _
+  all_goals
+    unfold StatementStep.old
+    apply statement_bind_refused
+    apply statement_sub_refused
+    first | exact refused | exact statement_bind_refused _ _ _ receipt refused
+
+/-- Converted arguments refuse before return storage, event encoding or reversion. -/
+theorem statement_primitive_converted_refusal_propagates {E R M k Γ Δ ps}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M k Γ Δ) (args : RConvArgs E Γ ps)
+    (shape : StatementConverted parent args) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of n (.converted F known (path ++ [0]) calls args)
+      (locals, before.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  cases shape <;>
+    change ((StatementStep.old G F n nps ph ((family G program plan n).statementCalls known)
+      path calls _ locals).run before).1 = _
+  all_goals
+    unfold StatementStep.old
+    apply statement_bind_refused
+    exact statement_sub_refused locals _ before receipt refused
+
+/-- Legacy placeholder resumption retains the checked frame and continuation origin. -/
+theorem statement_placeholder_legacy_refusal_propagates {E R M k Γ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps) (cont : Continuation E) (permit : M = true)
+    (locals : Locals E.layout Γ) (before afterRead : State E []) (snapshot : St E)
+    (current : Locals E.layout cont.body.locals)
+    (read : (AM.lift Solidity.Source.EM.st).run before = (.ok snapshot, afterRead))
+    (frame : snapshot.fnLocals = ⟨cont.body.locals, current⟩) (pipeline : G.pipeline = .legacy)
+    (receipt : Refusal E)
+    (refused : (Config.of n (.modifiers F known cont.body cont.decorated cont.rest current
+      cont.bodyPath cont.modsPath cont.calls) afterRead).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps (some cont)
+      (.legacy (.placeholder permit) : Stmt E R M k Γ Γ) locals) before).Refused G program plan receipt := by
+  change ((PlaceholderStep.run G.pipeline n ((family G program plan n).resume F known)
+    (some cont) locals).run before).1 = _
+  cases snapshot
+  cases frame
+  unfold PlaceholderStep.run
+  rw [AM.run_bind, read]
+  simp only [dite_true, pipeline, pure_bind]
+  exact statement_bind_refused _ _ afterRead receipt refused
+
+/-- Via-IR placeholder resumption uses the successfully zeroed locals and state. -/
+theorem statement_placeholder_viaIR_refusal_propagates {E R M k Γ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps) (cont : Continuation E) (permit : M = true)
+    (locals : Locals E.layout Γ) (before afterRead afterInit : State E []) (snapshot : St E)
+    (current initialized : Locals E.layout cont.body.locals)
+    (read : (AM.lift Solidity.Source.EM.st).run before = (.ok snapshot, afterRead))
+    (frame : snapshot.fnLocals = ⟨cont.body.locals, current⟩) (pipeline : G.pipeline = .viaIR)
+    (zeroed : (AM.lift (Solidity.Source.zeroInner n cont.body.rs.length cont.orig)).run afterRead =
+      (.ok initialized, afterInit)) (receipt : Refusal E)
+    (refused : (Config.of n (.modifiers F known cont.body cont.decorated cont.rest initialized
+      cont.bodyPath cont.modsPath cont.calls) afterInit).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps (some cont)
+      (.legacy (.placeholder permit) : Stmt E R M k Γ Γ) locals) before).Refused G program plan receipt := by
+  change ((PlaceholderStep.run G.pipeline n ((family G program plan n).resume F known)
+    (some cont) locals).run before).1 = _
+  unfold PlaceholderStep.run
+  rw [AM.run_bind, read]
+  simp only [frame, dite_true, pipeline]
+  rw [AM.run_bind, zeroed]
+  exact statement_bind_refused _ _ afterInit receipt refused
+
+section LibraryRefusal
+variable {E R M k Γ Δ Θ ps rs}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M k Γ Γ)
+    (decl : Decl) (sig : decl.fnSig E = some (ps,rs)) (boundary : libraryBoundary ps rs = true)
+    (args : RConvArgs E Γ ps) (ok : Items E R M k (rs.reverseAux Γ) Δ)
+    (cat : Items E R M k (.string .memory :: Γ) Θ) (locals : Locals E.layout Γ)
+    (before : State E []) (shape : statementHead parent = .tryLibrary decl sig boundary args ok cat)
+include shape
+
+/-- A refusing library argument never reaches the library or either handler. -/
+theorem statement_library_arguments_refusal_propagates (receipt : Refusal E)
+    (refused : (Config.of n (.converted F known (path ++ [0]) calls args)
+      (locals,before.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryLibrary]
+  apply statement_bind_refused
+  exact statement_sub_refused locals _ before receipt refused
+
+variable (next : Locals E.layout Γ) (argv : Vals E.layout ps) (afterArgs : State E [])
+    (prior : (AM.sub locals ((family G program plan n).converted F known (path ++ [0]) calls args)).run before =
+      (.ok (argv,next), afterArgs))
+include prior
+
+/-- A refused library call is an outer halt, never an ordinary catchable error. -/
+theorem statement_library_call_refusal_propagates (receipt : Refusal E)
+    (refused : (Config.of n (.library F (path ++ [1]) calls decl argv rs) afterArgs).Refused
+      G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryLibrary, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, AM.run_bind, prior]
+  exact statement_match_refused _ _ afterArgs receipt refused
+
+/-- The selected successful handler retains the returned values and post-call state. -/
+theorem statement_library_ok_refusal_propagates (values : Vals E.layout rs)
+    (afterCall : State E [])
+    (called : ((family G program plan n).library F (path ++ [1]) calls decl argv rs).run afterArgs =
+      (.ok (.ok values), afterCall)) (receipt : Refusal E)
+    (refused : (Config.of n (.items F known (path ++ [2]) calls nps ph ok (values.onto next))
+      afterCall).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryLibrary, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, AM.run_bind, prior, called]
+  exact statement_match_refused _ _ afterCall receipt refused
+
+/-- Only decoded ordinary failure selects this catch; its own refusal remains exact. -/
+theorem statement_library_catch_refusal_propagates (data message : Roadmap.Bytes)
+    (text : Val E.layout (.string .memory)) (afterCall afterAlloc : State E [])
+    (called : ((family G program plan n).library F (path ++ [1]) calls decl argv rs).run afterArgs =
+      (.ok (.error data), afterCall)) (decoded : errorStringBytes data = some message)
+    (allocated : (AM.lift (allocRef (Data.string (D := E.layout) (l := .memory) message))).run afterCall =
+      (.ok text, afterAlloc)) (receipt : Refusal E)
+    (refused : (Config.of n (.items F known (path ++ [3]) calls nps ph cat (.cons text next))
+      afterAlloc).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryLibrary, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, AM.run_bind, prior, called, decoded, allocated]
+  exact statement_match_refused _ _ afterAlloc receipt refused
+
+end LibraryRefusal
+
+private theorem statement_run_sub {E Γ Δ α} (locals : Locals E.layout Δ)
+    (action : AM E Δ α) (before : State E Γ) :
+    (AM.sub locals action).run before =
+      match action.run (locals, before.2) with
+      | (.ok value, (next, world)) => (.ok (value,next), (before.1,world))
+      | (.error why, (_, world)) => (.error why, (before.1,world)) := rfl
+
+private theorem statement_run_pure {E Γ α} (value : α) (before : State E Γ) :
+    (pure value : AM E Γ α).run before = (.ok value,before) := rfl
+
+section AddressRefusal
+variable {E R M k Γ Δ Θ dn ps rs}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M k Γ Γ)
+    (target : RExpr E Γ (.contract dn)) (decl : Decl) (sig : decl.fnSig E = some (ps,rs))
+    (args : RConvArgs E Γ ps) (ok : Items E R M k (rs.reverseAux Γ) Δ)
+    (locals : Locals E.layout Γ) (before : State E [])
+
+/-- Refusal in the target interrupts address conversion and both handlers. -/
+theorem statement_call_target_refusal_propagates (cbind : Bool)
+    (cat : Items E R M k (catchCtx cbind Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+    (receipt : Refusal E)
+    (refused : (Config.of n (.expression F known (path ++ [0]) calls target)
+      (locals,before.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall]
+  apply statement_bind_refused
+  apply statement_sub_refused
+  apply statement_bind_refused
+  exact refused
+
+/-- The selected arguments retain target evaluation and the contract-address read. -/
+theorem statement_call_arguments_refusal_propagates (cbind : Bool)
+    (cat : Items E R M k (catchCtx cbind Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+    (preceding : CallTarget G program plan n F known path calls target (locals,before.2))
+    (receipt : Refusal E)
+    (refused : (Config.of n (.converted F known (path ++ [1]) calls args)
+      preceding.readState).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall]
+  apply statement_bind_refused
+  apply statement_sub_refused
+  simp only [AM.run_bind, Family.statementCalls, Family.itemsCalls, Family.blockCalls,
+    preceding.evaluation, preceding.read, statement_run_pure]
+  exact statement_match_refused _ _ _ receipt refused
+
+variable (ready : CallReady G program plan n F known path calls target args (locals,before.2))
+
+/-- Address refusal crosses both local scopes without becoming a catchable revert. -/
+theorem statement_call_address_refusal_propagates (cbind : Bool)
+    (cat : Items E R M k (catchCtx cbind Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+    (receipt : Refusal E)
+    (refused : (Config.of n (.address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+      (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+      (decl.fnMut == some .view || decl.fnMut == some .pure))
+      (L0 E,ready.readyState.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall]
+  apply statement_bind_refused
+  apply statement_sub_refused
+  simp only [AM.run_bind, Family.statementCalls, Family.itemsCalls, Family.blockCalls,
+    ready.evaluation, ready.read, ready.converted, ready.encoding, ready.lookup,
+    ready.stateRead, ready.code, Bool.false_eq_true, ↓reduceIte, statement_run_pure]
+  exact statement_match_refused _ _ _ receipt (statement_sub_refused (L0 E) _ _ receipt refused)
+
+/-- Successful address return preserves decoding and the restored caller locals. -/
+theorem statement_call_ok_refusal_propagates (cbind : Bool)
+    (cat : Items E R M k (catchCtx cbind Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+    (data : Roadmap.Bytes) (afterAddress : State E [])
+    (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+      (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+      (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) =
+        (.ok (.success data), afterAddress))
+    (values : Vals E.layout rs) (afterDecode : State E []) (length : ¬ data.length < 32 * rs.length)
+    (decoded : (AM.lift (Solidity.Source.EM.lift (decodeVals E.layout data rs 0))).run
+      (before.1,afterAddress.2) = (.ok values,afterDecode)) (receipt : Refusal E)
+    (refused : (Config.of n (.items F known (path ++ [3]) calls nps ph ok (values.onto ready.readyState.1))
+      afterDecode).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall, statement_run_sub, AM.run_bind,
+    statement_run_pure, Family.statementCalls, Family.itemsCalls, Family.blockCalls,
+    ready.evaluation, ready.read, ready.converted, ready.encoding, ready.lookup,
+    ready.stateRead, ready.code, Bool.false_eq_true, ↓reduceIte]
+  simp only [sig] at called ⊢
+  rw [called]
+  simp only [AM.run_bind, statement_run_pure, length, ↓reduceIte, decoded]
+  exact statement_match_refused _ _ _ receipt refused
+
+/-- Bound catch enters only after ordinary reversion and successful byte allocation. -/
+theorem statement_call_catch_bound_refusal_propagates
+    (cat : Items E R M k (catchCtx true Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok true cat)
+    (data : Roadmap.Bytes) (afterAddress : State E [])
+    (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+      (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+      (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) =
+        (.ok (.revert data), afterAddress))
+    (ref : Val E.layout (.bytes .memory)) (afterAlloc : State E [])
+    (allocated : (AM.lift (allocRef (Data.bytes (D := E.layout) (l := .memory) data))).run
+      (before.1,afterAddress.2) = (.ok ref,afterAlloc)) (receipt : Refusal E)
+    (refused : (Config.of n (.items F known (path ++ [4]) calls nps ph cat (.cons ref ready.readyState.1))
+      afterAlloc).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall, statement_run_sub, AM.run_bind,
+    statement_run_pure, Family.statementCalls, Family.itemsCalls, Family.blockCalls,
+    ready.evaluation, ready.read, ready.converted, ready.encoding, ready.lookup,
+    ready.stateRead, ready.code, Bool.false_eq_true, ↓reduceIte]
+  simp only [sig] at called ⊢
+  rw [called]
+  simp only [AM.run_bind, allocated]
+  exact statement_match_refused _ _ _ receipt refused
+
+/-- Unbound catch retains the post-address world and the original caller scope. -/
+theorem statement_call_catch_unbound_refusal_propagates
+    (cat : Items E R M k (catchCtx false Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok false cat)
+    (data : Roadmap.Bytes) (afterAddress : State E [])
+    (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+      (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+      (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) =
+        (.ok (.revert data), afterAddress))
+    (receipt : Refusal E)
+    (refused : (Config.of n (.items F known (path ++ [4]) calls nps ph cat ready.readyState.1)
+      (before.1,afterAddress.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused
+      G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run, shape]
+  simp only [StatementStep.run, StatementStep.tryCall, statement_run_sub, AM.run_bind,
+    statement_run_pure, Family.statementCalls, Family.itemsCalls, Family.blockCalls,
+    ready.evaluation, ready.read, ready.converted, ready.encoding, ready.lookup,
+    ready.stateRead, ready.code, Bool.false_eq_true, ↓reduceIte]
+  simp only [sig] at called ⊢
+  rw [called]
+  simp only [AM.run_bind]
+  exact statement_match_refused _ _ _ receipt refused
+
+end AddressRefusal
+
+/-- Every retained statement edge propagates the identical child receipt through
+its actual evaluator. No parent refusal or root/path reachability is assumed. -/
+theorem statement_refusal_propagates {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) {parent child : Config E}
+    (edge : StatementEdge G program plan parent child) (receipt : Refusal E)
+    (refused : child.Refused G program plan receipt) : parent.Refused G program plan receipt := by
+  cases edge
+  case guard => apply statement_guard_refusal_propagates <;> assumption
+  case next => apply statement_next_refusal_propagates <;> assumption
+  case block => apply statement_block_refusal_propagates <;> assumption
+  case condition => apply statement_condition_refusal_propagates <;> assumption
+  case yes => apply statement_yes_refusal_propagates <;> assumption
+  case no => apply statement_no_refusal_propagates <;> assumption
+  case forInit => apply statement_for_init_refusal_propagates <;> assumption
+  case forLoop => apply statement_for_loop_refusal_propagates <;> assumption
+  case whileCondition => apply statement_while_condition_refusal_propagates <;> assumption
+  case whileBody => apply statement_while_body_refusal_propagates <;> assumption
+  case whileAgain => apply statement_while_again_refusal_propagates <;> assumption
+  case doBody => apply statement_do_body_refusal_propagates <;> assumption
+  case doCondition => apply statement_do_condition_refusal_propagates <;> assumption
+  case doAgain => apply statement_do_again_refusal_propagates <;> assumption
+  case primitiveExpression => apply statement_primitive_expression_refusal_propagates <;> assumption
+  case primitiveConverted => apply statement_primitive_converted_refusal_propagates <;> assumption
+  case placeholderLegacy => apply statement_placeholder_legacy_refusal_propagates <;> assumption
+  case placeholderViaIR => apply statement_placeholder_viaIR_refusal_propagates <;> assumption
+  case libraryArguments => apply statement_library_arguments_refusal_propagates <;> assumption
+  case libraryCall => apply statement_library_call_refusal_propagates <;> assumption
+  case libraryOk => apply statement_library_ok_refusal_propagates <;> assumption
+  case libraryCatch => apply statement_library_catch_refusal_propagates <;> assumption
+  case callTarget => apply statement_call_target_refusal_propagates <;> assumption
+  case callArguments => apply statement_call_arguments_refusal_propagates <;> assumption
+  case callAddress => apply statement_call_address_refusal_propagates <;> assumption
+  case callOk => apply statement_call_ok_refusal_propagates <;> assumption
+  case callCatchBound => apply statement_call_catch_bound_refusal_propagates <;> assumption
+  case callCatchUnbound => apply statement_call_catch_unbound_refusal_propagates <;> assumption
+
 end Solidity.Source.AssumptionV2.Traversal
