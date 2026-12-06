@@ -1,0 +1,2 @@
+| `Source/AssumptionV2/EventApproximation/Control.lean` | Event-prefix proofs for actual statement, item, loop and modifier successors under the common open callback hypothesis; retained placeholder continuations, exact non-timeout results and refusal receipts, and control-field exports for family induction. |
+| `Examples/Source/AssumptionV2EventControl.lean` | Closed-family break, continue, return, assumption and unchecked-scope receipts, actual placeholder resumption in both pipelines, and selected library-call outcomes. |
