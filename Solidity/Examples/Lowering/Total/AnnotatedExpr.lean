@@ -1452,5 +1452,46 @@ example (ambient : Bool) (t : Tree (.binop .div (.num 1) (.num 2)))
   rw [← Tree.produceSyntax_bind]
   rw [Tree.produceSyntax_error (failure := by rfl)]
   rfl
+/-- Actual syntax inference retains uniform raw provenance under unchecked ambient mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.val.provenance =
+      Tree.decorate (fun _ => false) [] originalCall := by
+  exact (((Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 false).get (by rfl)).2.property.2).trans
+    (Tree.fromRaw_false originalCall [])
+/-- Checked ambient mode is not uniform: the actual raw wrapping child remains unchecked. -/
+example : Tree.fromRaw true originalCall ≠ Tree.decorate (fun _ => true) [] originalCall := by
+  intro same
+  have flags := congrArg (fun t => (t.child ⟨0, by decide⟩).checked) same
+  dsimp only at flags
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw, Tree.child_decorate, Tree.checked_decorate] at flags
+  contradiction
+/-- Opaque registered data needs no child typing; exact records agree at every horizon. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) :
+    (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) =
+      (Registered.infer T [dataEntry] Γ "#data" rawArgs n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) :=
+  Registered.inferSyntax_unchecked_records T [dataEntry] Γ "#data" rawArgs n
+/-- The zero horizon still refuses; record compatibility does not create inference success. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs 0 false).isSome = false := by
+  rw [Registered.inferSyntax_isSome]
+  rfl
+/-- Actual whole-fold output constructs root placement despite retained negative syntax. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ l : Literal T R Γ (.unop .neg (.num 2)),
+      Nonempty (Placement (Tree.fromRaw ambient (.unop .neg (.num 2)))
+        (l.annotate ambient) (l.annotate ambient)) ∧ (l.annotate ambient).at [0] = none ∧
+      ∀ G F n p known, (l.annotate ambient).eval G F (n + 1) p known = pure (.const l.value) := by
+  have run : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
+  rcases fold_literal (T := T) (R := R) (Γ := Γ) run with same | literal
+  · cases same
+  · obtain ⟨l⟩ := literal
+    exact ⟨l, ⟨l.placement ambient⟩, l.annotate_no_child ambient 0 [], fun G F n p known => l.eval _ G F n p known⟩
+/-- Its raw numeric child exists only in provenance, not as a fabricated resolved child. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
+      some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
+  Tree.fromRaw_at_child ambient (i := 0) rfl []
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
