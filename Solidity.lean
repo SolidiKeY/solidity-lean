@@ -2359,6 +2359,7 @@ import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
+import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
@@ -2428,6 +2429,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypeCarriers
@@ -2442,8 +2444,13 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational

@@ -6,12 +6,15 @@ open Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
 open Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2.TypeCarriers
 open Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 
+/-- A numeral such as `0` contributes only its root path. -/
 private theorem paths_num (n : Nat) : paths (.num n) = [[]] := by
   rw [paths]; rfl
 
+/-- A name such as `x` contributes only its root path. -/
 private theorem paths_name (s : String) : paths (.name s) = [[]] := by
   rw [paths]; rfl
 
+/-- In `new T[](n)`, length-operand paths retain index zero. -/
 private theorem paths_newArr (t : RawTy) (n : RawExpr) :
     paths (.newArr t n) = [] :: (paths n).map (0 :: ·) := by
   rw [paths]
@@ -19,6 +22,7 @@ private theorem paths_newArr (t : RawTy) (n : RawExpr) :
     List.attach_cons, List.attach_nil, List.map_nil,
     List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
+/-- In `f(a, b)`, operand paths retain their separate indices. -/
 private theorem paths_pair (a b : RawExpr) :
     paths (.call "f" [a, b]) =
       [] :: ((paths a).map (0 :: ·) ++ (paths b).map (1 :: ·)) := by

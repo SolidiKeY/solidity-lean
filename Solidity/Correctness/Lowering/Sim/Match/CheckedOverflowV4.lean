@@ -171,4 +171,73 @@ theorem associated (b : Body) (u : Emitted) (loop : b.site = .loop)
   exact ⟨loop, placed, names, aligned', spelled.storageTyped, s, produced, spelled,
     s.after, s.items, rfl, rfl⟩
 
+/-- A structural family of empty checked requests, not a restriction on the
+universal accepted-input obligation. Counter, memo, names, other scope fields,
+and contract fields not inspected by the canonical decoder are unrestricted.
+There is no spelling, inference, or producer-success premise. -/
+def EmptyPrimitiveInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.input.raw = [] ∧
+  r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ ps : List (String × PrimTy),
+    r.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 []))
+
+private theorem primitive_locals_decoded (ps : List (String × PrimTy)) :
+    Total.Decode.locals (ps.map (fun (x, p) => (x, .val p 256 []))) =
+      some (ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))) := by
+  induction ps with
+  | nil => rfl
+  | cons xp ps ih =>
+    rcases xp with ⟨x, p⟩
+    simp only [List.map_cons, Total.Decode.locals, Total.Decode.localTy, ih]
+    rfl
+
+private theorem primitive_state_decoded (ps : List (Name × PrimTy)) :
+    ∃ parts, Total.Decode.stateVars (ps.map (fun (x, p) => (x, .prim p))) = some parts := by
+  induction ps with
+  | nil => exact ⟨_, rfl⟩
+  | cons xp ps ih =>
+    obtain ⟨parts, hparts⟩ := ih
+    rcases xp with ⟨x, p⟩
+    cases p <;> simp only [List.map_cons, Total.Decode.stateVars,
+      Total.Decode.stateTy, hparts] <;> exact ⟨_, rfl⟩
+
+/-- The fixed producer succeeds on this entire structural family. It reads the
+original request without changing its checked scope or caller state. -/
+theorem EmptyPrimitiveInput.produced {r} (h : EmptyPrimitiveInput r) :
+    ∃ s, produce r = some s := by
+  obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, ⟨locals, hlocals⟩⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  let L := locals.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
+  refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, L, .nil, L, .nil,
+    hC, ?_, ?_, rfl, rfl⟩⟩
+  · rw [hlocals]
+    exact primitive_locals_decoded locals
+  · rw [raw]
+    rfl
+
+/-- Same-input association for every actual accepted production in the family.
+Unlike `associated`, this theorem derives producer success. Neither that success
+nor Source spelling is a premise; all actual production receipts are retained.
+This component does not assert universal empty-input or loop coverage. -/
+theorem EmptyPrimitiveInput.associated {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : EmptyPrimitiveInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact CheckedOverflowV4.associated b u loop production.1 production.2.1
+    production.2.2 accepted s produced
+
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
