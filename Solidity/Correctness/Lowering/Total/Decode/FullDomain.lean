@@ -1402,59 +1402,6 @@ theorem read_eq_some (refs : Refs) (E : Source.Env) (scope : Option String)
   · rintro ⟨L, hl, hs, hp, m, hm, hf, hr, ht⟩
     exact ⟨L, hl, _, _, hs, hp, m, hm, hf, _, _, hr, _, ht, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Successful reading exposes the original slot and its actual inferred type. -/
-theorem read_slot (refs : Refs) (E : Source.Env) (scope : Option String)
-    (i : Input WithMetadata.Occurrence) (owner : LocalOwner) (slot row : Nat) (out : Reading)
-    (h : read refs E scope i owner slot row = some out) :
-    (∃ L, localTable i.request owner = some L ∧ L[slot]? = some (out.name, out.original)) ∧
-      out.spelling.ty E scope .memory = some out.ty := by
-  obtain ⟨L, _, hl, hs, _, _, _, _, ht⟩ := (read_eq_some _ _ _ _ _ _ _ _).mp h
-  exact ⟨⟨L, hl, hs⟩, ht⟩
-
-/-- The retained annotated tree still matches the selected packet. -/
-theorem read_attachment (refs : Refs) (E : Source.Env) (scope : Option String)
-    (i : Input WithMetadata.Occurrence) (owner : LocalOwner) (slot row : Nat) (out : Reading)
-    (h : read refs E scope i owner slot row = some out) :
-    ∃ e, i.entries.filter (fun e => decide
-        (e.site = .inl (.inl (⟨owner, slot, row, ""⟩ : LocalSite)))) = [e] ∧
-      WithMetadata.marker i.request e.site = some e.retainedText ∧ Attached e out.tree := by
-  obtain ⟨_, _, _, _, _, _, _, hr, _⟩ := (read_eq_some _ _ _ _ _ _ _ _).mp h
-  obtain ⟨e, he, hm, ha⟩ := (WithMetadata.readAt_eq_some _ _ _).mp
-    ((TypeReading.read_eq_some _ _ _ _ _).mp hr).1
-  have mem : e ∈ i.entries.filter (fun e => decide
-      (e.site = .inl (.inl (⟨owner, slot, row, ""⟩ : LocalSite)))) := by rw [he]; simp
-  have site := (List.mem_filter.mp mem).2
-  simp only [decide_eq_true_eq] at site
-  exact ⟨e, he, by simpa only [site] using hm, ha⟩
-
-/-- A later marker cannot supply the Source annotation even if its text equals
-the earlier marker: first-row selection remains part of the reading equation. -/
-theorem read_first (refs : Refs) (E : Source.Env) (scope : Option String)
-    (i : Input WithMetadata.Occurrence) (owner : LocalOwner) (slot row : Nat) (out : Reading)
-    (h : read refs E scope i owner slot row = some out) :
-    fnRow? (out.original.shape.take row) "" = none := by
-  obtain ⟨_, _, _, _, hp, _⟩ := (read_eq_some _ _ _ _ _ _ _ _).mp h
-  exact hp
-
-/-- Refusal at a non-first row follows from the exposed original slot, not a
-choice between equal erased Source programs. -/
-theorem read_after_marker (refs : Refs) (E : Source.Env) (scope : Option String)
-    (i : Input WithMetadata.Occurrence) (owner : LocalOwner) (slot row : Nat)
-    (L : ECtx) (name : String) (original : LocalTy)
-    (hl : localTable i.request owner = some L) (hs : L[slot]? = some (name, original))
-    (hp : fnRow? (original.shape.take row) "" ≠ none) :
-    read refs E scope i owner slot row = none := by
-  cases h : read refs E scope i owner slot row with
-  | none => rfl
-  | some out =>
-    exfalso
-    obtain ⟨⟨L', hl', hs'⟩, _⟩ := read_slot refs E scope i owner slot row out h
-    have sameL : L' = L := Option.some.inj (hl'.symm.trans hl)
-    subst L'
-    have sameTy : out.original = original :=
-      congrArg Prod.snd (Option.some.inj (hs'.symm.trans hs))
-    exact hp (by simpa only [sameTy] using read_first refs E scope i owner slot row out h)
-
 private def text : String := (FunctionMutability.signature .pure).spell
 private def rows : List (String × Nat) := [("#" ++ text, 0)]
 private def packet (m : Source.Mutability) : Input WithMetadata.Occurrence :=
@@ -1468,41 +1415,22 @@ private def output (m : Source.Mutability) : Reading :=
 annotation packet. The reader retains both its original slot and the annotation. -/
 private theorem packet_read (refs : Refs) (E : Source.Env) (scope : Option String)
     (m : Source.Mutability) : read refs E scope (packet m) .caller 0 0 = some (output m) := by
+  have hm : fnRow? rows "" = some text := FunctionTypeRoundTrip.fnRow?_marker ""
+    (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
   apply (read_eq_some _ _ _ _ _ _ _ _).mpr
   refine ⟨[("f", .val .uint 256 rows)], text, rfl, rfl, rfl, ?_, ?_, ?_, rfl⟩
-  · change fnRow? rows "" = some text
-    exact FunctionTypeRoundTrip.fnRow?_marker ""
-      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
-  · exact FunctionTypeRoundTrip.fnRow?_marker ""
-      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+  · exact hm
+  · exact hm
   · apply (TypeReading.read_eq_some _ _ _ _ _).mpr
     constructor
     · apply (WithMetadata.readAt_eq_some _ _ _).mpr
       refine ⟨⟨.inl (.inl ⟨.caller, 0, 0, ""⟩), text, [some m]⟩, ?_, ?_, ?_⟩
       · simp [packet]
-      · change fnRow? rows "" = some text
-        exact FunctionTypeRoundTrip.fnRow?_marker ""
-          (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+      · exact hm
       · exact (attachment_exact _ _).mp (readAnnotated_fn_roundtrip
           (α := Mutability) (ext := false) (a := some m) (ps := .nil) (rs := .nil)
           ⟨True.intro, True.intro⟩)
     · rfl
-
-example (refs : Refs) (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
-    (packet m).request.Succeeds ∧
-      read refs E scope (packet m) .caller 0 0 = some (output m) :=
-  ⟨FunctionMutability.succeeds .pure, packet_read refs E scope m⟩
-
-/-- Inspectable attachment at the actual local owner, not inferred provenance. -/
-example (refs : Refs) (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
-    ∃ e, (packet m).entries.filter (fun e => decide
-        (e.site = .inl (.inl (⟨.caller, 0, 0, ""⟩ : LocalSite)))) = [e] ∧
-      WithMetadata.marker (packet m).request e.site = some e.retainedText ∧
-      Attached e (output m).tree :=
-  read_attachment refs E scope (packet m) .caller 0 0 (output m) (packet_read refs E scope m)
-
-example (refs : Refs) (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
-    read refs E scope (packet m) .caller 1 0 = none := rfl
 
 /-- The later row is refused for every spelling, including an identical marker.
 No annotations at that later site can override the first retained marker. -/
@@ -1511,12 +1439,12 @@ example (refs : Refs) (E : Source.Env) (scope : Option String)
     (h : localTable i.request .caller =
       some [("f", .val .uint 256 (rows ++ [("#" ++ later, 0)]))]) :
     read refs E scope i .caller 0 1 = none := by
-  apply read_after_marker refs E scope i .caller 0 1 _ "f" _ h rfl
-  change fnRow? rows "" ≠ none
   have hm : fnRow? rows "" = some text := FunctionTypeRoundTrip.fnRow?_marker ""
     (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
-  rw [hm]
-  exact Option.some_ne_none _
+  unfold read
+  simp only [h, Option.bind_eq_bind, Option.bind_some, List.getElem?_cons_zero]
+  change (if fnRow? rows "" = none then _ else none) = none
+  rw [if_neg (by rw [hm]; exact Option.some_ne_none _)]
 
 /-- Additive local-type entry point: retain every frozen primitive success.
 Only a refusal of that same slot's frozen type reading reaches the function
@@ -1551,7 +1479,10 @@ theorem slot_function (refs : Refs) (E : Source.Env) (scope : Option String)
 /-- The supplied annotation, not the erased marker's original fixture label,
 determines the function type at this successful direct Request. -/
 example (refs : Refs) (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
-    slot refs E scope (packet m) .caller 0 0 = some ("f", .fn false [] [] (some m)) := by
+    (packet m).request.Succeeds ∧
+      slot refs E scope (packet m) .caller 0 0 = some ("f", .fn false [] [] (some m)) ∧
+      read refs E scope (packet m) .caller 1 0 = none := by
+  refine ⟨FunctionMutability.succeeds .pure, ?_, rfl⟩
   rw [slot_function refs E scope (packet m) .caller 0 0 _ "f" (.val .uint 256 rows)
     rfl rfl rfl, packet_read]
   rfl
