@@ -153,7 +153,7 @@ theorem encodingBelow_generic (μ : ElabV2.Call → ElabScope → α) (cutoff : 
     (below : EncodingEntryBelow μ cutoff k f args sc st memo) :
     GenericCallBelow μ cutoff k f args sc st memo := by
   have hp : f.startsWith "#bytesPrefix" = false := by
-    apply prefix_first_ne _ _ (by decide)
+    apply prefix_first_ne_export _ _ (by decide)
     rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   unfold GenericCallBelow
   rw [builtin, if_pos rfl, hp]
