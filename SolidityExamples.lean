@@ -506,7 +506,9 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPro
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Dispatch
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
