@@ -37,11 +37,18 @@ def git(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--history", action="store_true")
+    parser.add_argument("--generated-catalog", action="store_true",
+                        help="R12 opt-in: permit only the exact generated document catalog")
     args = parser.parse_args()
     subprocess.run(["git", "merge-base", "--is-ancestor", BASE, "HEAD"],
                    cwd=ROOT, check=True)
     changed = git("diff", "--name-only", "origin/master...HEAD").splitlines()
-    assert all(p == REPORT or p.startswith(LEASE) for p in changed), changed
+    generated = {"docs/document-index.md"} if args.generated_catalog else set()
+    assert all(p == REPORT or p.startswith(LEASE) or p in generated
+               for p in changed), changed
+    if args.generated_catalog:
+        subprocess.run(["python3", "scripts/check-doc-navigation.py"],
+                       cwd=ROOT, check=True)
     drift = git("diff", "--name-only", BASE, "--", *SCOPE)
     assert not drift, "Frozen semantic inputs changed; repeat review: " + drift
     git("diff", "--check")
