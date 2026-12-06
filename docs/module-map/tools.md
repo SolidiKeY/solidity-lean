@@ -41,6 +41,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
 | `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
 | `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
+| `Tools/GoalPins/Correct.lean` | Every goal-pin `Laws` field for `operations` except the stated `check_exact`, refuted by `GoalPinsUnsat.goalPinsCorrect_false`; the observed-snapshot form, and `laws_of_check_exact` (`Laws operations` from that one field). |
 | `Tools/GoalPins/Laws.lean` | Executable goal-pin operations bound to the fixed `readSnapshot` route. |
 | `LeanInventory/Sound.lean` | Soundness of the frozen finite abstract inventory contract, with a joint boundary-case witness; no extraction-completeness claim. |
 | `Examples/LeanInventory/Sound.lean` | Axiom pin, positive soundness and refusal checks for blanket consumers, own-controls cycles, unresolved gaps, and untargeted live gaps. |
@@ -59,6 +60,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |
+| `Solidity/Automation/LeafReflection.lean` | Checked premise selection with the original leaf closer as fallback; only `some true` establishes validity, while negative candidates and failed lowering do not refute the input. |
+| `Solidity/Examples/Automation/LeafReflectionKernel.lean` | Generic sound acceptance and fallback preservation consumers, plus the three candidate controls and two literal-true premise policies; no certificate composition or certificate soundness claim. |
 | `Automation/SummaryCache.lean` | Proof-carrying verdict cache with exact semantic-input keys. |
 | `Automation/SummaryContracts.lean` | Reusable typed function specifications and callee certificates. |
 | `Automation/SummaryTests.lean` | Regression tests for cache collision, invalidation, retry and typed summary reuse. |
