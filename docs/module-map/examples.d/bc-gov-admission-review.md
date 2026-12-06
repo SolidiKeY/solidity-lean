@@ -10,6 +10,13 @@ observation and theorem packets and retain all remaining acceptance obligations.
 The canonical `Solidity.Goals.benchmarkCorpus` remains read-only and Unstated;
 this review does not bind its statement.
 
+Reuse the retained `docs/module-map/examples.d/bc-gov-source-support.md` and
+the H1735 producer inventory, whose retained bytes match SHA256
+`51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`.
+This is prerequisite evidence, not a rebuilt inventory or a replay of its old
+lease/plan-edit instructions. Its five model obligations and the support
+fragment's complete-original ledger remain intact.
+
 #### Existing admission boundaries
 
 Paths below are relative to `Solidity/`. These are distinct producers, not a
@@ -57,7 +64,8 @@ return must not be relabelled as successful selfdestruct termination.
 `Semantics/Run.lean` also defines `TRun.transfer (r a : Val C Γ .uint) :
 TStep C Γ Γ` and `TRun.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) :
 TStep C Γ Γ`. Both evaluate receiver then amount. `State.canPay` checks
-funding and the send-key entry of the transaction's external response table;
+funding and the send-key entry of the transaction's external response table
+(absent entry or an ok response accepts when funded);
 transfer refusal reverts, while `sendT` leaves balance/net unchanged and
 sets the Boolean false. `ExtCall.keyT` constructs a typed receiver/name/argument
 key, not original calldata bytes. These executable model definitions do not
