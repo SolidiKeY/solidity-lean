@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 
 /-! A necessary condition on witnesses for the frozen statement trace interface.
@@ -647,4 +648,382 @@ theorem optionMapM_trace_v2 {C : Contract} {δ β : Type} (k : DecodeKnot C)
     apply DecodeTraceV2.bind_exists (body v rfl)
     intros
     exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+end Solidity.ElabAgree.StmtTraceExistence
+namespace Solidity.ElabAgree.StmtTraceExistence
+
+open Semantics ElabV2 TraceToolsV2
+
+variable (C : Contract) [FreshNames]
+
+/-- Keep the existing memory-local passthrough and trace the actual declaration
+used for capture or storage copying, including its refusal. -/
+theorem abiMemBytes_trace_v2 (k : DecodeKnot C) (a : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => (callBodyRec C K).abiMemBytes a) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k
+    (fun K => abiMemBytesWith C (fun s => K (.stmt s)) a) sc st memo sites
+  unfold abiMemBytesWith
+  repeat' first
+    | trace2_constant
+    | apply stmts_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+
+/-- The decoder's byte-copy program is assembled without using the knot.
+Trace actual statement callbacks from this generated program in order. -/
+theorem abiDecodeBytes_trace_v2 (k : DecodeKnot C) (T : String) (d : ByteSrc) (h n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => (callBodyRec C K).abiDecodeBytes T d h n) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k
+    (fun K => abiDecodeBytesWith C (fun s => K (.stmt s)) T d h n) sc st memo sites
+  unfold abiDecodeBytesWith
+  repeat' first
+    | trace2_constant
+    | apply stmts_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+
+/-- The raw rethrow arm traces the real memory capture before constructing
+the same revert-data instruction. -/
+theorem elabStmt1_revertRaw_trace_v2 (k : DecodeKnot C) (d : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => (callBodyRec C K).elabStmt1 (.revertRaw d)) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k
+    (fun K => elabStmt1With C (callBodyRec C K) (.revertRaw d)) sc st memo sites
+  unfold elabStmt1With
+  repeat' first
+    | trace2_constant
+    | apply abiMemBytes_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+
+#print axioms abiMemBytes_trace_v2
+#print axioms abiDecodeBytes_trace_v2
+#print axioms elabStmt1_revertRaw_trace_v2
+
+end Solidity.ElabAgree.StmtTraceExistence
+
+namespace Solidity.ElabAgree.StmtTraceExistence
+open Semantics ElabV2
+namespace TraceLetsV2
+open Lean Meta Elab Tactic
+private def traceParts? (t : Expr) : Option (Array Expr) := do
+  let t := t.consumeMData
+  guard (t.isAppOfArity ``Exists 2)
+  let p := t.getAppArgs[1]!
+  guard p.isLambda
+  let b := p.bindingBody!
+  guard (b.isAppOfArity ``DecodeTraceV2 8)
+  return b.getAppArgs
+private def inferTraceGoal (C k F sc st memo : Expr) : MetaM Expr := do
+  withLocalDeclD `sites (mkApp (mkConst ``List [.zero]) (mkConst ``DecodeSite)) fun sites => do
+    let body ← mkAppM ``DecodeTraceV2 #[C, k, F, sc, st, memo, sites]
+    mkAppM ``Exists #[← mkLambdaFVars #[sites] body]
+private def traceGoal (C k β F sc st memo : Expr) : Expr :=
+  let sitesTy := mkApp (mkConst ``List [.zero]) (mkConst ``DecodeSite)
+  let body := mkAppN (mkConst ``DecodeTraceV2) #[C, k, β, F, sc, st, memo, .bvar 0]
+  mkApp2 (mkConst ``Exists [.succ .zero]) sitesTy (.lam `sites sitesTy body .default)
+/-- Retain knot-dependent continuations instead of duplicating them at each guard. -/
+elab "trace2_let" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let F := a[3]!.consumeMData
+  let .lam kn kt body bi := F | throwError "producer is not a lambda"
+  let .letE n ty value rest _ := body.consumeMData | throwError "no outer producer let"
+  let value := value.consumeMData
+  let rebuild (b : Expr) := Expr.lam kn kt b bi
+  if !value.hasLooseBVars then
+    let (x, g') ← (← g.define n ty value).intro1
+    let target ← g'.withContext do
+      pure <| traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 (mkFVar x))) a[4]! a[5]! a[6]!
+    return [← g'.replaceTargetDefEq target]
+  if !value.isLambda || ty.hasLooseBVars then
+    let target := traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 value)) a[4]! a[5]! a[6]!
+    return [← g.replaceTargetDefEq target]
+  let lifted := rebuild value
+  let (jp, g') ← (← g.define n (← mkArrow kt ty) lifted).intro1
+  g'.withContext do
+    let side ← forallBoundedTelescope ty (some value.getNumHeadLambdas) fun args _ => do
+      withLocalDeclD `state (← inferType a[5]!) fun state => do
+        withLocalDeclD `store (← inferType a[6]!) fun store => do
+          let producer ← withLocalDeclD kn kt fun K =>
+            mkLambdaFVars #[K] (mkAppN (mkApp (mkFVar jp) K) args)
+          mkForallFVars (args ++ #[state, store])
+            (← inferTraceGoal a[0]! a[1]! producer a[4]! state store)
+    let proof ← mkFreshExprSyntheticOpaqueMVar side
+    let (_, main) ← (← g'.assert `traceContinuation side proof).intro1
+    let target ← main.withContext do
+      pure <| traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 (mkApp (mkFVar jp) (.bvar 0))))
+        a[4]! a[5]! a[6]!
+    let main ← main.replaceTargetDefEq target
+    let (_, sideGoal) ← proof.mvarId!.intros
+    return [sideGoal, main]
+/-- Apply the trace fact for the shared continuation heading this producer. -/
+elab "trace2_local" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let .lam kn kt body bi := a[3]!.consumeMData | throwError "not a producer lambda"
+  let head := body.consumeMData.getAppFn
+  unless head.isFVar do throwError "not a local continuation"
+  for d in ← getLCtx do
+    if let some b := traceParts? d.type.getForallBody then
+      if let .lam _ _ inner _ := b[3]!.consumeMData then
+        if inner.consumeMData.getAppFn == head then
+          return ← g.apply d.toExpr
+  let some value ← head.fvarId!.getValue? | throwError "no continuation trace"
+  let F' := Expr.lam kn kt (value.beta body.getAppArgs) bi
+  return [← g.replaceTargetDefEq (traceGoal a[0]! a[1]! a[2]! F' a[4]! a[5]! a[6]!)]
+/-- Split stored production discriminants while retaining their defining equation. -/
+elab "trace2_cases" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let .lam _ _ body _ := a[3]!.consumeMData | throwError "not a producer lambda"
+  let some app ← matchMatcherApp? body.consumeMData | throwError "not a match"
+  for d in app.discrs do
+    if d.isFVar then
+      let saved ← saveState
+      try
+        let g ← if let some value ← d.fvarId!.getValue? then do
+          let g' ← g.assert `traceDiscriminant (← mkEq d value) (← mkEqRefl d)
+          pure (← g'.intro1).2
+        else pure g
+        return (← g.cases d.fvarId!).toList.map (·.mvarId)
+      catch _ => saved.restore
+  throwError "no stored discriminant"
+end TraceLetsV2
+open TraceLetsV2
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+/-- Apply helper facts only at a visible producer call, retaining large suffixes. -/
+elab "trace2_abi_helper " hs:ident+ : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t := (← g.getType).consumeMData
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!.consumeMData
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    unless head.isProj || head.isConstOf ``abiEncodeNested? ||
+      head.isConst && head.constName!.toString.startsWith "Solidity.ElabRec." do
+      throwError "not an ABI helper stage"
+    for h in hs do
+      let saved ← saveState
+      try evalTactic (← `(tactic| apply $h)); return
+      catch _ => saved.restore
+    throwError "no helper fact"
+end TraceToolsV2
+open TraceToolsV2
+/-- Nested ABI encoding records byte captures and the generated encoding block. -/
+theorem abiNested_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => abiEncodeNested? C (abiKind C)
+      (callBodyRec C K).abiMemBytes (elabStmtsPWith C (fun s => K (.stmt s)))
+      args marks sel) sc st memo sites := by
+  unfold abiEncodeNested?
+  repeat' first
+    | exact PUnit.unit
+    | trace2_let
+    | trace2_constant
+    | trace2_local
+    | trace2_stmts
+    | trace2_abi_helper abiMemBytes_trace_v2 stmts_trace_v2
+    | trace2_arguments
+    | trace2_step
+    | (intro v)
+    | (dsimp -zeta only)
+    | split
+    | trace2_cases
+/-- Actual standard, packed and string encoding traces nested attempts,
+selected captures, argument classification and the final generated block. -/
+theorem abiEncode_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (std strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).abiEncode std strs args marks sel) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k
+    (fun K => abiEncodeWith C (callBodyRec C K) std strs args marks sel) sc st memo sites
+  unfold abiEncodeWith
+  repeat' first
+    | exact PUnit.unit
+    | trace2_let
+    | trace2_constant
+    | trace2_local
+    | trace2_stmts
+    | trace2_abi_helper abiNested_trace_v2 abiMemBytes_trace_v2 stmts_trace_v2
+    | trace2_arguments
+    | trace2_step
+    | (intro v)
+    | (dsimp -zeta only)
+    | split
+    | trace2_cases
+/-- Eager operands retain the actual hoister at each reached argument. -/
+theorem eagerArgs_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (args : List RawExpr) (discard : Bool) (expected : List (Option PrimTy)) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => eagerArgsWith C (callBodyRec C K).hoist
+      args discard expected) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := decodeEagerArgs_trace C k (fun K => (callBodyRec C K).hoist)
+    args discard expected sc st memo (fun e _ state store => decodeActualHoist_trace C k e sc state store)
+  exact ⟨sites, .ofV1 traced⟩
+/-- Reuse the production receiver-push trace without a new callback premise. -/
+theorem receiverPush_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr) (a : RawExpr) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabCallReceiverPush f args a) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := receiverPush_trace C k f args a sc st memo
+  exact ⟨sites, .ofV1 traced⟩
+
+/-- The actual assignment final arm terminates in direct calls or constant checks. -/
+theorem finalAssign_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (lhs rhs : RawExpr) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 (.assign lhs rhs)) sc st memo sites := by
+  simp only [StmtConditional.statementFinal_eq]
+  by_cases h : (rhs matches .call ..) = false
+  · have same : (fun K : DecodeKnot C => elabStmt1With C (callBodyRec C K) (.assign lhs rhs)) =
+        (fun _ => elabStmt1With C (callBodyRec C k) (.assign lhs rhs)) := by
+      funext K
+      exact StmtConditional.nonCall_assign_independent C _ _ lhs rhs h
+    rw [same]
+    exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+  · cases rhs <;> simp_all only [Bool.false_eq_true, Bool.true_eq_false,
+      not_true_eq_false, not_false_eq_true]
+    unfold elabStmt1With
+    repeat' first
+      | trace2_constant
+      | trace2_abi_helper call_trace_v2 memCall_trace_v2 storageCall_trace_v2
+      | trace2_step
+      | (intro v)
+      | (dsimp only)
+      | split
+/-- Conditional final execution retains each selected branch's actual state. -/
+theorem finalIte_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (c : RawExpr) (yes no : List RawStmt) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 (.ite c yes no)) sc st memo sites := by
+  simp only [StmtConditional.statementFinal_eq]
+  unfold elabStmt1With
+  repeat' first
+    | trace2_constant
+    | trace2_abi_helper scope_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+/-- Plain require has no recursive callback. -/
+theorem finalRequire_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (c : RawExpr) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 (.require c)) sc st memo sites := by
+  simp only [StmtConditional.statementFinal_eq]
+  unfold elabStmt1With
+  exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+/-- Argument-bearing requires use exactly their existing conditional expansion. -/
+theorem finalRequireWith_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (c : RawExpr) (args : List RawExpr) (sc st memo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 (RawStmt.requireWith c args)) sc st memo sites := by
+  unfold RawStmt.requireWith
+  split
+  · exact finalRequire_trace_v2 C k c sc st memo
+  · exact finalIte_trace_v2 C k c _ _ sc st memo
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+elab "trace2_unmark" : tactic => liftMetaTactic fun g => do
+  let t ← g.getType
+  unless t.isMData do throwError "no outer metadata"
+  return [← g.replaceTargetDefEq t.consumeMData]
+/-- Dispatch production fields by name, avoiding normalization against unrelated helpers. -/
+elab "trace2_final" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t := (← g.getType).consumeMData
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!.consumeMData
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    let env ← getEnv
+    let name := match head with
+      | .proj structName i _ => ((getStructureFields env structName)[i]!).getString!
+      | .const n _ => n.getString!
+      | _ => ""
+    if head.isConstOf ``List.mapM then
+      evalTactic (← `(tactic| apply mapM_trace_v2)); return
+    if head.isConstOf ``Option.mapM then
+      evalTactic (← `(tactic| apply optionMapM_trace_v2)); return
+    match name with
+    | "elabCall" => evalTactic (← `(tactic| apply call_trace_v2))
+    | "elabMemCall" => evalTactic (← `(tactic| apply memCall_trace_v2))
+    | "elabStorageCall" => evalTactic (← `(tactic| apply storageCall_trace_v2))
+    | "elabCallReceiver" => evalTactic (← `(tactic| apply receiver_trace_v2))
+    | "elabCallReceiverPush" => evalTactic (← `(tactic| apply receiverPush_trace_v2))
+    | "trySelfBody" => evalTactic (← `(tactic| apply trySelfBody_trace_v2))
+    | "elabValueCall" => evalTactic (← `(tactic| apply valueCall_trace_v2))
+    | "elabCtor" => evalTactic (← `(tactic| apply ctor_trace_v2))
+    | "elabStmtP" => evalTactic (← `(tactic| exact ⟨_, .ofV1 (.call _ _ _ _)⟩))
+    | "elabStmtsP" => evalTactic (← `(tactic| apply stmts_trace_v2))
+    | "elabBranch" => evalTactic (← `(tactic| apply branch_trace_v2))
+    | "elabScope" => evalTactic (← `(tactic| apply scope_trace_v2))
+    | "elabTuple" => evalTactic (← `(tactic| apply tuple_trace_v2))
+    | "loopExpr" | "loopExprWith" => evalTactic (← `(tactic| apply loopExpr_trace_v2))
+    | "loopQ" | "loopQWith" => evalTactic (← `(tactic| apply loopQ_trace_v2))
+    | "abiMemBytes" => evalTactic (← `(tactic| apply abiMemBytes_trace_v2))
+    | "abiDecodeBytes" => evalTactic (← `(tactic| apply abiDecodeBytes_trace_v2))
+    | "abiEncode" => evalTactic (← `(tactic| apply abiEncode_trace_v2))
+    | "eagerArgsWith" => evalTactic (← `(tactic| apply eagerArgs_trace_v2))
+    | "elabStmt1" => evalTactic (← `(tactic| first
+        | apply finalAssign_trace_v2 | apply finalIte_trace_v2
+        | apply finalRequire_trace_v2 | apply finalRequireWith_trace_v2))
+    | _ => throwError "no production field witness"
+end TraceToolsV2
+/-- Full-domain witness for the actual production final statement field.
+Every reached callback is constructed in order at its actual input state. -/
+theorem elabStmt1_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 s) sc st memo sites := by
+  simp only [StmtConditional.statementFinal_eq]
+  unfold elabStmt1With
+  repeat' first
+    | exact PUnit.unit
+    | trace2_unmark
+    | trace2_let
+    | trace2_constant
+    | trace2_local
+    | trace2_final
+    | trace2_stmts
+    | trace2_arguments
+    | trace2_step
+    | (intro v)
+    | (dsimp -zeta only)
+    | split
+    | trace2_cases
+/-- H7412/H7455 conditional consumer for the actual final-field V2 producer.
+`chosen` retains one trace and correspondence for exactly its listed sites;
+`decreases` is applied only to those sites. The parent owns the matching V2
+preprocessing and headline composition. Production correspondence and decrease
+remain separate obligations: `elabStmt1_trace_v2` supplies trace existence only.
+The frozen `StmtConditional.knotF_stmt_cut_intermediate` uses `DecodeTrace`;
+this consumer uses `DecodeTraceV2` throughout and requires no V2-to-V1 converse. -/
+theorem elabStmt1_cut_selected_v2 (C : Contract) [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α) (k : DecodeKnot C)
+    (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (correspondence : DecodeSite → Prop)
+    (chosen : ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStmt1 s) sc st memo sites ∧
+      ∀ site ∈ sites, correspondence site)
+    (decreases : ∀ site, correspondence site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    (callBodyRec C k).elabStmt1 s sc st memo =
+      (callBodyRec C (cut μ level k)).elabStmt1 s sc st memo := by
+  obtain ⟨sites, traced, produced⟩ := chosen
+  exact traced.cut_run μ level (fun site member => decreases site (produced site member))
 end Solidity.ElabAgree.StmtTraceExistence

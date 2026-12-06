@@ -83,6 +83,17 @@ theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
         funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
       rw [modes]; rfl
     all_goals contradiction
+/-- An actual expression occurrence retains its entire mode suffix, not only its root flag. -/
+theorem Expr.mode_at_of_at {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {path : List Nat} (occurrence : root.at path = some ⟨σ, child⟩) :
+    root.mode.at path = child.mode := by
+  unfold Expr.at at occurrence
+  cases h : (Term.expr root.term).at path with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e => cases Option.some.inj occurrence; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
@@ -217,6 +228,12 @@ theorem Expr.builtin_head {Γ σ σs τ} (checked : Bool) (b : Builtin)
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
   occurrence : root.at path = some ⟨σ, child⟩
+/-- Compose real typed occurrences without imposing any raw-syntax correspondence. -/
+def ChildLink.compose {Γ τ σ ρ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {grandchild : Expr E Γ ρ} (outer : ChildLink root child) (inner : ChildLink child grandchild) :
+    ChildLink root grandchild where
+  path := outer.path ++ inner.path
+  occurrence := (Expr.at_after outer.occurrence inner.path).trans inner.occurrence
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
@@ -1110,4 +1127,19 @@ theorem Expr.eval_convertExplicit {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (ch
       withLibraryCalldata known τ (do
         convExplicitRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
   simp only [Expr.convertExplicit, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Length construction retains the actual result-type guard and complete receiver annotation. -/
+def Expr.length {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) : Expr E Γ ρ :=
+  ⟨.length a.term result, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.length_child {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) :
+    (Expr.length checked a result).at [0] = some ⟨τ, a⟩ := rfl
+/-- Actual length access retains the parent frame, result conversion and failure branches. -/
+theorem Expr.eval_length {Γ τ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.length checked a result).eval G F (n + 1) p known = withLibraryCalldata known ρ (do
+      let k ← lengthOf {F with checked := checked} (← getV (← a.eval G F n p known))
+      match (motive := (ty : STy) → EM E Γ (RVal E.layout ty)) ρ with
+      | .int t => pure (.val (intWrap t k))
+      | _ => halt (.stuck "length type")) := by
+  simp only [Expr.length, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+  cases ρ <;> rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
