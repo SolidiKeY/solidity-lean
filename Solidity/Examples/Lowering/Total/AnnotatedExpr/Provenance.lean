@@ -179,6 +179,36 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     match (selected_placement T Γ).namedSource (j := 0) (key := "x") (suffix := [1]) rfl rfl with
     | .inl link => link.rawPath = [0, 1]
     | .inr _ => False := rfl
+/-- Repeated supplied names share the first zipped value; missing later values add no origin. -/
+private def duplicatedOriginal (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.named "#nested" ["x", "x"] [raw]))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  toChildLink := (named_original_placement T Γ).toChildLink
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    rw [Tree.fromRaw_at_child true (i := 0) rfl [1]]
+    exact Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- One established original child can inhabit two distinct declaration selections. -/
+private def duplicatedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :=
+  (duplicatedOriginal T Γ).namedSelected (ps := ["x", "x"]) (j := j.val)
+    (i := 0) (key := "x") (suffix := [1]) (by cases j using Fin.cases <;> simp_all) rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (duplicatedPlacement T Γ 0).rawPath = [0, 1] ∧
+      (duplicatedPlacement T Γ 1).rawPath = [1, 1] ∧
+      (duplicatedPlacement T Γ 0).path = (duplicatedPlacement T Γ 1).path ∧
+      (duplicatedPlacement T Γ 0).tree = (duplicatedPlacement T Γ 1).tree :=
+  ⟨rfl, rfl, rfl, rfl⟩
+/-- The selected duplicate retains the actual converted typed child and its entire mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (j : Fin 2) :
+    (annotated T Γ true).at (duplicatedPlacement T Γ j).path =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (duplicatedPlacement T Γ j).occurrence
+/-- The real callback admits repeated declaration selections without fabricating a new origin. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint), ("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x", "x"] [raw]) = .ok (.call "#nested" [raw, raw]) := rfl
 /-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
 private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
