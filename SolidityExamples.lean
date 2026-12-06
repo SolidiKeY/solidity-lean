@@ -537,6 +537,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Return
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
+import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement

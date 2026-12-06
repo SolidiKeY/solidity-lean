@@ -1414,5 +1414,21 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
       some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
   (retainedSubtractionPlacement T Γ outside).occurrence
 example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] := rfl
+/-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
+example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
+    (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (m.at [0])).eval G F n p known =
+      (LValue.mk lhs (m'.at [0])).eval G F n p known :=
+  Term.eval_at_congr_modes agree [0] rfl G F n p known false
+/-- The selected tail is an argument helper; reverse evaluation and zero fuel remain covered. -/
+example {E Δ σ σs} (head : Source.RExpr E Δ σ) (tail : Source.RArgs E Δ σs) (m m' : Mode)
+    (agree : (Term.args (.cons head tail)).ModesAgree m m')
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Term.args tail).eval G F n (m.at [1]) p known reverse =
+      (Term.args tail).eval G F n (m'.at [1]) p known reverse :=
+  Term.eval_at_congr_modes agree [1] rfl G F n p known reverse
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
