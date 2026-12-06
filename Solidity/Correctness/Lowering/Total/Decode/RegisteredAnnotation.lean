@@ -131,6 +131,31 @@ def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
   tree := link.tree
   origin := link.origin
   checked := link.checked
+/-- Installing on a divergent branch preserves an established placement in full.
+The explicit path split proves disjointness; no whole-parent evaluation equality is claimed. -/
+def Placement.replaceElsewhere {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (stem target suffix : List Nat) (i j : Nat)
+    (m : AnnotatedExpr.Mode) (pathEq : link.path = stem ++ j :: suffix) (different : j ≠ i) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (root.mode.replace (stem ++ i :: target) m)) child :=
+  link.reannotate _ (by
+    rw [pathEq]
+    apply (AnnotatedExpr.Mode.replace_at_diverge root.mode stem target suffix i j m different).trans
+    simpa only [pathEq] using AnnotatedExpr.Expr.mode_at_of_at link.occurrence)
+/-- Install a complete child mode while retaining its exact raw provenance.
+The new root flag must agree with that provenance; descendant coherence remains separate. -/
+def Placement.replaceMode {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (m : AnnotatedExpr.Mode)
+    (checked : m [] = link.tree.checked) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (root.mode.replace link.path m))
+      (AnnotatedExpr.Expr.mk child.term m) where
+  toChildLink := link.toChildLink.replaceMode m
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := checked
 /-- Retain an established non-root placement when only the typed parent flag changes.
 Raw provenance, both paths and the entire child annotation are preserved. -/
 def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}
@@ -282,6 +307,32 @@ theorem Tree.produceSyntax_bind {e} (t : Tree e)
   · have composed : (first e >>= second) = .error msg := by rw [hfirst]; rfl
     rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_error t first ambient hfirst]
     rfl
+/-- Annotate the actual stateful hoist result without replaying callbacks or changing
+its emitted program. Original and returned raw provenance remain separate. -/
+def Tree.hoistSyntax {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) : ElabM (SProg C × (Σ out, Tree e × Tree out)) := do
+  let (program, out) ← hoistWith C rc e
+  pure (program, ⟨out, (t, Tree.fromRaw ambient out)⟩)
+/-- The complete actual run retains scope, final context/counter, memo and every failure.
+Only the returned raw expression gains provenance; no parent semantic premise is supplied. -/
+theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      (hoistWith C rc e sc st memo).map (fun (((program, out), st'), memo') =>
+        (((program, ⟨out, (t, Tree.fromRaw ambient out)⟩), st'), memo')) := by
+  change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
+    .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
+  cases hoistWith C rc e sc st memo <;> rfl
+/-- Erasing only the provenance recovers the complete original elaborator action. -/
+theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      hoistWith C rc e := by
+  funext sc st memo
+  change (t.hoistSyntax C rc ambient sc st memo >>= fun (((program, out), st'), memo') =>
+    .ok (((program, out.1), st'), memo')) = _
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
@@ -330,6 +381,42 @@ theorem named_selected_subtrees (ambient : Bool) (f : String)
     rw [Tree.fromRaw_at_child ambient selected, Tree.fromRaw_at_child ambient original]
     exact congrArg (fun value : Option RawExpr =>
       (Tree.fromRaw ambient (value.getD (.num 0))).at suffix) lookup
+/-- Transport an established original placement into an actual selected declaration slot.
+Repeated selections may share the same origin; this is before recursive callbacks. -/
+def Placement.namedSelected {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.named f ns args)) root child)
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i) (pathEq : inner.rawPath = i :: suffix) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: suffix
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [selected] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).trans found
+  checked := inner.checked
+/-- A missing zipped value selects the separate synthetic-zero provenance tree.
+The selected placement gains a declaration prefix, never a fictional original argument. -/
+def Placement.namedDefault {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.num 0)) root child)
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [missing] at subtrees
+    exact (subtrees inner.rawPath).trans inner.origin
+  checked := inner.checked
 /-- Transport a selected child's placement back to its actual first-match named origin.
 This is pre-recursion selection only; a synthetic default has no original occurrence. -/
 def Placement.namedOriginal {ambient f ns args ps E Δ τ σ}
@@ -521,6 +608,31 @@ theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
     out = e ∨ Nonempty (Literal T R Γ out) := (ElabHoist.foldConst_same_or_lit e out run).imp id fun h => by
   unfold RawExpr.isLit at h; split at h <;> cases h <;>
     exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
+/-- Actual inferred folding transports an established placement while retaining ORIGINAL
+raw provenance and the complete resolved mode. Output provenance remains a separate tree. -/
+theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (mode : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR mode) child) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ := by
+  obtain ⟨t, folded, carrier, inferred, aligned, _⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  let moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child := {
+    path := link.path
+    occurrence := by simpa only [← aligned] using link.occurrence
+    rawPath := link.rawPath
+    original := link.original
+    tree := link.tree
+    origin := link.origin
+    checked := link.checked }
+  exact ⟨t, folded, carrier, inferred, moved, rfl, rfl, rfl⟩
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where

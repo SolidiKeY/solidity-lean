@@ -265,6 +265,8 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/Measure.lean` | Clause 2 of `elabKernelTotal` from the arms' guarded decrease (`elabKernelInduction_of_stable`); the unguarded cycle `elabStmtP → elabStmt1 → elabStmtsP` (`rel_cycle_forT_blk`; one decrease proved from `Stable`, two `#guard`ed). |
 | `Syntax/Elab/Guard.lean` | No output guard over the five fields: `hoistStmtWith` at `l = n;` is the record's `hoistAssign` (`hoistStmtWith_assign_num`), so a kept guard bounds nothing there (`ElabPreds.free_at_assign`); `stmtsArm_head_lt` under any guard; the shape at the knot's record (`OffFive`, `StableAt`). |
 | `Examples/ElabTotal/Guard.lean` | The guarded cycle `elabStmtP → elabStmt1 → hoist → elabStmtsP` at `x = 0;` (`no_guard_cycle`; one decrease proved, three `#guard`ed); clause 2 of `elabKernelTotal` from the arms' decrease at the knot's record (`elabKernelInduction_of_stableAt`). |
+| `Correctness/Elab/KnotStable/HoistArrayConditional.lean` | Conditional cut agreement for the `#array` and byte-literal Hoist arms, from decreases at reached statement callbacks only. |
+| `Examples/ElabTotal/HoistArrayConditional.lean` | Controls for the array and byte-literal cut helpers: unreached tails, element order, zero-cut failure and exact refusals. |
 | `Examples/ElabTotal/HoistBytesIndexEntry.lean` | Kernel-checked executions of the actual byte-index entry through the production extraction and bounds guard. |
 | `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | Conditional cut agreement for the one-argument conversion arms of `hoistWith`: `address(a)` (`addressCapture`), an enum conversion (`enumCapture`) and an integer cast (`castCapture`). |
 | `Examples/ElabTotal/HoistConversionConditional.lean` | Controls for the conversion arms of `hoistWith`: an address conversion, an enum conversion, an integer cast, arity refusals that reach no callback, the production branch priority, and the failure when the decrease is omitted. |
@@ -272,6 +274,7 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/HoistCallResultConditional.lean` | Controls for primitive, storage, memory and refusing ordinary calls. |
 | `Correctness/Elab/KnotStable/HoistFunctionValueConditional.lean` | Conditional cut agreement for the `#callValue` and named function-value Hoist arms at one complete state. |
 | `Examples/ElabTotal/HoistFunctionValueConditional.lean` | Controls for the function-value Hoist arms: scalar call capture state, redirect, refusals without decreases, and the failure when the reached decrease is omitted. |
+| `Examples/ElabTotal/HoistSliceCopyEntry.lean` | Kernel controls using the production knot bodies, with bounded unfolding only in this example module. |
 | `Correctness/Elab/KnotStable/HoistSliceConditional.lean` | Conditional cut agreement for the Hoist slice family and byte indexing, at one complete initial state. |
 | `Examples/ElabTotal/HoistSliceConditional.lean` | Controls for conditional cut agreement of the Hoist slice family: observed state and memo, exact fresh names, refusals before any callback, and the failure when a reached decrease is removed. |
 | `Correctness/Elab/KnotStable/HoistStructConditional.lean` | Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, in both evaluation orders. |
@@ -631,6 +634,7 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Correctness/Elab/PowerBody.lean` | Guarded power body shape, exact loop count and height equation, and height bound from successful operand capture in either evaluation order. |
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | Local append bounds for slice-bound declarations and guards. |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | Production controls for local slice-bound declarations and guards. |
+| `Examples/ElabTotal/KnotStableHoist.lean` | Kernel-checked production applications of decoder wrong-count stability. |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
