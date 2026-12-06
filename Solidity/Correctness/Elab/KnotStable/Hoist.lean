@@ -179,4 +179,46 @@ theorem decodeBadArity_dispatch {C : Contract} [FreshNames]
         simp only [hinternal, ↓reduceIte, shape, List.length_cons, List.length_nil]
     | _ => simp only [folded_to] at selected
 
+/-- A builtin ERC-7201 call with one literal namespace performs no callback.
+The fold, builtin selection, single argument and bytes recognition are read
+from the actual production dispatch before applying the entry equality. -/
+theorem erc7201Literal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧ f = "erc7201" ∧
+          match args with
+          | [arg] => arg.bytesLit?.isSome = true
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, name, literal⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      subst f
+      cases args with
+      | nil => contradiction
+      | cons arg rest =>
+        cases rest with
+        | cons next rest => contradiction
+        | nil =>
+          cases bytes : arg.bytesLit? with
+          | none => simp only [bytes, Option.isSome_none, Bool.false_eq_true] at literal
+          | some bs =>
+            funext st memo
+            exact erc7201Literal_entry_cut_run μ (μ (.hoist (.call "erc7201" [arg])) sc)
+              (knotWith μ C) arg bs sc st memo builtin bytes
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
