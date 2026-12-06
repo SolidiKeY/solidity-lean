@@ -1430,5 +1430,27 @@ example {E Δ σ σs} (head : Source.RExpr E Δ σ) (tail : Source.RArgs E Δ σ
     (Term.args tail).eval G F n (m.at [1]) p known reverse =
       (Term.args tail).eval G F n (m'.at [1]) p known reverse :=
   Term.eval_at_congr_modes agree [1] rfl G F n p known reverse
+/-- Two actual whole-fold passes preserve the original tree and canonical final provenance. -/
+example (ambient : Bool)
+    (t : Tree (.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4))) :
+    (do
+      let ⟨mid, before⟩ ← t.produceSyntax RawExpr.foldConst ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax RawExpr.foldConst ambient
+      pure (⟨out, (before.val.1, after.val.2)⟩ : Σ out, Tree _ × Tree out)) =
+        .ok ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩ := by
+  rw [← Tree.produceSyntax_bind]
+  rw [Tree.produceSyntax_ok (out := .num 2) (success := by rfl)]
+  rfl
+/-- A first-stage fold refusal wins over any second-stage producer, without a new premise. -/
+example (ambient : Bool) (t : Tree (.binop .div (.num 1) (.num 2)))
+    (second : RawExpr → Except String RawExpr) :
+    (do
+      let ⟨mid, before⟩ ← t.produceSyntax RawExpr.foldConst ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax second ambient
+      pure (⟨out, (before.val.1, after.val.2)⟩ : Σ out, Tree _ × Tree out)) =
+        .error "a non-integral rational constant" := by
+  rw [← Tree.produceSyntax_bind]
+  rw [Tree.produceSyntax_error (failure := by rfl)]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
