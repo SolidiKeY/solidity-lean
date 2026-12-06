@@ -1,105 +1,118 @@
 # CPython 3.12.14 pre-gate provisioning
 
-This handoff is for factory operators preparing the H6660/H7113 prerequisite
-for `x3b-tests-guard-rest`. Operators own application and verification on the
-actual pre-gate host. All rehearsal work is confined to this cloud VM.
+This tested handoff prepares the H6660/H7113 prerequisite for
+`x3b-tests-guard-rest`. Factory operators own application and verification on the
+actual pre-gate host. The rehearsal ran only in this cloud VM. **Workflow
+equivalence remains unverified**, as required by H7503/H7505.
 
-## Release and verification boundary
+## Official artifact and integrity
 
 The [official release page](https://www.python.org/downloads/release/python-31214/)
 identifies CPython 3.12.14 as a source-only security release dated August 12,
-2026. Its XZ source artifact is
-[Python-3.12.14.tar.xz](https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz),
-with published SHA-256
+2026. The chosen artifact is
+[Python-3.12.14.tar.xz](https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz):
+20,820,300 bytes, with upstream SHA-256
 `5c8462af5790baf43a321a1559dbe0db06d1be4300fb85fb53c40060668e548a`.
-Reading this metadata alone does not verify downloaded artifact bytes or an
-installed interpreter's provenance.
 
-## Verified source bytes and remaining boundary
-
-The direct cloud download remains denied with HTTP 403 (CONNECT tunnel failed).
-Under H7543, the factory delivered the exact official XZ archive: 20,820,300
-bytes. Before extracting or consuming it, this lane ran `sha256sum` locally
-and obtained the published digest above, then checked an owned staging copy
-with `sha256sum --check --strict`; both matched. This verifies archive bytes
-against the recorded upstream HTTPS release metadata. It is not signature
-verification, an installation result, or workflow-equivalence evidence.
-The owned staging archive is
-`/workspace/scratch/cpython-31214-source/Python-3.12.14.tar.xz`.
-The source-install rehearsal follows below once its build checks finish.
-
-On an operator-owned build machine with approved upstream access, the intended
-source procedure is the following. These commands are **unexecuted guidance**;
-compiler and development-library prerequisites must be checked on that machine.
-Use a new, absent, user-owned prefix; never overwrite an existing install.
+Direct cloud access returned HTTP 403 (`CONNECT tunnel failed`). Under
+H7543/H7547, the factory fetched and delivered the archive. Before extraction,
+this lane independently ran local `sha256sum` on the delivered bytes, checked
+the size, and checked a user-owned staging copy against the upstream digest:
 
 ```sh
-set -eu
-work=$(mktemp -d "$HOME/cpython-31214-source.XXXXXX")
-prefix="$HOME/.local/opt/cpython-3.12.14"
-test ! -e "$prefix"
-test ! -L "$prefix"
-cd "$work"
-curl --fail --location --proto '=https' --tlsv1.2 \
-  https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz \
-  --output Python-3.12.14.tar.xz
+archive=/workspace/scratch/cpython-31214-source/Python-3.12.14.tar.xz
 printf '%s  %s\n' \
   5c8462af5790baf43a321a1559dbe0db06d1be4300fb85fb53c40060668e548a \
-  Python-3.12.14.tar.xz | sha256sum --check --strict
-# Only extract after the preceding checksum passes.
-tar -xf Python-3.12.14.tar.xz
-cd Python-3.12.14
-./configure --prefix="$prefix" --with-ensurepip=no
-make -j1
-make altinstall
-"$prefix/bin/python3.12" -I -c \
-  'import sys; assert sys.version_info[:3] == (3,12,14); print(sys.version)'
+  "$archive" | sha256sum --check --strict
+test "$(stat -c %s "$archive")" = 20820300
 ```
 
-The release page also links
+Both local checks matched; the staging check printed `OK`. This establishes
+byte integrity against the recorded upstream HTTPS release metadata. It is not
+independent signer verification. The linked
 [Sigstore metadata](https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz.sigstore)
-and a [GPG signature](https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz.asc).
-Neither was verified here. A matching SHA-256 binds bytes to the digest read
-from the HTTPS release page; it is not a claim of independent signer verification.
-`altinstall` supplies `python3.12`, so it must not be assumed to satisfy a
-workflow invoking `python3`. Operators must arrange user-owned resolution only
-after the actual workflow contract is known. Do not replace system Python.
+and [GPG signature](https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz.asc)
+were not verified. Archive availability alone establishes neither an installed
+runtime nor workflow or host acceptance.
 
-## Isolated cloud rehearsal
+## User-owned source installation
 
-Assumed: use a disposable managed CPython prefix for the resolution-only
-rehearsal because official source download is blocked. This is a separate,
-explicitly limited experiment, not a substitute release artifact.
-The cloud has Linux x86_64, about 18,007 MiB RAM and no swap; `uv --version`
-reported `0.12.23`. No systemd scope on the cloud VM (H232). The enforced
-16 GiB/no-swap host pre-gate was not exercised. No real host, credentials,
-private deployment data, census checker, gate implementation, or workflow was
-modified or used for the resolution experiment.
+Assumed: use a serial source build without PGO because the cloud rehearsal
+needs a bounded version/provisioning check, not a performance comparison.
+The compiler was GCC 14.2.0; GNU Make was 4.4.1. No system Python, packages,
+startup files, services, checker, gate implementation, or workflow was changed.
+Use fresh owned paths: these guards intentionally refuse an existing prefix,
+including a dangling symlink, or an existing extracted source directory.
 
-From the checkout, these commands installed actual distinct patch releases
-under a disposable user-owned directory, without adding global executable links:
+After the integrity check above, these commands ran in the cloud:
 
 ```sh
-rehearsal=/workspace/scratch/cpython-31214-rehearsal
-uv python install 3.12.13 --install-dir "$rehearsal/managed" --no-bin --no-progress
-uv python install 3.12.14 --install-dir "$rehearsal/managed" --no-bin --no-progress
+work=/workspace/scratch/cpython-31214-source
+prefix=/workspace/scratch/cpython-31214-rehearsal/source-3.12.14
+test ! -e "$prefix"
+test ! -L "$prefix"
+test ! -e "$work/Python-3.12.14"
+tar -xf "$archive" -C "$work"
+cd "$work/Python-3.12.14"
+./configure --prefix="$prefix" --with-ensurepip=no
+make -j1
+make -j1 altinstall COMPILEALL_OPTS=-j1
 ```
 
-Both exited 0. These are uv-managed builds from
-[Astral python-build-standalone](https://github.com/astral-sh/python-build-standalone),
-not python.org source archives or official Python binary installers. No upstream
-source-to-binary correspondence was established. The initial cloud interpreter
-also reports 3.12.14; its pre-existing installation is not provenance evidence.
-A preliminary `python3 -m venv --copies --without-pip` succeeded, but shared
-`sys.base_prefix` with that cloud runtime, so it is not an independent install.
-The managed prefixes above are the independent resolution experiment.
+`configure`, `make`, and `altinstall` each exited 0. `COMPILEALL_OPTS=-j1`
+overrides the install recipe's default parallel bytecode compilation. The
+installed interpreter reported `CPython 3.12.14`, executable
+`$prefix/bin/python3.12`, and `sys.prefix` equal to the owned prefix. Its
+standard-library path was `$prefix/lib/python3.12`. The build is from the
+verified source bytes; binary reproducibility was not tested.
 
-Run the same diagnostic under each prefix, keeping the version assertion fixed:
+The broad import smoke check **failed** on `ModuleNotFoundError: _sqlite3`.
+The build reported `_sqlite3` disabled and twelve optional modules missing:
+`_bz2`, `_ctypes`, `_ctypes_test`, `_curses`, `_curses_panel`, `_dbm`, `_gdbm`,
+`_lzma`, `_tkinter`, `_uuid`, `nis`, and `readline`. An independent per-module
+probe confirmed their unavailability. This is not a full-featured Python or a
+host-compatibility result. No system dependency installation was attempted.
+
+Separate core imports passed: `ast`, `json`, `hashlib`, `ssl`, `venv`, `pathlib`,
+`subprocess`, `tempfile`, `zlib`, and `sysconfig`. Creating a venv with the
+installed source interpreter also passed:
+
+```sh
+"$prefix/bin/python3.12" -I -m venv --copies --without-pip \
+  /workspace/scratch/cpython-31214-rehearsal/source-venv
+```
+
+Its interpreter reported 3.12.14 and `sys.base_prefix` equal to the source
+installation prefix. This venv shares that installed standard library; it is
+not a second independent source installation. The full CPython regression
+suite was not run.
+
+## Exact local resolution and actual-patch negative control
+
+`altinstall` supplies `python3.12`. For this diagnostic only, a private alias
+was added inside the new owned prefix; there are no global executable links:
+
+```sh
+test ! -e "$prefix/bin/python3"
+test ! -L "$prefix/bin/python3"
+ln -s python3.12 "$prefix/bin/python3"
+rehearsal=/workspace/scratch/cpython-31214-rehearsal
+uv python install 3.12.13 --install-dir "$rehearsal/managed" --no-bin --no-progress
+```
+
+The negative-control install exited 0. It is an actual 3.12.13 binary from
+[Astral python-build-standalone](https://github.com/astral-sh/python-build-standalone),
+not an official python.org binary installer or a claimed source build.
+The same diagnostic, with the version assertion unchanged, ran under each PATH:
 
 ```sh
 probe="import platform,sys; print(platform.python_implementation(),platform.python_version()); print(sys.executable); print(sys.prefix); assert platform.python_implementation() == 'CPython' and sys.version_info[:3] == (3,12,14), 'expected exact CPython 3.12.14'"
 for patch in 14 13; do
-  bin="$rehearsal/managed/cpython-3.12.$patch-linux-x86_64-gnu/bin"
+  if [ "$patch" = 14 ]; then
+    bin="$prefix/bin"
+  else
+    bin="$rehearsal/managed/cpython-3.12.13-linux-x86_64-gnu/bin"
+  fi
   if PATH="$bin:/usr/bin:/bin" python3 -I -c "$probe"; then
     status=0
   else
@@ -110,59 +123,48 @@ for patch in 14 13; do
 done
 ```
 
-The 3.12.14 run printed `CPython 3.12.14`, its absolute executable and prefix
-inside the owned `cpython-3.12.14-linux-x86_64-gnu` directory, and exited 0.
-The 3.12.13 run printed `CPython 3.12.13` and its different owned prefix, then
-raised `AssertionError: expected exact CPython 3.12.14` and exited 1. This
-negative control uses a real different patch release, not a fabricated version
-string. The probe verifies exact local resolution only; it does not execute
-the census or establish that the real workflow rejects another patch release.
+The source-built positive printed `CPython 3.12.14` and its owned executable
+and prefix, then exited 0. The actual 3.12.13 negative printed its different
+version and owned prefix, raised `AssertionError: expected exact CPython
+3.12.14`, and exited 1. This verifies exact local resolution by this diagnostic;
+it is not evidence that the actual workflow rejects another patch release.
+The shell records the expected failure safely even under `set -e`.
 
-## Operator acceptance boundary
+## Missing workflow evidence and host differences
 
-H7543 confirms that H7503/H7505 are authoritative: the selected unchanged
-workflow command and its non-secret environment contract remain unavailable
-to this lane, and workflow equivalence must remain **unverified**. The earlier
-H7234/H7501 command-publication attempt is superseded and was not replayed.
-The diagnostic above must not be represented as the unchanged workflow command.
+H7543/H7547 confirm that H7503/H7505 are authoritative: command evidence is
+unavailable to this lane; record the gap and leave workflow equivalence
+**unverified**. The superseded H7234/H7501 command-publication attempt was not
+replayed. No verbatim workflow command was reconstructed or claimed.
 
-The exact missing evidence is that command and environment contract, plus
-observed positive and actual different-patch behavior when running it. Factory
-operators own subsequent application and verification on the real host.
+The exact missing evidence is the unchanged workflow command, its non-secret
+interpreter-resolution environment/install-prefix/PATH contract, and observed
+positive and actual different-patch behavior when running it. The diagnostic
+above must not be presented as that command. Operators must establish that
+contract before adapting a prefix or adding a user-owned command alias.
 
-Before using this prerequisite, operators need all of the following evidence:
-
-- Official source archive bytes matching the published SHA-256, before extraction.
-- Successful user-owned isolated installation from those verified bytes, with
-  compiler/library and architecture differences recorded.
-- The unchanged workflow command resolving the exact installed CPython 3.12.14
-  in the intended process environment, including any subprocess resolution.
-- The same command's observed behavior with actual 3.12.13 in that environment;
-  distinguish a resolver selecting 3.12.14 from a guard refusing 3.12.13.
-- Factory-owned application and verification on the actual host, including its
-  resource enforcement. Cloud checks grant no runtime, Lean proof, or census
-  acceptance credit.
-
-The managed binary experiment cannot establish source-build module availability,
-ABI/library parity, service environment persistence, or the actual host's PATH.
-Do not change a gate, checker, workflow, refusal, or version requirement to make
-this prerequisite appear satisfied.
+The cloud was Linux x86_64, about 18,007 MiB RAM, no swap. No systemd scope on
+the cloud VM (H232); heavy work ran serially. The actual host's 16 GiB/no-swap
+resource enforcement was not exercised. Compiler, libraries, optional modules,
+ABI, service environment persistence, and required host PATH remain operator
+verification obligations. No real host, private deployment data, or credentials
+were used. These external checks confer no census, Lean proof, runtime-gate,
+or real-host acceptance credit; no gate or refusal was weakened.
 
 ## Rollback
 
-All PATH changes above are command-local. On return to the parent shell the
-original resolution is unchanged; use `command -v python3` to check it. If an
-operator instead exports a PATH, restore the saved original PATH and run
-`hash -r` before checking resolution again. Stop only processes started for
-this rehearsal before deleting its files.
+PATH changes in the diagnostic are command-local. The parent shell retains its
+original resolution; check it with `command -v python3`. If an operator instead
+exports PATH, save and restore its previous value, then run `hash -r` before
+checking resolution. Stop only processes started for this rehearsal.
 
-For this cloud experiment, remove only
-`/workspace/scratch/cpython-31214-rehearsal` after confirming its contents belong
-to this task. It contains the managed 3.12.13/3.12.14 prefixes and preliminary
-venv; removing it does not uninstall the pre-existing cloud interpreter.
-Retain evidence separately. For the proposed source installation, restore PATH
-first, then remove only the newly created `$HOME/.local/opt/cpython-3.12.14`
-and the recorded `mktemp` source directory after inspecting them. No system
-packages, global links, shell startup files, services, or workflows need reverting
-because this procedure does not alter them. Real-host rollback remains the
-factory operator's responsibility.
+After inspecting ownership and contents, remove only this task's
+`/workspace/scratch/cpython-31214-rehearsal/source-venv`, then
+`/workspace/scratch/cpython-31214-rehearsal/source-3.12.14`, and the owned
+`/workspace/scratch/cpython-31214-source` staging/build directory. The private
+alias disappears with its prefix. Remove the task-owned managed control
+prefixes only after checking that no other installation uses them; never
+remove global uv storage or the pre-existing cloud interpreter. Retain the
+factory-delivered original archive and evidence separately. No system packages,
+services, shell startup files, or workflows need reverting. Actual-host
+application and rollback remain the factory operator's responsibility.
