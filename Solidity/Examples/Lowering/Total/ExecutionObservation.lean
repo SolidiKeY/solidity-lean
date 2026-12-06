@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.GuardPrefix
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation
@@ -1266,5 +1266,49 @@ theorem event_prefix_recursive_success :
     22 0 none none true [("one", .bool true), ("two", .bool true)] eventSource.items
     eventInput.initial.1 (.nil, eventInput.initial.2) [] [] [] [] []
   exact (congrArg Prod.fst shared).trans (by rfl)
+
+open Source.AssumptionV2 in
+/-- The state-mutating prefix produces linked complete receipts, rather than
+only equal refusal tags or erased observations. -/
+theorem flag_prefix_refusal_link :
+    ∃ segment recursive after,
+      flagPrefixSegment false 14 = (.error (.refused segment), after) ∧
+      flagPrefixRecursive false 14 = (.error (.refused recursive), after) ∧
+      AnnotationInputProposal.PrefixReceiptLink (flagInput false).glob (flagInput false).frame
+        0 none none true (.nil : Source.RItems flagSource.env [] false .body [] []) []
+        14 flagPrefixGuards .nil (flagInput false).initial.2 [] [] segment recursive ∧
+      segment.origin.path = [0] ∧ recursive.point.path = [1] := by
+  obtain ⟨segment, after, refused⟩ : ∃ segment after,
+      flagPrefixSegment false 14 = (.error (.refused segment), after) := ⟨_, _, rfl⟩
+  obtain ⟨recursive, execution, linked⟩ := AnnotationInputProposal.guardPrefix_refusal_link
+    (flagInput false).glob (flagInput false).frame 14 0 none none true flagPrefixGuards
+    (.nil : Source.RItems flagSource.env [] false .body [] []) .nil
+    (.nil, (flagInput false).initial.2) [] [] [] segment after refused
+  have segmentPath : segment.origin.path = [0] := by cases refused; rfl
+  have recursivePath : recursive.point.path = [1] := by
+    cases linked with
+    | here _ _ _ _ _ _ _ _ evaluated => cases evaluated
+    | next _ tail =>
+      cases tail with
+      | here => rfl
+      | next evaluated _ => cases evaluated
+  exact ⟨segment, recursive, after, refused, execution, linked, segmentPath, recursivePath⟩
+
+open Source.AssumptionV2 in
+/-- Equal labels on distinct typed sites do not collapse the creation leaf:
+the actual false guard and its still-unexecuted true continuation are retained. -/
+theorem repeated_label_prefix_leaf (path : List Nat) (calls : List Source.Decl) :
+    let e := flagInput false
+    let rest : Source.RItems flagSource.env [] false .body [] [] := .nil
+    let tail := AnnotationInputProposal.recursiveGuardPrefix [("same", .bool true)] rest
+    let receipt : Refusal flagSource.env := ⟨[], Traversal.point e.glob e.plan e.frame true 0 none
+      path calls (.items ⟨"same", .bool false⟩ tail), e.initial, e.initial⟩
+    Traversal.Leaf e.glob (Program.legacy e.glob.prog) e.plan
+      (Traversal.Config.of 2 (.items e.frame true path calls 0 none
+        (.assume ⟨"same", .bool false⟩ tail) .nil) e.initial) receipt := by
+  exact AnnotationInputProposal.recursive_guardPrefix_leaf
+    (flagInput false).glob (flagInput false).frame 1 0 none none true ("same", .bool false)
+    [("same", .bool true)] (.nil : Source.RItems flagSource.env [] false .body [] [])
+    .nil (flagInput false).initial path calls (flagInput false).initial rfl
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation
