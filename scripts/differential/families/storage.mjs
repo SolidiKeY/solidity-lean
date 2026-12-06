@@ -72,7 +72,8 @@ export function render(spec) {
   return {...spec, program, function:'run()', args:[]};
 }
 
-/** Family-local CLI because the frozen shared runner admits only arithmetic.
+/** Retained compatibility CLI for campaigns started before shared registration.
+ * New campaigns can use ../run.mjs with --family storage.
  * Usage: node scripts/differential/families/storage.mjs --fuzz SEED COUNT
  * --family storage --compiler PATH --out DIRECTORY [--size N]. */
 export async function main(args) {
