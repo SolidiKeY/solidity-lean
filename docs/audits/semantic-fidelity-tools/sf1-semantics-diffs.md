@@ -29,10 +29,25 @@ Counterexamples and rt-/df work still require targeted deduplication.
 
 ## Findings
 
-No confirmed new finding yet. The required finding schema is commit,
-`file:declaration`, semantic change, external requirement/source, severity
-(`vacuous-theorem`, `wrong-semantics`, or `suspicious`), and a separating Solidity
-program where available. Unresolved candidates must explicitly say UNVERIFIABLE.
+One historical typing mismatch is confirmed below. No evidence yet establishes
+that a compiler proof was closed by changing semantics, and no new
+`vacuous-theorem` claim is made. Historical errors already repaired are labeled
+as such; they are not current-head defects.
+
+| Commit | File:declaration | What changed | Outside source and required behavior | Severity and status | Separating Solidity |
+|---|---|---|---|---|---|
+| `bde48551e62f1240d6092051499ae47126e78d1f` | `Solidity/Source/Typing.lean:STy.common`, reached by `Typed.inferN` and frontend `inlineOne` | Introduces fallback from the raw first element to the next element's mobile type. Rational `1` thereby converts to `int8`, and `[1,-1]` is admitted as `int8[2]`. | [solc v0.8.30 reference types, inline arrays](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#array-literals): explicitly rejects `[1,-1]` because its mobile types are `uint8` and `int8`, which cannot implicitly convert to each other. | **wrong-semantics**, historical type admission; fixed by `bcecaa13e6b8fef881c20c247a49a01b8dca79fb`, which tests `a.mobile.implicit B b.mobile`. Compiler-accommodation motive **UNVERIFIABLE**. | `contract C { function f() external pure returns (int8) { return [1,-1][0]; } }` |
+
+The introducing checkpoint already contains a `Source/InlineExamples.lean`
+`#guard` expecting rejection, contradicting its definition, and says checks are
+in progress. The correction follows nine minutes later. This audit does not
+claim that the erroneous checkpoint built, that an endpoint correctness theorem
+was proved over it, or that solc was executed on the separator. Neither implicated
+commit touches Backend, Lowering or Correctness. Historical alignment notes list
+other inline-array restrictions, not this acceptance; the source-soundness note
+incorrectly asserts rejection. Existing rt-source/rt-typing and Counterexamples
+searches did not duplicate this finding. Finder and independent skeptic both
+traced the raw-type path and retained only this narrow historical conclusion.
 
 ## Checked changes and limits
 
@@ -116,10 +131,87 @@ parents. Parent changes remain subject to the chronological audit.
 | `7b7c3bb1c0e8` | Removes obsolete untyped equivalence/havoc helper lemmas. | No evaluator change. |
 | `cebf18808c5c` | Unifies duplicate specification/notation formula resolvers, passes the same empty type hint at specification call sites. | No Solidity rule semantics change. |
 
-The three larger resolutions `b4e3bf01d1c0`, `adb43441bdf6`, and `8ff7f2d1d42e`
-are being checked separately; they are not included in the clean conclusions
-above until that review is complete. Short commit names in this section resolve
-uniquely in the inspected repository.
+The three larger resolutions were also inspected:
+
+| Merge | Resolution | Conclusion |
+|---|---|---|
+| `b4e3bf01d1c0da23973878a365bcc05591a37136` | `Eval.indexLoc` retains `cdIndexLoc` with the same cases/stride/fallback as the inline parent branch; horizon definitions move, copy proofs adapt. | No novel execution meaning in this resolution. |
+| `adb43441bdf6099e8c6880fad6b039f30aa90ea0` | `MemInst`, `MemNegPrep`, `MemObserve` replace dependent matches by recursor views with reconstruction certificates. | Read/arithmetic equations and accepted rule shapes retained. |
+| `8ff7f2d1d42ebba49bae98b1c04c7fcb00f4d6c1` | Typed proof implementations replace erased alternatives. `Lands` state/local/update helpers compared to both parents. | Inspected operational helpers each match a parent; remaining changes repair proofs. |
+
+All 24 nonempty merge-resolution patches are now classified. Short commit names
+in this section resolve uniquely in the inspected repository. Reconstructed
+merge equality does not prove Solidity fidelity of the parents.
+
+## Completed recent-history classification
+
+At the pinned master tip, the exact UTC date windows December 1–6 (72 nonmerge
+commits) and November 15–30 (99) have been classified. This is inspection of
+semantic changes, not independent checking of every proof body. The complete
+sets can be regenerated with `git log --no-merges --since=STARTT00:00:00Z
+--until=ENDT23:59:59Z cd057e2363377976d39ea886042f0f40cbce0863 --
+Solidity/Semantics Solidity/Source Solidity/Typing Solidity/Calculus`.
+
+December's remaining additions close the 18 annotated recursive callbacks
+(`ca3f6c996f56`), implement decorated control (`988119f2fa47`), items/loops
+(`b7eba4f289cd`), modifiers/placeholders (`9ee063b2a0c5`), frame/dispatch
+(`56031346c532`), builtin/payment/environment callbacks (`65699fd77d64`),
+expressions (`6311a80b7446`), and operand/location evaluation (`700759193eb5`).
+Original Source evaluators are unchanged. Other changes add/remove proof helpers,
+controls, event-prefix predicates and refusal traversal. Annotation refusal is
+not silently identified with Solidity revert.
+
+[solc control structures](https://github.com/ethereum/solidity/blob/v0.8.30/docs/control-structures.rst)
+supports lazy Boolean evaluation, statement sequencing, internal-call memory
+retention, rollback of caught external failures, and escaping catch for argument
+or return-decoding errors. The new annotated control code preserves those narrow
+boundaries. It does not establish a Solidity meaning for `assume` itself.
+[IR differences](https://github.com/ethereum/solidity/blob/v0.8.30/docs/ir-breaking-changes.rst)
+support the legacy/viaIR modifier-placeholder slot split. Exact expression-child
+order is not generally guaranteed by Solidity documentation, so generic schedule
+fidelity remains **UNVERIFIABLE**. Copied ABI/storage/builtin/environment semantics
+need their historical-origin review, not an internal preservation theorem.
+
+November 15–30 comprises 40 comment-only changes, 48 proof/example/import changes
+and 11 additive observer/layout changes or relocations. The lossless wrappers
+in `e64f61e2a1a0` preserve original results and do not equate exhaustion with
+divergence. `7bd2d1a74147` relates explicit obligations; it is not an inhabitant
+of the simulation. These are the only two commits in this interval also touching
+Backend/Lowering/Correctness. A failed compiler proof at the time is
+**UNVERIFIABLE** from co-change alone.
+
+Important non-evaluator statement change: `d437eb2505de` changed
+`callLibrary_grow_step_known` from horizon `n+1` to `n`; `20a88f8bf673` restored
+`n+1`. Do not describe that pair as proof-body-only. `7975cf457233` removes
+observers and `5bd6582e6502` restores them; the restored Ops file equals the
+`3e67bd26e012` version. `8146762a2728`/`43ceaebf3381` relocate control observers.
+`6fc72799279d` hoists full-word intrinsic layout; `b701fbe63670`/`dfdf73d2026f`
+add structural location/preimage accounting. Their documentation explicitly says
+full-word locations. General solc storage correspondence is **UNVERIFIABLE**:
+[solc storage layout](https://github.com/ethereum/solidity/blob/v0.8.30/docs/internals/layout_in_storage.rst)
+requires packing eligible subword values. No universal packed-layout claim is
+inferred from those internal definitions.
+
+## Reused findings and rejected duplicates
+
+- `e5ef8cee4f90` introduces Source signatures that call structs `tuple` rather
+  than canonical `(T1,T2,...)`. The admitted-program mismatch is already recorded
+  in `Solidity/Examples/RedTeam/Source/StructSignature.lean` (`8b21948938b8`),
+  and the historical source-s05 document explicitly lists struct signatures as
+  unresolved. Reuse that witness; it is not a newly discovered hidden bug.
+- The inherited four-byte event-selector/log buffer is already covered by
+  `RedTeam/Source/AnonymousEvent.lean` and `IndexedEventOrder.lean`. Original
+  `Source/Machine.lean` explicitly excludes logs from observations. The ABI event
+  requirements still differ, but a new observable-log theorem was not established.
+- `7a6120d34222:ContractWorld.World.callFrame` and its later observer copy
+  `ef6dfef9818c` refuse nonempty static bodies. Actual Solidity permits computed
+  view/pure bodies. The introducing module and contract-world feature document
+  explicitly call this a conservative empty-body-only interface. No claim of
+  unrestricted Source/world coverage or hidden compiler bug was found.
+- The ABI enum representation candidate was rejected: the original adapter
+  explicitly refused enum metadata before admission. `6816ca494fd8` adds
+  `enumBelow` before admitting those shapes. A representation comment alone is
+  not evidence of accepting invalid enum calldata.
 
 ## Remaining obligations
 
