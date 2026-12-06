@@ -269,6 +269,10 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/HoistConversionConditional.lean` | Controls for the conversion arms of `hoistWith`: an address conversion, an enum conversion, an integer cast, arity refusals that reach no callback, the production branch priority, and the failure when the decrease is omitted. |
 | `Correctness/Elab/KnotStable/HoistCallResultConditional.lean` | State-sensitive cut agreement for the production ordinary-call result continuation. |
 | `Examples/ElabTotal/HoistCallResultConditional.lean` | Controls for primitive, storage, memory and refusing ordinary calls. |
+| `Correctness/Elab/KnotStable/HoistFunctionValueConditional.lean` | Conditional cut agreement for the `#callValue` and named function-value Hoist arms at one complete state. |
+| `Examples/ElabTotal/HoistFunctionValueConditional.lean` | Controls for the function-value Hoist arms: scalar call capture state, redirect, refusals without decreases, and the failure when the reached decrease is omitted. |
+| `Correctness/Elab/KnotStable/HoistSliceConditional.lean` | Conditional cut agreement for the Hoist slice family and byte indexing, at one complete initial state. |
+| `Examples/ElabTotal/HoistSliceConditional.lean` | Controls for conditional cut agreement of the Hoist slice family: observed state and memo, exact fresh names, refusals before any callback, and the failure when a reached decrease is removed. |
 | `Correctness/Elab/KnotStable/HoistStructConditional.lean` | Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, in both evaluation orders. |
 | `Examples/ElabTotal/HoistStructConditional.lean` | Controls for the struct literal arm: both evaluation orders with a value and a reference member, the member-count refusal, a failing member and the strict cut. |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | AST-only full-word sizes, member offsets and bounds; preserves the established `Solidity.Evm` definitions and equation lemmas. |
@@ -544,6 +548,8 @@ The comparisons retain the compiler's checks and refusal paths. Named constructi
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
 `hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/KnotStable/HoistConditional.lean` | Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. |
+| `Examples/ElabTotal/HoistConditional.lean` | Hoist cut controls retain complete stores and distinguish reached callbacks from refusals. |
 | `Correctness/Elab/KnotStable/HoistDecodeConditional.lean` | Conditional cut agreement for the unchanged ABI decoder producers. |
 | `Examples/ElabTotal/HoistDecodeConditional.lean` | Controls exercise actual decoder producers, with observable state and memo changes. |
 | `Correctness/Elab/KnotStable/HoistHashConditional.lean` | Conditional cut agreement for the hash pipeline. |

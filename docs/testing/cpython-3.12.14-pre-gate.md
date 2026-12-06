@@ -1,9 +1,13 @@
 # CPython 3.12.14 pre-gate provisioning
 
-This tested handoff prepares the H6660/H7113 prerequisite for
+This partial provisioning handoff prepares the H6660/H7113 prerequisite for
 `x3b-tests-guard-rest`. Factory operators own application and verification on the
-actual pre-gate host. The rehearsal ran only in this cloud VM. **Workflow
-equivalence remains unverified**, as required by H7503/H7505.
+actual pre-gate host. The observations below describe the predecessor cloud
+rehearsal preserved at `cd057e2363377976d39ea886042f0f40cbce0863`; they are not
+a new rehearsal on the continuation VM. **Workflow equivalence remains
+unverified**, as required by H7503/H7505. Reusing these instructions requires
+the original archive or a fresh verified upstream download; a pre-existing
+interpreter that prints 3.12.14 does not establish source provenance.
 
 ## Official artifact and integrity
 
@@ -16,7 +20,7 @@ identifies CPython 3.12.14 as a source-only security release dated August 12,
 
 Direct cloud access returned HTTP 403 (`CONNECT tunnel failed`). Under
 H7543/H7547, the factory fetched and delivered the archive. Before extraction,
-this lane independently ran local `sha256sum` on the delivered bytes, checked
+the predecessor lane independently ran local `sha256sum` on the delivered bytes, checked
 the size, and checked a user-owned staging copy against the upstream digest.
 Run the following blocks in the same fresh shell; `set -eu` stops before
 extraction or installation if an integrity check or guard fails:
@@ -47,7 +51,7 @@ startup files, services, checker, gate implementation, or workflow was changed.
 Use fresh owned paths: these guards intentionally refuse an existing prefix,
 including a dangling symlink, or an existing extracted source directory.
 
-After the integrity check above, these commands ran in the cloud:
+After the integrity check above, these commands ran in the predecessor cloud VM:
 
 ```sh
 work=/workspace/scratch/cpython-31214-source
@@ -79,9 +83,12 @@ host-compatibility result. No system dependency installation was attempted.
 
 Separate core imports passed: `ast`, `json`, `hashlib`, `ssl`, `venv`, `pathlib`,
 `subprocess`, `tempfile`, `zlib`, and `sysconfig`. Creating a venv with the
-installed source interpreter also passed:
+installed source interpreter also passed. For reuse, the following ownership
+guards have been added to refuse an existing destination before that command:
 
 ```sh
+test ! -e /workspace/scratch/cpython-31214-rehearsal/source-venv
+test ! -L /workspace/scratch/cpython-31214-rehearsal/source-venv
 "$prefix/bin/python3.12" -I -m venv --copies --without-pip \
   /workspace/scratch/cpython-31214-rehearsal/source-venv
 ```
@@ -147,7 +154,7 @@ positive and actual different-patch behavior when running it. The diagnostic
 above must not be presented as that command. Operators must establish that
 contract before adapting a prefix or adding a user-owned command alias.
 
-The cloud was Linux x86_64, about 18,007 MiB RAM, no swap. No systemd scope on
+The predecessor cloud was Linux x86_64, about 18,007 MiB RAM, no swap. No systemd scope on
 the cloud VM (H232); heavy work ran serially. The actual host's 16 GiB/no-swap
 resource enforcement was not exercised. Compiler, libraries, optional modules,
 ABI, service environment persistence, and required host PATH remain operator
