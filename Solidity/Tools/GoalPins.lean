@@ -1100,7 +1100,7 @@ private structure Cache (env : Environment) where
   count : Nat := 0
   previous : Std.HashMap UInt64 (List (Entry env)) := {}
 private def sameTaskModulo : (a b : Task) → Option (PLift (ActiveMembership.TaskRel a b))
-  | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => do
+  | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => letI := ActiveMembership.decideSameMembers active running; do
     if hp : ps = qs then
       if ha : active ⊆ running ∧ running ⊆ active then
         let ⟨hl⟩ ← sameLocals ls ms

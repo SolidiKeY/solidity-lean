@@ -610,3 +610,20 @@ private def rawFast (params : List Lean.Name) (depth : Nat) (e : Expr) : Except 
         Bool.false_eq_true, ↓reduceIte, bind, Except.bind] <;> rfl
 
 end Solidity.GoalPins.RawValidation
+
+namespace Solidity.GoalPins.ActiveMembership
+
+/-- Identically ordered active paths need no membership searches. -/
+def decideSameMembers (active running : List Lean.Name) :
+    Decidable (active ⊆ running ∧ running ⊆ active) :=
+  if h : active = running then
+    isTrue (by cases h; exact ⟨List.Subset.refl _, List.Subset.refl _⟩)
+  else inferInstance
+
+/-- Exact decision equality also preserves every dependent branch using the witness. -/
+theorem decideSameMembers_eq (active running : List Lean.Name) :
+    decideSameMembers active running =
+      (inferInstance : Decidable (active ⊆ running ∧ running ⊆ active)) :=
+  Subsingleton.elim _ _
+
+end Solidity.GoalPins.ActiveMembership
