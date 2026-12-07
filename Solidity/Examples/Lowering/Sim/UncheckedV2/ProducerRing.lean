@@ -124,4 +124,22 @@ theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Ari
 #print axioms LocalRing.resolved_run
 #print axioms source_alias_resolved
 
+local instance : FreshNames := Solidity.Goals.Shrink.Lowering.productionNames
+
+/-- Actual scalar synthesis selects the newest parsed name, skipping an
+unrelated primitive and retaining an older shadowed binding in the context. -/
+theorem name_shadow_selection :
+    synth C [(Var.ofName "pad", .val .bool), (Var.ofName "x", .val .int),
+      (Var.ofName "x", .val .uint)] (.name "x") =
+      .ok (.val .int (.simple (.local (.there .here)))) := by
+  rw [synth]
+  rfl
+
+#print axioms chain_scopedCaptures
+#print axioms selected_name_position
+#print axioms selected_name_mapped
+#print axioms selected_local_mapped
+#print axioms LocalRing.spells_request
+#print axioms name_shadow_selection
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing

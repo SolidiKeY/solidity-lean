@@ -241,4 +241,49 @@ theorem bytesPrefix_noArguments (μ : ElabV2.Call → ElabScope → α) (sc : El
     rw [hw]
     decide
 
+/-- The actual address(0) conversion preserves its leaf argument and conversion capture.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem address_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "address" [.num 0]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  exact ⟨rfl, trivial⟩
+/-- The actual E(x) conversion preserves name lookup, enum conversion and all refusals.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem enum_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [], enums := [("E", ["A", "B"])] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "E" [.name "x"]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  exact ⟨rfl, trivial⟩
+/-- The actual uint16(300) conversion preserves its literal argument and conversion capture.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem cast_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "uint16" [.num 300]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  have hn : narrowTy? "uint16" = some (.uint, 16) :=
+    (Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk _).trans (by decide)
+  have hc : castTy? "uint16" = some (.uint, 16) := by
+    unfold castTy?
+    rw [hn]
+  constructor
+  · change (ElabAgree.Conversion.select _ _ "uint16" _).isSome = true
+    rw [ElabAgree.Conversion.select, hc]
+    rfl
+  · trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
