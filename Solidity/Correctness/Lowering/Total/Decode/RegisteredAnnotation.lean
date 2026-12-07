@@ -251,6 +251,24 @@ theorem Tree.hoistSyntax_named_bind_ok_iff {α} (C : Contract) [FreshNames] (rc 
     exact ⟨program, out, middle, middleMemo,
       (SuccessfulExpr.named_run C rc f ns args sc st middle memo middleMemo
         (program, out)).mpr ⟨nonempty, names, effects, callback⟩, continuation⟩
+/-- Once the original named guards pass, failure is exactly a selected callback failure
+or a continuation failure after its actual successful returned state and memo. -/
+theorem Tree.hoistSyntax_named_bind_error_iff {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      let selected := .call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd)
+      rc.hoist selected sc st memo = .error msg ∨
+        ∃ program out middle middleMemo,
+          rc.hoist selected sc st memo = .ok (((program, out), middle), middleMemo) ∧
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo = .error msg := by
+  rw [Tree.hoistSyntax_bind_error_iff]
+  simp only [named_struct_eq, nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
 /-- Under the actual named guards, only the selected call's callback run must agree.
 The equation preserves synthetic defaults, repeated origins and returned context/memo. -/
 theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
