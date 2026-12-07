@@ -1,0 +1,108 @@
+import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+
+namespace Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
+
+open Solidity
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def C0 : Contract := { vars := [] }
+
+private def aggregate : Contract :=
+  { vars := [], funs := [("g", { params := [], body := [], rets := [("r", .ref (.array (.prim .uint)))], retMem := true })] }
+
+private def referenceContract (R : RefTy) : Contract :=
+  { vars := [], funs := [("g", { params := [], body := [], rets := [("r", .ref R)], retMem := true })] }
+
+/-- The production resolver's primitive gate refuses every reference family;
+this includes arrays/bytes/string/struct shapes and is never admission credit. -/
+theorem reference_self_refused (R : RefTy) (st : ECtx × Nat) (memo : CallMemo) :
+    trySelfBody (referenceContract R) "g" (Γ := []) [] []
+      { funs := (referenceContract R).funs } st memo = .ok ((none, st), memo) := by rfl
+
+/-- `this.g()` returning uint[] cannot resolve a production self body. -/
+theorem aggregate_self_refused (st : ECtx × Nat) (memo : CallMemo) :
+    trySelfBody aggregate "g" (Γ := []) [] [] { funs := aggregate.funs } st memo =
+      .ok ((none, st), memo) := by rfl
+
+-- Executable public-arm refusal: checkIn contains partial machinery. This
+-- control is not a kernel proof of complete statement elaboration.
+private def binderRefusal : Bool := match elabStmt1 C0
+    (.tryCall (.num 0) "g" [] [(.array (.named "uint"), "r")] [] [] none [] [])
+    { funs := [] } ([], 0) {} with
+  | .error message => message == "r: an external call returns a value"
+  | .ok _ => false
+
+#guard binderRefusal
+
+/-- The declared uint[] type reaches the reference-return gate as a reference. -/
+theorem aggregate_declared_type :
+    elabDeclTy C0 (.array (.named "uint")) =
+      .ok (.ref (.array (.prim .uint)), 256) := by rfl
+
+/-- uint and uint256 share the existing typed-self numeric representation. -/
+theorem uint_neighbor : selfReturnAbiCompatible "uint" "uint256" = true := by rfl
+
+-- Executable parser controls only: narrowTy? is partial, so these are not
+-- kernel proofs of narrow type reconstruction.
+#guard selfReturnAbiCompatible "uint8" "uint16"
+#guard !selfReturnAbiCompatible "bytes2" "bytes4"
+
+/-- An empty-return external call lowers successfully; this is a lowering control only. -/
+theorem void_lowering (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    extCallStmt (.num 0) "g" [] [] none scope st memo =
+      .ok ((.tryCall (.num 0) "g" [] [] [] [.revert] none [.revert] [.revert], st), memo) := by
+  change Solidity.ExternalReturnAdmissionV2.AdmitsV2
+    (extCallStmt (.num 0) "g" [] [] none) scope st memo
+    (.tryCall (.num 0) "g" [] [] [] [.revert] none [.revert] [.revert]) st memo
+  rfl
+
+-- Canonical raw spelling of function(uint8) external pure returns(uint8),
+-- as fnTyStr reconstructs it; mutability is absent from this spelling.
+-- These native Contract/ECtx inputs reproduce the public elaborator route.
+-- They do not prove equivalence to imported retained Solidity probes or to
+-- the consumer's abi.encode/hash observation; that replay remains required.
+private def functionType : String := "function(uint8)externalreturns(uint8)"
+private def echo : Contract := { vars := [], funs := [("echo", {
+  params := [("x", .prim .uint)]
+  rets := [("r", .prim .uint)]
+  widths := [("x#" ++ functionType, 0), ("r#" ++ functionType, 0)]
+  body := [.ret (some (.name "x"))]
+})] }
+private def functionContext : ECtx :=
+  [("v", .val .uint 256 [("#" ++ functionType, 0)])]
+private def echoCall : RawExpr :=
+  .call callValueName [.field (.name "this") "echo", .name "v"]
+private def probe (s : RawStmt) : String :=
+  match elabStmtP echo s { funs := echo.funs } (functionContext, 0) {} with
+  | .error message => message
+  | .ok _ => "ADMITTED"
+
+-- Recorded incompatibleABItype: ordinary direct and typed-local routes.
+-- These execute the public recursive elaborator, not a demonstration emitter.
+#guard probe (.eval [echoCall]) == "a self-call result has incompatible ABI type"
+#guard probe (.eval [.call "keccak256" [.call "abi.encode" [echoCall]]]) ==
+  "a self-call result has incompatible ABI type"
+#guard probe (.decl (.named functionType) "returned" (some echoCall)) ==
+  "a self-call result has incompatible ABI type"
+
+-- Successful explicit-try neighbor; executable admission, not a kernel theorem.
+#guard probe (.tryCall (.env .selfAddress) "echo" [.name "v"]
+  [(.named functionType, "returned")] [] [.revert] none [.revert] [.revert]) == "ADMITTED"
+
+/-- The source echo result has a function marker before ordinary-call recovery. -/
+theorem function_marker_present :
+    fnRow? [("r#" ++ functionType, 0)] "r" = some functionType := by
+  have hprefix : ("r#" ++ functionType).startsWith ("r" ++ "#function(") = true :=
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+      ("r#" ++ functionType).data ("r" ++ "#function(").data
+  have hsuffix : ("r#" ++ functionType).drop ("r".length + 1) = functionType :=
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk
+      ("r#" ++ functionType).data ("r".length + 1)
+  simp only [fnRow?, List.findSome?_cons, hprefix, if_true, hsuffix]
+
+/-- Ordinary-call type recovery loses that marker before extCallStmt receives it. -/
+theorem ordinary_return_erases_function :
+    declTyName [("r#" ++ functionType, 0)] "r" .uint = "uint" := by rfl
+
+end Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2

@@ -1396,5 +1396,92 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   cases child
   rw [uncapturedUpdate_narrow] at capture
   cases capture
+/-- Actual narrowing refusal fixes the error message, regardless of the later continuation. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo = .error msg ↔
+      msg = "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  rw [Tree.hoistSyntax_neg_bind_error_iff (k := 2) (folded := rfl)]
+  have child : (uncapturedUpdateRec C rc context).hoist (.num 2) sc st memo =
+      .ok ((([], .incDec .preInc (.name "x")), (("x", .val .int 8) :: context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := rfl
+  rw [child]
+  simp [and_assoc, uncapturedUpdate_narrow, eq_comm]
+/-- A later failure is admitted by actual successful child and narrowing receipts,
+including the child's changed context, counter and memo. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_neg_bind_error_iff t C (advancingRec C rc context) ambient
+    (fun _ _ => (throw msg : ElabM Nat)) sc st memo msg (k := 2) rfl).mpr
+  refine Or.inr ⟨[], .num 2, (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, Or.inr ?_⟩
+  exact ⟨[], .unop .neg (.num 2), (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, rfl⟩
+/-- A padded named call succeeds exactly when its continuation succeeds at the callback's
+changed context, counter and memo; no equality of argument and name lengths is needed. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        next program out) sc st memo = .ok ((value, final), finalMemo) ↔
+      next [] ⟨.call "Pair" [.num 0, .num 2],
+        (t, Tree.fromRaw ambient (.call "Pair" [.num 0, .num 2]))⟩ sc (context, st.2 + 3)
+        {memo with starts := ("child", st.2) :: memo.starts} = .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_named_bind_ok_iff]
+  simp [fields, namedSelections, namedOrigin, advancingRec, RawExpr.hasIncDec, RawExpr.any, and_assoc]
+  rfl
+/-- Success would recover the original effect guard, including the omitted extra argument. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo ≠
+      .ok ((value, final), finalMemo) := by
+  intro success
+  have effects := (Tree.hoistSyntax_named_bind_ok_iff C rc _ _ _ t ambient next
+    sc st final memo finalMemo value).mp success |>.2.2.1
+  simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any] at effects
+/-- A padded selection's callback refusal fixes the error before any continuation runs. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback"} ambient
+        next program out) sc st memo = .error msg ↔ msg = "callback" := by
+  rw [Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  change ((Except.error "callback" : Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo)) = _ ∨ _) ↔ _
+  constructor
+  · rintro (failure | ⟨program, out, middle, middleMemo, impossible, _⟩)
+    · exact (Except.error.inj failure).symm
+    · change Except.error "callback" = Except.ok _ at impossible
+      cases impossible
+  · intro failure
+    subst msg
+    exact Or.inl rfl
+/-- A later named-call failure requires the real changed callback states, including padding. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2])) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient
+    (fun _ _ => (throw msg : ElabM Nat)) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any]) sc st memo msg).mpr
+  refine Or.inr ⟨[], .call "Pair" [.num 0, .num 2], (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, ?_, rfl⟩
+  rw [fields]; rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
