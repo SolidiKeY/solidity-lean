@@ -1064,4 +1064,20 @@ theorem for_lowering_loopBudget_descent (w : ElabV3.ExprWeights)
     ElabV3.exprPotentials, ElabV3.exprPotential]
   exact Nat.lt_succ_self _
 
+/-- The same positive loop reserve supports the actual block arm, including
+its branch reader. Thus loop lowering does not lose arbitrary child descent. -/
+theorem block_loopBudget_descent [FreshNames] (C : Contract)
+    (loopCost : Nat) (hloop : 0 < loopCost) (w : ElabV3.ExprWeights)
+    (sc : ElabScope) (ss : List RawStmt)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    ElabAgree.Agree sc (knotF C k (.stmt (.block ss)))
+      (elabBranchWith C (fun s => k (.stmt s)) ss) ∧
+    ∀ child ∈ ss, WellFoundedRelation.rel
+      (ElabV3.statementLoopBudgetRank loopCost w C { sc with top := false } child)
+      (ElabV3.statementLoopBudgetRank loopCost w C sc (.block ss)) := by
+  refine ⟨ElabAgree.knotF_block C k ss sc, ?_⟩
+  intro child hc
+  exact ElabV3.statementLoopBudgetRank_child loopCost hloop w C
+    (ElabV2.callRank_branch C sc) (by simp [RawStmt.blocks]) hc
+
 end Solidity.Examples.ElabTotalMeasureV3
