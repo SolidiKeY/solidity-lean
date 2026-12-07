@@ -19,10 +19,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.int_quotrem_check": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.mapProgram_run": [
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem": [
   "Quot.sound",
   "propext"
  ],
