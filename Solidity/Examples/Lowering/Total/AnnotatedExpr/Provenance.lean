@@ -1150,5 +1150,24 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
   apply Tree.hoistSyntax_bind_error
   rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
   rfl
+private def advancingRec (C : Contract) (rc : ElabRec C) (context : ECtx) : ElabRec C :=
+  {rc with
+    hoist := fun raw _ st memo =>
+      .ok ((([], raw), (context, st.2 + 3)), {memo with starts := ("child", st.2) :: memo.starts})}
+/-- The actual negative-fold callback changes context, counter and memo before continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.unop .neg (.num 2), sc, st.2 + 3), (context, (st.2 + 3) + 1)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  exact Tree.hoistSyntax_neg_bind_ok (k := 2) (a := .num 2) (out := .unop .neg (.num 2))
+    t C (advancingRec C rc context) ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache))
+    sc st (context, st.2 + 3) (context, st.2 + 3) memo
+    {memo with starts := ("child", st.2) :: memo.starts}
+    {memo with starts := ("child", st.2) :: memo.starts} [] [] rfl rfl rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
