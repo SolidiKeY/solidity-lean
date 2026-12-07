@@ -105,4 +105,27 @@ theorem function_marker_present :
 theorem ordinary_return_erases_function :
     declTyName [("r#" ++ functionType, 0)] "r" .uint = "uint" := by rfl
 
+
+open Solidity.ExternalReturnAdmissionV2
+
+/-- Invalid calldata remains a production refusal, before any runtime result.
+This covers arbitrary declarations, flags and scope overrides, not a mock emitter. -/
+theorem invalid_calldata_refused (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (funs : Option (List (String × FunDecl)))
+    (σ : State C []) (n : Nat) :
+    runProducedFV2 C d f ctor probe [256] funs σ n = .error "invalid calldata byte" := rfl
+
+/-- Byte observation cannot turn the same refusal into successful empty bytes. -/
+theorem invalid_calldata_not_observed (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (funs : Option (List (String × FunDecl)))
+    (σ : State C []) (n : Nat) :
+    observeProducedFV2 C d f ctor probe [256] funs σ n =
+      .error "invalid calldata byte" := rfl
+
+/-- Settled is only a witness condition: even a settled refused request is not admitted. -/
+theorem refused_request_settled (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (funs : Option (List (String × FunDecl)))
+    (σ : State C []) (n : Nat) : SettledV2 C d f ctor probe [256] funs σ n := by
+  trivial
+
 end Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2

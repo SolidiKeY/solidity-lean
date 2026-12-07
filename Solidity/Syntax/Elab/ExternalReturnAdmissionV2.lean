@@ -1,12 +1,14 @@
-import Solidity.Syntax.Elab.Stmt
+import Solidity.Tools.Upstream
+import Solidity.Semantics.EntryReturn
 
 /-!
-# External return admission V2: review contract
+# External return admission V2: limited transport contract
 
-This is a proposal boundary, not a replacement frontend or an admission proof.
-The declarations below observe the unchanged production `ElabM`. No production
-entry calls this module. Semantic-owner and ABI-consumer review is required
-before implementing or adopting the proposed transport interface.
+This post-producer boundary supplies reviewed provenance and execution-witness
+helpers under H8467's direct-program route. It is not a replacement frontend
+or an all-input admission proof. No production entry calls this module.
+The source-return-to-ABI semantic relation remains unfinished; these helpers
+must not be treated as its proof or as either PassCorrect direction.
 
 ## Exact observation interface
 
@@ -24,7 +26,7 @@ overflow/unchecked modes, self-frame/value, retained failure bytes and recursion
 The state retains LocalTy width/shape/function tags, not only erased Ctx types.
 The memo retains both starting indices and erased checked bodies.
 
-## Proposed helper signatures and obligations (not implemented or frozen)
+## Helper signatures and remaining semantic obligations
 
 This module imports Stmt and is currently a post-producer observation boundary.
 Stmt/Arms cannot adopt helpers from it without an import cycle. Any lower-layer
@@ -51,9 +53,9 @@ no such refactor is authorized by this new-file lease.
   ABI byte correctness and public-entry reachability remain separate obligations.
   Preserve forward and backward PassCorrect obligations at the compiler boundary.
 
-## Exact proposed production equations for owner review
+## Exact production equations
 
-The proposed `frameV2 (d : FunDecl) : ECtx` is precisely serialize's reversed
+The specification `frameV2 (d : FunDecl) : ECtx` is precisely serialize's reversed
 parameter/return frame: primitive locals use the declaration's width and
 shapeUnder rows, reference locals use LocalTy.mem with those rows.
 `assembledV2 (d : FunDecl) (original : List RawStmt) : FunDecl` is precisely
@@ -61,8 +63,8 @@ serialize's record update: sourceDecl none, one bytes result named resultName,
 retMem true, retStorage false, no modifiers, empty spec, the two result byte
 rows prepended to d.widths, and return declarations ++ original ++ the return
 of abi.encode of all original return names in declaration order. It retains
-all other fields of d. These are specifications for factoring the existing
-producer, not permission to use an independent demonstration emitter.
+all other fields of d. These specifications are connected to the existing producer by
+serialize_runV2; serializeV2 itself invokes production unchanged.
 
 ```lean
 theorem serialize_runV2 (C : Contract) (d : FunDecl)
@@ -82,13 +84,18 @@ theorem returnType_fallbackV2 (d : FunDecl) (n : String)
     Tools.EntryReturn.returnType d n T = abiRawTy T d.widths n
 ```
 
-The equation must be proved from the production body, with no emitted-output
+The equation below is proved from the production body, with no emitted-output
 agreement premise. The fallback is not a recursive aggregate reconstruction
-law. The exact generated-typed-program decomposition needed to instantiate
-EntryReturn.call_serializes remains an OPEN contract item for semantic-owner
-and ABI-consumer review: which actual program/contexts, source/encoder split,
-argument/entry evaluations, failure paths and heap extensions does the producer
-supply? No unspecified execution law is frozen or claimed by this draft.
+law. H8467 selects a direct semantic relation to the actual produced typed program,
+without a source/encoder decomposition interface. Reviewer-specified transport
+must bind the successful result of Tools.Upstream.ABI.program to execution of
+that same intrinsically typed program, retaining the complete state, heap
+extension and failures. Source-to-ABI value correctness and both forward and
+backward PassCorrect obligations remain separate, unfinished proof obligations;
+no emitted-output equality premise or refusal-as-admission is permitted.
+All required aggregate/function inputs, direct and typed-local echo probes,
+native checks and existing budgets remain required. Public producer integration
+and any owner-reviewed lower-layer split remain outside this module's scope.
 
 ## Current public connections and unfinished integration
 
@@ -141,6 +148,8 @@ compiler/assembled-byte/external-EVM checks are independent of these Lean laws.
 
 namespace Solidity.ExternalReturnAdmissionV2
 
+open Semantics
+
 /-- Observe the unchanged production action, including all threaded state. -/
 def runV2 {α : Type} (action : ElabM α) (scope : ElabScope)
     (state : ECtx × Nat) (memo : CallMemo) :
@@ -152,5 +161,126 @@ def AdmitsV2 {α : Type} (action : ElabM α) (scope : ElabScope)
     (state : ECtx × Nat) (memo : CallMemo) (output : α)
     (state' : ECtx × Nat) (memo' : CallMemo) : Prop :=
   runV2 action scope state memo = .ok ((output, state'), memo')
+
+
+/-- Use the production return-type recovery, including nominal function tags. -/
+def returnTypeV2 (d : FunDecl) (n : String) (T : Ty) : RawTy :=
+  Tools.EntryReturn.returnType d n T
+
+theorem returnType_functionV2 (d : FunDecl) (n : String) (T : Ty)
+    (signature : String) (h : fnRow? d.widths n = some signature) :
+    returnTypeV2 d n T = .named signature :=
+  Tools.EntryReturn.returnType_function d n T signature h
+
+/-- This preserves the existing fallback, not an aggregate reconstruction proof. -/
+theorem returnType_fallbackV2 (d : FunDecl) (n : String) (T : Ty)
+    (h : fnRow? d.widths n = none) :
+    returnTypeV2 d n T = abiRawTy T d.widths n := by
+  simp only [returnTypeV2, Tools.EntryReturn.returnType, h]
+
+/-- Specification of the exact frame used by the existing serializer. -/
+def frameV2 (d : FunDecl) : ECtx :=
+  ((d.params ++ d.rets).map fun (n, T) =>
+    (n, match T with
+      | .prim p => LocalTy.val p ((lookupBy n d.widths).getD 256) (shapeUnder d.widths n)
+      | .ref R => LocalTy.mem R (shapeUnder d.widths n))).reverse
+
+/-- A specification of production's record update, not an alternate emitter. -/
+def assembledV2 (d : FunDecl) (original : List RawStmt) : FunDecl :=
+  { d with
+    sourceDecl := none, rets := [(Tools.EntryReturn.resultName, .ref bytesR)],
+    retMem := true, retStorage := false, mods := [], spec := {},
+    widths := [(Tools.EntryReturn.resultName ++ "[]", 8),
+      (Tools.EntryReturn.resultName ++ "[]#bytes", 1)] ++ d.widths,
+    body := (d.rets.map fun (n, T) => match T with
+      | .prim _ => RawStmt.decl (returnTypeV2 d n T) n none
+      | .ref _ => RawStmt.declMemory (returnTypeV2 d n T) n none) ++ original ++
+      [.ret (some (.call "abi.encode" (d.rets.map fun (n, _) => .name n)))] }
+
+/-- Invoke the existing production serializer, without widening its callers. -/
+def serializeV2 (C : Contract) (d : FunDecl) : ElabM FunDecl :=
+  Tools.EntryReturn.serialize C d
+
+/-- Derived from production's body; no agreement of emitted programs is assumed. -/
+theorem serialize_runV2 (C : Contract) (d : FunDecl) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    runV2 (serializeV2 C d) sc st memo =
+      match runV2 (calleeBody C d [] false false (frameV2 d)) sc st memo with
+      | .error e => .error e
+      | .ok ((original, st'), memo') => .ok ((assembledV2 d original, st'), memo') := by
+  unfold runV2 serializeV2 Tools.EntryReturn.serialize
+  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure]
+  change (calleeBody C d [] false false (frameV2 d) sc st memo).bind
+    (fun ((original, st'), memo') => .ok ((assembledV2 d original, st'), memo')) = _
+  cases calleeBody C d [] false false (frameV2 d) sc st memo <;> rfl
+
+/-- Keep elaboration refusal separate from the complete typed runtime outcome. -/
+abbrev ProducedOutcomeV2 {C : Contract} (σ : State C []) :=
+  Except String ((Δ : Ctx) × TRes (Out C σ.H Δ))
+
+section ActualProgram
+variable (C : Contract) (d : FunDecl) (f : String) (ctor probe : Bool)
+  (bytes : List Nat) (funs : Option (List (String × FunDecl))) (σ : State C [])
+
+/-- Execute precisely the program returned by the public ABI producer. -/
+def runProducedFV2 (n : Nat) : ProducedOutcomeV2 σ :=
+  (Tools.Upstream.ABI.program C d f ctor probe bytes funs).map
+    fun ⟨Δ, P⟩ => ⟨Δ, P.runF n σ⟩
+
+/-- Direct unbounded meaning; no source/encoder decomposition or emitter premise. -/
+noncomputable def runProducedRV2 : ProducedOutcomeV2 σ :=
+  (Tools.Upstream.ABI.program C d f ctor probe bytes funs).map
+    fun ⟨Δ, P⟩ => ⟨Δ, P.runR σ⟩
+
+/-- A bounded-witness condition, never a new admission condition. Refusal remains
+an outer error. Divergence remains an outcome of runProducedRV2. -/
+def SettledV2 (n : Nat) : Prop :=
+  match Tools.Upstream.ABI.program C d f ctor probe bytes funs with
+  | .error _ => True
+  | .ok ⟨_, P⟩ => P.runF n σ ≠ .error .diverge
+
+/-- Transport actual execution, including every non-divergent runtime failure,
+full successful state and heap extension. This is not source/ABI correctness. -/
+theorem produced_execution_transportV2 (n : Nat)
+    (h : SettledV2 C d f ctor probe bytes funs σ n) :
+    runProducedFV2 C d f ctor probe bytes funs σ n =
+      runProducedRV2 C d f ctor probe bytes funs σ := by
+  unfold runProducedFV2 runProducedRV2
+  cases hp : Tools.Upstream.ABI.program C d f ctor probe bytes funs with
+  | error e => rfl
+  | ok B =>
+    rcases B with ⟨Δ, P⟩
+    have hn : P.runF n σ ≠ .error .diverge := by
+      simpa only [SettledV2, hp] using h
+    have he := (Prog.runF_approx n P σ).eq hn
+    simp only [Except.map, he]
+
+/-- Read the actual produced program's output local, preserving runtime and
+byte-extraction failures as distinct layers. Names come from that same P. -/
+def observeProducedFV2 (n : Nat) : Except String (TRes (Except String (List Nat))) :=
+  (Tools.Upstream.ABI.program C d f ctor probe bytes funs).map fun ⟨_, P⟩ =>
+    (P.runF n σ).map fun out => Tools.Upstream.ABI.output out.st (P.outNames [])
+
+noncomputable def observeProducedRV2 : Except String (TRes (Except String (List Nat))) :=
+  (Tools.Upstream.ABI.program C d f ctor probe bytes funs).map fun ⟨_, P⟩ =>
+    (P.runR σ).map fun out => Tools.Upstream.ABI.output out.st (P.outNames [])
+
+/-- Exact transport of actual byte reads, not an assumption that those bytes
+encode the source result. The source-to-byte relation remains to be proved. -/
+theorem produced_value_transportV2 (n : Nat)
+    (h : SettledV2 C d f ctor probe bytes funs σ n) :
+    observeProducedFV2 C d f ctor probe bytes funs σ n =
+      observeProducedRV2 C d f ctor probe bytes funs σ := by
+  unfold observeProducedFV2 observeProducedRV2
+  cases hp : Tools.Upstream.ABI.program C d f ctor probe bytes funs with
+  | error e => rfl
+  | ok B =>
+    rcases B with ⟨Δ, P⟩
+    have hn : P.runF n σ ≠ .error .diverge := by
+      simpa only [SettledV2, hp] using h
+    have he := (Prog.runF_approx n P σ).eq hn
+    simp only [Except.map, he]
+
+end ActualProgram
 
 end Solidity.ExternalReturnAdmissionV2
