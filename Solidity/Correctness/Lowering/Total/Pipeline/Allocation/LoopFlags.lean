@@ -191,4 +191,14 @@ theorem flag_cache_between [FreshNames] (floor counter : Nat) (k : Abrupt)
     · exact ⟨⟨growLo, growB, growC, fresh "ret"⟩, fresh "ret"⟩
     · exact ⟨⟨lo, hb, hc, hr⟩, hr⟩
 
+-- Kernel dependency audits for the retained allocation and cache proofs.
+#print axioms abrupt_flag_allocates
+#print axioms abrupt_allocation_safe
+#print axioms derive_eq_production
+#print axioms lowerList_from_derive
+#print axioms doWhile_empty_run
+#print axioms CacheBetween.mono
+#print axioms CacheBetween.loopEntry
+#print axioms flag_cache_between
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
