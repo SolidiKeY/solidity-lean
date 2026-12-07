@@ -2460,6 +2460,7 @@ import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.Decode.Marked
 import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
 import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation.Provenance
 import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
