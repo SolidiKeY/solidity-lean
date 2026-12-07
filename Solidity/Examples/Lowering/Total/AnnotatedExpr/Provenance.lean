@@ -1359,5 +1359,42 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   · rw [fields]; rfl
   · simp [fields, RawExpr.hasIncDec, RawExpr.any]
   · rw [fields]; rfl
+/-- Whole (1/2)*4 folding bypasses even callbacks that abort or mutate every state.
+No child-fold receipt is required for the fractional subexpression. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree foldRaw) (next : SProg C → (Σ out, Tree foldRaw × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback forbidden"} ambient
+        next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+          next program out) sc st memo := by
+  rw [Tree.hoistSyntax_num_bind (k := 2) (folded := rfl),
+    Tree.hoistSyntax_num_bind (k := 2) (folded := rfl)]
+/-- The fractional subexpression itself refuses, before either callback or a state-changing continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (fun _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache) : ElabM Nat)) sc st memo =
+      .error "a non-integral rational constant" := by
+  exact Tree.hoistSyntax_fold_error_bind t C (advancingRec C rc context) ambient
+    (fun _ _ _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache)) sc st memo rfl
+/-- Recovered intermediate receipts rule out success after the actual narrowing refusal,
+even when the child already changed context, counter and memo and the continuation is arbitrary. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo ≠ .ok ((value, final), finalMemo) := by
+  intro success
+  obtain ⟨P, a, st₁, memo₁, Q, out, st₂, memo₂, child, capture, _⟩ :=
+    (Tree.hoistSyntax_neg_bind_ok_iff t C (uncapturedUpdateRec C rc context) ambient next
+      sc st final memo finalMemo value (k := 2) rfl).mp success
+  change Except.ok ((([], .incDec .preInc (.name "x")), (("x", .val .int 8) :: context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) = .ok (((P, a), st₁), memo₁) at child
+  cases child
+  rw [uncapturedUpdate_narrow] at capture
+  cases capture
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

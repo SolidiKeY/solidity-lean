@@ -334,4 +334,48 @@ theorem bytesPrefix_tupleTypeRefusal (μ : ElabV2.Call → ElabScope → α) (sc
   apply ElabKnotLaws.Hoist.bytesPrefixTypeRefusal_dispatch
   exact ⟨rfl, (startsWith_mk _ _).trans (by decide), trivial⟩
 
+/-- Actual addmod under ir scheduling preserves left-to-right argument captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_addmod_ir (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := EvalOrder.viaIR }
+    let e : RawExpr := .modular .addmod (.num 3) (.num 5) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual addmod under legacy scheduling preserves modulus-first checking and reverse operand captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_addmod_legacy (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := {} }
+    let e : RawExpr := .modular .addmod (.num 3) (.num 5) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual mulmod under ir scheduling preserves left-to-right argument captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_mulmod_ir (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := EvalOrder.viaIR }
+    let e : RawExpr := .modular .mulmod (.name "x") (.env .timestamp) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual mulmod under legacy scheduling preserves modulus-first checking and reverse operand captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_mulmod_legacy (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := {} }
+    let e : RawExpr := .modular .mulmod (.name "x") (.env .timestamp) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
