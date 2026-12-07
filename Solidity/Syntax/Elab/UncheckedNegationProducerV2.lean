@@ -11,8 +11,8 @@ The allocator reserves semantic variable indices, including noncanonical
 spellings such as `se01`; it does not reject or rename caller bindings.
 
 The helper computation and placement retain both actual captures and writeback.
-Production-hook selection and the execution inventory are not yet complete;
-this interface is not frozen or approved for adoption.
+Runtime controls reuse the retained transport. The hook equations below do not
+yet prove preprocessing coverage; this interface is not frozen for adoption.
 -/
 namespace Solidity.UncheckedNegationProducerV2
 
@@ -606,6 +606,112 @@ theorem placed_named_run (C : Contract) (rc : ElabRec C)
     .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1))))
   all_goals simp only [bind,Except.bind,pure,Except.pure]
   rw [chain_emitted]
+
+/-- Hoisting counterpart of `produce`: emit both actual casts and return the
+residual assignment for the original statement continuation to execute once. -/
+def hoistPrefix (C : Contract) (n : Nat) (d a : String) : ElabM (SProg C × RawStmt) :=
+  reserved C d a do
+    let (P,u) ← castCapture C "uint" (.name a)
+    let (Q,z) ← castCapture C (tyName .int n) (.binop .subW (.num 0) u)
+    pure (P++Q,.assign (.name d) z)
+
+/-- Hoisting followed by the actual primitive assignment is exactly `produce`.
+The residual assignment is executed once, after the two captures. -/
+theorem produce_hoistPrefix (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
+    produce C rc n d a = (do
+      let (P,s) ← hoistPrefix C n d a
+      let Q ← elabStmt1With C rc s
+      pure (P++Q)) := by
+  simp only [produce,hoistPrefix,reserved,bind_assoc,pure_bind,List.append_assoc]
+
+/-- Select only the normalized tree of the original named unchecked negation.
+The width comes from the actual operand lookup, independently of destination
+width and enum names. Unmatched trees remain on the existing callback. -/
+def selectedWidth (C : Contract) (sc : ElabScope) (Γ : ECtx) (d a : String)
+    (normalized : RawStmt) : Option Nat :=
+  if sc.unchecked then
+    match intTyOf C Γ (.name a), normalized with
+    | some (.int,n), .assign (.name d')
+        (.call f [.binop .subW (.num 0) (.call "uint" [.name a'])]) =>
+      if d' == d && a' == a && f == tyName .int n then some n else none
+    | _, _ => none
+  else none
+
+/-- Origin-sensitive callback. User-written casts are not treated as generated
+negation conversions; the original callback handles every unmatched case. -/
+def hoistAt (C : Contract) (fallback : RawStmt → ElabM (SProg C × RawStmt))
+    (origin normalized : RawStmt) : ElabM (SProg C × RawStmt) := do
+  let sc ← read
+  let Γ ← ctx
+  match origin with
+  | .assign (.name d) (.unop .neg (.name a)) =>
+    match selectedWidth C sc Γ d a normalized with
+    | some n => hoistPrefix C n d a
+    | none => fallback normalized
+  | _ => fallback normalized
+
+/-- Full selected/fallback computation, including every state and error result.
+This equation imposes no admission premise on caller context or syntax. -/
+theorem hoistAt_run (C : Contract) (fallback : RawStmt → ElabM (SProg C × RawStmt))
+    (origin normalized : RawStmt) (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    hoistAt C fallback origin normalized sc (Γ,k) memo =
+      match origin with
+      | .assign (.name d) (.unop .neg (.name a)) =>
+        match selectedWidth C sc Γ d a normalized with
+        | some n => hoistPrefix C n d a sc (Γ,k) memo
+        | none => fallback normalized sc (Γ,k) memo
+      | _ => fallback normalized sc (Γ,k) memo := by
+  cases origin <;> try rfl
+  case assign l r =>
+    cases l <;> try rfl
+    case name d =>
+      cases r <;> try rfl
+      case unop op a =>
+        cases op <;> try rfl
+        case neg =>
+          cases a <;> try rfl
+          case name a =>
+            change ((match selectedWidth C sc Γ d a normalized with
+              | some n => hoistPrefix C n d a
+              | none => fallback normalized) sc (Γ,k) memo) = _
+            dsimp only
+            cases h : selectedWidth C sc Γ d a normalized <;> rfl
+
+/-- The expected generated tree is selected at the operand's actual width. -/
+theorem selectedWidth_generated (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (d a : String) (n : Nat) (unchecked : sc.unchecked = true)
+    (width : intTyOf C Γ (.name a) = some (.int,n)) :
+    selectedWidth C sc Γ d a (.assign (.name d)
+      (.call (tyName .int n) [.binop .subW (.num 0) (.call "uint" [.name a])])) = some n := by
+  simp [selectedWidth,unchecked,width]
+
+/-- Exact selected hook contract; preceding checks belong to the unchanged
+statement body, and the residual assignment belongs to its continuation. -/
+theorem hoistAt_generated (C : Contract) (fallback : RawStmt → ElabM (SProg C × RawStmt))
+    (sc : ElabScope) (Γ : ECtx) (d a : String) (n k : Nat) (memo : CallMemo)
+    (unchecked : sc.unchecked = true) (width : intTyOf C Γ (.name a) = some (.int,n)) :
+    hoistAt C fallback (.assign (.name d) (.unop .neg (.name a)))
+      (.assign (.name d) (.call (tyName .int n)
+        [.binop .subW (.num 0) (.call "uint" [.name a])])) sc (Γ,k) memo =
+      hoistPrefix C n d a sc (Γ,k) memo := by
+  rw [hoistAt_run]
+  dsimp only
+  rw [selectedWidth_generated C sc Γ d a n unchecked width]
+
+/-- Additive production hook record: only hoisting is replaced. The owning
+closed/public producer can install this record without importing that producer
+here. Its existing preprocessing, shape checks and final callback remain intact. -/
+def withHook (C : Contract) (rc : ElabRec C) (origin : RawStmt) : ElabRec C :=
+  {rc with hoistStmt := hoistAt C rc.hoistStmt origin}
+
+/-- Apply the exact existing statement body with the additive callback. This is
+not a claim that the public elaborator currently installs the callback. -/
+def statementHook (C : Contract) (rc : ElabRec C) (origin : RawStmt) : ElabM (SProg C) :=
+  elabStmtPWith C (withHook C rc origin) origin
+
+/-- The final statement callback is preserved, rather than replaced or skipped. -/
+theorem withHook_final (C : Contract) (rc : ElabRec C) (origin : RawStmt) :
+    (withHook C rc origin).elabStmt1 = rc.elabStmt1 := rfl
 
 /-- Scope exit follows the existing unchecked-branch protocol: restore the
 caller locals, retain the final counter, and pass the complete memo through. -/

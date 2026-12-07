@@ -169,6 +169,38 @@ theorem widening_minimum_state (rc : ElabRec C) (fuel : Nat) :
   have v : (SignedWidthCasts.ty 8 (by decide)).wrap (128) = -128 := by decide +kernel
   simpa only [u,v] using result
 
+/-- The collision caller is selected using its actual operand width, even
+though its parsed identity aliases the old producer's generated se1. -/
+theorem collision_hook (fallback : RawStmt → ElabM (SProg C × RawStmt))
+    (k : Nat) (memo : CallMemo) :
+    hoistAt C fallback (.assign (.name "se01") (.unop .neg (.name "se01")))
+      (.assign (.name "se01") (.call "int"
+        [.binop .subW (.num 0) (.call "uint" [.name "se01"])]))
+      {funs := [], unchecked := true} (locals,k) memo =
+      hoistPrefix C 256 "se01" "se01" {funs := [], unchecked := true} (locals,k) memo := by
+  exact hoistAt_generated C fallback {funs := [], unchecked := true} locals "se01" "se01" 256 k memo rfl (by decide)
+
+/-- The selected prefix's primitive continuation emits the repaired computation
+exactly once; it is not an independently constructed program. -/
+theorem collision_completion (rc : ElabRec C) :
+    produce C rc 256 "se01" "se01" = (do
+      let (P,s) ← hoistPrefix C 256 "se01" "se01"
+      let Q ← elabStmt1With C rc s
+      pure (P++Q)) := produce_hoistPrefix C rc 256 "se01" "se01"
+
+/-- Checked callers retain the original callback and all of its effects. -/
+theorem checked_fallback (fallback : RawStmt → ElabM (SProg C × RawStmt))
+    (normalized : RawStmt) (k : Nat) (memo : CallMemo) :
+    hoistAt C fallback (.assign (.name "se01") (.unop .neg (.name "se01")))
+      normalized {funs := [], unchecked := false} (locals,k) memo =
+      fallback normalized {funs := [], unchecked := false} (locals,k) memo := by
+  rw [hoistAt_run]
+  rfl
+
+/-- Installing the hook preserves the caller's final elaboration callback. -/
+theorem preserved_continuation (rc : ElabRec C) (origin : RawStmt) :
+    (withHook C rc origin).elabStmt1 = rc.elabStmt1 := withHook_final C rc origin
+
 end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runProduced_named
