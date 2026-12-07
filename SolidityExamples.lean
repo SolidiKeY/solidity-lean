@@ -354,6 +354,7 @@ import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 import Solidity.Examples.ElabTotal.NarrowBounds
+import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtClosureCongruence
