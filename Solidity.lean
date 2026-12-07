@@ -4423,6 +4423,7 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
