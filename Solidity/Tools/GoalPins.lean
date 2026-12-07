@@ -493,17 +493,17 @@ def sameLiteral : (a b : Literal) → Option (PLift (a = b))
 def sameExpr : (a b : Expr) → Option (PLift (a = b))
   | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
   | .sort a, .sort b => do
-    let ⟨h⟩ ← sameLevel a b
-    pure ⟨congrArg Expr.sort h⟩
+    let h ← sameLevel a b
+    pure ⟨congrArg Expr.sort h.down⟩
   | .const a us, .const b vs => do
     if h : a = b then
-      let ⟨k⟩ ← sameLevels us vs
-      pure ⟨congr (congrArg Expr.const h) k⟩
+      let k ← sameLevels us vs
+      pure ⟨congr (congrArg Expr.const h) k.down⟩
     else none
   | .app a b, .app c d => do
-    let ⟨h⟩ ← sameExpr a c
-    let ⟨k⟩ ← sameExpr b d
-    pure ⟨congr (congrArg Expr.app h) k⟩
+    let h ← sameExpr a c
+    let k ← sameExpr b d
+    pure ⟨congr (congrArg Expr.app h.down) k.down⟩
   | .lam n t b i, .lam m u c j => do
     if hn : n = m then
       let ht ← sameExpr t u
@@ -513,28 +513,28 @@ def sameExpr : (a b : Expr) → Option (PLift (a = b))
     else none
   | .forallE n t b i, .forallE m u c j => do
     if hn : n = m then
-      let ⟨ht⟩ ← sameExpr t u
-      let ⟨hb⟩ ← sameExpr b c
-      let ⟨hi⟩ ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht) hb) hi⟩
+      let ht ← sameExpr t u
+      let hb ← sameExpr b c
+      let hi ← sameBinder i j
+      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
     else none
   | .letE n t v b d, .letE m u w c e => do
     if hn : n = m then
       if hd : d = e then
-        let ⟨ht⟩ ← sameExpr t u
-        let ⟨hv⟩ ← sameExpr v w
-        let ⟨hb⟩ ← sameExpr b c
-        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht) hv) hb) hd⟩
+        let ht ← sameExpr t u
+        let hv ← sameExpr v w
+        let hb ← sameExpr b c
+        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
       else none
     else none
   | .lit a, .lit b => do
-    let ⟨h⟩ ← sameLiteral a b
-    pure ⟨congrArg Expr.lit h⟩
+    let h ← sameLiteral a b
+    pure ⟨congrArg Expr.lit h.down⟩
   | .proj n i a, .proj m j b => do
     if hn : n = m then
       if hi : i = j then
-        let ⟨h⟩ ← sameExpr a b
-        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h⟩
+        let h ← sameExpr a b
+        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
       else none
     else none
   | _, _ => none
