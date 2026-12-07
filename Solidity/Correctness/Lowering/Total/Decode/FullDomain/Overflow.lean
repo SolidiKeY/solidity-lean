@@ -503,6 +503,76 @@ example : read (V2.Fixed.RawModes.request true (some .ignoring)
       [(0, .whileBody), (0, .checked .ignoring)] =
     some ([V2.Fixed.RawModes.bump], ⟨true, some .ignoring, none, false, false⟩) := rfl
 
+/-- Read only scope tags. Success does not validate any raw statement, slot or
+body: positional lookup remains an independent, necessary part of the reader. -/
+def policy (c : Context) : List V2.BodyEdge → Option Context
+  | [] => some c
+  | e :: rest => (edge c e).bind fun next => policy next rest
+
+/-- The fixed reader is exactly original-body lookup paired with the scope
+fold. Both directions and all failures hold without a Request success premise. -/
+theorem body_factor (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) :
+    body raw c path = (V2.bodyAt raw path).bind fun b =>
+      (policy c (path.map Prod.snd)).map fun next => (b, next) := by
+  induction path generalizing raw c with
+  | nil => rfl
+  | cons step path ih =>
+    rcases step with ⟨slot, e⟩
+    cases hs : raw[slot]? with
+    | none => simp [body, V2.bodyAt, hs]
+    | some statement =>
+      cases hb : V2.bodyChild e statement with
+      | none => simp [body, V2.bodyAt, hs, hb]
+      | some child =>
+        cases he : edge c e with
+        | none =>
+          cases ht : V2.bodyAt child path <;>
+            simp [body, V2.bodyAt, policy, hs, hb, he, ht]
+        | some next => simp [body, V2.bodyAt, policy, hs, hb, he, ih]
+
+/-- Neither independent success may be omitted from an exact body reading. -/
+theorem body_eq_some (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) (b : List RawStmt) (next : Context) :
+    body raw c path = some (b, next) ↔
+      V2.bodyAt raw path = some b ∧ policy c (path.map Prod.snd) = some next := by
+  rw [body_factor]
+  cases hb : V2.bodyAt raw path <;> cases hp : policy c (path.map Prod.snd) <;>
+    simp [Option.bind_eq_bind, Option.map, Prod.mk.injEq]
+
+/-- Refusal has precisely the two independent causes, including their overlap.
+This diagnoses the reader; it is not an exclusion of any successful Request. -/
+theorem body_eq_none (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) :
+    body raw c path = none ↔
+      V2.bodyAt raw path = none ∨ policy c (path.map Prod.snd) = none := by
+  rw [body_factor]
+  cases hb : V2.bodyAt raw path <;> cases hp : policy c (path.map Prod.snd) <;> simp
+
+/-- Exact positional composition for this reader follows from
+its two independently stated readings, not from compiler or producer success. -/
+example (r : Request) (path : List (Nat × V2.BodyEdge))
+    (b : List RawStmt) (next : Context)
+    (raw : V2.bodyAt r.input.raw path = some b)
+    (scope : policy (root r) (path.map Prod.snd) = some next) :
+    read r path = some (b, next) :=
+  (body_eq_some r.input.raw (root r) path b next).mpr ⟨raw, scope⟩
+
+example (r : Request) (path : List (Nat × V2.BodyEdge)) :
+    read r path = none ↔ V2.bodyAt r.input.raw path = none ∨
+      policy (root r) (path.map Prod.snd) = none :=
+  body_eq_none r.input.raw (root r) path
+
+/-- Valid raw positions can still conflict with the incoming overflow policy. -/
+example : V2.bodyAt [.checked .checking []] [(0, .checked .checking)] = some [] ∧
+    policy ⟨false, some .ignoring, none, false, false⟩ [.checked .checking] = none :=
+  ⟨rfl, rfl⟩
+
+/-- Conversely a benign policy fold cannot supply a missing raw loop body. -/
+example : V2.bodyAt [] [(0, .whileBody)] = none ∧
+    policy ⟨false, none, none, false, false⟩ [.whileBody] =
+      some ⟨false, none, none, false, false⟩ := ⟨rfl, rfl⟩
+
 /-- Explicit installation and ambient reuse remain observably different data. -/
 example : enter ⟨false, none, none, false, false⟩ .ignoring =
       some ⟨false, some .ignoring, some .ignoring, false, false⟩ ∧
