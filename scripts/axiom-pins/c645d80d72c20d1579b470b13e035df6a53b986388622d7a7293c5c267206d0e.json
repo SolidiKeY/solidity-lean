@@ -1,4 +1,12 @@
 {
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.castCapture_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.castCapture_scope": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.closed_int_rem": [
   "Quot.sound",
   "propext"

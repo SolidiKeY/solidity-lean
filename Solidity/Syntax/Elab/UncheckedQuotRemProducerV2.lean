@@ -42,7 +42,7 @@ withPanics. Prove exact zero payloads, successes, signed minimum divided by -1 i
 operand order, aliases and complete states/results, separating both memo fields
 from execution state. Unsigned public controls cover both operators at every
 supported width, including zero and destination/divisor aliases, on fixed initial
-frames. General runtime laws, signed/minimum controls and nesting remain unfinished,
+frames. General runtime laws, signed division/minimum-quotient controls and nesting remain unfinished,
 as do renewed owner review, unconditional preservation, unchanged gates and H71.
 Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
 quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
@@ -1089,6 +1089,67 @@ theorem select_uint (sc : ElabScope) (e : RawExpr) :
     simp only [hd, hb, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
       he, ha, Bool.and_false, h, hc, Option.isSome_some] <;> rfl
 
+/-- Complete actual cast-capture transition. Earlier rewrite/check failures
+precede freshness refusal; success declares in the original intrinsic context,
+extends raw locals, increments the counter once and preserves the full memo. -/
+theorem castCapture_run (f : String) (e : RawExpr) (sc : ElabScope)
+    (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    castCapture C f e sc (Γ, k) memo = (do
+      let some (p, n) := castTy? f | throw s!"{f} is not a type"
+      let word (q : PrimTy) (e : RawExpr) : RawExpr :=
+        if q == .int then .unop .toUint e else e
+      let r ← match intTyOf C Γ e, e.litVal? with
+        | _, some _ => do fitCheck C Γ p n e; pure e
+        | some (q, m), none =>
+          if q == p && m ≤ n then pure e
+          else if p == .int then pure (signedAt n (word q e))
+          else pure (lowBits n (word q e))
+        | none, none =>
+          if 256 ≤ n then pure e
+          else if p == .int then
+            throw s!"{f}({e.toStr}): a cast of arithmetic on literals alone to a narrow int; write the literal"
+          else pure (.binop .mod e (.num (2 ^ n)))
+      let v ← check C Γ.toNCtx p r
+      let x := Var.fresh "se" k
+      checkFresh C Γ (toString x)
+      pure ((([SStmt.of Γ.toNCtx (.declLocal p x (some v))], .name (toString x)),
+        ((toString x, .val p n) :: Γ, k + 1)), memo)) := by
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  have capture_bind {α : Type} (p : PrimTy) (n : Nat) (g : Var → ElabM α) :
+      (captureAs C "se" (.val p n) >>= g) sc (Γ, k) memo =
+        (checkFresh C Γ (toString (Var.fresh "se" k)) >>= fun _ =>
+          g (.fresh "se" k) sc (((toString (Var.fresh "se" k), .val p n) :: Γ), k + 1) memo) := by
+    cases hf : checkFresh C Γ (toString (Var.fresh "se" k)) <;>
+      simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM,
+        ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure,
+        StateT.pure, StateT.lift, Except.bind, Except.pure, getThe,
+        MonadStateOf.get, monadLift, MonadLift.monadLift, hf]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType) (· == ``Solidity.castCapture)
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  cases hc : castTy? f with
+  | none => rfl
+  | some pn =>
+    rcases pn with ⟨p, n⟩
+    simp only [ctx, nctx, checkIn, bind_assoc, pure_bind, get_bind, lift_bind, capture_bind]
+    cases hi : intTyOf C Γ e <;> cases hl : e.litVal?
+    all_goals simp only [hi, hl, bind_assoc, pure_bind, get_bind, lift_bind, capture_bind]
+    all_goals repeat' first
+      | rfl
+      | (split <;> try simp_all only [bind_assoc, pure_bind, get_bind, lift_bind, capture_bind])
+
+/-- The existing cast action reads no scope field. This local equation does
+not assert anything about enclosing checked-region instrumentation. -/
+theorem castCapture_scope (f : String) (e : RawExpr) (sc sc' : ElabScope)
+    (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    castCapture C f e sc (Γ, k) memo = castCapture C f e sc' (Γ, k) memo := by
+  rw [castCapture_run, castCapture_run]
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
@@ -1197,3 +1258,11 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.select_uint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.select_uint
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_scope' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_scope
