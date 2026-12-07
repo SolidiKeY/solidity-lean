@@ -274,6 +274,8 @@ correctness.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | Kernel controls for the helper's explicit two-capture sequence. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | Actual unchecked power capture execution and simulation transport, retaining enlarged signed contexts. |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | Kernel controls for wrapping, signed readback, aliases, zero exponents and exact capture-prefix failures. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | Consumer facts for the actual signed cast prefix. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | Kernel controls for the narrow cast prefix. |
 | `Syntax/Elab/UncheckedEntryV2.lean` | Versioned unchecked caller entry: the prepass selected by the caller flag, then the unchanged v1 producer. Laws: checked identity, per-node wrapping operator, `wordOp`/`wrappingValue` helper facts, elaboration order, explicit regions as written; typed wrapping-update helpers. Compound updates stay checked and the entry does not yet preserve v1's whole admitted domain. |
 | `Goals/LoweringUncheckedEntryV2.lean` | Draft, unfrozen consumer contract under review: production, frame matching, simulation, coverage and composition through the v2 entry. Not a registered goal. |
 | `Examples/Lowering/Sim/UncheckedEntryV2.lean` | Lowering/elaboration/run regression of the v1 obstruction against the v2 entry, with checked and nested checked-region controls; prepass, wrapping-helper and signed-loop checks; contract shape checks. |
