@@ -2456,12 +2456,16 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedCo
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedSource
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
