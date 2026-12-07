@@ -31,7 +31,9 @@ computations, not acceptance, coverage or arithmetic preservation proofs.
 
 The public entry retains UncheckedEntryV2.prepareEntry, preserving its
 caller-mode wrapping. That pass can reject signed loop conditions admitted
-by v1; this acceptance gap remains an explicit unresolved obligation. Explicit regions reuse the existing arm's
+by v1. H8248 preserves this behavior for this partial delivery; admission
+reconciliation remains a separate prerequisite, with the original parent
+obligation open and no exclusion. Explicit regions reuse the existing arm's
 preprocessing and both reader fields, unchecked and overflow. Coverage must
 include plain blocks, branches, loops, checked/unchecked nesting and generated
 callbacks; falling back to a public producer does not prove agreement or
