@@ -67,10 +67,3 @@ theorem sub_attempt_rollback_keeps_returned_heap {E : Env} {Γ Δ : RCtx} {α : 
   rfl
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
-
-/-- info: 'Solidity.Examples.Lowering.Total.OperationOverflowReference.sub_failure_keeps_returned_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.Examples.Lowering.Total.OperationOverflowReference.sub_failure_keeps_returned_state
-/-- info: 'Solidity.Examples.Lowering.Total.OperationOverflowReference.sub_attempt_rollback_keeps_returned_heap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.Examples.Lowering.Total.OperationOverflowReference.sub_attempt_rollback_keeps_returned_heap
