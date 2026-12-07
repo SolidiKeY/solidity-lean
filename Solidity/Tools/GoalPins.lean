@@ -1378,10 +1378,10 @@ private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except
   let (n, h, s) ← prepareRoot env fuel name
   -- Regenerate the same pure root inspection instead of retaining its Label.
   let (lab, task) ← root env name
-  let some header := EncodingV2.labelBytes lab | throw .unsupported
   let push := Solidity.Hashes.ShaStream.push
-  let start := (([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-    [1] ++ Encoding.number n) : List Nat).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+  let some headerState := Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
+    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) | throw .unsupported
+  let start := ([1] ++ Encoding.number n).foldl push headerState
   let after ← ((feed env push fuel task start).run s).1.val
   pure (Solidity.Hashes.ShaStream.finish
     (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
@@ -1398,7 +1398,7 @@ private theorem execute_eq : execute = digest := by
       simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
         countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
-      simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+      simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind]
       cases hl : EncodingV2.labelBytes lab with
       | none =>
@@ -1415,8 +1415,8 @@ private theorem execute_eq : execute = digest := by
         | some body =>
           let s := ((count env fuel task).run {}).2
           let push := Solidity.Hashes.ShaStream.push
-          let start := (([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-            [1] ++ Encoding.number body.length) : List Nat).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+          let start := ([1] ++ Encoding.number body.length).foldl push
+            ((Encoding.number header.length ++ header).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
           have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
           let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
             [1] ++ Encoding.number body.length ++ body ++ [0]
