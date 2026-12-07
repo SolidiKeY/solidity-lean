@@ -23,6 +23,35 @@ reference receives lexical checkedness and an explicitly installed policy;
 ambient mode alone installs nothing. Association of these inputs with a raw
 region remains a decoder proof, never a successful-producer premise.
 
+## Unresolved staged-state contract
+
+The single-stage design below is **not sufficient for adoption**. Review of
+`Solidity/Syntax/Elab/Values.lean` identifies separate ordinary-operation and
+narrow-result checks: `narrowCheck` reads ambient overflow independently of ordinary
+guard installation; `narrowPost` checks after writeback; `narrowCapture` checks a
+widened temporary before the enclosing statement. `checkedNarrow?` includes narrow
+power although the ordinary 256-bit guard excludes power. Default narrow failure
+can be empty-data require failure, not arithmetic-panic bytes.
+
+An original Source `uint8` state cannot contain transient `256`. The reference
+must not fabricate a narrow value or discard the pending write while claiming an
+exact complete post-state. Two designs remain for live-consumer review:
+
+- A typed pending capture/write overlay, retaining the entire original Source
+  state, resolved destination, original result type, wide value and ordered stage
+  effects. The overlay is explicitly not an ordinary Source state. Its relation
+  to actual widened writeback and the absence of intervening observations must be
+  proved from source-associated structure, never added as a parent premise.
+- A widened intrinsic reference environment/context, with actual widened writes
+  and a projection to original Source only at stable in-range states. This needs
+  substantially more environment/location/heap correspondence machinery.
+
+Either design needs separate ordinary installed policy and narrow ambient policy,
+wide arithmetic failure before narrow checking, exact capture/writeback placement,
+and explicit rollback and failure observations. Neither is adopted. The remaining
+single-stage specification records the candidate operation kernel and its known
+limits, rather than a complete full-domain reference contract.
+
 ## Proposed data and pure operation rule
 
 Use the existing intrinsic types throughout. The following signatures are a
