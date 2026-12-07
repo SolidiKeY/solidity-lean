@@ -1243,8 +1243,8 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
           rw [← output.property]
           clear result output
           cases hc : collect (tasks.map (derive env fuel)) <;>
-            simp [countSpec, derive, hs, hc, Except.map, bind, Except.bind,
-              Pure.pure, Except.pure, node_length, hhead]⟩
+            simp only [countSpec, derive, hs, hc, Except.map, bind, Except.bind,
+              Pure.pure, Except.pure, node_length, hhead] <;> rfl⟩
     modify fun s => { s with counts := save env (fuel + 1) task key value s.counts }
     return value
 termination_by structural fuel _ => fuel
@@ -1388,7 +1388,7 @@ private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except
 private theorem execute_eq : execute = digest := by
   funext env fuel name
   cases hr : root env name with
-  | error err => simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, bind, Except.bind, Except.map]
+  | error err => simp only [execute, prepareRoot, rootHeader, digest, recompute, hr, bind, Except.bind, Except.map]
   | ok pair =>
     rcases pair with ⟨lab, task⟩
     have hm := ((deriveMemo env fuel task).run {}).1.property.symm
