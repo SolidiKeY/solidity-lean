@@ -1,0 +1,2 @@
+| `Theory/GovernanceLeaves/Snapshots.lean` | Generic snapshot-index readback, observation restoration after clearing and restoring a slot, and exact payment debit against an unchanged ledger snapshot, including self-payment, and primitive observation/read transport. |
+| `Examples/Benchmark/Governance/ModelLeaves.lean` | Component checks at the unchanged governance model fields for indexed initialization, alias-safe Boolean writes, refund restoration and snapshot payment debit; and the exact retained Multisig submit and confirm obligations. |

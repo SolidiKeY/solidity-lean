@@ -1047,4 +1047,223 @@ example (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String
 
 end FrozenFrames
 
+namespace OriginalTypeProjection
+
+open FunctionTypeDecode V2
+
+mutual
+/-- Project the independent original tree into the existing mutability packet.
+Only explicit internal-keyword spelling is discarded; this is not a Source choice. -/
+def project : Part Ann → Part V2.Mutability
+  | .elem e => .elem e
+  | .named n => .named n
+  | .located b l => .located b l
+  | .fn ext a ps rs => .fn ext a.mutability (projectParts ps) (projectParts rs)
+def projectParts : Parts Ann → Parts V2.Mutability
+  | .nil => .nil
+  | .cons t ts => .cons (project t) (projectParts ts)
+end
+
+mutual
+theorem erase (t : Part Ann) : (project t).erase = t.erase := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, Part.erase, eraseParts ps, eraseParts rs]
+theorem eraseParts (ts : Parts Ann) : (projectParts ts).erase = ts.erase := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, Parts.erase, erase t, eraseParts ts]
+end
+
+mutual
+theorem stream (t : Part Ann) :
+    partAnnotations (project t) = (partAnnotations t).map Ann.mutability := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, partAnnotations, streamParts ps, streamParts rs]
+theorem streamParts (ts : Parts Ann) :
+    partsAnnotations (projectParts ts) = (partsAnnotations ts).map Ann.mutability := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, partsAnnotations, stream t, streamParts ts]
+end
+
+mutual
+/-- All nested original semantic types survive projection and canonical spelling. -/
+theorem sty (ρ : RefTys) (t : Part Ann) :
+    (TypeReading.annotate (project t)).sty ρ = t.sty ρ := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, TypeReading.annotate, Part.sty, stys ρ ps, stys ρ rs]
+theorem stys (ρ : RefTys) (ts : Parts Ann) :
+    (TypeReading.annotateParts (projectParts ts)).stys ρ = ts.stys ρ := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, TypeReading.annotateParts, Parts.stys, sty ρ t, stys ρ ts]
+end
+
+theorem location (t : Part Ann) :
+    (TypeReading.annotate (project t)).loc = t.loc := by cases t <;> rfl
+
+/-- Exact recovery from an independently projected stream and the actual retained
+marker. The parsing equation is a component law, not a Request admission filter. -/
+theorem readAnnotated_iff (text : String) (original : Part Ann) :
+    readAnnotated text ((partAnnotations original).map Ann.mutability) = some (project original) ↔
+      readSig text = some original.erase := by
+  rw [readAnnotated_eq_some, erase, stream]
+  simp
+
+/-- Independent type-tree attachment at an actual Request occurrence. No decoder
+output occurs in this relation; whole-program association and coverage remain open. -/
+def Projected (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) : Prop := ∃ e,
+  i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+  WithMetadata.marker i.request site = some e.retainedText ∧
+  readSig e.retainedText = some original.erase ∧
+  e.annotations = (partAnnotations original).map Ann.mutability
+
+theorem readAt_iff (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) :
+    WithMetadata.readAt i site = some (project original) ↔ Projected i site original := by
+  constructor
+  · intro h
+    obtain ⟨e, he, hm, hs, ha⟩ := (WithMetadata.readAt_eq_some i site _).mp h
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+  · rintro ⟨e, he, hm, hs, ha⟩
+    apply (WithMetadata.readAt_eq_some i site _).mpr
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+
+/-- The selected packet spelling denotes the independently supplied original type.
+Reference typing/spelling hypotheses are the existing component interfaces; this
+neither manufactures a Source program nor asserts full successful-domain coverage. -/
+theorem read_original_type {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (original : Part Ann) (spelling : Source.Syn .typeName)
+    (τ : Source.STy) (hp : Projected i site original)
+    (hs : (TypeReading.annotate (project original)).typeName refs = some spelling)
+    (ht : original.sty ρ = some τ) :
+    TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope (original.loc.getD .memory) = some [τ] := by
+  have hr := (TypeReading.read_eq_some refs i site (project original) spelling).mpr
+    ⟨(readAt_iff i site original).mpr hp, hs⟩
+  refine ⟨hr, ?_⟩
+  simpa only [location] using TypeReading.read_tys typed i site (project original) spelling τ hr
+    (by simpa only [sty] using ht)
+
+/-- Semantic preservation does not assert recovery of explicit keyword spelling. -/
+example : TypeReading.annotate (project (.fn false ⟨some .pure, true⟩ .nil .nil)) ≠
+    Part.fn false ⟨some .pure, true⟩ .nil .nil := by decide
+
+private def independentNested : Part Ann :=
+  .fn false ⟨some .view, true⟩ (.cons (.fn true ⟨some .pure, false⟩ .nil .nil) .nil)
+    (.cons (.fn false ⟨some .payable, true⟩ .nil .nil) .nil)
+
+private def independentRequest : Request :=
+  { FunctionMutability.request .pure with
+    contract := { vars := [], widths := [("#" ++ independentNested.spell, 0)] } }
+
+/-- Actual metadata packet extraction retains different nested parameter/return
+mutabilities on a successful empty Request. This checks a type component, not
+whole-Source association or frontend provenance of the supplied original tree. -/
+example {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) :
+    let original := independentNested
+    let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+    let i : Input WithMetadata.Occurrence := ⟨independentRequest,
+      [⟨site, original.spell, (partAnnotations original).map Ann.mutability⟩]⟩
+    i.request.Succeeds ∧ ∃ spelling,
+      TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope .memory = some
+        [.fn false [.fn true [] [] (some .pure)] [.fn false [] [] (some .payable)]
+          (some .view)] := by
+  dsimp only
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline independentRequest rfl rfl⟩, ?_⟩
+  have recovered := (readAnnotated_iff independentNested.spell independentNested).mpr
+    (FunctionTypeRoundTrip.readSig_roundtrip (by decide : independentNested.Canon))
+  let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+  let entry : Entry WithMetadata.Occurrence :=
+    ⟨site, independentNested.spell, (partAnnotations independentNested).map Ann.mutability⟩
+  let i : Input WithMetadata.Occurrence := ⟨independentRequest, [entry]⟩
+  have attached := (attachment_exact entry (project independentNested)).mp recovered
+  have hp : Projected i site independentNested := (readAt_iff i site _).mp
+    ((WithMetadata.readAt_eq_some i site _).mpr ⟨entry, ?_, ?_, attached⟩)
+  · exact ⟨_, read_original_type typed i site independentNested _ _ hp rfl rfl⟩
+  · simp [i, entry, site]
+  · simp only [i, entry, site, WithMetadata.marker, Metadata.marker, Metadata.widths,
+      Metadata.contract, independentRequest, Option.bind_eq_bind, Option.bind_some,
+      Option.map_some, List.getElem?_cons_zero]
+    exact FunctionTypeRoundTrip.fnRow?_marker ""
+      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+
+end OriginalTypeProjection
+
+namespace SourceLocationProjection
+open V2 ReferenceLocation
+
+/-- Location annotations come from the independent Source frame, preserving indices
+across primitive slots with no location. This does not assert frame association. -/
+def locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : List Packet.Entry :=
+  a.before.zipIdx.filterMap fun (ty, index) =>
+    ty.loc?.map fun loc => ⟨FrameReading.owner base.request, index, loc⟩
+
+def input (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : Packet.Input := ⟨base, locations base a⟩
+
+/-- Exact independent Source-slot provenance for arbitrary frame lengths. -/
+theorem mem_locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (e : Packet.Entry) :
+    e ∈ locations base a ↔ e.owner = FrameReading.owner base.request ∧
+      ∃ ty, a.before[e.index]? = some ty ∧ ty.loc? = some e.location := by
+  constructor
+  · intro h
+    obtain ⟨⟨ty, index⟩, hi, he⟩ := List.mem_filterMap.mp h
+    obtain ⟨loc, hl, he⟩ := Option.map_eq_some_iff.mp he
+    cases he
+    exact ⟨rfl, ty, List.mk_mem_zipIdx_iff_getElem?.mp hi, hl⟩
+  · rintro ⟨ho, ty, hi, hl⟩
+    apply List.mem_filterMap.mpr
+    refine ⟨(ty, e.index), List.mk_mem_zipIdx_iff_getElem?.mpr hi, ?_⟩
+    simp only [hl, Option.map_some, Option.some.injEq]
+    cases e
+    cases ho
+    rfl
+
+/-- A consumed location came from this Source frame, not decoder output. -/
+theorem read_source (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (owner : LocalOwner)
+    (index : Nat) (loc : Source.DataLoc)
+    (h : Packet.read (input base a) owner index = some loc) :
+    ∃ ty, a.before[index]? = some ty ∧ ty.loc? = some loc := by
+  obtain ⟨L, name, original, e, ht, hi, hs, hf, he⟩ :=
+    (Packet.read_eq_some _ _ _ _).mp h
+  have hm : e ∈ Packet.selected (input base a) owner index := by rw [hs]; simp
+  have source := (mem_locations base a e).mp (List.mem_filter.mp hm).1
+  obtain ⟨ho, hx⟩ := Packet.selected_site _ _ _ _ hs
+  obtain ⟨ty, hi, hl⟩ := source.2
+  exact ⟨ty, hx ▸ hi, he ▸ hl⟩
+
+theorem project_request (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) :
+    Packet.project (input base a) = base.request := rfl
+
+/-- The same successful Request admits the independently selected calldata frame;
+this control does not assert whole-program association or reader completeness. -/
+example (E : Source.Env) :
+    let i := input (ReferenceLocation.input .memory) (ReferenceLocation.annotated E .calldata)
+    (Packet.project i).Succeeds ∧ Packet.read i .caller 0 = some .calldata ∧
+      ∃ ty, (ReferenceLocation.annotated E .calldata).before[0]? = some ty ∧
+        ty.loc? = some .calldata := by
+  refine ⟨?_, rfl, read_source (ReferenceLocation.input .memory) _ .caller 0 .calldata rfl⟩
+  rw [project_request]
+  exact ReferenceLocation.succeeds .memory
+
+end SourceLocationProjection
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
