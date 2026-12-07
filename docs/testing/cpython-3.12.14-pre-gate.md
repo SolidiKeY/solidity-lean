@@ -2266,6 +2266,281 @@ negative controls, workflow equivalence, the original tested handoff and factory
 host rollout/16 GiB enforcement remain open. No runtime PASS or Lean proof is
 claimed; parent budgets, `budget_root`, `recut_kept` and refusals are preserved.
 
+## Retained-r1207 source debugger supplement
+
+The five GDB groups skipped by the installed-prefix full run were selected
+separately against the retained source-tree executable at
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`.
+It still reports `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+These observations supplement this build's installed-layout skips; they do not
+replace the earlier frozen-v2 debugger ledger or either full-run result.
+
+A fresh `/workspace/scratch/cpython-r1207-gdb` root holds the debugger, receipts
+and wrappers. Using the retained owned APT configuration, the eight GDB-related
+pins in “Additional Tix and debugger coverage with frozen v2” were downloaded,
+verified against authenticated package sizes/SHA256 and extracted into this
+root's `overlay`. Tix was not included in this debugger-only selection. No system
+package was installed. `ldd` found no unresolved debugger dependencies; its
+resolved library paths are retained with the package and overlay manifests.
+
+For reproduction, refuse an existing supplement root or temporary path, extract
+those verified packages into the new root, and create its command-local `bin/gdb`:
+
+```sh
+#!/bin/sh
+root=/workspace/scratch/cpython-r1207-gdb/overlay
+export LD_LIBRARY_PATH="$root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export DEBUGINFOD_URLS=''
+exec "$root/usr/bin/gdb" --data-directory="$root/usr/share/gdb" \
+  -iex 'set debuginfod enabled off' "$@"
+```
+
+This selects Debian GDB 16.3-1; its embedded Python is **3.13.5**, distinct from
+the tested CPython **3.12.14**. The wrapper disables automatic symbol-service
+fetching. Tests retain `-nx` and their existing safe-path setting for the owned
+`python-gdb.py`; no global debugger configuration or ptrace policy changed.
+From the retained source directory, the normal runner command was:
+
+```sh
+extra=/workspace/scratch/cpython-r1207-gdb
+PATH="$extra/bin:$PATH" DEBUGINFOD_URLS='' TMPDIR=/workspace/scratch/cp1207-gdb \
+./python -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-gdb \
+  --junit-xml="$extra/evidence/regression.xml" \
+  test.test_gdb.test_backtrace test.test_gdb.test_cfunction \
+  test.test_gdb.test_cfunction_full test.test_gdb.test_misc \
+  test.test_gdb.test_pretty_print
+```
+
+Retrieve the archived `run-selection.py` and supervisor before reproduction;
+the inner command alone omits admission, fresh-directory and cleanup guards.
+The wrapper exclusively creates the short temporary directory and records the
+exact environment, argv and cwd. Its outer launch is:
+
+```sh
+flock "$writer_lock" python3 "$extra/supervise.py" regression "$extra" 1800 \
+  python3 "$extra/run-selection.py"
+```
+
+All five groups completed in **12.797 seconds**, exit 0, with **57 cases:
+23 passes and 34 skips**, zero failures/errors. Group case/skip counts were
+`test_backtrace` 5/5, `test_cfunction` 6/6, `test_cfunction_full` 6/6,
+`test_misc` 13/11 and `test_pretty_print` 27/6. The XML ledger and normal-runner
+summary reconcile all 34 skips: 28 require an unoptimized Python build; six
+report `' ?? ()' found in gdb output`. Group-level OK does not close those cases.
+No timeout, interruption, memory stop or live group survivor was recorded;
+minimum sampled available memory was 17,714,077,696 bytes under the existing
+12 GiB availability guard. This is not hard 16 GiB enforcement.
+
+A separately supervised raw `id(42)` backtrace using the same interpreter and
+GDB reproduces an unresolved frame in `/lib/x86_64-linux-gnu/libc.so.6`.
+The installed libc is still `2.41-12+deb13u4`, Build ID
+`5e5b51f4c39af9ac589408c1dc432ba390a273cc`; the retained authenticated index
+supplies `libc6-dbg=2.41-12+deb13u5`. No mismatched symbols were substituted,
+and no runtime, optimization flags or assertions were changed. These 34 skips
+remain unresolved rather than being relabeled as passes.
+
+Before/after checks matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes.
+Final process scans found no matching debugger or source-interpreter process;
+the empty owned temporary directory was removed. After preserving evidence and
+checking ownership/processes again, rollback removes only the new debugger
+supplement root. Retain the original archive, source/build, installed prefix,
+other supplements and their evidence separately.
+
+All earlier failures, optional/platform/debug/memory coverage gaps, successful
+complete-suite validation, signer limitations, original tested handoff,
+H7503/H7505 exact-command positive/negative controls and workflow equivalence,
+and factory host rollout/resource obligations remain open. No runtime PASS,
+Lean proof, budget change or modification to `budget_root`/`recut_kept` is claimed.
+
+## Retained-r1207 installed-prefix locale supplement
+
+A fresh `/workspace/scratch/cpython-r1207-locales` root supplies locale data to
+the unchanged `cpython-r1207-run/prefix/bin/python3.12` executable: version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This separately exercises installed-prefix coverage; it does not replace the
+frozen-v2 locale observations or any full-run ledger.
+
+The `locales=2.41-12+deb13u5` source-data package matched the earlier documented
+3,929,736-byte size and SHA256
+`b80a4fa51108cf50410d28341bad4c95f43b776103a1f154317b610a4523a3c8`,
+including the retained authenticated APT metadata. Native APT downloaded it
+into owned staging and `dpkg-deb -x` extracted it without package scripts or
+system installation. Existing `localedef` GLIBC `2.41-12+deb13u4` compiled the
+data; no libc replacement or system locale-directory edit occurred.
+
+The archived preparation scripts read unchanged test locale names and the
+package's `SUPPORTED` list. They decompress charmaps before passing absolute
+paths to serial `localedef --no-archive` calls with owned `I18NPATH` and output.
+The first pass compiled 83 spellings. Encoding-qualified fallbacks retain the
+same locale/modifier and encoding, normalizing only encoding case/hyphens.
+A second pass compiled 21 more entries requested by `test_strptime`, including
+the explicit predecessor mapping `ja_JP` to definition `ja_JP` with the
+`ja_JP.EUC-JP` entry's EUC-JP charmap. That output spelling is not itself an
+exact `SUPPORTED` entry. Neither `no_NO` nor `sr_YU` was invented or substituted.
+The first 83 commands exited 0; the expansion reported 21 compilations and
+exit 0. Preparation took 42.675 seconds plus 24.574 seconds.
+
+Review found that the expansion mapping ledger and supervisor receipt shared
+one filename. The receipt overwrote the ledger prefix; the damaged original is
+preserved, and the complete original expansion ledger remains UNVERIFIABLE.
+Distinct output names now prevent that collision. A separately recorded fresh
+compilation of all 21 additional locales into `compiled-recheck` exited 0 in
+24.555 seconds. Its 252 output files matched the tested data byte for byte.
+The intact first-pass mappings, fresh verification mappings and original tested
+data hashes are retained; missing historical records were not reconstructed.
+
+With fresh temporary/XML paths for each selection, the normal runner command
+from the owned supplement root was:
+
+```sh
+extra=/workspace/scratch/cpython-r1207-locales
+py=/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12
+LOCPATH="$extra/compiled:/usr/lib/locale" LC_ALL=fr_FR.utf8 TZ=EST5EDT \
+TMPDIR="$tmp" "$py" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir="$tmp" --junit-xml="$xml" \
+  test__locale test_strptime
+```
+
+Retrieve the archived `prepare.py`, `expand.py`, `run-selection.py` and supervisor
+before reproduction. Refuse an existing supplement root; the selection wrapper
+exclusively creates `/workspace/scratch/cp1207-loc-<mode>` and records argv, cwd
+and command-local environment. Launch each mode under the existing writer lock
+and 1,800-second supervisor, for example:
+
+```sh
+flock "$writer_lock" python3 "$extra/supervise.py" enabled "$extra" 1800 \
+  python3 "$extra/run-selection.py" enabled
+```
+
+The baseline mode instead used `LOCPATH=/usr/lib/locale` and `LC_ALL=C`, with the
+same `TZ=EST5EDT`. It completed both groups: **62 cases, 95 skipped subtests**,
+zero failures/errors, exit 0 in **1.455 seconds**. The enabled mode completed
+**62 cases, six skipped subtests**, zero failures/errors, exit 0 in **1.442
+seconds**. This compares the combined locale-data and `LC_ALL` environment;
+it does not attribute every difference solely to the lookup path. Skips can
+exceed case counts because methods contain multiple locale subtests.
+
+The six remaining skips are `no_NO` and `sr_YU` in each of
+`test_alt_digits_nl_langinfo` and `test_era_nl_langinfo`, and absent `ALT_DIGITS`
+for `ar_AE.UTF-8` and `bn_IN.UTF-8`. The verbose ledger accounts for all 95/6
+baseline/enabled skips; XML retains only 10/2 skip children, respectively.
+A separate `ssl` mode replaces the group arguments with
+`--match '*BasicSocketTests.test_cert_time_to_seconds_locale' test_ssl` under
+the enabled environment. Its local timestamp conversion passed **one case,
+zero skips/failures/errors**, exit 0 in **1.018 seconds**, without an external
+connection. No selected group was interrupted, timed out or left unexecuted.
+
+The existing 12 GiB available-memory/free-disk admission and memory polling
+remained active; minimum sampled available memory across preparation and tests
+was 17,427,521,536 bytes, with no guard stop or live group survivor. This is not
+hard host memory enforcement. Final checks matched the compiled-data manifest,
+all 4,577 archive source files, 1,801 installed source files, both original
+interpreter hashes and thirteen extension hashes. The owned interpreter scan
+found no live match, and all three empty selection temporary directories were
+removed. After retaining evidence and rechecking ownership/processes, rollback
+may remove only the new locale-supplement root. Its environment settings are
+command-local; original archives, source/build, prefixes and other evidence stay.
+
+The six locale skips, all earlier failures and other optional/platform/debug/
+memory gaps, successful complete suite, original tested handoff, signer limits,
+H7503/H7505 exact-command positive/negative controls and workflow equivalence,
+and factory host rollout/16 GiB enforcement remain open. No runtime PASS or
+Lean proof is claimed; parent budgets, `budget_root` and `recut_kept` are unchanged.
+
+## Retained-r1207 terminal and UUID discovery supplement
+
+A separate owned `/workspace/scratch/cpython-r1207-terminal` rehearsal used the
+unchanged installed executable `cpython-r1207-run/prefix/bin/python3.12`:
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+It supplements this build's terminal/interface-discovery coverage without
+rewriting predecessor or full-run ledgers or claiming a unique aggregate count.
+
+The existing owned PTY harness was copied into the fresh supplement root and
+adapted only for fresh output paths and this selection. The normal runner uses
+`--single-process`, with no JUnit capture, so stdin/stdout/stderr remain attached
+to the controlling terminal. As established in the earlier frozen-v2 comparison,
+JUnit capture would change the stream type for several of these tests.
+The inner command is:
+
+```sh
+py=/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12
+"$py" -E -Wd -m test --single-process -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-terminal \
+  --match '*PtyTests.test_input_tty*' \
+  --match '*OtherFileTests.testStdin' \
+  --match '*DeviceEncodingTests.test_device_encoding' \
+  --match '*TermsizeTests.test_does_not_crash' \
+  --match '*TermsizeTests.test_stty_match' \
+  --match '*TestGetTerminalSize.test_stty_match' \
+  --match '*UTF8ModeTests.test_device_encoding' \
+  test_builtin test_file test_os test_shutil test_utf8_mode
+```
+
+Retrieve the archived `pty-run.py` and supervisor before reproduction; the inner
+command alone does not allocate or supervise a PTY. Refuse an existing root,
+receipt or temporary path. The wrapper creates the short owned temporary path,
+uses `TERM=xterm-256color`, sets 24 rows by 80 columns, and drains the terminal
+continuously into the private transcript. The child reports PID/group/session
+and terminal attachment before exec; the parent validates that report. A
+300-second inner deadline and 10-second SIGINT grace precede SIGKILL and bounded
+reaping, within the outer supervisor's 600-second deadline and 30-second grace:
+
+```sh
+extra=/workspace/scratch/cpython-r1207-terminal
+flock "$writer_lock" python3 "$extra/supervise.py" terminal "$extra" 600 \
+  python3 "$extra/pty-run.py"
+```
+
+All five groups completed: **ten cases passed, zero skips/failures/errors**,
+exit 0 in **2.060 seconds** of outer-supervisor time. Cases comprise three builtin
+input, two file stdin, one OS encoding, two OS terminal-size, one shutil terminal-
+size and one UTF-8 device-encoding case. The upstream `pty.py` warning about
+`forkpty()` in a multithreaded process is retained in the transcript, not
+suppressed; the observed run did not deadlock or time out.
+
+The same root holds an owned extraction of `net-tools=2.10-1.3`. Its 245,436-byte
+archive matched authenticated APT metadata and the earlier pinned SHA256
+`e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139`.
+No package scripts, system installation or interface configuration ran.
+The wrapper `run-uuid.py` records and launches this separate normal selection:
+
+```sh
+PATH="$extra/overlay/usr/sbin:$PATH" TMPDIR=/workspace/scratch/cp1207-uuid \
+"$py" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-uuid \
+  --junit-xml="$extra/evidence/uuid.xml" --match '*test_ifconfig_getnode' test_uuid
+```
+
+Launch it through the same supervisor/writer lock with distinct `uuid` receipts
+and a fresh temporary path. Both extension-enabled and extension-disabled cases
+passed: **two cases, zero skips/failures/errors**, exit 0 in **1.049 seconds**.
+Upstream `ifconfig` invocations only read listings; discovered interface details
+remain private. Neither selection had an interrupted or unexecuted group.
+
+Both used the existing 12 GiB available-memory/free-disk admission and memory
+polling, with no guard stop, timeout or live group survivor. Minimum sampled
+available memory across tool preparation and both selections was
+17,857,798,144 bytes; this is not hard 16 GiB enforcement. Final checks matched
+53 extracted tool files, all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. PTY
+cleanup reported no error; final owned-process scans were empty. Both empty
+temporary directories were removed. After preserving evidence and checking
+ownership/processes again, rollback removes only this new supplement root;
+command-local PATH/TERM/TMPDIR need no system rollback. Retain the original
+archive, source/build, installed prefix, other supplements and their evidence.
+
+These passes do not replace full-suite failures or close other optional,
+platform, debug or memory gaps. Successful complete-suite validation, original
+tested handoff, artifact/signer limits, H7503/H7505 exact-command positive and
+negative controls/environment, workflow equivalence and factory host rollout/
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed;
+parent budgets, `budget_root`, `recut_kept` and all prior ledgers are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
