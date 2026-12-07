@@ -178,4 +178,38 @@ private def collisionProbe : Except String (String × List Int × Nat × Nat) :=
 #print axioms collision_selection
 #print axioms collision_synth
 #print axioms collision_source
+
+/-- The actual transparent narrowing and checking stages select the earlier
+slot for `unchecked { z = se1 ** b; }`. No emitted-program equality is assumed. -/
+theorem collision_checked :
+    (do
+      let rhs ← narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b"))
+      check C collisionEC.toNCtx .uint rhs) =
+    .ok (.binop .mod rfl rfl
+      (.binop .powW rfl rfl (.simple (.local (.there .here)))
+        (.simple (.local (.there (.there (.there .here))))))
+      (.simple (.lit 256 (by decide)))) := by
+  rw [ProducerPower.narrow_unsigned_local_power C collisionEC "se1" "b" 8 rfl]
+  change check C collisionEC.toNCtx .uint
+    (.binop .mod (.binop .powW (.name "se1") (.name "b")) (.num 256)) = _
+  simp only [check, checkVia, synth]
+  rfl
+
+private def collisionTarget : State C collisionEC.toNCtx.ctx :=
+  ((((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push
+    (t := .val .uint) ⟨3, by decide⟩).push (t := .val .uint) ⟨2, by decide⟩).push
+      (t := .val .uint) ⟨0, by decide⟩
+
+/-- The actual narrowed-and-checked RHS computes 4 in the kernel. This
+isolates the wrong operand read without claiming a public elaboration receipt. -/
+theorem collision_checked_value :
+    ((do
+      let rhs ← narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b"))
+      check C collisionEC.toNCtx .uint rhs).map (fun (v : Val C collisionEC.toNCtx.ctx .uint) => v.evalT collisionTarget)) =
+    .ok (.ok ⟨4, by decide⟩) := by
+  rw [collision_checked]
+  rfl
+
+#print axioms collision_checked
+#print axioms collision_checked_value
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
