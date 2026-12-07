@@ -1,11 +1,10 @@
 import Solidity.Tools.Upstream
-import Solidity.Semantics.EntryReturn
 
 /-!
 # External return admission V2: limited transport contract
 
-This post-producer boundary supplies reviewed provenance and execution-witness
-helpers under H8467's direct-program route. It is not a replacement frontend
+This post-producer boundary supplies provenance and execution-witness helpers
+under H8467's reviewed direct-program route. It is not a replacement frontend
 or an all-input admission proof. No production entry calls this module.
 The source-return-to-ABI semantic relation remains unfinished; these helpers
 must not be treated as its proof or as either PassCorrect direction.
@@ -45,13 +44,15 @@ no such refactor is authorized by this new-file lease.
   the complete runV2 result including context, counter and memo. No substitute
   emitter and no assumed equality of emitted programs is permitted. Its
   availability does not establish that its result is accepted or executable.
-* Value and execution transport must connect the actual produced typed program
-  to `Semantics.EntryReturn`'s module (namespace `Solidity.EntryReturn`):
-  `call_returns`, `call_serializes`, argument/body failure, capture identity,
-  caller preservation and heap-extension laws. Actual argument/body/encoder
-  executions are required. Proving those premises for the produced program,
-  ABI byte correctness and public-entry reachability remain separate obligations.
-  Preserve forward and backward PassCorrect obligations at the compiler boundary.
+* Existing `Solidity.EntryReturn` laws include `call_returns`,
+  `call_serializes`, argument/body failure, capture identity, caller preservation
+  and heap-extension laws. H8467 instead selects a direct relation to the actual
+  produced typed program; it does not require a source/encoder decomposition.
+  The helpers below transport non-divergent bounded witnesses to that program's
+  unbounded run and actual byte reads. Relating source return values to those
+  bytes, authenticating declaration/scope/flags against the source entry, ABI
+  correctness and public-entry reachability remain separate obligations.
+  Both forward and backward PassCorrect obligations remain unfinished.
 
 ## Exact production equations
 

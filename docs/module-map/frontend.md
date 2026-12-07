@@ -316,7 +316,7 @@ diffs it).  `docs/testsuite-proofs.md` has the counts and timings.
 | `Frontend/ExpressionUniqueness/YieldBalance.lean` | Balance algebra for the intrinsic expression printer These token and success-predicate lemmas support the recursive expression/type/ argument category closure. |
 | `Frontend/ExpressionUniqueness/YieldShape.lean` | Structural facts about successful intrinsic expression yields A small success-predicate calculus for the existing state printer proves facts about arbitrary inputs and arbitrary remaining layouts. |
 | `Frontend/ExpressionUniqueness/YieldSplit.lean` | Invert actual printer executions into successful child executions These are state-printer inversion facts. |
-| `Syntax/Elab/ExternalReturnAdmissionV2.lean` | Production return-type/serializer provenance and direct actual-program execution/byte-observation witness transport; preserves complete state and failures. Source-to-ABI correctness and public admission remain unfinished. |
+| `Syntax/Elab/ExternalReturnAdmissionV2.lean` | Production return-type/serializer provenance and direct actual-program execution/byte-observation transport for non-divergent bounded witnesses, retaining complete state and failures. Source-to-ABI correctness and public admission remain unfinished. |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | Kernel aggregate self-body refusal, type/metadata and lowering controls; executable public aggregate-binder and function-return refusals and explicit-try success. Raw-route controls do not establish retained-source replay. |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | String-body theorem signatures and axiom reports. |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | Quote/scanner theorem signatures and axiom reports. |
