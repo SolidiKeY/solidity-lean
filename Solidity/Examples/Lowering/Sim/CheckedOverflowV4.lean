@@ -299,6 +299,34 @@ theorem retained_arithmetic_input : ArithmeticHeadInput (request arithmeticBody 
   ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
     "x", .uint, [], .add, Or.inl rfl, Or.inl rfl, rfl, rfl⟩
 
+/-- Actual accepted empty checked production admits width-preserving local
+alignment even though the retained full-width producer still has its gap. -/
+theorem narrow_caller_alignment (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      Total.Decode.tablesW.locals Γ = some [("x", .int Source.IntTy.u8)] ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap [.int Source.IntTy.u8] u.Γ,
+        Aligned m := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, rfl, ?_⟩
+  exact width_locals_aligned (Γ := [("x", .val .uint 8 [])])
+    (L := [("x", .int Source.IntTy.u8)]) rfl
+
+/-- Signed width is retained, independently of names and later bindings. -/
+theorem signed_narrow_alignment :
+    let Γ : ECtx := [("x", .val .int 8 []), ("x", .val .bool 256 [])]
+    let L : List (String × Source.STy) :=
+      [("x", .int { Source.IntTy.u8 with signed := true }), ("x", .bool)]
+    Total.Decode.tablesW.locals Γ = some L ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
+        Aligned m := ⟨rfl, width_locals_aligned rfl⟩
+
+#print axioms width_local_liftable
+#print axioms width_locals_aligned
+#print axioms narrow_caller_alignment
+#print axioms signed_narrow_alignment
+
 #print axioms ArithmeticHeadInput.produced
 #print axioms ArithmeticHeadInput.associated
 #print axioms arithmetic_head_input

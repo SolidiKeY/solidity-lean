@@ -390,6 +390,114 @@ example {E : Source.Env} {Δ : Source.RCtx} (i : Source.Idx Δ (.int Source.IntT
     root.eval G F n p known = (Expr.mk root.term (root.mode.replace [0] fresh)).eval G F n p known := by
   dsimp only
   exact (⟨[0], rfl⟩ : ChildLink _ (Expr.mk (.local i) old)).eval_replace_local fresh G F n p known
+private def writeCtx : Source.Ctx :=
+  { env := (Source.Syn.unit .nil).env, scope := none,
+    locals := [("dst", .int Source.IntTy.u256), ("src", .int Source.IntTy.u8)] }
+private def writeEntry : CallSpelling :=
+  ⟨"#copyLocal", fun _ => some (.assign .assign (.ident "dst") (.ident "src"))⟩
+private def writeInferred (T : Decode.Tables) :=
+  (Registered.inferSyntax T [writeEntry] writeCtx "#copyLocal" [] 4 true).get (by rfl)
+private def writeRoot (T : Decode.Tables) : Expr writeCtx.env writeCtx.tys (.int Source.IntTy.u256) :=
+  (writeInferred T).2.val.annotate (fun _ => true)
+private def writeLocal (T : Decode.Tables) :
+    ChildLink (writeRoot T) (Expr.mk (.local (.there .here)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := rfl
+/-- Actual registered inference inserts the widening conversion before the generated local RHS. -/
+example (T : Decode.Tables) :
+    (writeRoot T).term =
+      .assign (.local .here) (.conv (.local (.there .here)) (.inl rfl)) := rfl
+/-- The selected registry spelling generated this child; the empty raw argument list has no slot zero. -/
+example (T : Decode.Tables) :
+    (writeInferred T).2.val.provenance.at [0] = none ∧
+      (writeRoot T).at [1, 0] =
+        some ⟨.int Source.IntTy.u8, Expr.mk (.local (.there .here)) (fun _ => true)⟩ := by
+  constructor
+  · rw [(writeInferred T).2.property.2]
+    rfl
+  · exact (writeLocal T).occurrence
+/-- The actual generated child supplies the local-read equation, preserving the full assignment action. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (writeRoot T).eval G F n p known =
+      (Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F n p known :=
+  (writeLocal T).eval_replace_local fresh G F n p known
+/-- Reannotating the actual local RHS retains conversion, destination write, source local and all state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 4).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 7) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := by
+  have same := (writeLocal T).eval_replace_local fresh G F 4 none true
+  dsimp only [writeLocal] at same
+  rw [← same]
+  rfl
+/-- Zero fuel still times out without changing either local or the machine state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 0).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.error .timeout,
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := rfl
+private def readEntry : CallSpelling := ⟨"#readLocal", fun _ => some (.ident "src")⟩
+private def extendedCtx : Source.Ctx :=
+  { writeCtx with locals := ("fresh", .bool) :: writeCtx.locals }
+private def readOriginal (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [] 1 true).get (by rfl)
+private def readExtended (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] extendedCtx "#readLocal" [] 1 true).get (by rfl)
+/-- Actual name inference shifts the generated local past a new, differently named binding. -/
+example (T : Decode.Tables) :
+    (readOriginal T).2.val.typed.toR = .local (.there .here) ∧
+    (readExtended T).2.val.typed.toR = .local (.there (.there .here)) := ⟨rfl, rfl⟩
+/-- The two actual chosen terms transport all results and states at every horizon. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((readExtended T).2.val.annotate m).eval G F n p known).run (.cons extra locals, state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) :=
+  Expr.eval_local_cons (.there .here) m G F n p known extra locals state
+/-- Extension does not suppress the real unknown-calldata guard or alter the added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (value : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.local (.there .here)) m).eval G F 1 none false).run
+      (.cons extra (.cons value .nil), state) =
+      (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
+  rw [Expr.eval_local_cons]
+  rfl
+/-- The shifted assignment updates the old destination, not the newly added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u8 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u8 7)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Insufficient child fuel preserves the entire store before either read or write. -/
+example {E : Source.Env} {Γ σ τ} (dst src : Source.Idx Γ τ) (m : Mode)
+    (G : Source.Glob E) (F : Source.Fr) (extra : Source.Val E.layout σ)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there dst)) (.local (.there src))) m).eval G F 1).run
+      (.cons extra locals, state) = (.error .timeout, (.cons extra locals, state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Reference-valued locals retain the outer calldata refusal before a destination update. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (a b : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval
+      G F 2 none false).run (.cons extra (.cons a (.cons b .nil)), state) =
+      (.error (.stuck "unsupported calldata observation"),
+        (.cons extra (.cons a (.cons b .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
