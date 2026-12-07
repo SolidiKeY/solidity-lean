@@ -525,6 +525,20 @@ theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.
     · split
       · rfl
       · simp only [Option.map_some, Tree.decorate_mode]
+/-- Actual selected-call inference retains the complete record when its raw modes
+are constructed from original named provenance. This is pre-recursion selection,
+not admission of the original named form or resolved semantic mode placement. -/
+theorem Registered.inferSyntax_named_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (ns : List String) (args : List RawExpr) (ps : List String)
+    (n : Nat) (ambient : Bool) :
+    let selected := (namedSelections ns args ps).map Prod.snd
+    (Registered.inferSyntax T R Γ f selected n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) =
+      (Registered.infer T R Γ f selected n (namedCallMode ambient f ns args ps)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) := by
+  dsimp only
+  rw [namedCallMode_eq]
+  exact Registered.inferSyntax_records T R Γ f _ n ambient ambient
 /-- Unchecked ambient inference preserves the entire legacy registered record,
 including raw provenance and the chosen derivation, after removing certificate wrappers. -/
 theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)

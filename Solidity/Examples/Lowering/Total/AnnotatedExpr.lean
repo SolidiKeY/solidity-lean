@@ -1235,4 +1235,16 @@ example (f : String) :
       mode [2] = true ∧ mode [3] = true := by
   simp [namedCallMode, namedMode, namedOrigin, CalleeAliases.firstIndex, Decode.AnnotatedExpr.Mode.child,
     Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
+/-- The selected opaque registration keeps its exact inferred record with modes built
+from repeated wrapping origins and a missing zipped value; raw payloads stay untyped. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) (ambient : Bool) :
+    let selected := (namedSelections ["x", "y"] [.binop .addW (.num 1) (.num 2)]
+      ["x", "x", "y"]).map Prod.snd
+    (Registered.inferSyntax T [dataEntry] Γ "#data" selected n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) =
+      (Registered.infer T [dataEntry] Γ "#data" selected n
+        (namedCallMode ambient "#data" ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"])).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) :=
+  Registered.inferSyntax_named_records T [dataEntry] Γ "#data" ["x", "y"]
+    [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"] n ambient
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
