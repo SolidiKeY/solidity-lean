@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Correctness.Lowering.Total.Decode.Casts
+import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 
 /-! Producer boundary lemmas for the primitive local ring fragment.
 The public elaborator-to-assignment bridge and simulation composition remain
@@ -600,5 +601,30 @@ theorem LocalRing.resolved_run {C L t dest left right}
       (Source.Idx.ofGet? _ member.rightIndex member.rightType)) ls := by
   rw [member.resolved]
   exact converted_block_identity G F n nps ph ls _ _ _ _ _ _
+
+local instance : FreshNames := productionNames
+
+/-- Decode the complete integer caller context at its actual widths and signs,
+then construct a matching target state for every Source state and transactional
+frame. This is initial representation, not an elaboration receipt. -/
+theorem integer_context_matching (E : Source.Env) (C : Contract)
+    (typed : StorageTyped E C) (ts : List (String × Source.IntTy)) :
+    ∃ m : ContextMap (Source.tysOf (ts.map (fun (x,t) => (x, Source.STy.int t))))
+        (ECtx.toNCtx (ts.map (fun (x,t) => (x, .val (integerPrim t) t.bits [])))).ctx,
+      Aligned m ∧ ∀ (G : Source.Glob E) (F : Source.Fr),
+        F.static = false → F.checked = true →
+        ∀ src : Source.EMState E (Source.tysOf (ts.map (fun (x,t) => (x, Source.STy.int t)))),
+        ∃ tgt : State C (ECtx.toNCtx (ts.map (fun (x,t) => (x, .val (integerPrim t) t.bits [])))).ctx,
+          m.Related (fun τ v => diagramV3.valRel τ v) src.1 tgt.env ∧
+          diagramV3.globRel src.2 tgt ∧ FrameRel G F tgt := by
+  obtain ⟨m, aligned⟩ := CheckedOverflowV4.width_locals_aligned
+    (CheckedOverflowV4.integer_width_locals_decoded ts)
+  refine ⟨m, aligned, ?_⟩
+  intro G F static checked src
+  obtain ⟨env, related⟩ := aligned.locals E.layout C [] src.1
+  obtain ⟨⟨storage, H, heap, env', funds, tx⟩, rfl, same, glob, frame⟩ :=
+    globRel_frame typed src.2 env G F static checked
+  cases same
+  exact ⟨_, related, glob, frame⟩
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

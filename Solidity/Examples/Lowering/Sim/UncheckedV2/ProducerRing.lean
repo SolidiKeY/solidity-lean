@@ -110,12 +110,14 @@ private def aliasMember (t : Source.IntTy) :
     LocalRing sourceContext [("x", .int t)] t "x" "x" "x" :=
   ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- All three names may alias at every supported integer type and ring operator. -/
 theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :
     Source.RStmt.block ((aliasMember t).derivation op).toR =
       Solidity.Correctness.Lowering.Sim.UncheckedV2.convertedArithmeticBlock
         (R := []) (M := false) t op .here .here .here (.inl (integer_implicit sourceContext t)) :=
   (aliasMember t).resolved op
 
+#print axioms integer_context_matching
 #print axioms source_provenance
 #print axioms LocalRing.resolved
 #print axioms LocalRing.resolved_run
