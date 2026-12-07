@@ -48,7 +48,7 @@ example : captureExpr C (.name "se01") { funs := [], inlined := [(1, 2)] } (ec, 
   rfl
 
 /-- Exact raw mutable membership forces the same scalar recapture. -/
-example : captureExpr C (.name "se01")
+private theorem mutable_capture : captureExpr C (.name "se01")
     { funs := [], mutableFreshNames := ["se01"] } (ec, 7) {} =
     .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 7)
       (some (.simple (.local .here))))], .name "se7"),
@@ -96,5 +96,28 @@ example : captureExpr rootC (.name "se01") { funs := [] } ([], 7) {} =
     (.read (.root "se01" rfl)) (.path (.prim .uint) (.loc (.root "se01" rfl)))
     rfl rfl (by rw [synth]; rfl) rfl]
   rfl
+
+/-- The state corollary classifies the computed capture and its generated spelling. -/
+example : Var.ofName "se7" = .fresh "se" 7 ∧
+    Outcome C (.name "se01") ec 7
+      ([.of ec.toNCtx (.declLocal .uint (.fresh "se" 7)
+        (some (.simple (.local .here))))], .name "se7")
+      (("se7", .val .uint 8 []) :: ec) 8 := by
+  have result := capture_guarded_scalar_success C "se01" "se" 1
+    { funs := [], mutableFreshNames := ["se01"] } ec 7 {} .uint
+    (.simple (.local .here)) rfl rfl (by rw [synth]; rfl) mutable_capture
+  exact ⟨result.2.1, result.2.2.2.2.2⟩
+
+/-- Allocation preserves arbitrary memo while advancing the concrete counter once. -/
+example (memo : CallMemo) : freshCapture "se" { funs := [] } (ec, 7) memo =
+    .ok ((Var.fresh "se" 7, (ec, 8)), memo) :=
+  freshCapture_state_eq "se" _ ec 7 memo
+
+/-- Guarding a missing raw fresh name exposes its actual synthesis refusal. -/
+example : captureExpr C (.name "se01")
+    { funs := [], mutableFreshNames := ["se01"] } ([], 7) {} =
+    .error "unknown name se01" :=
+  capture_guarded_error_eq C "se01" "se" 1 _ [] 7 {} _ rfl rfl
+    (by rw [synth]; rfl)
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
