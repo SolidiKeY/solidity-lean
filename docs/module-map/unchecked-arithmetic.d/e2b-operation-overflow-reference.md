@@ -3,7 +3,7 @@
 | Module | Status |
 | --- | --- |
 | `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Generic ordinary/numeric-selected/reference-copy result shapes and distinct literal/value conversion dispatch are proposed alongside the H8465 typed overlay. Closed transitions, recursive erasure/execution/fuel obligations and required controls remain under review. |
-| `Examples/Lowering/Total/OperationOverflowReference.lean` | Existing Source primitive control: a read returning `none` fails unchanged while a type-correct nonstatic write succeeds with its complete journaled state. This is not a numeric missing-cell counterexample or an overlay/Request correspondence claim. |
+| `Examples/Lowering/Total/OperationOverflowReference.lean` | Existing Source primitive control: a read returning `none` fails unchanged while a type-correct nonstatic write succeeds with its complete journaled state. Source helper controls also preserve a failing callee's complete global state while restoring outer locals, and distinguish journal/log rollback from heap restoration. These are conditional helper laws, not complete call-boundary, numeric missing-cell or overlay/Request correspondence claims. |
 
 The full proposal is preserved in that module. Consumer REVISE remains binding;
 H8465 selects the typed overlay; its detailed relations and assertion/catch model

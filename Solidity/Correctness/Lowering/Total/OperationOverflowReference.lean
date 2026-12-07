@@ -160,9 +160,26 @@ that wrapper. The staged wrapper returns the original unsupported-calldata stuck
 error when `known = false` and `τ.containsCalldata`, and otherwise runs its body.
 
 The required interior is
-`eval rhs >>= fun v => evalLoc lhs >>= fun loc => liftSource (get v) >>= fun scalar =>
-stageWrite loc scalar >>= fun receipt => checkWritten receipt >>= fun result =>
-return (.val result)`.
+`eval rhs >>= fun v => rememberRhs rhs v >>= fun occurrence =>
+evalLoc lhs >>= fun loc => liftSource (get v) >>= fun scalar =>
+prepareWrite occurrence scalar >>= fun prepared =>
+stageWrite prepared loc writePolicy >>= fun receipt =>
+checkWritten receipt >>= fun result => return (.val result)`.
+
+`rememberRhs` retains the just-completed recursive RHS occurrence, including its
+original type, evaluated `SRVal`, invocation/path and reached history/snapshots,
+before destination evaluation can enter a call or append other stage records.
+It neither extracts a scalar nor evaluates the RHS again. `prepareWrite` pairs
+that saved occurrence with the scalar extracted afterward; it cannot select a
+later operation from the destination's history. Both bookkeeping operations are
+total and preserve all effective Source fields, errors and resource state; their
+closed definitions and exact metadata equations remain obligations of the staged
+evaluator. They are internal interpreter operations, not caller-supplied callbacks,
+reachability certificates or assumed agreement. `writePolicy` is the value-free
+selection from the independently associated annotation at this write site; it
+contains no evaluated check value, target output or producer-success evidence.
+The recursive execution must derive the correspondence among that selection,
+occurrence, prepared value and returned receipt. No new parent premise supplies it.
 `liftSource` lifts a pure `Source.R` result, preserving state and mapping its halt
 to the ordinary Source-halt branch. `checkWritten` runs only the actually selected
 post-write check; absent that annotation it adds no guard or narrowing. Its return
@@ -323,7 +340,7 @@ spine above. Retain the original RHS type `σ`, its `RExpr E Γ σ` and evaluate
 location; a non-storage destination fails with `stuck "copy target"`. At a
 storage path `p`, the staged `copyInto F n τ p` dispatches on that retained RHS:
 string literals copy bytes data, calldata references perform their actual
-calldata-to-memory conversion before copying, and scalar values use the
+calldata-to-memory conversion before copying, and remaining `.val` forms use the
 applicable staged `storeVal`. Other forms retain `stuck "copy source"`.
 After successful copying, compute and return the destination `storRef τ p`,
 including its own possible failure; do not return the copied RHS value or
