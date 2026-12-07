@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Lowering/Sim/UncheckedShortCircuit.lean:Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit.simulates": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Sim/UncheckedShortCircuit.lean:Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit.source_small": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
