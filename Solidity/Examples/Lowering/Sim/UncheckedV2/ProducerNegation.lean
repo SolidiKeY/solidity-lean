@@ -110,8 +110,12 @@ private def finish (target : State C Γ) (out : Idx Γ (.val .int))
 theorem ordinary_state (fuel : Nat) :
     ordinaryProgram.runF fuel (start 7 (by decide)) =
       .ok (finish (start 7 (by decide)) .here ⟨7, by decide⟩ ⟨-7, by decide⟩) := by
-  change ordinaryProgram.run (start 7 _) = _
-  rfl
+  have result := Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures_wrapped_run
+    (.fresh "se" 0) (.fresh "se" 1) .here (start 7 (by decide)) 8 (by decide)
+    (.simple (.local (.there .here))) 7 (by decide) rfl fuel
+  have u : Source.IntTy.u256.wrap 7 = 7 := by decide +kernel
+  have v : (Solidity.Lowering.V07.SignedWidthCasts.ty 8 (by decide)).wrap (-7) = -7 := by decide +kernel
+  simpa only [u, v] using result
 theorem minimum_state (fuel : Nat) :
     ordinaryProgram.runF fuel (start (-128) (by decide)) =
       .ok (finish (start (-128) (by decide)) .here
@@ -127,8 +131,13 @@ theorem alias_minimum_state (fuel : Nat) :
     aliasProgram.runF fuel (start (-128) (by decide)) =
       .ok (finish (start (-128) (by decide)) (.there .here)
         ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808, by decide⟩ ⟨-128, by decide⟩) := by
-  change aliasProgram.run (start (-128) _) = _
-  rfl
+  have result := Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures_wrapped_run
+    (.fresh "se" 0) (.fresh "se" 1) (.there .here) (start (-128) (by decide))
+    8 (by decide) (.simple (.local (.there .here))) (-128) (by decide) rfl fuel
+  have u : Source.IntTy.u256.wrap (-128) =
+      115792089237316195423570985008687907853269984665640564039457584007913129639808 := by decide +kernel
+  have v : (Solidity.Lowering.V07.SignedWidthCasts.ty 8 (by decide)).wrap (-(-128)) = -128 := by decide +kernel
+  simpa only [u, v] using result
 #print axioms ordinary_state
 #print axioms minimum_state
 #print axioms alias_state

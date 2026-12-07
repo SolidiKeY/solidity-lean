@@ -632,4 +632,39 @@ theorem no_source_integer_width_seven : ¬ ∃ t : Source.IntTy, t.bits = 7 := b
 #print axioms arithmetic_lowered
 #print axioms arithmetic_accepted
 #print axioms checked_narrowing
+
+def mixedWidthArithmeticRequest (t : Source.IntTy) (tail : ECtx)
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name "x") (.binop op (.name "x") (.name "x"))],
+    callerScope sc, ⟨(("x", .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail,
+      next), memo⟩⟩, none⟩
+
+/-- Arbitrary supported scalar tails, including repeated names, retain the
+numeric head for checked x = x op x producer inference. -/
+theorem mixed_width_arithmetic_produced (t : Source.IntTy) (tail : ECtx)
+    (shape : ∀ q ∈ tail, WidthLocalShape q.2)
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (mixedWidthArithmeticRequest t tail op next memo sc) = some s := by
+  apply MixedWidthArithmeticHeadInput.produced
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, "x", t, tail, op, hop, shape, rfl, rfl⟩
+
+/-- uint8 subtraction keeps the numeric first x despite a later Boolean x
+and signed int16 local. This proves producer success, not execution or a
+nonempty public elaboration receipt. -/
+theorem mixed_width_arithmetic_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (mixedWidthArithmeticRequest Source.IntTy.u8
+      [("x", .val .bool 256 []), ("y", .val .int 16 [])] .sub next memo sc) = some s := by
+  apply mixed_width_arithmetic_produced
+  · intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl <;> simp [WidthLocalShape]
+  · exact Or.inr (Or.inl rfl)
+
+#print axioms MixedWidthArithmeticHeadInput.produced
+#print axioms MixedWidthArithmeticHeadInput.produced_body
+#print axioms mixed_width_arithmetic_produced
+#print axioms mixed_width_arithmetic_shadowed
+
 end Solidity.Examples.Lowering.Sim.CheckedOverflowV4
