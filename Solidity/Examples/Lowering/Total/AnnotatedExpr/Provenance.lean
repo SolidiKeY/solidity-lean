@@ -486,6 +486,31 @@ example (T : Decode.Tables) (G : Source.Glob writeCtx.env) (F : Source.Fr)
       (.ok (.val (.bool true)), (.cons (.bool true)
         (.cons (Source.intWrap Source.IntTy.u256 99)
           (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+private def twiceCtx : Source.Ctx := (writeCtx.push "fresh" .bool).push "count" (.int Source.IntTy.u256)
+private def twiceRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] twiceCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- Actual name inference crosses both new bindings in their source-context order. -/
+example (T : Decode.Tables) :
+    (twiceRead T).2.val.typed.toR = .local (.there (.there (.there .here))) := rfl
+/-- The actual registered read transports arbitrary old locals beneath the heterogeneous prefix. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (counter : Source.Val writeCtx.env.layout (.int Source.IntTy.u256))
+    (flag : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F n p known).run (.cons counter (.cons flag locals), state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons counter (.cons flag result.2.1), result.2.2)) :=
+  Expr.eval_local_prefix (.there .here) m G F n p known (.cons counter (.cons flag .nil)) locals state
+/-- A one-tick read still selects the old uint8, not either added value, and preserves every slot. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+          (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state)) := rfl
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
