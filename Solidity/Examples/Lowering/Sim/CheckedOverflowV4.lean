@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Syntax.Elab.Panic
+import Solidity.Correctness.Panic.Capture
 
 namespace Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 open Solidity.Correctness.Lowering
@@ -321,6 +322,111 @@ theorem signed_narrow_alignment :
     Total.Decode.tablesW.locals Γ = some L ∧
       ∃ m : Solidity.Lowering.V07.ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
         Aligned m := ⟨rfl, width_locals_aligned rfl⟩
+
+/-- Empty actual callers at every valid integer width are produced, including
+shadowed names and arbitrary counters, memo and ambient scope. -/
+theorem integer_caller_width_produced (ts : List (String × Source.IntTy)) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    let Γ := ts.map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []))
+    ∃ s, produceWidths (request (callerBody Γ next memo sc)
+      (callerEmitted C Γ next memo sc)) = some s := by
+  apply EmptyWidthInput.produced
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, ts, rfl⟩
+
+/-- The reported accepted uint8 caller now has an exactly produced Source
+body. The old producer-gap theorem remains true; diagram adoption is separate. -/
+theorem narrow_caller_width_body (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ s b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap b'.ctx u.Γ,
+        b'.site = .loop ∧ u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.Reads b' s := by
+  obtain ⟨s, hs⟩ := integer_caller_width_produced [("x", Source.IntTy.u8)] next memo sc
+  exact ⟨s, width_produced_body _ _ rfl (caller_production _ _ _ _ _)
+    (caller_accepted _ _ _ _ _) s hs⟩
+
+def widthArithmeticRequest (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name "x") (.binop op (.name "x") (.name "x"))],
+    callerScope sc, ⟨((("x", t) :: ts).map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits [])), next), memo⟩⟩, none⟩
+
+/-- Arithmetic spelling retains actual widths and derives fixed-producer
+success; this is not a public partial-elaboration or execution receipt. -/
+theorem width_arithmetic_produced (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthArithmeticRequest t ts op next memo sc) = some s := by
+  obtain ⟨raw, d, hr, hd⟩ := width_arithmetic_head_items sourceContext
+    (ts.map (fun (x, t) => (x, Source.STy.int t))) "x" t op hop
+  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext,
+    _, raw, _, d, rfl, ?_, hr, hd, rfl⟩⟩
+  exact integer_width_locals_decoded (("x", t) :: ts)
+
+/-- The model selects the same narrow width that the Source producer retains. -/
+theorem narrow_add_selected :
+    checkedNarrow? C [("x", .val .uint 8 [])]
+      (.binop .add (.name "x") (.name "x")) = some (.uint, 8) := rfl
+
+/-- Source checked uint8 addition overflows at 400; it is not full-width addition. -/
+theorem narrow_source_add_overflow {D : Source.Layout} :
+    Source.binVal true .add
+      (.int 200 (by decide) : Source.Val D (.int Source.IntTy.u8))
+      (.int 200 (by decide)) = Source.panic .arithmetic := by
+  change Source.intRes Source.IntTy.u8 true 400 = Source.panic .arithmetic
+  exact Source.intRes_overflow _ _ (by decide)
+
+/-- The actual post-write producer emits the uint8 bound guard for x+x.
+This substep receipt does not assert complete assignment/rollback simulation. -/
+theorem narrow_add_post (next : Nat) :
+    (narrowPost C (.name "x") (.binop .add (.name "x") (.name "x"))).runFrom
+      scope ([("x", .val .uint 8 [])], next) =
+    .ok ([.of (ECtx.toNCtx [("x", .val .uint 8 [])])
+      (.assert (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+        (Solidity.Checked.litU 255 (by decide))))], ([("x", .val .uint 8 [])], next)) := by
+  change (narrowCheck C .uint 8 (.name "x")).runFrom scope
+    ([("x", .val .uint 8 [])], next) = _
+  have checked : check C (ECtx.toNCtx [("x", .val .uint 8 [])]) .bool
+      (inTyCond .uint 8 (.name "x")) = .ok
+        (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+          (Solidity.Checked.litU 255 (by decide))) :=
+    Solidity.Correctness.Panic.uint_narrow_condition_check [] "x" 8 (by decide)
+  simp [narrowCheck_source, ElabM.runFrom, nctx, ctx, checkIn, ElabM.lift,
+    checked, scope, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, ReaderT.pure, StateT.pure, Except.pure, ReaderT.run, StateT.run, StateT.run', get,
+    getThe, MonadStateOf.get, StateT.get, read, readThe, MonadReaderOf.read,
+    ReaderT.read, StateT.lift, liftM, monadLift, MonadLift.monadLift]
+  rfl
+
+/-- The emitted post-write bound rejects 400, matching the Source overflow
+boundary above. It is evaluated after the write, not at an operand value 200. -/
+theorem narrow_add_guard_fails :
+    (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+      (Solidity.Checked.litU 255 (by decide))).evalT
+      ((State.init C).push (t := .val .uint) (uintOfNat 400)) = .ok false := by
+  rfl
+
+#print axioms narrow_add_post
+#print axioms narrow_add_guard_fails
+
+#print axioms produceWidths_eq_some_iff
+#print axioms produceWidths_aligned
+#print axioms produceWidths_storageTyped
+#print axioms width_produced_body
+#print axioms integer_width_locals_decoded
+#print axioms EmptyWidthInput.produced
+#print axioms width_arithmetic_head_items
+#print axioms integer_caller_width_produced
+#print axioms narrow_caller_width_body
+#print axioms width_arithmetic_produced
+#print axioms narrow_add_selected
+#print axioms narrow_source_add_overflow
 
 #print axioms width_local_liftable
 #print axioms width_locals_aligned
