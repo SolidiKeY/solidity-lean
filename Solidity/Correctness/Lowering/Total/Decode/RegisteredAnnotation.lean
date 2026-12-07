@@ -442,6 +442,20 @@ theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) 
     next (P ++ Q') ⟨out', (t, Tree.fromRaw ambient out')⟩ sc s'' m'') = _
   rw [capture]
   rfl
+/-- Actual narrowing failure after a successful child prevents the continuation.
+The failure is checked at the child's returned states, without inventing returned error states. -/
+theorem Tree.hoistSyntax_neg_bind_capture_error {e α k a msg} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st₁ : ECtx × Nat) (memo memo₁ : CallMemo) (P : SProg C)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (child : rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁))
+    (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
+  change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+    next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
+  rw [capture]
+  rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
