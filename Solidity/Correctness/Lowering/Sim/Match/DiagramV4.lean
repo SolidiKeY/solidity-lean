@@ -258,5 +258,18 @@ theorem ordinary_associated (original : Body) {b u m}
       Accepted u ∧ ∃ m', diagramV4Ordinary.Assoc b' u m' :=
   ⟨b, same, w.receipt, accepted, m, of_ordinary (Or.inr ⟨w⟩)⟩
 
+/-- Structural mixed-tail arithmetic derives producer success before entering the
+shared diagram. Actual lowering/elaboration and acceptance remain required. -/
+theorem mixed_width_arithmetic_associated (b : Body) (u : Emitted)
+    (loop : b.site = .loop)
+    (family : CheckedOverflowV4.MixedWidthArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m, diagramV4Ordinary.Assoc b' u m := by
+  obtain ⟨s, produced⟩ := family.produced
+  obtain ⟨b', same, receipt, accepted, m, assoc⟩ :=
+    width_associated b u loop production accepted s produced
+  exact ⟨b', same, receipt, accepted, m, of_widths assoc⟩
+
 end DiagramV4
 end Solidity.Correctness.Lowering.Sim

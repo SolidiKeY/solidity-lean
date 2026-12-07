@@ -136,3 +136,13 @@ review at its published containing commit before any consumer retargeting.
 No consumer is retargeted here; all original arguments and `hk` uses remain.
 All previously listed universal coverage, forward/backward simulation,
 CallerBound and SessionLift obligations remain open.
+
+
+`DiagramV4.mixed_width_arithmetic_associated` consumes the reviewed
+`CheckedOverflowV4.MixedWidthArithmeticHeadInput` structural family, derives
+width-producer success internally and injects its receipt into `diagramV4Ordinary`.
+It retains actual loop `ProductionV2`, `Accepted` and all `SameInput` fields.
+The example `mixed_width_arithmetic_initial` additionally retains association
+and initial matching for every Source state. This sufficient family allows
+mixed scalar tails and repeated names; it does not prove nonempty public
+elaboration, runtime execution, universal coverage or width7 representation.
