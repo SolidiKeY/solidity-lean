@@ -267,6 +267,8 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/Guard.lean` | The guarded cycle `elabStmtP → elabStmt1 → hoist → elabStmtsP` at `x = 0;` (`no_guard_cycle`; one decrease proved, three `#guard`ed); clause 2 of `elabKernelTotal` from the arms' decrease at the knot's record (`elabKernelInduction_of_stableAt`). |
 | `Correctness/Elab/KnotStable/HoistArrayConditional.lean` | Conditional cut agreement for the `#array` and byte-literal Hoist arms, from decreases at reached statement callbacks only. |
 | `Examples/ElabTotal/HoistArrayConditional.lean` | Controls for the array and byte-literal cut helpers: unreached tails, element order, zero-cut failure and exact refusals. |
+| `Correctness/Elab/KnotStable/HoistAssignmentEntry.lean` | Conditional assignment entry-cut agreement from reached callback decreases. |
+| `Examples/ElabTotal/HoistAssignmentEntry.lean` | These callback probes isolate the production assignment entry body. |
 | `Examples/ElabTotal/HoistBytesIndexEntry.lean` | Kernel-checked executions of the actual byte-index entry through the production extraction and bounds guard. |
 | `Correctness/Elab/KnotStable/HoistCompoundAssignmentEntry.lean` | Actual compound-assignment Hoist entry agreement from the exact singleton statement cut decrease, reusing effectful-target refusal. |
 | `Examples/ElabTotal/HoistCompoundAssignmentEntry.lean` | Kernel execution controls for compound-assignment callback payload and count, strict cut refusal and effectful-target refusal. |
