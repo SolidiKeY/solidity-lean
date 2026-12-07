@@ -120,6 +120,8 @@ theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Ari
 #print axioms width_context_matching
 #print axioms integer_context_matching
 #print axioms source_provenance
+#print axioms lower_unchecked_assignment
+#print axioms lowered_unchecked_assignment
 #print axioms LocalRing.resolved
 #print axioms LocalRing.resolved_run
 #print axioms source_alias_resolved
