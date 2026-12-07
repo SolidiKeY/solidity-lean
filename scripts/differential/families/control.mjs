@@ -19,8 +19,11 @@ export function generate(rng, size) {
       `{ uint256 bound = uint256(${limit}); uint256 i = 0; do { i++; ${loopBody} } while (i < bound); }`,
       `a = helper(a, uint256(${x}));`,
       `require(${condition}, "control require");`,
+      `require(${condition});`,
+      `require(${condition}, Control(a));`,
       `assert(${condition});`,
       `if (${condition}) revert("control revert");`,
+      `if (${condition}) revert();`,
       `if (${condition}) revert Control(a);`,
       `if (${condition}) return a + ticks;`,
       `try this.probe(a, uint256(${x})) returns (uint256 value) { a = value; } catch Error(string memory) { a = uint256(${y}); } catch Panic(uint256) { b = a; } catch (bytes memory) { a = b; }`
@@ -60,8 +63,7 @@ export async function controlOptions(args) {
   const {fuzzOptions} = await import('../run.mjs');
   const familyIndex = args.indexOf('--family');
   if (familyIndex < 0 || args[familyIndex + 1] !== 'control') throw Error('expected --family control');
-  const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
-  return {...fuzzOptions(parsed), family:'control'};
+  return fuzzOptions(args);
 }
 /** Family-local deployment adapter. The scalar fallback uses selfAddress=0;
  * that is not the environment of a deployed self-call. Supply the existing
@@ -106,8 +108,11 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
     const rows=JSON.parse(readFileSync(output,'utf8'));
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete control Lean batch');
     lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
-      {status:'blocked',reason:'Lean deployment context was not confirmed'});
-  } catch(error) {lean=prepared.map(()=>({status:'blocked',reason:String(error)}));}
+      {status:'blocked',reason:'Lean deployment context was not confirmed',diagnostic:row});
+  } catch(error) {
+    const reason=[String(error),error.stdout,error.stderr].filter(Boolean).join('\n').slice(0,8192);
+    lean=prepared.map(()=>({status:'blocked',reason}));
+  }
   finally {rmSync(dir,{recursive:true,force:true});}
   for(const [i,p] of prepared.entries()) {
     let reference;
@@ -141,83 +146,13 @@ export function outputDirectory(path, root) {
   return actual;
 }
 
+/** Keep the historical CLI, but use the canonical campaign, replay receipts,
+ * minimization and recurrence accounting for both entry points. */
 export async function main(args) {
-  const {finding, findingVerdict, validateExistingFinding} = await import('../run.mjs');
-  const {seeded, minimize} = await import('../generate.mjs');
-  const {compiler} = await import('../../evm-reference/generated.mjs');
-  const {mkdirSync, appendFileSync, writeFileSync, readFileSync} = await import('node:fs');
-  const {execFileSync} = await import('node:child_process');
-  const {createHash} = await import('node:crypto');
-  const opts = await controlOptions(args);
-  const root = resolve(import.meta.dirname, '../../..');
-  opts.out = outputDirectory(opts.out, root);
-  mkdirSync(opts.out);
-  const compile = compiler(opts.compiler), rng = seeded(opts.seed);
-  const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
-  const call = (cmd, argv) => execFileSync(cmd,argv,{cwd:root,encoding:'utf8'}).trim();
-  const inputs = () => ({head:call('git',['rev-parse','HEAD']),
-    diff:call('git',['diff','HEAD']), lean:call('lean',['--version']), lake:call('lake',['--version']),
-    node:process.version, compiler:hash(opts.compiler),
-    files:Object.fromEntries(['families/control.mjs','generate.mjs','run.mjs'].map(p =>
-      [p,hash(resolve(import.meta.dirname,'..',p))]))});
-  const before = inputs();
-  writeFileSync(resolve(opts.out,'inputs.json'),JSON.stringify(before)+'\n');
-  const summary = {requested:opts.count, generated:0, agree:0, mismatch:0, invalid:0, blocked:0, unresolved:0, findings:[]};
-  const deadline = performance.now() + opts.budget * 1000;
-  const timeout = () => Math.max(1,Math.min(300000,deadline-performance.now()));
-  // This standalone campaign replays only its own family's committed fixtures.
-  const paths = call('git',['ls-tree','-r','--name-only','HEAD','--','scripts/differential/findings/'])
-    .split('\n').filter(p => /\/control-[0-9a-f]+\.json$/.test(p));
-  summary.known = [];
-  for (const path of paths) {
-    const saved = JSON.parse(call('git',['show',`HEAD:${path}`]));
-    if (saved.family !== 'control' || saved.function !== 'run()' || saved.args?.length !== 0 ||
-        saved.variant?.viaIR !== false || saved.variant?.optimizer !== false) throw Error('unsupported control finding');
-    const [actual] = await evaluateBatch([saved],compile,opts.out,timeout());
-    summary.known.push({path,status:findingVerdict(saved,actual)});
-  }
-  const memo = new Map();
-  for (let index = 0; index < opts.count && performance.now() < deadline;) {
-    const records = Array.from({length:Math.min(16, opts.count-index)}, () => ({seed:opts.seed, index:index++, ...generate(rng,opts.size)}));
-    const results = await evaluateBatch(records,compile,opts.out,timeout());
-    for (const [i, record] of records.entries()) {
-      const actual = results[i]; summary.generated++; summary[actual.status]++;
-      appendFileSync(resolve(opts.out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
-      if (actual.status === 'mismatch') {
-        const evaluate = async candidate => {
-          if (memo.has(candidate.program)) return memo.get(candidate.program);
-          if (performance.now() >= deadline) return {status:'blocked'};
-          const [result] = await evaluateBatch([candidate],compile,opts.out,timeout());
-          if (result.status !== 'blocked') memo.set(candidate.program,result);
-          return result;
-        };
-        let reduced;
-        try { reduced = await minimize(record,evaluate,render); }
-        catch (error) {
-          summary.unresolved++;
-          appendFileSync(resolve(opts.out,'shrinks.jsonl'),JSON.stringify({index:record.index,error:String(error)})+'\n');
-          continue;
-        }
-        appendFileSync(resolve(opts.out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
-        if (!reduced.complete) summary.unresolved++;
-        else {
-          const fixture = finding(reduced.record,reduced.observation,reduced.minimality);
-          const path = resolve(import.meta.dirname,'../findings',fixture.name);
-          try { writeFileSync(path,JSON.stringify(fixture.data,null,2)+'\n',{flag:'wx'}); }
-          catch (error) { if (error.code !== 'EEXIST') throw error; validateExistingFinding(path,fixture.data); }
-          if (!summary.findings.includes(fixture.name)) summary.findings.push(fixture.name);
-        }
-      }
-    }
-    writeFileSync(resolve(opts.out,'report.json'),JSON.stringify(summary)+'\n');
-    console.log(JSON.stringify(summary));
-  }
-  const after = inputs();
-  writeFileSync(resolve(opts.out,'inputs-after.json'),JSON.stringify(after)+'\n');
-  if (JSON.stringify(before) !== JSON.stringify(after)) throw Error('campaign inputs changed');
-  summary.unrun = opts.count-summary.generated;
-  writeFileSync(resolve(opts.out,'report.json'),JSON.stringify(summary)+'\n');
-  return summary.known.some(r => !['fixed','known-mismatch'].includes(r.status)) || summary.generated !== summary.requested || summary.invalid || summary.blocked || summary.mismatch || summary.unresolved ? 1 : 0;
+  await controlOptions(args);
+  const {fuzzMain} = await import('../run.mjs');
+  return fuzzMain(args);
 }
+
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1])
   main(process.argv.slice(2)).then(code => {process.exitCode=code;}).catch(error => {console.error(error);process.exitCode=2;});

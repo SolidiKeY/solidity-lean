@@ -1,0 +1,50 @@
+import Solidity.Syntax.Checked
+import Solidity.Semantics.Run
+/-!
+Kernel controls for existing guard outcomes in unchecked-entry reconciliation.
+These laws describe existing panic guards and their complete continuations.
+They do not define a repaired entry or select an admission/error policy.
+-/
+namespace Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
+open Semantics
+
+/-- Generated `if (!g) revert Panic(code)`: exact success and halt outcomes. -/
+private theorem guard_complete_run {C : Contract} {Γ : Ctx}
+    (σ : State C Γ) (code : Nat) (g : Val C Γ .bool) :
+    (panicStmt code g).runR σ =
+      match g.evalT σ with
+      | .error h => .error h
+      | .ok true => .ok ⟨σ, List.prefix_refl _⟩
+      | .ok false => .error (THalt.ofData (encodePanic code)) := by
+  change TRun.ite g .refl TRun.nil .refl
+    (TRun.seq (TRun.revertData [.bytes (encodePanic code)]) TRun.nil) σ = _
+  cases h : g.evalT σ with
+  | error halt => simp only [TRun.ite, h, bind, Except.bind]
+  | ok b =>
+    cases b
+    · simp [TRun.ite, h, boolT, TRun.seq, TRun.revertData,
+        RevPart.evalT, bind, Except.bind, Except.map, pure, Except.pure]
+    · simp only [TRun.ite, h, bind, Except.bind]
+      rfl
+
+/-- The guarded Solidity continuation runs in the identical full state on success. -/
+private theorem guard_then_complete_run {C : Contract} {Γ Δ : Ctx}
+    (σ : State C Γ) (code : Nat) (g : Val C Γ .bool) (tail : Prog C Γ Δ) :
+    (Prog.cons (panicStmt code g) tail).runR σ =
+      match g.evalT σ with
+      | .error h => .error h
+      | .ok true => tail.runR σ
+      | .ok false => .error (THalt.ofData (encodePanic code)) := by
+  change TRun.seq (panicStmt code g).runR tail.runR σ = _
+  unfold TRun.seq
+  rw [guard_complete_run]
+  cases h : g.evalT σ with
+  | error halt => rfl
+  | ok b =>
+    cases b
+    · rfl
+    · dsimp only
+      cases tail.runR σ <;> rfl
+
+
+end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
