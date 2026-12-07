@@ -27,8 +27,7 @@ precompileModules = true
 weakLeanArgs = ["--tstack=131072"]
 
 [[lean_lib]]
-name = "GoalPins"
-libName = "GoalPinsImpl"
+name = "GoalPinsImpl"
 roots = []
 globs = [
   "Solidity.Tools.GoalPins.EncodingPlan",
