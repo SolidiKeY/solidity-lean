@@ -401,6 +401,12 @@ theorem candidate_contract_impossible (hk : Solidity.Goals.elabKernelTotal)
 
 namespace Reserved
 
+/-- Reduce one preprocessing stage, then apply its explicit pure-expression laws. -/
+local macro "reserved_phase" "[" facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| (
+    conv => lhs; whnf
+    simp only [$facts,*]))
+
 /-- The reserved raw witness; the legacy witness above remains unchanged. -/
 def lowered : List RawStmt :=
   [.block [RawStmt.declBool "first1" true,
@@ -421,15 +427,11 @@ theorem flag_run (hk : Solidity.Goals.elabKernelTotal) :
   have hp : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
     (hk.1 contract).1.2.2.1
   rw [hp]
-  conv => lhs; whnf
-  simp only [RawStmt.mapExprsM, Option.mapM, fnPure_other]
-  conv => lhs; whnf
-  simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytesPure_other]
-  conv => lhs; whnf
-  simp only [RawStmt.exprs, Option.toList, List.map_cons, List.map_nil,
+  reserved_phase [RawStmt.mapExprsM, Option.mapM, fnPure_other]
+  reserved_phase [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytesPure_other]
+  reserved_phase [RawStmt.exprs, Option.toList, List.map_cons, List.map_nil,
     List.forIn_cons, List.forIn_nil, Bool.false_eq_true, if_false, narrowWholeUse?_other]
-  conv => lhs; whnf
-  simp only [narrowPure_other]
+  reserved_phase [narrowPure_other]
   conv => lhs; whnf
   rw [(hk.1 contract).1.2.2.2.1]
   unfold elabStmt1With
@@ -468,15 +470,11 @@ theorem set_flag_run (hk : Solidity.Goals.elabKernelTotal) :
       pure ([], .assign (.name "first1") (.bool false)) :=
     kernel_hoist_assign_bool hk contract "first1" false
   rw [hp]
-  conv => lhs; whnf
-  simp only [RawStmt.mapExprsM, fnPure_other]
-  conv => lhs; whnf
-  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
-  conv => lhs; whnf
-  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+  reserved_phase [RawStmt.mapExprsM, fnPure_other]
+  reserved_phase [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
+  reserved_phase [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
     Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name]
-  conv => lhs; whnf
-  simp only [narrowPure_other]
+  reserved_phase [narrowPure_other]
   conv => lhs; whnf
   rw [(hk.1 contract).1.2.2.2.2.1]
   unfold hoistStmtWith
@@ -533,8 +531,7 @@ private theorem check_condition : check contract (ECtx.toNCtx flagLocals)
   simp only [flag_not_literal, Bool.false_eq_true, if_false]
   rw [synth_flag]
   dsimp only
-  conv => lhs; whnf
-  simp only [synth_bool]
+  reserved_phase [synth_bool]
   conv => lhs; whnf
   dsimp only [Bind.bind, Except.bind, Pure.pure, Except.pure, TExpr.toVal?, BinOp.accepts, BinOp.ret]
   rw [check_flag, check_bool]
@@ -622,17 +619,13 @@ theorem loop_run (hk : Solidity.Goals.elabKernelTotal) :
   dsimp only [condition] at hg
   rw [hp]
   unfold condition
-  conv => lhs; whnf
-  simp only [RawStmt.mapExprsM, fnPure_binop, fnPure_other]
-  conv => lhs; whnf
-  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
-  conv => lhs; whnf
-  simp only [RawStmt.exprs, RawLoopSpec.exprs, Option.toList, List.flatMap_nil,
+  reserved_phase [RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+  reserved_phase [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+  reserved_phase [RawStmt.exprs, RawLoopSpec.exprs, Option.toList, List.flatMap_nil,
     List.reverse_nil, List.nil_append, List.map_cons, List.map_nil,
     List.forIn_cons, List.forIn_nil, Bool.false_eq_true, if_false,
     narrowWholeUse?_binop, narrowWholeUse?_name, narrowWholeUse?_other]
-  conv => lhs; whnf
-  simp only [narrowPure_binop, narrowPure_other]
+  reserved_phase [narrowPure_binop, narrowPure_other]
   conv => lhs; whnf
   dsimp only
   simp only [List.reverse_nil]
