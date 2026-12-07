@@ -47,4 +47,20 @@ private theorem guard_then_complete_run {C : Contract} {Γ Δ : Ctx}
       cases tail.runR σ <;> rfl
 
 
+/-- An ordered Solidity panic-check prefix retains the first halt and full continuation. -/
+private theorem guards_then_complete_run {C : Contract} {Γ Δ : Ctx}
+    (σ : State C Γ) (gs : Checked.PGuards C Γ) (tail : Prog C Γ Δ) :
+    (gs.foldr (fun (code, g) rest => Prog.cons (panicStmt code g) rest) tail).runR σ =
+      gs.foldr (fun (code, g) rest =>
+        match g.evalT σ with
+        | .error h => .error h
+        | .ok true => rest
+        | .ok false => .error (THalt.ofData (encodePanic code))) (tail.runR σ) := by
+  induction gs with
+  | nil => rfl
+  | cons guard gs ih =>
+    rcases guard with ⟨code, g⟩
+    simp only [List.foldr_cons, guard_then_complete_run, ih]
+
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
