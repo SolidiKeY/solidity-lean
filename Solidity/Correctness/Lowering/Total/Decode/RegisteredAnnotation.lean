@@ -817,6 +817,105 @@ theorem Registered.infer_local_push_eval {T R} {Γ : Source.Ctx} {f raw entry x 
   intro G F fuel p known extra locals state
   exact AnnotatedExpr.Expr.eval_local_cons (Source.Idx.ofGet? Γ.tys i slot)
     m G F fuel p known extra locals state
+private theorem index_context_heq {left right : Source.RCtx} {i j τ}
+    (contexts : left = right) (positions : i = j)
+    (a : left[i]? = some τ) (b : right[j]? = some τ) :
+    HEq (Source.Idx.ofGet? left i a) (Source.Idx.ofGet? right j b) := by
+  cases contexts; cases positions; rfl
+private theorem prefix_get_index {Γ τ} (types : Source.RCtx) (i : Nat)
+    (slot : Γ[i]? = some τ) :
+    ∃ shifted : (types ++ Γ)[types.length + i]? = some τ,
+      Source.Idx.ofGet? (types ++ Γ) (types.length + i) shifted =
+        AnnotatedExpr.prefixIndex types (Source.Idx.ofGet? Γ i slot) := by
+  induction types with
+  | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add, AnnotatedExpr.prefixIndex]; exact ⟨slot, trivial⟩
+  | cons ty rest ih =>
+    obtain ⟨shifted, same⟩ := ih
+    have next : ((ty :: rest) ++ Γ)[(ty :: rest).length + i]? = some τ := by
+      simpa only [List.cons_append, List.length_cons, Nat.succ_add, List.getElem?_cons_succ] using shifted
+    refine ⟨next, ?_⟩
+    simpa only [List.cons_append, List.length_cons, Nat.succ_add, Source.Idx.ofGet?,
+      AnnotatedExpr.prefixIndex] using congrArg Source.Idx.there same
+/-- Actual registered name inference across an arbitrary prefix that misses this name.
+The heterogeneous equality records the real context-type transport; raw arguments stay opaque. -/
+theorem Registered.infer_local_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (added.map Prod.snd) (Source.Idx.ofGet? Γ.tys i slot)) := by
+  dsimp only
+  have found : ((added ++ Γ.locals).map Prod.fst).idxOf? x = some (added.length + i) := by
+    induction added with
+    | nil => simpa using index
+    | cons binding rest ih =>
+      have different := miss binding (by simp)
+      have tail := ih (fun b hb => miss b (by simp [hb]))
+      simp only [List.cons_append, List.map_cons, List.idxOf?_cons,
+        show (binding.1 == x) = false from by simpa using different, Bool.false_eq_true,
+        if_false, tail, Option.map_some, List.length_cons, Nat.succ_add]
+  obtain ⟨shifted, same⟩ := prefix_get_index (added.map Prod.snd) i slot
+  have nextSlot : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys[added.length + i]? = some τ := by
+    simpa [Ctx.tys, List.map_append] using shifted
+  have resolved : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).resolve x = some (.loc (added.length + i)) := by
+    simp only [Ctx.resolve, Source.Env.resolve, found]
+  refine ⟨Source.Idx.ofGet? _ _ nextSlot, ?_, ?_⟩
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved nextSlot) _ m
+  · exact (index_context_heq (by simp [Ctx.tys]) (by simp) nextSlot shifted).trans (heq_of_eq same)
+/-- Install an ordered typed value prefix in the actual extended named context. -/
+def namedPrefixLocals (Γ : Source.Ctx) (added : List (String × Source.STy))
+    (values : Source.Locals Γ.env.layout (added.map Prod.snd)) (locals : Source.Locals Γ.env.layout Γ.tys) :
+    Source.Locals Γ.env.layout ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys :=
+  cast (congrArg (Source.Locals Γ.env.layout) (by simp [Ctx.tys])) (AnnotatedExpr.prefixLocals values locals)
+private theorem local_prefix_cast {E Γ Δ types τ} (contexts : Δ = types ++ Γ)
+    (i : Source.Idx Γ τ) (j : Source.Idx Δ τ) (same : HEq j (AnnotatedExpr.prefixIndex types i))
+    (m : AnnotatedExpr.Mode) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (values : Source.Locals E.layout types) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((AnnotatedExpr.Expr.mk (.local j) m).eval G F fuel p known).run
+        (cast (congrArg (Source.Locals E.layout) contexts.symm) (AnnotatedExpr.prefixLocals values locals), state) =
+      let result := ((AnnotatedExpr.Expr.mk (.local i) m).eval G F fuel p known).run (locals, state)
+      (result.1, (cast (congrArg (Source.Locals E.layout) contexts.symm)
+        (AnnotatedExpr.prefixLocals values result.2.1), result.2.2)) := by
+  cases contexts
+  cases eq_of_heq same
+  exact AnnotatedExpr.Expr.eval_local_prefix i m G F fuel p known values locals state
+/-- Actual registered prefix inference joined to full evaluation with the real locals cast.
+Static inference fuel and every runtime horizon remain independent. -/
+theorem Registered.infer_local_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ, ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (added.map Prod.snd))
+        (locals : Source.Locals Γ.env.layout Γ.tys) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals Γ added values locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (namedPrefixLocals Γ added values result.2.1, result.2.2)) := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix (T := T) (n := n)
+    added selected spelled index slot miss ambient m
+  refine ⟨⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩, ⟨.local idx, m⟩, ?_, inferred, ?_⟩
+  · have resolved : Γ.resolve x = some (.loc i) := by simp [Ctx.resolve, Source.Env.resolve, index]
+    rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved slot) _ m
+  · intro G F fuel p known values locals state
+    exact local_prefix_cast (by simp [Ctx.tys]) _ idx aligned m G F fuel p known values locals state
 /-- Registered builtin construction reuses actual argument inference and live status/type guards.
 Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
 theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
