@@ -302,6 +302,32 @@ theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc
   rw [named_struct_eq]
   simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
   rfl
+/-- The empty declaration guard refuses before inspecting names, effects or callbacks. -/
+theorem Tree.hoistSyntax_named_empty_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (empty : ((C.structFields f).map Prod.fst).isEmpty = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): {f} is not a struct or a function declared before this one" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [empty, reduceIte]
+  rfl
+/-- Invalid original names refuse before the effect-order guard and every callback. -/
+theorem Tree.hoistSyntax_named_names_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}) names each member of {f} once: {(C.structFields f).map Prod.fst}" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, Bool.false_eq_true, reduceIte]
+  rfl
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
