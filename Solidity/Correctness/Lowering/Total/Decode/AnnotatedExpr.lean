@@ -843,6 +843,16 @@ theorem Term.ModesAgree.replace {Γ} {root child : Term E Γ} (m subtree : Mode)
           simpa only [Mode.replace, Mode.node, if_pos rfl, Mode.child] using
             nextAgree suffix e reached
         · simp only [Mode.replace, Mode.node, if_neg same, Mode.child]
+/-- Actual helper conversion preserves precisely the expression occurrences that carry modes.
+No expression-level conversion node or flag at a helper endpoint is introduced. -/
+theorem Term.ModesAgree.convert_iff {Γ σs ps} (args : RArgs E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m m' : Mode) :
+    (Term.convArgs (args.convert ps fit)).ModesAgree m m' ↔ (Term.args args).ModesAgree m m' := by
+  constructor
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mpr found)
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mp found)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -893,6 +903,120 @@ theorem Term.eval_replace_modes {Γ} {root child : Term E Γ} (m subtree : Mode)
     (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
     root.eval G F n m p known reverse = root.eval G F n (m.replace path subtree) p known reverse :=
   Term.eval_congr_modes n root G F _ _ p known reverse (Term.ModesAgree.replace m subtree path found agree)
+/-- A local complete-action equation composes through an actual structural path.
+Every frame and helper direction is retained, at all horizons up to the parent fuel;
+for a proper descendant no whole-parent equation is assumed. The child's flags may differ. -/
+theorem Term.eval_replace_action {Γ} {root child : Term E Γ} (m subtree : Mode)
+    (path : List Nat) (found : root.at path = some child)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool)
+    (localAction : ∀ frame k, k ≤ n → ∀ rev,
+      child.eval G frame k (m.at path) p known rev = child.eval G frame k subtree p known rev) :
+    root.eval G F n m p known reverse = root.eval G F n (m.replace path subtree) p known reverse := by
+  induction path generalizing root m F n reverse with
+  | nil =>
+    cases found
+    exact localAction F n (Nat.le_refl n) reverse
+  | cons i path ih =>
+    cases slot : root.parts[i]? with
+    | none => simp [Term.at, slot] at found
+    | some next =>
+      have nextFound : next.at path = some child := by simpa [Term.at, slot] using found
+      have actions (frame : Fr) (k : Nat) (fuel : k < n) (rev : Bool)
+          (j : Nat) (part : Term E Γ) (atPart : root.parts[j]? = some part) :
+          part.eval G frame k (m.child j) p known rev =
+            part.eval G frame k ((m.replace (i :: path) subtree).child j) p known rev := by
+        by_cases same : j = i
+        · subst j
+          have eqPart : part = next := by rw [slot] at atPart; exact (Option.some.inj atPart).symm
+          subst part
+          have installed := ih (m.child i) nextFound frame k rev (fun fr horizon bound direction =>
+            localAction fr horizon (by omega) direction)
+          simpa only [Mode.replace, Mode.child_node, if_pos rfl] using installed
+        · rw [Mode.replace_child_ne m i j path subtree same]
+      have children (frame : Fr) :
+          ChildEquations G frame root n m (m.replace (i :: path) subtree) p known := by
+        constructor
+        · intro τ j a k atPart fuel; exact actions frame k fuel false j (.expr a) atPart
+        · intro τs j a k atPart fuel; exact actions frame k fuel false j (.args a) atPart
+        · intro τs j a k atPart fuel; exact actions frame k fuel true j (.args a) atPart
+        · intro τs j a k atPart fuel; exact actions frame k fuel false j (.convArgs a) atPart
+        · intro τ j a k atPart fuel; exact actions frame k fuel false j (.lval a) atPart
+      cases root with
+      | expr e => exact evalE_congr_children G F n m _ e p known rfl (children _)
+      | args es =>
+        cases reverse
+        · exact evalArgs_congr_children G F n m _ es p known (children F)
+        · exact evalArgsRev_congr_children G F n m _ es p known (children F)
+      | convArgs es => exact evalConvArgs_congr_children G F n m _ es p known (children F)
+      | lval l => exact evalLoc_congr_children G F n m _ l p known (children F)
+/-- Lift an established expression child's bounded complete-action equation to its parent.
+At the empty path this is the supplied equation itself; proper descendants compose through
+all actual helpers, using the complete mode retained by the occurrence witness. -/
+theorem ChildLink.eval_replace {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (m : Mode) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool)
+    (localAction : ∀ frame k, k ≤ n →
+      child.eval G frame k p known = (Expr.mk child.term m).eval G frame k p known) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  have found : (Term.expr root.term).at link.path = some (.expr child.term) := by
+    have occurrence := link.occurrence
+    unfold Expr.at at occurrence
+    cases h : (Term.expr root.term).at link.path with
+    | none => simp [h] at occurrence
+    | some t =>
+      cases t <;> simp only [h, Option.bind_some] at occurrence
+      case expr e =>
+        have aligned := congrArg (fun (a : Σ τ, Expr E Γ τ) => (Term.expr a.2.term : Term E Γ))
+          (Option.some.inj occurrence)
+        simpa only [h] using congrArg some aligned
+      all_goals contradiction
+  apply Term.eval_replace_action root.mode m link.path found G F n p known false
+  intro frame k fuel reverse
+  rw [Expr.mode_at_of_at link.occurrence]
+  exact localAction frame k fuel
+/-- A reached resolved constant discharges its complete local equation by computation.
+All of its mode flags may change, without a child inference or success-only premise. -/
+theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.const q) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- A local-variable read also discharges its complete equation independently of node flags.
+The real indexed lookup, state, timeout and outer calldata guard remain unchanged. -/
+theorem ChildLink.eval_replace_local {Γ τ σ} {root : Expr E Γ τ} {i : Source.Idx Γ σ} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.local i) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- Agreement on original argument expression occurrences preserves the converted helper action.
+The real conversion and value extraction still run under the unchanged caller frame. -/
+theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m : Mode)
+    (agree : (Term.args args.term).ModesAgree args.mode m)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term m).convert ps fit).eval G F n p known :=
+  Term.eval_congr_modes n (.convArgs (args.term.convert ps fit)) G F _ _ p known false
+    ((Term.ModesAgree.convert_iff args.term fit args.mode m).mpr agree)
+/-- Transport a bounded child equation from its original argument path through actual argsFit
+conversion. The entire converted action, including conversions and failures, is retained. -/
+theorem Args.eval_convert_replace {Γ σs ps τ} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (child : RExpr E Γ τ)
+    (path : List Nat) (found : (Term.args args.term).at path = some (.expr child)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (localAction : ∀ frame k, k ≤ n →
+      (Expr.mk child (args.mode.at path)).eval G frame k p known =
+        (Expr.mk child m).eval G frame k p known) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term (args.mode.replace path m)).convert ps fit).eval G F n p known := by
+  apply Term.eval_replace_action args.mode m path ((Term.convert_occurrence args.term fit path child).mpr found)
+    G F n p known false
+  intro frame k fuel reverse
+  exact localAction frame k fuel
 /-- A queried expression or helper retains its complete computation under occurrence-mode
 agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
 theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}

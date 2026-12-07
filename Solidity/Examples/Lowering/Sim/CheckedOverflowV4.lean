@@ -258,6 +258,83 @@ theorem boolean_sequence_nonempty (next : Nat) (memo : CallMemo) (sc : ElabScope
   intro h
   cases h
 
+/-- Parameterized arithmetic callers preserve counter, memo and ambient scope.
+The checked scope is constructed here, not claimed equal to another policy. -/
+def arithmeticHeadRequest (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name x) (.binop op (.name x) (.name x))],
+    callerScope sc, ⟨(((x, p) :: ps).map (fun (y, q) => (y, .val q 256 [])), next), memo⟩⟩,
+    none⟩
+
+/-- Every supported numeric/operator choice belongs to the structural family,
+including arbitrary names, mixed primitive tails and shadowed later names. -/
+theorem arithmetic_head_input (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ArithmeticHeadInput (arithmeticHeadRequest x p ps op next memo sc) :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    x, p, ps, op, hp, hop, rfl, rfl⟩
+
+/-- Kernel producer success is distinct from public partial-elaboration receipts. -/
+theorem arithmetic_head_produced (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ s, produce (arithmeticHeadRequest x p ps op next memo sc) = some s :=
+  (arithmetic_head_input x p ps op next memo sc hp hop).produced
+
+/-- A signed multiply sees the first signed binding despite a later Boolean. -/
+theorem signed_mul_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (arithmeticHeadRequest "x" .int [("x", .bool), ("y", .uint)]
+      .mul next memo sc) = some s :=
+  arithmetic_head_produced _ _ _ _ next memo sc (Or.inr rfl) (Or.inr (Or.inr rfl))
+
+/-- Unsigned subtraction exercises a different operator/type combination. -/
+theorem unsigned_sub_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (arithmeticHeadRequest "x" .uint [("x", .int)] .sub next memo sc) = some s :=
+  arithmetic_head_produced _ _ _ _ next memo sc (Or.inl rfl) (Or.inr (Or.inl rfl))
+
+/-- The retained overflow control is a member of the new family. Its existing
+external pipeline evaluation is still not a kernel production receipt. -/
+theorem retained_arithmetic_input : ArithmeticHeadInput (request arithmeticBody arithmeticEmitted) :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    "x", .uint, [], .add, Or.inl rfl, Or.inl rfl, rfl, rfl⟩
+
+/-- Actual accepted empty checked production admits width-preserving local
+alignment even though the retained full-width producer still has its gap. -/
+theorem narrow_caller_alignment (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      Total.Decode.tablesW.locals Γ = some [("x", .int Source.IntTy.u8)] ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap [.int Source.IntTy.u8] u.Γ,
+        Aligned m := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, rfl, ?_⟩
+  exact width_locals_aligned (Γ := [("x", .val .uint 8 [])])
+    (L := [("x", .int Source.IntTy.u8)]) rfl
+
+/-- Signed width is retained, independently of names and later bindings. -/
+theorem signed_narrow_alignment :
+    let Γ : ECtx := [("x", .val .int 8 []), ("x", .val .bool 256 [])]
+    let L : List (String × Source.STy) :=
+      [("x", .int { Source.IntTy.u8 with signed := true }), ("x", .bool)]
+    Total.Decode.tablesW.locals Γ = some L ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
+        Aligned m := ⟨rfl, width_locals_aligned rfl⟩
+
+#print axioms width_local_liftable
+#print axioms width_locals_aligned
+#print axioms narrow_caller_alignment
+#print axioms signed_narrow_alignment
+
+#print axioms ArithmeticHeadInput.produced
+#print axioms ArithmeticHeadInput.associated
+#print axioms arithmetic_head_input
+#print axioms arithmetic_head_produced
+#print axioms signed_mul_shadowed
+#print axioms unsigned_sub_shadowed
+#print axioms retained_arithmetic_input
+
 #print axioms EmptyPrimitiveInput.booleanSequence
 #print axioms BooleanSequenceInput.produced
 #print axioms BooleanSequenceInput.associated
