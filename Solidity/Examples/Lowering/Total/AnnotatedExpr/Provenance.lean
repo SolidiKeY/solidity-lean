@@ -504,6 +504,43 @@ example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
     (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
     ((convertedExtended m).eval G F 1).run (.cons extra locals, state) =
       (.error .timeout, (.cons extra locals, state)) := rfl
+private def extendedWriteRoot (T : Decode.Tables) (m : Mode) :
+    Expr extendedCtx.env extendedCtx.tys (.int Source.IntTy.u256) :=
+  (writeExtended T).2.val.annotate m
+/-- Actual inference shifts the destination as well as the genuinely converted source. -/
+example (T : Decode.Tables) (m : Mode) :
+    (extendedWriteRoot T m).term = .assign (.local (.there .here))
+      (.conv (.local (.there (.there .here))) (.inl rfl)) := rfl
+/-- The two actual registered assignments agree across extension at every horizon.
+This concrete chosen program transports its write, not just its converted child value. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F n p known).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      let result := (((writeInferred T).2.val.annotate m).eval G F n p known).run
+        (.cons (Source.intWrap Source.IntTy.u256 99)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | (_ | n)) <;> cases known <;> rfl
+/-- The conversion requires a third tick before this assignment can write and return uint256. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F 3).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 7)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u256 7)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+/-- Two ticks still fail in the converted RHS, preserving the old destination and fresh local. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.error .timeout, (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
 /-- The shifted assignment updates the old destination, not the newly added local. -/
 example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
     (extra : Source.Val E.layout .bool) (state : Source.St E) :
