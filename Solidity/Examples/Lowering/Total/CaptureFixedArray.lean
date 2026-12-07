@@ -97,6 +97,24 @@ theorem memory_collision : captureExpr C e { funs := [] }
   rw [capture_mem_fixed_scalar_index_zero_eq C "se7" .uint 2 (by decide)]
   rfl
 
+/-- The integrated indexed-reference export rejects this actual storage base before capture. -/
+theorem storage_zero_synthesis :
+    synth C (ECtx.toNCtx (("se7", .alias (.fixed .uint 0) rows) ::
+      [("se1", .val .bool 256 [])])) e =
+      .error "index 0 out of bounds of a length-0 array" :=
+  Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceIndex.storage_bounds
+    C _ (.name "se7") .uint 0 0 (.alias .here)
+    (synth_alias_cons C "se7" (.fixed .uint 0) rows _) (Nat.le_refl 0)
+
+/-- The same integrated bounds export applies to a Boolean memory base with an occupied fresh name. -/
+theorem memory_zero_synthesis :
+    synth C (ECtx.toNCtx (("se7", .mem (.fixed .bool 0) []) ::
+      [("se1", .val .bool 256 [])])) e =
+      .error "index 0 out of bounds of a length-0 array" :=
+  Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceIndex.memory_bounds
+    C _ (.name "se7") .bool 0 0 (.var .here rfl)
+    (synth_mem_cons C "se7" (.fixed .bool 0) [] _ rfl) (Nat.le_refl 0)
+
 /-- Bounds refusal precedes the genuine fresh-name collision on a zero-length storage input. -/
 theorem storage_zero_before_collision : captureExpr C e { funs := [] }
     (("se7", .alias (.fixed .uint 0) rows) :: [("se1", .val .bool 256 [])], 1) {} =
