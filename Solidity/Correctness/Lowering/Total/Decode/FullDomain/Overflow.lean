@@ -1160,6 +1160,47 @@ theorem read_original_type {E : Source.Env} {scope : Option String} {refs : Refs
 example : TypeReading.annotate (project (.fn false ⟨some .pure, true⟩ .nil .nil)) ≠
     Part.fn false ⟨some .pure, true⟩ .nil .nil := by decide
 
+private def independentNested : Part Ann :=
+  .fn false ⟨some .view, true⟩ (.cons (.fn true ⟨some .pure, false⟩ .nil .nil) .nil)
+    (.cons (.fn false ⟨some .payable, true⟩ .nil .nil) .nil)
+
+private def independentRequest : Request :=
+  { FunctionMutability.request .pure with
+    contract := { vars := [], widths := [("#" ++ independentNested.spell, 0)] } }
+
+/-- Actual metadata packet extraction retains different nested parameter/return
+mutabilities on a successful empty Request. This checks a type component, not
+whole-Source association or frontend provenance of the supplied original tree. -/
+example {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) :
+    let original := independentNested
+    let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+    let i : Input WithMetadata.Occurrence := ⟨independentRequest,
+      [⟨site, original.spell, (partAnnotations original).map Ann.mutability⟩]⟩
+    i.request.Succeeds ∧ ∃ spelling,
+      TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope .memory = some
+        [.fn false [.fn true [] [] (some .pure)] [.fn false [] [] (some .payable)]
+          (some .view)] := by
+  dsimp only
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline independentRequest rfl rfl⟩, ?_⟩
+  have recovered := (readAnnotated_iff independentNested.spell independentNested).mpr
+    (FunctionTypeRoundTrip.readSig_roundtrip (by decide : independentNested.Canon))
+  let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+  let entry : Entry WithMetadata.Occurrence :=
+    ⟨site, independentNested.spell, (partAnnotations independentNested).map Ann.mutability⟩
+  let i : Input WithMetadata.Occurrence := ⟨independentRequest, [entry]⟩
+  have attached := (attachment_exact entry (project independentNested)).mp recovered
+  have hp : Projected i site independentNested := (readAt_iff i site _).mp
+    ((WithMetadata.readAt_eq_some i site _).mpr ⟨entry, ?_, ?_, attached⟩)
+  · exact ⟨_, read_original_type typed i site independentNested _ _ hp rfl rfl⟩
+  · simp [i, entry, site]
+  · simp only [i, entry, site, WithMetadata.marker, Metadata.marker, Metadata.widths,
+      Metadata.contract, independentRequest, Option.bind_eq_bind, Option.bind_some,
+      Option.map_some, List.getElem?_cons_zero]
+    exact FunctionTypeRoundTrip.fnRow?_marker ""
+      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+
 end OriginalTypeProjection
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
