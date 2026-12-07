@@ -276,6 +276,8 @@ correctness.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | Kernel controls for the helper's explicit two-capture sequence. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | Actual unchecked power capture execution and simulation transport, retaining enlarged signed contexts. |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | Kernel controls for wrapping, signed readback, aliases, zero exponents and exact capture-prefix failures. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | Consumer facts for the actual signed cast prefix. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | Kernel controls for the narrow cast prefix. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Signed256.lean` | Full-word signed power through the explicit cast prefix. |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Signed256.lean` | Kernel execution controls for the explicit signed256 cast prefix. |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | Retained kernel controls for lazy Boolean assignment: exact Source and target outcomes, operand aliasing, skipped writes, small-horizon timeout, concrete relations and forward simulation through an extra caller binder. |
