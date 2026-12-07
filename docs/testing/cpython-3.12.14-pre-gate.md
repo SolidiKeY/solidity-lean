@@ -3291,7 +3291,7 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   test.test_zipfile._path.test_complexity
 ```
 
-All five assertions passed with zero case skips, errors or failures:
+All five test methods completed without assertion failures, case skips or errors:
 `test_baseline_regex_complexity`, `test_glob_depth`, `test_glob_width`,
 `test_glob_width_and_depth` and `test_implied_dirs_performance` in
 `test.test_zipfile._path.test_complexity.TestComplexity`. Supervised elapsed
