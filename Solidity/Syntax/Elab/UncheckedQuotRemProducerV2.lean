@@ -23,8 +23,10 @@ The entry keeps prepareEntry and caller wrapping under H8248. Its inherited sign
 loop admission mismatch remains a separate prerequisite and original parent
 obligation, with no exclusion. Fallback proves neither acceptance nor coverage.
 `Receipt` requires the actual public full run (program, locals/counter, CallMemo)
-and actual SProg.chain/final context. Inversion is not existence: production must
-derive guards, captures and assignment from typed lookups, without assumed emission,
+and actual SProg.chain/final context. `receipt_uint_quotrem` derives unsigned
+existence and exact chaining from actual raw/intrinsic lookups at every supported
+common width, permitting coincident slots. Their Source/placement correspondence
+remains open. Signed production must derive captures and assignment without assumed emission,
 Source success, nonzero divisors, distinct destinations, producer agreement or
 knot stability. Mapping preserves full elaboration results relative to the closed
 action, not execution correctness. Signed captures require actual embeddings,
@@ -35,8 +37,9 @@ ProductionV2 linkage retaining Accepted/SameInput remains separate consumer work
 requires generated-family safety. Use existing divPG/panicStmt, not wholesale
 withPanics. Prove exact zero payloads, successes, signed minimum divided by -1 including width256,
 operand order, aliases and complete states/results, separating both memo fields
-from execution state. General all-width laws and actual-public controls at 8/256
-for both operations/signs, zeros, minimum divided by -1, aliases and nesting remain unfinished,
+from execution state. Unsigned public controls cover both operators at every
+supported width, including zero and destination/divisor aliases, on fixed initial
+frames. General runtime laws, signed/minimum controls and nesting remain unfinished,
 as do renewed owner review, unconditional preservation, unchanged gates and H71.
 Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
 quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
@@ -220,6 +223,155 @@ actually passed to hoisting. Primitive casts still use the original arm. -/
 def hoist (stmt : RawStmt → ElabM (SProg C)) (e : RawExpr) :
     ElabM (SProg C × RawExpr) := hoistDepth C stmt (e.nodes + 1) e
 
+theorem hoist_name (stmt : RawStmt → ElabM (SProg C)) (x : String) :
+    hoist C stmt (.name x) = pure ([], .name x) := rfl
+
+theorem hoistTop_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (a b : String) (rem : Bool) (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    hoistTopWith C (hoist C stmt) (.binop (if rem then .mod else .div) (.name a) (.name b))
+      sc (Γ, k) memo =
+      .ok ((([], .binop (if rem then .mod else .div) (.name a) (.name b)), (Γ, k)), memo) := by
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have hn (x : String) : hasNarrow C Γ (.name x) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have hf : (liftM (RawExpr.binop (if rem then .mod else .div) (.name a) (.name b)).foldConst :
+      ElabM RawExpr) = pure (.binop (if rem then .mod else .div) (.name a) (.name b)) := by
+    cases rem <;> rfl
+  simp only [hoistTopWith, hf, pure_bind]
+  cases rem
+  all_goals
+    simp only [read_run, ctx_run, BinOp.shortCircuits, Bool.false_eq_true, ↓reduceIte]
+    cases order : C.evalOrder.binaryLeftToRight <;>
+      simp only [hoistBinopWith, hoistPairWith, order, Bool.false_eq_true, ↓reduceIte,
+        hoist_name, pure_bind]
+    all_goals
+      simp [powerDataNeeded, captureBefore, hn, read_run, ctx_run,
+        RawExpr.hasIncDec, RawExpr.any]
+      rfl
+
+/-- Actual assignment hoisting for named quotient/remainder, with no captures.
+Only destination synthesis is inspected by the assignment-shape callback. -/
+theorem hoistStmt_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (rem : Bool) (p : PrimTy)
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val p) = .ok id)
+    (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    (callbackRecord C (hoist C stmt) stmt).hoistStmt
+      (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)))
+      sc (Γ, k) memo = .ok ((([], .assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))), (Γ, k)), memo) := by
+  change (do let _ ← nctx
+             hoistAssignWith C (hoist C stmt) (.name d)
+               (.binop (if rem then .mod else .div) (.name a) (.name b))) _ _ _ = _
+  simp only [nctx, bind_assoc, pure_bind]
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, hoist_name]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  have hg (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (get : ElabM (ECtx × Nat)) sc st m = .ok ((st, st), m) := rfl
+  have hn (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      nctx sc st m = .ok ((st.1.toNCtx, st), m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hs := name_synth C Γ.toNCtx d p id htd hid
+  simp only [run_bind, hg, hoistTop_quotrem, hn, bind_ok, Bool.or_self,
+    Bool.false_eq_true, ↓reduceIte]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [hs]
+  rfl
+
+/-- Internal preprocessing factorization. The hoist premise is discharged by
+`hoistStmt_quotrem` for the actual candidate callbacks; it is not a receipt premise. -/
+theorem preprocess_uint_quotrem (rc : ElabRec C) (Γ : ECtx) (d a b : String)
+    (n k : Nat) (rem : Bool) (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (hh : rc.hoistStmt (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      .ok ((([], .assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))), (Γ, k)), memo)) :
+    elabStmtPWith C rc (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      rc.elabStmt1 (.assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop (if rem then .mod else .div) (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? C Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt C Γ raw = .ok raw := by
+    cases rem <;> simp [bytesStmt, raw, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?] <;> rfl
+  have narrowed (unc : Bool) : raw.mapExprsM (narrowPure C unc Γ) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, narrowPure_other,
+      narrow_uint_quotrem C unc Γ rem a b n ha hb, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val .uint n)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have ctx_value : ctx sc (Γ, k) memo = .ok ((Γ, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = rc.elabStmt1 raw sc (Γ, k) memo
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  simp only [run_bind, hh, bind_ok]
+  simp only [ctx_value, bind_ok, wd, Bool.false_eq_true, ↓reduceIte,
+    List.nil_append, bind_pure]
+
 /-- A transparent selected statement body. Recursive statement callbacks are
 explicit; this helper takes the recursive dispatcher as a callback. -/
 def closedStmtPWith (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
@@ -230,6 +382,24 @@ def closedStmtPWith (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
 theorem closedStmtPWith_eq (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
     closedStmtPWith C stmt s =
       elabStmtPClosedWith C (callbackRecord C (hoist C stmt) stmt) s := rfl
+
+/-- The selected closed body reaches its real assignment arm, without
+unfolding the recursive statement callback or assuming an emitted program. -/
+theorem closed_uint_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool) (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (id : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id) :
+    closedStmtPWith C stmt (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      (callbackRecord C (hoist C stmt) stmt).elabStmt1 (.assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo := by
+  rw [closedStmtPWith_eq]
+  exact preprocess_uint_quotrem C _ Γ d a b n k rem sc memo hd ha hb
+    (hoistStmt_quotrem C stmt Γ d a b rem .uint id htd hid sc k memo)
 
 /-- A call-layer successor is the original structural wrapper and hoist body,
 with the shallower expression callback and identical statement/call hooks. -/
@@ -295,6 +465,26 @@ def guardStmt (s : SStmt C) : SProg C :=
     (fun (code, condition) => SStmt.of s.Γ (panicStmt code condition)) ++ [s]
 
 def guardProg (P : SProg C) : SProg C := P.flatMap (guardStmt C)
+
+/-- Actual chaining of the generated unsigned divisor guard and assignment.
+The context and all slots are arbitrary, including coincident destination/operands. -/
+theorem uint_quotrem_chain (Γ : NCtx) (rem : Bool) (id ia ib : Idx Γ.ctx (.val .uint)) :
+    SProg.chain Γ.names Γ.ctx (guardProg C [SStmt.of Γ (.assignLocal id
+      (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))]) =
+      .ok ⟨Γ.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop (if rem then .mod else .div)
+          (by cases rem <;> rfl) (by cases rem <;> rfl)
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have ng (g : Val C Γ.ctx .bool) : (panicStmt 0x12 g).outNames Γ.names = Γ.names := rfl
+  have chain (v : Val C Γ.ctx .uint) (g : Val C Γ.ctx .bool) :
+      SProg.chain Γ.names Γ.ctx
+        [SStmt.of Γ (panicStmt 0x12 g), SStmt.of Γ (.assignLocal id v)] =
+        .ok ⟨Γ.ctx, .cons (panicStmt 0x12 g) (.cons (.assignLocal id v) .nil)⟩ := by
+    simp [SProg.chain, SStmt.place, ng]
+    rfl
+  cases rem <;> exact chain _ _
 
 /-- Membership in the plain supported integer-local family, not a refusal.
 Other local kinds and widths enter the nonselected body with its original hoister. -/
@@ -470,6 +660,47 @@ theorem receipt_single_selected (names : List Var) (initial : Ctx)
   · rintro ⟨P, hp, he, hc⟩
     exact ⟨⟨P, hp, he⟩, by simpa only [he] using hc⟩
 
+/-- Actual public production and chaining for the supported plain unsigned family.
+All lookup facts refer to the real context; their Source/placement linkage remains
+separate. No emitted-program, hoist agreement or nonzero-divisor premise is used. -/
+theorem receipt_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (hu : sc.unchecked = true) (memo : CallMemo) :
+    Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+      [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc (Γ, k) (Γ, k) memo memo
+      (guardProg C [SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+          (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))])
+      ⟨Γ.toNCtx.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop (if rem then .mod else .div)
+          (by cases rem <;> rfl) (by cases rem <;> rfl)
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have sel : selected sc Γ (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) = true := by
+    cases rem <;> simp [selected, integerLocal, hd, ha, hb, valid, hu]
+  constructor
+  · apply (public_single_selected C _ sc (Γ, k) (Γ, k) memo memo _ sel).2
+    refine ⟨[SStmt.of Γ.toNCtx (.assignLocal id
+      (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))], ?_, rfl⟩
+    rw [closed_uint_quotrem C _ Γ d a b n k rem sc memo hd ha hb id htd hid]
+    simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, elabStmt1ClosedWith]
+    exact uint_quotrem_assignment C Γ d a b n k rem [] [] [] hd ha hb
+      id ia ib htd hid hta hia htb hib _ sc memo
+  · exact uint_quotrem_chain C Γ.toNCtx rem id ia ib
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
@@ -506,3 +737,27 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem

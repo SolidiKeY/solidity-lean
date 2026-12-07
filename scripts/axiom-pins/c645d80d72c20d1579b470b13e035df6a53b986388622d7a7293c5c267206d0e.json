@@ -1,9 +1,21 @@
 {
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion": [
   "Quot.sound",
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem": [
   "Quot.sound",
   "propext"
  ],
@@ -18,7 +30,15 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.receipt_single_selected": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem": [
   "Quot.sound",
   "propext"
  ],
@@ -27,6 +47,10 @@
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain": [
   "Quot.sound",
   "propext"
  ],
