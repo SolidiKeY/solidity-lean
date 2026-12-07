@@ -37,4 +37,99 @@ example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   cases child
   exact ⟨by decide, capture, safe, aliases⟩
 
+/-- All branches lower statically: brk9/cnt10 and the return alias reach guard entry11.
+The exit filter keeps brk9 then the held return alias, even for a false source condition. -/
+example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let flags : LoopFlags := { brk := some (FreshNames.name "brk" 9), cnt := some (FreshNames.name "cnt" 10), ret := some r, inLoop := true }
+    ((((notAny [.brk, .ret] (some (.bool false))).run flags).run sc).run (locals, 11)).run memo =
+      .ok (((.binop .and (.unop .not (.name (FreshNames.name "brk" 9)))
+        (.binop .and (.unop .not (.name r)) (.bool false)),
+        flags), (locals, 11)), memo) ∧
+    ReservedOrigin flags 11 ["brk008", "cnt007"] (FreshNames.name "brk" 9) ∧
+    ReservedOrigin flags 11 ["brk008", "cnt007"] r := by
+  let outer : LoopFlags := { brk := some b, cnt := some k, ret := some r, inLoop := true }
+  let source := [RawStmt.ite (.bool false) [.brk] [.ite (.bool true) [.cont] [.ret none]]]
+  let init := [RawStmt.declBool "init-mark" false]
+  have succeeds : ∃ out ab final after m,
+      ((((lowerLoop (some []) (.forLoop {} init (some (.bool false)) [] source)).run outer).run sc).run
+        (locals, 9)).run memo = .ok ((((out, ab), final), after), m) := by
+    dsimp only [init, source]
+    rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ (some []) _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, _, _, _, rfl⟩
+  obtain ⟨out, ab, final, after, m, run⟩ := succeeds
+  obtain ⟨body, kinds, flags, st, cache, child, ctx, sameMemo, grow, bound, emptyCase, guardCase⟩ :=
+    for_condition_reserved (some []) {} init source (.bool false) out ab outer final sc (locals, 9)
+      after memo m ["brk008", "cnt007"] 0 (by change ValuesV2.nextIndex ["brk008", "cnt007"] 0 ≤ 9; decide) run
+  have actualBody : ((((lowerList (some []) source).run (entry outer)).run sc).run (locals, 9)).run memo =
+      .ok (((([.ite (.bool false) [.setBool (FreshNames.name "brk" 9) true]
+        [.ite (.bool true) [.setBool (FreshNames.name "cnt" 10) true]
+          [.block [.setBool r true]]]], [.brk, .cnt, .ret]),
+        { brk := some (FreshNames.name "brk" 9), cnt := some (FreshNames.name "cnt" 10),
+          ret := some r, inLoop := true }), (locals, 11)), memo) := by
+    dsimp only [source]
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ (some []) _ (Nat.lt_succ_self _)]
+    rfl
+  rw [actualBody] at child
+  cases child
+  obtain ⟨K, cut, detail⟩ := guardCase rfl
+  dsimp only [orderedNames, selectStep, selected, RawExpr.andAll] at detail
+  exact ⟨detail.1, detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected]), detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected])⟩
+
+/-- An arbitrary held return spelling may itself be protected; reuse is not freshness. -/
+example [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let n := ValuesV2.nextIndex [alias] 0
+    let flags : LoopFlags := { ret := some alias, inLoop := true }
+    ((((notAny [.ret] (some (.name "condition"))).run flags).run sc).run (locals, n)).run memo =
+      .ok (((.binop .and (.unop .not (.name alias)) (.name "condition"), flags), (locals, n)), memo) ∧
+    ReservedOrigin flags n [alias] alias := by
+  let n := ValuesV2.nextIndex [alias] 0
+  let outer : LoopFlags := { brk := some "caller-break", cnt := some "caller-continue", ret := some alias, inLoop := true }
+  have succeeds : ∃ out ab final after m,
+      ((((lowerLoop (some []) (.forLoop {} [] (some (.name "condition")) [] [.ret none])).run
+        outer).run sc).run (locals, n)).run memo = .ok ((((out, ab), final), after), m) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ (some []) _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, _, _, _, rfl⟩
+  obtain ⟨out, ab, final, after, m, run⟩ := succeeds
+  obtain ⟨body, kinds, flags, st, cache, child, ctx, sameMemo, grow, bound, emptyCase, guardCase⟩ :=
+    for_condition_reserved (some []) {} [] [.ret none] (.name "condition") out ab outer final sc
+      (locals, n) after memo m [alias] 0 (Nat.le_refl _) run
+  have actualBody : ((((lowerList (some []) [.ret none]).run (entry outer)).run sc).run
+      (locals, n)).run memo =
+      .ok (((([.block [.setBool alias true]], [.ret]),
+        { ret := some alias, inLoop := true }), (locals, n)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ (some []) _ (Nat.lt_succ_self _)]
+    rfl
+  rw [actualBody] at child
+  cases child
+  obtain ⟨K, cut, detail⟩ := guardCase rfl
+  dsimp only [orderedNames, selectStep, selected, RawExpr.andAll] at detail
+  exact ⟨detail.1, detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected])⟩
+
+/-- A continue-only body advances its own counter, then the empty-exit branch restores callers. -/
+example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let outer : LoopFlags := { brk := some b, cnt := some k, ret := some r, inLoop := true }
+    ∃ out, ((((lowerLoop none (.forLoop {} [] (some (.bool true)) [] [.cont])).run outer).run
+      sc).run (locals, 13)).run memo = .ok ((((out, []), outer), (locals, 14)), memo) := by
+  let outer : LoopFlags := { brk := some b, cnt := some k, ret := some r, inLoop := true }
+  have succeeds : ∃ out ab final after m,
+      ((((lowerLoop none (.forLoop {} [] (some (.bool true)) [] [.cont])).run outer).run sc).run
+        (locals, 13)).run memo = .ok ((((out, ab), final), after), m) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ none _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, _, _, _, rfl⟩
+  obtain ⟨out, ab, final, after, m, run⟩ := succeeds
+  obtain ⟨body, kinds, flags, st, cache, child, ctx, sameMemo, grow, bound, emptyCase, guardCase⟩ :=
+    for_condition_reserved none {} [] [.cont] (.bool true) out ab outer final sc (locals, 13)
+      after memo m [] 0 (Nat.zero_le _) run
+  have actualBody : ((((lowerList none [.cont]).run (entry outer)).run sc).run (locals, 13)).run memo =
+      .ok (((([.setBool (FreshNames.name "cnt" 13) true], [.cnt]),
+        { cnt := some (FreshNames.name "cnt" 13), ret := some r, inLoop := true }), (locals, 14)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  rw [actualBody] at child
+  cases child
+  obtain ⟨rfl, hf, rfl, rfl⟩ := emptyCase rfl
+  refine ⟨out, ?_⟩
+  simpa only [hf] using run
+
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples

@@ -1004,4 +1004,94 @@ theorem do_first_reserved [FreshNames] (rs : Option (List String)) (spec : RawLo
     exact run
 
 
+private theorem condition_cut [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init body : List RawStmt) (kinds : List Abrupt) (flags : LoopFlags)
+    (nonempty : (kinds.filter (· != .cnt)).isEmpty = false) :
+    ∃ K : LoopFlags → RawExpr → LowerM (RawStmt × List Abrupt), ∀ outer sc locals counter memo,
+      ((((LowerKernel.loopFinish spec c init [] false (do set flags; pure (body, kinds))).run outer).run
+        sc).run (locals, counter)).run memo =
+      ((((notAny (kinds.filter (· != .cnt)) (some c) >>= K outer).run flags).run sc).run
+        (locals, counter)).run memo := by
+  cases held : flags.cnt <;> exact ⟨_, fun outer sc locals counter memo => by
+    unfold LowerKernel.loopFinish
+    rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+      run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+      run_bind_ok _ _ (entry outer) flags sc _ _ memo memo (body, kinds) rfl]
+    simp only [pure_bind, List.isEmpty_nil, Bool.false_eq_true, ↓reduceIte]
+    rw [run_bind_ok (get : LowerM LoopFlags) _ flags flags sc _ _ memo memo flags rfl]
+    simp only [held, nonempty, Bool.false_eq_true, ↓reduceIte]
+    rfl⟩
+/-- A production for-loop with empty update reaches its nonempty exit-condition guard
+at the derived body world; ordered allocation and its real continuation retain reservation. -/
+theorem for_condition_reserved [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec)
+    (init source : List RawStmt) (c : RawExpr) (out : RawStmt) (ab : List Abrupt)
+    (outer final : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerLoop rs (.forLoop spec init (some c) [] source)).run outer).run sc).run before).run
+      memo = .ok ((((out, ab), final), after), memo')) :
+    ∃ body kinds flags st m,
+      ((((lowerList rs source).run (entry outer)).run sc).run before).run memo =
+        .ok ((((body, kinds), flags), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      ((kinds.filter (· != .cnt)).isEmpty = true →
+        ab = [] ∧ final = { outer with ret := if !outer.inLoop then outer.ret else flags.ret } ∧
+          after = st ∧ memo' = m) ∧
+      ((kinds.filter (· != .cnt)).isEmpty = false →
+        ∃ K : LoopFlags → RawExpr → LowerM (RawStmt × List Abrupt),
+          (∀ caller scope locals counter cache,
+            ((((LowerKernel.loopFinish spec c init [] false (do set flags; pure (body, kinds))).run
+              caller).run scope).run (locals, counter)).run cache =
+            ((((notAny (kinds.filter (· != .cnt)) (some c) >>= K caller).run flags).run scope).run
+              (locals, counter)).run cache) ∧
+          let (xs, next, n) := orderedNames (kinds.filter (· != .cnt)) flags st.2
+          let guard := RawExpr.andAll (xs.map fun x => RawExpr.unop .not (.name x)) c
+          ((((notAny (kinds.filter (· != .cnt)) (some c)).run flags).run sc).run st).run m =
+            .ok (((guard, next), (st.1, n)), m) ∧
+          (((((K outer guard).run next).run sc).run (st.1, n)).run m =
+            .ok ((((out, ab), final), after), memo')) ∧
+          ValuesV2.nextIndex names start ≤ n ∧
+          (∀ x ∈ xs, ReservedOrigin flags st.2 names x) ∧
+          ∀ k x, selected k next = some x → ReservedOrigin flags st.2 names x) := by
+  have receipt := loop_success_prefixes_reserved rs (.forLoop spec init (some c) [] source)
+    out ab outer final sc before after memo memo' names start reserved run
+  dsimp only [LowerKernel.loopGuard, LowerKernel.loopParts, LowerKernel.loopBody] at receipt
+  obtain ⟨body, kinds, flags, st, m, child, ctx, cache, grow, floor⟩ := receipt
+  refine ⟨body, kinds, flags, st, m, child, ctx, cache, grow, floor, ?_, ?_⟩
+  · intro noExits
+    have empty : kinds.filter (· != .cnt) = [] := List.isEmpty_iff.mp noExits
+    have noReturn : Abrupt.ret ∉ kinds := by
+      intro member
+      have survivor : Abrupt.ret ∈ kinds.filter (· != .cnt) :=
+        List.mem_filter.mpr ⟨member, by decide⟩
+      simpa only [empty, List.not_mem_nil] using survivor
+    have actualRun := run
+    rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs _ rfl] at actualRun
+    dsimp only [LowerKernel.loopParts, LowerKernel.loopBody, Option.getD] at actualRun
+    have known := loop_exit_no_return_no_update spec c init (lowerList rs source) outer sc
+      before.1 before.2 memo body kinds noReturn flags st m child
+    simp only [empty, orderedNames] at known
+    have worlds := congrArg (fun p => (p.1.1.1.2, p.1.1.2, p.1.2, p.2))
+      (Except.ok.inj (known.symm.trans actualRun))
+    simp only [Prod.mk.injEq] at worlds
+    exact ⟨worlds.1.symm, worlds.2.1.symm, worlds.2.2.1.symm, worlds.2.2.2.symm⟩
+  · intro nonempty
+    obtain ⟨K, cut⟩ := condition_cut spec c init body kinds flags nonempty
+    refine ⟨K, cut, ?_⟩
+    rcases order : orderedNames (kinds.filter (· != .cnt)) flags st.2 with ⟨xs, next, n⟩
+    have guardRun := notAny_ordered_condition (kinds.filter (· != .cnt)) flags c sc st.1 st.2 m
+    simp only [order] at guardRun
+    have provenance := orderedNames_reserved (kinds.filter (· != .cnt)) flags names start st.2 floor
+    simp only [order] at provenance
+    refine ⟨guardRun, ?_, provenance.1, provenance.2⟩
+    rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs _ rfl] at run
+    dsimp only [LowerKernel.loopParts, LowerKernel.loopBody, Option.getD] at run
+    rw [loopFinish_body_run_ok spec c init [] false (lowerList rs source) outer flags sc before st
+      memo m (body, kinds) child] at run
+    rw [cut outer sc st.1 st.2 m] at run
+    rw [run_bind_ok _ _ flags next sc st (st.1, n) m m _ guardRun] at run
+    exact run
+
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
