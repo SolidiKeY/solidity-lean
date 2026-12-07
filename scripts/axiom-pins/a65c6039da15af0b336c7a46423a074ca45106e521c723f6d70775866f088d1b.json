@@ -99,6 +99,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_fullwidth": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.quotient_word_check": [
   "Quot.sound",
   "propext"

@@ -64,8 +64,7 @@ inductive Operation (D : Source.Layout) : Source.STy → Type where
 Operation.source (checked : Bool) (op : Operation D t) : Source.R (Source.Val D t)
 def nativeTy (t : Source.IntTy) : Source.IntTy := ⟨t.signed, 256, by decide⟩
 
-structure OrdinaryInput (D : Source.Layout) where
-  declared : Source.IntTy
+structure OrdinaryInput (D : Source.Layout) (declared : Source.IntTy) where
   operands : Operation D (.int declared)
   lexicalChecked : Bool
   installed : Option OFMode
@@ -75,12 +74,11 @@ inductive Placement where
   | afterCapture
   | afterWrite
 
-structure NarrowInput (D : Source.Layout) where
-  declared : Source.IntTy
+structure NarrowInput (D : Source.Layout) (declared : Source.IntTy)
+    (placement : Placement) where
   value : Source.Val D (.int (nativeTy declared))
   ambient : Option OFMode
   panicData : Bool
-  placement : Placement
 ```
 
 `Operation.source` uses unchanged `binVal`, `unaryVal`, `incDecVal`, `shiftVal`,
@@ -96,43 +94,179 @@ Preserve every original construct and the full Request domain, including uncheck
 operations. Independently associate selection, spelling, widths and policies with
 original syntax; erasure alone does not establish association.
 
-## State representation: unresolved project choice
+## Selected state representation: typed overlay (H8465)
 
-`Except … value × Source.EMState` alone cannot represent every intermediate
-state: an original Source `uint8` cannot hold transient `256`. The schematic
-`uint8(255) + uint8(1)` pattern illustrates a native success followed by narrow
-failure, but concrete Request admissibility and capture/write placement still
-require proof. Do not fabricate a narrow value or discard a pending write.
+H8459 selects revision using the consumer's identified additional semantics before
+implementation; R11 and every existing premise remain intact. H8465 selects the
+typed pending-capture/write overlay alongside original `Source.EMState`. It requires
+a proved universal observation/staging relation to actual production, without added
+parent premises. The widened-environment alternative is not the selected design.
+Selection is not proof of sufficiency, acceptance of these detailed signatures,
+or approval of new assertion/catch observations. This revision remains under review.
 
-**Candidate A: typed pending capture/write overlay.** Retain the complete original
-Source state plus an explicitly separate pending stage. A pending write must
-retain a typed resolved destination `Source.Loc E.layout Γ (.int declared)`, its
-old value, the native value, stage policy and actual origin. A capture must retain
-its actual context extension/fresh-slot identity and native value. Both retain
-pre-operand, per-operand, post-conversion, arithmetic and post-stage snapshots;
-all global fields and alias-relevant information remain represented. Pending
-states are not ordinary Source states, and a narrow failure returns the pending
-state rather than silently restoring the original one.
+An original Source `uint8` cannot contain transient `256`. The schematic
+`uint8(255) + uint8(1)` pattern illustrates native success followed by narrow
+failure, but concrete Request admissibility and capture/write placement still need
+proof. Keep the wide value in the overlay; never fabricate a narrow Source value.
 
-`RepresentsStage` must relate pending reads, destinations, aliases and captures to
-actual stage states; its inductive clauses/transitions are **not supplied**.
-Prove this relation and observation span from associated syntax/execution for every
-applicable construction. No arbitrary relation proof, no-observation assumption,
-convenient producer-origin premise or opaque write callback may become an admission
-condition. Only a proved bound permits construction of the original typed value
-and commit through its original write; prove the timing relation to post-write state.
+### Typed entries, ownership and snapshots
 
-**Candidate B: widened intrinsic environment/context.** Execute wide writes and
-captures in a derived intrinsic environment retaining original widths as metadata.
-Supply complete location, storage, heap, alias and local-frame correspondence.
-Only stable in-range states project to original Source; failed/intermediate states
-retain the full widened state. Define the environment transformation and its
-execution relation before adoption. It is not selected by analogy to target code.
+A prepared numeric value must exist independently of a resolved destination: an
+assignment can finish its wide RHS before evaluating a failing/effectful location.
+The original Source type, native stored representation and narrow-check width are
+separate indices/data; do not identify a destination's width with the RHS guard's
+width or invent an arithmetic operation for a narrow-only check.
 
-Neither representation is selected or certified sufficient. Both must cover
-narrow destinations/aliases, temporaries, compound and pre/post increments,
-nested operations, loops and calls. Source identity, frame coherence and recorded
-thunk correspondence remain the decoder's existing obligations, not new premises.
+```lean
+structure PreparedValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  origin : LoopExhaustionReference.Origin
+  invocation : Nat
+  frame : Source.Fr
+  original : Source.RExpr E Γ τ
+  nativeKind : Source.IntTy
+  wide : Source.Val E.layout (.int (nativeTy nativeKind))
+  arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)
+
+inductive PendingSite (E : Source.Env) (Γ : Source.RCtx)
+    (τ : Source.STy) (nativeKind : Source.IntTy) where
+  | write (destination : Source.Loc E.layout Γ τ)
+      (operandOld : Option (Source.Val E.layout τ))
+  | capture (syntheticCtx : Source.RCtx)
+      (slot : Source.Idx syntheticCtx (.int (nativeTy nativeKind)))
+
+def PendingSite.placement : PendingSite E Γ τ nativeKind → Placement
+  | .write _ _ => .afterWrite
+  | .capture _ _ => .afterCapture
+
+structure PendingSeed (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  prepared : PreparedValue E Γ τ
+  site : PendingSite E Γ τ prepared.nativeKind
+  checkType : Source.IntTy
+  narrow : NarrowInput E.layout checkType site.placement
+```
+
+These remain review shapes, not checked declarations. The prepared wide result and
+later observed narrow-check input are distinct reached-stage values, not mutually
+independent interpreter inputs or an assumed agreement. The actual conversion,
+write/capture and overlay lookup determine their relationship. Original destination
+and operand types, native representation, check type and placement must each come
+from the associated construction. Prove necessary type/range/conversion facts;
+never add equal-width or equal-signedness admission premises. `arithmetic = none`
+permits narrow-only validation (including `narrowPost`'s non-arithmetic branch),
+not an identity/fake arithmetic operation. `some` retains the actual arithmetic
+operation, whether or not an ordinary guard was installed.
+
+Transition construction must derive provenance from recursive evaluation; a seed
+alone proves no reachability and `original` is never reevaluated to produce its
+receipt. Invocation IDs and synthetic-slot allocation are computed by execution,
+not labels supplied as evidence. Captures use a separate intrinsically indexed
+synthetic context, never an invented original Source local. Their entries retain
+owner invocation and actual context-extension step; a typed index alone does not
+establish freshness. Original operator spelling and policy/lexical association
+remain explicit provenance obligations, not properties supplied by `BinOp` alone.
+
+An overlay state consists of the complete original `EMState`, active/suspended
+intrinsic frame contexts, synthetic capture environments, and an ordered concrete
+effect history. Snapshot references retain the complete original state **and** the
+preceding overlay version, not just `EMState`; nested stages must not forget earlier
+effects. Retain pre-operand, per-operand, post-conversion, resolved-location,
+pre-write/capture, staged and checked snapshots. All snapshots are produced by the
+recursive evaluator; the caller cannot supply an arbitrary execution receipt.
+
+**No unconditional old-value read.** Plain assignment evaluates its RHS, resolves
+its destination and writes; it does not call `readLoc`. Its `operandOld` is `none`.
+Bump/compound retain the old operand from the read they actually performed. A missing
+storage cell may be writable although reading it would fail. Preserve the complete
+pre-write state and undo data without adding a read, a value-existence premise,
+or a restriction to writable locations. Calldata destinations and malformed writes
+remain in the domain and must produce their original failures in order.
+
+### Concrete effects and alias interpretation
+
+Effects are closed data constructors, never `EM` actions or write/equivalence
+callbacks. Local effects retain invocation identity and typed local index. Storage
+effects retain `frame.this`, persistent/transient selection from `E.transientRoot`,
+the exact `SPath`, declared type, wide value and undo information for the previous
+account/transient view. Memory effects retain heap address, field/element index,
+actual aggregate shape and the changed aggregate view. Capture effects retain the
+separate typed synthetic slot and owner frame. Source checkpoints and overlay undo
+positions must be linked by a proved journal correspondence; merely saving a wide
+value is not a representation of a post-write state.
+
+Lookup is latest-write-wins at aliased destinations; distinct destinations preserve
+their prior contents. Storage path alone is insufficient without address and store
+kind; local index alone is insufficient across recursive invocations. Aggregate
+reads/copies must observe affected descendants, not bypass the overlay through an
+unmodified parent aggregate. Heap restoration/address reuse and frame exit must not
+leave stale entries. Any Source helper used while entries are live needs an exact
+observation law; no arbitrary fallback may silently read the underlying state.
+
+The state relation must preserve `ex.world`, `ex.transient`, the effective journal,
+heap, events, logs, `fnLocals`, resource cursor, active locals, suspended frames and
+synthetic slots. Only explicitly changed cells/frames differ at a transition.
+An original Source projection is available at proved stable boundaries; failed or
+intermediate wide states keep the complete overlay instead of being projected away.
+Checked synthetic captures may remain until their actual scope ends even when the
+original Source state is stable.
+
+### Closed stage protocol and required equations
+
+| Transition | Required behavior |
+| --- | --- |
+| Prepare value | Retain reached operand/conversion results and full states in the constructor-specific order below. Do not resolve a destination early to construct a seed. |
+| Ordinary check/arithmetic | Apply only the installed native policy at its actual boundary. Native arithmetic failure skips write/capture and narrow checking. |
+| Stage write | Retain the actual location-specific failure order and concrete ordered effects with the complete staged state; prove the single-update equation for each applicable numeric scalar construction. |
+| Stage capture | Extend only the synthetic typed context with the actual wide result before narrow checking; retain its owner and lifetime. |
+| Narrow false | Produce the policy/payload alternative in the table above with the complete staged state. Refusal does not undo operand or write effects. |
+| Narrow true, write | Use the actual guard and conversion facts to construct the original typed value, then normalize without repeating location evaluation, a write or a journal entry. Relate to one original `writeLoc` run from the saved pre-write boundary. |
+| Narrow true, capture | Retain the checked synthetic slot/value until its scope ends; derive the corresponding original expression value through its actual conversions. There is no original Source capture write to simulate. |
+| Cleanup | Apply actual journal/log rollback, heap restoration and frame/capture unwinding separately, preserving unaffected fields and cleanup failures. |
+
+There is no universal location-before-arithmetic spine. Plain `assign` evaluates
+its complete RHS, then `evalLoc`, then `getV`, then `writeLoc`, then returns its
+value. Preserve that order even if destination evaluation fails or enters a call;
+keep any prepared wide RHS across that evaluation. Compound assignment evaluates
+RHS, resolves the location, reads the old value, then performs shift-amount extraction
+or conversion/getV and arithmetic, writes, and returns. Increment/decrement resolves
+and reads before its arithmetic/write and selects old/new return value according to
+post/pre spelling. Nested arithmetic/capture annotations occur at their reached RHS
+sites; a later assignment-level narrow check stays at its actual post-write site.
+These are separate constructor equations, not permutations of one generic protocol.
+
+For storage, `writeAt` checks the cell type before `applyOp`'s static-frame empty
+revert. Memory preserves dangling-reference, object-kind, bounds, element/field-type
+and `heapPut` type failures in their existing order. Calldata write failure retains
+`stuck "calldata is read only"`. Guard success does not make these failures impossible.
+The arbitrary original type in `PendingSite.write` does not itself establish a
+single scalar update. Derive applicability from the actual associated construction;
+retain multi-effect/reference-copy behavior where present, without a new scalar-write
+admission premise. A pre-write failure must not create a successful write effect; a failed post-write
+narrow check must not be changed into a pre-write failure.
+
+Define deterministic `stageWrite`, `stageCapture`, overlay lookup, narrow validation
+and normalization, with a closed `StageStep` relation exposing those operations.
+Required full-state equations include `stageWrite_failure_exact`, local/storage/
+memory cases, `read_latest_pending`, `read_disjoint_pending`, aggregate lookup,
+`narrow_false_retains_staged_state`, write-only `narrow_true_commit_exact`,
+`capture_checked_retention_exact`, frame ownership under
+`sub`, and `rollback_pending_exact`. The complete definitions and proofs are still
+owed; these names are not available exports or opaque theorem premises.
+
+`RepresentsStage` must have explicit stable, prepared, staged-local, staged-storage,
+staged-memory and synthetic-capture clauses, with the field/alias/journal conditions
+above. Prove reachability from the recursively decorated original Source execution.
+Separately prove the universal staging/observation relation to each actual applicable
+production construction: relating two versions of the new reference alone is not
+enough. Target state/output is used only in the correspondence theorem, never as an
+interpreter input, branch selector, annotation oracle or producer-success premise.
+Initial correspondence must be derived using the unchanged existing parent
+association/frame obligations, not a new caller-supplied staging certificate.
+
+No arbitrary `RepresentsStage` proof, no-intervening-observation assumption,
+convenient producer-origin premise or opaque callback may become an admission
+condition. Cover narrow destinations/aliases, temporaries, compound and pre/post
+increments, nested operations, loops and calls. Source identity, frame coherence
+and recorded-thunk correspondence remain the decoder's existing obligations.
 
 ## Recursive syntax, erasure and execution laws still required
 
@@ -234,8 +368,8 @@ recursive callees; self-call panic catch and refusal propagation; zero/one/growi
 horizons and runtime-plan interruption. Controls support universal laws, not replace
 them. Keep the consumer's ordinary/explicit-ignoring/explicit-unchecked controls.
 
-After substantive semantic and live-consumer review and resolution of the model
-choices, implement the two assigned Lean modules. Run per-file lean-verify,
+After substantive semantic and live-consumer review of this selected-overlay
+contract and its assertion/catch interpretation, implement the two assigned Lean modules. Run per-file lean-verify,
 serial bounded Lean checks, generators, unchanged checkpoint/touched/full gates,
 standard-axiom audits and independent finder/skeptic delivery reviews. The full
 Request.Succeeds domain, both refinements, independent original Source association,
