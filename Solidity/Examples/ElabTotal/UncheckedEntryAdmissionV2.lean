@@ -92,4 +92,34 @@ private theorem loop_probe_complete_run (C : Contract) [FreshNames]
     · cases check C Γ p e <;> rfl
 
 
+/-- A quantified Solidity invariant restores its binder state but retains the body's complete memo. -/
+private theorem invariant_binder_complete_run (C : Contract) [FreshNames]
+    (loop : (Γ : NCtx) → (p : PrimTy) → RawExpr → String → ElabM (Val C Γ.ctx p))
+    (Γ : NCtx) (p : PrimTy) (x : String) (body : RawInv)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    loopQWith C loop Γ (.all p x body) sc st memo =
+      match loopQWith C loop ((Var.ofName x, .val p) :: Γ) body
+          sc ((x, .val p) :: st.1, st.2) memo with
+      | .error err => .error err
+      | .ok ((q, _), afterMemo) =>
+        .ok ((.all (Var.ofName x) p q, st), afterMemo) := by
+  dsimp only [loopQWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    modify, modifyGet, MonadStateOf.modifyGet, StateT.modifyGet,
+    set, MonadStateOf.set, StateT.set, liftM, monadLift, MonadLift.monadLift,
+    pure, Pure.pure, StateT.pure, Except.pure, ReaderT.pure]
+  cases loopQWith C loop ((Var.ofName x, .val p) :: Γ) body
+      sc ((x, .val p) :: st.1, st.2) memo <;> rfl
+
+/-- Solidity quantified specifications consult only the Boolean invariant callback, even beneath binders. -/
+private theorem invariant_callback_congr (C : Contract) [FreshNames]
+    (left right : (Γ : NCtx) → (p : PrimTy) → RawExpr → String → ElabM (Val C Γ.ctx p))
+    (h : ∀ Γ e, left Γ .bool e "invariant" = right Γ .bool e "invariant")
+    (Γ : NCtx) (body : RawInv) :
+    loopQWith C left Γ body = loopQWith C right Γ body := by
+  induction body generalizing Γ with
+  | expr e => simp only [loopQWith, h]
+  | imp a b => simp only [loopQWith, h]
+  | all p x body ih => simp only [loopQWith, ih]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
