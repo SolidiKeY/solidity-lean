@@ -3355,7 +3355,7 @@ unchanged.
 ## Historical timezone-data diagnostic
 
 One separate copied, pip-free venv used the same verified 3.12.14 binary/stdlib
-and five companion pins above, with `tzdata==2020.1` (IANA `2020a`, matching the
+and five companion pins from **Installed-prefix optional-package supplement**, with `tzdata==2020.1` (IANA `2020a`, matching the
 unchanged fixture metadata). Its wheel was 337,509 bytes, SHA256
 `02aa27fe896fbd4d3b530fa1c8a28602dfd890b0c1c8710f3911167c18d4b7ba`,
 matching public PyPI metadata; signer verification remains open. This diagnoses
