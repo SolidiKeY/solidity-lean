@@ -48,3 +48,4 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRetained.lean` | Arbitrary retained scalar rows preserve their Source interpretation through actual aligned name capture. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRecapture.lean` | Deep address recapture preserves first-match metadata and actual Source conversion refusal. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRetained.lean` | Deep bool and uint8 captures retain nonempty, noncanonical rows without scalar marker admission. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarLookup.lean` | Non-head scalar conversion, first-match shadowing and admitted parsed-name aliases. |
