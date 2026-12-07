@@ -286,4 +286,96 @@ theorem cast_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScop
     rfl
   · trivial
 
+/-- The actual #bytesPrefix4(7) reaches a type refusal with valid width and arity.
+The measure and remaining scope fields stay arbitrary; complete run equality
+retains refusals and both state layers. -/
+theorem bytesPrefix_numericTypeRefusal (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix4" [.num 7]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixTypeRefusal_dispatch
+  exact ⟨rfl, (startsWith_mk _ _).trans (by decide), trivial⟩
+
+/-- The actual #bytesPrefix4(true) reaches a type refusal with valid width and arity.
+The measure and remaining scope fields stay arbitrary; complete run equality
+retains refusals and both state layers. -/
+theorem bytesPrefix_booleanTypeRefusal (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix4" [.bool true]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixTypeRefusal_dispatch
+  exact ⟨rfl, (startsWith_mk _ _).trans (by decide), trivial⟩
+
+/-- The actual #bytesPrefix4(block.timestamp) refuses before any operand callback.
+The measure and remaining scope fields stay arbitrary; complete run equality
+retains refusals and both state layers. -/
+theorem bytesPrefix_environmentTypeRefusal (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix4" [.env .timestamp]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixTypeRefusal_dispatch
+  exact ⟨rfl, (startsWith_mk _ _).trans (by decide), trivial⟩
+
+/-- The actual byte-prefix call refuses a singleton tuple containing ignored() before evaluating it.
+The measure and remaining scope fields stay arbitrary; complete run equality
+retains refusals and both state layers. -/
+theorem bytesPrefix_tupleTypeRefusal (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix4" [.tuple [.call "ignored" []]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixTypeRefusal_dispatch
+  exact ⟨rfl, (startsWith_mk _ _).trans (by decide), trivial⟩
+
+/-- Actual addmod under ir scheduling preserves left-to-right argument captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_addmod_ir (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := EvalOrder.viaIR }
+    let e : RawExpr := .modular .addmod (.num 3) (.num 5) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual addmod under legacy scheduling preserves modulus-first checking and reverse operand captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_addmod_legacy (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := {} }
+    let e : RawExpr := .modular .addmod (.num 3) (.num 5) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual mulmod under ir scheduling preserves left-to-right argument captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_mulmod_ir (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := EvalOrder.viaIR }
+    let e : RawExpr := .modular .mulmod (.name "x") (.env .timestamp) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
+/-- Actual mulmod under legacy scheduling preserves modulus-first checking and reverse operand captures,
+all outcomes and state at an arbitrary measured entry. -/
+theorem modular_mulmod_legacy (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with evalOrder := {} }
+    let e : RawExpr := .modular .mulmod (.name "x") (.env .timestamp) (.num 7)
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafModular_dispatch
+  exact ⟨trivial, trivial, trivial⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

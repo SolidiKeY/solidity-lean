@@ -726,4 +726,122 @@ theorem WidthArithmeticHeadInput.produced_body {b : Body} {u : Emitted}
   obtain ⟨s, produced⟩ := h.produced
   exact ⟨s, width_produced_body b u loop production accepted s produced⟩
 
+/-- Structural scalar local shapes supported by width decoding. This is a
+component domain, not an exclusion from accepted-input coverage. -/
+def WidthLocalShape : LocalTy → Prop
+  | .val .bool bits [] => bits = 256
+  | .val .uint bits [] | .val .int bits [] => bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256
+  | _ => False
+
+/-- Structural local shapes derive decoding; no successful decoding is assumed. -/
+theorem width_locals_decoded {Γ : ECtx}
+    (h : ∀ q ∈ Γ, WidthLocalShape q.2) :
+    ∃ L, Total.Decode.tablesW.locals Γ = some L := by
+  induction Γ with
+  | nil => exact ⟨[], rfl⟩
+  | cons xt Γ ih =>
+    rcases xt with ⟨x, t⟩
+    have ht : WidthLocalShape t := h (x, t) (by simp)
+    obtain ⟨L, hL⟩ := ih (fun q hq => h q (by simp [hq]))
+    have decodedLocal : ∃ τ, Total.Decode.localTyW t = some τ := by
+      cases t with
+      | val p bits shape =>
+        cases shape with
+        | cons _ _ => cases p <;> cases ht
+        | nil =>
+          cases p <;> simp only [WidthLocalShape] at ht <;>
+            simp [Total.Decode.localTyW, Total.Decode.primTy, Total.Decode.primElem, ht]
+      | _ => cases ht
+    obtain ⟨τ, hτ⟩ := decodedLocal
+    refine ⟨(x, τ) :: L, ?_⟩
+    change (Total.Decode.localTyW t >>= fun τ =>
+      Total.Decode.tablesW.locals Γ >>= fun tail => pure ((x, τ) :: tail)) = _
+    rw [hτ, hL]
+    rfl
+
+private theorem width_boolean_index {Γ : ECtx} {L : List (String × Source.STy)}
+    (decoded : Total.Decode.tablesW.locals Γ = some L) {x : String}
+    (first : (Γ.find? (fun q => q.1 == x)).map Prod.snd = some (.val .bool 256 [])) :
+    ∃ i, (L.map Prod.fst).idxOf? x = some i ∧ (L.map Prod.snd)[i]? = some .bool := by
+  induction Γ generalizing L with
+  | nil => cases first
+  | cons yt Γ ih =>
+    rcases yt with ⟨y, t⟩
+    change (Total.Decode.localTyW t >>= fun τ =>
+      Total.Decode.tablesW.locals Γ >>= fun tail => pure ((y, τ) :: tail)) = _ at decoded
+    simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff,
+      Option.some.injEq] at decoded
+    obtain ⟨τ, ht, tail, htail, rfl⟩ := decoded
+    by_cases hy : y = x
+    · subst y
+      have eq : t = .val .bool 256 [] := by simpa [List.find?_cons] using first
+      subst t
+      have eq : τ = .bool := by simpa [Total.Decode.localTyW, Total.Decode.primTy,
+        Total.Decode.primElem, Source.Elem.ty] using ht.symm
+      subst τ
+      exact ⟨0, by simp [List.idxOf?_cons], rfl⟩
+    · have hfirst : (Γ.find? (fun q => q.1 == x)).map Prod.snd =
+          some (.val .bool 256 []) := by simpa [List.find?_cons, hy] using first
+      obtain ⟨i, hi, hb⟩ := ih htail hfirst
+      exact ⟨i + 1, by simp only [List.map_cons, List.idxOf?_cons, beq_iff_eq,
+        hy, ↓reduceIte, hi, Option.map_some], by simpa only [List.map_cons,
+        List.getElem?_cons_succ] using hb⟩
+
+/-- Actual first-binding Boolean lookup survives width decoding, including
+mixed narrow integers and repeated caller names. -/
+theorem width_boolean_bound_names {Γ : ECtx} {L : List (String × Source.STy)}
+    (C : Source.Ctx) (decoded : Total.Decode.tablesW.locals Γ = some L)
+    (names : List String)
+    (first : ∀ x ∈ names,
+      (Γ.find? (fun q => q.1 == x)).map Prod.snd = some (.val .bool 256 [])) :
+    Coverage.BooleanDomain.BoundNames (C.at L) names := by
+  intro x hx
+  obtain ⟨i, hi, ht⟩ := width_boolean_index decoded (first x hx)
+  refine ⟨i, ?_, ?_⟩
+  · simp only [Source.Ctx.resolve, Source.Env.resolve, Source.Ctx.at, hi]
+  · simpa only [Source.Ctx.tys, Source.Ctx.at] using ht
+
+/-- Boolean grammar with arbitrary structurally supported width-local shapes.
+Only raw field shapes and raw first-binding lookup are required. -/
+def WidthBooleanSequenceInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  (∀ q ∈ r.input.before.locals.1, WidthLocalShape q.2) ∧
+  ∃ names : List String, Coverage.BooleanDomain.Stmts names false r.input.raw ∧
+    ∀ x ∈ names, (r.input.before.locals.1.find? (fun q => q.1 == x)).map Prod.snd =
+      some (.val .bool 256 [])
+
+/-- Fixed width-producer success follows from structural fields and the
+existing Boolean grammar, with no decoder or producer-success premise. -/
+theorem WidthBooleanSequenceInput.produced {r} (h : WidthBooleanSequenceInput r) :
+    ∃ s, produceWidths r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, shapes, names, grammar, first⟩ := h
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
+  obtain ⟨L, hL⟩ := width_locals_decoded shapes
+  obtain ⟨rawSource, spelled, inferred, _⟩ :=
+    Coverage.BooleanDomain.Stmts.inferred_at
+      (width_boolean_bound_names C hL names first) grammar
+  obtain ⟨d, hd⟩ := inferred (rawSource.nodes.length + 1) (by omega)
+  exact ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, L, rawSource, L, d,
+    hC, hL, Total.Spells.Items.decode spelled, hd, rfl⟩⟩
+
+/-- Actual production/acceptance stay required and unchanged when structural
+width-Boolean membership discharges the producer stage. -/
+theorem WidthBooleanSequenceInput.produced_body {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : WidthBooleanSequenceInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ (s : Total.SourceProgram) (b' : Body), b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : ContextMap b'.ctx u.Γ, b'.site = .loop ∧
+        u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Reads b' s := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact ⟨s, width_produced_body b u loop production accepted s produced⟩
+
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
