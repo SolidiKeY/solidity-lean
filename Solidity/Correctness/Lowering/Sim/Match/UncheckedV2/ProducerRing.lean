@@ -166,4 +166,132 @@ theorem signedAt_assignment_eq {C : Contract} {Γ Δ : Ctx}
   rw [step]
   rfl
 
+/-- The signed formula depends only on the supplied word evaluation, even
+when its operands live in different complete states and local contexts. -/
+theorem signedAtValue_congr {C : Contract} {Γ Δ : Ctx}
+    (left : State C Γ) (right : State C Δ) (bits : Nat)
+    (a : Val C Γ .uint) (b : Val C Δ .uint)
+    (same : a.evalT left = b.evalT right) :
+    (signedAtValue bits a).evalT left = (signedAtValue bits b).evalT right := by
+  by_cases narrow : bits < 256 <;>
+    simp only [signedAtValue,UnsignedCasts.castValue,narrow,↓reduceDIte,
+      Val.evalT,same,Simple.evalT]
+
+/-- The three word ring operators followed by signed readback are the
+existing arithmetic model; no emitted-program equality is assumed. -/
+theorem signed_ring_eval {C : Contract} {Γ : Ctx} (target : State C Γ)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (op : RingOp) (a b : Val C Γ .int) :
+    (signedAtValue bits (wrappingValue .u256 op
+      (.unop .toUint rfl rfl a) (.unop .toUint rfl rfl b))).evalT target =
+      (wrappingValue (SignedWidthCasts.ty bits valid) op a b).evalT target := by
+  rw [signedAtValue_eq_cast target bits valid]
+  cases op <;> rfl
+
+/-- The signed ring capture shape, with all three retained temporary locals.
+Names are parameters; selection and freshness belong to the receipt bridge. -/
+def signedCaptures {C : Contract} {Γ : Ctx} (bits : Nat) (op : RingOp)
+    (first second result : Var) (dest a b : Idx Γ (.val .int)) :
+    Prog C Γ (.val .int :: .val .uint :: .val .uint :: Γ) :=
+  .cons (.declLocal .uint first (some (.unop .toUint rfl rfl (.simple (.local b)))))
+    (.cons (.declLocal .uint second (some (.unop .toUint rfl rfl (.simple (.local (.there a))))))
+      (.cons (.declLocal .int result (some (signedAtValue bits
+        (wrappingValue .u256 op (.simple (.local .here)) (.simple (.local (.there .here)))))))
+        (.cons (.assignLocal (.there (.there (.there dest))) (.simple (.local .here))) .nil)))
+
+/-- Exact execution of the retained-capture shape, derived from initial local
+reads and existing ring arithmetic. All old locals, heap, storage and frame
+fields are retained except the designated write; aliases are unrestricted. -/
+theorem signedCaptures_run {C : Contract} {Γ : Ctx} (target : State C Γ)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (first second result : Var) (dest a b : Idx Γ (.val .int)) (fuel : Nat)
+    (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : TEnv.get a target.env = integerValue (SignedWidthCasts.ty bits valid) x hx)
+    (readB : TEnv.get b target.env = integerValue (SignedWidthCasts.ty bits valid) y hy) :
+    let t := SignedWidthCasts.ty bits valid
+    let z := integerValue t (t.wrap (op.calculate x y)) (t.wrap_mem (op.calculate x y))
+    let ua := integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x)
+    let ub := integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap y) (Source.IntTy.u256.wrap_mem y)
+    (signedCaptures bits op first second result dest a b).runF fuel target =
+      .ok ⟨(((target.setLocal dest z).push (t := .val .uint) ub).push (t := .val .uint) ua).push (t := .val .int) z, List.prefix_refl _⟩ := by
+  let t := SignedWidthCasts.ty bits valid
+  let z := integerValue t (t.wrap (op.calculate x y)) (t.wrap_mem (op.calculate x y))
+  let ua := integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x)
+  let ub := integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap y) (Source.IntTy.u256.wrap_mem y)
+  let middle := (target.push (t := .val .uint) ub).push (t := .val .uint) ua
+  have castA : (Val.unop .toUint rfl rfl (.simple (.local a))).evalT target = .ok ua :=
+    WordCasts.to_uint_run target _ x (SignedWidthCasts.word_range bits valid x hx) (congrArg Except.ok readA)
+  have castB : (Val.unop .toUint rfl rfl (.simple (.local b))).evalT target = .ok ub :=
+    WordCasts.to_uint_run target _ y (SignedWidthCasts.word_range bits valid y hy) (congrArg Except.ok readB)
+  have castA' : (Val.unop .toUint rfl rfl (.simple (.local (.there a)))).evalT
+      (target.push (t := .val .uint) ub) = .ok ua :=
+    WordCasts.to_uint_run (target.push (t := .val .uint) ub) _ x (SignedWidthCasts.word_range bits valid x hx) (congrArg Except.ok readA)
+  have left : (Val.simple (.local .here) :
+      Val C (.val .uint :: .val .uint :: Γ) .uint).evalT middle = .ok ua := rfl
+  have right : (Val.simple (.local (.there .here)) :
+      Val C (.val .uint :: .val .uint :: Γ) .uint).evalT middle = .ok ub := rfl
+  have words : (wrappingValue .u256 op (.simple (.local .here))
+      (.simple (.local (.there .here)))).evalT middle =
+      (wrappingValue .u256 op (.unop .toUint rfl rfl (.simple (.local a)))
+        (.unop .toUint rfl rfl (.simple (.local b)))).evalT target := by
+    cases op <;> simp only [Source.IntTy.u256,wrappingValue,UnsignedAddition.addValue,UnsignedNarrowing.subValue,
+      UnsignedMultiplication.mulValue,Nat.lt_irrefl,↓reduceDIte]
+    all_goals
+      conv => lhs; rw [Val.evalT]
+      conv => rhs; rw [Val.evalT]
+      rw [left,right,castA,castB]
+  have arithmetic : (wrappingValue t op (.simple (.local a)) (.simple (.local b))).evalT target =
+      .ok z := by
+    cases op with
+    | add => exact SignedNarrowAddition.add_value_run bits valid target _ _ x y hx hy (congrArg Except.ok readA) (congrArg Except.ok readB)
+    | sub => exact SignedNarrowSubtraction.sub_value_run bits valid target _ _ x y hx hy (congrArg Except.ok readA) (congrArg Except.ok readB)
+    | mul => exact SignedNarrowMultiplication.mul_value_run bits valid target _ _ x y hx hy (congrArg Except.ok readA) (congrArg Except.ok readB)
+  have captured : (signedAtValue bits (wrappingValue .u256 op
+      (.simple (.local .here)) (.simple (.local (.there .here))))).evalT middle = .ok z :=
+    (signedAtValue_congr middle target bits _ _ words).trans
+      ((signed_ring_eval target bits valid op _ _).trans arithmetic)
+  simp only [signedCaptures,Prog.runF_eq,Prog.runFC,Stmt.runFC,TRun.seq,
+    TRun.declLocal,TRun.assignLocal,TRun.nil]
+  rw [castB]
+  simp only [Bind.bind,Except.bind,Pure.pure,Except.pure]
+  rw [castA']
+  simp only [Bind.bind,Except.bind,Pure.pure,Except.pure]
+  rw [captured]
+  rfl
+
+/-- The exact old-local write and three captures preserve every initially
+mapped binding, the complete global relation, and the original frame. -/
+theorem signedCaptures_matching {E : Source.Env} {srcΓ : Source.RCtx}
+    {C : Contract} {Γ : Ctx} (G : Source.Glob E) (F : Source.Fr)
+    (src : Source.EMState E srcΓ) (target : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (glob : diagramV3.globRel src.2 target) (frame : FrameRel G F target)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (out : Idx Γ (.val .int)) (mapped : m.slot dest = ⟨.val .int,out⟩)
+    (z : Int) (hz : (SignedWidthCasts.ty bits valid).lo ≤ z ∧ z ≤ (SignedWidthCasts.ty bits valid).hi)
+    (ua ub : PrimTy.uint.Denote) :
+    let value := integerValue (SignedWidthCasts.ty bits valid) z hz
+    let post := (((target.setLocal out value).push (t := .val .uint) ua).push
+      (t := .val .uint) ub).push (t := .val .int) value
+    (m.wk (.drop (.drop (.drop .refl)))).Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz)) post.env ∧
+      diagramV3.globRel src.2 post ∧ FrameRel G F post := by
+  dsimp only
+  refine ⟨?_,glob,frame⟩
+  have written : m.Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz))
+      (TEnv.set out (integerValue (SignedWidthCasts.ty bits valid) z hz) target.env) :=
+    m.related_write (fun τ u => diagramV3.valRel τ u) src.1 target.env
+      related dest out mapped (.int z hz) (integerValue (SignedWidthCasts.ty bits valid) z hz)
+      ⟨rfl,integer_related (SignedWidthCasts.ty bits valid) z hz⟩
+  intro τ i
+  exact m.related_wk (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz))
+    (fun τ u => diagramV3.valRel τ u) (src.1.set dest (.int z hz)) written
+    (.drop (.drop (.drop .refl)) : Thin Γ (.val .int :: .val .uint :: .val .uint :: Γ))
+    (integerValue (SignedWidthCasts.ty bits valid) z hz,ub,ua,
+      (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz)).env) i
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
