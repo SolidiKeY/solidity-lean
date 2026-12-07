@@ -2479,10 +2479,14 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rationa
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
