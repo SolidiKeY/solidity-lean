@@ -126,9 +126,9 @@ theorem Spelling.aligned {r s} (h : Spelling r s) :
     exact ⟨Total.Simulation.primitiveMap ps, aligned_primitiveMap ps⟩
   exact key hs (hm input.names)
 
-/-- Canonical unit spelling retains the storage type of every model cell. -/
-theorem Spelling.storageTyped {r s} (h : Spelling r s) : StorageTyped s.env r.contract := by
-  obtain ⟨_, C, L, raw, L', d, hC, _, _, rfl⟩ := h
+/-- Canonical context decoding retains every model storage cell type. -/
+private theorem context_storageTyped {r : Total.Request} {C : Source.Ctx}
+    (hC : Total.Decode.context r = some C) : StorageTyped C.env r.contract := by
   simp only [Total.Decode.context, Option.map_eq_some_iff] at hC
   obtain ⟨un, hu, rfl⟩ := hC
   have hu' := hu
@@ -141,6 +141,11 @@ theorem Spelling.storageTyped {r s} (h : Spelling r s) : StorageTyped s.env r.co
     exact ⟨p, rfl, Total.Decode.unit_cellTy hu
       (Total.Simulation.lookup_of_mem _ r.contract.vars_nodup x _ mem)⟩
   · cases hu'
+
+/-- Canonical unit spelling retains the storage type of every model cell. -/
+theorem Spelling.storageTyped {r s} (h : Spelling r s) : StorageTyped s.env r.contract := by
+  obtain ⟨_, C, L, raw, L', d, hC, _, _, rfl⟩ := h
+  exact context_storageTyped hC
 
 /-- Successful fixed production gives an associated Source body on precisely
 the same input. Actual lowering, elaboration, threading and acceptance remain
@@ -323,16 +328,30 @@ def ArithmeticHeadInput (r : Total.Request) : Prop :=
       ps.map (fun (y, q) => (y, .val q 256 [])) ∧
     r.input.raw = [.assign (.name x) (.binop op (.name x) (.name x))]
 
-private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
-    (x : String) (p : PrimTy) (op : BinOp)
-    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+private theorem width_int_implicit (t : Source.IntTy)
+    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
+    (Source.STy.int t).implicit B M (.int t) = true := by
+  change t.implicit t = true
+  simp only [Source.IntTy.implicit, beq_self_eq_true, Nat.le_refl, decide_true,
+    Bool.true_and, Bool.true_or]
+
+private theorem width_int_common (t : Source.IntTy)
+    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
+    Source.STy.common? B M (.int t) (.int t) = some (.int t) := by
+  simp only [Source.STy.common?, Source.STy.isConstTy, Bool.false_and,
+    Bool.false_eq_true, if_false, Source.STy.mobile, width_int_implicit, if_true]
+
+/-- Actual arithmetic item inference retains any valid Source integer width.
+No spelling, inference-success or value-range premise is added. -/
+theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+    (x : String) (t : Source.IntTy) (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
     ∃ (raw : Source.Syn (.list (.item .body)))
-      (d : Source.ItemsD C ((x, Source.Agreement.sourceTy p) :: L) raw
-        ((x, Source.Agreement.sourceTy p) :: L)),
+      (d : Source.ItemsD C ((x, Source.STy.int t) :: L) raw
+        ((x, Source.STy.int t) :: L)),
       Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
-      Source.ItemsD.infer C ((x, Source.Agreement.sourceTy p) :: L) raw =
+      Source.ItemsD.infer C ((x, Source.STy.int t) :: L) raw =
         some ⟨_, d⟩ := by
-  let τ := Source.Agreement.sourceTy p
+  let τ := Source.STy.int t
   let locals := (x, τ) :: L
   let Γ := C.at locals
   have hr : Γ.resolve x = some (.loc 0) := by
@@ -342,8 +361,8 @@ private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Sour
   have family : Total.ArithmeticInference.family op = some .arith := by
     rcases hop with rfl | rfl | rfl <;> rfl
   have common : Source.STy.common? Γ.isBase Γ.mapFree τ τ = some τ := by
-    rcases hp with rfl | rfl <;> rfl
-  have numeric : τ.isNumeric = true := by rcases hp with rfl | rfl <;> rfl
+    exact width_int_common t _ _
+  have numeric : τ.isNumeric = true := by rfl
   have divisor : (Total.ArithmeticInference.divMod op && τ.isZeroConst) = false := by
     rcases hop with rfl | rfl | rfl <;> rfl
   have rhs := Total.ArithmeticInference.Infers.arith family leaf leaf common numeric divisor
@@ -367,9 +386,9 @@ private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Sour
     · simp_all only [Option.some.injEq, Source.Denot.loc.injEq, imp_false, forall_eq']
   obtain ⟨l, hl⟩ := hl
   have implicit : τ.implicit Γ.isBase Γ.mapFree τ = true := by
-    rcases hp with rfl | rfl <;> rfl
+    exact width_int_implicit t _ _
   have refused : Γ.assignRefused τ (.ident x) = false := by
-    rcases hp with rfl | rfl <;> rfl
+    rfl
   have ha := Total.Decode.SuccessfulExpr.inferN_assign hl hd implicit refused
   have hai : Source.Typed.infer Γ (.assign .assign (.ident x) s) =
       some ⟨τ, .assign l d implicit refused⟩ := by
@@ -395,6 +414,20 @@ private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Sour
     simpa only [Total.Decode.expr_tables1] using hs
   simp only [Total.Decode.items, Total.Decode.stmt, Total.Decode.simple, hs']
   rfl
+
+
+private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+    (x : String) (p : PrimTy) (op : BinOp)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ (raw : Source.Syn (.list (.item .body)))
+      (d : Source.ItemsD C ((x, Source.Agreement.sourceTy p) :: L) raw
+        ((x, Source.Agreement.sourceTy p) :: L)),
+      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
+      Source.ItemsD.infer C ((x, Source.Agreement.sourceTy p) :: L) raw =
+        some ⟨_, d⟩ := by
+  rcases hp with rfl | rfl
+  · exact width_arithmetic_head_items C L x .u256 op hop
+  · exact width_arithmetic_head_items C L x { Source.IntTy.u256 with signed := true } op hop
 
 /-- Actual fixed-producer success, derived from raw arithmetic and primitive
 caller structure. No spelling, elaboration or success equation is a premise. -/
@@ -534,18 +567,7 @@ theorem produceWidths_aligned {r s} (h : produceWidths r = some s) :
 /-- The environment decoder is unchanged, so canonical storage evidence is retained. -/
 theorem produceWidths_storageTyped {r s} (h : produceWidths r = some s) : StorageTyped s.env r.contract := by
   obtain ⟨_, C, L, raw, L', d, hC, _, _, _, rfl⟩ := produceWidths_eq_some_iff.mp h
-  simp only [Total.Decode.context, Option.map_eq_some_iff] at hC
-  obtain ⟨un, hu, rfl⟩ := hC
-  have hu' := hu
-  unfold Total.Decode.unit at hu'
-  split at hu'
-  · simp only [Option.map_eq_some_iff] at hu'
-    obtain ⟨parts, hparts, _⟩ := hu'
-    intro x T mem
-    obtain ⟨p, rfl⟩ := Total.Simulation.stateVars_prim _ _ hparts x T mem
-    exact ⟨p, rfl, Total.Decode.unit_cellTy hu
-      (Total.Simulation.lookup_of_mem _ r.contract.vars_nodup x _ mem)⟩
-  · cases hu'
+  exact context_storageTyped hC
 
 /-- Exact produced-body evidence for the shared successor owner. This does not
 assert membership in the unchanged AssocV4 or any existing diagram. -/
@@ -628,91 +650,5 @@ theorem EmptyWidthInput.produced {r} (h : EmptyWidthInput r) :
   · rw [raw]
     rfl
 
-private theorem width_int_implicit (t : Source.IntTy)
-    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
-    (Source.STy.int t).implicit B M (.int t) = true := by
-  change t.implicit t = true
-  simp only [Source.IntTy.implicit, beq_self_eq_true, Nat.le_refl, decide_true,
-    Bool.true_and, Bool.true_or]
-
-private theorem width_int_common (t : Source.IntTy)
-    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
-    Source.STy.common? B M (.int t) (.int t) = some (.int t) := by
-  simp only [Source.STy.common?, Source.STy.isConstTy, Bool.false_and,
-    Bool.false_eq_true, if_false, Source.STy.mobile, width_int_implicit, if_true]
-
-/-- Actual arithmetic item inference retains any valid Source integer width.
-No spelling, inference-success or value-range premise is added. -/
-theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
-    (x : String) (t : Source.IntTy) (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
-    ∃ (raw : Source.Syn (.list (.item .body)))
-      (d : Source.ItemsD C ((x, Source.STy.int t) :: L) raw
-        ((x, Source.STy.int t) :: L)),
-      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
-      Source.ItemsD.infer C ((x, Source.STy.int t) :: L) raw =
-        some ⟨_, d⟩ := by
-  let τ := Source.STy.int t
-  let locals := (x, τ) :: L
-  let Γ := C.at locals
-  have hr : Γ.resolve x = some (.loc 0) := by
-    simp [Γ, locals, Source.Ctx.at, Source.Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
-  have ht : Γ.tys[0]? = some τ := rfl
-  have leaf : Total.ArithmeticInference.Infers Γ (.name x) τ := .local hr ht
-  have family : Total.ArithmeticInference.family op = some .arith := by
-    rcases hop with rfl | rfl | rfl <;> rfl
-  have common : Source.STy.common? Γ.isBase Γ.mapFree τ τ = some τ := by
-    exact width_int_common t _ _
-  have numeric : τ.isNumeric = true := by rfl
-  have divisor : (Total.ArithmeticInference.divMod op && τ.isZeroConst) = false := by
-    rcases hop with rfl | rfl | rfl <;> rfl
-  have rhs := Total.ArithmeticInference.Infers.arith family leaf leaf common numeric divisor
-  obtain ⟨s, hs⟩ := rhs.spelled (T := Total.Decode.tables1)
-  obtain ⟨d, hd⟩ := rhs.inferN_of_le hs (n := s.nodes.length + 2)
-    (by have := Total.ArithmeticInference.depth_le_nodes hs; omega)
-  have hl : ∃ l : Source.LVal Γ (.ident x) τ,
-      Source.LVal.inferN (s.nodes.length + 2) Γ (.ident x) = some ⟨τ, l⟩ := by
-    simp only [Source.LVal.inferN]
-    split
-    · rename_i i hi
-      have eq : i = 0 := by simpa only [hr, Option.some.injEq, Source.Denot.loc.injEq] using hi.symm
-      subst i
-      split
-      · rename_i σ hσ
-        have eq : σ = τ := by simpa only [ht, Option.some.injEq] using hσ.symm
-        subst σ
-        exact ⟨_, rfl⟩
-      · simp_all only [reduceCtorEq]
-    · simp_all only [Option.some.injEq, reduceCtorEq]
-    · simp_all only [Option.some.injEq, Source.Denot.loc.injEq, imp_false, forall_eq']
-  obtain ⟨l, hl⟩ := hl
-  have implicit : τ.implicit Γ.isBase Γ.mapFree τ = true := by
-    exact width_int_implicit t _ _
-  have refused : Γ.assignRefused τ (.ident x) = false := by
-    rfl
-  have ha := Total.Decode.SuccessfulExpr.inferN_assign hl hd implicit refused
-  have hai : Source.Typed.infer Γ (.assign .assign (.ident x) s) =
-      some ⟨τ, .assign l d implicit refused⟩ := by
-    have fuel : (Source.Syn.assign .assign (.ident x) s).nodes.length + 1 =
-        s.nodes.length + 2 + 1 := by
-      simp only [Source.Syn.nodes, List.length_cons, List.length_append, List.length_nil]
-      omega
-    unfold Source.Typed.infer
-    rw [fuel]
-    exact ha
-  have hi : Coverage.BooleanDomain.InfersStmt C locals
-      (k := .body) (.simpleStmt (.exprStmt (.assign .assign (.ident x) s))) := by
-    refine ⟨rfl, ?_⟩
-    intro n hn
-    cases n with
-    | zero => omega
-    | succ n =>
-      exact ⟨_, Total.Decode.SuccessfulStmt.inferN_simple
-        (Total.Decode.SuccessfulStmt.inferSimple_expr hai (by simp [Source.Syn.isUnderscore]))⟩
-  obtain ⟨ds, hds⟩ := hi.singleton
-  refine ⟨_, _, ?_, hds⟩
-  have hs' : Total.Decode.expr (.binop op (.name x) (.name x)) = some s := by
-    simpa only [Total.Decode.expr_tables1] using hs
-  simp only [Total.Decode.items, Total.Decode.stmt, Total.Decode.simple, hs']
-  rfl
 
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4

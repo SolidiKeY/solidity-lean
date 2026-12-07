@@ -117,6 +117,14 @@ export function generate(rng, size) {
   if (kind === 'tuple') {
     setup.push(`(${decodedType}${location} decoded, uint256 tag) = abi.decode(abi.encode(v, uint256(${uint(256)})), (${decodedType}, uint256));`);
     expression = 'keccak256(abi.encode(decoded, tag))';
+    if (!value.reference) {
+      // Preserve the local tuple round trip, then observe both components after
+      // external return decoding. Reference-valued transport remains pending.
+      declarations.push(`function echoTuple(${decodedType} x, uint256 tag) external pure returns (${decodedType}, uint256) { return (x, tag); }`);
+      setup.push('bytes32 tupleDigest;',
+        `try this.echoTuple(decoded, tag) returns (${decodedType} returned, uint256 returnedTag) { tupleDigest = keccak256(abi.encode(returned, returnedTag)); } catch { revert(); }`);
+      expression = 'tupleDigest';
+    }
   }
   if (kind === 'call' && value.reference) {
     declarations.push('function echo(uint256 x) external pure returns (uint256) { return x; }');
