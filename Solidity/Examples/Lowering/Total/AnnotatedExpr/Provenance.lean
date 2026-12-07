@@ -440,6 +440,35 @@ example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : S
       (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
       (.error .timeout,
         (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := rfl
+private def readEntry : CallSpelling := ⟨"#readLocal", fun _ => some (.ident "src")⟩
+private def extendedCtx : Source.Ctx :=
+  { writeCtx with locals := ("fresh", .bool) :: writeCtx.locals }
+private def readOriginal (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [] 1 true).get (by rfl)
+private def readExtended (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] extendedCtx "#readLocal" [] 1 true).get (by rfl)
+/-- Actual name inference shifts the generated local past a new, differently named binding. -/
+example (T : Decode.Tables) :
+    (readOriginal T).2.val.typed.toR = .local (.there .here) ∧
+    (readExtended T).2.val.typed.toR = .local (.there (.there .here)) := ⟨rfl, rfl⟩
+/-- The two actual chosen terms transport all results and states at every horizon. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((readExtended T).2.val.annotate m).eval G F n p known).run (.cons extra locals, state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) :=
+  Expr.eval_local_cons (.there .here) m G F n p known extra locals state
+/-- Extension does not suppress the real unknown-calldata guard or alter the added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (value : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.local (.there .here)) m).eval G F 1 none false).run
+      (.cons extra (.cons value .nil), state) =
+      (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
+  rw [Expr.eval_local_cons]
+  rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)

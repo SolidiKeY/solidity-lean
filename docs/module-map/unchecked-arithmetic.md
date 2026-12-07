@@ -128,7 +128,7 @@
 | `Correctness/Lowering/Total/Decode/LexicalScope.lean` | Additive lexical-scope pass over landed Decode spelling; local and every-depth scope guards, idempotence, scoped typing of every control form over any typed body, typed fixed points, exact old inference preservation, and H3765 brace/empty-else metadata boundaries. Advances `Solidity.Goals.lowerLoopsCorrect`; no execution-horizon or refinement claim. |
 | `Examples/Lowering/Total/LexicalScope.lean` | Declaration refusal and scoped acceptance, retained locals/types, nested control bodies under blocks/unchecked, ordinary spelling controls, the scoped-typing and idempotence laws on typed and nested programs, and a successful token-yield collision for distinct branch associations (H3765). |
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | Concrete composition of positional annotated locals and complete actual-frame traversal: first-marker lookup, exact names/count and frozen primitive-frame preservation, original-body metadata adapter, additive same-slot width/address/bytes reading with function-refusal preservation, exact storage-alias slot reading, checked memory/calldata projection obstruction and additive positional location attachment and exact located-frame/body preservation, and direct-request controls. A fixed partial selector preserves landed address/frozen successes first, with exact UTF-8 checked reference parsing and a syntax guard against unrecorded function annotations; general ambient-flag independence and fallback-selection laws, raw-add/explicit-ignoring controls and snapshot-preserving lowering equations, and actual raw-add pipeline success for every ambient mode under the existing open `elabKernelTotal`, using the parent module’s exact hoisting/elaboration receipts; full-domain coverage, independent Source association and both refinements remain open. |
-| `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | Additive branch-context ordinary-add elaboration, actual explicit overflow-region guard installation, and conditional full-pipeline success for the fixed decoder’s ignoring-region refusal; exact local frame/counter/memo preservation and structural guard controls. Uses the existing open `elabKernelTotal`; scoped Source decoding, association, execution outcomes and both refinements remain open. |
+| `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | Additive branch-context ordinary-add elaboration, actual explicit overflow-region guard installation, and conditional full-pipeline success for the fixed decoder’s ignoring-region refusal; exact local frame/counter/memo preservation and structural guard controls. Exact named placements and pipeline witnesses establish ordinary-add revert versus explicit-ignoring exhaustion from the same maximum-uint state. A fixed positional scope reader distinguishes installation, reuse and conflict, retains raw-unchecked provenance and panic flags, agrees with the production region arm for arbitrary callbacks, and preserves original nested bodies with prefix-composition laws. Pipeline receipts use the existing open `elabKernelTotal`; scoped Source decoding, association and both refinements remain open. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
 | `Correctness/Lowering/Total/Coverage.lean` | `LowersTo` is functional, and its exact raw output on each loop-family input template. |
@@ -275,6 +275,177 @@ correctness.
 The constructor producer's success domain is separate from the consumer's universal `Site.callee` coverage obligation. Exact refusal points are `declarationParts` (missing or unsupported constructor header, constructor returns, unsupported parameter/body/modifier spelling, reference state roots, unread type markers, transient initializers, or initializers outside root order), ordinary-function unit assembly, whole-unit Source/frame/body elaboration failure. The constructor is the explicit site declaration, independently of `C.ctor` and `C.funs` membership. The assembler does not reconstruct inheritance or struct/enum/error/modifier definitions. Unretained source metadata and initializer/modifier execution agreement remain separate obligations; a successful binding proves neither execution simulation nor the registered goal.
 
 `CaptureAligned` embeds all header slots with the existing `ContextMap.wk`/`Thin` API and retains target-only captures in the full frame. Its total-local-matching theorem fills the additional typed slots without a premise restricting the Source state. `Witness.slots` additionally ties the map to the real renamed parameter locations, rejecting shadowed/misplaced slots; the consumer must construct this evidence. This is structural matching, not execution agreement for arbitrary captured values.
+# Ordinary explicit-callee association contract
+
+Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
+prerequisite. This is the proposed interface for owner/consumer review, not a
+frozen interface or a claim that the registered goal is proved. Implementation
+belongs only in the two assigned new OrdinaryCalleeV4 modules. DiagramV4
+composition and universal accepted same-input coverage remain with their owners.
+
+## Producer and declaration identity
+
+Proposed namespace: `Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4`.
+Reuse `ConstructorV4.Site` (tables, registry, settings, scope). No second
+resolution, frame binding, capture alignment or renamed-slot implementation.
+
+The exact proposed producer is:
+
+```lean
+abbrev Site := ConstructorV4.Site
+
+def produce (site : Site) (C : Solidity.Contract) (d : FunDecl) :
+    Option Total.Version.CalleeBinding.Output := do
+  let parts ← Total.Decode.Constructor.declarationParts site.tables site.registry C
+  Total.Version.CalleeBinding.fromFunctions site.tables site.registry
+    site.settings site.scope parts (("", d) :: C.funs) 0
+```
+
+The empty model alias is inert: `functionParts` uses the pair's declaration,
+while `fromMetadata` uses `d.sourceDecl.name`, callable and mutability. It does
+not replace the retained Source identity. Selection is at the absolute index
+`1 + (parts.collect (some site.scope)).length` in the actual resolved unit.
+The original `C`, `C.funs`, declaration, and lowering request are never changed.
+Only the Source reconstruction input has the explicit entry prepended; all
+ambient entries retain their order. No original-table membership premise is
+introduced. The existing constructor/state prefix retains `C.ctor`, state and
+initializers; this is not the constructor producer's replacement of `C.ctor`.
+
+Proposed `produce_bound` exports, for each successful output `s`, witnesses
+`parts` and `unit` with all of these equations:
+
+- `Constructor.declarationParts site.tables site.registry C = some parts`;
+- `Callee.withFunctions site.tables site.registry site.scope parts
+  (("", d) :: C.funs) = some unit`;
+- `s.source.res = Source.resolveUnit site.settings unit`;
+- `Callee.fromMetadata site.tables site.registry site.scope d = some s.declaration`;
+- `s.declaration ∈ s.source.res.env.decls`;
+- `CalleeBinding.fromResolution (Source.resolveUnit site.settings unit)
+  s.declaration = some s`;
+- `s.declaration.frame? s.source.res.env = some s.frame`;
+- `s.source.prog.body s.declaration = some s.body`;
+- `(Source.elabBody s.source.res.env s.declaration).map Subtype.val = some s.body`.
+
+Proposed `produce_function` reuses `CalleeBinding.fromFunctions_frame` for
+frame correspondence and exposes `fromMetadata_header` /
+`functionDecl_faithful` certificates for node/modifier identity: retain the original source metadata and exact function
+node, signature, ordered modifier spelling and original body spelling;
+`s.frame.names = d.params.map (fun p => some p.1)` and the corresponding return
+names; `Callee.Slots d.widths d.params s.frame.ps` and
+`Callee.Slots d.widths d.rets s.frame.rs`; actual frame body, `msgValue` and
+`inModifier`. Parameters and returns are arbitrary, with precisely the existing
+signature decoder's refusal behavior. No empty-body or zero-slot restriction.
+
+## Association inputs and exports
+
+Proposed `Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)` fields:
+
+```lean
+site : Site
+callee : Total.CalleeRequest
+binding : Total.Version.CalleeBinding.Output
+selected : siteCallee b.site = some callee
+ordinary : callee.constructor = false
+produced : produce site u.C callee.declaration = some binding
+receipt : @Solidity.Goals.Shrink.Lowering.ProductionV2 productionNames b u
+reads : Reads b (AssociationV2.program binding)
+aligned : ConstructorV4.CaptureAligned m
+slots : ConstructorV4.RenamedSlots m callee binding.frame
+typed : StorageTyped b.E u.C
+```
+
+Proposed `AssocV4 b u m := ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)`.
+This preserves the published constructor and older association branches
+verbatim. No shared DiagramV4 definition is edited or automatically retargeted.
+Proposed exports: `of_constructor`, exact `loop_iff`, `Witness.lowered`,
+`Witness.checked`, `Witness.placement`, alignment/storage projections,
+`initial_matching` and `frame_matching`. The ordinary lowering export retains
+`b.input.raw = callee.declaration.body` and the existing
+`Total.SuccessfulCalleeBodyRun` with constructor **false**, actual names,
+selfFrame, locals, input scope, complete before state and exact output raw/after
+state. The full receipt remains available: return slots, callee scope, counter,
+both memo states, elaboration output, program and caller names are not erased.
+The original `calleeBody` producer is not changed, so its full `Except`
+behavior is unchanged. The new Source reconstruction has the complete `Option`
+result above, including every component refusal; no equivalence between
+`calleeBody` refusals and reconstruction refusals is asserted.
+
+`CaptureAligned` allows target captures through its existing thinning; it is
+not replaced by equal context lengths. `RenamedSlots` selects the actual first
+typed target index after production renaming. These are explicit input relations,
+not conclusions of mere producer success. Frame matching quantifies over every
+Source state and transactional frame with the existing static/checked premises.
+
+The association export signatures below fix declaration identities for review
+(implicit `b`, `u`, `m` have the types in `Witness`):
+
+```lean
+theorem of_constructor (h : ConstructorV4.AssocV4 b u m) : AssocV4 b u m
+
+theorem loop_iff (hl : b.site = .loop) :
+  AssocV4 b u m ↔ UncheckedV2.AssocV3 b u m
+
+theorem AssocV4.captureAligned (h : AssocV4 b u m) :
+  ConstructorV4.CaptureAligned m
+
+theorem AssocV4.storageTyped (h : AssocV4 b u m) : StorageTyped b.E u.C
+
+theorem Witness.lowered (w : Witness b u m) :
+  b.input.raw = w.callee.declaration.body ∧
+  Total.SuccessfulCalleeBodyRun productionNames u.C w.callee.declaration
+    w.callee.names false w.callee.selfFrame w.callee.locals
+    b.input.scope b.input.before ⟨u.output.raw, u.output.afterLower⟩
+
+theorem Witness.checked (w : Witness b u m) :
+  u.output.elabScope.unchecked = false
+
+theorem Witness.placement (w : Witness b u m) :
+  u.Γ = (@ECtx.toNCtx productionNames w.callee.locals).ctx ∧
+  u.output.names = (@ECtx.toNCtx productionNames w.callee.locals).names
+
+theorem initial_matching (h : AssocV4 b u m) (src : Source.EMState b.E b.ctx) :
+  ∃ tgt : State u.C u.Γ,
+    m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧ globRel src.2 tgt
+
+theorem frame_matching (h : AssocV4 b u m) (G : Source.Glob b.E) (F : Source.Fr)
+    (static : F.static = false) (checked : F.checked = true)
+    (src : Source.EMState b.E b.ctx) :
+  ∃ tgt : State u.C u.Γ,
+    m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧
+    globRel src.2 tgt ∧ frameRel G F tgt
+```
+
+## Exact remaining obligations and controls
+
+Producer success does not prove `Reads`, storage typing, capture alignment or
+renamed slots for an arbitrary accepted lowering input. In particular, `Reads`
+observes resolved items, not modifier execution. Source calls resolve in the
+newly assembled unit; indexed selection does not prove ambient lookup equivalence
+or alias agreement. Duplicate retained identities can affect resolution; this
+producer does not filter or deduplicate them. Modifier definitions, inherited
+entries and unsupported retained metadata remain the existing reconstruction
+gaps. None becomes an exclusion from the consumer's universal coverage theorem.
+No universal producer success, coverage or simulation premise is added.
+
+Required controls use the exact `CoverageV3.Callee.ordinaryBody` and
+`constructorEmitted`, its existing `ordinary_production` receipt (with its
+unchanged `elabKernelTotal` premise) and `constructor_accepted`. The Source body
+may change only via proved `SameInput`; the ordinary site flag stays false and
+the emitted function table stays empty. This must yield the new association,
+while the frozen `ordinary_no_sameInput` counterexample remains intact for V3.
+The control conclusion is `∃ b' m, b'.SameInput ordinaryBody ∧
+AssocV4 b' constructorEmitted m`, under the unchanged kernel-totality premise.
+Additional kernel controls cover nonempty parameter/return slots with a typed
+capture and renaming, and an actual `produce = none` refusal (absent retained
+source metadata). They do not prove universal coverage or EVM execution.
+
+Before interface adoption, obtain substantive review of this exact contract
+from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
+Then implement and prove the exports and controls within 500 net Lean lines;
+run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
+standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
+generated roots and combined maps are regenerated and committed when needed;
+never hand-edit them. The semantic implementation remains in the assigned files.
 | `Examples/Lowering/Total/CalleeBinding.lean` | Checks of the request-level callee binding contract: exact frame renaming, proved parameter/return slots, first-match alias binding, ordinary and recursive endpoints, e2b producer instances well typed. |
 | `Correctness/Lowering/Sim/Match/AssociationV2/Provenance.lean` | Generic memo composition, fresh-frame computation evidence, lowering snapshot certification, first selection and reused-frame state/failure laws; compiled-cache and public occurrence obligations remain separate. |
 | `Examples/Lowering/Sim/AssociationV2/Provenance.lean` | First/repeated memo entry, shadowing, caller counters, fresh memo isolation, frame reuse and callback/placement failure checks. |
@@ -362,7 +533,7 @@ The constructor producer's success domain is separate from the consumer's univer
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
 | `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, syntax-derived producer output provenance with exact receipts/refusals, actual registered inference, folded-literal construction and named producer selection with original callback fuel/state; complete raw modes derived from provenance, reconstruction of every raw subtree and exact legacy/syntax-inference record compatibility, and bidirectional pre-recursion named-selection placement transport, including duplicate first-match origins and separately placed synthetic defaults; original placement transport through actual inferred constant folding; stateful hoist provenance with exact program/state/memo/error projection; actual-child mode replacement retaining provenance under the recorded root guard, and full placement preservation across divergent installations and paired complete-child assembly under one updated root, with bounded local-action preservation for both divergent replacements. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement, complete structural-path mode installation with shared-prefix localization and divergent-branch preservation, local-to-parent full-action preservation for mode replacement agreeing at actual subtree occurrences, bounded all-frame child-action transport through actual expression/helper paths and ChildLink witnesses, including computed constant/local-read child preservation and original-occurrence/local-action transport through actual argument conversions, and conversion-aware local mode/evaluation construction. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement, complete structural-path mode installation with shared-prefix localization and divergent-branch preservation, local-to-parent full-action preservation for mode replacement agreeing at actual subtree occurrences, bounded all-frame child-action transport through actual expression/helper paths and ChildLink witnesses, including computed constant/local-read child preservation, indexed local-read transport across one added binding with complete state and refusal and original-occurrence/local-action transport through actual argument conversions, and conversion-aware local mode/evaluation construction. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | Unchanged ModeControl registered descendant-mode, placement, raw-provenance, producer-composition and folded-output controls, including conversion-specific calldata rejection with exact state and generated registered local-RHS transport through actual assignment conversion/write, independently importing RegisteredAnnotation. |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/ExternalCall.lean` | Additive typed external-call assembly: `Expr.externalCall`, exact receiver/value children (`externalCall_children`), argument helper (`externalCall_args`), arbitrary nested argument occurrences (`externalCall_at`), full predecessor-fuel evaluation (`eval_externalCall`) and zero-fuel refusal (`eval_externalCall_zero`). Reuses the published annotation evaluator; raw provenance, normalization correspondence and whole-goal composition remain with the parent interface. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/ExternalCall.lean` | Kernel controls for independent external-call child modes, nested argument paths, actual call/return success, arithmetic failures, absent code, external revert, short return data and fuel exhaustion, retaining full states and events. |
@@ -404,6 +575,11 @@ The constructor producer's success domain is separate from the consumer's univer
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexDeclaration.lean` | Scalar array capture connects its actual retained context to Source declaration guards. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexRows.lean` | Primitive array-index capture restores root width and preserves selected observations of arbitrary input rows. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarIndex.lean` | Actual scalar array reads retain first-match widths and exact capture metadata. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Lookup.lean` | Retained contexts transport first-match local lookup to actual Source identifier inference. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleComponents.lean` | Tuple-component preparation with an explicit identity callback; no full-hoisting claim. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleContext.lean` | Actual two-component preparation derives both Source tuples and the captured context. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Lookup.lean` | Deeper retained locals preserve first-match Source inference and shadowing. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/TupleComponents.lean` | Concrete component capture and tuple inference, with explicit callback and refusal boundaries. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
