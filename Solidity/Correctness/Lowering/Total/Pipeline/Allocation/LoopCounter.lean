@@ -302,4 +302,18 @@ theorem lowerLoop_preserves_flags [FreshNames] (rs : Option (List String))
   rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)]
   exact run
 
+/-- The existing bounded counter proof, with an explicit public type for all phases.
+Successful short-budget calls are covered without a measure premise. -/
+theorem derive_preserves_flags [FreshNames] (depth : Nat) :
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).list rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).stmt rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).loop rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) :=
+  keep_derive depth
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
