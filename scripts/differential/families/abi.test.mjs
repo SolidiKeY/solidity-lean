@@ -26,10 +26,17 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
       assert.equal(a.expression,'keccak256(abi.encode(this.echo(v)))');
       returnedTypes.add(type.replace(/\d+/g,''));
     }
+    if(a.kind === 'self' && a.shape === 11) {
+      const type='function(uint8) external pure returns (uint8)';
+      assert.ok(a.declarations.includes(`function echo(${type} x) external pure returns (${type}) { return x; }`));
+      assert.ok(a.statements.includes(`try this.echo(v) returns (${type} returned) { digest = keccak256(abi.encode(returned)); } catch { revert(); }`));
+      assert.equal(a.expression,'digest');
+      returnedTypes.add('function');
+    }
     operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
   }
   assert.deepEqual([...operations].sort(),[...kinds].sort());
-  assert.deepEqual([...returnedTypes].sort(),['E','Generated','U','address','bool','bytes','int','uint']);
+  assert.deepEqual([...returnedTypes].sort(),['E','Generated','U','address','bool','bytes','function','int','uint']);
   assert.equal(shapes.size,13); assert.ok(seen.size>1200);
   for(const size of [0,-1,33,1.5,NaN]) assert.throws(()=>generate(seeded(0),size),/size/);
 });
