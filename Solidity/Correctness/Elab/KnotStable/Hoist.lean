@@ -438,4 +438,70 @@ theorem leafShortCircuit_dispatch {C : Contract} [FreshNames]
           Option.isSome_none, powerDataNeeded, Bool.and_false, Bool.false_eq_true] at needed
     | _ => simp only [folded_to] at selected
 
+/-- Actual conditional dispatch with a leaf condition and number, name,
+boolean or environment branches has neither a string body nor an effects body.
+All other conditional inputs remain part of the unfinished universal theorem. -/
+theorem leafConditional_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.ternary c a b) =>
+          (match c with
+            | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+            | _ => False) ∧
+          (match a with
+            | .num .. | .name .. | .bool .. | .env .. => True
+            | _ => False) ∧
+          (match b with
+            | .num .. | .name .. | .bool .. | .env .. => True
+            | _ => False)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | ternary c a b =>
+      simp only [folded_to] at selected
+      obtain ⟨condition, left, right⟩ := selected
+      have original : RawExpr.ternary c a b = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.ternary c a b) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C
+            (ElabV2.cut μ (μ (.hoist (.ternary c a b)) sc) (knotWith μ C))).hoist c)
+          ((ElabAgree.callBodyRec C (knotWith μ C)).hoist c) := by
+        intro st memo
+        have leaf_run := leaf_cut_run μ (μ (.hoist (.ternary c a b)) sc) (knotWith μ C)
+          c c sc st memo
+        cases c <;> try contradiction
+        case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+        all_goals
+          simp only [structural_entry]
+          exact leaf_run rfl trivial
+      have noStrings : (hoistWith.stringsOnly a && hoistWith.stringsOnly b) = false := by
+        cases a <;> try contradiction
+        all_goals rfl
+      have noEffects (Γ : ECtx) :
+          ElabAgree.HoistBranchConditional.conditionalEffects C sc Γ a b = false := by
+        cases a <;> try contradiction
+        all_goals cases b <;> try contradiction
+        all_goals
+          simp only [ElabAgree.HoistBranchConditional.conditionalEffects, RawExpr.hasCall,
+            RawExpr.any, Bool.or_self, RawExpr.hasIncDec, hasNarrow, checkedNarrow?,
+            Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq,
+            Option.isSome_none, powerDataNeeded, Bool.and_false]
+      funext st memo
+      apply ElabAgree.HoistBranchConditional.conditional_reached_at C μ _ _ sc st memo c a b
+      · intro captured st₁ memo₁ reached body st' memo' branch
+        cases branch <;> simp_all only [noStrings, noEffects, Bool.false_eq_true, Bool.true_eq_false]
+      · exact child st memo
+      · intro captured st₁ memo₁ reached strings effects
+        simp only [noEffects, Bool.false_eq_true] at effects
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
