@@ -88,9 +88,14 @@ open Source.SemanticsExamples in
 def frame : Source.Fr := { F0 with this := addr 0, sender := addr 0 }
 
 open Source.SemanticsExamples in
+def sourceGlobals : Source.Glob E0 :=
+  ⟨P0, .viaIR, toyFixed, fun _ => word 0, fun _ _ => false,
+    fun _ => .answer (.success []), word 0⟩
+
+open Source.SemanticsExamples in
 /-- Source quotient and remainder both preserve their complete panic result. -/
 theorem source_zero (rem : Bool) :
-    (Source.execS (G0 .viaIR) frame 20 0 none (sourceBlock rem) source.1).run
+    (Source.execS sourceGlobals frame 20 0 none (sourceBlock rem) source.1).run
       (.nil, source.2) =
         (.error (.revert (Source.panicData .divZero)), (.nil, source.2)) := by
   cases rem <;> rfl
