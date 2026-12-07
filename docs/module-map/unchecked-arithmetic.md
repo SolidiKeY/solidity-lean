@@ -90,6 +90,15 @@
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
 | `Correctness/Lowering/Total/Boundary.lean` | The stage-1 boundary: observation policies, general simulation, allocation trace, state relation `loopRel`, and `loopResidualStage1_iff` (four obligations left, unproved; known defects listed). |
 | `Correctness/Lowering/Total/ObservationRefinement.lean`, `Examples/Lowering/Total/ObservationRefinement.lean` | Lift both directions of legacy refinement while keeping its environment map and forward bound. The extra obligations match exact exhausted prefixes in either direction. A real intrinsic false guard exercises both certificates. |
+# Operation overflow reference: proposal only
+
+| Module | Status |
+| --- | --- |
+| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Native/narrow stages, state alternatives, recursive erasure/execution/fuel obligations and required controls remain under review. |
+
+The full proposal is preserved in that module. Consumer REVISE remains binding;
+state representation and assertion/catch model choices are unresolved. This
+documentation checkpoint does not close `Solidity.Goals.lowerLoopsCorrect`.
 | `Correctness/Lowering/Total/PrefixProjection.lean` | Projecting terminal observations preserves events and prefix consistency. An erased terminal excludes any terminal observation in the projection. |
 | `Examples/Lowering/Total/PrefixProjection.lean` | Pending and exhausted rich prefixes project to legacy prefixes without a terminal observation. |
 | `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | Draft terminal policy for independent decorations of complete recursive Source executions: all-horizon consistency, actual refusal equivalence and exact same-horizon legacy prefix projection. No canonical binding or ordered-event claim. |
