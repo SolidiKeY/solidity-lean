@@ -562,3 +562,51 @@ def framedLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
       Option.map_none, Option.map_some, List.foldl_append]
 
 end Solidity.GoalPins.Streaming
+
+namespace Solidity.GoalPins.RawValidation
+open Lean Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
+
+/-- Binder checking after the reference universe check has already succeeded. -/
+private def binderScoped (depth : Nat) : Canonical → Bool
+  | .bvar i => decide (i < depth)
+  | .sort _ | .const .. => true
+  | .app f a => binderScoped depth f && binderScoped depth a
+  | .lam t b _ | .forallE t b _ =>
+      binderScoped depth t && binderScoped (depth + 1) b
+  | .letE t v b _ => binderScoped depth t && binderScoped depth v &&
+      binderScoped (depth + 1) b
+  | .natLit _ | .strLit _ => true
+  | .proj _ _ e => binderScoped depth e
+  | .unfolded .. => false
+
+private theorem sourceScoped_eq (params : List Lean.Name) (depth : Nat) (c : Canonical) :
+    c.sourceScoped params depth = (universesValid params c && binderScoped depth c) := by
+  induction c generalizing depth <;>
+    simp only [Canonical.sourceScoped, universesValid, binderScoped, *,
+      Bool.true_and, Bool.and_true, Bool.false_and,
+      Bool.and_assoc, Bool.and_left_comm, Bool.and_comm]
+
+/-- Keep reference refusal precedence; only avoid checking universes a second time. -/
+private def rawFast (params : List Lean.Name) (depth : Nat) (e : Expr) : Except Error Canonical := do
+  if e.hasFVar then throw .freeVariable
+  if e.hasMVar then throw .metavariable
+  let some c := reify e | throw (.definition .malformed)
+  if !universesValid params c then throw .invalidUniverse
+  if !binderScoped depth c then throw .illScoped
+  pure c
+
+@[csimp] private theorem raw_eq_fast : raw = rawFast := by
+  funext params depth e
+  by_cases hf : e.hasFVar = true
+  · simp only [raw, rawFast, hf, ↓reduceIte] <;> rfl
+  by_cases hm : e.hasMVar = true
+  · simp only [raw, rawFast, hf, hm, ↓reduceIte, bind, Except.bind] <;> rfl
+  cases hr : reify e with
+  | none => simp only [raw, rawFast, hf, hm, hr, bind, Except.bind] <;> rfl
+  | some c =>
+    cases hu : universesValid params c <;>
+      simp only [raw, rawFast, hf, hm, hr, sourceScoped_eq, hu,
+        Bool.true_and, Bool.not_true, Bool.not_false,
+        Bool.false_eq_true, ↓reduceIte, bind, Except.bind] <;> rfl
+
+end Solidity.GoalPins.RawValidation
