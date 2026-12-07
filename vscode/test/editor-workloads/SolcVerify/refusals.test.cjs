@@ -284,8 +284,12 @@ test('exact candidates exercise public discovery, selection and binding boundari
         publish();
         let refusal;
         if (!types.length) {
-          refusal = {code: 'ERR_ASSERTION', missing: 'scenarioParameter: no original operand exists'};
-          assert.throws(() => W.discoverWorkloads(root, localPerf), /original operation link fields/);
+          assert.throws(() => W.discoverWorkloads(root, localPerf), error => {
+            assert.equal(error.code, 'ERR_ASSERTION');
+            assert.match(error.message, /original operation link fields/);
+            refusal = {code: error.code, message: error.message};
+            return true;
+          });
         } else {
           const discovery = W.discoverWorkloads(root, localPerf);
           const selection = W.selectWorkloads(discovery, original.input)[0];
