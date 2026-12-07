@@ -33,3 +33,8 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleContext.lean` | Actual two-component preparation derives both Source tuples and the captured context. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Lookup.lean` | Deeper retained locals preserve first-match Source inference and shadowing. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/TupleComponents.lean` | Concrete component capture and tuple inference, with explicit callback and refusal boundaries. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FreshName.lean` | Fresh-name passthrough uses parsed names and actual guards, independently of local synthesis. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IntrinsicLookup.lean` | Intrinsic lookup selects the first parsed name, including distinct raw spellings that alias. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSelection.lean` | Actual scalar child synthesis and Source inference retain the distinct-spelling alias branch. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSynthesis.lean` | Arbitrary-depth intrinsic name selection discharges scalar child synthesis without spelling injectivity. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/FreshName.lean` | Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. |
