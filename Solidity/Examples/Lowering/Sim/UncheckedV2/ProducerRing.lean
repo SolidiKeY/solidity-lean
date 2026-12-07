@@ -44,9 +44,57 @@ theorem signed_mul_alias :
     ((Prog.run (State.init C) signedMul).toOption.map fun out =>
       (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there (.there .here)))) out.st.env).val) = some (-128) := by decide +kernel
 
+open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
+
+/-- The actual quotation emits the retained-capture shape used by the adapter. -/
+theorem signed_add_capture_shape : signedAdd =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 127 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 1 (by decide)))))
+        (signedCaptures 8 .add (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          (.there .here) (.there .here) .here)) := by rfl
+
+/-- Multiplication uses the same capture order even when its result overflows. -/
+theorem signed_mul_capture_shape : signedMul =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 64 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 2 (by decide)))))
+        (signedCaptures 8 .mul (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          (.there .here) (.there .here) .here)) := by rfl
+
+private def CLeft : Contract := { C with evalOrder := .viaIR }
+private def signedSubLeft := sol[CLeft]{
+  int8 x = 0; int8 y = 1; unchecked { y = x - y; };
+}
+
+/-- The alternate schedule captures left first without reversing subtraction. -/
+theorem signed_sub_left_capture_shape : signedSubLeft =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 0 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 1 (by decide)))))
+        (signedCapturesLTR 8 .sub (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          .here (.there .here) .here)) := by rfl
+
+/-- Destination/right-operand aliasing retains the original right operand. -/
+theorem signed_sub_left_alias :
+    ((Prog.run (State.init CLeft) signedSubLeft).toOption.map fun out =>
+      (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there .here))) out.st.env).val) = some (-1) := by decide +kernel
+
+#print axioms signedCapturesLTR_run
+#print axioms signedCapturesLTR_simulates
+#print axioms signed_sub_left_capture_shape
+#print axioms signed_sub_left_alias
+
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.uncheck_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.lower_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.chain_assignment
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_run
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_eq_cast
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAt_assignment_eq
+#print axioms signedAtValue_congr
+#print axioms signed_ring_eval
+#print axioms signedCaptures_run
+#print axioms signedCaptures_matching
+#print axioms signedCaptures_simulates
+#print axioms signed_add_capture_shape
+#print axioms signed_mul_capture_shape
 #print axioms unsigned_add_alias
 #print axioms signed_add_alias
 #print axioms unsigned_sub_alias

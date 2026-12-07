@@ -1,3 +1,4 @@
+import Solidity.Examples.Lowering.Sim.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.ConstructorV4
@@ -174,5 +175,53 @@ theorem widths_narrow_initial (next : Nat) (memo : CallMemo) (sc : ElabScope) :
           diagramV4Widths.globRel src.2 tgt := by
   obtain ⟨b, same, _, _, m, assoc⟩ := widths_narrow_control next memo sc
   exact ⟨b, same, m, Sim.DiagramV4.initial_matchingWidths b _ m assoc⟩
+
+/-- The actual empty-table ordinary fixture retains its original kernel premise. -/
+theorem ordinary_control (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b : Body, b.SameInput CoverageV3.Callee.ordinaryBody ∧
+      ∃ m, diagramV4Ordinary.Assoc b CoverageV3.Callee.constructorEmitted m := by
+  obtain ⟨b, same, m, assoc⟩ := OrdinaryCalleeV4.empty_associated hk
+  exact ⟨b, same, m, Sim.DiagramV4.of_ordinary assoc⟩
+
+/-- Actual ordinary association supplies initial matching for every Source state. -/
+theorem ordinary_initial (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b : Body, b.SameInput CoverageV3.Callee.ordinaryBody ∧
+      ∃ m : ContextMap b.ctx CoverageV3.Callee.constructorEmitted.Γ,
+        ∀ src : Source.EMState b.E b.ctx, ∃ tgt : State CoverageV3.Callee.constructorEmitted.C
+          CoverageV3.Callee.constructorEmitted.Γ,
+          m.Related (fun τ v => diagramV4Ordinary.valRel τ v) src.1 tgt.env ∧
+            diagramV4Ordinary.globRel src.2 tgt := by
+  obtain ⟨b, same, m, assoc⟩ := ordinary_control hk
+  exact ⟨b, same, m, Sim.DiagramV4.initial_matchingOrdinary assoc⟩
+
+/-- The actual accepted narrow caller still carries all original receipts. -/
+theorem ordinary_narrow_control (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := CheckedOverflowV4.callerBody Γ next memo sc
+    let u := CheckedOverflowV4.callerEmitted { vars := [] } Γ next memo sc
+    ∃ b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, diagramV4Ordinary.Assoc b' u m := by
+  obtain ⟨b, same, receipt, accepted, m, assoc⟩ := widths_narrow_control next memo sc
+  exact ⟨b, same, receipt, accepted, m, Sim.DiagramV4.of_widths assoc⟩
+
+/-- The actual constructor still carries its receipt through the ordinary extension. -/
+theorem ordinary_constructor_control : ∃ b, b.SameInput ConstructorV4.constructorBody ∧
+    @ProductionV2 productionNames b ConstructorV4.constructorEmitted ∧
+    Accepted ConstructorV4.constructorEmitted ∧
+    ∃ m, diagramV4Ordinary.Assoc b ConstructorV4.constructorEmitted m := by
+  obtain ⟨b, same, receipt, accepted, m, assoc⟩ := widths_constructor_control
+  exact ⟨b, same, receipt, accepted, m, Sim.DiagramV4.of_widths assoc⟩
+
+example : { diagramV4Ordinary with Assoc := diagramV3.Assoc } = diagramV3 := rfl
+example : diagramV4Ordinary.FrameTotal := Sim.DiagramV4.frame_matchingOrdinary
+example {b u m} (h : diagramV4Ordinary.Assoc b u m) (hl : b.site = .loop) :
+    diagramV4Widths.Assoc b u m := (Sim.DiagramV4.loopOrdinary_iff hl).mp h
+example {b u m} (w : Sim.OrdinaryCalleeV4.Witness b u m) (accepted : Accepted u) :
+    ∃ b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m', diagramV4Ordinary.Assoc b' u m' :=
+  Sim.DiagramV4.ordinary_associated b ⟨rfl, rfl, rfl, rfl, rfl⟩ w accepted
+example {b u m} (h : diagramV4Ordinary.Assoc b u m) :
+    Sim.DiagramV4.AssocWidths b u m ∨ Nonempty (Sim.OrdinaryCalleeV4.Witness b u m) :=
+  (Sim.DiagramV4.assocOrdinary_iff).mp h
 
 end Solidity.Examples.Lowering.Sim.DiagramV4

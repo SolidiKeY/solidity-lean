@@ -569,6 +569,59 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Sourc
 /-- An empty named prefix is the actual identity on stores, including reference-valued locals. -/
 example (Γ : Source.Ctx) (locals : Source.Locals Γ.env.layout Γ.tys) :
     namedPrefixLocals Γ [] .nil locals = locals := rfl
+private def shadowPrefix : List (String × Source.STy) :=
+  [("fresh", .int Source.IntTy.u256), ("src", .bool), ("src", .int Source.IntTy.u256)]
+private def shadowPrefixCtx : Source.Ctx := {writeCtx with locals := shadowPrefix ++ writeCtx.locals}
+/-- The generic first-match construction skips fresh bindings and ignores later same-name types. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx shadowPrefixCtx.tys .bool,
+      (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.bool, ⟨.local idx, m⟩⟩ : Σ ty, Expr writeCtx.env shadowPrefixCtx.tys ty) ∧
+      idx = .there .here := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_shadow_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := .bool) (n := n) [("fresh", .int Source.IntTy.u256)]
+    [("src", .int Source.IntTy.u256)] rfl rfl
+    (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+private def shadowPrefixRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- The actual registered computation reads the first added src and preserves both shadowed values. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((shadowPrefixRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state) =
+      (.ok (.val (.bool true)), (.cons (Source.intWrap Source.IntTy.u256 13)
+        (.cons (.bool true) (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state)) := rfl
+private def shadowCalldataCtx : Source.Ctx :=
+  {writeCtx with locals := [("fresh", .int Source.IntTy.u256), ("src", calldataBools), ("src", .bool)] ++ writeCtx.locals}
+/-- The selected new calldata local retains refusal and timeout, not the old scalar's successful read. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (value : Source.Val writeCtx.env.layout calldataBools)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ∃ after : Expr writeCtx.env shadowCalldataCtx.tys calldataBools,
+      (Registered.inferSyntax T [readEntry] shadowCalldataCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨calldataBools, after⟩ : Σ ty, Expr writeCtx.env shadowCalldataCtx.tys ty) ∧
+      (after.eval G F 1 none false).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error (.stuck "unsupported calldata observation"),
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) ∧
+      (after.eval G F 0 none true).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error .timeout,
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) := by
+  obtain ⟨after, inferred, transport⟩ := Registered.infer_local_shadow_prefix_eval
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := calldataBools) (n := n) [("fresh", .int Source.IntTy.u256)] [("src", .bool)]
+    rfl rfl (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  refine ⟨after, inferred, ?_, ?_⟩
+  · exact transport G F 1 none false (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
+  · exact transport G F 0 none true (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
@@ -1074,5 +1127,28 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree 
     (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
       (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
   rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+/-- A real folded result reaches a state-changing continuation with the actual raw output and scope. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C rc ambient
+      (fun scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × Bool × ElabScope))) sc st memo =
+      .ok (((.num 2, ambient, sc), (st.1, st.2 + 1)), memo) := by
+  simpa only [Tree.checked_fromRaw, rootMode] using Tree.hoistSyntax_bind_ok (out := .num 2) t C rc ambient
+    (fun _ out scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache))
+    sc st st memo memo [] (by
+      rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+      rfl)
+/-- Actual fractional-fold refusal prevents an arbitrary post-hoist continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (next : SProg C → (Σ out, Tree (.binop .div (.num 1) (.num 2)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "a non-integral rational constant" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

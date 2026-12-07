@@ -585,4 +585,156 @@ theorem flag_ne_error [FreshNames] (k : Abrupt) (fl : LoopFlags) (sc : ElabScope
   rw [flag_run]
   cases selected k fl <;> simp
 
+/-- Actual try refusal is classifier rejection or refusal in the one sequential clause action. -/
+theorem try_error_action_iff [FreshNames] (rs : Option (List String))
+    (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
+    (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl).run sc).run before).run memo =
+      .error why ↔
+    (fl.inLoop = true ∧ (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = true ∧
+      why = "`break`, `continue` or `return` inside `try` inside a loop") ∨
+    ((fl.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      ((((do pure (RawStmt.tryCall e g args rets (← lowerList rs ok).1
+        (← lowerList rs err).1 code (← lowerList rs pnc).1 (← lowerList rs other).1,
+          ([] : List Abrupt)) : LowerM _).run
+            (if fl.inLoop then ({} : LoopFlags) else fl)).run sc).run before).run memo = .error why) := by
+  cases mode : fl.inLoop with
+  | false =>
+    have site : (lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl =
+        ((do pure (RawStmt.tryCall e g args rets (← lowerList rs ok).1
+          (← lowerList rs err).1 code (← lowerList rs pnc).1 (← lowerList rs other).1,
+            ([] : List Abrupt)) : LowerM _).run fl) := by
+      rw [LowerKernel.fixed.2.1]
+      rcases fl with ⟨b, c, r, i⟩
+      cases mode
+      simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside, bind_assoc, pure_bind]
+      rfl
+    simp only [site, Bool.false_eq_true, ↓reduceIte, false_implies, false_and,
+      false_or, true_and]
+  | true =>
+    cases jump : (RawStmt.tryCall e g args rets ok err code pnc other).hasJump with
+    | false =>
+      rw [try_site rs fl mode e g args rets ok err code pnc other jump]
+      simp only [↓reduceIte, Bool.false_eq_true, and_false, false_and, false_or,
+        true_implies, true_and]
+      exact outside_error_iff _ fl sc before memo why
+    | true =>
+      have refuses : ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl).run sc).run before).run memo =
+          .error "`break`, `continue` or `return` inside `try` inside a loop" := by
+        rw [LowerKernel.fixed.2.1]
+        rcases fl with ⟨b, c, r, i⟩
+        cases mode
+        simp [LowerKernel.stmtStep, LowerKernel.stmtInside, jump] <;> rfl
+      simp [refuses, eq_comm]
+
+/-- Every actual try refusal is immediate rejection or the first refusing sequential clause. -/
+theorem try_error_clauses_iff [FreshNames] (rs : Option (List String))
+    (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
+    (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl).run sc).run before).run memo =
+      .error why ↔
+    (fl.inLoop = true ∧ (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = true ∧
+      why = "`break`, `continue` or `return` inside `try` inside a loop") ∨
+    ((fl.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      (((((lowerList rs ok).run (if fl.inLoop then ({} : LoopFlags) else fl)).run sc).run before).run memo =
+        .error why ∨
+      ∃ ok' a f1 s1 m1,
+        ((((lowerList rs ok).run (if fl.inLoop then ({} : LoopFlags) else fl)).run sc).run before).run memo =
+          .ok ((((ok', a), f1), s1), m1) ∧
+        (((((lowerList rs err).run f1).run sc).run s1).run m1 = .error why ∨
+        ∃ err' b f2 s2 m2,
+          ((((lowerList rs err).run f1).run sc).run s1).run m1 =
+            .ok ((((err', b), f2), s2), m2) ∧
+          (((((lowerList rs pnc).run f2).run sc).run s2).run m2 = .error why ∨
+          ∃ pnc' c f3 s3 m3,
+            ((((lowerList rs pnc).run f2).run sc).run s2).run m2 =
+              .ok ((((pnc', c), f3), s3), m3) ∧
+            ((((lowerList rs other).run f3).run sc).run s3).run m3 = .error why)))) := by
+  rw [try_error_action_iff]
+  apply or_congr Iff.rfl
+  apply and_congr_right
+  intro _
+  constructor
+  · intro run
+    rcases (run_bind_error_iff _ _ _ sc before memo why).mp run with bad | receipt
+    · exact Or.inl bad
+    · rcases receipt with ⟨⟨ok', a⟩, f1, s1, m1, h1, rest1⟩
+      refine Or.inr ⟨ok', a, f1, s1, m1, h1, ?_⟩
+      rcases (run_bind_error_iff _ _ f1 sc s1 m1 why).mp rest1 with bad | receipt
+      · exact Or.inl bad
+      · rcases receipt with ⟨⟨err', b⟩, f2, s2, m2, h2, rest2⟩
+        refine Or.inr ⟨err', b, f2, s2, m2, h2, ?_⟩
+        rcases (run_bind_error_iff _ _ f2 sc s2 m2 why).mp rest2 with bad | receipt
+        · exact Or.inl bad
+        · rcases receipt with ⟨⟨pnc', c⟩, f3, s3, m3, h3, rest3⟩
+          exact Or.inr ⟨pnc', c, f3, s3, m3, h3,
+            (run_bind_pure_error_iff _ _ f3 sc s3 m3 why).mp rest3⟩
+  · rintro (bad | ⟨ok', a, f1, s1, m1, h1, rest1⟩)
+    · exact (run_bind_error_iff _ _ _ sc before memo why).mpr (Or.inl bad)
+    · rw [run_bind_ok _ _ _ f1 sc before s1 memo m1 _ h1]
+      rcases rest1 with bad | ⟨err', b, f2, s2, m2, h2, rest2⟩
+      · exact (run_bind_error_iff _ _ f1 sc s1 m1 why).mpr (Or.inl bad)
+      · rw [run_bind_ok _ _ f1 f2 sc s1 s2 m1 m2 _ h2]
+        rcases rest2 with bad | ⟨pnc', c, f3, s3, m3, h3, rest3⟩
+        · exact (run_bind_error_iff _ _ f2 sc s2 m2 why).mpr (Or.inl bad)
+        · rw [run_bind_ok _ _ f2 f3 sc s2 s3 m2 m3 _ h3]
+          exact (run_bind_pure_error_iff _ _ f3 sc s3 m3 why).mpr rest3
+
+/-- Actual try refusal preserves the caller floor at every successful clause-prefix boundary. -/
+theorem try_error_prefixes_reserved [FreshNames] (rs : Option (List String))
+    (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
+    (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String)
+    (names : List String) (start : Nat) (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl).run sc).run before).run memo =
+      .error why) :
+    (fl.inLoop = true ∧ (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = true ∧
+      why = "`break`, `continue` or `return` inside `try` inside a loop") ∨
+    ((fl.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      (((((lowerList rs ok).run (if fl.inLoop then ({} : LoopFlags) else fl)).run sc).run before).run memo =
+        .error why ∨
+      ∃ ok' a f1 s1 m1,
+        ((((lowerList rs ok).run (if fl.inLoop then ({} : LoopFlags) else fl)).run sc).run before).run memo =
+          .ok ((((ok', a), f1), s1), m1) ∧
+        s1.1 = before.1 ∧ m1 = memo ∧ before.2 ≤ s1.2 ∧
+        ValuesV2.nextIndex names start ≤ s1.2 ∧
+        (((((lowerList rs err).run f1).run sc).run s1).run m1 = .error why ∨
+        ∃ err' b f2 s2 m2,
+          ((((lowerList rs err).run f1).run sc).run s1).run m1 =
+            .ok ((((err', b), f2), s2), m2) ∧
+          s2.1 = before.1 ∧ m2 = memo ∧ s1.2 ≤ s2.2 ∧
+          ValuesV2.nextIndex names start ≤ s2.2 ∧
+          (((((lowerList rs pnc).run f2).run sc).run s2).run m2 = .error why ∨
+          ∃ pnc' c f3 s3 m3,
+            ((((lowerList rs pnc).run f2).run sc).run s2).run m2 =
+              .ok ((((pnc', c), f3), s3), m3) ∧
+            s3.1 = before.1 ∧ m3 = memo ∧ s2.2 ≤ s3.2 ∧
+            ValuesV2.nextIndex names start ≤ s3.2 ∧
+            ((((lowerList rs other).run f3).run sc).run s3).run m3 = .error why)))) := by
+  rcases (try_error_clauses_iff rs e g args rets ok err code pnc other fl sc before memo why).mp run
+    with rejected | ⟨noJump, cases⟩
+  · exact Or.inl rejected
+  · refine Or.inr ⟨noJump, ?_⟩
+    rcases cases with bad | ⟨ok', a, f1, s1, m1, h1, rest1⟩
+    · exact Or.inl bad
+    · obtain ⟨ctx1, grow1, cache1⟩ := LoopCounter.lowerList_preserves_flags
+        rs ok ok' a _ f1 sc before s1 memo m1 h1
+      have floor1 := Nat.le_trans reserved grow1
+      refine Or.inr ⟨ok', a, f1, s1, m1, h1, ctx1, cache1, grow1, floor1, ?_⟩
+      rcases rest1 with bad | ⟨err', b, f2, s2, m2, h2, rest2⟩
+      · exact Or.inl bad
+      · obtain ⟨ctx2, grow2, cache2⟩ := LoopCounter.lowerList_preserves_flags
+          rs err err' b f1 f2 sc s1 s2 m1 m2 h2
+        have floor2 := Nat.le_trans floor1 grow2
+        refine Or.inr ⟨err', b, f2, s2, m2, h2, ctx2.trans ctx1,
+          cache2.trans cache1, grow2, floor2, ?_⟩
+        rcases rest2 with bad | ⟨pnc', c, f3, s3, m3, h3, last⟩
+        · exact Or.inl bad
+        · obtain ⟨ctx3, grow3, cache3⟩ := LoopCounter.lowerList_preserves_flags
+            rs pnc pnc' c f2 f3 sc s2 s3 m2 m3 h3
+          exact Or.inr ⟨pnc', c, f3, s3, m3, h3, ctx3.trans (ctx2.trans ctx1),
+            cache3.trans (cache2.trans cache1), grow3, Nat.le_trans floor2 grow3, last⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
