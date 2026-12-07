@@ -169,6 +169,45 @@ theorem named_selected_modes (ambient : Bool) (f : String) (ns : List String) (a
     | cons i suffix =>
       simp only [Tree.at, children, RawExpr.parts, List.length_nil, Nat.not_lt_zero, ↓reduceDIte,
         Option.map_none, Option.getD_none]
+/-- Construct the entire selected raw call mode from declaration positions and original
+named provenance; synthetic values and absent selected slots use the ambient flag. -/
+def namedCallMode (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) : AnnotatedExpr.Mode
+  | [] => ambient
+  | j :: suffix => match ps[j]? with
+    | none => ambient
+    | some key => namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient)
+        ambient (namedOrigin key ns args) suffix
+/-- The constructed mode is exactly the complete pre-recursion selected-call mode,
+including nonexistent paths. No callback or resolved expression is substituted. -/
+theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) :
+    namedCallMode ambient f ns args ps =
+      (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
+  funext path
+  cases path with
+  | nil =>
+    change ambient = (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).checked
+    rw [Tree.checked_fromRaw]; rfl
+  | cons j suffix =>
+    cases position : ps[j]? with
+    | some key =>
+      simp only [namedCallMode, position]
+      exact (congrFun (named_selected_modes ambient f ns args ps j key position) suffix).symm
+    | none =>
+      have bound : ¬ j < ps.length := by
+        intro h
+        simp [h] at position
+      simp [namedCallMode, Tree.mode, Tree.at, children, RawExpr.parts, namedSelections, bound]
+/-- The whole selected raw provenance tree is constructed from original named modes,
+retaining repeated origins and synthetic zeros before any recursive callback. -/
+theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    Tree.decorate (namedCallMode ambient f ns args ps) []
+      (.call f ((namedSelections ns args ps).map Prod.snd)) =
+        Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)) := by
+  rw [namedCallMode_eq]
+  exact Tree.decorate_mode _ ambient
 /-- Reuse the producer callback exposed by Normalize; no second guard implementation. -/
 def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr :=
   SuccessfulExpr.Normalize.orderNamedStep funs
@@ -486,6 +525,20 @@ theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.
     · split
       · rfl
       · simp only [Option.map_some, Tree.decorate_mode]
+/-- Actual selected-call inference retains the complete record when its raw modes
+are constructed from original named provenance. This is pre-recursion selection,
+not admission of the original named form or resolved semantic mode placement. -/
+theorem Registered.inferSyntax_named_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (ns : List String) (args : List RawExpr) (ps : List String)
+    (n : Nat) (ambient : Bool) :
+    let selected := (namedSelections ns args ps).map Prod.snd
+    (Registered.inferSyntax T R Γ f selected n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) =
+      (Registered.infer T R Γ f selected n (namedCallMode ambient f ns args ps)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) := by
+  dsimp only
+  rw [namedCallMode_eq]
+  exact Registered.inferSyntax_records T R Γ f _ n ambient ambient
 /-- Unchecked ambient inference preserves the entire legacy registered record,
 including raw provenance and the chosen derivation, after removing certificate wrappers. -/
 theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
