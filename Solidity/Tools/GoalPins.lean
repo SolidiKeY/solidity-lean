@@ -194,14 +194,11 @@ structure State where
   count : Nat
 
 def start (h : List Nat) : State := ⟨h, [], 0⟩
-
 @[inline] def push (s : State) (byte : Nat) : State :=
   if s.count = 63 then start (shaBlock s.h (byte :: s.pendingRev).reverse)
   else ⟨s.h, byte :: s.pendingRev, s.count + 1⟩
-
 def tail (n : Nat) : List Nat :=
   [128] ++ List.replicate ((119 - n % 64) % 64) 0 ++ beBytes 8 (8 * n)
-
 def finish (n : Nat) (s : State) : List Nat :=
   let done := (tail n).foldl push s
   (done.h.map (beBytes 4)).flatten
@@ -1116,26 +1113,29 @@ private def sameTaskModulo : (a b : Task) →
             (show n ∈ active ↔ n ∈ running from ⟨fun h => ha.1 h, fun h => ha.2 h⟩)⟩⟩
       else none
     else none
-private def find (env : Environment) (fuel : Nat) (task : Task) :
+private def find (env : Environment) (fuel : Nat) (task : Task)
+    (prepared : { t // t = forgetTask task }) :
     List (Entry env) → Option (Counted env fuel task)
   | [] => none
   | entry :: rest =>
     if hf : fuel = entry.fuel then
-      match sameTaskModulo (forgetTask task) (forgetTask entry.task) entry.selfSupport with
-      | none => find env fuel task rest
+      match sameTaskModulo prepared.val (forgetTask entry.task) entry.selfSupport with
+      | none => find env fuel task prepared rest
       | some ⟨ht⟩ => some ⟨entry.result, by
+          rw [prepared.property] at ht
           cases hf
           exact (count_eq_of_active_membership env entry.fuel task entry.task ht).trans entry.proof⟩
     else if hle : entry.fuel ≤ fuel then
       match hr : entry.result with
       | .ok (some n) =>
-        match sameTaskModulo (forgetTask task) (forgetTask entry.task) entry.selfSupport with
-        | none => find env fuel task rest
+        match sameTaskModulo prepared.val (forgetTask entry.task) entry.selfSupport with
+        | none => find env fuel task prepared rest
         | some ⟨ht⟩ => some ⟨.ok (some n), by
+            rw [prepared.property] at ht
             have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
             exact (count_eq_of_active_membership env fuel task entry.task ht).trans hs⟩
-      | _ => find env fuel task rest
-    else find env fuel task rest
+      | _ => find env fuel task prepared rest
+    else find env fuel task prepared rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
   let saved := forgetTask task
@@ -1229,9 +1229,9 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     let s ← get
     let cacheTask := forgetTask task
     let key := taskHash { cacheTask with active := (cacheTask.active.mergeSort Name.quickLt).eraseReps }
-    if let some value := find env (fuel + 1) task
+    if let some value := find env (fuel + 1) task ⟨cacheTask, rfl⟩
         (s.counts.entries.getD key []) then return value
-    if let some value := find env (fuel + 1) task
+    if let some value := find env (fuel + 1) task ⟨cacheTask, rfl⟩
         (s.counts.previous.getD key []) then return value
     let (next, updated) := queryHeader env fuel task s
     set updated
