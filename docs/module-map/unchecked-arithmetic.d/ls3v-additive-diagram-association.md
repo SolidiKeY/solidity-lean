@@ -60,7 +60,10 @@ The read-only checked producer dependency is published at
 `be0e1756ce025e1a594a36521264943da726120c` (implementation
 `4df61e5e196830d1dc98822fb036c3c5b692042f`), in
 `Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4`.
-The consumed declarations are
+The integrated replacement publication is
+`57754b15f432f30d4a28dbcd824c2e257978f20f`; its producer modules and
+fragment are byte-identical to that earlier publication. Consumers must retain
+this exact dependency in their committed tree. The consumed declarations are
 `Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.produceWidths` and
 `Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.width_produced_body`.
 The earlier `10194bba4cbced275a48921e681ce0361004b282` alignment-only
