@@ -1,0 +1,1 @@
+| `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | Retained kernel controls for lazy Boolean assignment: exact Source and target outcomes, operand aliasing, skipped writes, small-horizon timeout, concrete relations and forward simulation through an extra caller binder. |
