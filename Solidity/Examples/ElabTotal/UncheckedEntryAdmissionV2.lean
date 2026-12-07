@@ -1,6 +1,7 @@
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Goals.LoweringDiagramV3
 /-!
 Kernel controls for existing guard and loop-probe outcomes in unchecked-entry reconciliation.
 These laws describe panic-guard continuations and complete loop-probe results.
@@ -156,5 +157,18 @@ private theorem local_loop_condition_route (C : Contract) [FreshNames]
           | _ :: _, some _ => throw "a loop has an `invariant` or an `unwind` clause, not both"
         pure [.of Γ (.loop a c (← rc.elabScope Γ body).2)]) := by
   rfl
+
+open Goals.Shrink.Lowering in
+/-- Replacing Solidity output fields preserves exact input linkage at every caller site.
+This does not supply an elaboration receipt, placement, acceptance or association. -/
+private theorem output_linkage_update (b : Body) (u : Emitted)
+    (after : Correctness.Lowering.Checker.Snapshot) (code : SProg u.C)
+    (placed : Blk u.C u.Γ) :
+    let changed : Emitted := { u with output :=
+      { u.output with afterElab := after, elaborated := code, program := placed } }
+    (Lowered b changed ↔ Lowered b u) ∧
+    (Threaded b changed ↔ Threaded b u) ∧
+    (ThreadedV2 b changed ↔ ThreadedV2 b u) := by
+  cases b.site <;> exact ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
