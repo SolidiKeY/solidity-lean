@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Quote
-import Solidity.Semantics.RunFuel
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 /-! Kernel controls for quoted actual unchecked signed-negation output.
 The elaboration command executes the published producer and quotes its result;
 these controls do not prove an ElaborationReceipt. In these fixtures, the
@@ -67,8 +67,51 @@ private theorem not_local_theorem_context : actual.program.1 ≠ Γ := by decide
 private def Δ : Ctx := [.val .int, .val .uint, .val .int, .val .int]
 private def ordinaryProgram : Prog C Γ Δ := actual.program.2
 private def aliasProgram : Prog C Γ Δ := aliased.program.2
+/-- The quoted output has the capture adapter's shape, not an in-place
+arithmetic assignment. This is kernel equality of the quoted syntax only. -/
+theorem ordinary_capture_shape : ∃ unsignedName signedName first second,
+    ordinaryProgram = Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures
+      unsignedName signedName .here first second := by
+  exact ⟨_, _, _, _, rfl⟩
+theorem alias_capture_shape : ∃ unsignedName signedName first second,
+    aliasProgram = Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures
+      unsignedName signedName (.there .here) first second := by
+  exact ⟨_, _, _, _, rfl⟩
+#print axioms ordinary_capture_shape
+#print axioms alias_capture_shape
 private def start (x : Int) (hx : PrimTy.int.inRange x = true) : State C Γ :=
   ((State.init C).push (t := .val .int) ⟨x, hx⟩).push (t := .val .int) ⟨0, by decide⟩
+/-- All target fields survive; both temporary values remain in the final context. -/
+private def finish (target : State C Γ) (out : Idx Γ (.val .int))
+    (u : PrimTy.uint.Denote) (v : PrimTy.int.Denote) : Out C target.H Δ :=
+  ⟨((target.setLocal out v).push (t := .val .uint) u).push (t := .val .int) v,
+    List.prefix_refl _⟩
+theorem ordinary_state (fuel : Nat) :
+    ordinaryProgram.runF fuel (start 7 (by decide)) =
+      .ok (finish (start 7 (by decide)) .here ⟨7, by decide⟩ ⟨-7, by decide⟩) := by
+  change ordinaryProgram.run (start 7 _) = _
+  rfl
+theorem minimum_state (fuel : Nat) :
+    ordinaryProgram.runF fuel (start (-128) (by decide)) =
+      .ok (finish (start (-128) (by decide)) .here
+        ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808, by decide⟩ ⟨-128, by decide⟩) := by
+  change ordinaryProgram.run (start (-128) _) = _
+  rfl
+theorem alias_state (fuel : Nat) :
+    aliasProgram.runF fuel (start 7 (by decide)) =
+      .ok (finish (start 7 (by decide)) (.there .here) ⟨7, by decide⟩ ⟨-7, by decide⟩) := by
+  change aliasProgram.run (start 7 _) = _
+  rfl
+theorem alias_minimum_state (fuel : Nat) :
+    aliasProgram.runF fuel (start (-128) (by decide)) =
+      .ok (finish (start (-128) (by decide)) (.there .here)
+        ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808, by decide⟩ ⟨-128, by decide⟩) := by
+  change aliasProgram.run (start (-128) _) = _
+  rfl
+#print axioms ordinary_state
+#print axioms minimum_state
+#print axioms alias_state
+#print axioms alias_minimum_state
 private def observe (result : TRes (Out C [] Δ)) : Option (Int × Int) :=
   match result with
   | .error _ => none
