@@ -992,8 +992,31 @@ def RawStmt.binds : RawStmt → List String
   | _ => []
 
 /-- Whether `p` holds of the statement or of one in its blocks, at any depth. -/
-partial def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
-  p s || s.blocks.any (·.any (RawStmt.anyDeep p))
+def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
+  p s || match s with
+    | .ite _ t e =>
+        t.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        e.attach.any (fun ⟨x, _⟩ => x.anyDeep p)
+    | .unchecked b | .checked _ b | .block b =>
+        b.attach.any (fun ⟨x, _⟩ => x.anyDeep p)
+    | .tryCall _ _ _ _ ok err _ pnc other =>
+        ok.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        (err.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        (pnc.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        other.attach.any (fun ⟨x, _⟩ => x.anyDeep p)))
+    | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b =>
+        b.attach.any (fun ⟨x, _⟩ => x.anyDeep p)
+    | .forLoop _ i _ u b =>
+        i.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        (b.attach.any (fun ⟨x, _⟩ => x.anyDeep p) ||
+        u.attach.any (fun ⟨x, _⟩ => x.anyDeep p))
+    | _ => false
+termination_by s
+
+private theorem RawStmt.anyDeep_eq (p : RawStmt → Bool) (s : RawStmt) :
+    s.anyDeep p = (p s || s.blocks.any (·.any (RawStmt.anyDeep p))) := by
+  cases s <;> simp only [anyDeep, blocks, List.any_cons, List.any_nil,
+    Bool.or_false, List.any_subtype, List.unattach_attach]
 
 /-- `f` of the statement, then of each one in its blocks, at any depth. -/
 def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : List α :=
@@ -1018,6 +1041,11 @@ theorem RawStmt.flatMapDeep_eq {α : Type} (f : RawStmt → List α) (s : RawStm
 /-- Whether a `return` occurs in the statement. -/
 def RawStmt.hasReturn (s : RawStmt) : Bool :=
   s.anyDeep (· matches .ret _)
+
+/-- A return statement is detected before inspecting any nested blocks. -/
+theorem RawStmt.hasReturn_ret_none : RawStmt.hasReturn (.ret none) = true := by
+  rw [RawStmt.hasReturn, RawStmt.anyDeep_eq]
+  rfl
 
 /-- Whether the name `x` occurs in the statement, read, written or declared. -/
 def RawStmt.mentions (x : String) (s : RawStmt) : Bool :=
@@ -1141,7 +1169,7 @@ write through one, or through a memory name bound to one, is refused; so is
 returning one where the function returns a memory reference (`rets`, its
 reference returns), and passing one to a callee's `memory` parameter the
 callee writes.  `fuel` bounds the callees followed. -/
-partial def calldataCheck (funs : List (String × FunDecl)) (fuel : Nat) (ro rets : List String)
+def calldataCheck (funs : List (String × FunDecl)) (fuel : Nat) (ro rets : List String)
     (body : List RawStmt) (fnValues : List (String × String) := []) : Except String Unit := do
   if let some r := sliceRefusal? body then throw r
   if ro.isEmpty then return
@@ -1181,7 +1209,7 @@ partial def calldataCheck (funs : List (String × FunDecl)) (fuel : Nat) (ro ret
         let offends := e.any fun
           | .call g' as => g' == g && (d.params.zip as).any fun ((p, _), a) =>
               lookupBy p d.paramLocs == some .memory && ro.any (fun x => a.roMentions x) &&
-                (fuel == 0 || (calldataCheck funs (fuel - 1) [p] (d.refRets) d.body).isOk == false)
+                (if _h : fuel = 0 then true else (calldataCheck funs (fuel - 1) [p] (d.refRets) d.body).isOk == false)
           | _ => false
         if offends then
           throw s!"{g}: calldata passed to a `memory` parameter it writes: solc copies it, \
@@ -1205,6 +1233,15 @@ partial def calldataCheck (funs : List (String × FunDecl)) (fuel : Nat) (ro ret
       if shares then
         throw "calldata passed to a `memory` parameter of a function value: solc copies it, \
           the model would share it"
+termination_by fuel
+decreasing_by omega
+
+/-- Empty bodies with no read-only parameters pass for every caller environment. -/
+theorem calldataCheck_empty_body (funs : List (String × FunDecl)) (fuel : Nat)
+    (rets : List String) (fnValues : List (String × String)) :
+    calldataCheck funs fuel [] rets [] fnValues = .ok () := by
+  unfold calldataCheck
+  rfl
 
 /-- The largest index among the fresh variables a raw statement writes. -/
 def RawStmt.maxIdx [FreshNames] (s : RawStmt) : Nat :=
