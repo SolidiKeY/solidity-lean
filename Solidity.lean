@@ -2372,6 +2372,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.PassList
@@ -2478,6 +2479,8 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
