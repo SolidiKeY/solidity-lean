@@ -215,19 +215,27 @@ private theorem primitive_state_decoded (ps : List (Name × PrimTy)) :
     cases p <;> simp only [List.map_cons, Total.Decode.stateVars,
       Total.Decode.stateTy, hparts] <;> exact ⟨_, rfl⟩
 
+/-- Shared success of the canonical context decoder for primitive storage. -/
+private theorem primitive_context_decoded {r : Total.Request}
+    (transient : r.contract.transientRoots = []) (funs : r.contract.funs = [])
+    (enums : r.contract.enums = []) (ctor : r.contract.ctor = none)
+    (widths : r.contract.widths = []) (inits : r.contract.inits = [])
+    (state : List (Name × PrimTy))
+    (vars : r.contract.vars = state.map (fun (x, p) => (x, .prim p))) :
+    ∃ C, Total.Decode.context r = some C := by
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+    ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+    ite_true, vars, hparts]
+  exact ⟨_, rfl⟩
+
 /-- The fixed producer succeeds on this entire structural family. It reads the
 original request without changing its checked scope or caller state. -/
 theorem EmptyPrimitiveInput.produced {r} (h : EmptyPrimitiveInput r) :
     ∃ s, produce r = some s := by
   obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits,
     ⟨state, vars⟩, ⟨locals, hlocals⟩⟩ := h
-  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
-  have context : ∃ C, Total.Decode.context r = some C := by
-    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
-      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
-      ite_true, vars, hparts]
-    exact ⟨_, rfl⟩
-  obtain ⟨C, hC⟩ := context
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
   let L := locals.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
   refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, L, .nil, L, .nil,
     hC, ?_, ?_, rfl, rfl⟩⟩
@@ -282,13 +290,7 @@ theorem BooleanSequenceInput.produced {r} (h : BooleanSequenceInput r) :
     ∃ s, produce r = some s := by
   obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
     ⟨state, vars⟩, ps, names, locals, grammar, first⟩ := h
-  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
-  have context : ∃ C, Total.Decode.context r = some C := by
-    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
-      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
-      ite_true, vars, hparts]
-    exact ⟨_, rfl⟩
-  obtain ⟨C, hC⟩ := context
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
   let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
   obtain ⟨rawSource, spelled, inferred, _⟩ :=
     Coverage.BooleanDomain.Stmts.inferred_at (C := C) (L := L)
@@ -435,13 +437,7 @@ theorem ArithmeticHeadInput.produced {r} (h : ArithmeticHeadInput r) :
     ∃ s, produce r = some s := by
   obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
     ⟨state, vars⟩, x, p, ps, op, hp, hop, locals, raw⟩ := h
-  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
-  have context : ∃ C, Total.Decode.context r = some C := by
-    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
-      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
-      ite_true, vars, hparts]
-    exact ⟨_, rfl⟩
-  obtain ⟨C, hC⟩ := context
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
   obtain ⟨b, d, hb, hd⟩ := arithmetic_head_items C
     (ps.map (fun (y, q) => (y, Source.Agreement.sourceTy q))) x p op hp hop
   refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
@@ -635,13 +631,7 @@ theorem EmptyWidthInput.produced {r} (h : EmptyWidthInput r) :
     ∃ s, produceWidths r = some s := by
   obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits,
     ⟨state, vars⟩, ⟨locals, hlocals⟩⟩ := h
-  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
-  have context : ∃ C, Total.Decode.context r = some C := by
-    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
-      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
-      ite_true, vars, hparts]
-    exact ⟨_, rfl⟩
-  obtain ⟨C, hC⟩ := context
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
   let L := locals.map (fun (x, p) => (x, Source.STy.int p))
   refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, L, .nil, L, .nil,
     hC, ?_, ?_, rfl, rfl⟩⟩
@@ -650,5 +640,50 @@ theorem EmptyWidthInput.produced {r} (h : EmptyWidthInput r) :
   · rw [raw]
     rfl
 
+
+/-- A structural checked arithmetic family at every valid integer width.
+Integer-only tails may shadow the head name. This sufficient family does not
+exclude Boolean tails or any other input from the universal coverage goal. -/
+def WidthArithmeticHeadInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (x : String) (t : Source.IntTy) (ts : List (String × Source.IntTy)) (op : BinOp),
+    (op = .add ∨ op = .sub ∨ op = .mul) ∧
+    r.input.before.locals.1 = ((x, t) :: ts).map (fun (y, q) =>
+      (y, .val (Solidity.Lowering.V07.integerPrim q) q.bits [])) ∧
+    r.input.raw = [.assign (.name x) (.binop op (.name x) (.name x))]
+
+/-- Actual-width producer success is derived from structural input fields,
+without a decoding, spelling, inference or producer-success premise. -/
+theorem WidthArithmeticHeadInput.produced {r} (h : WidthArithmeticHeadInput r) :
+    ∃ s, produceWidths r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, x, t, ts, op, hop, locals, raw⟩ := h
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
+  obtain ⟨b, d, hb, hd⟩ := width_arithmetic_head_items C
+    (ts.map (fun (y, q) => (y, Source.STy.int q))) x t op hop
+  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
+  · rw [locals]
+    exact integer_width_locals_decoded ((x, t) :: ts)
+  · simpa only [raw] using hb
+
+/-- Structural membership discharges producer success while actual loop
+production and acceptance remain required and preserved. No diagram adoption
+or nonempty partial-elaboration completeness is asserted. -/
+theorem WidthArithmeticHeadInput.produced_body {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : WidthArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ (s : Total.SourceProgram) (b' : Body), b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : ContextMap b'.ctx u.Γ, b'.site = .loop ∧
+        u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Reads b' s := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact ⟨s, width_produced_body b u loop production accepted s produced⟩
 
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
