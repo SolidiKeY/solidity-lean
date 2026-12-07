@@ -312,6 +312,50 @@ retains `ProductionV2` and `Accepted` while the fixed checked producer returns
 `none` for an 8-bit uint local. Parent and coverage-consumer work must retain
 this accepted-input case in the universal domain and discharge its association
 obligation. No missing export is needed for the bounded composition above.
+
+## Width-preserving additive successor
+
+The successor is `Solidity.Correctness.Lowering.Sim.diagramV4Widths` in the
+same module. The original `diagramV4`, `DiagramV4.Assoc` and all original
+declarations remain unchanged. New exports under
+`Solidity.Correctness.Lowering.Sim.DiagramV4` are `WidthAssoc`, `AssocWidths`,
+`assocWidths_iff`, `of_assocV4`, `AssocWidths.captureAligned`,
+`AssocWidths.storageTyped`, `loopWidths_iff`, `initial_matchingWidths`,
+`frame_matchingWidths` and `width_associated`.
+
+The read-only checked producer dependency is published at
+`be0e1756ce025e1a594a36521264943da726120c` (implementation
+`4df61e5e196830d1dc98822fb036c3c5b692042f`), in
+`Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4`.
+The consumed declarations are
+`Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.produceWidths` and
+`Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.width_produced_body`.
+The earlier `10194bba4cbced275a48921e681ce0361004b282` alignment-only
+publication does not supply these exports.
+
+`AssocWidths` is exactly the old `Assoc` or `WidthAssoc`.
+The latter carries precisely the published loop-site, context and names
+placement, `Aligned`, `StorageTyped`, successful `produceWidths` result and
+qualified checked-producer `Reads` facts. It does not require old full-width
+`Spelling`. The bridge retains the producer's original loop, `ProductionV2`,
+`Accepted` and success hypotheses and returns its original-input
+`SameInput` receipt. Constructor captures still use `CaptureAligned`;
+the common interface gains no global `Aligned` hypothesis. Initial and
+frame matching retain the full original contracts.
+
+`Solidity.Examples.Lowering.Sim.DiagramV4.widths_narrow_control` associates
+the actual accepted empty uint8-local input with arbitrary caller counter,
+memo and ambient scope. `widths_old_control`, `widths_checked_control` and
+`widths_constructor_control` preserve the three existing controls.
+The original `narrow_caller_gap` and `diagramV4.loop_iff` remain true for
+the original producer and diagram; this successor supplies an additional
+branch for that accepted input, without excluding it.
+
+Consumers must pin this successor's containing commit and obtain substantive
+owner and coverage-consumer semantic review before retargeting. No consumer
+is retargeted here. Width success for this control does not prove success for
+all accepted inputs, either execution-simulation direction, universal
+coverage or the registered goal. All remaining obligations above persist.
 | Module | Responsibility |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input, existing Boolean-sequence and signed/unsigned arithmetic-head primitive-family producer completeness and same-input association derive success without a spelling/success premise. Existing width-aware local decoding additionally supplies one-way ContextMap alignment, preserving narrow Source integer widths without altering the producer or storage decoder. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |

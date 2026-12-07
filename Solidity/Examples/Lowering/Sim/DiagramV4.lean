@@ -102,4 +102,43 @@ example {b u m} (w : Sim.ConstructorV4.Witness b u m) :
     Sim.ConstructorV4.CaptureAligned m :=
   (Sim.DiagramV4.of_constructor (Or.inr ⟨w⟩)).captureAligned
 
+
+/-- Actual old, checked and constructor controls all inject unchanged. -/
+theorem widths_old_control :
+    diagramV4Widths.Assoc Coverage.uncheckedBody Coverage.uncheckedEmitted ContextMap.empty :=
+  Sim.DiagramV4.of_assocV4 old_control.2.2
+
+theorem widths_checked_control : ∃ b, b.SameInput CheckedOverflowV4.emptyBody ∧
+    @ProductionV2 productionNames b CheckedOverflowV4.emptyEmitted ∧
+    Accepted CheckedOverflowV4.emptyEmitted ∧
+    ∃ m, diagramV4Widths.Assoc b CheckedOverflowV4.emptyEmitted m := by
+  obtain ⟨b, same, receipt, accepted, m, assoc⟩ := checked_control
+  exact ⟨b, same, receipt, accepted, m, Sim.DiagramV4.of_assocV4 assoc⟩
+
+theorem widths_constructor_control : ∃ b, b.SameInput ConstructorV4.constructorBody ∧
+    @ProductionV2 productionNames b ConstructorV4.constructorEmitted ∧
+    Accepted ConstructorV4.constructorEmitted ∧
+    ∃ m, diagramV4Widths.Assoc b ConstructorV4.constructorEmitted m := by
+  obtain ⟨b, same, receipt, accepted, m, assoc⟩ := constructor_control
+  exact ⟨b, same, receipt, accepted, m, Sim.DiagramV4.of_assocV4 assoc⟩
+
+/-- The accepted empty uint8-local input survives with arbitrary caller state. -/
+theorem widths_narrow_control (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := CheckedOverflowV4.callerBody Γ next memo sc
+    let u := CheckedOverflowV4.callerEmitted { vars := [] } Γ next memo sc
+    ∃ b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, diagramV4Widths.Assoc b' u m := by
+  obtain ⟨s, produced⟩ := CheckedOverflowV4.integer_caller_width_produced
+    [("x", Source.IntTy.u8)] next memo sc
+  exact Sim.DiagramV4.width_associated _ _ rfl
+    (CheckedOverflowV4.caller_production _ _ _ _ _)
+    (CheckedOverflowV4.caller_accepted _ _ _ _ _) s produced
+
+example : { diagramV4Widths with Assoc := diagramV3.Assoc } = diagramV3 := rfl
+example : diagramV4Widths.FrameTotal := Sim.DiagramV4.frame_matchingWidths
+example {b u m} (w : Sim.ConstructorV4.Witness b u m) :
+    Sim.ConstructorV4.CaptureAligned m :=
+  (Sim.DiagramV4.of_assocV4 (Sim.DiagramV4.of_constructor (Or.inr ⟨w⟩))).captureAligned
+
 end Solidity.Examples.Lowering.Sim.DiagramV4

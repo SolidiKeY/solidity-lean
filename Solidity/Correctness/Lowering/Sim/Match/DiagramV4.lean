@@ -113,5 +113,80 @@ theorem constructor_associated (original : Body) {b u m}
       Accepted u ∧ ∃ m', diagramV4.Assoc b' u m' :=
   ⟨b, same, w.receipt, accepted, m, of_constructor (Or.inr ⟨w⟩)⟩
 
+
+/-- Exact receipt of the width-preserving checked producer, with its placement. -/
+def WidthAssoc (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
+  b.site = .loop ∧ u.Γ = (request b u).context.ctx ∧
+    u.output.names = (request b u).context.names ∧ Aligned m ∧ StorageTyped b.E u.C ∧
+    ∃ s, CheckedOverflowV4.produceWidths (request b u) = some s ∧
+      CheckedOverflowV4.Reads b s
+
+/-- Add width-preserving receipts without changing any published V4 branch. -/
+def AssocWidths (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
+  Assoc b u m ∨ WidthAssoc b u m
+
+theorem assocWidths_iff {b u m} : AssocWidths b u m ↔
+    CheckedOverflowV4.AssocV4 b u m ∨ ConstructorV4.AssocV4 b u m ∨
+      WidthAssoc b u m := by
+  simp only [AssocWidths, Assoc, or_assoc]
+
+theorem of_assocV4 {b u m} (h : Assoc b u m) : AssocWidths b u m := Or.inl h
+
+theorem AssocWidths.captureAligned {b u m} (h : AssocWidths b u m) :
+    ConstructorV4.CaptureAligned m := by
+  rcases h with old | width
+  · exact old.captureAligned
+  · exact ConstructorV4.captureAligned_of_aligned width.2.2.2.1
+
+theorem AssocWidths.storageTyped {b u m} (h : AssocWidths b u m) :
+    StorageTyped b.E u.C := by
+  rcases h with old | width
+  · exact old.storageTyped
+  · exact width.2.2.2.2.1
+
+/-- Loops retain the old checked interface and the exact new width receipt. -/
+theorem loopWidths_iff {b u m} (loop : b.site = .loop) :
+    AssocWidths b u m ↔ CheckedOverflowV4.AssocV4 b u m ∨ WidthAssoc b u m := by
+  simp only [AssocWidths, loop_iff loop]
+
+end DiagramV4
+
+/-- Width-preserving additive successor; all V3 non-association fields stay fixed. -/
+def diagramV4Widths : Diagram := { diagramV4 with Assoc := DiagramV4.AssocWidths }
+
+namespace DiagramV4
+
+theorem initial_matchingWidths (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)
+    (h : diagramV4Widths.Assoc b u m) (src : Source.EMState b.E b.ctx) :
+    ∃ tgt : State u.C u.Γ,
+      m.Related (fun τ v => diagramV4Widths.valRel τ v) src.1 tgt.env ∧
+        diagramV4Widths.globRel src.2 tgt := by
+  have h : AssocWidths b u m := h
+  obtain ⟨env, related⟩ := h.captureAligned.locals b.E.layout u.C [] src.1
+  obtain ⟨storage, funds, glob⟩ := globRel_total h.storageTyped src.2 env
+  exact ⟨_, related, glob⟩
+
+/-- Exactly the original frame conditions, including for constructor captures. -/
+theorem frame_matchingWidths [FreshNames] : diagramV4Widths.FrameTotal := by
+  intro b u m _ _ assoc G F static checked src
+  have h : AssocWidths b u m := assoc
+  obtain ⟨env, related⟩ := h.captureAligned.locals b.E.layout u.C [] src.1
+  obtain ⟨⟨storage, H, heap, env', funds, tx⟩, rfl, same, glob, frame⟩ :=
+    globRel_frame h.storageTyped src.2 env G F static checked
+  cases same
+  exact ⟨_, related, glob, frame⟩
+
+/-- Consume the producer's exact receipt, preserving the original input contract. -/
+theorem width_associated (b : Body) (u : Emitted) (loop : b.site = .loop)
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u)
+    (s : Total.SourceProgram)
+    (produced : CheckedOverflowV4.produceWidths (request b u) = some s) :
+    ∃ b' : Body, b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m, diagramV4Widths.Assoc b' u m := by
+  obtain ⟨b', same, receipt, accepted, m, loop, placed, names, aligned, typed, hp, reads⟩ :=
+    CheckedOverflowV4.width_produced_body b u loop production accepted s produced
+  exact ⟨b', same, receipt, accepted, m,
+    Or.inr ⟨loop, placed, names, aligned, typed, s, hp, reads⟩⟩
+
 end DiagramV4
 end Solidity.Correctness.Lowering.Sim
