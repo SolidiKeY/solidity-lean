@@ -1,0 +1,217 @@
+import Solidity.Source.ModelWidthV2.Typing
+import Solidity.Source.Eval
+
+/-!
+Provisional local-state transport for the model-width review.
+This preserves actual Source computations and their complete failure post-state;
+it is not an arithmetic evaluator or a consumer adoption theorem.
+-/
+namespace Solidity.Source.ModelWidthV2
+
+/-- An order-preserving selection of exactly typed slots. Erased type equality
+cannot be used to select a model-width slot as a legacy slot. -/
+inductive Embedding : Ctx → Ctx → Type where
+  | nil : Embedding [] []
+  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
+  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
+
+namespace Embedding
+
+variable {Γ Δ : Ctx} {τ : Ty} {D : Source.Layout}
+
+def index : {Γ Δ : Ctx} → {τ : Ty} → Embedding Γ Δ → Idx Γ τ → Idx Δ τ
+  | _, _, _, .keep _, .here => .here
+  | _, _, _, .keep e, .there i => .there (e.index i)
+  | _, _, _, .skip e, i => .there (e.index i)
+
+def project : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
+    Source.Locals D (eraseCtx Γ)
+  | _, _, .nil, .nil => .nil
+  | _, _, .keep e, .cons v rest => .cons v (e.project rest)
+  | _, _, .skip e, .cons _ rest => e.project rest
+
+def writeback : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
+    Source.Locals D (eraseCtx Γ) → Source.Locals D (eraseCtx Δ)
+  | _, _, .nil, .nil, .nil => .nil
+  | _, _, .keep e, .cons _ rest, .cons v inner => .cons v (e.writeback rest inner)
+  | _, _, .skip e, .cons v rest, inner => .cons v (e.writeback rest inner)
+
+theorem project_get (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ))
+    (i : Idx Γ τ) :
+    (e.project outer).get i.erase = outer.get (e.index i).erase := by
+  induction e with
+  | nil => cases i
+  | keep e ih => cases outer; cases i <;> simp only [project, index, Idx.erase, Source.Locals.get, ih]
+  | skip e ih => cases outer; simp only [project, index, Idx.erase, Source.Locals.get, ih]
+
+theorem project_writeback (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
+    e.project (e.writeback outer inner) = inner := by
+  induction e with
+  | nil => cases outer; cases inner; rfl
+  | keep e ih => cases outer; cases inner; simp only [writeback, project, ih]
+  | skip e ih => cases outer; simp only [writeback, project, ih]
+
+theorem writeback_project (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ)) :
+    e.writeback outer (e.project outer) = outer := by
+  induction e with
+  | nil => cases outer; rfl
+  | keep e ih => cases outer; simp only [writeback, project, ih]
+  | skip e ih => cases outer; simp only [writeback, project, ih]
+
+theorem writeback_writeback (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ))
+    (a b : Source.Locals D (eraseCtx Γ)) :
+    e.writeback (e.writeback outer a) b = e.writeback outer b := by
+  induction e with
+  | nil => cases outer; cases a; cases b; rfl
+  | keep e ih => cases outer; cases a; cases b; simp only [writeback, ih]
+  | skip e ih => cases outer; simp only [writeback, ih]
+
+theorem writeback_set (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ))
+    (i : Idx Γ τ) (v : Value D τ) :
+    e.writeback outer (inner.set i.erase v) =
+      (e.writeback outer inner).set (e.index i).erase v := by
+  induction e with
+  | nil => cases i
+  | keep e ih => cases outer; cases inner; cases i <;>
+      simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
+  | skip e ih => cases outer; simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
+
+/-- The selected indices are positional and cannot alias each other. -/
+theorem index_injective (e : Embedding Γ Δ) {i j : Idx Γ τ}
+    (h : e.index i = e.index j) : i = j := by
+  induction e with
+  | nil => cases i
+  | keep e ih =>
+    cases i with
+    | here => cases j with
+      | here => rfl
+      | there j => cases h
+    | there i => cases j with
+      | here => cases h
+      | there j => exact congrArg Idx.there (ih (Idx.there.inj h))
+  | skip e ih => exact ih (Idx.there.inj h)
+
+/-- A position omitted by the exact-type selection. -/
+inductive Skipped : {Γ Δ : Ctx} → Embedding Γ Δ → Idx Δ τ → Prop where
+  | keep {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
+      Skipped e i → Skipped (e.keep (τ := σ)) (.there i)
+  | here {Γ Δ : Ctx} {e : Embedding Γ Δ} : Skipped (e.skip (τ := τ)) .here
+  | there {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
+      Skipped e i → Skipped (e.skip (τ := σ)) (.there i)
+
+theorem writeback_skipped (e : Embedding Γ Δ) (i : Idx Δ τ) (h : Skipped e i)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
+    (e.writeback outer inner).get i.erase = outer.get i.erase := by
+  induction h with
+  | keep h ih => cases outer; cases inner; exact ih _ _
+  | here => cases outer; rfl
+  | there h ih => cases outer; exact ih _ _
+
+/-- Retain the inner post-state even on failure. Unlike EM.sub, this writes
+back selected locals. Stored skipped values are preserved; their reachable
+heap/storage contents are not claimed unchanged. -/
+def lift {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α) : Source.EM E (eraseCtx Δ) α :=
+  ExceptT.mk fun (outer, s) =>
+    let (result, (inner, s')) := m.run (e.project outer, s)
+    (result, (e.writeback outer inner, s'))
+
+theorem lift_run {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (s : Source.St E) :
+    (e.lift m).run (outer, s) =
+      let (result, (inner, s')) := m.run (e.project outer, s)
+      (result, (e.writeback outer inner, s')) := rfl
+
+/-- Both success and every Source failure retain the complete run pair. -/
+theorem lift_result {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (s s' : Source.St E)
+    (result : Except Source.Halt α) (inner : Source.Locals E.layout (eraseCtx Γ))
+    (h : m.run (e.project outer, s) = (result, (inner, s'))) :
+    (e.lift m).run (outer, s) = (result, (e.writeback outer inner, s')) := by
+  rw [lift_run, h]
+
+end Embedding
+/-- Existing Source integer values widen from their own intrinsic bounds.
+This does not restrict model caller values or provide inverse narrowing. -/
+theorem legacyInteger_implicit (t : Source.IntTy) :
+    t.implicit (Integer.ofSource t).carrier = true := by
+  simp only [Source.IntTy.implicit, Integer.ofSource, Integer.carrier,
+    beq_self_eq_true, Bool.true_and, decide_eq_true t.valid.2.2, Bool.true_or]
+
+theorem legacyInteger_range (t : Source.IntTy) (x : Int)
+    (h : t.lo ≤ x ∧ x ≤ t.hi) :
+    (Integer.ofSource t).carrier.lo ≤ x ∧ x ≤ (Integer.ofSource t).carrier.hi := by
+  have bounds := Source.implicit_int_range (legacyInteger_implicit t)
+  exact ⟨Int.le_trans bounds.1 h.1, Int.le_trans h.2 bounds.2⟩
+
+def legacyInteger {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : Value D (.integer (Integer.ofSource t)) := by
+  cases v with
+  | int x h => exact .int x (legacyInteger_range t x h)
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+theorem legacyInteger_conv {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) :
+    Source.convVal (.int (Integer.ofSource t).carrier) v = .ok (legacyInteger v) := by
+  cases v with
+  | int x h =>
+    simp only [Source.convVal, Source.mkInt, dif_pos (legacyInteger_range t x h)]
+    rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+theorem legacyInteger_key {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (legacyInteger v).key = v.key := by
+  cases v with
+  | int x h => rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Widen only a returned legacy value; retain every error and the full post-state. -/
+def widenAction {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (m : Source.EM E Γ (Source.Val E.layout (.int t))) :
+    Source.EM E Γ (Value E.layout (.integer (Integer.ofSource t))) :=
+  ExceptT.mk fun initial =>
+    let (result, post) := m.run initial
+    (result.map legacyInteger, post)
+
+theorem widenAction_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (m : Source.EM E Γ (Source.Val E.layout (.int t)))
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (widenAction m).run initial =
+      let (result, post) := m.run initial
+      (result.map legacyInteger, post) := by
+  rfl
+
+def legacyRValue {D : Source.Layout} {t : Source.IntTy} :
+    Source.RVal D (.int t) → Source.RVal D (.int (Integer.ofSource t).carrier)
+  | .val v => .val (legacyInteger v)
+
+/-- Actual legacy integer evaluation, widened at unchanged fuel. This covers
+all existing integer-result Source expressions, not model-width arithmetic. -/
+def evalSourceInteger {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Source.RExpr E Γ (.int t))
+    (plan : Source.FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
+    Source.EM E Γ (Source.RVal E.layout (.int (Integer.ofSource t).carrier)) :=
+  ExceptT.mk fun initial =>
+    let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
+    (result.map legacyRValue, post)
+
+theorem evalSourceInteger_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Source.RExpr E Γ (.int t))
+    (plan : Source.FailureExecution.RuntimePlan) (calldataKnown : Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (evalSourceInteger G F fuel e plan calldataKnown).run initial =
+      let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
+      (result.map legacyRValue, post) := rfl
+
+end Solidity.Source.ModelWidthV2
