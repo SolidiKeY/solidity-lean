@@ -369,6 +369,140 @@ theorem body_append (raw : List RawStmt) (c : Context)
     congr 1; funext next
     exact ih child next
 
+/-- A valid edge preserves the panic policy, any existing active overflow policy,
+and both already-enabled unchecked flags. No Source interpretation is assumed. -/
+theorem edge_preserves (c next : Context) (e : V2.BodyEdge)
+    (h : edge c e = some next) :
+    next.panicGuard = c.panicGuard ∧
+    (∀ o, c.active = some o → next.active = some o) ∧
+    (c.unchecked = true → next.unchecked = true) ∧
+    (c.viaUnchecked = true → next.viaUnchecked = true) := by
+  cases e <;> simp only [edge] at h
+  all_goals try { cases h; exact ⟨rfl, fun _ h => h, fun h => h, fun h => h⟩ }
+  · cases h
+    exact ⟨rfl, fun _ h => h, fun _ => rfl, fun _ => rfl⟩
+  · rename_i o
+    cases ha : c.active with
+    | none =>
+      simp only [enter, decideRegion, ha] at h
+      cases h
+      exact ⟨rfl, by simp [ha], fun h => h, fun h => h⟩
+    | some current =>
+      cases current <;> cases o <;> simp [enter, decideRegion, ha] at h
+      all_goals cases h
+      all_goals exact ⟨rfl, fun _ h => ha.trans h, fun h => h, fun h => h⟩
+
+/-- The edge laws lift to every successful positional traversal, including
+recursive loop bodies. An ambient policy cannot silently become another mode. -/
+theorem body_preserves (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) {out : List RawStmt × Context}
+    (h : body raw c path = some out) :
+    out.2.panicGuard = c.panicGuard ∧
+    (∀ o, c.active = some o → out.2.active = some o) ∧
+    (c.unchecked = true → out.2.unchecked = true) ∧
+    (c.viaUnchecked = true → out.2.viaUnchecked = true) := by
+  induction path generalizing raw c with
+  | nil => cases h; exact ⟨rfl, fun _ h => h, fun h => h, fun h => h⟩
+  | cons step path ih =>
+    rcases step with ⟨slot, e⟩
+    simp only [body, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨statement, hs, child, hb, next, he, h⟩ := h
+    obtain ⟨panic, active, unchecked, via⟩ := edge_preserves c next e he
+    obtain ⟨panic', active', unchecked', via'⟩ := ih child next h
+    exact ⟨panic'.trans panic, fun o h => active' o (active o h),
+      fun h => unchecked' (unchecked h), fun h => via' (via h)⟩
+
+/-- For every Request, successful lexical reads retain the actual root panic
+policy and every ambient overflow mode. This does not assert guard execution. -/
+example (r : Request) (o : ProductionOutput) (path : List (Nat × V2.BodyEdge))
+    {out : List RawStmt × Context} (h : read r path = some out) :
+    out.2.panicGuard = ((r.elabScope o).selfFrame || (r.elabScope o).retainFailureData) ∧
+    (∀ mode, (r.elabScope o).overflow = some mode → out.2.active = some mode) := by
+  obtain ⟨panic, active, _, _⟩ := body_preserves r.input.raw (root r) path h
+  obtain ⟨_, scope, _, _, flags⟩ := root_scope r o
+  exact ⟨panic.trans flags, fun mode h => active mode (scope.trans h)⟩
+
+/-- Once a mode is active, successful edges reuse it rather than recording
+another installation. This also applies to an ambient mode with no installation. -/
+theorem edge_installed_of_active (c next : Context) (e : V2.BodyEdge) (mode : OFMode)
+    (active : c.active = some mode) (h : edge c e = some next) :
+    next.installed = c.installed := by
+  cases e <;> simp only [edge] at h
+  all_goals try { cases h; rfl }
+  rename_i requested
+  cases mode <;> cases requested <;> simp [enter, decideRegion, active] at h
+  all_goals cases h; rfl
+
+/-- An installation already recorded by the reader agrees with its active mode. -/
+def InstalledConsistent (c : Context) : Prop :=
+  ∀ mode, c.installed = some mode → c.active = some mode
+
+/-- Each lexical step preserves installation consistency, including a fresh
+outer region; opposite nested modes refuse rather than corrupt the record. -/
+theorem edge_installed_consistent (c next : Context) (e : V2.BodyEdge)
+    (hc : InstalledConsistent c) (h : edge c e = some next) :
+    InstalledConsistent next := by
+  cases e <;> simp only [edge] at h
+  all_goals try { cases h; exact hc }
+  rename_i requested
+  cases ha : c.active with
+  | none =>
+    simp only [enter, decideRegion, ha] at h
+    cases h
+    exact fun _ h => h
+  | some current =>
+    cases current <;> cases requested <;> simp [enter, decideRegion, ha] at h
+    all_goals cases h; exact hc
+
+/-- A successful body path keeps a previously active policy's installation
+record and preserves consistency of any installation made along that path. -/
+theorem body_installed (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) {out : List RawStmt × Context}
+    (h : body raw c path = some out) :
+    (∀ mode, c.active = some mode → out.2.installed = c.installed) ∧
+    (InstalledConsistent c → InstalledConsistent out.2) := by
+  induction path generalizing raw c with
+  | nil => cases h; exact ⟨fun _ _ => rfl, fun h => h⟩
+  | cons step path ih =>
+    rcases step with ⟨slot, e⟩
+    simp only [body, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨statement, hs, child, hb, next, he, h⟩ := h
+    obtain ⟨record, consistent⟩ := ih child next h
+    constructor
+    · intro mode active
+      have nextActive := (edge_preserves c next e he).2.1 mode active
+      exact (record mode nextActive).trans (edge_installed_of_active c next e mode active he)
+    · intro hc
+      exact consistent (edge_installed_consistent c next e hc he)
+
+/-- Every successful root read has a consistent installation record. An ambient
+mode remains inherited, never reclassified as a lexical installation. -/
+theorem read_installed (r : Request) (path : List (Nat × V2.BodyEdge))
+    {out : List RawStmt × Context} (h : read r path = some out) :
+    InstalledConsistent out.2 ∧
+    (∀ mode, r.input.scope.overflow = some mode → out.2.installed = none) := by
+  obtain ⟨record, consistent⟩ := body_installed r.input.raw (root r) path h
+  exact ⟨consistent (by intro mode h; cases h), record⟩
+
+/-- A nonempty installation record is evidence of absent ambient policy,
+not evidence that any guard ran or any Source association was established. -/
+example (r : Request) (path : List (Nat × V2.BodyEdge))
+    {out : List RawStmt × Context} (h : read r path = some out) (mode : OFMode)
+    (installed : out.2.installed = some mode) : r.input.scope.overflow = none := by
+  cases ambient : r.input.scope.overflow with
+  | none => rfl
+  | some current =>
+    have absent := (read_installed r path h).2 current ambient
+    rw [installed] at absent
+    cases absent
+
+/-- Even a region below a loop reuses an ambient policy without claiming it
+installed the policy. The raw body and unchecked spelling remain untouched. -/
+example : read (V2.Fixed.RawModes.request true (some .ignoring)
+      [.whileLoop {} (.bool true) [.checked .ignoring [V2.Fixed.RawModes.bump]]])
+      [(0, .whileBody), (0, .checked .ignoring)] =
+    some ([V2.Fixed.RawModes.bump], ⟨true, some .ignoring, none, false, false⟩) := rfl
+
 /-- Explicit installation and ambient reuse remain observably different data. -/
 example : enter ⟨false, none, none, false, false⟩ .ignoring =
       some ⟨false, some .ignoring, some .ignoring, false, false⟩ ∧
