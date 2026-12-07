@@ -582,7 +582,7 @@ The parent reviews this proposed conjunction together with admission and
 observation findings on cards 2036/2045, reconciles exact disjoint owners and
 approved interfaces, and retains every unassigned implementation and acceptance
 obligation. Packet acceptance alone cannot close `benchmarkCorpus`.
-| `Theory/GovernanceLeaves/Snapshots.lean`, `Examples/Benchmark/Governance/ModelLeaves.lean` | **Snapshots:** Generic snapshot-index readback, observation restoration after clearing and restoring a slot, and exact payment debit against an unchanged ledger snapshot, including self-payment, and primitive observation/read transport. **ModelLeaves:** Component checks at the unchanged governance model fields for indexed initialization, alias-safe Boolean writes, refund restoration and snapshot payment debit; and the exact retained Multisig submit and confirm obligations. |
+| ``Theory/GovernanceLeaves/Snapshots.lean``, ``Examples/Benchmark/Governance/ModelLeaves.lean`` | **Snapshots:** Generic snapshot-index readback, observation restoration after clearing and restoring a slot, and exact payment debit against an unchanged ledger snapshot, including self-payment, and primitive observation/read transport. **ModelLeaves:** Component checks at the unchanged governance model fields for indexed initialization, alias-safe Boolean writes, refund restoration and snapshot payment debit; and the exact retained Multisig submit and confirm obligations. |
 
 ### Governance execution observation contract
 
