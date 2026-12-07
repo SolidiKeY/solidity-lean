@@ -61,7 +61,7 @@ theorem constructor_branch {b : Body} (same : b.SameInput ConstructorV4.construc
     {m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ}
     (h : diagramV4.Assoc b ConstructorV4.constructorEmitted m) :
     Nonempty (Sim.ConstructorV4.Witness b ConstructorV4.constructorEmitted m) := by
-  rcases Sim.DiagramV4.assoc_iff.mp h with old | checked | ctor
+  rcases (Sim.DiagramV4.assoc_iff).mp h with old | checked | ctor
   · exact False.elim (constructor_not_old b same m old)
   · have loop := checked.1
     rw [same.1] at loop
