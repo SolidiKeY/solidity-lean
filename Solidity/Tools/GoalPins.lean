@@ -506,10 +506,10 @@ def sameExpr : (a b : Expr) → Option (PLift (a = b))
     pure ⟨congr (congrArg Expr.app h) k⟩
   | .lam n t b i, .lam m u c j => do
     if hn : n = m then
-      let ⟨ht⟩ ← sameExpr t u
-      let ⟨hb⟩ ← sameExpr b c
-      let ⟨hi⟩ ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht) hb) hi⟩
+      let ht ← sameExpr t u
+      let hb ← sameExpr b c
+      let hi ← sameBinder i j
+      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
     else none
   | .forallE n t b i, .forallE m u c j => do
     if hn : n = m then
