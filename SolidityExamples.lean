@@ -481,6 +481,7 @@ import Solidity.Examples.Lowering.Sim.CoverageBranch
 import Solidity.Examples.Lowering.Sim.CoverageControl
 import Solidity.Examples.Lowering.Sim.CoverageV3.Callee
 import Solidity.Examples.Lowering.Sim.CoverageV3.Loop
+import Solidity.Examples.Lowering.Sim.DiagramV4
 import Solidity.Examples.Lowering.Sim.Expr
 import Solidity.Examples.Lowering.Sim.Induction
 import Solidity.Examples.Lowering.Sim.Match
@@ -497,6 +498,7 @@ import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

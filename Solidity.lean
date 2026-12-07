@@ -2365,13 +2365,16 @@ import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.PassList

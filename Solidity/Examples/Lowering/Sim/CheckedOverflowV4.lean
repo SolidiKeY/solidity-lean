@@ -357,17 +357,48 @@ def widthArithmeticRequest (t : Source.IntTy) (ts : List (String × Source.IntTy
     callerScope sc, ⟨((("x", t) :: ts).map (fun (x, t) =>
       (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits [])), next), memo⟩⟩, none⟩
 
+/-- The parameterized arithmetic fixture meets the structural width family. -/
+theorem width_arithmetic_input (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthArithmeticHeadInput (widthArithmeticRequest t ts op next memo sc) := by
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, "x", t, ts, op, hop, rfl, rfl⟩
+
 /-- Arithmetic spelling retains actual widths and derives fixed-producer
 success; this is not a public partial-elaboration or execution receipt. -/
 theorem width_arithmetic_produced (t : Source.IntTy) (ts : List (String × Source.IntTy))
     (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
     (next : Nat) (memo : CallMemo) (sc : ElabScope) :
     ∃ s, produceWidths (widthArithmeticRequest t ts op next memo sc) = some s := by
-  obtain ⟨raw, d, hr, hd⟩ := width_arithmetic_head_items sourceContext
-    (ts.map (fun (x, t) => (x, Source.STy.int t))) "x" t op hop
-  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext,
-    _, raw, _, d, rfl, ?_, hr, hd, rfl⟩⟩
-  exact integer_width_locals_decoded (("x", t) :: ts)
+  exact (width_arithmetic_input t ts op hop next memo sc).produced
+
+/-- A nonempty primitive store and a later same-name local do not change the
+first-binding arithmetic producer. These controls do not assert elaboration
+receipts or execution simulation for the nonempty body. -/
+def storedWidthArithmeticRequest (t : Source.IntTy) (op : BinOp)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  { widthArithmeticRequest t [("x", .u256)] op next memo sc with
+    contract := { vars := [("stored", .prim .uint)] } }
+
+/-- Primitive storage and a shadowed full-width tail satisfy the structural family. -/
+theorem stored_width_arithmetic_input (t : Source.IntTy) (op : BinOp)
+    (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthArithmeticHeadInput (storedWidthArithmeticRequest t op next memo sc) := by
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[("stored", .uint)], rfl⟩, "x", t, [("x", .u256)], op, hop, rfl, rfl⟩
+
+/-- Signed int8 multiplication produces a Source body with storage and shadowing. -/
+theorem signed_narrow_stored_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (storedWidthArithmeticRequest
+      { Source.IntTy.u8 with signed := true } .mul next memo sc) = some s := by
+  exact (stored_width_arithmetic_input _ _ (Or.inr (Or.inr rfl)) next memo sc).produced
+
+/-- Unsigned uint8 subtraction produces a Source body with storage and shadowing. -/
+theorem unsigned_narrow_stored_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (storedWidthArithmeticRequest .u8 .sub next memo sc) = some s := by
+  exact (stored_width_arithmetic_input _ _ (Or.inr (Or.inl rfl)) next memo sc).produced
 
 /-- The model selects the same narrow width that the Source producer retains. -/
 theorem narrow_add_selected :
@@ -411,6 +442,13 @@ theorem narrow_add_guard_fails :
       (Solidity.Checked.litU 255 (by decide))).evalT
       ((State.init C).push (t := .val .uint) (uintOfNat 400)) = .ok false := by
   rfl
+
+#print axioms WidthArithmeticHeadInput.produced
+#print axioms WidthArithmeticHeadInput.produced_body
+#print axioms width_arithmetic_input
+#print axioms stored_width_arithmetic_input
+#print axioms signed_narrow_stored_produced
+#print axioms unsigned_narrow_stored_produced
 
 #print axioms narrow_add_post
 #print axioms narrow_add_guard_fails
