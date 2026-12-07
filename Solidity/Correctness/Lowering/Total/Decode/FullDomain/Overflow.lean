@@ -1203,4 +1203,67 @@ example {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
 
 end OriginalTypeProjection
 
+namespace SourceLocationProjection
+open V2 ReferenceLocation
+
+/-- Location annotations come from the independent Source frame, preserving indices
+across primitive slots with no location. This does not assert frame association. -/
+def locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : List Packet.Entry :=
+  a.before.zipIdx.filterMap fun (ty, index) =>
+    ty.loc?.map fun loc => ⟨FrameReading.owner base.request, index, loc⟩
+
+def input (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : Packet.Input := ⟨base, locations base a⟩
+
+/-- Exact independent Source-slot provenance for arbitrary frame lengths. -/
+theorem mem_locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (e : Packet.Entry) :
+    e ∈ locations base a ↔ e.owner = FrameReading.owner base.request ∧
+      ∃ ty, a.before[e.index]? = some ty ∧ ty.loc? = some e.location := by
+  constructor
+  · intro h
+    obtain ⟨⟨ty, index⟩, hi, he⟩ := List.mem_filterMap.mp h
+    obtain ⟨loc, hl, he⟩ := Option.map_eq_some_iff.mp he
+    cases he
+    exact ⟨rfl, ty, List.mk_mem_zipIdx_iff_getElem?.mp hi, hl⟩
+  · rintro ⟨ho, ty, hi, hl⟩
+    apply List.mem_filterMap.mpr
+    refine ⟨(ty, e.index), List.mk_mem_zipIdx_iff_getElem?.mpr hi, ?_⟩
+    simp only [hl, Option.map_some, Option.some.injEq]
+    cases e
+    cases ho
+    rfl
+
+/-- A consumed location came from this Source frame, not decoder output. -/
+theorem read_source (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (owner : LocalOwner)
+    (index : Nat) (loc : Source.DataLoc)
+    (h : Packet.read (input base a) owner index = some loc) :
+    ∃ ty, a.before[index]? = some ty ∧ ty.loc? = some loc := by
+  obtain ⟨L, name, original, e, ht, hi, hs, hf, he⟩ :=
+    (Packet.read_eq_some _ _ _ _).mp h
+  have hm : e ∈ Packet.selected (input base a) owner index := by rw [hs]; simp
+  have source := (mem_locations base a e).mp (List.mem_filter.mp hm).1
+  obtain ⟨ho, hx⟩ := Packet.selected_site _ _ _ _ hs
+  obtain ⟨ty, hi, hl⟩ := source.2
+  exact ⟨ty, hx ▸ hi, he ▸ hl⟩
+
+theorem project_request (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) :
+    Packet.project (input base a) = base.request := rfl
+
+/-- The same successful Request admits the independently selected calldata frame;
+this control does not assert whole-program association or reader completeness. -/
+example (E : Source.Env) :
+    let i := input (ReferenceLocation.input .memory) (ReferenceLocation.annotated E .calldata)
+    (Packet.project i).Succeeds ∧ Packet.read i .caller 0 = some .calldata ∧
+      ∃ ty, (ReferenceLocation.annotated E .calldata).before[0]? = some ty ∧
+        ty.loc? = some .calldata := by
+  refine ⟨?_, rfl, read_source (ReferenceLocation.input .memory) _ .caller 0 .calldata rfl⟩
+  rw [project_request]
+  exact ReferenceLocation.succeeds .memory
+
+end SourceLocationProjection
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
