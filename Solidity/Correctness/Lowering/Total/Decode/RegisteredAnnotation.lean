@@ -224,6 +224,33 @@ theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : E
           next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
   rw [Tree.hoistSyntax_bind_run, named_struct_eq]
   simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- Successful annotated named hoisting recovers the original guards and the selected
+callback receipt, with the continuation at its actual returned context and memo. -/
+theorem Tree.hoistSyntax_named_bind_ok_iff {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      let fs := (C.structFields f).map Prod.fst
+      fs.isEmpty = false ∧ (ns.length == fs.length && fs.all ns.contains) = true ∧
+        (ns != fs && args.any (·.hasIncDec)) = false ∧
+        ∃ program out middle middleMemo,
+          rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd)) sc st memo =
+            .ok (((program, out), middle), middleMemo) ∧
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+            .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_bind_ok_iff]
+  simp only [namedSelections_values]
+  constructor
+  · rintro ⟨program, out, middle, middleMemo, producer, continuation⟩
+    rcases (SuccessfulExpr.named_run C rc f ns args sc st middle memo middleMemo
+      (program, out)).mp producer with ⟨nonempty, names, effects, callback⟩
+    exact ⟨nonempty, names, effects, program, out, middle, middleMemo, callback, continuation⟩
+  · rintro ⟨nonempty, names, effects, program, out, middle, middleMemo, callback, continuation⟩
+    exact ⟨program, out, middle, middleMemo,
+      (SuccessfulExpr.named_run C rc f ns args sc st middle memo middleMemo
+        (program, out)).mpr ⟨nonempty, names, effects, callback⟩, continuation⟩
 /-- Under the actual named guards, only the selected call's callback run must agree.
 The equation preserves synthetic defaults, repeated origins and returned context/memo. -/
 theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
