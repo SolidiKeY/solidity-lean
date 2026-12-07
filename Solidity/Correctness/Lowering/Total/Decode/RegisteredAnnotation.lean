@@ -365,6 +365,32 @@ theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : 
   change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
     .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Actual annotated success contains exactly the original producer receipt and both trees.
+The output tree is derived from the returned syntax, not from an assumed semantic relation. -/
+theorem Tree.hoistSyntax_ok_iff {e out} (t original : Tree e) (output : Tree out)
+    (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (program : SProg C)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok (((program, ⟨out, (original, output)⟩), st'), memo') ↔
+      hoistWith C rc e sc st memo = .ok (((program, out), st'), memo') ∧
+        original = t ∧ output = Tree.fromRaw ambient out := by
+  rw [Tree.hoistSyntax_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [Except.map]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, raw⟩, state⟩, cache⟩
+    constructor
+    · intro success
+      cases success
+      exact ⟨rfl, rfl, rfl⟩
+    · rintro ⟨success, rfl, rfl⟩
+      cases success
+      rfl
+/-- Annotating a refusal neither changes its message nor adds an output tree. -/
+theorem Tree.hoistSyntax_error_iff {e msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ hoistWith C rc e sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> simp [Except.map]
 /-- Erasing only the provenance recovers the complete original elaborator action. -/
 theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) :
