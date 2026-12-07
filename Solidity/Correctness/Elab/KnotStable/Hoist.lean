@@ -655,4 +655,57 @@ theorem bytesPrefixRefusal_dispatch {C : Contract} [FreshNames]
       exact refused (by simp only [singleton, List.length_cons, List.length_nil])
     | _ => simp only [folded_to] at selected
 
+/-- Actual selected address, enum and cast conversions with one leaf argument
+preserve the complete run, including the conversion capture and its refusals.
+Argument agreement is derived at the actual parent cutoff; no decrease or
+callback observation is assumed. Recursive arguments remain unfinished. -/
+theorem leafConversion_dispatch (C : Contract) [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [a]) =>
+          (ElabAgree.Conversion.select C sc f [a]).isSome = true ∧
+          (match a with
+          | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+          | _ => False)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons a rest =>
+        cases rest with
+        | cons b rest => simp only [folded_to] at selected
+        | nil =>
+          simp only [folded_to] at selected
+          obtain ⟨conversion, leaf⟩ := selected
+          have original : RawExpr.call f [a] = e := by
+            rcases ElabHoist.foldConst_same_or_lit e (.call f [a]) folded_to with same | lit
+            · exact same
+            · cases lit
+          subst e
+          cases chosen : ElabAgree.Conversion.select C sc f [a] with
+          | none => simp only [chosen, Option.isSome_none, Bool.false_eq_true] at conversion
+          | some arm =>
+            funext st memo
+            apply ElabAgree.Conversion.knotF_conversion_cut_run_of_argument C μ
+              (μ (.hoist (.call f [a])) sc) (knotWith μ C) sc st memo f [a] arm chosen
+            intro arg singleton
+            have same : a = arg := by injection singleton
+            subst arg
+            have leaf_run := leaf_cut_run μ (μ (.hoist (.call f [a])) sc)
+              (knotWith μ C) a a sc st memo
+            cases a <;> try contradiction
+            case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+            all_goals
+              simp only [structural_entry]
+              exact leaf_run rfl trivial
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
