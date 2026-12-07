@@ -844,4 +844,53 @@ theorem WidthBooleanSequenceInput.produced_body {b : Body} {u : Emitted}
   obtain ⟨s, produced⟩ := h.produced
   exact ⟨s, width_produced_body b u loop production accepted s produced⟩
 
+/-- Checked head arithmetic with any structurally supported scalar tail.
+Later Boolean or integer bindings may repeat the head name. This is a sufficient
+component family, never a restriction on universal accepted-input coverage. -/
+def MixedWidthArithmeticHeadInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (x : String) (t : Source.IntTy) (tail : ECtx) (op : BinOp),
+    (op = .add ∨ op = .sub ∨ op = .mul) ∧
+    (∀ q ∈ tail, WidthLocalShape q.2) ∧
+    r.input.before.locals.1 =
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail ∧
+    r.input.raw = [.assign (.name x) (.binop op (.name x) (.name x))]
+
+/-- Mixed-tail shapes derive the actual local receipt; the shared arithmetic
+inference proof keeps the first head binding and its exact integer width. -/
+theorem MixedWidthArithmeticHeadInput.produced {r}
+    (h : MixedWidthArithmeticHeadInput r) : ∃ s, produceWidths r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, x, t, tail, op, hop, shapes, locals, raw⟩ := h
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
+  obtain ⟨L, hL⟩ := width_locals_decoded shapes
+  obtain ⟨b, d, hb, hd⟩ := width_arithmetic_head_items C L x t op hop
+  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
+  · rw [locals]
+    rcases t with ⟨signed, bits, valid⟩
+    cases signed <;>
+      simp [Total.Decode.Tables.locals, Total.Decode.tablesW, Total.Decode.localTyW,
+        Total.Decode.primTy, Total.Decode.primElem, Solidity.Lowering.V07.integerPrim,
+        Source.Elem.ty, valid] at hL ⊢ <;> rw [hL] <;> rfl
+  · simpa only [raw] using hb
+
+/-- Derived mixed-tail producer success is bound to the unchanged actual loop
+production, acceptance, caller placement and same-input body evidence. -/
+theorem MixedWidthArithmeticHeadInput.produced_body {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : MixedWidthArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ (s : Total.SourceProgram) (b' : Body), b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : ContextMap b'.ctx u.Γ, b'.site = .loop ∧
+        u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Reads b' s := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact ⟨s, width_produced_body b u loop production accepted s produced⟩
+
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
