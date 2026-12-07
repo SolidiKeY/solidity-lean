@@ -2160,6 +2160,112 @@ original tested handoff and factory host rollout/resource obligations remain.
 No systemd scope, hard 16 GiB enforcement, Lean proof or runtime PASS is claimed;
 parent budgets, `budget_root`, `recut_kept` and refusals are unchanged.
 
+## Installed-prefix optional-package supplement
+
+A separate fresh, copied, no-pip venv at
+`/workspace/scratch/cpython-r1207-packages/venv` exercises package-dependent
+cases against the retained `cpython-r1207-run/prefix` installation. Its executable
+has the same `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`
+SHA256 and reports `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`.
+The standard library and thirteen extensions resolve to that installed prefix;
+this is separate coverage from the predecessor source-layout venv.
+
+Reuse the six pinned package versions and wheel digests documented in the
+earlier NumPy, property and timezone sections: NumPy 2.5.5, Hypothesis 6.111.2, attrs 26.1.0, sortedcontainers 2.4.0,
+pyfakefs 6.3.2 and tzdata 2026.6. Public PyPI version metadata supplied download
+URLs and sizes; each downloaded wheel matched its previously pinned SHA256 and
+metadata size. Exact filenames and URLs are retained in private `wheels.json`.
+These checks do not add independent signer verification.
+The archived downloader, safe wheel extractor, selection wrapper and inspection
+script reproduce this supplement. The extractor rejects traversal, symlinks,
+`.data` relocations and existing destination files before writing; no installer
+or package build script ran, and no system installation changed.
+
+For reproduction choose a fresh task-owned root and fresh temporary directories:
+
+```sh
+pkg=/workspace/scratch/cpython-r1207-packages
+base=/workspace/scratch/cpython-r1207-run/prefix
+# Refuse an existing root (including dangling symlinks); preserve old evidence.
+test ! -e "$pkg" && test ! -L "$pkg" || exit 1
+mkdir "$pkg"
+mkdir "$pkg/evidence"
+"$base/bin/python3.12" -I -m venv --copies --without-pip "$pkg/venv"
+# First run the selection below without wheels, then verify/extract the six
+# pinned wheels into this venv only and repeat with a distinct fresh tmp/XML.
+phase=baseline-clean # use enabled for the second selection
+tmp="/workspace/scratch/cp1207-pkg-$phase"
+xml="$pkg/evidence/$phase.xml"
+mkdir "$tmp" # must not already exist
+cd "$pkg"
+CI=1 HYPOTHESIS_STORAGE_DIRECTORY="$pkg/hypothesis-state" \
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR="$tmp" \
+"$pkg/venv/bin/python" -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
+  --junit-xml="$xml" --match '*test_buffers_numpy' \
+  --match '*NextafterTests.*' \
+  --match '*InaccessibleSysPath.test_discovery' --match '*TZDataTests.*' \
+  test_pickle test_pickletools test_math_property test_importlib test_zoneinfo
+```
+
+Run from the new root under the archived supervisor and writer lock, with a
+1,800-second outer deadline and the existing 12 GiB available-memory guard.
+The wrapper creates each fresh temporary directory and records argv, cwd and
+command-local environment. `CI=1` retains CPython's existing `slow-is-ok`
+Hypothesis profile and avoids its non-CI remote historical-example cache.
+The real Hypothesis package was loaded, with `max_examples=100`, no deadline and the
+upstream health-check settings unchanged; its generated cases are not a proof.
+`derandomize=False` means the runner seed alone does not ensure identical
+Hypothesis examples on replay.
+Numerical-library thread limits were one. The installed venv was not reused as
+a package-free baseline after extraction.
+
+An initial wrapper named `select.py` accidentally shadowed the standard-library
+extension when the runner imported `subprocess`; it exited 1 before discovery,
+with **no test coverage**. Renaming only that private harness to
+`run-selection.py` fixed the launch. The failed launch receipt is retained.
+The corrected baseline then reported **35 cases, all 35 skipped**, exit 0 in
+**2.233 seconds**: missing packages are absent coverage, not passing cases.
+With the six wheels, the same selection reported **35 cases, zero skips or
+errors, 26 failure records**, exit 2 in **3.256 seconds**. Four groups passed
+(six NumPy cases, two Hypothesis methods and one pyfakefs case);
+`test_zoneinfo` failed. All five groups completed without timeout, interruption,
+guard stop or live group survivor. Minimum sampled available memory was
+17,850,503,168 bytes before packages and 17,796,091,904 bytes with packages.
+
+The 26 timezone failures are subtest records across six methods: Python and C
+`TZDataTests` each failed `test_folds_and_gaps`, `test_folds_from_utc` and
+`test_unambiguous`. The other twenty timezone methods passed. The raw failure
+headers are retained because XML reports 26 failures at its root but emits
+zero failure child nodes; counting those children would falsely report success.
+Direct `ZoneInfo.from_file` comparisons of the unchanged 2020a fixture and
+installed tzdata's IANA 2026f bytes reproduced these offsets in seconds:
+
+| Local datetime (fold) | Zone | Fixture | Package |
+| --- | --- | ---: | ---: |
+| 1889-01-01 00:00 (0) | America/Santiago | -16966 | -16965 |
+| 1880-07-31 00:00 (0) | Europe/Dublin | -1500 | -1521 |
+| 1917-03-25 01:00 (1) | Australia/Sydney | 36000 | 39600 |
+
+This supports the existing data-version mismatch diagnosis; it does not waive
+any failure. Neither fixtures, assertions, interpreter nor package versions
+were changed to obtain a pass. These measurements do not retroactively change
+the full-run or predecessor ledgers, and the selection is not a full-suite run.
+
+Final checks matched all 1,787 extracted wheel files, all 4,577 archive source
+files, 1,801 installed source files, both original interpreter hashes and all
+thirteen extension hashes. Empty selection temporary directories were removed;
+no live owned process was found. After preserving evidence and checking ownership
+and processes again, rollback may remove only the new package-supplement root,
+including its venv, wheel downloads and Hypothesis state. Keep the original
+archive, retained source/build, installed prefix and earlier evidence separately.
+
+Unresolved optional/platform/debug/memory coverage, a successful complete suite,
+all prior failures, signer limitations, H7503/H7505 exact-command positive and
+negative controls, workflow equivalence, the original tested handoff and factory
+host rollout/16 GiB enforcement remain open. No runtime PASS or Lean proof is
+claimed; parent budgets, `budget_root`, `recut_kept` and refusals are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias

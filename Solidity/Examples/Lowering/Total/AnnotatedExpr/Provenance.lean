@@ -1359,5 +1359,25 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   · rw [fields]; rfl
   · simp [fields, RawExpr.hasIncDec, RawExpr.any]
   · rw [fields]; rfl
+/-- Whole (1/2)*4 folding bypasses even callbacks that abort or mutate every state.
+No child-fold receipt is required for the fractional subexpression. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree foldRaw) (next : SProg C → (Σ out, Tree foldRaw × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback forbidden"} ambient
+        next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+          next program out) sc st memo := by
+  rw [Tree.hoistSyntax_num_bind (k := 2) (folded := rfl),
+    Tree.hoistSyntax_num_bind (k := 2) (folded := rfl)]
+/-- The fractional subexpression itself refuses, before either callback or a state-changing continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (fun _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache) : ElabM Nat)) sc st memo =
+      .error "a non-integral rational constant" := by
+  exact Tree.hoistSyntax_fold_error_bind t C (advancingRec C rc context) ambient
+    (fun _ _ _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache)) sc st memo rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
