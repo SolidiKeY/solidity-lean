@@ -331,3 +331,61 @@ theorem int_three_capture_type (Γ : ECtx) (d x y z : String) (nx ny nz : Nat)
 #guard_msgs in
 #print axioms int_three_capture_type
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- Equal raw scalar widths make the actual named assignment postlude empty. -/
+theorem narrowPost_name (Γ : ECtx) (d r : String) (p : PrimTy) (n k : Nat)
+    (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val p n rd))
+    (hr : Semantics.lookupBy r Γ = some (.val p n rr)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.name r) sc (Γ, k) memo = .ok (([], (Γ, k)), memo) := by
+  have tr := raw_name_type C Γ r p n rr hr
+  have fit : fitCheck C Γ p n (.name r) = .ok () := by
+    simp [fitCheck, RawExpr.litVal?, tr, Nat.lt_irrefl]
+    rfl
+  have cn : checkedNarrow? C Γ (.name r) = none := rfl
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  unfold narrowPost
+  simp only [hc, raw_name_type C Γ d p n rd hd, fit, cn, tr]
+  rfl
+/-- Actual final named scalar assignment arm, with complete state and coincident slots. -/
+theorem name_assignment (Γ : ECtx) (d r : String) (p : PrimTy) (n k : Nat)
+    (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val p n rd))
+    (hr : Semantics.lookupBy r Γ = some (.val p n rr))
+    (id ir : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val p) = .ok id)
+    (htr : Γ.toNCtx.lookupTy (Var.ofName r) = some (.val p))
+    (hir : Γ.toNCtx.idx (Var.ofName r) (.val p) = .ok ir)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d) (.name r)) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id (.simple (.local ir)))], (Γ, k)), memo) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ, k) memo =
+        (do let ((v, st), m) ← x sc (Γ, k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ, k) memo =
+      .ok (((Γ, k), (Γ, k)), memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ, k) memo = .ok ((x, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_name C Γ d r p n k rd rr hd hr sc memo
+  have hs := name_synth C Γ.toNCtx d p id htd hid
+  have hq := name_check C Γ.toNCtx r p ir htr hir
+  unfold elabStmt1With
+  simp only [run_bind, post, bind_ok]
+  simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs,
+    lift_ok, hp, checkIn, hq]
+  rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_name' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms narrowPost_name
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.name_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms name_assignment
+end Solidity.UncheckedQuotRemProducerV2

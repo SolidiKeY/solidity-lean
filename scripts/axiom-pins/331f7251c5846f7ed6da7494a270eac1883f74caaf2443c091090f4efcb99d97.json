@@ -21,6 +21,14 @@
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.lookup_after_three_fresh": [
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.name_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.narrowPost_name": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_widening": [
   "Quot.sound",
   "propext"
