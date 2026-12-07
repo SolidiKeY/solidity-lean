@@ -1,3 +1,6 @@
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
