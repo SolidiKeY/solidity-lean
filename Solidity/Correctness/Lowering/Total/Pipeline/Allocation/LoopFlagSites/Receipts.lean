@@ -818,8 +818,8 @@ local macro "loop_noerror_tail" next:ident : tactic =>
     | with_reducible exact noError_get
     | with_reducible apply noError_set
     | with_reducible apply noError_pure
-    | with_reducible apply noError_capture
-    | with_reducible apply noError_guard
+    | with_reducible apply safeCapture
+    | with_reducible apply safeGuard
     | with_reducible apply noError_bind
     | split
     | dsimp only
@@ -828,6 +828,8 @@ local macro "loop_noerror_tail" next:ident : tactic =>
 private theorem noError_loopFinish [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     (init upd : List RawStmt) (isDo : Bool) {x : LowerM (List RawStmt × List Abrupt)}
     (h : NoError x) : NoError (LowerKernel.loopFinish spec c init upd isDo x) := by
+  have safeCapture : ∀ base : String, NoError (show LowerM Var from freshCapture base) := noError_capture
+  have safeGuard : ∀ kinds cond, NoError (notAny kinds cond) := noError_guard
   unfold LowerKernel.loopFinish
   with_reducible apply noError_bind noError_get
   intro outer
@@ -941,6 +943,65 @@ theorem loop_error_iff [FreshNames] (rs : Option (List String)) (s : RawStmt)
     simp only [Bool.false_eq_true, ↓reduceIte]
     rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs s mode]
     exact loopFinish_error_iff _ _ _ _ _ _ outer sc before memo why
+
+
+private theorem do_first_cut [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) :
+    ∃ K : LoopFlags → List RawStmt × List Abrupt → Var → LowerM (RawStmt × List Abrupt),
+      ∀ bodyCall : LowerM (List RawStmt × List Abrupt),
+      LowerKernel.loopFinish spec c init upd true bodyCall =
+        (do let outer ← get; set (entry outer); let r ← bodyCall
+            let first ← (show LowerM Var from freshCapture "first")
+            K outer r first) :=
+  ⟨_, fun _ => rfl⟩
+
+/-- A successful production do-loop reaches the actual first capture above its caller's reserved floor. -/
+theorem do_first_reserved [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec)
+    (source : List RawStmt) (c : RawExpr) (out : RawStmt) (ab : List Abrupt)
+    (outer final : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerLoop rs (.doWhile spec source c)).run outer).run sc).run before).run memo =
+      .ok ((((out, ab), final), after), memo')) :
+    ∃ K : LoopFlags → List RawStmt × List Abrupt → Var → LowerM (RawStmt × List Abrupt),
+      (∀ bodyCall : LowerM (List RawStmt × List Abrupt),
+        LowerKernel.loopFinish spec c [] [] true bodyCall =
+          (do let caller ← get; set (entry caller); let r ← bodyCall
+              let first ← (show LowerM Var from freshCapture "first")
+              K caller r first)) ∧
+      ∃ body kinds flags st m,
+        ((((lowerList rs source).run (entry outer)).run sc).run before).run memo =
+          .ok ((((body, kinds), flags), st), m) ∧
+        st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+        ValuesV2.nextIndex names start ≤ st.2 ∧
+        ((((show LowerM String from do pure (toString (← freshCapture "first"))).run flags).run sc).run st).run m =
+          .ok (((FreshNames.name "first" st.2, flags), (st.1, st.2 + 1)), m) ∧
+        (((((K outer (body, kinds) (.fresh "first" st.2)).run flags).run sc).run
+          (st.1, st.2 + 1)).run m = .ok ((((out, ab), final), after), memo')) ∧
+        FreshNames.parse (FreshNames.name "first" st.2) = some ("first", st.2) ∧
+        FreshNames.name "first" st.2 ∉ names ∧
+        ∀ spelling ∈ names, FreshNames.parse spelling ≠ some ("first", st.2) := by
+  have bodyReceipt := loop_success_prefixes_reserved rs (.doWhile spec source c)
+    out ab outer final sc before after memo memo' names start reserved run
+  dsimp only [LowerKernel.loopGuard, LowerKernel.loopParts, LowerKernel.loopBody] at bodyReceipt
+  obtain ⟨body, kinds, flags, st, m, child, ctx, cache, grow, floor⟩ := bodyReceipt
+  obtain ⟨K, cut⟩ := do_first_cut spec c [] []
+  refine ⟨K, cut, body, kinds, flags, st, m, child, ctx, cache, grow, floor, ?_, ?_,
+    (first_disjoint names start st.2 floor).1,
+    (first_disjoint names start st.2 floor).2.1,
+    (first_disjoint names start st.2 floor).2.2⟩
+  · exact first_capture flags sc st.1 st.2 m
+  · rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs _ rfl] at run
+    dsimp only [LowerKernel.loopParts, LowerKernel.loopBody] at run
+    rw [cut] at run
+    change ((((lowerList rs source >>= fun result => do
+      let first ← (show LowerM Var from freshCapture "first")
+      K outer result first).run (entry outer)).run sc).run before).run memo = _ at run
+    rw [run_bind_ok (lowerList rs source) _ (entry outer) flags sc before st memo m
+      (body, kinds) child] at run
+    rw [run_bind_ok (show LowerM Var from freshCapture "first")
+      _ flags flags sc st (st.1, st.2 + 1) m m (.fresh "first" st.2) rfl] at run
+    exact run
 
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
