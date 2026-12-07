@@ -3380,11 +3380,13 @@ no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 full-size checksum admission
 
-Unchanged binascii/zlib `ChecksumBigBufferTestCase.test_big_buffer` each allocates
-one `4 GiB + 4` bytes buffer. MD5's additional large copy was not attempted;
+Each method allocates `4 GiB + 4` bytes. MD5's additional large copy was not attempted;
 Tcl's interruption was not retried. Both use unchanged 3.12.14 binary/stdlib/assertions:
 
 ```sh
+root=/workspace/scratch/cpython-r1207-checksum-large
+module=binascii # or zlib
+tmp=/workspace/scratch/cp1207-checksum-$module
 TMPDIR="$tmp" "$prefix/bin/python3.12" -E -Wd -m test -j1 -v -u all -M 4.1G \
  --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
  --junit-xml="$root/evidence/$module.xml" \
@@ -3398,16 +3400,14 @@ Zlib observed 17,713,655,808 bytes: admission refused, exit 1, 2.218 s,
 no test started or XML; no retry. Binascii observed 17,734,447,104 bytes and
 passed one full-size method, zero failures/errors/skips/environment changes,
 exit 0; test 9.131 s, wrapper 11.093 s, minimum available 13,407,940,608 bytes.
-No timeout/surviving process; preservation checks passed. No hard 16 GiB claim.
+No timeout or surviving owned process-group members; preservation passed.
 
 Reconciliation: 22 runs/47 hashed inputs, one new case link:
 199 later passes, six failures, four skips, 95 parent-only, ten descendant,
 1,194 unmatched. All 1,508 originals and the skipped-group map remain unchanged;
 zlib remains unexecuted. Archive admission/raw/identity/accounting receipts
 before removing only this root and its empty binascii temporary path. Retain
-prior inputs; replay archived `reconcile.py`/`validate.py`. All safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+prior inputs; replay archived `reconcile.py`/`validate.py`. **Retained-r1207 cross-supplement skip reconciliation** safeguards apply unchanged.
 
 ## Exact local resolution and actual-patch negative control
 
