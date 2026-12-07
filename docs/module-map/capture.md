@@ -1,4 +1,5 @@
 <!-- Generated from docs/module-map/capture.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/NameSelection.lean` | Kernel controls for actual capture branch selection and interval endpoints. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Base.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | Actual Source inference or refusal for every successful raw rational tree. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Metadata.lean` | Actual scalar-head capture preserves retained metadata observations and derives Source declaration and identifier inference, without assuming output rows or child inference. |
@@ -48,3 +49,4 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRetained.lean` | Arbitrary retained scalar rows preserve their Source interpretation through actual aligned name capture. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRecapture.lean` | Deep address recapture preserves first-match metadata and actual Source conversion refusal. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRetained.lean` | Deep bool and uint8 captures retain nonempty, noncanonical rows without scalar marker admission. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarLookup.lean` | Non-head scalar conversion, first-match shadowing and admitted parsed-name aliases. |
