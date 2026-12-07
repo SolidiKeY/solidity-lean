@@ -2,7 +2,7 @@
 
 | Module | Status |
 | --- | --- |
-| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Native/narrow stages, H8465 selected typed overlay, recursive erasure/execution/fuel obligations and required controls remain under review. |
+| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Generic ordinary/numeric-selected/reference-copy result shapes and distinct literal/value conversion dispatch are proposed alongside the H8465 typed overlay. Closed transitions, recursive erasure/execution/fuel obligations and required controls remain under review. |
 | `Examples/Lowering/Total/OperationOverflowReference.lean` | Existing Source primitive control: a read returning `none` fails unchanged while a type-correct nonstatic write succeeds with its complete journaled state. This is not a numeric missing-cell counterexample or an overlay/Request correspondence claim. |
 
 The full proposal is preserved in that module. Consumer REVISE remains binding;

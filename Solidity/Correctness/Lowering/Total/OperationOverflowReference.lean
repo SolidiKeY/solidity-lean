@@ -121,9 +121,25 @@ signedness case retains its mathematical value while changing the original index
 it must not prematurely narrow via `mkInt`. Cross-signedness transport still needs
 a closed conversion rule and reachable-state proof: a static `Conv` witness alone
 does not justify retaining the pending representation. No equal-width/signedness
-parent premise is added, and this remaining case cannot be excluded. An explicit
-integer cast performs its specified `intWrap` at the cast width and returns an
-original typed scalar at that cast boundary. Any conversion helper reading
+parent premise is added, and this remaining case cannot be excluded. Explicit conversion dispatches on the original literal/value form before any
+integer wrapping. For `.rational q`, `convertExplicit` uses the unchanged
+`Source.constExplicit q τ`; for `.hexConst q _`, the fixed-bytes target uses
+`mkBytes (natBytes k q.toInt.toNat)`, while every other target uses
+`constExplicit q τ`. In particular, literal-to-integer conversion retains
+`q.toIntExplicit?` and its `stuck "constant explicit integer"` failure; it is
+not `intWrap`. Implicit conversion instead tests source/target type equality
+first, then uses `constVal` for rational and non-fixed-bytes hex conversions.
+
+For an already evaluated integer value, explicit conversion to `.int target`
+uses `intWrap target z`, including a pending `.wideInt` value's actual native
+integer `z`, and returns an original scalar at the cast boundary. The original
+value case follows `convExplicitVal`, not the literal rule. Source's reference
+branches still precede its scalar-value branch: memory/storage bytes extraction
+uses effective overlay reads; same-location reference transport preserves the
+reference; other branches follow their exact staged implicit conversions.
+String literals and other non-value forms retain the original implicit fallback
+dispatch, implemented with staged helpers rather than underlying execution.
+These are required separate equations, not proved conversion exports. Any conversion helper reading
 memory/storage must use effective overlay reads while entries are live. Fixed,
 enum, byte, literal allocation, reference and aggregate conversion cases still
 need exact staged equations, including their effects and failures. None may use a
@@ -239,29 +255,66 @@ structure PreparedValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) wh
   invocation : Nat
   frame : Source.Fr
   original : Source.RExpr E Γ τ
-  nativeKind : Source.IntTy
-  wide : Source.Val E.layout (.int (nativeTy nativeKind))
+  value : SVal E.layout τ
   arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)
 
 inductive PendingSite (E : Source.Env) (Γ : Source.RCtx)
-    (τ : Source.STy) (nativeKind : Source.IntTy) where
+    (τ : Source.STy) where
   | write (destination : Source.Loc E.layout Γ τ)
       (operandOld : Option (SVal E.layout τ))
-  | capture (syntheticCtx : Source.RCtx)
-      (slot : Source.Idx syntheticCtx (.int (nativeTy nativeKind)))
+  | capture (syntheticCtx : Source.RCtx) (stored : Source.STy)
+      (slot : Source.Idx syntheticCtx stored)
 
-def PendingSite.placement : PendingSite E Γ τ nativeKind → Placement
+def PendingSite.placement : PendingSite E Γ τ → Placement
   | .write _ _ => .afterWrite
-  | .capture _ _ => .afterCapture
+  | .capture _ _ _ => .afterCapture
 
 structure ReachedStage (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
   prepared : PreparedValue E Γ τ
-  site : PendingSite E Γ τ prepared.nativeKind
+  site : PendingSite E Γ τ
   checkType : Source.IntTy
   narrow : NarrowInput E.layout checkType site.placement
+
+inductive WriteResult (E : Source.Env) (Γ : Source.RCtx)
+    (τ : Source.STy) where
+  | ordinary (value : SVal E.layout τ)
+  | numericSelected (value : SVal E.layout τ)
+      (stage : ReachedStage E Γ τ)
+  | referenceCopy (value : SVal E.layout τ)
+      (isReference : τ.byRef = true)
 ```
 
-These remain review shapes, not checked declarations. The prepared wide result and
+These remain review shapes, not checked declarations. `PreparedValue.value`
+retains the actual typed result of the reached evaluation/extraction/conversion;
+Boolean and reference values need no numeric fields. An original reference is
+retained in `.original`, while reads/copies follow its effective overlay contents.
+Only `WriteResult.numericSelected` carries a numeric-check receipt. Constructor
+selection is computed by the closed interpreter from the actual helper branch and
+associated check, never supplied by a caller or inferred from producer success.
+Ordinary arithmetic without a selected narrow check may return `ordinary`; its
+actual arithmetic provenance remains in the reached history.
+
+`referenceCopy` covers an actual reference-copy helper path, with the type witness
+derived by its dispatch. It may perform multiple ordered reads, writes, allocations
+and journal updates. Reference local rebinding follows its actual local write
+branch and need not produce `referenceCopy`. All effects belong to the complete
+returned `StageState`, not an invented scalar-write summary. Every helper must
+read the effective overlay; these constructors authorize no Source fallback.
+
+A failed `stageWrite` returns its exact halt and reached state through `SM`, with
+no successful `WriteResult` and no `checkWritten` call. Partial effects of a failed
+reference copy remain exactly where its actual helper leaves them; failure alone
+does not roll them back. `checkWritten` returns the retained value unchanged for
+`ordinary` and `referenceCopy`, adding no guard or normalization. For
+`numericSelected`, it runs only the actual selected check and normalization, using
+the computed post-write value. Its failure retains the reached write effects and
+actual payload until an actual cleanup boundary runs.
+
+The capture site's stored type is independent of the original expression index.
+Its typed slot, stored value and post-capture check input must be related by the
+actual conversion/capture equations, including UDVT and differing widths. Generic
+carriers do not supply those equations, close reference-copy dispatch, or prove
+reachability. The prepared numeric result (when present) and
 later observed narrow-check input are distinct reached-stage values, not mutually
 independent interpreter inputs or an assumed agreement. The actual conversion,
 write/capture and overlay lookup determine their relationship. Original destination
