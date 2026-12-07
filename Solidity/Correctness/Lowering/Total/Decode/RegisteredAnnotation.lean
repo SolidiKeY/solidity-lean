@@ -402,6 +402,31 @@ theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [Fres
     (receipt : hoistWith C rc e sc st memo = .error msg) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
   rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- The complete negative-fold action exposes all three failure boundaries in order.
+No child or narrowing success is assumed, and later actions use only returned states. -/
+theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k))) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+        narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+          next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) := by
+  rw [Tree.hoistSyntax_bind_run, SuccessfulExpr.Normalize.foldConst_hoist_neg C rc folded]
+  change ((rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+    narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P, out), st₂), memo₂) =>
+        next P ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
+  cases rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    change ((narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P', out), st₂), memo₂) =>
+        next P' ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) =
+      (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+        next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂)
+    cases narrowCapture C (.unop .neg a) sc st₁ memo₁ <;> rfl
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]
@@ -412,14 +437,9 @@ theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) 
     (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂)) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
       next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ := by
-  apply Tree.hoistSyntax_bind_ok
-  rw [SuccessfulExpr.Normalize.foldConst_hoist_neg C rc folded]
-  change (rc.hoist (.num k) sc st memo >>= fun (((P', a'), s'), m') =>
-    narrowCapture C (.unop .neg a') sc s' m' >>= fun (((Q', out'), s''), m'') =>
-      .ok (((P' ++ Q', out'), s''), m'')) = _
-  rw [child]
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
   change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q', out'), s''), m'') =>
-    .ok (((P ++ Q', out'), s''), m'')) = _
+    next (P ++ Q') ⟨out', (t, Tree.fromRaw ambient out')⟩ sc s'' m'') = _
   rw [capture]
   rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
