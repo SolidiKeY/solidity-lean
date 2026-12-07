@@ -201,6 +201,32 @@ theorem checked_fallback (fallback : RawStmt → ElabM (SProg C × RawStmt))
 theorem preserved_continuation (rc : ElabRec C) (origin : RawStmt) :
     (withHook C rc origin).elabStmt1 = rc.elabStmt1 := withHook_final C rc origin
 
+private def callerAliases : ECtx :=
+  [("z",.val .int 256),("se1",.val .int 256),("se01",.val .int 256)]
+private def aliasState : State C [.val .int,.val .int,.val .int] :=
+  (((State.init C).push (t := .val .int) ⟨7,by decide⟩).push
+    (t := .val .int) ⟨5,by decide⟩).push (t := .val .int) ⟨0,by decide⟩
+
+/-- R1: Source resolves the original spelling to caller slot two. -/
+theorem caller_alias_source (E : Source.Env) (scope : Option String) :
+    E.resolve (callerAliases.map Prod.fst) scope "se01" = some (.loc 2) := rfl
+
+/-- R1 regression, deliberately retaining the candidate's defect: the actual
+helper writes -5 to caller slot one and leaves the se01 slot holding 7.
+Fresh capture reservation alone does not repair original caller aliasing. -/
+theorem caller_alias_candidate (rc : ElabRec C) (fuel : Nat) :
+    runProduced C rc 256 "se01" "se01" {funs := []} callerAliases 0 {} aliasState fuel =
+      .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .int,.val .int],
+        ⟨((aliasState.setLocal (.there .here) ⟨-5,by decide⟩).push
+          (t := .val .uint) ⟨5,by decide⟩).push (t := .val .int) ⟨-5,by decide⟩,
+          List.prefix_refl _⟩⟩) := by
+  have result := runProduced_named C rc callerAliases "se01" "se01" 256 256 0 (by decide)
+    [] [] (by decide) (by decide) (.there .here) (.there .here)
+    (by decide) rfl (by decide) rfl {funs := []} {} aliasState fuel 5 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (5) = 5 := by decide +kernel
+  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-5) = -5 := by decide +kernel
+  simpa only [u,v] using result
+
 end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runProduced_named
