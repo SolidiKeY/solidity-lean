@@ -2988,6 +2988,115 @@ workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
 remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
 `budget_root`, `recut_kept` and predecessor evidence remain unchanged.
 
+## Retained-r1207 cross-supplement skip reconciliation
+
+A private, read-only reconciliation in
+`/workspace/scratch/cpython-r1207-reconcile` links the original 1,508 skip
+outcomes to the retained r1207 supplements described above. It adds relationships
+between existing observations, not new regression results or a replacement suite
+ledger. Every original row, origin, line, raw reason and preceding context is
+retained. Stable row indices prevent duplicate identities or subtests from being
+collapsed. The original structural counts are 1,382 case-status records
+(including ten XML-only curses records), 105 subtest records, twelve
+`unittest.loader.ModuleSkipped` placeholders and nine setup skips.
+
+The cross-reference reads seventeen supplemental runs: source-layout and its
+PTY selection; package-enabled tests; locale-enabled and locale SSL tests; GDB;
+terminal and UUID selections; optional tools and environment flags; common
+fixtures and named sequences; both descriptor selections; and the three
+full-size length/SQLite/marshal selections. Baseline-only runs are not positive
+follow-ups. Bigmem full-size results remain on a separate size axis: its original
+165 dry-run passes were not original skip outcomes and must not be subtracted
+from this ledger. Supplement commands, executable identities, source-versus-
+installed layout, dependency changes and resource limitations remain those of
+their individual sections; these were not one common environment or rerun.
+
+| Link from original skip outcome | Original records | Meaning |
+|---|---:|---|
+| Later exact-case pass observed | 192 | A later case observation passed; the earlier skip remains recorded |
+| Later exact-case failure observed | 6 | Six package-enabled timezone methods failed; no passing credit |
+| Later exact-case skip observed | 4 | Four source-layout embed cases remained skipped |
+| Parent observations only | 95 | Locale subtests are linked to their parent methods, not converted into case passes |
+| Descendant observations | 9 | Module placeholders link to later methods, not one-for-one replacements |
+| No supplemental match | 1,202 | No matching observation in these seventeen runs; no inference of inapplicability |
+| **Total** | **1,508** | Original outcomes are preserved |
+
+The 192 later case passes are 192 distinct identities. They are conditional
+observations under the recorded supplemental arrangements, not 192 waived
+requirements or proof of a successful combined suite. The four later skips are
+`test_getpath_abspath_win32`, `test_init_pybuilddir_win32`, `test_init_read_set`
+and `test_no_memleak` under `test.test_embed`. The nine module links cover four
+PEG-generator and five tools modules. Three module placeholders and all nine
+setup skips have no descendant match in this selection. Ten non-locale subtest
+records also have no match. Parent and descendant observations are deliberately
+not counted as exact-case passes.
+
+Six of the 95 locale subtest parameter combinations still have explicit later
+skip observations: `no_NO` and `sr_YU` for both alternate digits and eras, plus
+`ar_AE.UTF-8` and `bn_IN.UTF-8` for alternate digits. Reasons are retained for
+both runs; a repeated parameter does not imply an unchanged reason. The other
+89 lack a later skip at the same parameters, but that absence alone is not an
+explicitly logged subtest pass. The locale checkpoint's unchanged iteration and
+compiled-data checks remain separate evidence. Its historical expansion-ledger
+gap remains UNVERIFIABLE, as previously documented.
+
+Important format safeguards are part of the private replay:
+
+- Eighty-two original records obtain identity from the nearest preceding verbose
+  header; current-line headers accept dotted names and leading whitespace.
+  Subtest suffixes beginning with either `(` or `[` remain separate.
+- Package XML has 35 reported cases, six unnamed nodes and no failure children
+  despite 26 failure records. Raw verbose failure headers identify six failed
+  methods; they are marked as verbose-derived identities, never XML passes.
+  The remaining 29 package observations are separate passing methods.
+- Locale XML exposes only two skip children, while its raw log records six
+  skipped subtests. Parameter suffixes in XML names are preserved while linking
+  the parent method. No parent pass closes a subtest record.
+- The terminal run has no XML. Ten exact passing statuses are recovered from
+  its raw log, including docstring continuations and a warning-interrupted
+  status, and checked against the runner's ten-case total.
+
+The first replay attempt rejected the six unnamed package nodes with an
+assertion. That script and its failure log are retained. The final script
+handles them only through the verified verbose failure headers. This was an
+accounting failure, not a regression failure or coverage result.
+
+For navigation, the 1,202 unmatched records have deterministic, ordered
+reason-text labels: platform/build 613; test variant 158; kernel/filesystem 109;
+memory 41; external data/service 37; display/terminal 29; source layout 3;
+locale 2; other preserved reasons 210. These are lexical labels whose explicit
+rules are in the private script, not authoritative applicability decisions.
+Every raw reason remains available, including the 210 not assigned a more
+specific label. Nothing in these counts authorizes exclusions or additional
+memory use.
+
+The separate 492-group ledger still records 466 passes, six failures and twenty
+skips. Eight skipped groups have later descendant observations: five GDB groups
+(23 passing and 34 skipped methods in aggregate), `test_clinic` (161 passes),
+`test_asdl_parser` (six passes) and `test_ioctl` (five passes). Twelve skipped
+groups have no descendant match here. These links do not replace group outcomes.
+The original failure ledger remains eleven failure records and nineteen error
+records across the six failed groups; package timezone failures remain additional
+observations, not repairs of the full run.
+
+To reproduce, retain the original and supplemental private artifacts at their
+recorded paths, retrieve the archived `reconcile.py`, and run
+`python3 /workspace/scratch/cpython-r1207-reconcile/reconcile.py`. It emits
+per-row links, a separate skipped-group map, summary and a 37-file input hash
+manifest. Two consecutive replays produced identical output hashes; all input
+hashes remained unchanged. No interpreter tests, source changes, installation
+changes or host actions were performed by this reconciliation. After retaining
+its evidence, rollback removes only the new reconciliation directory; the
+original inputs and prior artifacts remain untouched.
+
+Successful complete-suite validation, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept`, original failure/skip/interruption
+ledgers and all predecessor acceptance obligations remain unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
