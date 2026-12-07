@@ -1180,8 +1180,8 @@ private theorem update_cut [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     simp only [held, nonempty, Bool.false_eq_true, ↓reduceIte]
     rfl⟩
 
-/-- A nonempty-update production for-loop reaches both exit guards; the condition
-reuses the bare guard's exact spellings and complete state. -/
+/-- When filtered exits are nonempty, a nonempty-update for-loop reaches both guards;
+the condition reuses the bare guard's exact spellings and complete state. -/
 theorem for_update_guards_reserved [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec)
     (init source : List RawStmt) (u : RawStmt) (us : List RawStmt) (c : RawExpr)
     (out : RawStmt) (ab : List Abrupt) (outer final : LoopFlags) (sc : ElabScope)
