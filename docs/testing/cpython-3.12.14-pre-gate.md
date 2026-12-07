@@ -1873,6 +1873,198 @@ artifact-integrity/signer limitations, H7503/H7505 exact-command/environment
 controls, workflow equivalence, actual-host rollout and factory 16 GiB enforcement
 remain open. Parent budgets, assertions and prefix guards are unchanged.
 
+## Fresh compiled-prefix continuation (r1207)
+
+H7759/H8340 delivered the retained original archive to this VM. The lane
+independently checked 20,820,300 bytes and the recorded SHA256 before extraction.
+This verifies delivered-byte integrity against the retained handoff; Python
+signer verification remains absent. Neither old v1/v2 build was retained on this
+VM. The preinstalled Clang-built 3.12.14 resolved `test` to an unrelated package
+and could not run `python3 -I -m test --help`; it was not used for this rehearsal.
+
+The new owned root is `/workspace/scratch/cpython-r1207-run`. Its source,
+dependency overlay and compiled-in `prefix` are separate from all predecessor
+paths. Guards refused existing source/prefix paths or symlinks before extraction
+and installation; no predecessor empty prefix was populated or removed. The
+54 pinned dependency packages listed above were downloaded using native APT,
+with configuration, authenticated lists, archives and logs under this owned root.
+Each package version, size and SHA256 was checked against authenticated metadata
+before `dpkg-deb -x`; no packages or scripts were installed into system paths.
+An initial private verification script incorrectly assumed that APT's local
+archive names omit version epochs. It exited 1 before extraction; the retained
+correction identifies the downloaded package and checks its version and bytes.
+This setup failure supplies no test coverage.
+
+Using the earlier overlay build commands with `root` set to this new root,
+`deps="$root/deps/overlay"`, and `--prefix="$root/prefix"`, configure exited 0
+in 22.067 seconds and `make -j1` exited 0 in 207.328 seconds. The build reported
+111 modules: 31 built-in, 79 shared, one inapplicable, none disabled, missing or
+failing import. All thirteen optional extensions absent from v1 imported here.
+This is import availability, not complete functional coverage.
+
+The build and installed executable both report
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+Durations here are supervisor wall times. The installation ran from
+`$root/Python-3.12.14`, with the destination still absent:
+
+```sh
+cd "$root/Python-3.12.14"
+test ! -e "$root/prefix"
+test ! -L "$root/prefix"
+make -j1 altinstall COMPILEALL_OPTS=-j1
+```
+
+It exited 0 in 27.595 seconds. The installed interpreter at
+`$root/prefix/bin/python3.12` reports `sys.prefix == sys.base_prefix` equal to
+that compiled-in prefix and `sysconfig.is_python_build() == False`. Its thirteen
+extension hashes match the source build. An audit matched 1,801 installed Python
+source files, including `test/`, against archive `Lib/` files; the generated
+`_sysconfigdata__linux_x86_64-linux-gnu.py` and `config-3.12-x86_64-linux-gnu/python-config.py`
+are separately identified, not counted as archive matches. The owned dependency
+overlay remains required; no hermeticity or binary reproducibility is claimed.
+
+The normal runner exercised the two cases that failed in the old relocated
+`DESTDIR` installation:
+
+```sh
+"$root/prefix/bin/python3.12" -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir=/workspace/scratch/cp1207-t1 \
+  --junit-xml="$root/evidence/installed-path.xml" \
+  --match '*ProcessTestCase.test_executable_without_cwd' \
+  --match '*ProcessTestCaseNoPoll.test_executable_without_cwd' test_subprocess
+```
+
+Both passed, no skips/errors/failures, exit 0 in 0.544 seconds. Their source and
+assertions were unchanged. This establishes the two observations for the new,
+correctly populated compiled-in prefix; it does not repair or waive either
+frozen v2 relocation failure or prove actual-host installation acceptance.
+
+### Installed-interpreter full regression run
+
+The normal runner discovered 492 groups. From the owned root, it ran without
+test-name filters, exclusions, fail-fast or automatic reruns:
+
+```sh
+"$root/prefix/bin/python3.12" -E -Wd -m test -j1 -v \
+  -u all,extralargefile,tzdata --timeout=1200 --randseed=4189813857 \
+  --tempdir=/workspace/scratch/cp1207-full \
+  --junit-xml="$root/evidence/full.xml"
+```
+
+The enclosing `full.py` supervisor wrapper exclusively created the short
+owned temporary directory and a mode-0600 cookie authority file. It launched
+owned Xvfb with dynamically allocated display, `-nolisten tcp`, authenticated
+access and owned fonts. The separately downloaded `xvfb` and `xfonts-base`
+versions listed above matched authenticated package metadata. Command-local
+`DISPLAY`, `XAUTHORITY`, `TMPDIR`, `PKG_CONFIG_SYSROOT_DIR="$root/deps/overlay"`,
+`CPYTHON_REHEARSAL_SERIAL_MAKE=1` and `PATH="$root/serial-bin:$PATH"` supplied
+the display, overlay sysroot and earlier opt-in serial-make wrapper. Retrieve
+the archived wrapper and reviewed supervisor, or review an equivalent, before
+reproduction: the inner command alone omits these guards and setup. The actual
+outer launch was:
+
+```sh
+flock "$writer_lock" python3 "$root/supervise.py" full "$root" 3600 \
+  python3 "$root/full.py"
+```
+
+The run exited **2 (FAILURE)** in **1,524.644 seconds**, with these distinct
+group outcomes:
+
+| Outcome | Groups |
+|---|---:|
+| Passed according to the runner | 466 |
+| Failed | 6 |
+| Skipped | 20 |
+| Timed out, interrupted, resource denied, or unaccounted | 0 |
+
+Every discovered group has one outcome; none remains unexecuted at the group
+selection level. This does not establish successful coverage of skipped cases.
+The runner reported 46,923 cases, 11 failure records and 1,508 skips; XML also
+records 19 errors. Passed groups can include skipped cases or consist entirely
+of skips. No `-M` full-size big-memory selection was performed.
+
+The six failed groups retain these observed signatures:
+
+| Group | Failure/error observations |
+|---|---|
+| `test_robotparser` | Three boolean assertions failed in `test_basic`, `test_can_fetch`, and `test_read_404`. Same-interpreter follow-up GET probes returned 403 for both public robots URLs used by the earlier investigation. |
+| `test_site` | The Python license URL failed with tunnel HTTP 403. |
+| `test_urllib` | Two expected `InvalidURL` exceptions were not raised. |
+| `test_urllib2` | Four redirect-encoding subtests and the no-path test failed on absolute versus relative request targets. |
+| `test_urllib2net` | Seven HTTP 403 errors and one HTTP 400 error in `test_urlwithfrag`. |
+| `test_urllibnet` | Ten HTTP 403 errors and `test_getcode` failed with `403 != 404`. |
+
+The already documented four-method proxy comparison was repeated using this
+unchanged installed executable and the same socket/DNS guards. The inherited
+variant exited 1 with seven failure records; the cleared variant exited 0 with
+four passing methods. All guard call counts were zero. Network configuration
+was not bypassed or changed for external connections. This supports environment
+influence on those local assertions, not a passing rerun of either full group
+or the suite. All six primary group failures remain unwaived.
+
+The 20 whole-group skips comprise the twelve platform-dependent groups listed
+in the earlier source-run table, `test_ioctl` without a controlling terminal,
+the five GDB groups requiring a source build, and `test_asdl_parser` and
+`test_clinic` unavailable in this installed layout. Other installed-layout skips
+include embedding helpers, parser-generator source and the uninstalled
+`test.bat`. In `test_tools`, `test_freeze`, `test_i18n`, `test_msgfmt`,
+`test_reindent` and `test_sundry` were skipped for unavailable tool directories.
+Thus the installed run does not establish that the predecessor auxiliary-build
+failure was repaired. Debug/build-mode, terminal, locale, service and supplemental-package
+conditions also remain: examples include NIS, Tix, NumPy, `big_o`, Hypothesis,
+GLE and timezone-package data. These are distinct from the thirteen successful
+extension imports. The installed run exercises the actual compiled-in prefix;
+predecessor source-tree results are separate observations, not replacements
+for these skips.
+
+The private parent-case ledger accounts for all 1,508 skip records: 1,500 printed
+statuses, minus two nested `_test_eintr.py` statuses, plus ten curses skips whose
+verbose status output was suppressed but which XML records. XML contains only
+1,406 skip children: it omits nine setup skips, 92 additional subtest skips and
+one empty-reason skip. It has no aggregate skip-count attribute. XML's seven
+failure children omit four redirect subtests, while its root correctly records
+11 failures and 19 errors. Retain the verbose log, XML and reconciled ledgers;
+neither file alone is a complete case-outcome inventory.
+
+
+The reviewed private supervisor is launched through the repository writer lock:
+`flock "$writer_lock" python3 "$root/supervise.py" NAME CWD DEADLINE COMMAND...`.
+Each launch refuses existing log/receipt paths, disables core dumps, requires
+12 GiB available memory and free disk, samples memory every 0.5 seconds, and
+uses a fresh process group. A guard/deadline stop sends SIGINT, waits up to 30
+seconds and escalates to SIGKILL for surviving group members. Exceptions and
+cleanup outcomes are retained. The guard is sampled, not hard enforcement;
+children creating separate process groups require the additional ownership
+check. No systemd scope on the cloud VM (H232); factory 16 GiB enforcement
+remains untested. Exact scripts, logs, manifests, XML and commands stay private.
+
+The full run recorded minimum available memory of 16,780,255,232 bytes,
+no guard stop, timeout or interruption, and no live original-group survivors.
+Post-run audits matched all 4,577 archive source files, 1,801 installed source
+files, both executable hashes and all thirteen extension hashes. The recorded
+ownership check found no live owned executable/argument-path matches or live
+original-session processes; this is not proof that arbitrary descendants could
+never evade attribution. The authority file was removed, and both empty test
+temporary directories were removed. The small follow-up probes also exited with
+no recorded survivors or guard stops.
+
+Retain the new build, installed prefix, dependency/GUI overlays and private
+receipts until review. Rollback removes only this task's new root after inspecting
+ownership, checking live processes and preserving evidence separately. Static
+libraries over 50 MB stay on the VM with paths, sizes and SHA256 in the private
+retained-artifact manifest. Preserve the delivered original archive outside this
+root. Never remove predecessor paths, system libraries or the pre-existing
+interpreter as part of this rollback.
+
+All preceding failure/skip/interruption ledgers remain intact. Successful complete
+regression validation, remaining optional/platform/build-mode/memory coverage,
+original tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact
+workflow command and resolution controls, workflow equivalence, real-host
+rollout and factory resource enforcement remain open. No parent budget,
+`budget_root`, `recut_kept`, assertion or existing-prefix refusal is weakened.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
