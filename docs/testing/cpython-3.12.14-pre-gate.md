@@ -1723,6 +1723,13 @@ of this staged-path rehearsal, not proof of failure at a correctly populated
 compiled-in prefix. No `PYTHONHOME` workaround, forced build predicate, assertion
 change, prefix overwrite or failing-test retry was used.
 
+The existing-prefix refusal also applies to an owned empty directory. Do not
+populate the compiled-in prefix temporarily, replace it, or remove it to make
+the destination appear fresh. Additive versioning does not waive this guard.
+Correctly populated compiled-prefix observations are therefore deferred; both
+`DESTDIR` relocation failures above remain unwaived. This restriction does not
+establish installation acceptance or discharge source-validation obligations.
+
 A separate smoke check created a fresh owned venv successfully:
 
 ```sh
@@ -1759,6 +1766,112 @@ and signer limitations, H7503/H7505 exact-command controls and resolution
 environment, workflow equivalence, real-host rollout and factory 16 GiB enforcement
 remain unfinished. No systemd scope, hard enforcement or runtime PASS is claimed.
 Parent budgets, acceptance obligations and predecessor evidence remain preserved.
+
+## GLE library discovery on frozen v2
+
+The full v2 run skipped `test.test_ctypes.test_find.Test_OpenGL_libs.test_gle`
+because `lib_gle` was unavailable. A later isolated supplement downloaded Debian
+`libgle3` and `libgle3-dev`, both `3.1.2-1+b2`, using the retained authenticated
+APT metadata and native `/usr/bin/apt-get download`. Their 50,560-byte and
+57,444-byte archives matched the package-index SHA256 values. `dpkg-deb -x`
+extracted them into a fresh owned `gle-extra/overlay`; no installation scripts,
+system changes or fabricated library links were used. The development package
+supplies the authentic linker entry needed by library discovery. Existing system
+GL/GLU and their dependencies remain external dependencies, recorded by `ldd`.
+
+With `$extra` naming the owned `gle-extra` directory, the archived supervisor
+prepends its `overlay/usr/lib/x86_64-linux-gnu` to command-local
+`LD_LIBRARY_PATH`, preserving any inherited value, and executes:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/gle.xml" \
+  --match '*Test_OpenGL_libs.test_gle' test_ctypes
+```
+
+Launch it with `flock "$writer_lock" python3 "$extra/run-gle.py"` from
+`/workspace`. The ordinary runner reported **one pass, no skips/errors/failures**,
+exit 0 in **1.001 seconds** measured by the supervisor. All resource flags were
+disabled. The unchanged test discovers and loads the library and resolves
+`gleGetJoinStyle`; it does not call that function or validate graphics rendering.
+The original full-run skip remains in its ledger rather than being rewritten.
+
+The executable remains SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+CPython `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`. Post-run preservation
+checks matched v1/v2 binaries, all 4,577 source files and thirteen v2 extensions.
+The original 12 GiB available-memory/free-disk admission, 0.5-second memory
+sampling, disabled core dumps, 1,800-second outer deadline and owned-process-group
+cleanup remained in force; minimum sampled available memory was 17,629,130,752
+bytes, with no guard stop or timeout. The empty test temporary directory was
+removed and the compiled prefix remained empty.
+
+Retain the owned overlay and receipts until review. Rollback removes only
+`gle-extra` after ownership and live-process checks; command-local library paths
+require no system rollback. This is supplementary external-library test coverage,
+not signer verification of the CPython archive or installation acceptance.
+Both relocated-installation failures, all earlier failures/interruption and
+remaining coverage, successful complete-suite validation, original tested
+handoff, H7503/H7505 exact-command/environment controls, workflow equivalence,
+actual-host rollout and factory 16 GiB enforcement remain open. No parent budget,
+source assertion or existing-prefix refusal changes.
+
+## Explicit datetime timezone-resource coverage on frozen v2
+
+The regression runner excludes `tzdata` from `-u all`. Therefore the earlier
+full run's `-u all,extralargefile` did not construct `ZoneInfoCompleteTest`'s
+per-zone cases, even though its `test_datetime` group completed. Installing a
+`tzdata` wheel for the separate `test_zoneinfo` module does not fill this gap.
+
+This supplement used the unchanged test's `/usr/share/zoneinfo` root read-only.
+Its `tzdata.zi` identified version **2026b** and `zone.tab` listed **418 zones**.
+The private before/after manifest records size and SHA256 for both metadata files
+and every referenced zone file; all remained identical. No timezone file was
+installed, rewritten or substituted. This is measured system-data identity,
+not independent signer verification or a claim that the data matches the
+separate 2020a fixture used by `test_zoneinfo`.
+
+From the frozen v2 build, the normal runner command was:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v -u tzdata --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/tzdata.xml" \
+  --match '*ZoneInfoTest[[]*' test_datetime
+```
+
+Here `$extra` is the owned `tzresource-extra` directory. Launch its archived
+supervisor with `flock "$writer_lock" python3 "$extra/run-tzdata.py"` from
+`/workspace`. The quoted filter uses `[[]` to match the literal opening bracket
+in dynamically generated class names. It selects only the previously disabled
+per-zone tests, not the already exercised ordinary datetime cases.
+
+The run exited 0 in **51.699 seconds** with **2,508 passes**, no skips, failures
+or errors. The XML's unique case IDs exactly match 418 zones times three methods
+(`test_folds`, `test_gaps`, `test_system_transitions`) times two implementations
+(`Pure` and `Fast`): 1,254 cases each. No generated case was left unexecuted in
+this selection. The tests retain their source-defined transition ranges and
+platform conditions; in particular, system-transition checks stop at year 2037.
+A pass does not imply exhaustive validation of every historical/future instant.
+
+The same CPython 3.12.14 v2 executable retained SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`.
+Post-run checks preserved both frozen binaries, all 4,577 source files and
+thirteen v2 extension hashes. Serial execution and the original 12 GiB
+available-memory/free-disk admission, 0.5-second polling, disabled core dumps,
+1,800-second outer deadline and owned-process cleanup remained unchanged.
+Minimum sampled available memory was **17,476,489,216 bytes**; no timeout,
+interruption or guard stop occurred. The empty owned temporary directory was
+removed and the refused compiled prefix remained empty.
+
+Retain `tzresource-extra` and its private receipts until review; rollback removes
+only this owned directory after ownership/live-process checks. System timezone
+data needs no rollback because it was only read. These additional passes do not
+waive the earlier `test_zoneinfo` data-assertion failures, installed-path failures,
+other regression failures or Tcl interruption. Remaining optional/platform/memory
+coverage, successful complete-suite validation, original tested handoff,
+artifact-integrity/signer limitations, H7503/H7505 exact-command/environment
+controls, workflow equivalence, actual-host rollout and factory 16 GiB enforcement
+remain open. Parent budgets, assertions and prefix guards are unchanged.
 
 ## Exact local resolution and actual-patch negative control
 

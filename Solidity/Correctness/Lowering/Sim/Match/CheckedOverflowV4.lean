@@ -1,5 +1,10 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Goals.LoweringDiagramV3
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Budget
+import Solidity.Correctness.Lowering.Total.Decode.Widths
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 
 /-! Checked-overflow spelling at actual loop production sites.
 The producer reads the original request, including its scope. It admits only
@@ -170,5 +175,307 @@ theorem associated (b : Body) (u : Emitted) (loop : b.site = .loop)
     accepted, m', Or.inr ?_⟩
   exact ⟨loop, placed, names, aligned', spelled.storageTyped, s, produced, spelled,
     s.after, s.items, rfl, rfl⟩
+
+/-- A structural family of empty checked requests, not a restriction on the
+universal accepted-input obligation. Counter, memo, names, other scope fields,
+and contract fields not inspected by the canonical decoder are unrestricted.
+There is no spelling, inference, or producer-success premise. -/
+def EmptyPrimitiveInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.input.raw = [] ∧
+  r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ ps : List (String × PrimTy),
+    r.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 []))
+
+private theorem primitive_locals_decoded (ps : List (String × PrimTy)) :
+    Total.Decode.locals (ps.map (fun (x, p) => (x, .val p 256 []))) =
+      some (ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))) := by
+  induction ps with
+  | nil => rfl
+  | cons xp ps ih =>
+    rcases xp with ⟨x, p⟩
+    simp only [List.map_cons, Total.Decode.locals, Total.Decode.localTy, ih]
+    rfl
+
+private theorem primitive_state_decoded (ps : List (Name × PrimTy)) :
+    ∃ parts, Total.Decode.stateVars (ps.map (fun (x, p) => (x, .prim p))) = some parts := by
+  induction ps with
+  | nil => exact ⟨_, rfl⟩
+  | cons xp ps ih =>
+    obtain ⟨parts, hparts⟩ := ih
+    rcases xp with ⟨x, p⟩
+    cases p <;> simp only [List.map_cons, Total.Decode.stateVars,
+      Total.Decode.stateTy, hparts] <;> exact ⟨_, rfl⟩
+
+/-- The fixed producer succeeds on this entire structural family. It reads the
+original request without changing its checked scope or caller state. -/
+theorem EmptyPrimitiveInput.produced {r} (h : EmptyPrimitiveInput r) :
+    ∃ s, produce r = some s := by
+  obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, ⟨locals, hlocals⟩⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  let L := locals.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
+  refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, L, .nil, L, .nil,
+    hC, ?_, ?_, rfl, rfl⟩⟩
+  · rw [hlocals]
+    exact primitive_locals_decoded locals
+  · rw [raw]
+    rfl
+
+/-- Same-input association for every actual accepted production in the family.
+Unlike `associated`, this theorem derives producer success. Neither that success
+nor Source spelling is a premise; all actual production receipts are retained.
+This component does not assert universal empty-input or loop coverage. -/
+theorem EmptyPrimitiveInput.associated {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : EmptyPrimitiveInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact CheckedOverflowV4.associated b u loop production.1 production.2.1
+    production.2.2 accepted s produced
+
+/-- The existing Boolean sequence grammar under explicit checked policy.
+Only structural fields and first-binding lookup are premises; spelling,
+inference and producer success are conclusions. This is a component family,
+not an exclusion from the original accepted-input obligation. -/
+def BooleanSequenceInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (ps : List (String × PrimTy)) (names : List String),
+    r.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
+    Coverage.BooleanDomain.Stmts names false r.input.raw ∧
+    ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
+
+/-- Every prior empty primitive input belongs to the sequence family. -/
+theorem EmptyPrimitiveInput.booleanSequence {r} (h : EmptyPrimitiveInput r) :
+    BooleanSequenceInput r := by
+  obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits, state,
+    ⟨ps, locals⟩⟩ := h
+  refine ⟨policy, transient, funs, enums, ctor, widths, inits, state,
+    ps, [], locals, ?_, ?_⟩
+  · rw [raw]
+    exact .nil
+  · simp
+
+/-- Existing Boolean inference proves actual fixed-producer success for finite
+sequences of arbitrary length and nesting, without altering the request. -/
+theorem BooleanSequenceInput.produced {r} (h : BooleanSequenceInput r) :
+    ∃ s, produce r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, ps, names, locals, grammar, first⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
+  obtain ⟨rawSource, spelled, inferred, _⟩ :=
+    Coverage.BooleanDomain.Stmts.inferred_at (C := C) (L := L)
+      (Coverage.BooleanDomain.primitive_bound_names rfl first) grammar
+  obtain ⟨d, hd⟩ := inferred (rawSource.nodes.length + 1) (by omega)
+  refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, L, rawSource, L, d,
+    hC, ?_, Total.Spells.Items.decode spelled, ?_, rfl⟩⟩
+  · rw [locals]
+    exact primitive_locals_decoded ps
+  · exact hd
+
+/-- Bind the sequence producer to actual accepted loop production, preserving
+all original receipts and input fields. This does not claim that every grammar
+member produces an accepted target or establish execution simulation. -/
+theorem BooleanSequenceInput.associated {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : BooleanSequenceInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact CheckedOverflowV4.associated b u loop production.1 production.2.1
+    production.2.2 accepted s produced
+
+/-- A numeric head local updated by one existing arithmetic operator. The
+remaining primitive locals may shadow the head name later in the list. This
+is a sufficient component family, never a universal accepted-input filter. -/
+def ArithmeticHeadInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (x : String) (p : PrimTy) (ps : List (String × PrimTy)) (op : BinOp),
+    (p = .uint ∨ p = .int) ∧ (op = .add ∨ op = .sub ∨ op = .mul) ∧
+    r.input.before.locals.1 = (x, .val p 256 []) ::
+      ps.map (fun (y, q) => (y, .val q 256 [])) ∧
+    r.input.raw = [.assign (.name x) (.binop op (.name x) (.name x))]
+
+private theorem arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+    (x : String) (p : PrimTy) (op : BinOp)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ (raw : Source.Syn (.list (.item .body)))
+      (d : Source.ItemsD C ((x, Source.Agreement.sourceTy p) :: L) raw
+        ((x, Source.Agreement.sourceTy p) :: L)),
+      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
+      Source.ItemsD.infer C ((x, Source.Agreement.sourceTy p) :: L) raw =
+        some ⟨_, d⟩ := by
+  let τ := Source.Agreement.sourceTy p
+  let locals := (x, τ) :: L
+  let Γ := C.at locals
+  have hr : Γ.resolve x = some (.loc 0) := by
+    simp [Γ, locals, Source.Ctx.at, Source.Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
+  have ht : Γ.tys[0]? = some τ := rfl
+  have leaf : Total.ArithmeticInference.Infers Γ (.name x) τ := .local hr ht
+  have family : Total.ArithmeticInference.family op = some .arith := by
+    rcases hop with rfl | rfl | rfl <;> rfl
+  have common : Source.STy.common? Γ.isBase Γ.mapFree τ τ = some τ := by
+    rcases hp with rfl | rfl <;> rfl
+  have numeric : τ.isNumeric = true := by rcases hp with rfl | rfl <;> rfl
+  have divisor : (Total.ArithmeticInference.divMod op && τ.isZeroConst) = false := by
+    rcases hop with rfl | rfl | rfl <;> rfl
+  have rhs := Total.ArithmeticInference.Infers.arith family leaf leaf common numeric divisor
+  obtain ⟨s, hs⟩ := rhs.spelled (T := Total.Decode.tables1)
+  obtain ⟨d, hd⟩ := rhs.inferN_of_le hs (n := s.nodes.length + 2)
+    (by have := Total.ArithmeticInference.depth_le_nodes hs; omega)
+  have hl : ∃ l : Source.LVal Γ (.ident x) τ,
+      Source.LVal.inferN (s.nodes.length + 2) Γ (.ident x) = some ⟨τ, l⟩ := by
+    simp only [Source.LVal.inferN]
+    split
+    · rename_i i hi
+      have eq : i = 0 := by simpa only [hr, Option.some.injEq, Source.Denot.loc.injEq] using hi.symm
+      subst i
+      split
+      · rename_i σ hσ
+        have eq : σ = τ := by simpa only [ht, Option.some.injEq] using hσ.symm
+        subst σ
+        exact ⟨_, rfl⟩
+      · simp_all only [reduceCtorEq]
+    · simp_all only [Option.some.injEq, reduceCtorEq]
+    · simp_all only [Option.some.injEq, Source.Denot.loc.injEq, imp_false, forall_eq']
+  obtain ⟨l, hl⟩ := hl
+  have implicit : τ.implicit Γ.isBase Γ.mapFree τ = true := by
+    rcases hp with rfl | rfl <;> rfl
+  have refused : Γ.assignRefused τ (.ident x) = false := by
+    rcases hp with rfl | rfl <;> rfl
+  have ha := Total.Decode.SuccessfulExpr.inferN_assign hl hd implicit refused
+  have hai : Source.Typed.infer Γ (.assign .assign (.ident x) s) =
+      some ⟨τ, .assign l d implicit refused⟩ := by
+    have fuel : (Source.Syn.assign .assign (.ident x) s).nodes.length + 1 =
+        s.nodes.length + 2 + 1 := by
+      simp only [Source.Syn.nodes, List.length_cons, List.length_append, List.length_nil]
+      omega
+    unfold Source.Typed.infer
+    rw [fuel]
+    exact ha
+  have hi : Coverage.BooleanDomain.InfersStmt C locals
+      (k := .body) (.simpleStmt (.exprStmt (.assign .assign (.ident x) s))) := by
+    refine ⟨rfl, ?_⟩
+    intro n hn
+    cases n with
+    | zero => omega
+    | succ n =>
+      exact ⟨_, Total.Decode.SuccessfulStmt.inferN_simple
+        (Total.Decode.SuccessfulStmt.inferSimple_expr hai (by simp [Source.Syn.isUnderscore]))⟩
+  obtain ⟨ds, hds⟩ := hi.singleton
+  refine ⟨_, _, ?_, hds⟩
+  have hs' : Total.Decode.expr (.binop op (.name x) (.name x)) = some s := by
+    simpa only [Total.Decode.expr_tables1] using hs
+  simp only [Total.Decode.items, Total.Decode.stmt, Total.Decode.simple, hs']
+  rfl
+
+/-- Actual fixed-producer success, derived from raw arithmetic and primitive
+caller structure. No spelling, elaboration or success equation is a premise. -/
+theorem ArithmeticHeadInput.produced {r} (h : ArithmeticHeadInput r) :
+    ∃ s, produce r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, x, p, ps, op, hp, hop, locals, raw⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  obtain ⟨b, d, hb, hd⟩ := arithmetic_head_items C
+    (ps.map (fun (y, q) => (y, Source.Agreement.sourceTy q))) x p op hp hop
+  refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
+  · rw [locals]
+    exact primitive_locals_decoded ((x, p) :: ps)
+  · simpa only [raw] using hb
+
+/-- Associate this arithmetic family with the same actual accepted loop output;
+all production, placement and storage evidence is retained. -/
+theorem ArithmeticHeadInput.associated {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : ArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact CheckedOverflowV4.associated b u loop production.1 production.2.1
+    production.2.2 accepted s produced
+
+/-- The existing width decoder preserves a Source type whose values lift to
+its model local. This is one-way alignment, not model range coverage. -/
+theorem width_local_liftable {t : LocalTy} {τ : Source.STy}
+    (h : Total.Decode.localTyW t = some τ) : Liftable τ t.toLTy := by
+  cases t with
+  | val p bits shape =>
+    cases shape with
+    | cons _ _ => simp [Total.Decode.localTyW] at h
+    | nil =>
+      cases p <;>
+        simp only [Total.Decode.localTyW, Total.Decode.primTy, Total.Decode.primElem] at h
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_bool
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_int _
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_int _
+  | _ => simp [Total.Decode.localTyW] at h
+
+/-- Successful width-aware local decoding supplies positional alignment,
+without changing the original full-width producer or storage decoder. -/
+theorem width_locals_aligned {Γ : ECtx} {L : List (String × Source.STy)}
+    (h : Total.Decode.tablesW.locals Γ = some L) :
+    ∃ m : ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx, Aligned m := by
+  induction Γ generalizing L with
+  | nil =>
+    simp [Total.Decode.Tables.locals] at h
+    subst L
+    exact ⟨.empty, .nil⟩
+  | cons xt Γ ih =>
+    rcases xt with ⟨x, t⟩
+    cases ht : Total.Decode.localTyW t with
+    | none => simp [Total.Decode.Tables.locals, Total.Decode.tablesW, ht] at h
+    | some τ =>
+      cases hl : Total.Decode.tablesW.locals Γ with
+      | none =>
+        change (do pure ((x, ← Total.Decode.localTyW t) ::
+          (← Total.Decode.tablesW.locals Γ))) = some L at h
+        simp [ht, hl] at h
+      | some L' =>
+        change (do pure ((x, ← Total.Decode.localTyW t) ::
+          (← Total.Decode.tablesW.locals Γ))) = some L at h
+        simp [ht, hl] at h
+        cases h
+        obtain ⟨m, hm⟩ := ih hl
+        exact ⟨m.cons τ t.toLTy, .cons τ t.toLTy hm (width_local_liftable ht)⟩
 
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4

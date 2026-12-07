@@ -102,20 +102,33 @@ or generated obligations; flattened or reduced fixtures cannot replace them.
 
 #### Model-leaf producer/consumer boundary
 
-The model-leaves delivery's candidate interfaces below are separate from the
-original model declarations in the ledger. They identify what a verified delivery
-can supply, not a claim that these modules are integrated or that their proofs
-have been rechecked here. Paths are relative to `Solidity/`.
+The model-leaves delivery declares the interfaces below separately from the
+original model declarations in the ledger. These are delivered source declarations,
+not an assertion that the modules are integrated or that their proofs have been
+rechecked here. Paths are relative to `Solidity/`.
 
-| Candidate producer | Exact consumer and retained boundary |
+| Delivered producer declaration | Exact consumer and retained boundary |
 | --- | --- |
 | Theory/GovernanceLeaves/Snapshots.lean: `GovernanceLeaves.find_saved_snapshot_index` | Given numeric equality of current/captured indices and a successful `Storage.save`, obtains `after.find` at the captured index. The Multisig confirmations initialization and auction old-bidder refund checks instantiate it; successful writes remain hypotheses. |
 | Same module: `mapping_same_value_reads` | Two observation-map writes of the same value preserve both reads, including aliased keys. The Multisig owner-flag component check adds no distinct-owner premise. This observation law alone is not the whole submit proof. |
 | Same module: `restore_snapshot_observations` | Given the old read and successful clear/restore saves, concludes `restored.obs = before.obs`. The auction refund-restoration check consumes it; it does not assert storage representation equality or arbitrary callback rollback. |
 | Same module: `pay_preserves_oldNet`, `pay_snapshot_debit` | Preserves the snapshot local; with `captured : σ.locV .oldNet snapshot = σ.net`, derives the exact recipient ledger debit, retaining the zero-debit self-payment branch. Withdraw and beneficiary-payment component checks instantiate it. Funding, recipient acceptance and callback success remain operational obligations. |
 | Same module: `word_eq_getD` | Relates a primitive storage observation to its existing defaulted read. The private model consumer `write_preserves_same_read` combines it with successful-write and old-read premises, including aliasing; it does not turn a defaulted read into evidence that a storage entry exists. |
-| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Candidate conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
+| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Declared conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
 | Same consumer module: auction specification examples | Consume `EnglishAuction.spec_bid`, `spec_withdraw` and `spec_auctionEnd` directly at `⊢ spec!{ bid }`, `⊢ spec!{ withdraw }` and `⊢ spec!{ auctionEnd }`. These are reuse of existing model proofs, not new full-original specifications. |
+
+The reusable whole-obligation endpoints are the two `ModelLeaves` declarations,
+not the private tactic helpers. `confirm_retained` invokes `closeSnapshotLeaf`,
+which exposes the residuals and invokes the existing enrichment/read/finish
+closers. `submit_retained` exposes residuals, normalizes direct reads, successful
+writes and scalar index bounds, then uses the private
+`write_preserves_same_read` with its two explicit premises. That helper consumes
+`word_eq_getD`, `Storage.obs_write` and `CloseS.copyTo_word_ite`; it is not a new
+public generic transport interface. The six component examples and three auction
+specification examples are unnamed checks, not separately named proof exports.
+A downstream consumer should use the exact retained public conclusions while
+preserving their imported model definitions, rather than assuming that the six
+generic leaves alone establish a whole function or importing private tactics.
 
 Acceptance of this producer would discharge only the matching model proof
 components. Complete-original admission, arbitrary foreign payload/callee
@@ -178,6 +191,71 @@ recovered Governor bytes. SimpleAuction is the selected EnglishAuction original;
 BlindAuction is not its substitute. DutchAuction's IERC721.transferFrom identity
 is distinct from the Timelock ERC721 receiver API. Imported Strings/Math library
 bodies remain closure obligations without being misclassified as base contracts.
+
+#### Source horizon observations required by governance consumers
+
+`Correctness/Lowering/Total/ExecutionObservation/Exhaustion.lean` supplies a
+concrete producer for the resource distinction in the execution-observation row
+below. In its `ExecutionObservation.Exhaustion` namespace, `ExhaustedAt a e n`
+is timeout at one Source evaluation horizon; `RefusedAt` is assumption refusal,
+not that timeout. `OrdinaryAt` retains the whole non-timeout result and state,
+including success, revert, panic-encoded revert and stuck. `classify` and
+`ExhaustedAt.distinct` prevent conflating these outcomes.
+
+For the same `AnnotationInputProposal.Input` and `Env`, `OrdinaryAt.stable`
+and `OrdinaryAt.unique` relate completed horizons. `actual_eq_none_iff`
+identifies absent horizon-independent `actual` precisely with `Unresolved`
+(all horizons time out), not with a single exhausted run or a proved divergence.
+`ordinaryAt_iff_actual` requires the chosen horizon to have completed;
+`RefusedAt.actual_refusal` preserves refusal origin and states. A governance
+consumer must identify the actual admitted program/environment and preserve
+these distinctions when constructing its full observations; the laws do not
+supply that admission or the missing ordered foreign-call/log correspondence.
+
+The legacy `source_exhausted_iff` and `source_unresolved_iff` connect this
+vocabulary to the unannotated lossless Source executor. They do not connect it
+to intrinsic `THalt.exhausted` or prove Source-to-target correspondence.
+Neither these laws nor their use in a future governance consumer discharges
+`lowerLoopsCorrect`, either direction of the retained pass obligations, or the
+full-original termination/exclusion requirements. No new owner or interface
+approval follows from this reusable producer.
+
+#### Exact specification-compilation output required for transport
+
+`Calculus/SurfaceSpec.lean`'s `SpecPiecesContextV1 C name` records the selected
+intrinsic declaration equation, a post context, compiled ensures, and
+`legacy` posts equal to `invariants ++ ensures ++ frame`. These are typed
+compilation facts, not an association with original Solidity bytes or clauses.
+The record alone does not authenticate every invariant/frame, premise, update
+or call component: use the actual `specPiecesWithContextV1` output equation,
+with the same freshness context, when consuming those components separately.
+`specPiecesWithContextV1` can refuse missing declarations, `skip`, unsupported
+reference returns and other invalid inputs; a refusal cannot remove an original
+obligation from the retained domain.
+
+`Calculus/Spec.lean`'s `SpecModalContextV1` additionally records the successful
+`SProg.chain`, output names/context, compiled post conjunction and box formula.
+`specObligationWithContextV1` builds the closed implication from the actual
+preconditions and body, inserting the resolved snapshot/payment update when
+nonempty. A transport consumer must retain this output, including parameter
+binders, old storage/ledger, payable booking, invariants and assignable frame;
+a proof of the compiled ensures alone is not the whole obligation.
+
+In particular, merely supplying a value of `SpecObligationContextV1 C name`
+is insufficient: its `formula` field has no record-level equation tying it to
+its `pieces` and `modal`. The required connection is the actual successful
+producer equation `specObligationWithContextV1 C name = .ok context` (or a
+proved equivalent), not an arbitrary record with plausible fields.
+`specObligationWithContextV1_forget` then connects that output's formula to
+`specObligation C name`; it does not authenticate a manually selected formula.
+This is a consumer provenance requirement, not a change to the frozen record.
+
+The proposed SpecTransportV2 consumer must therefore connect retained original
+clause/declaration identity to that exact compilation output and to a derivation
+of the same formula under the actual `Proves` contract, rule set and hypotheses.
+Original-clause semantics and faithful execution correspondence are still needed
+to transport validity in both required directions. None of the context records
+or forget equations supplies that missing original-source correspondence.
 
 #### Candidate disjoint delivery map (unallocated, unapproved)
 
@@ -268,9 +346,10 @@ state, resource-prefix and both-direction pass/specification transport.
 Neither proposal below authorizes a duplicate event/log carrier or restates
 these existing laws for individual contracts.
 
-The remaining design choice is how to carry the additional required observation
-proofs beside the unchanged roadmap interfaces. Both alternatives below are
-unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
+H8206 selects A below as the detailed-design target beside the unchanged
+roadmap interfaces. B is retained for comparison, not as a pending selection
+or a disproved approach. The concrete semantic laws and signatures still require
+owner review through cards 2036/2045; these descriptions are not Lean exports.
 
 | Proposal | Producer/consumer shape and required laws |
 | --- | --- |
@@ -296,12 +375,36 @@ drafting route alone neither approves its eventual semantic laws nor binds
 
 #### Additive v2 review draft: actual-execution obligations
 
-Assumed for this proposal: develop A using the existing YQ6 observation carrier
-because it retains event/log ordering and has ordered rollback laws. R11
-(H314, narrowed H1392) permits considering additive v2 beside unchanged v1;
-it neither selects A nor approves these proposed interfaces or semantic laws.
-B remains an alternative, not a rejected specification. This working presentation
-changes no lease, signature, semantics or goal statement.
+Selected design target under H8206: develop A using the existing YQ6
+observation carrier for mixed event/log ordering and its ordered rollback laws.
+R11 (H314, narrowed H1392) supplies the additive-v2 permission; H8206 supplies
+the representation selection. Neither supplies the missing semantic-law proofs,
+interface approval, implementation lease or exact-theorem adoption. Every v1
+body and statement remains unchanged; B is retained only as design history.
+
+The proposed consumer unit is one rich observation of one actual execution at
+one observation point, not separate existential event, log and state witnesses.
+The following describes its required contents, not a frozen structure definition:
+
+| Part of the single observation | Required relationship inside the value |
+| --- | --- |
+| Execution and observation-point identity | Retained artifact identities, environment, resource horizon and call/frame occurrence identify the same producer execution for every component. Source and target identities are related by actual pass endpoints, not assumed equal across languages. |
+| Ordered interaction/log view | One mixed `Yul.World.Observation` sequence retains the order needed by the observer at that point. Event and committed-log lists are derived views, never independent data whose equality is used to reconstruct interleaving. |
+| State and frame facts | Storage/heap/aliasing, account/credit, code and journal facts refer to cuts of that same execution and its actual frame boundaries. Their association with the ordered view must be proved; recording a state snapshot alongside a trace does not prove it. |
+| Visibility and rollback witness | Distinguish pending frame journal entries from committed receipt observations. An enclosing failure removes the appropriate logs from the receipt view while preserving already observed interactions and surviving caller effects. The mutable journal is not declared to be a monotone frozen `Prefix.events` list. |
+| Outcome and resource facts | Preserve returns, raw failures and endpoint-specific outcome distinctions, plus the Source horizon/refusal/unresolved distinctions above. No success-only restriction or termination decision is obtained from carrying these fields. |
+
+A full refinement must relate these contents together at corresponding actual
+observation points, using the required state/return relations and ordered trace
+laws. Its v1 compatibility projection must recover the same execution's frozen
+observation and satisfy the existing prefix/terminal laws. Deriving that
+projection alone is insufficient: original-clause consumers use the full rich
+relation and the actual specification-compilation output. Ordered observation
+values from YQ6 supply a reusable component, not the state association, resource
+consistency or original emit encoding proofs. Concrete visibility choices and
+relations remain owner-reviewed obligations, not premises silently accepted by
+this outline. The existing candidate producer/consumer paths and all required
+forward/backward obligations remain unchanged.
 
 Each row below is a required producer conclusion for the corresponding consumer,
 not an assumed predicate that makes a chosen pair of outputs agree. The candidate
