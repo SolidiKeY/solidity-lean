@@ -383,7 +383,7 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
       | error err => rw [hw] at h; cases h
       | ok value =>
         rw [hw] at h
-        cases value <;> try dsimp only at h ⊢
+        cases value
         all_goals try exact h
         case forallE name domain body info => exact ih larger body result hleSmall h
         case sort level => cases level <;> exact h
