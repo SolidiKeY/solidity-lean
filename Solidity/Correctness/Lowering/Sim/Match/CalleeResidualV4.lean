@@ -50,11 +50,13 @@ theorem unusedParameter_nonempty {site : OrdinaryCalleeV4.Site}
   have locals := (OrdinaryCalleeV4.produce_body_frame produced).2.2.2
   change Total.Decode.Callee.Slots _ [("unused", .prim .bool)] s.frame.ps at hp
   change Total.Decode.Callee.Slots _ [] s.frame.rs at hs
+  generalize hps : s.frame.ps = ps at hp
+  generalize hrs : s.frame.rs = rs at hs
   cases hp with
   | cons slot tail =>
     cases tail
     cases hs
-    rw [Source.Frame.locals, hn, hr] at locals
+    rw [Source.Frame.locals, hn, hr, hps, hrs] at locals
     exact ⟨_, locals⟩
 
 /-- Even a successful header reconstruction cannot supply a map from its exact
