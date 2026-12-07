@@ -548,8 +548,7 @@ structure Visit (E : Source.Env) where
   calls : List Source.Decl
   glob : Source.Glob E
   frame : Source.Fr
-  horizon : Nat
-  modifierFuel : Nat
+  parameterCount : Nat
   plan : Source.FailureExecution.RuntimePlan
   calldataKnown : Bool
 
@@ -616,6 +615,12 @@ resource cursor use the authoritative fields in `backing`, with no independently
 mutable duplicates. The original execution journal remains in `backing.ex`;
 world/transient backing is fixed while its overlay undo stack is active. Original
 no-overlay helpers may not mutate it behind a pending effective view.
+
+`Visit.parameterCount` retains Source's `nps`, the parameter count used for
+return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
+arguments of execution and reachability laws, not fields of recorded visits.
+This avoids recording fuel-only differences in completed histories, but does not
+prove stability or any fuel correspondence. Timeout remains a distinct halt.
 
 `StateCore` contains no history or receipt embedding history. `HistoryData` is
 also history-free: prepared/check/write payloads are the earlier pure records,
