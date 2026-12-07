@@ -12,8 +12,8 @@ def wideCaller (E : Solidity.Source.Env) : Value E.layout uint7 :=
   .int 255 (by decide)
 
 /-- Zero and greater-than-256 metadata are representable without premises. -/
-example : (Ty.integer ⟨false, 0⟩).erase = uint7.erase ∧
-    (Ty.integer ⟨false, 257⟩).erase = uint7.erase := ⟨rfl, rfl⟩
+example : (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 0⟩).erase = uint7.erase ∧
+    (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 257⟩).erase = uint7.erase := ⟨rfl, rfl⟩
 
 /-- Erasure sharing does not authorize relabelling the intrinsic local. -/
 theorem cannot_relabel_seven_as_eight :
@@ -50,7 +50,7 @@ example (E : Solidity.Source.Env) (v : Value E.layout uint7) :
 This establishes a typing endpoint, not evaluation compatibility. -/
 def legacyTypedOperand {C : Solidity.Source.Ctx} {e : Solidity.Source.Syn .expr}
     {t : Solidity.Source.IntTy} (d : Solidity.Source.Typed C e (.int t)) :
-    Expr C.env (C.tys.map Ty.source) (.integer (Integer.ofSource t)) :=
+    Expr C.env (C.tys.map Solidity.Source.ModelWidthV2.Ty.source) (.integer (Integer.ofSource t)) :=
   .fromSourceInteger (liftTyped d)
 
 /-- Duplicate names are not collapsed by carrier erasure. -/
@@ -89,7 +89,7 @@ example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} (E : Solidity.Source.Env) (e 
     e.writeback (e.writeback outer a) b = e.writeback outer b :=
   ⟨e.project_writeback outer a, e.writeback_project outer, e.writeback_writeback outer a b⟩
 
-example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
     (inner : Solidity.Source.Locals E.layout (eraseCtx Γ)) (i : Solidity.Source.ModelWidthV2.Idx Γ τ)
     (v : Value E.layout τ) :
@@ -98,7 +98,7 @@ example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Ty} (E : Solidity.Sourc
       (e.writeback outer inner).set (e.index i).erase v :=
   ⟨e.project_get outer i, e.writeback_set outer inner i v⟩
 
-example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Ty} (e : Embedding Γ Δ) (i j : Solidity.Source.ModelWidthV2.Idx Γ τ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (e : Embedding Γ Δ) (i j : Solidity.Source.ModelWidthV2.Idx Γ τ)
     (h : e.index i = e.index j) : i = j := e.index_injective h
 
 example (E : Solidity.Source.Env) (b : Bool) (x y : Value E.layout uint7) :
