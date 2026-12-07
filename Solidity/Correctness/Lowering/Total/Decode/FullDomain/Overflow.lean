@@ -620,4 +620,204 @@ example : read (V2.Fixed.RawModes.request true none
 
 end Scopes
 
+
+namespace UncheckedControl
+
+/-- The actual raw rewrite is separate from changing the ambient reader flag. -/
+def expression : RawExpr := .binop .addW (.name "x") (.num 1)
+def statement : RawStmt := .assign (.name "x") expression
+
+def parts : SProg contract :=
+  [.of (ECtx.toNCtx RawAddKernel.locals) (.assignLocal .here
+    (.binop .addW rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))))]
+
+theorem rewrite_bump : uncheckStmts [RawAddKernel.statement] = .ok [statement] := by
+  simp only [RawAddKernel.statement, RawAddKernel.expression, uncheckStmts.eq_def, RawStmt.mapExprsM]
+  rfl
+
+private theorem hoisted (hk : Solidity.Goals.elabKernelTotal)
+    (sc : ElabScope) (n : Nat) (memo : CallMemo) :
+    hoistAssign contract (.name "x") expression sc (RawAddKernel.locals, n) memo =
+      .ok ((([], statement), (RawAddKernel.locals, n)), memo) := by
+  have hn : hoist contract (.name "x") = pure ([], .name "x") := by
+    rw [show hoist contract = hoistWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.2.2.2]
+    exact Sim.hoist_name contract _ "x"
+  have hv : hoist contract (.num 1) = pure ([], .num 1) := by
+    rw [show hoist contract = hoistWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.2.2.2]
+    exact Sim.hoist_num contract _ 1
+  have ht : hoistTopWith contract (hoist contract) expression = pure ([], expression) := by
+    have ht' : hoistTopWith contract (hoist contract) expression =
+        hoistBinopWith contract (hoist contract) .addW (.name "x") (.num 1) := by
+      funext sc st memo
+      rfl
+    rw [ht']
+    unfold hoistBinopWith hoistPairWith
+    simp only [contract, hn, hv]
+    funext sc st memo
+    conv => lhs; whnf
+    simp only [powerDataNeeded, captureBefore, hasNarrow, checkedNarrow?,
+      RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any,
+      List.any_cons, List.any_nil, Option.isSome_none, pure_bind,
+      Bool.and_false, Bool.or_false, Bool.false_or, Bool.false_and, Bool.false_eq_true, if_false]
+    rfl
+  unfold hoistAssign hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun name => name.toString.endsWith ".hoistAssignPartsWith")
+    let type ← Lean.Meta.deltaExpand type
+      (fun name => name.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [ht, pure_bind, hn, RawExpr.hasIncDec, RawExpr.any,
+    Bool.false_eq_true, if_false, if_true, Bool.or_false, List.nil_append, List.append_nil]
+  dsimp only [Bind.bind, Pure.pure, nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+    MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
+    pure, StateT.get, Except.bind, Except.pure]
+  rw [synth.eq_def]
+  rfl
+
+private theorem elaborated_top (hk : Solidity.Goals.elabKernelTotal) (u top : Bool)
+    (mode : Option OFMode) (n : Nat) (memo : CallMemo) :
+    elabStmtP contract statement { funs := [], unchecked := u, overflow := mode, top := top }
+      (RawAddKernel.locals, n) memo = .ok ((parts, (RawAddKernel.locals, n)), memo) := by
+  cases u
+  all_goals
+    rw [show elabStmtP contract = elabStmtPWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.1]
+    conv => lhs; whnf
+    simp only [statement, expression, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    conv => lhs; whnf
+    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+    conv => lhs; whnf
+    simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+      Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name, narrowWholeUse?_binop]
+    conv => lhs; whnf
+    simp only [narrowPure_binop, narrowPure_other]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.2.1]
+    unfold hoistStmtWith
+    dsimp only
+    rw [(hk.1 contract).2.1.2.2.2.1]
+    dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hh (sc : ElabScope) : hoistAssign contract (.name "x")
+        (.binop .addW (.name "x") (.num 1)) sc (RawAddKernel.locals, n) memo =
+        .ok ((([], statement), (RawAddKernel.locals, n)), memo) := hoisted hk sc n memo
+    rw [hh]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
+      ReaderT.pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.1]
+    unfold elabStmt1With
+    dsimp only [statement, expression]
+    conv => lhs; whnf
+    have hp (sc : ElabScope) : narrowPost contract (.name "x")
+        (.binop .addW (.name "x") (.num 1))
+        sc (RawAddKernel.locals, n) memo =
+        .ok (([], (RawAddKernel.locals, n)), memo) := rfl
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [hp]
+    dsimp only [synthM, nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hs : synth contract (ECtx.toNCtx RawAddKernel.locals) (.name "x") =
+        .ok (.val .uint (.simple (.local .here))) := by rw [synth.eq_def]; rfl
+    rw [hs]
+    dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
+      Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+    have hv : check contract (ECtx.toNCtx RawAddKernel.locals) .uint
+        (.binop .addW (.name "x") (.num 1)) = .ok
+        (.binop .addW rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))) := by
+      simp only [check, RawExpr.constRat?, checkVia, synth.eq_def]
+      rfl
+    simp only [checkIn, hv]
+    rfl
+
+
+private theorem branch (hk : Solidity.Goals.elabKernelTotal) (u : Bool)
+    (mode : Option OFMode) (n : Nat) (memo : CallMemo) :
+    elabBranch contract [statement] { funs := [], unchecked := u, overflow := mode }
+      (RawAddKernel.locals, n) memo = .ok ((parts, (RawAddKernel.locals, n)), memo) := by
+  unfold elabBranch elabBranchWith elabStmtsPWith
+  dsimp only [get, getThe, MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind,
+    StateT.bind, bind, ReaderT.pure, StateT.pure, pure, StateT.get,
+    Except.bind, Except.pure, withReader, withTheReader, MonadWithReaderOf.withReader,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift]
+  rw [elaborated_top hk]
+  rfl
+
+/-- The explicit raw region runs the production rewrite and then the actual
+branch. Locals, counter and memo are retained under the existing kernel premise. -/
+theorem region (hk : Solidity.Goals.elabKernelTotal) (n : Nat) (memo : CallMemo) :
+    elabStmtP contract (.unchecked [RawAddKernel.statement]) { funs := [] }
+      (RawAddKernel.locals, n) memo = .ok ((parts, (RawAddKernel.locals, n)), memo) := by
+  rw [show elabStmtP contract = elabStmtPWith contract (elabRec contract ()) from
+    (hk.1 contract).1.2.2.1]
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM]
+  conv => lhs; whnf
+  rw [(hk.1 contract).1.2.2.2.1]
+  rw [Sim.stmt1_unchecked, rewrite_bump]
+  have hb : (elabRec contract ()).elabBranch = elabBranch contract :=
+    (hk.1 contract).2.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  rw [hb]
+  dsimp only [ElabM.lift, StateT.lift, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind,
+    bind, ReaderT.pure, StateT.pure, pure, Except.bind, Except.pure,
+    withReader, withTheReader, MonadWithReaderOf.withReader]
+  rw [branch hk]
+  rfl
+
+def program : Prog contract Runtime.frame Runtime.frame :=
+  .cons (.assignLocal .here
+    (.binop .addW rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide))))) .nil
+
+theorem placed : SProg.chain [.user "x"] Runtime.frame parts =
+    .ok ⟨Runtime.frame, program⟩ := rfl
+
+/-- Exact ordinary production pipeline for explicit unchecked syntax. No
+frontend-origin, decoder-success or annotation-interface premise is added. -/
+theorem pipeline (hk : Solidity.Goals.elabKernelTotal) :
+    let raw := [.unchecked [V2.Fixed.RawModes.bump]]
+    let r := V2.Fixed.RawModes.request false none raw
+    r.pipeline ⟨raw, r.input.before⟩ r.input.before parts ⟨Runtime.frame, program⟩ := by
+  refine ⟨?_, ?_, placed⟩
+  · simp only [Request.success, SuccessfulProductionRun, V2.Fixed.RawModes.request, lowerLoops,
+      lowerList.eq_def, lowerStmt.eq_def, V2.Fixed.RawModes.bump]
+    rfl
+  · change elabStmtsP contract [.unchecked [RawAddKernel.statement]] { funs := [] }
+      (RawAddKernel.locals, 1) {} = .ok ((parts, (RawAddKernel.locals, 1)), {})
+    rw [show elabStmtsP contract [.unchecked [RawAddKernel.statement]] = (do
+      let P ← elabStmtP contract (.unchecked [RawAddKernel.statement])
+      let Q ← elabStmtsP contract []
+      pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+    rw [elabStmtsP_nil]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [region hk]
+    rfl
+
+/-- At the identical maximum-uint initial state, actual placement wraps to zero
+and preserves every other state field. This is an intrinsic execution equation. -/
+theorem wraps : Prog.run Runtime.maximum program =
+    .ok ⟨{ Runtime.maximum with env := (uintOfNat 0, ()) }, List.prefix_refl _⟩ := rfl
+
+/-- Ambient uncheckedness alone still reverts; explicit unchecked syntax wraps.
+The comparison uses exact production pipelines and the same initial state. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    (let r := V2.Fixed.RawModes.request true none [V2.Fixed.RawModes.bump];
+      r.pipeline ⟨[V2.Fixed.RawModes.bump], r.input.before⟩ r.input.before
+        RawAddKernel.parts ⟨Runtime.frame, Runtime.ordinary⟩) ∧
+    (let raw := [.unchecked [V2.Fixed.RawModes.bump]];
+      let r := V2.Fixed.RawModes.request false none raw;
+      r.pipeline ⟨raw, r.input.before⟩ r.input.before parts ⟨Runtime.frame, program⟩) ∧
+    Prog.run Runtime.maximum Runtime.ordinary ≠ Prog.run Runtime.maximum program := by
+  refine ⟨Runtime.ordinary_pipeline hk true none, pipeline hk, ?_⟩
+  rw [Runtime.ordinary_reverts, wraps]
+  intro h
+  cases h
+
+end UncheckedControl
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
