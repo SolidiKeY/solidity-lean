@@ -14,6 +14,13 @@ private def callback : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
     fun _ (ec, n) memo => .ok (([], (ec, n + 1)), memo)
   | _ => throw "unexpected callback"
 
+/-- This callback accepts only the unchanged effectful RHS, so an earlier
+RHS hoist or operand substitution cannot silently pass the control. -/
+private def effectfulRhsCallback : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .stmt (.opAssign .add (.name "x") (.incDec .postInc (.name "y"))) =>
+    fun _ (ec, n) memo => .ok (([], (ec, n + 1)), memo)
+  | _ => throw "unexpected effectful RHS callback"
+
 private def rank : ElabV2.Call → ElabScope → Nat
   | .stmt _, _ => 0
   | _, _ => 1
@@ -46,6 +53,18 @@ example (sc : ElabScope) (ec : ECtx) (n : Nat) (memo : CallMemo) :
   simp only [RawExpr.hasIncDec, RawExpr.any, Bool.false_or]
   rfl
 
+/-- `x += y++` allows an effectful RHS and sends the unchanged statement
+to the callback once, without hoisting the RHS before that callback. -/
+example (sc : ElabScope) (ec : ECtx) (n : Nat) (memo : CallMemo) :
+    knotF C (ElabV2.cut rank 1 effectfulRhsCallback)
+      (.hoist (.opAssign .add (.name "x") (.incDec .postInc (.name "y"))))
+      sc (ec, n) memo =
+      .ok ((([], .name "x"), (ec, n + 1)), memo) := by
+  change hoistWith C _ _ sc (ec, n) memo = _
+  rw [opAssign_run]
+  simp only [RawExpr.hasIncDec, RawExpr.any, Bool.false_or]
+  rfl
+
 /-- `x += 7` cannot bypass the statement cut: an equal rank refuses with
 exactly the cut's error, even though the uncut callback succeeds. -/
 example (sc : ElabScope) (ec : ECtx) (n : Nat) (memo : CallMemo) :
@@ -57,13 +76,13 @@ example (sc : ElabScope) (ec : ECtx) (n : Nat) (memo : CallMemo) :
   simp only [RawExpr.hasIncDec, RawExpr.any, Bool.false_or]
   rfl
 
-/-- `x++ += 7` refuses before the callback or cut, preserving the production
+/-- `xs[i++] += 7` refuses before the callback or cut, preserving the production
 error rather than the deliberately failing callback's error. -/
 example (sc : ElabScope) (ec : ECtx) (n : Nat) (memo : CallMemo) :
     knotF C (ElabV2.cut rank 0 callback)
-      (.hoist (.opAssign .add (.incDec .postInc (.name "x")) (.num 7)))
+      (.hoist (.opAssign .add (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7)))
       sc (ec, n) memo =
-      .error s!"{(RawExpr.opAssign .add (.incDec .postInc (.name "x")) (.num 7)).toStr}: a compound assignment's value, its target with an effect" := by
+      .error s!"{(RawExpr.opAssign .add (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7)).toStr}: a compound assignment's value, its target with an effect" := by
   change hoistWith C _ _ sc (ec, n) memo = _
   rw [opAssign_run]
   simp only [RawExpr.hasIncDec, RawExpr.any, Bool.false_or, Bool.true_or]
