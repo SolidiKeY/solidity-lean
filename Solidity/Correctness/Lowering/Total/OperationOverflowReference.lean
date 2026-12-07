@@ -161,21 +161,26 @@ that wrapper. The staged wrapper returns the original unsupported-calldata stuck
 error when `known = false` and `τ.containsCalldata`, and otherwise runs its body.
 
 The required interior is
-`eval rhs >>= fun v => rememberRhs rhs v >>= fun occurrence =>
-evalLoc lhs >>= fun loc => liftSource (get v) >>= fun scalar =>
+`eval rhs >>= fun v =>
+rememberRhs rhsOrigin F rhs v rhsArithmetic >>= fun occurrence =>
+evalLoc lhs >>= fun loc => liftSource (get occurrence.value) >>= fun scalar =>
 prepareWrite occurrence scalar >>= fun prepared =>
 stageWrite prepared loc writePolicy >>= fun receipt =>
 checkWritten receipt >>= fun result => return (.val result)`.
 
+Here `rhsOrigin` and `rhsArithmetic` stand for metadata derived by that actual
+recursive RHS evaluation. The closed evaluator must expose and thread it together
+with `v`; these names are not extra parent inputs or permission to choose metadata
+from arbitrary history. That evaluator interface remains to be defined.
 `rememberRhs` retains the just-completed recursive RHS occurrence, including its
 original type, evaluated `SRVal`, invocation/path and reached history/snapshots,
 before destination evaluation can enter a call or append other stage records.
 It neither extracts a scalar nor evaluates the RHS again. `prepareWrite` pairs
 that saved occurrence with the scalar extracted afterward; it cannot select a
 later operation from the destination's history. Both bookkeeping operations are
-total and preserve all effective Source fields, errors and resource state; their
-closed definitions and exact metadata equations remain obligations of the staged
-evaluator. They are internal interpreter operations, not caller-supplied callbacks,
+total and preserve the complete current state. Closed draft definitions and exact
+metadata equations appear below; their use at these actual evaluator cuts remains
+a proof obligation. They are internal interpreter operations, not caller-supplied callbacks,
 reachability certificates or assumed agreement. `writePolicy` is the value-free
 selection from the independently associated annotation at this write site; it
 contains no evaluated check value, target output or producer-success evidence.
@@ -600,6 +605,68 @@ abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
   ExceptT (StageHalt E) (StateM (StageState E Γ))
 ```
 
+### RHS bookkeeping: proposed closed value operations
+
+The following draft records the current post-RHS state without appending history,
+extracting a scalar or inspecting later destination records. `RememberedRhs` is
+local continuation data, not a field of `StateCore` or `HistoryData`; otherwise
+embedding its complete snapshot there would introduce a recursive state/history
+cycle. Its snapshot retains the inclusive history prefix already reached.
+
+```lean
+structure RememberedRhs (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  origin : LoopExhaustionReference.Origin
+  frame : Source.Fr
+  original : Source.RExpr E Γ τ
+  value : SRVal E.layout τ
+  arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)
+  snapshot : StageState E Γ
+
+def rememberRhs (origin : LoopExhaustionReference.Origin) (frame : Source.Fr)
+    (original : Source.RExpr E Γ τ) (value : SRVal E.layout τ)
+    (arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)) :
+    SM E Γ (RememberedRhs E Γ τ) :=
+  ExceptT.mk fun st => (.ok ⟨origin, frame, original, value, arithmetic, st⟩, st)
+
+def prepareWrite (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout τ) :
+    SM E Γ (PreparedValue E Γ τ) :=
+  pure { origin := saved.origin
+         invocation := saved.snapshot.core.active.invocation
+         frame := saved.frame
+         original := saved.original
+         value := scalar
+         arithmetic := saved.arithmetic }
+
+theorem rememberRhs_run (origin frame original value arithmetic)
+    (st : StageState E Γ) :
+    (rememberRhs (E := E) (Γ := Γ) (τ := τ) origin frame original value arithmetic).run st =
+      (.ok ⟨origin, frame, original, value, arithmetic, st⟩, st) := rfl
+
+theorem prepareWrite_run (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout τ)
+    (st : StageState E Γ) :
+    (prepareWrite saved scalar).run st =
+      (.ok { origin := saved.origin
+             invocation := saved.snapshot.core.active.invocation
+             frame := saved.frame
+             original := saved.original
+             value := scalar
+             arithmetic := saved.arithmetic }, st) := rfl
+```
+
+These equations specify bookkeeping only; they do not prove the actual evaluator
+calls these helpers at the required cut. The recursive assignment equation must
+supply the origin/frame/syntax and arithmetic provenance of the just-completed
+RHS, then preserve `saved` across destination evaluation. Its later scalar is the
+result of `get saved.value`, not an independently supplied agreement premise.
+The saved snapshot and current state may differ after destination evaluation;
+`prepareWrite` uses the saved invocation and leaves the current state intact.
+No external receipt, projectability test, target result or producer-success test
+selects these arguments. If destination evaluation or extraction fails, no
+`PreparedValue` is returned. A reachability proof must also establish that
+successful destination evaluation restores the actual outer invocation/frame.
+Heterogeneous copy retains `saved.value` at its original RHS type and uses its
+separate copy protocol; this same-type `prepareWrite` is not its constructor.
+
 `originalSnapshot` retains the exact original state supplied to `stable`, at its
 own context. An enabled staged run initializes it from its actual entry and keeps
 it immutable; it is not current state, a rollback target or permission to project.
@@ -872,7 +939,7 @@ entered calls, try/catch/self and lazy recursive bodies. Retain actual declarati
 constructor lookup and arbitrary modifier/placeholder continuations. Reuse
 `Source.AssumptionV2` bodies indexed by originals and programs indexed by actual
 lookup; do not import the decoder or duplicate its equations. Exact operation/narrow
-constructors and staged states remain unspecified, so the interface is not adoptable.
+constructors and staged transitions remain unspecified, so the interface is not adoptable.
 
 Required signatures below do not assert that `Decoration`, `StageState` or execution
 exists. `inject` embeds complete original results/stable states; it cannot turn a
