@@ -26,6 +26,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check": [
   "Quot.sound",
   "propext"

@@ -156,6 +156,46 @@ theorem uint_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
     rfl
   all_goals intros; contradiction
 
+/-- Actual unsigned assignment-arm emission, retaining every elaboration state field.
+Raw width and intrinsic slot facts remain separate obligations of public placement. -/
+theorem uint_quotrem_assignment (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n rb))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+          (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))],
+        (Γ, k)), memo) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ, k) memo =
+        (do let ((v, st), m) ← x sc (Γ, k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ, k) memo =
+      .ok (((Γ, k), (Γ, k)), memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ, k) memo = .ok ((x, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_uint_quotrem C Γ d a b n k rem rd ra rb hd ha hb sc memo
+  have hs := name_synth C Γ.toNCtx d .uint id htd hid
+  have hq := uint_quotrem_check C Γ.toNCtx rem a b ia ib hta hia htb hib
+  unfold elabStmt1With
+  simp only [run_bind, post, bind_ok]
+  simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs,
+    lift_ok, hp, checkIn, hq]
+  rfl
+
 /-- Assemble existing bodies around explicit expression and statement callbacks.
 The ordinary call-return boundary remains the unchanged public producer. -/
 def callbackRecord (h : RawExpr → ElabM (SProg C × RawExpr))
@@ -462,3 +502,7 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment
