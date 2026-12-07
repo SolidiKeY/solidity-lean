@@ -1047,4 +1047,119 @@ example (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String
 
 end FrozenFrames
 
+namespace OriginalTypeProjection
+
+open FunctionTypeDecode V2
+
+mutual
+/-- Project the independent original tree into the existing mutability packet.
+Only explicit internal-keyword spelling is discarded; this is not a Source choice. -/
+def project : Part Ann → Part V2.Mutability
+  | .elem e => .elem e
+  | .named n => .named n
+  | .located b l => .located b l
+  | .fn ext a ps rs => .fn ext a.mutability (projectParts ps) (projectParts rs)
+def projectParts : Parts Ann → Parts V2.Mutability
+  | .nil => .nil
+  | .cons t ts => .cons (project t) (projectParts ts)
+end
+
+mutual
+theorem erase (t : Part Ann) : (project t).erase = t.erase := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, Part.erase, eraseParts ps, eraseParts rs]
+theorem eraseParts (ts : Parts Ann) : (projectParts ts).erase = ts.erase := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, Parts.erase, erase t, eraseParts ts]
+end
+
+mutual
+theorem stream (t : Part Ann) :
+    partAnnotations (project t) = (partAnnotations t).map Ann.mutability := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, partAnnotations, streamParts ps, streamParts rs]
+theorem streamParts (ts : Parts Ann) :
+    partsAnnotations (projectParts ts) = (partsAnnotations ts).map Ann.mutability := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, partsAnnotations, stream t, streamParts ts]
+end
+
+mutual
+/-- All nested original semantic types survive projection and canonical spelling. -/
+theorem sty (ρ : RefTys) (t : Part Ann) :
+    (TypeReading.annotate (project t)).sty ρ = t.sty ρ := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, TypeReading.annotate, Part.sty, stys ρ ps, stys ρ rs]
+theorem stys (ρ : RefTys) (ts : Parts Ann) :
+    (TypeReading.annotateParts (projectParts ts)).stys ρ = ts.stys ρ := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, TypeReading.annotateParts, Parts.stys, sty ρ t, stys ρ ts]
+end
+
+theorem location (t : Part Ann) :
+    (TypeReading.annotate (project t)).loc = t.loc := by cases t <;> rfl
+
+/-- Exact recovery from an independently projected stream and the actual retained
+marker. The parsing equation is a component law, not a Request admission filter. -/
+theorem readAnnotated_iff (text : String) (original : Part Ann) :
+    readAnnotated text ((partAnnotations original).map Ann.mutability) = some (project original) ↔
+      readSig text = some original.erase := by
+  rw [readAnnotated_eq_some, erase, stream]
+  simp
+
+/-- Independent type-tree attachment at an actual Request occurrence. No decoder
+output occurs in this relation; whole-program association and coverage remain open. -/
+def Projected (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) : Prop := ∃ e,
+  i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+  WithMetadata.marker i.request site = some e.retainedText ∧
+  readSig e.retainedText = some original.erase ∧
+  e.annotations = (partAnnotations original).map Ann.mutability
+
+theorem readAt_iff (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) :
+    WithMetadata.readAt i site = some (project original) ↔ Projected i site original := by
+  constructor
+  · intro h
+    obtain ⟨e, he, hm, hs, ha⟩ := (WithMetadata.readAt_eq_some i site _).mp h
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+  · rintro ⟨e, he, hm, hs, ha⟩
+    apply (WithMetadata.readAt_eq_some i site _).mpr
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+
+/-- The selected packet spelling denotes the independently supplied original type.
+Reference typing/spelling hypotheses are the existing component interfaces; this
+neither manufactures a Source program nor asserts full successful-domain coverage. -/
+theorem read_original_type {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (original : Part Ann) (spelling : Source.Syn .typeName)
+    (τ : Source.STy) (hp : Projected i site original)
+    (hs : (TypeReading.annotate (project original)).typeName refs = some spelling)
+    (ht : original.sty ρ = some τ) :
+    TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope (original.loc.getD .memory) = some [τ] := by
+  have hr := (TypeReading.read_eq_some refs i site (project original) spelling).mpr
+    ⟨(readAt_iff i site original).mpr hp, hs⟩
+  refine ⟨hr, ?_⟩
+  simpa only [location] using TypeReading.read_tys typed i site (project original) spelling τ hr
+    (by simpa only [sty] using ht)
+
+/-- Semantic preservation does not assert recovery of explicit keyword spelling. -/
+example : TypeReading.annotate (project (.fn false ⟨some .pure, true⟩ .nil .nil)) ≠
+    Part.fn false ⟨some .pure, true⟩ .nil .nil := by decide
+
+end OriginalTypeProjection
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
