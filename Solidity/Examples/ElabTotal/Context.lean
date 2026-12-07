@@ -84,4 +84,17 @@ example : (RawExpr.named "f" ["a"] []).nodes < (RawExpr.call "f" [.num 0]).nodes
 example (f : RawExpr → Except String RawExpr) (e : RawExpr) :
     RawExpr.mapMFuel f 0 e = default := RawExpr.mapMFuel_zero f e
 
+/-! ## Total calldata and return checks -/
+
+/-- Even a populated caller environment and return list cannot make an empty
+body with no read-only parameters fail, at any recursion fuel. -/
+example (funs : List (String × FunDecl)) (fuel : Nat) (rets : List String) :
+    calldataCheck funs fuel [] ("result" :: rets) [] [("callback", "target")] = .ok () :=
+  calldataCheck_empty_body funs fuel ("result" :: rets) [("callback", "target")]
+
+/-- A bare return is still found when it is nested inside a block. -/
+example : RawStmt.hasReturn (.block [.ret none]) = true := by
+  have h := RawStmt.hasReturn_ret_none
+  simpa [RawStmt.hasReturn, RawStmt.anyDeep] using h
+
 end Solidity.Examples.ElabTotal.Context
