@@ -123,7 +123,7 @@ theorem scalarShape_fixed_index (memory : Bool) (x : String) (p : PrimTy) (n : N
     (by simp) (by simp) (by simp)
   cases memory <;>
     simp only [Bool.false_eq_true, ↓reduceIte, scalarShape, widthPath?, Semantics.lookupBy,
-      bind, Option.bind, pure, raw, canon, extMember?, fnTyOf?, bytesOf?_index,
+      bind, Option.bind, pure, raw, canon, extMember?, bytesOf?_index,
       bytesOf?_name, markOf?, Option.isSome_none, String.empty_append]
 
 /-- The input fixed-array relation supplies all scalar observations, including narrow widths. -/
@@ -138,6 +138,7 @@ theorem retainedRows_fixed_scalar_index (memory : Bool) (x : String) (p : PrimTy
   rw [scalarShape_fixed_index]
   exact retainedRows_scalar_index C memory x p rows canonical locals aligned
 
+omit [FreshNames] in
 private theorem fixed_scalar_map_locals {ec : ECtx} {y : String} {t : LocalTy}
     {next : Nat} {memo : CallMemo} {prog : SProg C} {out ec1 next1 memo1}
     (run : (checkFresh C ec y).map (fun _ =>
