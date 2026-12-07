@@ -456,6 +456,73 @@ theorem narrow_add_guard_fails :
       ((State.init C).push (t := .val .uint) (uintOfNat 400)) = .ok false := by
   rfl
 
+/-- Unused narrow integers and later shadowing coexist with a Boolean head. -/
+def widthBooleanRequest (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  { booleanRequest next memo sc with input :=
+      { (booleanRequest next memo sc).input with before :=
+        ⟨([("b", .val .bool 256 []), ("x", .val .uint 8 []),
+           ("b", .val .int 16 [])], next), memo⟩ } }
+
+/-- The nonempty nested grammar uses the actual first Boolean binding. -/
+theorem width_boolean_input (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthBooleanSequenceInput (widthBooleanRequest next memo sc) := by
+  refine ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩, ?_,
+    ["b"], ?_, ?_⟩
+  · intro q hq
+    simp only [widthBooleanRequest, booleanRequest, List.mem_cons, List.not_mem_nil,
+      or_false] at hq
+    rcases hq with rfl | rfl | rfl <;> simp [WidthLocalShape]
+  · exact .cons (.assign (by simp) (.bool true))
+      (.cons (.whileLoop (.name (by simp))
+        (.cons (.ite (.name (by simp))
+          (.cons (.assign (by simp) (.bool false)) (.cons .cont .nil))
+          (.cons .brk .nil)) .nil)) (.cons (.block .nil) .nil))
+  · intro x hx
+    have eq : x = "b" := by simpa using hx
+    subst x
+    rfl
+
+/-- Kernel producer success only; no nonempty public elaboration receipt. -/
+theorem width_boolean_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthBooleanRequest next memo sc) = some s :=
+  (width_boolean_input next memo sc).produced
+
+/-- This nonempty width-family control lies outside the original producer. -/
+theorem width_boolean_old_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    produce (widthBooleanRequest next memo sc) = none := by
+  cases h : produce (widthBooleanRequest next memo sc) with
+  | none => rfl
+  | some s =>
+    obtain ⟨_, _, _, _, _, _, _, hL, _, _, _⟩ := produce_eq_some_iff.mp h
+    simp [widthBooleanRequest, booleanRequest, Total.Decode.locals, Total.Decode.localTy] at hL
+
+/-- Arbitrary structurally supported mixed caller locals retain genuine empty
+production and all same-input produced-body evidence. -/
+theorem scalar_caller_width_body (Γ : ECtx) (shape : ∀ q ∈ Γ, WidthLocalShape q.2)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ s b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap b'.ctx u.Γ,
+        b'.site = .loop ∧ u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧
+        Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.Reads b' s := by
+  apply WidthBooleanSequenceInput.produced_body rfl ?_
+    (caller_production _ _ _ _ _) (caller_accepted _ _ _ _ _)
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    shape, [], .nil, by simp⟩
+
+#print axioms width_locals_decoded
+#print axioms width_boolean_bound_names
+#print axioms WidthBooleanSequenceInput.produced
+#print axioms WidthBooleanSequenceInput.produced_body
+#print axioms width_boolean_input
+#print axioms width_boolean_old_gap
+#print axioms width_boolean_produced
+#print axioms scalar_caller_width_body
+
 #print axioms WidthArithmeticHeadInput.produced
 #print axioms WidthArithmeticHeadInput.produced_body
 #print axioms width_arithmetic_input
