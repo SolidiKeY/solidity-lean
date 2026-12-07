@@ -2261,9 +2261,7 @@ including its venv, wheel downloads and Hypothesis state. Keep the original
 archive, retained source/build, installed prefix and earlier evidence separately.
 
 All refusals remain unchanged.
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 source debugger supplement
 
@@ -2348,9 +2346,7 @@ checking ownership/processes again, rollback removes only the new debugger
 supplement root. Retain the original archive, source/build, installed prefix,
 other supplements and their evidence separately.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 installed-prefix locale supplement
 
@@ -2443,9 +2439,7 @@ may remove only the new locale-supplement root. Its environment settings are
 command-local; original archives, source/build, prefixes and other evidence stay.
 
 The six locale skips remain unresolved.
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 terminal and UUID discovery supplement
 
@@ -2531,9 +2525,7 @@ command-local PATH/TERM/TMPDIR need no system rollback. Retain the original
 archive, source/build, installed prefix, other supplements and their evidence.
 
 These passes do not replace full-suite failures or close other optional,
-platform, debug or memory gaps. All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+platform, debug or memory gaps. All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 optional tools and environment flags
 
@@ -2635,9 +2627,7 @@ checking ownership/processes again, rollback removes only the new supplement
 root. Reused display files, original archives, source/build, installed prefix
 and earlier evidence remain separate; no system configuration needs reverting.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 pinned fixture regression coverage
 
@@ -2736,9 +2726,7 @@ investigation. After retaining private evidence, the new supplement root can be
 removed independently; the original archive, source/build, installed prefix and
 prior evidence remain retained. No system configuration was changed.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 descriptor-limit coverage
 
@@ -2803,9 +2791,7 @@ cleanup. Rollback removes only this new supplement root after checking ownership
 and live processes; child limits end with their processes. The original archive,
 source/build, installed prefix and earlier evidence remain retained.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 full-size length and optional-module cases
 
@@ -2881,9 +2867,7 @@ only this new supplement root after checking ownership and live processes;
 the original archive, source/build, installed prefix and earlier evidence remain
 retained. No system configuration, source or assertion changed.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 bounded full-size bigmem coverage
 
@@ -2959,9 +2943,7 @@ Rollback removes only this supplement root after ownership/process checks;
 original archives, source/build, installed prefix and earlier evidence remain
 retained. No system configuration changed.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 cross-supplement skip reconciliation
 
@@ -3136,9 +3118,7 @@ ownership and live processes; original archives, source/build, installed prefix,
 prior reconciliation and earlier evidence remain retained. No system
 configuration changed.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 command-local locale prerequisites
 
@@ -3215,9 +3195,7 @@ checks; child environment settings end with their processes. Original archives,
 source/build, installed prefix, compiled locales, prior reconciliations and
 earlier evidence remain retained.
 
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 optional ZIP complexity attempt
 
@@ -3309,9 +3287,7 @@ prior reconciliations and predecessor artifacts remain separate.
 
 The changed-environment result, predecessor complexity failure, original
 full-suite/timezone failures and all skip/interruption ledgers remain recorded.
-All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Historical timezone-data diagnostic
 
@@ -3374,9 +3350,7 @@ unwaived; their wrappers deliberately set the skipping conditions.
 Archive raw results, commands, identity/preservation, source-review and accounting
 receipts before removing only this supplement root and empty temporary path.
 Retain all prior inputs. Replay archived `reconcile.py` and `validate.py` against
-those paths. All open obligations and ledger/budget safeguards in
-**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
-no runtime PASS or Lean proof is claimed.
+those paths. All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
 
 ## Retained-r1207 full-size checksum admission
 
@@ -3408,6 +3382,21 @@ Reconciliation: 22 runs/47 hashed inputs, one new case link:
 zlib remains unexecuted. Archive admission/raw/identity/accounting receipts
 before removing only this root and its empty binascii temporary path. Retain
 prior inputs; replay archived `reconcile.py`/`validate.py`. **Retained-r1207 cross-supplement skip reconciliation** safeguards apply unchanged.
+
+## Retained-r1207 search-method admission
+
+Candidates: `test.test_bigmem.{BytesTest,StrTest}.test_{find,index,rfind,rindex}`.
+Unchanged `size=2**31, memuse=2` cases have approximately `4 GiB + 24` live
+payload bytes during join construction; a 512 MiB allowance is not a peak bound.
+The archived `/workspace/scratch/cpython-r1207-bigmem-search/run-search.py`
+selects these eight IDs for the retained interpreter's `-j1 -M 4G` runner,
+Existing limits apply.
+
+One admission observed 17,698,639,872 available bytes, below the required
+17,716,740,120 (12 GiB + payload + allowance). It refused before tests:
+exit 1, 2.366 s, no XML/temp path or completed cases; no retry. All eight remain
+unexecuted at full size. Prior 29 full-size passes/136 remainder and skip reconciliation are unchanged. Archive receipts before removing only this new root; retain
+prior inputs and all canonical safeguards.
 
 ## Exact local resolution and actual-patch negative control
 
