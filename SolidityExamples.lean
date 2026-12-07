@@ -19,6 +19,7 @@ import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
+import Solidity.Examples.Backend.BytesFullMachine.TerminalLifetime
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -497,6 +498,7 @@ import Solidity.Examples.Lowering.Sim.Session.Target
 import Solidity.Examples.Lowering.Sim.State
 import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
+import Solidity.Examples.Lowering.Sim.UncheckedConditional
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2

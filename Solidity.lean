@@ -1163,6 +1163,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckLiteral
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalEmission
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalLifetime
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
@@ -2398,6 +2399,7 @@ import Solidity.Correctness.Lowering.Sim.Stmt.Frame
 import Solidity.Correctness.Lowering.Sim.Stmt.Framed
 import Solidity.Correctness.Lowering.Sim.Stmt.Jump
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
+import Solidity.Correctness.Lowering.Sim.UncheckedConditional
 import Solidity.Correctness.Lowering.Total.ArgumentInference
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Raw
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar

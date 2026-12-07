@@ -1296,5 +1296,33 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
   rw [Tree.hoistSyntax_error_iff, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
   change Except.error "a non-integral rational constant" = Except.error msg ↔ _
   simp [eq_comm]
+/-- Actual negative-fold callback states, not the initial ones, characterize continuation success. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        next program out) sc st memo = .ok ((value, final), finalMemo) ↔
+      next [] ⟨.unop .neg (.num 2), (t, Tree.fromRaw ambient (.unop .neg (.num 2)))⟩
+        sc (context, st.2 + 3) {memo with starts := ("child", st.2) :: memo.starts} =
+          .ok ((value, final), finalMemo) := by
+  have receipt : hoistWith C (advancingRec C rc context) (.binop .sub (.num 1) (.num 3)) sc st memo =
+      .ok ((([], .unop .neg (.num 2)), (context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+    rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C _ (k := 2) rfl]
+    rfl
+  rw [Tree.hoistSyntax_bind_ok_iff, receipt]
+  simp [and_assoc]
+/-- After callback-free folding, the recovered failure must belong to the continuation. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (next : SProg C → (Σ out, Tree foldRaw × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      next [] ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩ sc st memo = .error msg := by
+  have receipt : hoistWith C rc foldRaw sc st memo = .ok ((([], .num 2), st), memo) := by
+    rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+    rfl
+  rw [Tree.hoistSyntax_bind_error_iff, receipt]
+  simp [and_assoc]
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
