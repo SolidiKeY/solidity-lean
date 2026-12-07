@@ -2365,6 +2365,7 @@ import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
