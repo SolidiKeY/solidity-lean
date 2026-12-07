@@ -267,7 +267,11 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/Guard.lean` | The guarded cycle `elabStmtP → elabStmt1 → hoist → elabStmtsP` at `x = 0;` (`no_guard_cycle`; one decrease proved, three `#guard`ed); clause 2 of `elabKernelTotal` from the arms' decrease at the knot's record (`elabKernelInduction_of_stableAt`). |
 | `Correctness/Elab/KnotStable/HoistArrayConditional.lean` | Conditional cut agreement for the `#array` and byte-literal Hoist arms, from decreases at reached statement callbacks only. |
 | `Examples/ElabTotal/HoistArrayConditional.lean` | Controls for the array and byte-literal cut helpers: unreached tails, element order, zero-cut failure and exact refusals. |
+| `Correctness/Elab/KnotStable/HoistAssignmentEntry.lean` | Conditional assignment entry-cut agreement from reached callback decreases. |
+| `Examples/ElabTotal/HoistAssignmentEntry.lean` | These callback probes isolate the production assignment entry body. |
 | `Examples/ElabTotal/HoistBytesIndexEntry.lean` | Kernel-checked executions of the actual byte-index entry through the production extraction and bounds guard. |
+| `Correctness/Elab/KnotStable/HoistCompoundAssignmentEntry.lean` | Actual compound-assignment Hoist entry agreement from the exact singleton statement cut decrease, reusing effectful-target refusal. |
+| `Examples/ElabTotal/HoistCompoundAssignmentEntry.lean` | Kernel execution controls for compound-assignment callback payload and count, strict cut refusal and effectful-target refusal. |
 | `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | Conditional cut agreement for the one-argument conversion arms of `hoistWith`: `address(a)` (`addressCapture`), an enum conversion (`enumCapture`) and an integer cast (`castCapture`). |
 | `Examples/ElabTotal/HoistConversionConditional.lean` | Controls for the conversion arms of `hoistWith`: an address conversion, an enum conversion, an integer cast, arity refusals that reach no callback, the production branch priority, and the failure when the decrease is omitted. |
 | `Correctness/Elab/KnotStable/HoistCallResultConditional.lean` | State-sensitive cut agreement for the production ordinary-call result continuation. |
@@ -320,6 +324,7 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | Eventual equality and completing fuel for actual call and constructor frames, before rollback. |
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | Proves the exact registered intrinsic storage accounting goal, retaining every session law, and pins the theorem's standard axioms. |
 | `Correctness/IntrinsicSession/Main.lean` | Binds the registered intrinsic-session goal to the existing `spec`, `view`, and `storage_session_laws` witness for each fixed parameter. |
+| `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | Candidate uint256 quotient public-route controls. |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
 

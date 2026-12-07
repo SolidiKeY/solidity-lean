@@ -365,6 +365,32 @@ theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : 
   change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
     .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Actual annotated success contains exactly the original producer receipt and both trees.
+The output tree is derived from the returned syntax, not from an assumed semantic relation. -/
+theorem Tree.hoistSyntax_ok_iff {e out} (t original : Tree e) (output : Tree out)
+    (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (program : SProg C)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok (((program, ⟨out, (original, output)⟩), st'), memo') ↔
+      hoistWith C rc e sc st memo = .ok (((program, out), st'), memo') ∧
+        original = t ∧ output = Tree.fromRaw ambient out := by
+  rw [Tree.hoistSyntax_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [Except.map]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, raw⟩, state⟩, cache⟩
+    constructor
+    · intro success
+      cases success
+      exact ⟨rfl, rfl, rfl⟩
+    · rintro ⟨success, rfl, rfl⟩
+      cases success
+      rfl
+/-- Annotating a refusal neither changes its message nor adds an output tree. -/
+theorem Tree.hoistSyntax_error_iff {e msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ hoistWith C rc e sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> simp [Except.map]
 /-- Erasing only the provenance recovers the complete original elaborator action. -/
 theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) :
@@ -375,6 +401,145 @@ theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc
     .ok (((program, out.1), st'), memo')) = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- A continuation receives the actual hoist output and final states exactly once.
+The original scope is retained; returned context, counter and memo are passed onward. -/
+theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  change (t.hoistSyntax C rc ambient sc st memo >>= fun (((program, out), st'), memo') =>
+    next program out sc st' memo') = _
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> rfl
+/-- Successful continuation recovers an actual intermediate producer receipt and exact final run.
+No independently assumed decomposition or equality of intermediate and initial states is needed. -/
+theorem Tree.hoistSyntax_bind_ok_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+          .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro success
+      exact ⟨program, out, (context, counter), middleMemo, rfl, success⟩
+    · rintro ⟨P, raw, state, cache, receipt, success⟩
+      cases receipt
+      exact success
+/-- Refusal occurs either in the producer or after its actual successful returned states.
+The error itself carries no final state or memo. -/
+theorem Tree.hoistSyntax_bind_error_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      hoistWith C rc e sc st memo = .error msg ∨
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo = .error msg := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error err => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro failure
+      exact Or.inr ⟨program, out, (context, counter), middleMemo, rfl, failure⟩
+    · rintro (impossible | ⟨P, raw, state, cache, receipt, failure⟩)
+      · cases impossible
+      · cases receipt
+        exact failure
+/-- An actual producer receipt specializes the continuation at its returned, not original, states. -/
+theorem Tree.hoistSyntax_bind_ok {e α out} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (program : SProg C)
+    (receipt : hoistWith C rc e sc st memo = .ok (((program, out), st'), memo')) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo' := by
+  rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- A producer refusal prevents every continuation, including its state or memo effects. -/
+theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (receipt : hoistWith C rc e sc st memo = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- The complete negative-fold action exposes all three failure boundaries in order.
+No child or narrowing success is assumed, and later actions use only returned states. -/
+theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k))) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+        narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+          next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) := by
+  rw [Tree.hoistSyntax_bind_run, SuccessfulExpr.Normalize.foldConst_hoist_neg C rc folded]
+  change ((rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+    narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P, out), st₂), memo₂) =>
+        next P ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
+  cases rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    change ((narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P', out), st₂), memo₂) =>
+        next P' ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) =
+      (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+        next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂)
+    cases narrowCapture C (.unop .neg a) sc st₁ memo₁ <;> rfl
+/-- Equality of the one reached negative-fold callback run preserves the complete action.
+Unrelated callback inputs need not agree; narrowing uses the actual returned states. -/
+theorem Tree.hoistSyntax_neg_callback_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc rc' : ElabRec C) (ambient : Bool)
+    (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (callback : rc.hoist (.num k) sc st memo = rc'.hoist (.num k) sc st memo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
+    Tree.hoistSyntax_neg_bind_run t C rc' ambient next sc st memo folded, callback]
+/-- A negative fold sequences its real child callback, narrowing action and continuation.
+Each receipt is at the preceding action's returned context/counter/memo. -/
+theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st₁ st₂ : ECtx × Nat) (memo memo₁ memo₂ : CallMemo) (P Q : SProg C)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (child : rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁))
+    (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂)) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
+  change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q', out'), s''), m'') =>
+    next (P ++ Q') ⟨out', (t, Tree.fromRaw ambient out')⟩ sc s'' m'') = _
+  rw [capture]
+  rfl
+/-- Actual narrowing failure after a successful child prevents the continuation.
+The failure is checked at the child's returned states, without inventing returned error states. -/
+theorem Tree.hoistSyntax_neg_bind_capture_error {e α k a msg} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st₁ : ECtx × Nat) (memo memo₁ : CallMemo) (P : SProg C)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (child : rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁))
+    (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
+  change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+    next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
+  rw [capture]
+  rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
@@ -574,6 +739,55 @@ theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String
         throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
       rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
   simp only [namedSelections_values]; rfl
+/-- Named-struct selection invokes its real callback at the original state, then passes
+that callback's complete output and returned states to the annotated continuation. -/
+theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo >>= fun (((program, out), st'), memo') =>
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  rw [Tree.hoistSyntax_bind_run, named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- Under the actual named guards, only the selected call's callback run must agree.
+The equation preserves synthetic defaults, repeated origins and returned context/memo. -/
+theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
+  rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
+    Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
+/-- The original argument effect guard refuses before selection's callback or continuation.
+Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
+theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+  rfl
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
@@ -764,6 +978,210 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- An actual first-match local lookup constructs both registered derivations across a
+nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
+theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+    (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (.there (Source.Idx.ofGet? Γ.tys i slot)), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) := by
+  have before : Γ.resolve x = some (.loc i) := by
+    simp [Ctx.resolve, Source.Env.resolve, index]
+  have after : (Γ.push fresh σ).resolve x = some (.loc (i + 1)) := by
+    simp [Ctx.resolve, Ctx.push, Source.Env.resolve, List.idxOf?_cons,
+      distinct, Ne.symm distinct, index]
+  have shifted : (Γ.push fresh σ).tys[i + 1]? = some τ := by
+    simpa [Ctx.push, Ctx.tys] using slot
+  constructor
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc before slot) _ m
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc after shifted) _ m
+/-- Join the actual registered local derivations to complete evaluation transport.
+Inference fuel is independent of every runtime horizon; no successful evaluation is assumed. -/
+theorem Registered.infer_local_push_eval {T R} {Γ : Source.Ctx} {f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ,
+    ∃ after : AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (extra : Source.Val Γ.env.layout σ) (locals : Source.Locals Γ.env.layout Γ.tys)
+        (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (.cons extra locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (.cons extra result.2.1, result.2.2)) := by
+  obtain ⟨before, after⟩ := Registered.infer_local_push (T := T) (n := n) (σ := σ)
+    selected spelled index slot distinct ambient m
+  refine ⟨_, _, before, after, ?_⟩
+  intro G F fuel p known extra locals state
+  exact AnnotatedExpr.Expr.eval_local_cons (Source.Idx.ofGet? Γ.tys i slot)
+    m G F fuel p known extra locals state
+private theorem index_context_heq {left right : Source.RCtx} {i j τ}
+    (contexts : left = right) (positions : i = j)
+    (a : left[i]? = some τ) (b : right[j]? = some τ) :
+    HEq (Source.Idx.ofGet? left i a) (Source.Idx.ofGet? right j b) := by
+  cases contexts; cases positions; rfl
+private theorem prefix_get_index {Γ τ} (types : Source.RCtx) (i : Nat)
+    (slot : Γ[i]? = some τ) :
+    ∃ shifted : (types ++ Γ)[types.length + i]? = some τ,
+      Source.Idx.ofGet? (types ++ Γ) (types.length + i) shifted =
+        AnnotatedExpr.prefixIndex types (Source.Idx.ofGet? Γ i slot) := by
+  induction types with
+  | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add, AnnotatedExpr.prefixIndex]; exact ⟨slot, trivial⟩
+  | cons ty rest ih =>
+    obtain ⟨shifted, same⟩ := ih
+    have next : ((ty :: rest) ++ Γ)[(ty :: rest).length + i]? = some τ := by
+      simpa only [List.cons_append, List.length_cons, Nat.succ_add, List.getElem?_cons_succ] using shifted
+    refine ⟨next, ?_⟩
+    simpa only [List.cons_append, List.length_cons, Nat.succ_add, Source.Idx.ofGet?,
+      AnnotatedExpr.prefixIndex] using congrArg Source.Idx.there same
+/-- Actual registered name inference across an arbitrary prefix that misses this name.
+The heterogeneous equality records the real context-type transport; raw arguments stay opaque. -/
+theorem Registered.infer_local_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (added.map Prod.snd) (Source.Idx.ofGet? Γ.tys i slot)) := by
+  dsimp only
+  have found : ((added ++ Γ.locals).map Prod.fst).idxOf? x = some (added.length + i) := by
+    induction added with
+    | nil => simpa using index
+    | cons binding rest ih =>
+      have different := miss binding (by simp)
+      have tail := ih (fun b hb => miss b (by simp [hb]))
+      simp only [List.cons_append, List.map_cons, List.idxOf?_cons,
+        show (binding.1 == x) = false from by simpa using different, Bool.false_eq_true,
+        if_false, tail, Option.map_some, List.length_cons, Nat.succ_add]
+  obtain ⟨shifted, same⟩ := prefix_get_index (added.map Prod.snd) i slot
+  have nextSlot : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys[added.length + i]? = some τ := by
+    simpa [Ctx.tys, List.map_append] using shifted
+  have resolved : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).resolve x = some (.loc (added.length + i)) := by
+    simp only [Ctx.resolve, Source.Env.resolve, found]
+  refine ⟨Source.Idx.ofGet? _ _ nextSlot, ?_, ?_⟩
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved nextSlot) _ m
+  · exact (index_context_heq (by simp [Ctx.tys]) (by simp) nextSlot shifted).trans (heq_of_eq same)
+/-- A first matching added binding shadows the old context and every later duplicate.
+Only the earlier bindings must miss the name; inference retains the actual chosen local. -/
+theorem Registered.infer_local_shadow_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (earlier.map Prod.snd)
+        (Source.Idx.here : Source.Idx (τ :: (later ++ Γ.locals).map Prod.snd) τ)) := by
+  exact Registered.infer_local_prefix (i := 0) (Γ := {Γ with locals := (x, τ) :: (later ++ Γ.locals)})
+    earlier selected spelled (by simp [List.idxOf?_cons]) rfl miss ambient m
+/-- Install an ordered typed value prefix in the actual extended named context. -/
+def namedPrefixLocals (Γ : Source.Ctx) (added : List (String × Source.STy))
+    (values : Source.Locals Γ.env.layout (added.map Prod.snd)) (locals : Source.Locals Γ.env.layout Γ.tys) :
+    Source.Locals Γ.env.layout ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys :=
+  cast (congrArg (Source.Locals Γ.env.layout) (by simp [Ctx.tys])) (AnnotatedExpr.prefixLocals values locals)
+private theorem local_prefix_cast {E Γ Δ types τ} (contexts : Δ = types ++ Γ)
+    (i : Source.Idx Γ τ) (j : Source.Idx Δ τ) (same : HEq j (AnnotatedExpr.prefixIndex types i))
+    (m : AnnotatedExpr.Mode) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (values : Source.Locals E.layout types) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((AnnotatedExpr.Expr.mk (.local j) m).eval G F fuel p known).run
+        (cast (congrArg (Source.Locals E.layout) contexts.symm) (AnnotatedExpr.prefixLocals values locals), state) =
+      let result := ((AnnotatedExpr.Expr.mk (.local i) m).eval G F fuel p known).run (locals, state)
+      (result.1, (cast (congrArg (Source.Locals E.layout) contexts.symm)
+        (AnnotatedExpr.prefixLocals values result.2.1), result.2.2)) := by
+  cases contexts
+  cases eq_of_heq same
+  exact AnnotatedExpr.Expr.eval_local_prefix i m G F fuel p known values locals state
+/-- Actual registered prefix inference joined to full evaluation with the real locals cast.
+Static inference fuel and every runtime horizon remain independent. -/
+theorem Registered.infer_local_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ, ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (added.map Prod.snd))
+        (locals : Source.Locals Γ.env.layout Γ.tys) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals Γ added values locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (namedPrefixLocals Γ added values result.2.1, result.2.2)) := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix (T := T) (n := n)
+    added selected spelled index slot miss ambient m
+  refine ⟨⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩, ⟨.local idx, m⟩, ?_, inferred, ?_⟩
+  · have resolved : Γ.resolve x = some (.loc i) := by simp [Ctx.resolve, Source.Env.resolve, index]
+    rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved slot) _ m
+  · intro G F fuel p known values locals state
+    exact local_prefix_cast (by simp [Ctx.tys]) _ idx aligned m G F fuel p known values locals state
+/-- Join first-match shadowing to the complete selected-local action, including refusal.
+The comparison reads the new binding, never the shadowed binding in the old context. -/
+theorem Registered.infer_local_shadow_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (earlier.map Prod.snd))
+        (value : Source.Val Γ.env.layout τ)
+        (locals : Source.Locals Γ.env.layout ((later ++ Γ.locals).map Prod.snd)) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals base earlier values (.cons value locals), state) =
+          let result := ((AnnotatedExpr.Expr.mk (.local .here) m).eval G F fuel p known).run
+            (.cons value locals, state)
+          (result.1, (namedPrefixLocals base earlier values result.2.1, result.2.2)) := by
+  dsimp only
+  let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_prefix_eval
+    (T := T) (Γ := base) (n := n) (i := 0) earlier selected spelled
+    (by simp [base, List.idxOf?_cons]) rfl miss ambient m
+  have resolved : base.resolve x = some (.loc 0) := by
+    simp [base, Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
+  have chosen := infer_project (T := T) selected spelled
+    (ArgumentInference.inferN_loc (k := n) resolved (show base.tys[0]? = some τ from rfl))
+    (fun _ => ambient) m
+  rw [Registered.inferSyntax_annotate, chosen] at hb
+  have term : before = AnnotatedExpr.Expr.mk (.local .here) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj hb)).2).symm
+  refine ⟨after, ha, ?_⟩
+  intro G F fuel p known values value locals state
+  simpa only [term] using transport G F fuel p known values (.cons value locals) state
 /-- Registered builtin construction reuses actual argument inference and live status/type guards.
 Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
 theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
