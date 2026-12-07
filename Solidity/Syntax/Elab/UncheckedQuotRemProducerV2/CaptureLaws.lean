@@ -361,6 +361,41 @@ theorem chain_decl_single (Γ : NCtx) (p : PrimTy) (x : Var)
   rw [chain_decl_prefix]
   rfl
 
+/-- The actual unary synthesis arm follows its operand's intrinsic type. -/
+theorem synth_unary (Γ : NCtx) (op : UnOp) (p : PrimTy) (e : RawExpr)
+    (v : Val C Γ.ctx p) (notNeg : op ≠ .neg) (accepts : op.accepts p = true)
+    (hs : synth C Γ e = .ok (.val p v)) :
+    synth C Γ (.unop op e) = .ok (.val (op.ret p) (.unop op accepts rfl v)) := by
+  rw [synth]
+  all_goals simp_all [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+  split
+  · rfl
+  · simp_all
+/-- The existing word conversion checks the named signed quotient. -/
+theorem quotient_word_check (Γ : NCtx) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    check C Γ .uint (.unop .toUint (.binop .div (.name a) (.name b))) =
+      .ok (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib)))) := by
+  have hs := synth_unary C Γ .toUint .int _ _ (by decide) rfl
+    (int_quotient_synth C Γ a b ia ib hta hia htb hib)
+  rw [check, checkVia, hs]
+  rfl
+  all_goals intros; simp_all
+/-- A natural-number literal is checked by the existing literal range test. -/
+theorem literal_check (Γ : NCtx) (p : PrimTy) (k : Nat)
+    (range : p.inRange (k : Int) = true) :
+    check C Γ p (.num k) = .ok (.simple (.lit (k : Int) range)) := by
+  have hl : litAt C Γ p (k : Int) = .ok (.lit (k : Int) range) := by
+    unfold litAt
+    split
+    · rfl
+    · simp_all
+  simp [check, hl, bind, Except.bind, pure, Except.pure]
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -448,3 +483,15 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_decl_single' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.chain_decl_single
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.synth_unary' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.synth_unary
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.quotient_word_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.quotient_word_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.literal_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.literal_check
