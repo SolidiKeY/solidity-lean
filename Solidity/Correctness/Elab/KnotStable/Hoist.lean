@@ -3,6 +3,7 @@ import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-! The nonrecursive part of the production Hoist dispatch. This checkpoint
  does not discharge the universal Hoist premise of `stableOfArms`: recursive
@@ -502,6 +503,39 @@ theorem leafConditional_dispatch {C : Contract} [FreshNames]
       · exact child st memo
       · intro captured st₁ memo₁ reached strings effects
         simp only [noEffects, Bool.false_eq_true] at effects
+    | _ => simp only [folded_to] at selected
+
+/-- The actual selected address, enum or cast conversion refuses a wrong
+argument count before reaching a callback. Selection retains production
+priority and shadowing, and the equality retains the complete run result. -/
+theorem conversionBadArity_dispatch (C : Contract) [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) =>
+          (ElabAgree.Conversion.select C sc f args).isSome = true ∧ args.length ≠ 1
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨conversion, bad⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      cases chosen : ElabAgree.Conversion.select C sc f args with
+      | none => simp only [chosen, Option.isSome_none, Bool.false_eq_true] at conversion
+      | some arm =>
+        funext st memo
+        exact ElabAgree.Conversion.conversion_refusal_cut_run C μ
+          (μ (.hoist (.call f args)) sc) (knotWith μ C) sc st memo f args arm chosen bad
     | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist

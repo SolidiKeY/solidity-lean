@@ -486,6 +486,61 @@ example (T : Decode.Tables) (G : Source.Glob writeCtx.env) (F : Source.Fr)
       (.ok (.val (.bool true)), (.cons (.bool true)
         (.cons (Source.intWrap Source.IntTy.u256 99)
           (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+private def twiceCtx : Source.Ctx := (writeCtx.push "fresh" .bool).push "count" (.int Source.IntTy.u256)
+private def twiceRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] twiceCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- Actual name inference crosses both new bindings in their source-context order. -/
+example (T : Decode.Tables) :
+    (twiceRead T).2.val.typed.toR = .local (.there (.there (.there .here))) := rfl
+/-- The actual registered read transports arbitrary old locals beneath the heterogeneous prefix. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (counter : Source.Val writeCtx.env.layout (.int Source.IntTy.u256))
+    (flag : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F n p known).run (.cons counter (.cons flag locals), state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons counter (.cons flag result.2.1), result.2.2)) :=
+  Expr.eval_local_prefix (.there .here) m G F n p known (.cons counter (.cons flag .nil)) locals state
+/-- A one-tick read still selects the old uint8, not either added value, and preserves every slot. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+          (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state)) := rfl
+private def calldataReadCtx : Source.Ctx :=
+  { writeCtx with locals := [("src", calldataBools)] }
+/-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob calldataReadCtx.env) (F : Source.Fr)
+    (extra : Source.Val calldataReadCtx.env.layout .bool)
+    (value : Source.Val calldataReadCtx.env.layout calldataBools) (state : Source.St calldataReadCtx.env) :
+    ∃ before : Expr calldataReadCtx.env calldataReadCtx.tys calldataBools,
+    ∃ after : Expr calldataReadCtx.env (.bool :: calldataReadCtx.tys) calldataBools,
+      (Registered.inferSyntax T [readEntry] calldataReadCtx "#readLocal" [raw] 1 true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨calldataBools, before⟩ : Σ ty, Expr calldataReadCtx.env calldataReadCtx.tys ty) ∧
+      (Registered.inferSyntax T [readEntry] (calldataReadCtx.push "fresh" .bool)
+          "#readLocal" [raw] 1 true).map (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨calldataBools, after⟩ : Σ ty, Expr calldataReadCtx.env (.bool :: calldataReadCtx.tys) ty) ∧
+      (after.eval G F 1 none false).run (.cons extra (.cons value .nil), state) =
+        (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_push_eval
+    (T := T) (Γ := calldataReadCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (fresh := "fresh") (σ := .bool) (i := 0) (n := 0)
+    rfl rfl rfl rfl (by decide) true m
+  refine ⟨before, after, hb, ha, ?_⟩
+  have chosen : (some (⟨calldataBools, Expr.mk (.local .here) m⟩ :
+      Σ ty, Expr calldataReadCtx.env calldataReadCtx.tys ty)) = some ⟨calldataBools, before⟩ := hb
+  have term : before = Expr.mk (.local .here) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj chosen)).2).symm
+  rw [transport G F 1 none false extra (.cons value .nil) state, term]
+  rfl
+/-- The constructor's positive inference horizon does not change actual zero-fuel refusal. -/
+example (T : Decode.Tables) :
+    Registered.inferSyntax T [readEntry] calldataReadCtx "#readLocal" [raw] 0 true = none := rfl
 /-- Extension does not suppress the real unknown-calldata guard or alter the added local. -/
 example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
     (extra : Source.Val E.layout .bool) (value : Source.Val E.layout calldataBools)
