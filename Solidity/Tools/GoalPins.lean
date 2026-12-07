@@ -1021,11 +1021,11 @@ private theorem framedLength_eq (encode : α → Option (List Nat))
   induction xs with
   | nil => rfl
   | cons a rest ih =>
-    rw [framedLength, correct a, ih, EncodingV2.listOf]
-    cases encode a <;> cases EncodingV2.listOf encode rest <;>
-      simp only [Option.bind_eq_bind, Option.bind_none, Option.bind_some,
-        Option.pure_def, Option.map_none, Option.map_some, numberLength_eq,
-        List.length_append, List.length_cons, List.length_nil, Nat.add_assoc, Nat.zero_add]
+    rw [framedLength, correct a, ih, EncodingV2.listOf]; cases encode a <;> cases EncodingV2.listOf encode rest
+    case some.some =>
+      simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, Option.map_some,
+        numberLength_eq, List.length_append, List.length_cons, List.length_nil, Nat.add_assoc, Nat.zero_add]
+    all_goals rfl
 
 private def labelLength (lab : Label) : Option Nat := do
   let names ← framedLength (fun n => some (nameLength n)) lab.names
