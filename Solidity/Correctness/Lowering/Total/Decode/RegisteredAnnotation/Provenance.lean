@@ -108,6 +108,30 @@ decreasing_by exact RawExpr.measure_sizeOf.part _ _ (List.getElem_mem i.isLt)
 theorem Tree.decorate_mode {e} (t : Tree e) (fallback : Bool) :
     Tree.decorate (t.mode fallback) [] e = t :=
   Tree.decorate_of_mode t _ [] fallback rfl
+/-- Complete raw modes determine the entire provenance tree at the same raw syntax.
+The shared fallback is irrelevant to stored annotations; no typed path alignment is asserted. -/
+theorem Tree.mode_injective {e} (fallback : Bool) :
+    Function.Injective (fun t : Tree e => t.mode fallback) := by
+  intro t u same
+  calc
+    t = Tree.decorate (t.mode fallback) [] e := (Tree.decorate_mode t fallback).symm
+    _ = Tree.decorate (u.mode fallback) [] e := congrArg (fun m => Tree.decorate m [] e) same
+    _ = u := Tree.decorate_mode u fallback
+/-- All optional checked-bit observations characterize equality of raw provenance.
+This includes opaque children and distinguishes absent paths from present unchecked nodes. -/
+theorem Tree.eq_iff_checked_at {e} (t u : Tree e) :
+    t = u ↔ ∀ path,
+      (t.at path).map (fun child => child.2.checked) =
+        (u.at path).map (fun child => child.2.checked) := by
+  constructor
+  · intro same
+    subst u
+    intro path
+    rfl
+  · intro observations
+    apply Tree.mode_injective false
+    funext path
+    exact congrArg (fun flag => flag.getD false) (observations path)
 /-- A local placement certifies real raw and typed occurrences and their root mode.
 Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
 Compose still supplies the actual child producer, context and inference equations. -/
