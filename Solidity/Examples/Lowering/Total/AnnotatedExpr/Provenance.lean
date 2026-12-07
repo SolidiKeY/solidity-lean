@@ -1423,5 +1423,32 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     {memo with starts := ("child", st.2) :: memo.starts}, rfl, Or.inr ?_⟩
   exact ⟨[], .unop .neg (.num 2), (context, st.2 + 3),
     {memo with starts := ("child", st.2) :: memo.starts}, rfl, rfl⟩
+/-- A padded named call succeeds exactly when its continuation succeeds at the callback's
+changed context, counter and memo; no equality of argument and name lengths is needed. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        next program out) sc st memo = .ok ((value, final), finalMemo) ↔
+      next [] ⟨.call "Pair" [.num 0, .num 2],
+        (t, Tree.fromRaw ambient (.call "Pair" [.num 0, .num 2]))⟩ sc (context, st.2 + 3)
+        {memo with starts := ("child", st.2) :: memo.starts} = .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_named_bind_ok_iff]
+  simp [fields, namedSelections, namedOrigin, advancingRec, RawExpr.hasIncDec, RawExpr.any, and_assoc]
+  rfl
+/-- Success would recover the original effect guard, including the omitted extra argument. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo ≠
+      .ok ((value, final), finalMemo) := by
+  intro success
+  have effects := (Tree.hoistSyntax_named_bind_ok_iff C rc _ _ _ t ambient next
+    sc st final memo finalMemo value).mp success |>.2.2.1
+  simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any] at effects
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
