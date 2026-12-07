@@ -20,7 +20,7 @@ The preserved decoder `Decode/FullDomain/Overflow.lean` at
 `36c6a8a8e133bbf33b3f9ac73e48fc3f630c4c79`. Its `Scopes.Context` separates
 `unchecked`, `active`, `installed`, `viaUnchecked` and `panicGuard`. The proposed
 reference receives lexical checkedness and an explicitly installed policy;
-ambient mode alone installs nothing. Association of these inputs with a raw
+ambient mode alone installs no ordinary operation guard (narrow policy is separate below). Association of these inputs with a raw
 region remains a decoder proof, never a successful-producer premise.
 
 ## Unresolved staged-state contract
@@ -197,8 +197,8 @@ pipeline evaluates right then left; `.viaIR` evaluates left then right.
 
 Prove complete run equations for operand failure, conversion failure, successful
 check, ignoring refusal, both checking failures, and ordinary arithmetic failure.
-No operand is evaluated after an earlier error. No writeback happens after a
-false guard or arithmetic failure. `sub` retains outer locals and inner global
+No operand is evaluated after an earlier error. In this single-stage candidate, no writeback happens after a
+false guard or arithmetic failure; this does not describe the unresolved post-write narrow guard. `sub` retains outer locals and inner global
 state even on failure. Rollback is **not** performed at the operation boundary:
 ordinary Source calls retain their existing catch/rollback semantics. Any new
 annotated call composition must prove its exact rollback field updates before
