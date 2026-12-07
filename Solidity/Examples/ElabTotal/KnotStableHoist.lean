@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.Hoist
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
-/-! Kernel-checked production applications of decoder and arithmetic stability.
+/-! Kernel-checked production applications of decoder, arithmetic and conversion stability.
 These checks retain an arbitrary well-founded measure and full run equality;
 they do not establish recursive Hoist stability or a concrete rank. -/
 namespace Solidity.Examples.ElabTotal.KnotStableHoist
@@ -106,5 +107,53 @@ theorem modulus_literals (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope
   apply ElabKnotLaws.Hoist.leafBinary_dispatch
   change (false = false) ∧ (false = false) ∧ True ∧ True
   exact ⟨rfl, rfl, True.intro, True.intro⟩
+
+/-- The actual address() conversion refuses zero arguments before any callback.
+The published measure and all other scope fields remain arbitrary; the equality
+preserves errors and both state layers in the complete run. -/
+theorem address_noArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := C
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "address" []
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.conversionBadArity_dispatch
+  exact ⟨rfl, by decide⟩
+
+/-- The actual E() enum conversion refuses zero arguments with the selected enum table.
+The published measure and all other scope fields remain arbitrary; the equality
+preserves errors and both state layers in the complete run. -/
+theorem enum_noArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [], enums := [("E", ["A", "B"])] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "E" []
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.conversionBadArity_dispatch
+  exact ⟨rfl, by decide⟩
+
+/-- The actual uint16(1, 2) cast refuses two arguments before hoisting either operand.
+The published measure and all other scope fields remain arbitrary; the equality
+preserves errors and both state layers in the complete run. -/
+theorem cast_twoArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "uint16" [.num 1, .num 2]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.conversionBadArity_dispatch
+  have hn : narrowTy? "uint16" = some (.uint, 16) :=
+    (Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk _).trans (by decide)
+  have hc : castTy? "uint16" = some (.uint, 16) := by
+    unfold castTy?
+    rw [hn]
+  constructor
+  · change (ElabAgree.Conversion.select _ _ "uint16" _).isSome = true
+    rw [ElabAgree.Conversion.select, hc]
+    rfl
+  · decide
 
 end Solidity.Examples.ElabTotal.KnotStableHoist
