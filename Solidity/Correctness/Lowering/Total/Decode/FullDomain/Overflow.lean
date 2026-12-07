@@ -692,6 +692,17 @@ example (r : Request) (raw : List RawStmt) (scope : Scopes.Context)
     read r ⟨path, index, .typedSendDestination, []⟩ = some (destination, scope) :=
   (read_eq_some _ _ _ _).mpr ⟨raw, _, destination, hb, hs, rfl, rfl⟩
 
+/-- Structural coverage reaches the original add below a loop and an explicit
+ignoring region, retaining installation provenance without evaluating the add. -/
+example : ∃ root operands,
+    read (V2.Fixed.RawModes.request false none
+      [.whileLoop {} (.bool true) [.checked .ignoring [V2.Fixed.RawModes.bump]]])
+      ⟨[(0, .whileBody), (0, .checked .ignoring)], 0, root, operands⟩ =
+        some (RawAddKernel.expression, ⟨false, some .ignoring, some .ignoring, false, false⟩) := by
+  apply occurrence_coverage _ _ [V2.Fixed.RawModes.bump] _ 0
+    V2.Fixed.RawModes.bump RawAddKernel.expression rfl rfl
+  exact ⟨RawAddKernel.expression, List.mem_cons_of_mem _ (List.mem_cons_self ..), .here⟩
+
 end Expressions
 
 namespace UncheckedControl
