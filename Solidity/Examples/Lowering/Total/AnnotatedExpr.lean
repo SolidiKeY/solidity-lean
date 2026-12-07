@@ -1201,4 +1201,21 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
       .error s!"Pair(\{…}) names each member of Pair once: {(C.structFields "Pair").map Prod.fst}" := by
   exact Tree.hoistSyntax_named_names_error C rc _ _ _ t ambient next
     (by rw [fields]; rfl) (by rw [fields]; rfl) sc st memo
+/-- Equal root flags do not identify provenance of an ignored registered payload:
+the actual wrapping descendant still distinguishes the complete trees. -/
+example :
+    (Tree.fromRaw true (.call "#data" rawArgs)).checked =
+        (Tree.decorate (fun _ => true) [] (.call "#data" rawArgs)).checked ∧
+      Tree.fromRaw true (.call "#data" rawArgs) ≠
+        Tree.decorate (fun _ => true) [] (.call "#data" rawArgs) := by
+  refine ⟨by rw [Tree.checked_fromRaw, Tree.checked_decorate]; rfl, ?_⟩
+  intro same
+  have child := (Tree.eq_iff_checked_at _ _).mp same [0]
+  simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw,
+    Tree.child_decorate, Tree.checked_decorate, rootMode, rawArgs] at child
+/-- Optional observations retain the difference between a present unchecked child and absence. -/
+example :
+    ((Tree.fromRaw true (.call "#data" rawArgs)).at [0]).map (fun child => child.2.checked) = some false ∧
+      ((Tree.fromRaw true (.call "#data" rawArgs)).at [2]).map (fun child => child.2.checked) = none :=
+  ⟨by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode, rawArgs], rfl⟩
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
