@@ -128,4 +128,35 @@ theorem refused_request_settled (C : Contract) (d : FunDecl) (f : String)
     (σ : State C []) (n : Nat) : SettledV2 C d f ctor probe [256] funs σ n := by
   trivial
 
+
+/-- The versioned production recovery keeps the marker lost by ordinary-call recovery. -/
+theorem nominal_function_recovered :
+    returnTypeV2 { params := [], body := [], widths := [("r#" ++ functionType, 0)] } "r" (.prim .uint) =
+      .named functionType :=
+  returnType_functionV2 _ _ _ _ function_marker_present
+
+/-- Reference families retain the production fallback, without claiming its completeness. -/
+theorem unmarked_reference_fallback (R : RefTy) :
+    returnTypeV2 { params := [], body := [] } "r" (.ref R) = abiRawTy (.ref R) [] "r" :=
+  returnType_fallbackV2 _ _ _ rfl
+
+/-- A real callee-body failure cannot be turned into a serialized declaration. -/
+theorem serializer_failure_preserved (C : Contract) (d : FunDecl) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e : String)
+    (h : runV2 (@calleeBody C Solidity.instFreshNames d [] false false (frameV2 d)) sc st memo = .error e) :
+    runV2 (serializeV2 C d) sc st memo = .error e := by
+  rw [serialize_runV2, h]
+
+/-- Both direct execution and actual byte observation preserve a refused request. -/
+theorem unbounded_refusal_preserved (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (funs : Option (List (String × FunDecl))) (σ : State C []) :
+    runProducedRV2 C d f ctor probe [256] funs σ = .error "invalid calldata byte" ∧
+    observeProducedRV2 C d f ctor probe [256] funs σ = .error "invalid calldata byte" := by
+  have h := refused_request_settled C d f ctor probe funs σ 0
+  constructor
+  · rw [← produced_execution_transportV2 C d f ctor probe [256] funs σ 0 h]
+    exact invalid_calldata_refused C d f ctor probe funs σ 0
+  · rw [← produced_value_transportV2 C d f ctor probe [256] funs σ 0 h]
+    exact invalid_calldata_not_observed C d f ctor probe funs σ 0
+
 end Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2

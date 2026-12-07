@@ -24,6 +24,8 @@ failure. The reader includes callee visibility, inlined intervals, source names,
 overflow/unchecked modes, self-frame/value, retained failure bytes and recursion.
 The state retains LocalTy width/shape/function tags, not only erased Ctx types.
 The memo retains both starting indices and erased checked bodies.
+The production serializer fixes the default instFreshNames; its calleeBody
+equation uses that same instance, not a caller-local naming override.
 
 ## Helper signatures and remaining semantic obligations
 
