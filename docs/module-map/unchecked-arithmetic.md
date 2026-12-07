@@ -266,8 +266,8 @@ correctness.
 | `Examples/Lowering/Sim/UncheckedEntryV2.lean` | Lowering/elaboration/run regression of the v1 obstruction against the v2 entry, with checked and nested checked-region controls; prepass, wrapping-helper and signed-loop checks; contract shape checks. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerNegation.lean` | Capture-preserving adapters for the unchecked signed-negation producer. |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | Kernel controls for quoted actual unchecked signed-negation output. |
-| `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | Kernel checks of production-quoted unsigned and signed ring overflow and destination/operand aliases, retaining signed capture contexts; successful intrinsic observations, not a Source simulation or elaboration receipt. |
-| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | Actual unchecked respelling and standalone lowering for local ring assignments, plus same-context assignment placement through SProg.chain; elaborator binding and simulation composition remain separate obligations. |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | Kernel checks of production-quoted unsigned and signed ring overflow and destination/operand aliases, retaining signed capture contexts; exact capture-shape controls for signed add/mul and left-first subtraction; no elaboration receipt. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | Actual unchecked respelling and standalone lowering for local ring assignments, same-context assignment placement through SProg.chain, and exact signed-formula evaluation/program transport at all supported widths; both signed capture-order executions and full explicit-Source simulations with retained contexts, state and frame; general elaborator receipt selection remains separate. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | Additive V2 association with explicit unchecked spelling and empty-block normalization; exact H3333 fixture association, total initial matching, frame-total matching, and the `Sim.diagramV3` interface. |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | Checks the exact unchecked fixture, V2 embedding, frame matching and theorem axioms. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | Add/sub/mul assignment simulation in explicit unchecked Source blocks, all integer widths/signs, with actual emitted runF, full mapped locals, globals, FrameRel, forward/stability/backward clauses; arbitrary producer selection and other arithmetic forms remain separate. |
@@ -367,6 +367,48 @@ owner and coverage-consumer semantic review before retargeting. No consumer
 is retargeted here. Width success for this control does not prove success for
 all accepted inputs, either execution-simulation direction, universal
 coverage or the registered goal. All remaining obligations above persist.
+
+## Ordinary-callee additive successor
+
+`Solidity.Correctness.Lowering.Sim.diagramV4Ordinary` changes only `Assoc`
+of `diagramV4Widths`. The read-only dependency is
+`Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4` at
+`46e2de6a79c0ce973c89ef43c50f5f7bc4274a37`; its exact `Witness` and `AssocV4`
+are consumed without reconstructing the producer or modifying its hypotheses.
+
+New exports in `Solidity.Correctness.Lowering.Sim.DiagramV4` are
+`AssocOrdinary`, `assocOrdinary_iff`, `of_widths`, `of_ordinary`,
+`AssocOrdinary.captureAligned`, `AssocOrdinary.storageTyped`,
+`loopOrdinary_iff`, `initial_matchingOrdinary`, `frame_matchingOrdinary`
+and `ordinary_associated`. Exact elimination is the entire previous
+`AssocWidths` or a nonempty ordinary `Witness`. All previous checked,
+unchecked, width and constructor branches inject unchanged. At loops the
+association is exactly `AssocWidths`. The constructor and ordinary branches
+retain their `CaptureAligned` thinning and precise renamed-slot requirements;
+no global alignment premise is added. Initial and transactional-frame matching
+reuse the producer's existing helpers with unchanged frame conditions.
+`ordinary_associated` retains SameInput, actual ProductionV2 and Accepted.
+
+In `Solidity.Examples.Lowering.Sim.DiagramV4`, `ordinary_control` consumes the
+actual empty-function-table producer control with the original
+`Solidity.Goals.elabKernelTotal` argument. `ordinary_initial` supplies matching
+for every Source state of that witness. `ordinary_narrow_control` and
+`ordinary_constructor_control` retain the actual original production and
+acceptance receipts through the additive injection. These controls do not
+prove universal coverage, runtime execution or either simulation direction.
+
+The metadata-free and missing-unused-header-slot accepted cases remain in the
+universal domain. The ordinary producer's genuine metadata refusal and its
+header/context obligations are unchanged. This conditional association does
+not supply the additional coverage path for those cases. The typed nonempty
+slot control in the producer establishes relations, not a general production
+receipt. No new premise or accepted-input exclusion repairs these gaps.
+
+This successor must receive substantive ordinary-producer and callee-consumer
+review at its published containing commit before any consumer retargeting.
+No consumer is retargeted here; all original arguments and `hk` uses remain.
+All previously listed universal coverage, forward/backward simulation,
+CallerBound and SessionLift obligations remain open.
 | Module | Responsibility |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input, existing Boolean-sequence and signed/unsigned arithmetic-head primitive-family producer completeness and same-input association derive success without a spelling/success premise. Existing width-aware local decoding additionally supplies one-way ContextMap alignment, preserving narrow Source integer widths without altering the producer or storage decoder. An additive produceWidths retains policy/context/raw decoding, derives actual-width local alignment and canonical storage evidence, and exports exact SameInput produced-body receipts for successor-owner review; a structural empty integer-width family and generic width arithmetic inference derive success. A structural integer-width arithmetic-head family derives success and same-input produced-body evidence from actual production/acceptance without a producer-success premise; primitive-storage context decoding is shared across families. No existing diagram adoption is asserted. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |
@@ -640,7 +682,7 @@ never hand-edit them. The semantic implementation remains in the assigned files.
 | `Examples/Lowering/Total/SuccessfulContext.lean` | Successful-production versus enum-component coverage regression checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr.lean` | One-step equations for actual Source inference of numeric prefix/suffix and assignment effects, deletion, arrays, tuples and builtin environment members and self address/balance; registered bytes-literal spelling/inference; actual capture/callback spelling composition and named-hoister guard/run extraction; explicit recursive child obligations and retained refusal guards. |
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, syntax-derived producer output provenance with exact receipts/refusals, actual registered inference with chosen local-index transport from first-match lookup across arbitrary nonshadowing prefixes with exact dependent index alignment and joined complete evaluation transport at independent runtime horizons through the exact named-prefix locals cast, folded-literal construction and named producer selection with original callback fuel/state; complete raw modes derived from provenance, reconstruction of every raw subtree and exact legacy/syntax-inference record compatibility, and bidirectional pre-recursion named-selection placement transport, including duplicate first-match origins and separately placed synthetic defaults; original placement transport through actual inferred constant folding; stateful hoist provenance with exact program/state/memo/error projection; actual-child mode replacement retaining provenance under the recorded root guard, and full placement preservation across divergent installations and paired complete-child assembly under one updated root, with bounded local-action preservation for both divergent replacements. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, syntax-derived producer output provenance with exact receipts/refusals, actual registered inference with chosen local-index transport from first-match lookup across arbitrary nonshadowing prefixes with exact dependent index alignment and joined complete evaluation transport at independent runtime horizons through the exact named-prefix locals cast, plus actual first-match prefix shadowing that retains later duplicates and arbitrary old locals, folded-literal construction and named producer selection with original callback fuel/state; complete raw modes derived from provenance, reconstruction of every raw subtree and exact legacy/syntax-inference record compatibility, and bidirectional pre-recursion named-selection placement transport, including duplicate first-match origins and separately placed synthetic defaults; original placement transport through actual inferred constant folding; stateful hoist provenance with exact program/state/memo/error projection; actual-child mode replacement retaining provenance under the recorded root guard, and full placement preservation across divergent installations and paired complete-child assembly under one updated root, with bounded local-action preservation for both divergent replacements. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement, complete structural-path mode installation with shared-prefix localization and divergent-branch preservation, local-to-parent full-action preservation for mode replacement agreeing at actual subtree occurrences, bounded all-frame child-action transport through actual expression/helper paths and ChildLink witnesses, including computed constant/local-read child preservation, ordered arbitrary-prefix indexed local-read transport, implicit integer-conversion and local-assignment transport across one added binding with complete updated state and refusal and original-occurrence/local-action transport through actual argument conversions, and conversion-aware local mode/evaluation construction. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | Unchanged ModeControl registered descendant-mode, placement, raw-provenance, producer-composition and folded-output controls, including conversion-specific calldata rejection with exact state and generated registered local-RHS transport through actual assignment conversion/write and joined full-state registered assignment extension with exact conversion-fuel controls, independently importing RegisteredAnnotation. |
