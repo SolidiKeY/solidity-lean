@@ -63,7 +63,7 @@ export async function controlOptions(args) {
   const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
   return {...fuzzOptions(parsed), family:'control'};
 }
-/** Family-local deployment adapter. The generic runner uses selfAddress=0;
+/** Family-local deployment adapter. The scalar fallback uses selfAddress=0;
  * that is not the environment of a deployed self-call. Supply the existing
  * replay context protocol and check its address against every actual EVM deployment.
  * The protocol tag does not invoke the self-try structural admission helper.
