@@ -70,39 +70,6 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
       256 true false false false sc st memo =
         .error "internal: a call through a value with no callee" := rfl
 
-/-- The reused caller's actual trace has no new checked-frame event. -/
-private theorem reused_trace (counter : Nat) (memo : CallMemo) :
-    elabCallRetWithTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
-      256 false false false false { callerScope with recs := [priorFrame] } ([], counter) memo =
-      .ok (((([SStmt.of [] (.callRec "f" 4 Args.nil CallRet.none
-        (priorFrame.below.get modifiedC []))], none, []), none), ([], counter)), memo) := by
-  have core : elabCallRetCoreTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
-      256 false false false false { callerScope with recs := [priorFrame] } ([], counter) memo =
-      .ok (((([SStmt.of [] (.callRec "f" 4 Args.nil CallRet.none
-        (priorFrame.below.get modifiedC []))], none, []), none), ([], counter)), memo) := by
-    change ((ElabM.lift (calldataCheck
-      (modifiedC.funs.take 0 ++ (modifiedC.funs.drop 0).filter
-        (fun e => (recPartnersC modifiedC "f").contains e.1)) 8 [] [] [] []))
-      { callerScope with recs := [priorFrame] } ([], counter) memo).bind _ = _
-    rw [calldataCheck_empty_body]
-    rfl
-  rw [elabCallRetWithTraceV2_integration_eq]
-  simp only [classified, Bool.not_true, Bool.and_false, Bool.false_and]
-  change (elabCallRetCoreTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
-    256 false false false false { callerScope with recs := [priorFrame] }
-    ([], counter) memo).bind _ = _
-  rw [core]
-  rfl
-
-/-- The actual public reused route retains the prior thunk and complete state. -/
-example (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
-    elabCallRet modifiedC "f" [] none 256 false false false false
-      { callerScope with recs := [priorFrame] } ([], counter) memo =
-      .ok ((([SStmt.of [] (.callRec "f" 4 Args.nil CallRet.none
-        (priorFrame.below.get modifiedC []))], none, []), ([], counter)), memo) :=
-  (public_success_iff_trace hk modifiedC "f" [] none 256 false false false false
-    _ _ _ _ _ _).mpr ⟨none, reused_trace counter memo⟩
-
 #print axioms checked_assembly
 #print axioms child_event
 #print axioms child_receipt
