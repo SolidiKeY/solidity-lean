@@ -992,6 +992,16 @@ theorem ChildLink.eval_replace_local {Γ τ σ} {root : Expr E Γ τ} {i : Sourc
   apply link.eval_replace m G F n p known
   intro frame k fuel
   cases k <;> cases known <;> rfl
+/-- Adding a local shifts the actual index while retaining the complete read result and state.
+This relates two intrinsic contexts; it does not assert general expression weakening. -/
+theorem Expr.eval_local_cons {Γ σ τ} (i : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout σ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.local (.there i)) m).eval G F n p known).run (.cons extra locals, state) =
+      let result := ((Expr.mk (.local i) m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  cases n <;> cases known <;> cases h : τ.containsCalldata <;>
+    simp only [Expr.eval, Expr.erase, evalE, Source.evalE, withLibraryCalldata, h] <;> rfl
 /-- Agreement on original argument expression occurrences preserves the converted helper action.
 The real conversion and value extraction still run under the unchanged caller frame. -/
 theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
@@ -1062,6 +1072,18 @@ theorem Expr.eval_assign {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool
   simp only [Expr.eval, Expr.erase, Expr.assign, evalE, Mode.node_root, Mode.child_node,
     evalE_checked, LValue.eval, ↓reduceIte]
   rfl
+/-- A local-to-local assignment shifts both indices under an added binding.
+The updated original store, complete failure and machine state are transported together. -/
+theorem Expr.eval_assign_locals_cons {Γ σ τ} (dst src : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout σ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there dst)) (.local (.there src))) m).eval G F n p known).run
+        (.cons extra locals, state) =
+      let result := ((Expr.mk (.assign (.local dst) (.local src)) m).eval G F n p known).run
+        (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | n) <;> cases known <;> cases h : τ.containsCalldata <;>
+    simp only [Expr.eval, evalE, Source.evalE, evalLoc, withLibraryCalldata, h] <;> rfl
 /-- Copy assignment retains its source type and the real storage-copy evidence. -/
 def Expr.assignCopy {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
     (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) : Expr E Γ τ :=
