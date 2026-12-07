@@ -10,9 +10,11 @@ namespace Solidity.Examples.Lowering.Total.OperationOverflowReference
 open Solidity.Source
 
 /-- For Solidity `x = v`, the storage write primitive needs no old-value read.
-At a missing persistent cell, inserting such a read fails with the complete original
+When the persistent `Storage.read` returns `none`, inserting such a read fails with the complete original
 state, whereas the type-correct nonstatic write succeeds with its exact journaled state.
-The hypotheses describe this primitive control, not a restriction on Request inputs. -/
+The premise concerns `Storage.read`, not raw `Storage.cell`: absent integer cells
+read zero, so this is not a numeric missing-cell counterexample. The hypotheses
+describe this primitive control, not a restriction on Request inputs. -/
 theorem missingCell_write_without_read {E : Env} {Γ : RCtx}
     (F : Fr) (p : SPath) (v : Val E.layout (E.cellTy p)) (x : EMState E Γ)
     (hp : E.transientRoot p = false) (hs : F.static = false)
