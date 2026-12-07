@@ -311,6 +311,7 @@ import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 import Solidity.Examples.ElabTotal.HoistArrayConditional
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
+import Solidity.Examples.ElabTotal.HoistAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchConditional
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
