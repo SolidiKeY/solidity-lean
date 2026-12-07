@@ -1,6 +1,7 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.KnotEdges
+import Solidity.Correctness.Elab.HoistPowerCongruence
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
@@ -970,4 +971,78 @@ theorem block_budget_obstruction (w : ElabV3.ExprWeights) (k : ElabV2.Knot ElabV
       ¬ WellFoundedRelation.rel (μ (.eval [])) (μ (.block [.eval []])) := by
   refine ⟨ElabAgree.knotF_block C0 k [.eval []] sc0, ?_⟩
   simp [RawStmt.flatMapDeep, RawStmt.exprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount, ElabV3.exprPotentials]; decide
+/-- The actual block arm selects only children with a smaller additive
+statement rank, in precisely the branch reader used by `elabBranchWith`.
+This covers arbitrary blocks and weights, not just the zero-budget witness. -/
+theorem block_statementBudget_descent [FreshNames] (C : Contract)
+    (w : ElabV3.ExprWeights) (sc : ElabScope) (ss : List RawStmt)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    ElabAgree.Agree sc (knotF C k (.stmt (.block ss)))
+      (elabBranchWith C (fun s => k (.stmt s)) ss) ∧
+    ∀ child ∈ ss, WellFoundedRelation.rel
+      (ElabV3.statementBudgetRank w C { sc with top := false } child)
+      (ElabV3.statementBudgetRank w C sc (.block ss)) := by
+  refine ⟨ElabAgree.knotF_block C k ss sc, ?_⟩
+  intro child hc
+  exact ElabV3.statementBudgetRank_child w C (ElabV2.callRank_branch C sc)
+    (by simp [RawStmt.blocks]) hc
+
+/-- The retained scalar-budget obstruction now strictly descends even when
+all expression reserves are zero; structural weight pays for the block edge. -/
+example :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun _ => 0, ternary := 0,
+        assignment := 0, compound := fun _ => 0, call := fun _ => 0,
+        named := 0, tuple := 0 }
+    WellFoundedRelation.rel
+      (ElabV3.statementBudgetRank w C0 { sc0 with top := false } (.eval []))
+      (ElabV3.statementBudgetRank w C0 sc0 (.block [.eval []])) := by
+  exact ElabV3.statementBudgetRank_child _ C0 (b := [.eval []])
+    (ElabV2.callRank_branch C0 sc0)
+    (by simp [RawStmt.blocks]) (by simp)
+
+/-- The production-capture budget permits positive reserves on every generated
+operation, including ternary and multiplication. Power reserve ten pays for
+the body budget eight and its one loop, in either evaluation order. -/
+example [FreshNames] (C : Contract) (rc : ElabRec C) (sc : ElabScope)
+    (a b first last : RawExpr) (captured : SProg C × List RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 1, unary := 1, binary := fun op => if op == .pow then 10 else 1,
+        ternary := 1, assignment := 1, compound := fun _ => 1,
+        call := fun _ => 1, named := 1, tuple := 1 }
+    ElabLoopMeasure.listCount ss +
+      ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+      ElabV3.exprPotential w (.binop .pow a b) := by
+  exact ElabV3.powerBody_budget_lt_of_capture_general _ (by decide)
+    C rc sc a b captured first last ss hout hpair hbody
+
+/-- The production power helper selects generated bodies below this budget.
+Operand and binary-fallback agreement remain separate obligations; this is
+conditional callback agreement, not complete knot stability or prelude descent. -/
+theorem hoist_pow_agree_of_bodyBudget [FreshNames] (C : Contract)
+    (w : ElabV3.ExprWeights)
+    (reserve : 1 + ElabV3.powerBodyPotentialBudget w < w.binary .pow)
+    (rc rd : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (ha : ElabAgree.Agree sc (rc.hoist a) (rd.hoist a))
+    (hb : ElabAgree.Agree sc (rc.hoist b) (rd.hoist b))
+    (hbin : ElabAgree.Agree sc (rc.hoistBinop .pow a b) (rd.hoistBinop .pow a b))
+    (hbody : ∀ ss, ElabLoopMeasure.listCount ss +
+      ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+      ElabV3.exprPotential w (.binop .pow a b) →
+      ElabAgree.Agree sc (rc.elabStmtsP ss) (rd.elabStmtsP ss)) :
+    ElabAgree.Agree sc (hoistWith C rc (.binop .pow a b))
+      (hoistWith C rd (.binop .pow a b)) := by
+  apply ElabAgree.hoistWith_pow_agree C rc rd sc a b ha hb hbin
+  intro captured first last ss hout hpair
+  dsimp only
+  intro hp
+  exact hbody ss (ElabV3.powerBody_budget_lt_of_capture_general w reserve
+    C rc sc a b captured first last ss hout hpair hp)
+
 end Solidity.Examples.ElabTotalMeasureV3
