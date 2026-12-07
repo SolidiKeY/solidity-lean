@@ -108,10 +108,34 @@ and complete failed state. No new axiom or assumed execution law is permitted.
 
 ## Syntax, erasure and exact execution obligations
 
-A new expression annotation wrapper will have an unrestricted `legacy` case
-for every `Source.RExpr E ctx t` and exposed `binary` / `unary` / `shift` operation
-sites. Each exposed site retains the original typed operands and installation.
-Its erasure reconstructs that *original* Source constructor, not temporaries,
+The proposed wrapper is explicitly **one exposed operation site**, with original
+Source operands, locations and callees. It is not a recursive decorated evaluator.
+A call reached while evaluating an operand remains ordinary Source execution.
+Whether this boundary supplies the live decoder prerequisite is a review gate;
+no full-domain integration is inferred from this local API.
+
+```lean
+structure Site where
+  origin : LoopExhaustionReference.Origin
+  installed : Option Installed
+
+inductive Expr (E : Source.Env) (ctx : Source.RCtx) : Source.STy → Type where
+  | legacy {t} : Source.RExpr E ctx t → Expr E ctx t
+  | binary {t} : Site → Source.BinOp →
+      Source.RExpr E ctx t → Source.RExpr E ctx t → Expr E ctx t
+  | unary {t} : Site → Source.PrefixOp → Source.RExpr E ctx t → Expr E ctx t
+  | bump {t} : Site → Bool → Bool → Source.RLVal E ctx t → Expr E ctx t
+  | shift {t s} : Site → Source.BinOp → Source.RExpr E ctx t →
+      Source.RExpr E ctx s → s.isAmount = true → Expr E ctx t
+  | compound {t s} (site : Site) (op : Source.AssignOp)
+      (loc : Source.RLVal E ctx t) (rhs : Source.RExpr E ctx s)
+      (fits : op.fits E.isBase E.mapFree s t = true) : Expr E ctx t
+```
+
+Erasure drops `Site`; `binary`, `unary`, `bump`, `shift`, `compound` reconstruct
+Source `.binary`, `.unary`, `.incDec`, `.shiftLike`, `.compound`, respectively,
+preserving every operand, location, Boolean and typing witness.
+Erasure reconstructs that *original* Source constructor, not temporaries,
 re-evaluated guards or lowered target syntax. Bump/compound writeback uses the
 same pure operation rule at the Source location boundary; it must retain the
 resolved location and old value, with no second location evaluation/read.
@@ -158,6 +182,75 @@ before evaluating operands or creating a receipt. Do not claim same-horizon
 whole-program equivalence for inserted statement wrappers, nor a uniform offset
 for recursive insertion. A structural cost relation or cofinal horizon theorem
 would be required for such an integration, beyond these local equations.
+
+## Additional exact leaf equations proposed for review
+
+In the equations below, `p : Point E ctx`, `op : Operation E.layout t`, and
+`st : Source.EMState E ctx`. Let `hc : p.frame.checked = true` and
+`hf : op.range = some false`. The notation `receipt mode` means exactly
+`⟨ctx, t, p, op, mode, st, hf, hc⟩`, with no input or execution premise beyond
+these displayed field proofs. These are unproved proposed signatures:
+
+```lean
+apply_ignoring_false :
+  (apply p (some .ignoring) op).run st =
+    (.error (.refused (receipt .ignoring)), st)
+apply_checking_false :
+  (apply p (some (.checking false)) op).run st =
+    (.error (.assertion (receipt (.checking false))), st)
+apply_panic_false :
+  (apply p (some (.checking true)) op).run st =
+    (.error (.source (.revert (Source.panicData .arithmetic))), st)
+```
+
+`apply_unchecked`, `apply_unguarded`, `apply_true` each have the same complete
+right-hand side as `apply_uninstalled`, under respectively
+`p.frame.checked = false`, `op.range = none`, `op.range = some true`.
+Reached refusal implies receipt installation `.ignoring`; reached assertion
+implies `.checking false`. Both imply exactly the current context, point,
+operation and state above, and the two displayed guard proofs. They are disjoint
+from `.source .timeout` and from every other Source halt, including empty revert.
+
+`lift action` maps any Source result by `inject` with identical post-state.
+The proposed public `run_bind` equation is:
+
+```lean
+(action >>= next).run st = match action.run st with
+  | (.ok value, after) => (next value).run after
+  | (.error why, after) => (.error why, after)
+```
+
+This is the failure equation at every operand/conversion/write boundary. A false
+guard skips the continuation, including writeback; any error preceding `apply`
+skips `apply`. Execution must expose the complete spine equation for each of the
+five constructors, not merely invoke `run_bind` as a substitute for proving the
+spine matches Source. Bump/compound at `n+1` use Source `evalLoc`, `convRV` and
+`writeLoc` at `n`; they do not add an extra horizon for the guard. Shift at `n+2`
+uses pair at `n+1`, then amount conversion, then value conversion, then `apply`.
+Binary/shift at horizon one invoke pair at zero and return its exact timeout
+state, subject first to Source's calldata wrapper; a blocked calldata observation
+can instead be stuck before the pair. Logical binary spines use the original
+short-circuit evaluator because no operation guard applies. Horizon-zero Source
+timeout precedes even the calldata wrapper.
+
+A proposed observation is deliberately separate from Source `Outcome`: successful
+values, Source revert bytes, assertion failure, and refusal are four different
+terminal alternatives; timeout and stuck have no terminal observation, while the
+raw result always retains their exact errors and states. Assertion and refusal
+propagate through `attempt` and typed `sub` without rollback at this boundary.
+There is no new annotated call-boundary operator in this proposal. Its absence
+must not be read as a theorem about assertion handling by an enclosing catch.
+If the consumer needs recursive instrumentation, its call/rollback/observation
+contract must be specified and reviewed before this boundary can be delivered
+as sufficient. No target execution is used to define these observations.
+
+The narrow-width review counterexample is `uint8(255) + uint8(1)` in an explicit
+ignoring region: the proposed Source-width guard refuses before writeback, while
+a 256-bit target arithmetic guard succeeds and any later narrow check has its
+own failure and writeback position. Neither correspondence nor admissibility of
+this mismatch has been established. This is an unresolved contract question;
+implementation/adoption is blocked on the live consumer's concrete placement
+review, not repaired by excluding this request or adding a producer premise.
 
 ## Review and delivery obligations
 
