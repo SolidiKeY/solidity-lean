@@ -2065,6 +2065,101 @@ workflow command and resolution controls, workflow equivalence, real-host
 rollout and factory resource enforcement remain open. No parent budget,
 `budget_root`, `recut_kept`, assertion or existing-prefix refusal is weakened.
 
+## Source-layout and terminal supplement to r1207
+
+These runs supplement the installed full run without rewriting its failures or
+skip ledger. The retained source-tree executable and installed executable still
+have SHA256 `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+Their resolution probes distinguish source `Lib/test/` with
+`sysconfig.is_python_build() == True` from installed `prefix/lib/python3.12/test/`
+with that predicate false. No source assertion or predicate was changed.
+
+With `root=/workspace/scratch/cpython-r1207-run` and a fresh owned
+`extra=/workspace/scratch/cpython-r1207-source-supplement`, the source-mode
+selection ran from `$root/Python-3.12.14`:
+
+```sh
+TMPDIR=/workspace/scratch/cp1207-src \
+PKG_CONFIG_SYSROOT_DIR="$root/deps/overlay" \
+CPYTHON_REHEARSAL_SERIAL_MAKE=1 PATH="$root/serial-bin:$PATH" \
+"$root/Python-3.12.14/python" -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --randseed=4189813857 \
+  --tempdir=/workspace/scratch/cp1207-src \
+  --junit-xml="$extra/evidence/source-layout.xml" \
+  test_asdl_parser test_clinic test_embed test_peg_generator test_tools
+```
+
+This is the inner command. The archived launch uses the existing writer lock
+and reviewed `supervise.py`, copied into the fresh supplement root, with a
+1,800-second deadline, 12 GiB available-memory/free-disk admission, 0.5-second
+memory polling, disabled core dumps and owned-group cleanup. The temporary
+path was exclusively created. All five groups passed: **380 cases reported,
+four skips, no failures or errors**, exit 0 in **310.259 seconds** of supervisor
+wall time. No selected group was omitted or interrupted.
+
+The four remaining `test_embed` skips were:
+
+| Case | Upstream reason |
+|---|---|
+| `InitConfigTests.test_getpath_abspath_win32` | Specific to Windows. |
+| `InitConfigTests.test_init_pybuilddir_win32` | `See test_init_pybuilddir`. |
+| `InitConfigTests.test_init_read_set` | Since 3.11, path calculations no longer occur on read. |
+| `MiscTests.test_no_memleak` | `-X showrefcount` requires a debug build. |
+
+The normal freeze test copied the source into its owned output directory,
+cleaned only that copy, and used separate auxiliary build/install paths.
+A live process/ancestry receipt recorded `/usr/bin/make -j3 -j1 COMPILEALL_OPTS=-j1`,
+confirming the opt-in serial override. That new auxiliary-build pass does not
+waive the predecessor's recorded failure. Parser-generator tests used bundled
+wheel archives in their own temporary venv; nothing was installed into the
+retained interpreter prefix. The Windows-only regrtest `test.bat` case and
+unavailable GDB coverage remain open; they were not relabeled as passes.
+
+A separate owned PTY supplied a 24-row, 80-column controlling terminal with
+`TERM=xterm-256color`. The unchanged installed interpreter ran:
+
+```sh
+"$root/prefix/bin/python3.12" -E -Wd -m test --single-process -v -u all \
+  --timeout=1200 --randseed=4189813857 \
+  --tempdir=/workspace/scratch/cp1207-tty \
+  --junit-xml="$extra/evidence/terminal.xml" test_curses test_ioctl
+```
+
+Single-process mode preserves the controlling terminal for these tests. Both
+groups passed: **84 cases, zero skips/failures/errors**, exit 0 in **1.128 seconds**
+of outer-supervisor wall time. This selection includes previously exercised
+cases; do not add its count to earlier totals as unique new coverage.
+The original ten curses skips and whole-group ioctl skip remain in the full-run
+ledger, with these separate observations providing supplemental coverage.
+
+The archived `pty-run.py` reserves fresh output paths before forking. It records
+the child's PID, process group, session and terminal attachment before exec,
+and validates that report in the parent.
+It drains output continuously, uses a 300-second inner deadline and a 10-second
+child-group SIGINT grace before SIGKILL, followed by bounded reaping. Its shorter
+cleanup grace leaves room within the outer supervisor's 30-second grace on a
+memory stop. The outer deadline was 600 seconds. Launch both wrappers through
+`flock "$writer_lock" python3 "$extra/supervise.py" ...`; the archived commands
+retain all environment, directory and deadline arguments. No deadline, guard
+stop, interruption, cleanup error or live group survivor was recorded.
+
+Minimum sampled available memory was 17,482,784,768 bytes for the source selection
+and 17,924,653,056 bytes for the PTY selection. Final checks preserved all 4,577
+archive source files, 1,801 installed source files, both interpreter hashes,
+thirteen extension hashes and the embedding helper hash. The ownership scan
+found no live owned matches; the empty source/PTY temporary directories were
+removed. Retain the supplement receipts until review; rollback removes only
+this new supplement directory after ownership/process checks and evidence
+preservation. The retained build, installed prefix, dependency overlays and
+original archive are not part of that cleanup.
+
+These passes do not establish a successful full-suite run or workflow equivalence.
+All prior failure/interruption ledgers, unresolved optional/platform/debug/memory
+coverage, source/signer limitations, H7503/H7505 exact-command/environment controls,
+original tested handoff and factory host rollout/resource obligations remain.
+No systemd scope, hard 16 GiB enforcement, Lean proof or runtime PASS is claimed;
+parent budgets, `budget_root`, `recut_kept` and refusals are unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
