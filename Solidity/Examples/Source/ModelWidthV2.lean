@@ -1,4 +1,4 @@
-import Solidity.Source.ModelWidthV2.Typing
+import Solidity.Source.ModelWidthV2.Evaluation
 
 /-! Controls for the unfrozen carrier/typing prototype. These do not prove
 producer success, arithmetic evaluation, or accepted-input completeness. -/
@@ -66,6 +66,57 @@ example (t : Solidity.Source.IntTy) :
     (Integer.ofSource t).bits = t.bits :=
   ⟨Integer.ofSource_signed t, Integer.ofSource_bits t⟩
 
+/-- A mixed context selects only the intrinsically typed integer slot. -/
+def selectCaller : Embedding [uint7] [.source .bool, uint7] :=
+  .skip (.keep .nil)
+
+/-- An effectful failing computation retains both its local write and the
+entire replacement post-state. The skipped Boolean slot survives unchanged. -/
+example (E : Solidity.Source.Env) (s s' : Solidity.Source.St E)
+    (old : Value E.layout uint7) (b : Bool) :
+    (selectCaller.lift (do
+      Solidity.Source.EM.setLocals (.cons (wideCaller E) .nil)
+      Solidity.Source.EM.setSt s'
+      Solidity.Source.EM.halt (α := Unit) (.revert []))).run
+        (.cons (.bool b) (.cons old .nil), s) =
+      (.error (.revert []), (.cons (.bool b) (.cons (wideCaller E) .nil), s')) := rfl
+
+example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (a b : Solidity.Source.Locals E.layout (eraseCtx Γ)) :
+    e.project (e.writeback outer a) = a ∧
+    e.writeback outer (e.project outer) = outer ∧
+    e.writeback (e.writeback outer a) b = e.writeback outer b :=
+  ⟨e.project_writeback outer a, e.writeback_project outer, e.writeback_writeback outer a b⟩
+
+example {Γ Δ : Ctx} {τ : Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ)) (i : Idx Γ τ)
+    (v : Value E.layout τ) :
+    (e.project outer).get i.erase = outer.get (e.index i).erase ∧
+    e.writeback outer (inner.set i.erase v) =
+      (e.writeback outer inner).set (e.index i).erase v :=
+  ⟨e.project_get outer i, e.writeback_set outer inner i v⟩
+
+example {Γ Δ : Ctx} {τ : Ty} (e : Embedding Γ Δ) (i j : Idx Γ τ)
+    (h : e.index i = e.index j) : i = j := e.index_injective h
+
+example (E : Solidity.Source.Env) (b : Bool) (x y : Value E.layout uint7) :
+    (selectCaller.writeback (.cons (.bool b) (.cons x .nil)) (.cons y .nil)).get .here =
+      Solidity.Source.Val.bool b :=
+  selectCaller.writeback_skipped .here .here _ _
+
+example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (m : Solidity.Source.EM E (eraseCtx Γ) Unit)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ))
+    (s s' : Solidity.Source.St E) (halt : Solidity.Source.Halt)
+    (h : m.run (e.project outer, s) = (.error halt, (inner, s'))) :
+    (e.lift m).run (outer, s) = (.error halt, (e.writeback outer inner, s')) :=
+  e.lift_result m outer s s' (.error halt) inner h
+
+#print axioms Embedding.lift_result
+#print axioms Embedding.writeback_skipped
 #print axioms cannot_relabel_seven_as_eight
 #print axioms Solidity.Source.ModelWidthV2.uint7_carrier
 

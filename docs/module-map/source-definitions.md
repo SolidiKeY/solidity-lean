@@ -93,6 +93,7 @@
 | `Source/InferHelpers.lean` | Canonical shallow mapping, payable-argument and conversion-location helpers for the source/static pointwise agreement interface; exact rule equations and branch controls. |
 | `Source/ModelWidthV2.lean` | Additive model-width carrier proposal for H8462/H8489. |
 | `Source/ModelWidthV2/Typing.lean` | Review prototype, not a frozen consumer interface. |
+| `Source/ModelWidthV2/Evaluation.lean` | Provisional local-state transport for the model-width review. |
 | `Source/Agreement/NormalBoolBindings.lean` | Actual boolean literal initializer normal-step producer and two-initializer composition, retaining primitive locals only. |
 | `Source/Agreement/NormalBoolControls.lean` | Concrete two-literal importing client, actual Source horizon controls and false-versus-true initializer countercontrol. |
 | `Source/Agreement/NormalStep.lean` | Explicit per-statement normal-result producer premise over existing Source and model evaluators. |
