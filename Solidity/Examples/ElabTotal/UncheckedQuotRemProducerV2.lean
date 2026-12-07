@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Semantics.RunFuel
 import Solidity.Source.Observe
 

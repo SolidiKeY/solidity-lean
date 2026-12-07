@@ -1,0 +1,497 @@
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+
+/-! Closed signed quotient capture computations through the existing producer actions.
+These laws retain actual enum, checking and freshness branches; signed quotient
+public receipts and execution preservation remain separate obligations. -/
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/- Closed widening-tree computation laws. These retain actual enum, checking and
+freshness branches; they do not establish signed quotient public receipts. -/
+/-- Named signed widening retains the actual freshness refusal and full result. -/
+theorem castCapture_int_name (Γ : ECtx) (a : String) (n k : Nat)
+    (rows : List (String × Nat)) (hn : n ≤ 256)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n rows))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "int" (.name a) sc (Γ, k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+        (some (.simple (.local ia))))], .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k), .val .int 256) :: Γ, k + 1)), memo)) := by
+  rw [castCapture_run]
+  have hc : castTy? "int" = some (.int, 256) := signed_cast_type 256 (by decide)
+  have ht := raw_name_type C Γ a .int n rows ha
+  have hi := name_check C Γ.toNCtx a .int ia hta hia
+  simp only [hc, ht, RawExpr.litVal?, Bool.and_true, beq_self_eq_true, hn, decide_true,
+    ↓reduceIte, bind, Except.bind, pure, Except.pure, hi]
+/-- At every positive argument depth the name is transparent; actual enum priority remains. -/
+theorem hoistDepth_int_name (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
+    (a : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistDepth C stmt (depth + 2) (.call "int" [.name a]) sc st memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some members => enumCapture C members.length (.name a)
+      | none => castCapture C "int" (.name a)) sc st memo := by
+  have finish (act : ElabM (SProg C × RawExpr)) :
+      (act >>= fun x => pure (x.1, x.2)) sc st memo = act sc st memo := by
+    cases h : act sc st memo with
+    | error e =>
+      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+        StateT.pure, Except.bind, Except.pure, h]
+    | ok out =>
+      rcases out with ⟨⟨⟨P, e⟩, st'⟩, m⟩
+      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+        StateT.pure, Except.bind, Except.pure, h]
+  have leaf : hoistDepth C stmt (depth + 1) (.name a) = pure ([], .name a) := rfl
+  have sel := select_int C sc (.name a)
+  cases he : Semantics.lookupBy "int" C.enums with
+  | none =>
+    rw [he] at sel
+    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "int" (.name a) .cast sel]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
+    exact finish _
+  | some members =>
+    rw [he] at sel
+    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "int" (.name a)
+      (.enum members.length) sel]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
+    exact finish _
+/-- A signed local cannot supply the actual unsigned enum operand check. -/
+theorem int_name_uint_error (Γ : NCtx) (a : String)
+    (ia : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia) :
+    check C Γ .uint (.name a) = .error "a int where a uint is expected" := by
+  have hs := name_synth C Γ a .int ia hta hia
+  rw [check, checkVia, hs]
+  · rfl
+  all_goals intros; contradiction
+
+/-- Actual enum-name collision refuses before allocation; failure returns no state. -/
+theorem enumCapture_int_name_error (Γ : ECtx) (a : String) (members k : Nat)
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    enumCapture C members (.name a) sc (Γ, k) memo =
+      .error "a int where a uint is expected" := by
+  have hc := int_name_uint_error C Γ.toNCtx a ia hta hia
+  unfold enumCapture
+  simp only [nctx, checkIn, hc, bind, pure, get, getThe, MonadStateOf.get,
+    ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
+    ElabM.lift, StateT.lift, liftM, monadLift, MonadLift.monadLift, Except.bind, Except.pure]
+
+/-- Actual generated widening call, including enum collision and freshness errors. -/
+theorem hoistDepth_int_name_run (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
+    (Γ : ECtx) (a : String) (n k : Nat) (rows : List (String × Nat)) (hn : n ≤ 256)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n rows))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    hoistDepth C stmt (depth + 2) (.call "int" [.name a]) sc (Γ, k) memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ (toString (Var.fresh "se" k))
+        pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+          (some (.simple (.local ia))))], .name (toString (Var.fresh "se" k))),
+          ((toString (Var.fresh "se" k), .val .int 256) :: Γ, k + 1)), memo)) := by
+  rw [hoistDepth_int_name]
+  cases he : Semantics.lookupBy "int" C.enums with
+  | none => exact castCapture_int_name C Γ a n k rows hn ha ia hta hia sc memo
+  | some members => exact enumCapture_int_name_error C Γ a members.length k ia hta hia sc memo
+/-- Actual parsed lookup after a signed capture: a collision selects the new head. -/
+theorem int_capture_lookup (Γ : ECtx) (capture a : String) :
+    (ECtx.toNCtx ((capture, LocalTy.val .int 256) :: Γ)).lookupTy (Var.ofName a) =
+      if Var.ofName capture = Var.ofName a then some (.val .int)
+      else Γ.toNCtx.lookupTy (Var.ofName a) := rfl
+
+/-- Complete typed-slot query after capture, retaining collisions and previous errors. -/
+theorem int_capture_idx (Γ : ECtx) (capture a : String) :
+    (ECtx.toNCtx ((capture, LocalTy.val .int 256) :: Γ)).idx (Var.ofName a) (.val .int) =
+      if Var.ofName capture = Var.ofName a then .ok .here
+      else (Γ.toNCtx.idx (Var.ofName a) (.val .int)).map Idx.there := by
+  change NCtx.idx ((Var.ofName capture, .val .int) :: Γ.toNCtx) (Var.ofName a) (.val .int) = _
+  by_cases same : Var.ofName capture = Var.ofName a
+  · rw [same]
+    simp [NCtx.idx, NCtx.find]
+    rfl
+  · simp only [NCtx.idx, NCtx.find, same, ↓reduceDIte, ↓reduceIte]
+    cases Γ.toNCtx.find (Var.ofName a) (.val .int) with
+    | error e => rfl
+    | ok i => rfl
+/-- The two generated widening calls introduce no intervening capture or narrow guard. -/
+theorem hoistPair_int_names (h : RawExpr → ElabM (SProg C × RawExpr))
+    (a b : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistPairWith C h (.call "int" [.name a]) (.call "int" [.name b]) sc st memo =
+      (do let (P, a') ← h (.call "int" [.name a])
+          let (Q, b') ← h (.call "int" [.name b])
+          pure (P ++ Q, a', b')) sc st memo := by
+  have hc : castTy? "int" = some (.int, 256) := signed_cast_type 256 (by decide)
+  have power (sc' : ElabScope) (Γ : ECtx) :
+      powerDataNeeded C sc' Γ (.call "int" [.name b]) = false := by
+    simp [powerDataNeeded, RawExpr.any]
+  have narrow (Γ : ECtx) : hasNarrow C Γ (.call "int" [.name b]) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have inc : (RawExpr.call "int" [.name b]).hasIncDec = false := by
+    simp [RawExpr.hasIncDec, RawExpr.any, hc]
+  have cast : (RawExpr.call "int" [.name b]).hasCast = true := by
+    simp [RawExpr.hasCast, RawExpr.any, hc]
+  simp only [hoistPairWith, power, captureBefore, narrow, inc, cast,
+    List.any_cons, List.any_nil, List.append_nil, Bool.or_false, Bool.false_or,
+    Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or,
+    Bool.false_eq_true, Bool.true_eq, ↓reduceIte,
+    bind, pure, read, readThe, MonadReaderOf.read, ReaderT.read,
+    ctx, get, getThe, MonadStateOf.get, ReaderT.bind, StateT.bind,
+    ReaderT.pure, StateT.pure, StateT.get, StateT.lift, liftM,
+    monadLift, MonadLift.monadLift, Except.bind, Except.pure]
+/-- Actual binary schedule preserves the quotient operand positions. -/
+theorem hoistBinop_int_quotient (h : RawExpr → ElabM (SProg C × RawExpr))
+    (a b : String) :
+    hoistBinopWith C h .div (.call "int" [.name a]) (.call "int" [.name b]) =
+      (if C.evalOrder.binaryLeftToRight then do
+        let (P, a') ← h (.call "int" [.name a])
+        let (Q, b') ← h (.call "int" [.name b])
+        pure (P ++ Q, .binop .div a' b')
+      else do
+        let (P, b') ← h (.call "int" [.name b])
+        let (Q, a') ← h (.call "int" [.name a])
+        pure (P ++ Q, .binop .div a' b')) := by
+  have pair (x y : String) :
+      hoistPairWith C h (.call "int" [.name x]) (.call "int" [.name y]) =
+        (do let (P, x') ← h (.call "int" [.name x])
+            let (Q, y') ← h (.call "int" [.name y])
+            pure (P ++ Q, x', y')) := by
+    funext sc st memo
+    exact hoistPair_int_names C h x y sc st memo
+  unfold hoistBinopWith
+  cases order : C.evalOrder.binaryLeftToRight <;>
+    simp only [Bool.false_eq_true, Bool.true_eq, ↓reduceIte, pair, bind_assoc, pure_bind]
+/-- Actual quotient arm retains its final narrowing action after binary hoisting. -/
+theorem hoistWith_int_quotient (rc : ElabRec C) (a b : String) :
+    hoistWith C rc (.binop .div (.call "int" [.name a]) (.call "int" [.name b])) =
+      (do let (P, e) ← rc.hoistBinop .div (.call "int" [.name a]) (.call "int" [.name b])
+          let (Q, e) ← narrowCapture C e
+          pure (P ++ Q, e)) := by
+  funext sc st memo
+  rfl
+/-- Structural quotient recursion reaches the same positive-depth generated calls. -/
+theorem hoistDepth_int_quotient (stmt : RawStmt → ElabM (SProg C))
+    (depth : Nat) (a b : String) :
+    hoistDepth C stmt (depth + 1)
+      (.binop .div (.call "int" [.name a]) (.call "int" [.name b])) =
+      (do let (P, e) ← hoistBinopWith C (hoistDepth C stmt (depth + 1)) .div
+            (.call "int" [.name a]) (.call "int" [.name b])
+          let (Q, e) ← narrowCapture C e
+          pure (P ++ Q, e)) := by
+  conv =>
+    lhs
+    rw [hoistDepth_succ]
+    unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+    simp only [RawExpr.nodes, RawExpr.nodesList]
+    rw [ElabHoist.hoistFuel]
+    simp only [ElabHoist.structural, ↓reduceIte]
+    rw [hoistWith_int_quotient]
+  dsimp only
+  rw [hoistBinop_int_quotient, hoistBinop_int_quotient]
+  cases order : C.evalOrder.binaryLeftToRight <;>
+    simp only [Bool.false_eq_true, Bool.true_eq, ↓reduceIte,
+      ElabHoist.hoistFuel, ElabHoist.structural, ElabHoist.namedClosure,
+      hoistDepth_succ_call]
+/-- Actual outer conversion uses the node-derived depth seven, with its enum priority. -/
+theorem hoist_outer_quotient (stmt : RawStmt → ElabM (SProg C))
+    (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (a b : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoist C stmt (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc st memo =
+      (do let (P, e) ← hoistDepth C stmt 6
+            (.binop .div (.call "int" [.name a]) (.call "int" [.name b]))
+          let (Q, e) ← match Semantics.lookupBy (tyName .int n) C.enums with
+            | some members => enumCapture C members.length e
+            | none => castCapture C (tyName .int n) e
+          pure (P ++ Q, e)) sc st memo := by
+  change hoistDepth C stmt (6 + 1) (.call (tyName .int n)
+    [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc st memo = _
+  have sel := select_signed_width C sc n valid
+    (.binop .div (.call "int" [.name a]) (.call "int" [.name b]))
+  cases he : Semantics.lookupBy (tyName .int n) C.enums with
+  | none =>
+    rw [he] at sel
+    simpa only [he, ElabAgree.Conversion.Arm.capture] using
+      hoistDepth_conversion C stmt 6 sc st memo (tyName .int n)
+        (.binop .div (.call "int" [.name a]) (.call "int" [.name b])) .cast sel
+  | some members =>
+    rw [he] at sel
+    simpa only [he, ElabAgree.Conversion.Arm.capture] using
+      hoistDepth_conversion C stmt 6 sc st memo (tyName .int n)
+        (.binop .div (.call "int" [.name a]) (.call "int" [.name b]))
+        (.enum members.length) sel
+/-- The actual widening-tree hoist is closed over existing capture actions, in either schedule. -/
+theorem hoist_widening_tree_closed (stmt : RawStmt → ElabM (SProg C))
+    (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (a b : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let convert (f : String) (e : RawExpr) : ElabM (SProg C × RawExpr) :=
+      match Semantics.lookupBy f C.enums with
+      | some members => enumCapture C members.length e
+      | none => castCapture C f e
+    hoist C stmt (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc st memo =
+      (do let (P, e) ← if C.evalOrder.binaryLeftToRight then do
+            let (P, a') ← convert "int" (.name a)
+            let (Q, b') ← convert "int" (.name b)
+            pure (P ++ Q, RawExpr.binop .div a' b')
+          else do
+            let (P, b') ← convert "int" (.name b)
+            let (Q, a') ← convert "int" (.name a)
+            pure (P ++ Q, RawExpr.binop .div a' b')
+          let (Q, e) ← narrowCapture C e
+          let (R, e) ← convert (tyName .int n) e
+          pure (P ++ Q ++ R, e)) sc st memo := by
+  dsimp only
+  rw [hoist_outer_quotient C stmt n valid a b sc st memo]
+  rw [hoistDepth_int_quotient C stmt 5 a b]
+  rw [hoistBinop_int_quotient]
+  have call (x : String) : hoistDepth C stmt 6 (.call "int" [.name x]) =
+      (match Semantics.lookupBy "int" C.enums with
+      | some members => enumCapture C members.length (.name x)
+      | none => castCapture C "int" (.name x)) := by
+    funext sc' st' memo'
+    exact hoistDepth_int_name C stmt 4 x sc' st' memo'
+  cases order : C.evalOrder.binaryLeftToRight <;>
+    cases outer : Semantics.lookupBy (tyName .int n) C.enums <;>
+    simp only [call, bind_assoc, pure_bind, Bool.false_eq_true, Bool.true_eq, ↓reduceIte]
+/-- This widening tree is independent of the statement callback, at complete results. -/
+theorem hoist_widening_tree_callback (left right : RawStmt → ElabM (SProg C))
+    (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (a b : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoist C left (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc st memo =
+    hoist C right (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc st memo := by
+  rw [hoist_widening_tree_closed C left n valid a b sc st memo,
+      hoist_widening_tree_closed C right n valid a b sc st memo]
+/-- The actual final narrow-capture action is empty for named int256 operands. -/
+theorem narrowCapture_int256_quotient (Γ : ECtx) (a b : String) (k : Nat)
+    (ra rb : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256 ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256 rb))
+    (sc : ElabScope) (memo : CallMemo) :
+    narrowCapture C (.binop .div (.name a) (.name b)) sc (Γ, k) memo =
+      .ok ((([], .binop .div (.name a) (.name b)), (Γ, k)), memo) := by
+  have ty : intTyOf C Γ (.binop .div (.name a) (.name b)) = some (.int, 256) := by
+    change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    rw [raw_name_type C Γ a .int 256 ra ha, raw_name_type C Γ b .int 256 rb hb]
+    rfl
+  have noCapture : checkedNarrow? C Γ (.binop .div (.name a) (.name b)) = none := by
+    simp only [checkedNarrow?, ty]
+    rfl
+  unfold narrowCapture
+  simp only [ctx, bind, pure, get, getThe, MonadStateOf.get, ReaderT.bind,
+    StateT.bind, StateT.get, ReaderT.pure, StateT.pure, liftM, monadLift,
+    MonadLift.monadLift, StateT.lift, Except.bind, Except.pure, noCapture]
+/-- Actual narrow signed quotient cast, with the original checker and freshness errors. -/
+theorem castCapture_narrow_quotient (Γ : ECtx) (a b : String) (n k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (ra rb : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256 ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256 rb))
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture C (tyName .int n) (.binop .div (.name a) (.name b)) sc (Γ, k) memo =
+      (do let v ← check C Γ.toNCtx .int
+            (signedAt n (.unop .toUint (.binop .div (.name a) (.name b))))
+          let x := Var.fresh "se" k
+          checkFresh C Γ (toString x)
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int x (some v))], .name (toString x)),
+            ((toString x, .val .int n) :: Γ, k + 1)), memo)) := by
+  have ty : intTyOf C Γ (.binop .div (.name a) (.name b)) = some (.int, 256) := by
+    change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    rw [raw_name_type C Γ a .int 256 ra ha, raw_name_type C Γ b .int 256 rb hb]
+    rfl
+  have notWide : ¬256 ≤ n := by omega
+  rw [castCapture_run]
+  simp only [signed_cast_type n valid, ty, RawExpr.litVal?, beq_self_eq_true,
+    notWide, decide_false, Bool.and_false, Bool.false_eq_true, Bool.true_eq,
+    ↓reduceIte, bind, Except.bind, pure, Except.pure]
+/-- Actual signed quotient synthesis on the queried slots, including coincident slots. -/
+theorem int_quotient_synth (Γ : NCtx) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    synth C Γ (.binop .div (.name a) (.name b)) =
+      .ok (.val .int (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib)))) := by
+  have sa := name_synth C Γ a .int ia hta hia
+  have ca := name_check C Γ a .int ia hta hia
+  have cb := name_check C Γ b .int ib htb hib
+  rw [synth]
+  simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, pure_bind, bind, Except.bind, sa, TExpr.toVal?]
+  simp only [ca, cb]
+  rfl
+  all_goals intros; contradiction
+
+/-- The actual raw capture binding adds exactly its declared intrinsic slot.
+This does not assert that later name lookup preserves an older parsed alias. -/
+theorem capture_toNCtx (Γ : ECtx) (p : PrimTy) (n k : Nat) :
+    ECtx.toNCtx ((toString (Var.fresh "se" k), .val p n) :: Γ) =
+      (Var.fresh "se" k, .val p) :: Γ.toNCtx := by
+  have name : Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k := by
+    change (match FreshNames.parse (FreshNames.name "se" k) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) k]
+  simp only [ECtx.toNCtx, List.map_cons, name]
+  rfl
+/-- Actual chaining of a capture prefix uses the extended names and full context. -/
+theorem chain_decl_prefix (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v : Val C Γ.ctx p) (rest : SProg C) :
+    SProg.chain Γ.names Γ.ctx (SStmt.of Γ (.declLocal p x (some v)) :: rest) =
+      (do let ⟨final, program⟩ ← SProg.chain (x :: Γ.names) (.val p :: Γ.ctx) rest
+          pure ⟨final, .cons (.declLocal p x (some v)) program⟩) := by
+  simp only [SProg.chain, SStmt.place, SStmt.of]
+  rfl
+/-- The emitted capture declaration chains to its actual larger final context. -/
+theorem chain_decl_single (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v : Val C Γ.ctx p) :
+    SProg.chain Γ.names Γ.ctx [SStmt.of Γ (.declLocal p x (some v))] =
+      .ok ⟨.val p :: Γ.ctx, .cons (.declLocal p x (some v)) .nil⟩ := by
+  rw [chain_decl_prefix]
+  rfl
+
+/-- The actual unary synthesis arm follows its operand's intrinsic type. -/
+theorem synth_unary (Γ : NCtx) (op : UnOp) (p : PrimTy) (e : RawExpr)
+    (v : Val C Γ.ctx p) (notNeg : op ≠ .neg) (accepts : op.accepts p = true)
+    (hs : synth C Γ e = .ok (.val p v)) :
+    synth C Γ (.unop op e) = .ok (.val (op.ret p) (.unop op accepts rfl v)) := by
+  rw [synth]
+  all_goals simp_all [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+  split
+  · rfl
+  · simp_all
+/-- The existing word conversion checks the named signed quotient. -/
+theorem quotient_word_check (Γ : NCtx) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    check C Γ .uint (.unop .toUint (.binop .div (.name a) (.name b))) =
+      .ok (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib)))) := by
+  have hs := synth_unary C Γ .toUint .int _ _ (by decide) rfl
+    (int_quotient_synth C Γ a b ia ib hta hia htb hib)
+  rw [check, checkVia, hs]
+  rfl
+  all_goals intros; simp_all
+/-- A natural-number literal is checked by the existing literal range test. -/
+theorem literal_check (Γ : NCtx) (p : PrimTy) (k : Nat)
+    (range : p.inRange (k : Int) = true) :
+    check C Γ p (.num k) = .ok (.simple (.lit (k : Int) range)) := by
+  have hl : litAt C Γ p (k : Int) = .ok (.lit (k : Int) range) := by
+    unfold litAt
+    split
+    · rfl
+    · simp_all
+  simp [check, hl, bind, Except.bind, pure, Except.pure]
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_int_name
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_name
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_name_uint_error' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_name_uint_error
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.enumCapture_int_name_error' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.enumCapture_int_name_error
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_name_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_name_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_capture_lookup' does not depend on any axioms -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_capture_lookup
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_capture_idx' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_capture_idx
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistPair_int_names' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistPair_int_names
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistBinop_int_quotient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistBinop_int_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistWith_int_quotient' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistWith_int_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_quotient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_int_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoist_outer_quotient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoist_outer_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_closed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_closed
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_callback' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_callback
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowCapture_int256_quotient' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowCapture_int256_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_narrow_quotient' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_narrow_quotient
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_quotient_synth' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_quotient_synth
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.capture_toNCtx' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.capture_toNCtx
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_decl_prefix' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_decl_prefix
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_decl_single' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_decl_single
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.synth_unary' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.synth_unary
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.quotient_word_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.quotient_word_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.literal_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.literal_check
