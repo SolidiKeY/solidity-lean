@@ -763,4 +763,65 @@ theorem bytesPrefixTypeRefusal_dispatch (C : Contract) [FreshNames]
           cases dynamic
     | _ => simp only [folded_to] at selected
 
+/-- Actual modular arithmetic with leaf operands preserves both IR and legacy
+argument orders, the modulus check, captures and refusals. Recursive operands
+remain obligations of the full Hoist arm; no rank premise is needed here. -/
+theorem leafModular_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : let leaf := fun a : RawExpr => match a with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False
+      match e.foldConst with
+      | .ok (.modular _ a b k) => leaf a ∧ leaf b ∧ leaf k
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  have child (a : RawExpr)
+      (leaf : match a with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False) : ElabAgree.Agree sc
+        ((ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))).hoist a)
+        ((ElabAgree.callBodyRec C (knotWith μ C)).hoist a) := by
+    intro st memo
+    have leaf_run := leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C) a a sc st memo
+    cases a <;> try contradiction
+    case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+    all_goals
+      simp only [structural_entry]
+      exact leaf_run rfl trivial
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | modular op a b k =>
+      simp only [folded_to] at selected
+      have original : RawExpr.modular op a b k = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.modular op a b k) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.modular op a b k)) sc) (knotWith μ C)))
+        (.modular op a b k) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.modular op a b k) sc st memo
+      apply ElabAgree.hoistWith_modular_agree
+      · apply ElabAgree.hoistArgsWith_agree
+        intro x hx
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl | rfl
+        · exact child x selected.1
+        · exact child x selected.2.1
+        · exact child x selected.2.2
+      · exact child k selected.2.2
+      · apply ElabAgree.hoistArgsWith_agree
+        intro x hx
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact child x selected.2.1
+        · exact child x selected.1
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
