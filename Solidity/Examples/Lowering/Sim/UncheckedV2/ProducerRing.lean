@@ -100,4 +100,28 @@ theorem signed_sub_left_alias :
 #print axioms unsigned_sub_alias
 #print axioms signed_mul_alias
 
+private def sourceContext : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Solidity.Correctness.Lowering.Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Solidity.Correctness.Lowering.Total.Decode.contractName, locals := [] }
+
+/-- Source resolution covers all widths/signs with all three names aliased. -/
+private def aliasMember (t : Source.IntTy) :
+    LocalRing sourceContext [("x", .int t)] t "x" "x" "x" :=
+  ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- All three names may alias at every supported integer type and ring operator. -/
+theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :
+    Source.RStmt.block ((aliasMember t).derivation op).toR =
+      Solidity.Correctness.Lowering.Sim.UncheckedV2.convertedArithmeticBlock
+        (R := []) (M := false) t op .here .here .here (.inl (integer_implicit sourceContext t)) :=
+  (aliasMember t).resolved op
+
+#print axioms width_context_matching
+#print axioms integer_context_matching
+#print axioms source_provenance
+#print axioms LocalRing.resolved
+#print axioms LocalRing.resolved_run
+#print axioms source_alias_resolved
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing

@@ -542,6 +542,46 @@ theorem produceWidths_eq_some_iff {r s} : produceWidths r = some s ↔
   · rename_i policy
     simp only [reduceCtorEq, policy, false_and]
 
+/-- Width decoding preserves every local accepted by the original decoder. -/
+private theorem local_width_preserves {t τ} (h : Total.Decode.localTy t = some τ) :
+    Total.Decode.localTyW t = some τ := by
+  cases t with
+  | val p bits shape =>
+    cases shape with
+    | cons _ _ => simp [Total.Decode.localTy] at h
+    | nil =>
+      by_cases hb : bits = 256
+      · subst bits
+        cases p <;> simpa [Total.Decode.localTy, Total.Decode.localTyW,
+          Total.Decode.primTy, Total.Decode.primElem, Source.Elem.ty,
+          Source.Agreement.sourceTy, Source.IntTy.u256] using h
+      · simp [Total.Decode.localTy, hb] at h
+  | _ => simp [Total.Decode.localTy] at h
+
+/-- The additive local decoder preserves successful full-width contexts,
+including mixed primitives and repeated names. -/
+theorem width_locals_preserve {Γ : ECtx} {L : List (String × Source.STy)}
+    (h : Total.Decode.locals Γ = some L) : Total.Decode.tablesW.locals Γ = some L := by
+  induction Γ generalizing L with
+  | nil => simpa [Total.Decode.locals, Total.Decode.Tables.locals] using h
+  | cons xt Γ ih =>
+    rcases xt with ⟨x, t⟩
+    simp only [Total.Decode.locals, Option.bind_eq_bind, Option.pure_def,
+      Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨τ, ht, tail, htail, rfl⟩ := h
+    change (Total.Decode.localTyW t >>= fun τ =>
+      Total.Decode.tablesW.locals Γ >>= fun tail => pure ((x, τ) :: tail)) = _
+    rw [local_width_preserves ht, ih htail]
+    rfl
+
+/-- Every success of the original checked producer survives unchanged in the
+width-aware producer. This transfer theorem does not assert universal success. -/
+theorem produceWidths_of_produce {r s} (h : produce r = some s) :
+    produceWidths r = some s := by
+  obtain ⟨policy, C, L, raw, L', d, hC, hL, hr, hd, hs⟩ := produce_eq_some_iff.mp h
+  exact produceWidths_eq_some_iff.mpr
+    ⟨policy, C, L, raw, L', d, hC, width_locals_preserve hL, hr, hd, hs⟩
+
 /-- Local width decoding supplies alignment at the unchanged caller context. -/
 theorem produceWidths_aligned {r s} (h : produceWidths r = some s) :
     ∃ m : ContextMap s.before r.context.ctx, Aligned m := by
