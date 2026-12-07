@@ -5,9 +5,14 @@ namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerEffectRing
 open Solidity.Source.SemanticsExamples
 open Solidity.Lowering.V07
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Goals.Shrink.Lowering
+
+private def initial : State contract [] :=
+  { State.init contract with tx := { selfAddress := ⟨1, by decide⟩, msgSender := ⟨2, by decide⟩ } }
 
 private def target : State contract [.val .uint, .val .uint, .val .uint] :=
-  (((State.init contract).push (integerValue .u256 7 (by decide))).push
+  ((initial.push (integerValue .u256 7 (by decide))).push
     (integerValue .u256 2 (by decide))).push (integerValue .u256 0 (by decide))
 
 private def source : Source.EMState E0 [.int .u256, .int .u256, .int .u256] :=
@@ -70,6 +75,54 @@ theorem source_block :
       (.ok (.normal ((source.1.set (.there .here) (.int 7 (by decide))).set
         .here (.int 5 (by decide)))), (.nil, source.2)) := by
   rfl
+
+
+/-- Positional correspondence for all three primitive caller locals. -/
+private def mapping :
+    ContextMap [.int .u256, .int .u256, .int .u256]
+      [.val .uint, .val .uint, .val .uint] :=
+  ((ContextMap.empty.cons (.int .u256) (.val .uint)).cons
+    (.int .u256) (.val .uint)).cons (.int .u256) (.val .uint)
+
+/-- The mismatch is not caused by unrelated initial locals. -/
+theorem initial_related :
+    mapping.Related (fun τ u => diagramV3.valRel τ u) source.1 target.env := by
+  intro τ i
+  cases i with
+  | here => exact ⟨rfl, rfl⟩
+  | there i => cases i with
+    | here => exact ⟨rfl, rfl⟩
+    | there i => cases i with
+      | here => exact ⟨rfl, rfl⟩
+      | there i => nomatch i
+
+theorem initial_globals : diagramV3.globRel source.2 target := by
+  refine ⟨addr 1, rfl, ?_, ?_⟩
+  · trivial
+  · intro _
+    rfl
+
+theorem initial_frame : FrameRel (G0 .legacy) F0 target :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- At every target horizon, the complete candidate result violates the
+published final-state relation at the destination slot. Actual producer
+provenance remains the executable probe above, not a premise of this theorem. -/
+theorem candidate_not_final (fuel : Nat) :
+    ¬ diagramV3.Final mapping .refl
+      ((Source.execS (G0 .legacy) F0 12 0 none
+        (.block typed.toR) source.1).run (.nil, source.2))
+      (candidate.runF fuel target) := by
+  rw [source_block, candidate_run]
+  intro final
+  have dest := final.1 (.here : Source.Idx [.int .u256, .int .u256, .int .u256] (.int .u256))
+  have impossible : (5 : Int) = 0 := Option.some.inj dest.2
+  omega
+
+#print axioms initial_related
+#print axioms initial_globals
+#print axioms initial_frame
+#print axioms candidate_not_final
 
 #print axioms source_block
 
