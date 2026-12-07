@@ -520,6 +520,36 @@ def originalAssignment (op : RingOp) (dest left right : String) : RawStmt :=
     (match op with | .add => .add | .sub => .sub | .mul => .mul)
     (.name left) (.name right))
 
+/-- Actual standalone lowering preserves the request's unchecked wrapper and
+ordinary operator, together with both complete producer state layers. The
+unchecked operator rewrite belongs to elaboration, not this lowering pass. -/
+theorem lower_unchecked_assignment [FreshNames] (op : RingOp)
+    (dest left right : String) (scope : ElabScope) (before : Checker.Snapshot) :
+    (((lowerAt none [.unchecked [originalAssignment op dest left right]]).run scope).run
+      before.locals).run before.memo =
+      .ok (([.unchecked [originalAssignment op dest left right]], before.locals),
+        before.memo) := by
+  apply Coverage.lowerAt_of_lowersTo
+  exact ⟨5, rfl⟩
+
+/-- A standalone production lowering receipt selects the wrapped fragment and
+preserves the complete input snapshot. Only input membership and the actual
+receipt are hypotheses; no desired output equality is assumed. -/
+theorem lowered_unchecked_assignment [FreshNames] (b : Body) (u : Emitted)
+    (op : RingOp) (dest left right : String) (site : b.site = .loop)
+    (raw : b.input.raw = [.unchecked [originalAssignment op dest left right]])
+    (receipt : Lowered b u) :
+    u.output.raw = b.input.raw ∧ u.output.afterLower = b.input.before := by
+  rw [Lowered, site] at receipt
+  have run := receipt.2
+  rw [raw, lower_unchecked_assignment] at run
+  obtain ⟨parts, memo⟩ := Prod.mk.inj (Except.ok.inj run)
+  obtain ⟨output, locals⟩ := Prod.mk.inj parts
+  refine ⟨output.symm.trans raw.symm, ?_⟩
+  change Checker.Snapshot.mk u.output.afterLower.locals u.output.afterLower.memo =
+    Checker.Snapshot.mk b.input.before.locals b.input.before.memo
+  rw [locals, memo]
+
 /-- Source spelling works for every decoder table. Wrapping operators belong
 in the rewritten program, not in the Source decoder's input. -/
 theorem source_spelling (tables : Total.Decode.Tables) (op : RingOp)

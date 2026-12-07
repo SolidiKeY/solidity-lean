@@ -228,4 +228,54 @@ theorem nonempty_context_no_empty_map (τ : Source.STy) (Γ : Source.RCtx)
     (m : ContextMap (τ :: Γ) []) : False := by
   cases (m.slot (.here : Source.Idx (τ :: Γ) τ)).2
 
+/-- A constructor may reach actual lowering without retained Source metadata. -/
+def metadataFreeConstructorDeclaration : FunDecl :=
+  { constructorDeclaration with sourceDecl := none }
+
+/-- The metadata-free constructor keeps the true constructor flag and caller placement. -/
+def metadataFreeConstructorBody : Body :=
+  { constructorBody with
+    site := .callee metadataFreeConstructorDeclaration [] true false [] [] 0 }
+
+/-- Removing retained metadata does not change this constructor's actual run. -/
+theorem metadataFreeConstructor_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames metadataFreeConstructorBody constructorEmitted := by
+  letI : FreshNames := productionNames
+  have produced := constructor_production hk
+  have sameLowering :
+      calleeBody constructorEmitted.C metadataFreeConstructorDeclaration [] true false [] =
+        calleeBody constructorEmitted.C constructorDeclaration [] true false [] := by
+    simp only [calleeBody, metadataFreeConstructorDeclaration, constructorDeclaration,
+      List.map_nil, pure_bind, wrapMods_nil]
+  refine ⟨⟨rfl, rfl, ?_⟩, produced.2⟩
+  change (((calleeBody constructorEmitted.C metadataFreeConstructorDeclaration
+    [] true false []).run _).run _).run _ = _
+  rw [sameLowering]
+  exact produced.1.2.2
+
+/-- Retain genuine constructor metadata and an unused Boolean header parameter. -/
+def unusedParameterConstructorDeclaration : FunDecl :=
+  { constructorDeclaration with params := [("unused", .prim .bool)] }
+
+/-- The actual constructor caller still has no locals for the unused header. -/
+def unusedParameterConstructorBody : Body :=
+  { constructorBody with
+    site := .callee unusedParameterConstructorDeclaration [] true false [] [] 0 }
+
+/-- An empty accepted constructor run does not establish a target header slot. -/
+theorem unusedParameterConstructor_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames unusedParameterConstructorBody constructorEmitted := by
+  letI : FreshNames := productionNames
+  have produced := constructor_production hk
+  have sameLowering :
+      calleeBody constructorEmitted.C unusedParameterConstructorDeclaration [] true false [] =
+        calleeBody constructorEmitted.C constructorDeclaration [] true false [] := by
+    simp only [calleeBody, unusedParameterConstructorDeclaration, constructorDeclaration,
+      List.map_nil, pure_bind, wrapMods_nil]
+  refine ⟨⟨rfl, rfl, ?_⟩, produced.2⟩
+  change (((calleeBody constructorEmitted.C unusedParameterConstructorDeclaration
+    [] true false []).run _).run _).run _ = _
+  rw [sameLowering]
+  exact produced.1.2.2
+
 end Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
