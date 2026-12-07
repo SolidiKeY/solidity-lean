@@ -455,7 +455,7 @@ association is supplied; here the missing header means a missing target slot for
 the retained Source parameter, not missing metadata.
 
 This obstruction/correspondence packet requires substantive ordinary-producer,
-DiagramV4-owner and callee-consumer review before any new interface freeze or
+DiagramV4-owner and callee-consumer review before any new interface freeze, implementation or
 adoption. Constructor reconciliation is reused; unavailable historical evidence
 is UNVERIFIABLE, not a proof prerequisite. Shared integration stays with DiagramV4;
 universal same-input coverage and final consumption stay with the callee consumer.
