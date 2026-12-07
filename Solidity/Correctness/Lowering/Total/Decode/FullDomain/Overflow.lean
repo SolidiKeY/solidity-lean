@@ -705,6 +705,93 @@ example : ∃ root operands,
 
 end Expressions
 
+namespace MetadataExpressions
+
+/-- Read original retained metadata, including recorded-contract owners. This
+is syntax provenance only: no executing frame or overflow policy is inferred. -/
+def expression (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (operands : List Nat) : Option RawExpr :=
+  (V2.Metadata.expression r owner).bind (fun root => ExpressionRoots.lookup root operands)
+
+/-- Nested declaration/modifier bodies retain their positional owner. A recorded
+contract body is not identified with the frame's intrinsic thunk by this lookup. -/
+def bodyExpression (r : Request) (owner : V2.Metadata.BodyOwner)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (root : ExpressionRoots.Root) (operands : List Nat) : Option RawExpr := do
+  let raw ← V2.Metadata.body r owner
+  let nested ← V2.bodyAt raw path
+  let statement ← nested[index]?
+  let carrier ← ExpressionRoots.rootAt statement root
+  ExpressionRoots.lookup carrier operands
+
+theorem expression_eq_some (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (operands : List Nat) (out : RawExpr) :
+    expression r owner operands = some out ↔ ∃ root,
+      V2.Metadata.expression r owner = some root ∧
+      ExpressionRoots.lookup root operands = some out := Option.bind_eq_some_iff
+
+theorem bodyExpression_eq_some (r : Request) (owner : V2.Metadata.BodyOwner)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (root : ExpressionRoots.Root) (operands : List Nat) (out : RawExpr) :
+    bodyExpression r owner path index root operands = some out ↔
+      ∃ raw nested statement carrier, V2.Metadata.body r owner = some raw ∧
+        V2.bodyAt raw path = some nested ∧ nested[index]? = some statement ∧
+        ExpressionRoots.rootAt statement root = some carrier ∧
+        ExpressionRoots.lookup carrier operands = some out := by
+  simp only [bodyExpression, Option.bind_eq_bind, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨raw, hr, nested, hn, statement, hs, carrier, hc, ho⟩
+    exact ⟨raw, nested, statement, carrier, hr, hn, hs, hc, ho⟩
+  · rintro ⟨raw, nested, statement, carrier, hr, hn, hs, hc, ho⟩
+    exact ⟨raw, hr, nested, hn, statement, hs, carrier, hc, ho⟩
+
+/-- Exact structural coverage for every retained expression owner, without a
+producer-success premise or a selection among different Source readings. -/
+theorem expression_occurs (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (out : RawExpr) :
+    (∃ root, V2.Metadata.expression r owner = some root ∧
+      ExpressionRoots.Occurs out root) ↔ ∃ operands, expression r owner operands = some out := by
+  constructor
+  · rintro ⟨root, hr, ho⟩
+    obtain ⟨operands, hp⟩ := (ExpressionRoots.occurs_iff_lookup out root).mp ho
+    exact ⟨operands, (expression_eq_some _ _ _ _).mpr ⟨root, hr, hp⟩⟩
+  · rintro ⟨operands, hp⟩
+    obtain ⟨root, hr, ho⟩ := (expression_eq_some _ _ _ _).mp hp
+    exact ⟨root, hr, (ExpressionRoots.occurs_iff_lookup out root).mpr ⟨operands, ho⟩⟩
+
+/-- This covers direct fields and their operands in each selected original body;
+it does not establish Source association or semantic coverage of recursive calls. -/
+theorem body_occurs (r : Request) (owner : V2.Metadata.BodyOwner)
+    (raw nested : List RawStmt) (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (statement : RawStmt) (out : RawExpr)
+    (hr : V2.Metadata.body r owner = some raw) (hn : V2.bodyAt raw path = some nested)
+    (hs : nested[index]? = some statement)
+    (ho : ∃ carrier ∈ ExpressionRoots.direct statement, ExpressionRoots.Occurs out carrier) :
+    ∃ root operands, bodyExpression r owner path index root operands = some out := by
+  obtain ⟨root, _, carrier, hc, operands, _, hp⟩ :=
+    (ExpressionRoots.direct_occurrence_coverage statement out).mp ho
+  exact ⟨root, operands, (bodyExpression_eq_some _ _ _ _ _ _ _).mpr
+    ⟨raw, nested, statement, carrier, hr, hn, hs, hc, hp⟩⟩
+
+/-- An initializer's nested call operand is read under its retained owner. -/
+example (r : Request) (owner : V2.Metadata.ExpressionOwner) (callee : String) (argument : RawExpr)
+    (h : V2.Metadata.expression r owner = some (.call callee [argument])) :
+    ∃ operands, expression r owner operands = some argument := by
+  apply (expression_occurs r owner argument).mp
+  exact ⟨_, h, .part (by simp [RawExpr.parts]) .here⟩
+
+/-- Nested metadata loops include typed-send destinations omitted by exprs. -/
+example (r : Request) (owner : V2.Metadata.BodyOwner) (t : RawTy)
+    (destination receiver amount : RawExpr) (full : Bool)
+    (h : V2.Metadata.body r owner = some
+      [.whileLoop {} (.bool true) [.send (some t) destination receiver amount full]]) :
+    ∃ root operands, bodyExpression r owner [(0, .whileBody)] 0 root operands =
+      some destination := by
+  apply body_occurs _ _ _ _ _ _ _ _ h rfl rfl
+  exact ⟨destination, by simp [ExpressionRoots.direct], .here⟩
+
+end MetadataExpressions
+
 namespace UncheckedControl
 
 /-- The actual raw rewrite is separate from changing the ambient reader flag. -/
