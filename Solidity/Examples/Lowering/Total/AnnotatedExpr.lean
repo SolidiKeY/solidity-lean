@@ -1218,4 +1218,21 @@ example :
     ((Tree.fromRaw true (.call "#data" rawArgs)).at [0]).map (fun child => child.2.checked) = some false ∧
       ((Tree.fromRaw true (.call "#data" rawArgs)).at [2]).map (fun child => child.2.checked) = none :=
   ⟨by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode, rawArgs], rfl⟩
+/-- Whole-call reconstruction retains two selections of one wrapping origin and a
+synthetic zero for a declared name whose value is missing from the original zip. -/
+example (ambient : Bool) (f : String) :
+    Tree.decorate (namedCallMode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)]
+      ["x", "x", "y"]) []
+      (.call f [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2), .num 0]) =
+        Tree.fromRaw ambient
+          (.call f [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2), .num 0]) :=
+  namedCallMode_decorate ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+/-- Repeated wrapping roots remain unchecked, their literal descendants retain ambient
+checkedness, and both synthetic and absent selected slots use the explicit ambient flag. -/
+example (f : String) :
+    let mode := namedCallMode true f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+    mode [0] = false ∧ mode [1] = false ∧ mode [0, 0] = true ∧
+      mode [2] = true ∧ mode [3] = true := by
+  simp [namedCallMode, namedMode, namedOrigin, CalleeAliases.firstIndex, Decode.AnnotatedExpr.Mode.child,
+    Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
