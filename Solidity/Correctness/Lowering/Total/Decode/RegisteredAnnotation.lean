@@ -931,6 +931,43 @@ theorem Registered.infer_local_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry 
     exact infer_project selected spelled (ArgumentInference.inferN_loc resolved slot) _ m
   · intro G F fuel p known values locals state
     exact local_prefix_cast (by simp [Ctx.tys]) _ idx aligned m G F fuel p known values locals state
+/-- Join first-match shadowing to the complete selected-local action, including refusal.
+The comparison reads the new binding, never the shadowed binding in the old context. -/
+theorem Registered.infer_local_shadow_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (earlier.map Prod.snd))
+        (value : Source.Val Γ.env.layout τ)
+        (locals : Source.Locals Γ.env.layout ((later ++ Γ.locals).map Prod.snd)) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals base earlier values (.cons value locals), state) =
+          let result := ((AnnotatedExpr.Expr.mk (.local .here) m).eval G F fuel p known).run
+            (.cons value locals, state)
+          (result.1, (namedPrefixLocals base earlier values result.2.1, result.2.2)) := by
+  dsimp only
+  let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_prefix_eval
+    (T := T) (Γ := base) (n := n) (i := 0) earlier selected spelled
+    (by simp [base, List.idxOf?_cons]) rfl miss ambient m
+  have resolved : base.resolve x = some (.loc 0) := by
+    simp [base, Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
+  have chosen := infer_project (T := T) selected spelled
+    (ArgumentInference.inferN_loc (k := n) resolved (show base.tys[0]? = some τ from rfl))
+    (fun _ => ambient) m
+  rw [Registered.inferSyntax_annotate, chosen] at hb
+  have term : before = AnnotatedExpr.Expr.mk (.local .here) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj hb)).2).symm
+  refine ⟨after, ha, ?_⟩
+  intro G F fuel p known values value locals state
+  simpa only [term] using transport G F fuel p known values (.cons value locals) state
 /-- Registered builtin construction reuses actual argument inference and live status/type guards.
 Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
 theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
