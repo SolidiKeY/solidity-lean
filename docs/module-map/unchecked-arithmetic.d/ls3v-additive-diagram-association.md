@@ -60,9 +60,11 @@ The read-only checked producer dependency is published at
 `be0e1756ce025e1a594a36521264943da726120c` (implementation
 `4df61e5e196830d1dc98822fb036c3c5b692042f`), in
 `Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4`.
-The integrated replacement publication is
-`57754b15f432f30d4a28dbcd824c2e257978f20f`; its producer modules and
-fragment are byte-identical to that earlier publication. Consumers must retain
+The integrated proof-sharing replacement is
+`d240e790e66d37b9fb1fadddd2fa95bd3f53500a`, following the byte-identical
+replacement `57754b15f432f30d4a28dbcd824c2e257978f20f`. It factors storage
+and arithmetic proofs without changing the producer definitions or consumed
+theorem hypotheses; its examples remain byte-identical. Consumers must retain
 this exact dependency in their committed tree. The consumed declarations are
 `Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.produceWidths` and
 `Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.width_produced_body`.
