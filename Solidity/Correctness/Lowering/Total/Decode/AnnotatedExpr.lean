@@ -843,6 +843,16 @@ theorem Term.ModesAgree.replace {Γ} {root child : Term E Γ} (m subtree : Mode)
           simpa only [Mode.replace, Mode.node, if_pos rfl, Mode.child] using
             nextAgree suffix e reached
         · simp only [Mode.replace, Mode.node, if_neg same, Mode.child]
+/-- Actual helper conversion preserves precisely the expression occurrences that carry modes.
+No expression-level conversion node or flag at a helper endpoint is introduced. -/
+theorem Term.ModesAgree.convert_iff {Γ σs ps} (args : RArgs E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m m' : Mode) :
+    (Term.convArgs (args.convert ps fit)).ModesAgree m m' ↔ (Term.args args).ModesAgree m m' := by
+  constructor
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mpr found)
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mp found)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -973,6 +983,79 @@ theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q
   apply link.eval_replace m G F n p known
   intro frame k fuel
   cases k <;> cases known <;> rfl
+/-- A local-variable read also discharges its complete equation independently of node flags.
+The real indexed lookup, state, timeout and outer calldata guard remain unchanged. -/
+theorem ChildLink.eval_replace_local {Γ τ σ} {root : Expr E Γ τ} {i : Source.Idx Γ σ} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.local i) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- Adding a local shifts the actual index while retaining the complete read result and state.
+This relates two intrinsic contexts; it does not assert general expression weakening. -/
+theorem Expr.eval_local_cons {Γ σ τ} (i : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout σ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.local (.there i)) m).eval G F n p known).run (.cons extra locals, state) =
+      let result := ((Expr.mk (.local i) m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  cases n <;> cases known <;> cases h : τ.containsCalldata <;>
+    simp only [Expr.eval, Expr.erase, evalE, Source.evalE, withLibraryCalldata, h] <;> rfl
+/-- An actual implicit integer conversion transports its indexed local operand across one binding.
+The real conversion node and predecessor fuel are retained, rather than erased as a read. -/
+theorem Expr.eval_convert_int_local_cons {Γ ρ} (σ τ : Source.IntTy) (i : Source.Idx Γ (.int σ))
+    (conversion : (Source.STy.int σ).implicit E.isBase E.mapFree (.int τ) = true) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout ρ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.conv (.local (.there i)) (.inl conversion)) m).eval G F n p known).run
+        (.cons extra locals, state) =
+      let result := ((Expr.mk (.conv (.local i) (.inl conversion)) m).eval G F n p known).run
+        (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | n) <;> cases known <;>
+    simp only [Expr.eval, evalE, Source.evalE, withLibraryCalldata, STy.containsCalldata] <;> try rfl
+  all_goals
+    by_cases same : σ = τ
+    · subst τ; simp only [convRV, ↓reduceDIte]; rfl
+    · change (convRV (Γ := ρ :: Γ) {F with checked := m []} (n + 1) (.int τ)
+          (.val (locals.get i))).run (.cons extra locals, state) =
+        let result := (convRV (Γ := Γ) {F with checked := m []} (n + 1) (.int τ)
+          (.val (locals.get i))).run (locals, state)
+        (result.1, (.cons extra result.2.1, result.2.2))
+      cases value : locals.get i with
+      | int v hv =>
+        simp only [convRV, STy.int.injEq, same, ↓reduceDIte]
+        cases result : convVal (.int τ) (Val.int (D := E.layout) v hv) <;>
+          simp only [result, EM.lift] <;> rfl
+      | memRef impossible _ => cases impossible
+      | storRef impossible _ => cases impossible
+      | cdRef impossible _ _ => cases impossible
+/-- Agreement on original argument expression occurrences preserves the converted helper action.
+The real conversion and value extraction still run under the unchanged caller frame. -/
+theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m : Mode)
+    (agree : (Term.args args.term).ModesAgree args.mode m)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term m).convert ps fit).eval G F n p known :=
+  Term.eval_congr_modes n (.convArgs (args.term.convert ps fit)) G F _ _ p known false
+    ((Term.ModesAgree.convert_iff args.term fit args.mode m).mpr agree)
+/-- Transport a bounded child equation from its original argument path through actual argsFit
+conversion. The entire converted action, including conversions and failures, is retained. -/
+theorem Args.eval_convert_replace {Γ σs ps τ} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (child : RExpr E Γ τ)
+    (path : List Nat) (found : (Term.args args.term).at path = some (.expr child)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (localAction : ∀ frame k, k ≤ n →
+      (Expr.mk child (args.mode.at path)).eval G frame k p known =
+        (Expr.mk child m).eval G frame k p known) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term (args.mode.replace path m)).convert ps fit).eval G F n p known := by
+  apply Term.eval_replace_action args.mode m path ((Term.convert_occurrence args.term fit path child).mpr found)
+    G F n p known false
+  intro frame k fuel reverse
+  exact localAction frame k fuel
 /-- A queried expression or helper retains its complete computation under occurrence-mode
 agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
 theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
@@ -1018,6 +1101,18 @@ theorem Expr.eval_assign {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool
   simp only [Expr.eval, Expr.erase, Expr.assign, evalE, Mode.node_root, Mode.child_node,
     evalE_checked, LValue.eval, ↓reduceIte]
   rfl
+/-- A local-to-local assignment shifts both indices under an added binding.
+The updated original store, complete failure and machine state are transported together. -/
+theorem Expr.eval_assign_locals_cons {Γ σ τ} (dst src : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout σ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there dst)) (.local (.there src))) m).eval G F n p known).run
+        (.cons extra locals, state) =
+      let result := ((Expr.mk (.assign (.local dst) (.local src)) m).eval G F n p known).run
+        (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | n) <;> cases known <;> cases h : τ.containsCalldata <;>
+    simp only [Expr.eval, evalE, Source.evalE, evalLoc, withLibraryCalldata, h] <;> rfl
 /-- Copy assignment retains its source type and the real storage-copy evidence. -/
 def Expr.assignCopy {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
     (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) : Expr E Γ τ :=

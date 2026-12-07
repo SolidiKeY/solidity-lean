@@ -39,6 +39,7 @@ FIXED = [("docs/module-map.md", "docs/module-map.d", "md"),
          ("TERRA-TODO.md", "TERRA-TODO.d", "md"),
          ("scripts/g07-axiom-pins.json", "scripts/g07-axiom-pins.d", "json")]
 PIN_HELPER = pathlib.Path(__file__).resolve().parents[1] / "check-axiom-pins.mjs"
+DOC_INDEX = "docs/document-index.md"
 PIN_FRAGMENT_ROOTS = ("scripts/g07-axiom-pins.d", "scripts/axiom-pins")
 AREAS = "docs/module-map"
 ROOTS = ["Solidity.lean", "SolidityExamples.lean", "Bridge/SolidityBridge.lean",
@@ -316,6 +317,11 @@ def resolve(lane, ours_lane):
             for x in ROOTS:
                 if os.path.isfile(x): git("add", "--", x)
             resolved |= {x for x in ROOTS if x in unmerged}
+    if DOC_INDEX in unmerged:
+        # Generated catalog: rebuild it from the merged tree instead of merging two catalogs.
+        r = subprocess.run([sys.executable, "scripts/check-doc-navigation.py", "--write"], capture_output=True, text=True)
+        if r.returncode: notes.append("check-doc-navigation.py: " + (r.stdout + r.stderr)[-300:]); left.add(DOC_INDEX)
+        else: git("add", "--", DOC_INDEX); resolved.add(DOC_INDEX)
     for n in notes: print("fragments: " + n)
     rest = sorted((unmerged - resolved) | left)
     for p in rest: print(f"fragments: still conflicted or not regenerated: {p}")

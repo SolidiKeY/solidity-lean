@@ -1,3 +1,7 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
@@ -8,3 +12,4 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditi
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
