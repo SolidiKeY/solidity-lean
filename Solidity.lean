@@ -4408,6 +4408,7 @@ import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
+import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
@@ -4418,6 +4419,7 @@ import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
