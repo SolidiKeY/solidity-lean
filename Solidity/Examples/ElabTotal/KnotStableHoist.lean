@@ -429,7 +429,6 @@ theorem named_missingFields (μ : ElabV2.Call → ElabScope → α) (sc : ElabSc
   apply ElabKnotLaws.Hoist.namedRefusal_dispatch
   exact Or.inl (by
     dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
-    simp only [List.any_cons, List.any_nil, RawExpr.any, Bool.false_or, Bool.true_or, Bool.and_true]
     decide)
 
 /-- The actual named initializer refuses wrongCount; the arbitrary measure and
@@ -443,7 +442,6 @@ theorem named_wrongCount (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope
   apply ElabKnotLaws.Hoist.namedRefusal_dispatch
   exact Or.inr (Or.inl (by
     dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
-    simp only [List.any_cons, List.any_nil, RawExpr.any, Bool.false_or, Bool.true_or, Bool.and_true]
     decide))
 
 /-- The actual named initializer refuses wrongMember; the arbitrary measure and
@@ -457,7 +455,6 @@ theorem named_wrongMember (μ : ElabV2.Call → ElabScope → α) (sc : ElabScop
   apply ElabKnotLaws.Hoist.namedRefusal_dispatch
   exact Or.inr (Or.inl (by
     dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
-    simp only [List.any_cons, List.any_nil, RawExpr.any, Bool.false_or, Bool.true_or, Bool.and_true]
     decide))
 
 /-- The actual named initializer refuses effectReorder; the arbitrary measure and
