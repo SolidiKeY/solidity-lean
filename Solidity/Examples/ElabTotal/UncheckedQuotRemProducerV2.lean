@@ -2,8 +2,9 @@ import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Semantics.RunFuel
 import Solidity.Source.Observe
 
-/-! Candidate uint256 quotient public-route controls. These do not approve
-the interface or replace all-width production and preservation laws. -/
+/-! Candidate unsigned public-route controls, including every supported width
+and a divisor/destination alias. These do not approve the interface or replace
+signed production and general runtime preservation laws. -/
 namespace Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 open Solidity.UncheckedQuotRemProducerV2
 
@@ -253,6 +254,66 @@ theorem public_success (k : Nat) (memo : CallMemo) (fuel : Nat) :
 #guard_msgs (whitespace := lax) in
 #print axioms hoist_top
 
--- All-width, remainder, signed, alias and nested-mode controls remain unfinished.
+private def aliasLocals (n : Nat) : ECtx :=
+  [("a", .val .uint n), ("b", .val .uint n)]
+-- Intrinsic contexts erase width; this is also (aliasLocals n).toNCtx for every n.
+private def aliasΓ : NCtx := (aliasLocals 8).toNCtx
+private def aliasRaw (rem : Bool) : RawStmt :=
+  .assign (.name "b") (.binop (if rem then .mod else .div) (.name "a") (.name "b"))
+private def aliasValue (rem : Bool) : Val C0 aliasΓ.ctx .uint :=
+  .binop (if rem then .mod else .div) (by cases rem <;> rfl) (by cases rem <;> rfl)
+    (.simple (.local .here)) (.simple (.local (.there .here)))
+private def aliasOutput (rem : Bool) : SProg C0 :=
+  guardProg C0 [SStmt.of aliasΓ (.assignLocal (.there .here) (aliasValue rem))]
+private def aliasProgram (rem : Bool) : Blk C0 aliasΓ.ctx :=
+  ⟨aliasΓ.ctx, .cons
+    (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local (.there .here)))
+      (.simple (.lit 0 (by decide)))))
+    (.cons (.assignLocal (.there .here) (aliasValue rem)) .nil)⟩
+
+/-- Both unsigned operators at any supported width, assigning to the divisor:
+the receipt is obtained from the actual public route, not a quoted emitter. -/
+theorem public_alias_receipt (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (rem : Bool) (k : Nat) (memo : CallMemo) :
+    Receipt C0 aliasΓ.names aliasΓ.ctx [aliasRaw rem] {funs := [], unchecked := true}
+      (aliasLocals n, k) (aliasLocals n, k) memo memo (aliasOutput rem) (aliasProgram rem) := by
+  exact receipt_uint_quotrem C0 (aliasLocals n) "b" "a" "b" n k rem valid
+    rfl rfl rfl (.there .here) .here (.there .here)
+    rfl rfl rfl rfl rfl rfl _ rfl memo
+
+private def aliasInitial (b : PrimTy.uint.Denote) : State C0 aliasΓ.ctx :=
+  ((State.init C0).push (t := .val .uint) b).push (t := .val .uint) ⟨17, by decide⟩
+
+/-- Exact zero panic payload before the aliased divisor is written, for both operators. -/
+theorem public_alias_zero (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (rem : Bool) (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 aliasΓ.names aliasΓ.ctx [aliasRaw rem] {funs := [], unchecked := true}
+      (aliasLocals n, k) (aliasLocals n, k) memo memo (aliasOutput rem) (aliasProgram rem) ∧
+    (aliasProgram rem).2.runF fuel (aliasInitial ⟨0, by decide⟩) =
+      .error (THalt.ofData (Source.panicData .divZero)) :=
+  ⟨public_alias_receipt n valid rem k memo, by cases rem <;> rfl⟩
+
+/-- Complete successful state at17/3 or17%3, including the overwritten divisor. -/
+theorem public_alias_success (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (rem : Bool) (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 aliasΓ.names aliasΓ.ctx [aliasRaw rem] {funs := [], unchecked := true}
+      (aliasLocals n, k) (aliasLocals n, k) memo memo (aliasOutput rem) (aliasProgram rem) ∧
+    (aliasProgram rem).2.runF fuel (aliasInitial ⟨3, by decide⟩) =
+      .ok ⟨(aliasInitial ⟨3, by decide⟩).setLocal (.there .here)
+        ⟨if rem then 2 else 5, by cases rem <;> decide⟩, List.prefix_refl _⟩ :=
+  ⟨public_alias_receipt n valid rem k memo, by cases rem <;> rfl⟩
+
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_receipt' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_alias_receipt
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_alias_zero
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_alias_success
+
+-- Signed, signed-minimum and nested-mode controls remain unfinished.
+
 
 end Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2

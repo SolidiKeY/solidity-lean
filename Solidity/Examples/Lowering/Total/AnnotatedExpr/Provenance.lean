@@ -1240,5 +1240,61 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
   rw [fields]
   rfl
+private def extraEffect : RawExpr := .incDec .preInc (.name "unused")
+/-- The trailing effect is omitted by zipped selection but remains in the original effect scan. -/
+example : (namedSelections ["b", "a"] [.num 2, .num 1, extraEffect] ["a", "b"]).map Prod.snd =
+    [.num 1, .num 2] ∧ [.num 2, .num 1, extraEffect].any (·.hasIncDec) = true := by
+  constructor
+  · rfl
+  · simp [extraEffect, RawExpr.hasIncDec, RawExpr.any]
+/-- Reordered names reject the omitted effect before any callback or continuation can run. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "Pair({…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_named_effect_error
+  · rw [fields]; rfl
+  · rw [fields]; rfl
+  · simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any]
+/-- In declaration order the same extra effect does not trigger reordering refusal; callback runs. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["a", "b"] [.num 1, .num 2, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["a", "b"] [.num 1, .num 2, extraEffect]) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback reached"} ambient
+        next program out) sc st memo = .error "callback reached" := by
+  rw [Tree.hoistSyntax_named_bind_run C _ _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by simp [fields])]
+  rfl
+/-- Actual whole-fold success fixes both trees and the complete unchanged producer receipt. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t original : Tree foldRaw)
+    (output : Tree (.num 2)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok ((([], ⟨.num 2, (original, output)⟩), st), memo) ↔
+      original = t ∧ output = Tree.fromRaw ambient (.num 2) := by
+  rw [Tree.hoistSyntax_ok_iff, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  exact ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩
+/-- A forged output check cannot be reported as a successful annotation of the folded literal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc true sc st memo ≠
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw false (.num 2))⟩), st), memo) := by
+  intro success
+  have trees := (Tree.hoistSyntax_ok_iff t t (Tree.fromRaw false (.num 2)) C rc true []
+    sc st st memo memo).mp success
+  have checks := congrArg Tree.checked trees.2.2
+  simp only [Tree.checked_fromRaw, rootMode] at checks
+  cases checks
+/-- An annotated refusal recovers the exact original refusal message, without a post-state. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ msg = "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_error_iff, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  change Except.error "a non-integral rational constant" = Except.error msg ↔ _
+  simp [eq_comm]
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

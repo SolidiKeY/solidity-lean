@@ -365,6 +365,32 @@ theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : 
   change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
     .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Actual annotated success contains exactly the original producer receipt and both trees.
+The output tree is derived from the returned syntax, not from an assumed semantic relation. -/
+theorem Tree.hoistSyntax_ok_iff {e out} (t original : Tree e) (output : Tree out)
+    (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (program : SProg C)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok (((program, ⟨out, (original, output)⟩), st'), memo') ↔
+      hoistWith C rc e sc st memo = .ok (((program, out), st'), memo') ∧
+        original = t ∧ output = Tree.fromRaw ambient out := by
+  rw [Tree.hoistSyntax_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [Except.map]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, raw⟩, state⟩, cache⟩
+    constructor
+    · intro success
+      cases success
+      exact ⟨rfl, rfl, rfl⟩
+    · rintro ⟨success, rfl, rfl⟩
+      cases success
+      rfl
+/-- Annotating a refusal neither changes its message nor adds an output tree. -/
+theorem Tree.hoistSyntax_error_iff {e msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ hoistWith C rc e sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> simp [Except.map]
 /-- Erasing only the provenance recovers the complete original elaborator action. -/
 theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) :
@@ -671,6 +697,22 @@ theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : E
           next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
   rw [Tree.hoistSyntax_bind_run, named_struct_eq]
   simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- The original argument effect guard refuses before selection's callback or continuation.
+Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
+theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+  rfl
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
