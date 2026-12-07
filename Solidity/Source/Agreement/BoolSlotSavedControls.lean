@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotSaved
 
-/-! Saved-old-value liveness for computed updates; no compiler, physical memory,
-source installation or rollback correspondence is claimed. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The initial locals, old operand and actual Source run are derived internally;
-the actual model result retains that same old value in the saved head. -/
 theorem bool_saved_toggle_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (name : Var) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -33,7 +29,6 @@ theorem bool_saved_toggle_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- No normal result is fabricated when the computed update lacks its horizon. -/
 theorem bool_saved_toggle_five_not_normal (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -50,7 +45,6 @@ theorem bool_saved_toggle_five_not_normal (pre tail : List PrimTy)
   rw [bool_toggle_three_timeout] at secondRun
   cases secondRun
 
-/-- A real false input leaves false in the saved copy and true in the original. -/
 theorem bool_saved_toggle_false_source (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execItems G F (n+6) nps ph
@@ -62,7 +56,6 @@ theorem bool_saved_toggle_false_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool false) (.cons (.bool true) .nil))), (.nil, st)) := by
   rfl
 
-/-- A real true input leaves true in the saved copy and false in the original. -/
 theorem bool_saved_toggle_true_source (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execItems G F (n+6) nps ph
@@ -74,7 +67,6 @@ theorem bool_saved_toggle_true_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool true) (.cons (.bool false) .nil))), (.nil, st)) := by
   rfl
 
-/-- Replacing the live old copy with the newly written false value is unsound. -/
 theorem bool_saved_toggle_overwrite_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool true) (.cons (.bool false) .nil)) (false,false,()) := by

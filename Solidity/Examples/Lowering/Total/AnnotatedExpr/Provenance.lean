@@ -1169,5 +1169,76 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     sc st (context, st.2 + 3) (context, st.2 + 3) memo
     {memo with starts := ("child", st.2) :: memo.starts}
     {memo with starts := ("child", st.2) :: memo.starts} [] [] rfl rfl rfl
+/-- Actual child failure stops before narrowing and every possible continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw msg} ambient
+        next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (folded := rfl)]
+  rfl
+/-- A continuation may itself fail after the real child state changes and literal narrowing. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (next := fun _ _ => (throw msg : ElabM Nat)) (folded := rfl)]
+  rfl
+private def uncapturedUpdateRec (C : Contract) (rc : ElabRec C) (context : ECtx) : ElabRec C :=
+  {rc with hoist := fun _ =>
+    (advancingRec C rc (("x", .val .int 8) :: context)).hoist (.incDec .preInc (.name "x"))}
+private theorem uncapturedUpdate_check (C : Contract) [FreshNames] (Γ : NCtx) :
+    check C Γ .int (.unop .neg (.incDec .preInc (.name "x"))) =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  rw [check, checkVia, synth, synth] <;> first | rfl | simp
+private theorem uncapturedUpdate_narrow (C : Contract) [FreshNames] (sc : ElabScope)
+    (context : ECtx) (k : Nat) (memo : CallMemo) :
+    narrowCapture C (.unop .neg (.incDec .preInc (.name "x"))) sc (("x", .val .int 8) :: context, k) memo =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  have width : checkedNarrow? C (("x", .val .int 8) :: context)
+      (.unop .neg (.incDec .preInc (.name "x"))) = some (.int, 8) := rfl
+  simp only [narrowCapture, bind, ReaderT.bind, StateT.bind, ctx, nctx, checkIn,
+    pure, ReaderT.pure, StateT.pure, get, getThe, MonadStateOf.get, StateT.get,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift, Except.bind, Except.pure, width]
+  rw [uncapturedUpdate_check C (ECtx.toNCtx (("x", .val .int 8) :: context))]
+  rfl
+/-- The returned update is narrow, but the unchanged value checker refuses the unhoisted update. -/
+example (C : Contract) [FreshNames] (sc : ElabScope) (context : ECtx) (k : Nat) (memo : CallMemo) :
+    checkedNarrow? C (("x", .val .int 8) :: context) (.unop .neg (.incDec .preInc (.name "x"))) =
+        some (.int, 8) ∧
+      narrowCapture C (.unop .neg (.incDec .preInc (.name "x"))) sc (("x", .val .int 8) :: context, k) memo =
+        .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" :=
+  ⟨rfl, uncapturedUpdate_narrow C sc context k memo⟩
+/-- A real child state change is followed by narrowing refusal, before any arbitrary continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  exact Tree.hoistSyntax_neg_bind_capture_error (k := 2) (a := .incDec .preInc (.name "x"))
+    t C (uncapturedUpdateRec C rc context) ambient next sc st (("x", .val .int 8) :: context, st.2 + 3) memo
+    {memo with starts := ("child", st.2) :: memo.starts} [] rfl rfl
+    (uncapturedUpdate_narrow C sc context (st.2 + 3) _)
+/-- Real named selection pads the missing zipped value before a state-changing callback.
+The output order is declaration order, while original provenance remains the named input. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), state), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.call "Pair" [.num 0, .num 2], sc, st.2 + 3), (context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  rw [Tree.hoistSyntax_named_bind_run C (advancingRec C rc context) "Pair" ["b", "a"] [.num 2] t ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), state), cache))
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  rw [fields]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

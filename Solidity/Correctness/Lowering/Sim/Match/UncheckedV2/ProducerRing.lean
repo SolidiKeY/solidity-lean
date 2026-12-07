@@ -641,4 +641,121 @@ theorem integer_context_matching (E : Source.Env) (C : Contract)
   exact width_context_matching E C typed
     (CheckedOverflowV4.integer_width_locals_decoded ts)
 
+/-- Intrinsic lookup selects the first parsed name at its exact position.
+Later duplicate names are unrestricted, including destination/operand aliases. -/
+theorem selected_name_position (pre suffix : NCtx) (x : Var) (u : LTy)
+    (miss : ∀ entry ∈ pre, entry.1 ≠ x) :
+    ∃ found, (pre ++ (x,u) :: suffix).find x u = .ok found ∧
+      (pre ++ (x,u) :: suffix).lookupTy x = some u ∧
+      found.1.toNat = pre.length := by
+  induction pre with
+  | nil => exact ⟨⟨.here, rfl⟩, by simp only [List.nil_append, NCtx.find, ↓reduceDIte],
+      by simp only [List.nil_append, NCtx.lookupTy, ↓reduceIte], rfl⟩
+  | cons entry rest ih =>
+    have head := miss entry (List.mem_cons_self)
+    obtain ⟨⟨idx, named⟩, found, lookup, position⟩ :=
+      ih (fun e he => miss e (List.mem_cons_of_mem _ he))
+    refine ⟨⟨.there idx, named⟩, ?_, ?_, ?_⟩
+    · simp only [List.cons_append, NCtx.find, dif_neg head, found]
+    · simp only [List.cons_append, NCtx.lookupTy, if_neg head, lookup]
+    · exact congrArg Nat.succ position
+
+/-- The intrinsic slot selected by a name is the aligned Source slot when
+both first selections have the same position; mapping is a conclusion. -/
+theorem selected_name_mapped {srcΓ : Source.RCtx} (pre suffix : NCtx)
+    (x : String) (p : PrimTy) (C : Contract)
+    (m : ContextMap srcΓ (pre ++ (Var.ofName x, .val p) :: suffix).ctx)
+    (aligned : Aligned m) {τ : Source.STy} (source : Source.Idx srcΓ τ)
+    (position : source.toNat = pre.length)
+    (miss : ∀ entry ∈ pre, entry.1 ≠ Var.ofName x) :
+    ∃ i : Idx (pre ++ (Var.ofName x, .val p) :: suffix).ctx (.val p),
+      synth C (pre ++ (Var.ofName x, .val p) :: suffix) (.name x) =
+        .ok (.val p (.simple (.local i))) ∧ m.slot source = ⟨.val p, i⟩ := by
+  obtain ⟨⟨idx, named⟩, found, lookup, atPosition⟩ :=
+    selected_name_position pre suffix (Var.ofName x) (.val p) miss
+  refine ⟨idx, ?_, ?_⟩
+  · rw [synth]
+    simp only [lookup, NCtx.idx, found, Except.map, bind, Except.bind]
+    rfl
+  · exact Total.Simulation.slot_eq_of_toNat (m.slot source).2 idx
+      ((aligned.positional source).trans (position.trans atPosition.symm))
+
+/-- Source's indexed typing witness preserves its numeric slot position. -/
+theorem source_index_position (types : Source.RCtx) (n : Nat) {τ : Source.STy}
+    (typed : types[n]? = some τ) : (Source.Idx.ofGet? types n typed).toNat = n := by
+  induction types generalizing n with
+  | nil => cases n <;> cases typed
+  | cons head rest ih =>
+    cases n with
+    | zero => cases Option.some.inj typed; rfl
+    | succ n => exact congrArg Nat.succ (ih n typed)
+
+/-- The actual typed local lookup and intrinsic first selection determine the
+same mapped slot. The prefix position and parsed-name misses are explicit
+representation conditions, not a desired emitted-program equality. -/
+theorem selected_local_mapped {srcΓ : Source.RCtx} (pre suffix : NCtx)
+    (x : String) (p : PrimTy) (C : Contract)
+    (m : ContextMap srcΓ (pre ++ (Var.ofName x, .val p) :: suffix).ctx)
+    (aligned : Aligned m) (n : Nat) {τ : Source.STy}
+    (typed : srcΓ[n]? = some τ) (position : n = pre.length)
+    (miss : ∀ entry ∈ pre, entry.1 ≠ Var.ofName x) :
+    ∃ i : Idx (pre ++ (Var.ofName x, .val p) :: suffix).ctx (.val p),
+      synth C (pre ++ (Var.ofName x, .val p) :: suffix) (.name x) =
+        .ok (.val p (.simple (.local i))) ∧
+      m.slot (Source.Idx.ofGet? srcΓ n typed) = ⟨.val p, i⟩ :=
+  selected_name_mapped pre suffix x p C m aligned _
+    ((source_index_position srcΓ n typed).trans position) miss
+
+/-- A request with the explicit ring fragment and decoded complete contexts
+spells the Source program constructed here, with no inference completeness or
+resolved-program premise. This applies to the wrapped pre-uncheck request. -/
+theorem LocalRing.spells_request {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp)
+    (tables : Total.Decode.Tables) (r : Total.Request)
+    (plain : Total.Decode.plain r = true)
+    (context : tables.context r = some C)
+    (locals : tables.locals r.input.before.locals.1 = some L)
+    (raw : r.input.raw = [.unchecked [originalAssignment op dest left right]]) :
+    Total.SpellsT tables r
+      ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L,
+        (member.derivation op).toR⟩ := by
+  refine ⟨plain, C, L, sourceItems op dest left right, L, member.derivation op,
+    context, locals, ?_, rfl⟩
+  rw [raw]
+  exact source_spelling tables op dest left right
+
+/-- The four signed capture statements, each retaining the exact named context
+in which it is elaborated. Selection of this list by the public producer is
+still the receipt bridge's obligation. -/
+def scopedCaptures {C : Contract} (names : NCtx) (ltr : Bool) (bits : Nat) (op : RingOp)
+    (first second result : Var) (dest a b : Idx names.ctx (.val .int)) : SProg C :=
+  [.of names (.declLocal .uint first
+      (some (.unop .toUint rfl rfl (.simple (.local (if ltr then a else b)))))),
+   .of ((first, .val .uint) :: names) (.declLocal .uint second
+      (some (.unop .toUint rfl rfl (.simple (.local (.there (if ltr then b else a))))))),
+   .of ((second, .val .uint) :: (first, .val .uint) :: names)
+      (.declLocal .int result (some (signedAtValue bits (wrappingValue .u256 op
+        (.simple (.local (if ltr then .there .here else .here)))
+        (.simple (.local (if ltr then .here else .there .here))))))),
+   .of ((result, .val .int) :: (second, .val .uint) :: (first, .val .uint) :: names)
+      (.assignLocal (.there (.there (.there dest))) (.simple (.local .here)))]
+
+/-- Actual chaining derives the complete retained-capture program and output
+context for either evaluation order. No emitted-program equality is assumed. -/
+theorem chain_scopedCaptures {C : Contract} (names : NCtx) (ltr : Bool)
+    (bits : Nat) (op : RingOp) (first second result : Var)
+    (dest a b : Idx names.ctx (.val .int)) :
+    SProg.chain names.names names.ctx
+      (scopedCaptures (C := C) names ltr bits op first second result dest a b) =
+      .ok ⟨.val .int :: .val .uint :: .val .uint :: names.ctx,
+        if ltr then signedCapturesLTR bits op first second result dest a b
+        else signedCaptures bits op first second result dest a b⟩ := by
+  have declNames (Γ : Ctx) (p : PrimTy) (x : Var) (v : Option (Val C Γ p)) (ns : List Var) :
+      (Stmt.declLocal p x v).outNames ns = x :: ns := rfl
+  cases ltr <;>
+    simp only [scopedCaptures, SProg.chain, SStmt.place, SStmt.of,
+      NCtx.ctx, NCtx.names, List.map_cons, declNames, Bool.false_eq_true,
+      and_self, ↓reduceIte, ↓reduceDIte,
+      bind, Except.bind, Pure.pure, Except.pure, signedCaptures, signedCapturesLTR] <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

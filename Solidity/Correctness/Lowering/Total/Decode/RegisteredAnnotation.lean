@@ -402,6 +402,31 @@ theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [Fres
     (receipt : hoistWith C rc e sc st memo = .error msg) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
   rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- The complete negative-fold action exposes all three failure boundaries in order.
+No child or narrowing success is assumed, and later actions use only returned states. -/
+theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k))) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+        narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+          next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) := by
+  rw [Tree.hoistSyntax_bind_run, SuccessfulExpr.Normalize.foldConst_hoist_neg C rc folded]
+  change ((rc.hoist (.num k) sc st memo >>= fun (((P, a), st₁), memo₁) =>
+    narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P, out), st₂), memo₂) =>
+        next P ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
+  cases rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    change ((narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+      .ok (((P ++ Q, out), st₂), memo₂)) >>= fun (((P', out), st₂), memo₂) =>
+        next P' ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) =
+      (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+        next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂)
+    cases narrowCapture C (.unop .neg a) sc st₁ memo₁ <;> rfl
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]
@@ -412,14 +437,23 @@ theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) 
     (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂)) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
       next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ := by
-  apply Tree.hoistSyntax_bind_ok
-  rw [SuccessfulExpr.Normalize.foldConst_hoist_neg C rc folded]
-  change (rc.hoist (.num k) sc st memo >>= fun (((P', a'), s'), m') =>
-    narrowCapture C (.unop .neg a') sc s' m' >>= fun (((Q', out'), s''), m'') =>
-      .ok (((P' ++ Q', out'), s''), m'')) = _
-  rw [child]
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
   change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q', out'), s''), m'') =>
-    .ok (((P ++ Q', out'), s''), m'')) = _
+    next (P ++ Q') ⟨out', (t, Tree.fromRaw ambient out')⟩ sc s'' m'') = _
+  rw [capture]
+  rfl
+/-- Actual narrowing failure after a successful child prevents the continuation.
+The failure is checked at the child's returned states, without inventing returned error states. -/
+theorem Tree.hoistSyntax_neg_bind_capture_error {e α k a msg} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st₁ : ECtx × Nat) (memo memo₁ : CallMemo) (P : SProg C)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (child : rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁))
+    (capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded, child]
+  change (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
+    next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) = _
   rw [capture]
   rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
@@ -621,6 +655,22 @@ theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String
         throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
       rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
   simp only [namedSelections_values]; rfl
+/-- Named-struct selection invokes its real callback at the original state, then passes
+that callback's complete output and returned states to the annotated continuation. -/
+theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo >>= fun (((program, out), st'), memo') =>
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  rw [Tree.hoistSyntax_bind_run, named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
