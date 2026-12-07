@@ -375,6 +375,33 @@ theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc
     .ok (((program, out.1), st'), memo')) = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- A continuation receives the actual hoist output and final states exactly once.
+The original scope is retained; returned context, counter and memo are passed onward. -/
+theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  change (t.hoistSyntax C rc ambient sc st memo >>= fun (((program, out), st'), memo') =>
+    next program out sc st' memo') = _
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> rfl
+/-- An actual producer receipt specializes the continuation at its returned, not original, states. -/
+theorem Tree.hoistSyntax_bind_ok {e α out} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (program : SProg C)
+    (receipt : hoistWith C rc e sc st memo = .ok (((program, out), st'), memo')) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo' := by
+  rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- A producer refusal prevents every continuation, including its state or memo effects. -/
+theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (receipt : hoistWith C rc e sc st memo = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_bind_run, receipt]; rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
