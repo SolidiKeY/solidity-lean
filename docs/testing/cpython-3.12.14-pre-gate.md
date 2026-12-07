@@ -2906,6 +2906,88 @@ workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
 remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
 `budget_root`, `recut_kept` and predecessor evidence remain unchanged.
 
+## Retained-r1207 bounded full-size bigmem coverage
+
+A fresh `/workspace/scratch/cpython-r1207-bigmem` supplement used unchanged
+installed executable `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`,
+version `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+The original r1207 full command had no `-M`: its 165 passing `test_bigmem` cases
+used default dry-run sizes, not full-size coverage. The earlier frozen-v2
+procedure is a reproduction reference, not evidence for this executable.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised normal-runner commands were:
+
+```sh
+"$py" -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/bounded-tmp" \
+  --junit-xml="$out/evidence/bounded.xml" test_bigmem
+"$py" -E -Wd -m test -j1 -v -M 3.1G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/concat-tmp" \
+  --junit-xml="$out/evidence/concat.xml" \
+  --matchfile="$out/evidence/concat.selectors" test_bigmem
+```
+
+The second match file contains exactly `test.test_bigmem.CLASS.test_METHOD`
+for each of `BytearrayTest`, `BytesTest`, `StrTest` paired with `concat` and
+`repeat` (six full IDs). No optional resources were enabled. The unchanged
+`bigmemtest` passes declared sizes when `-M` is set and skips cases whose
+`size * memuse` exceeds the threshold; it does not shrink them to fit. Without
+`-M`, its default dry-run size is 5147. No source, helper, decorator or assertion
+was changed; `-M` is not memory enforcement.
+
+The 2.5G run reported 165 cases: **23 passes, 142 memory skips**, zero failures
+or errors, exit 0 in 100.204 supervised seconds. The passes are `center`,
+`ljust`, `lstrip`, `rjust`, `rstrip`, `strip`, `zfill` in all three classes,
+plus `hash` in BytesTest and StrTest. Minimum sampled available memory was
+15,597,793,280 bytes. The six concat/repeat decorators require
+`(2**30 + 2) * 3 = 3,221,225,478` estimated bytes, six bytes above 3 GiB.
+Their source paths retain an original value and a doubled result; the estimate
+is not measured peak allocation. The separate 3.1G selection passed all six
+without skips, failures or errors in 24.085 supervised seconds, with minimum
+sampled available memory 14,473,138,176 bytes.
+
+Together the selections establish **29 distinct full-size passing cases out of
+165; 136 remain unexecuted at full size in this supplement**. The first run's
+142 skips remain in its ledger; the six later passes are separately linked.
+Their rounded minimum-memory reasons and counts were:
+`3.0G:6`, `4.0G:80`, `4.2G:6`, `4.3G:2`, `4.8G:1`, `7.2G:1`, `8.0G:1`,
+`9.0G:1`, `10.0G:1`, `12.0G:3`, `16.0G:13`, `18.0G:5`, `20.0G:2`,
+`24.0G:5`, `28.0G:3`, `30.0G:2`, `32.0G:2`, `36.0G:3`, `48.0G:4`,
+`53.3G:1`. Rounded messages do not prove eligibility at the displayed numeric
+threshold. Private accounting retains every exact ID and skip text, matches
+all 165 to the original XML and checks the six-case selection exactly. Its first
+attempt raised `KeyError` on unrelated unnamed nodes in the original full XML;
+the corrected parser selects named bigmem nodes and still requires all 165 IDs.
+The initial script is retained. This accounting error changes no test outcome
+and grants no coverage.
+
+Both launches retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadlines and bounded owned-process-group cleanup. No timeout,
+interruption, guard stop or live group survivor occurred. Sampled available
+memory is not peak RSS or hard 16 GiB enforcement. Tcl's earlier guard
+interruption remains unchanged; no Tcl or additional 4 GiB-or-higher bigmem case
+was enabled here.
+
+Final verification matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. Empty
+owned temporary directories were removed, and a separate process scan found no
+live owned interpreter/rehearsal process. Retain private scripts, commands, logs,
+XML, per-case accounting and integrity/resource receipts before cleanup.
+Rollback removes only this supplement root after ownership/process checks;
+original archives, source/build, installed prefix and earlier evidence remain
+retained. No system configuration changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, remaining optional/platform/debug/memory
+coverage, original tested handoff, artifact-integrity/signer limitations,
+H7503/H7505 exact-command positive/negative controls and resolution environment,
+workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
+remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
+`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
