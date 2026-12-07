@@ -991,4 +991,60 @@ example (hk : Solidity.Goals.elabKernelTotal) :
 
 end UncheckedControl
 
+namespace FrozenFrames
+
+open SuccessfulExpr.Capture
+
+private theorem scalar (original : LocalTy) (ty : Source.STy)
+    (decoded : Decode.localTy original = some ty) : ScalarBinding original ty := by
+  unfold Decode.localTy at decoded
+  split at decoded
+  next p =>
+    cases decoded
+    cases p with
+    | bool => exact .ofKind .boolean [] rfl
+    | uint => exact .ofKind (.integer Source.IntTy.u256) [] rfl
+    | int => exact .ofKind (.integer { Source.IntTy.u256 with signed := true }) [] rfl
+  next => cases decoded
+
+/-- Frozen primitive-frame successes construct the retained correspondence;
+it is not an extra input premise. This asserts nothing about new marker branches. -/
+theorem retained (original : ECtx) (L : List (String × Source.STy))
+    (decoded : Decode.locals original = some L) : RetainedContext original L := by
+  induction original generalizing L with
+  | nil => cases decoded; exact .nil
+  | cons entry rest ih =>
+    rcases entry with ⟨name, ty⟩
+    simp only [Decode.locals, Option.bind_eq_bind, Option.bind_eq_some_iff,
+      Option.pure_def, Option.some.injEq] at decoded
+    obtain ⟨source, hs, tail, ht, out⟩ := decoded
+    cases out
+    exact .cons name (.existing (.scalar (scalar ty source hs))) (ih tail ht)
+
+/-- The actual selected table and its preserved located reading share the
+constructed correspondence, including order and shadowing. No Source choice
+is made beyond the already frozen successful reading. -/
+theorem located (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String)
+    (i : V2.ReferenceLocation.Packet.Input) (owner : V2.LocalOwner)
+    (original : ECtx) (L : List (String × Source.STy))
+    (table : V2.localTable i.base.request owner = some original)
+    (decoded : Decode.locals original = some L) :
+    V2.LocatedFrames.locals refs E scope i owner = some L ∧ RetainedContext original L := by
+  refine ⟨V2.LocatedFrames.locals_frozen refs E scope i owner L ?_, retained original L decoded⟩
+  exact V2.MarkedFrames.locals_frozen refs E scope i.base owner L
+    (V2.FrameReading.locals_frozen refs E scope i.base owner original L table decoded)
+
+/-- Repeated names keep both original slots; correspondence does not collapse them. -/
+example (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String)
+    (i : V2.ReferenceLocation.Packet.Input) (owner : V2.LocalOwner)
+    (table : V2.localTable i.base.request owner =
+      some [("x", .val .bool), ("x", .val .uint)]) :
+    V2.LocatedFrames.locals refs E scope i owner =
+      some [("x", .bool), ("x", .int Source.IntTy.u256)] ∧
+    RetainedContext [("x", .val .bool), ("x", .val .uint)]
+      [("x", .bool), ("x", .int Source.IntTy.u256)] :=
+  located refs E scope i owner _ _ table rfl
+
+end FrozenFrames
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
