@@ -85,6 +85,38 @@ theorem narrow_uint_quotrem (unc : Bool) (Γ : ECtx) (rem : Bool) (a b : String)
   cases rem <;> by_cases hn : 256 ≤ n <;>
     simp [hn, la, lb] <;> rfl
 
+/-- Exact existing signed narrowing output, for both modes and operators.
+This derives raw casts, not their selection, captures, execution or public receipt. -/
+theorem narrow_int_quotrem (unc rem : Bool) (Γ : ECtx) (a b : String) (n : Nat)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n)) :
+    narrowPure C unc Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (if unc && !rem then
+        if n < 256 then
+          .call (tyName .int n) [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]
+        else
+          .call "int" [.binop .mulW
+            (.call "uint" [.binop .div (.name a)
+              (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+                (.unop .neg (.name b)) (.name b))])
+            (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+              (.num (2 ^ 256 - 1)) (.num 1))]
+        else .binop (if rem then .mod else .div) (.name a) (.name b)) := by
+  have ta := raw_name_type C Γ a .int n [] ha
+  have tb := raw_name_type C Γ b .int n [] hb
+  have ty : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.int, n) := by
+    cases rem <;> change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [ta, tb, joinIT, Nat.max_self]
+  simp only [narrowPure_binop, narrowPure_other, pure_bind]
+  unfold narrowWrapNode
+  simp only [ty]
+  cases unc <;> cases rem <;> by_cases hn : n < 256
+  all_goals first
+    | have hg : ¬256 ≤ n := by omega
+    | have hg : 256 ≤ n := by omega
+  all_goals simp [hn, hg, RawExpr.litVal?, RawExpr.hasIncDec, RawExpr.any] <;> rfl
+
 /-- Unsigned quotient/remainder has no post-narrowing code and retains the full elaboration state. -/
 theorem narrowPost_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
     (rd ra rb : List (String × Nat))
@@ -110,6 +142,34 @@ theorem narrowPost_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : 
       (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
   unfold narrowPost
   simp only [hc, raw_name_type C Γ d .uint n rd hd, fit, cn, tr]
+  rfl
+
+/-- Signed remainder has no postlude, retaining complete elaboration state.
+This does not assert the same for signed division. -/
+theorem narrowPost_int_rem (Γ : ECtx) (d a b : String) (n k : Nat)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n rb)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.binop .mod (.name a) (.name b))
+      sc (Γ, k) memo = .ok (([], (Γ, k)), memo) := by
+  have tr : intTyOf C Γ (.binop .mod (.name a) (.name b)) =
+      some (.int, n) := by
+    change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [raw_name_type C Γ a .int n ra ha,
+      raw_name_type C Γ b .int n rb hb, joinIT, Nat.max_self]
+  have lit : (RawExpr.binop .mod (.name a) (.name b)).litVal? = none := rfl
+  have fit : fitCheck C Γ .int n (.binop .mod (.name a) (.name b)) =
+      .ok () := by
+    simp [fitCheck, lit, tr, Nat.lt_irrefl]; rfl
+  have cn : checkedNarrow? C Γ (.binop .mod (.name a) (.name b)) =
+      none := by
+    simp only [checkedNarrow?, tr]
+    simp
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  unfold narrowPost
+  simp only [hc, raw_name_type C Γ d .int n rd hd, fit, cn, tr]
   rfl
 
 /-- Intrinsic name synthesis follows its actual typed slot, without a
@@ -151,6 +211,33 @@ theorem uint_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
   all_goals first
     | change checkVia C Γ .uint (.binop .div (.name a) (.name b)) = _
     | change checkVia C Γ .uint (.binop .mod (.name a) (.name b)) = _
+  all_goals
+    rw [checkVia, synth]
+    simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+      pure_bind, bind, Except.bind, sa, TExpr.toVal?]
+    simp only [ca, cb]
+    rfl
+  all_goals intros; contradiction
+
+/-- Intrinsic signed quotient/remainder checking on the actual local slots.
+This checks the value; signed quotient rewriting and capture placement are separate. -/
+theorem int_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    check C Γ .int (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))) := by
+  have sa := name_synth C Γ a .int ia hta hia
+  have ca := name_check C Γ a .int ia hta hia
+  have cb := name_check C Γ b .int ib htb hib
+  have hc (op : BinOp) : (RawExpr.binop op (.name a) (.name b)).constRat? = none := rfl
+  cases rem <;> rw [check]
+  all_goals first
+    | change checkVia C Γ .int (.binop .div (.name a) (.name b)) = _
+    | change checkVia C Γ .int (.binop .mod (.name a) (.name b)) = _
   all_goals
     rw [checkVia, synth]
     simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
@@ -761,3 +848,15 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_quotrem_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_quotrem_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem
