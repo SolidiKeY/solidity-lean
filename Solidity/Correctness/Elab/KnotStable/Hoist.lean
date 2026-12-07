@@ -5,6 +5,7 @@ import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 
 /-! The nonrecursive part of the production Hoist dispatch. This checkpoint
  does not discharge the universal Hoist premise of `stableOfArms`: recursive
@@ -612,6 +613,46 @@ theorem leafAccess_dispatch {C : Contract} [FreshNames]
         (.newArr T n) sc st memo =
         hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.newArr T n) sc st memo
       exact ElabAgree.hoistWith_newArr_agree C _ _ sc T n (child n selected) st memo
+    | _ => simp only [folded_to] at selected
+
+/-- Actual builtin byte-prefix calls with an unparsed width, a width outside
+1..32, or a wrong argument count refuse before reaching any callback. The
+selector reads production guards, without assuming a dynamic-bytes observation. -/
+theorem bytesPrefixRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧
+          f.startsWith "#bytesPrefix" = true ∧
+          (match (f.drop 12).toNat? with
+          | none => True
+          | some n => if (0 < n && n ≤ 32) then args.length ≠ 1 else True)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, isPrefix, refused⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.call f args)) sc) (knotWith μ C)))
+        (.call f args) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.call f args) sc st memo
+      apply ElabAgree.HoistBytesPrefix.bytesPrefixHoist_refusal_cut_run C μ _ _
+        sc st memo f args isPrefix builtin
+      intro n a ⟨parsed, inRange, singleton, _⟩
+      simp only [parsed, inRange, ↓reduceIte] at refused
+      exact refused (by simp only [singleton, List.length_cons, List.length_nil])
     | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist
