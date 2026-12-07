@@ -304,6 +304,7 @@ import Solidity.Examples.ElabTotal.CallInternalDispatch
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
 import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
+import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace

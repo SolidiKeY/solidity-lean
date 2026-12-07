@@ -1,0 +1,156 @@
+import Solidity.Syntax.Elab.Stmt
+
+/-!
+# External return admission V2: review contract
+
+This is a proposal boundary, not a replacement frontend or an admission proof.
+The declarations below observe the unchanged production `ElabM`. No production
+entry calls this module. Semantic-owner and ABI-consumer review is required
+before implementing or adopting the proposed transport interface.
+
+## Exact observation interface
+
+`runV2 {α : Type} (action : ElabM α) (scope : ElabScope)
+  (state : ECtx × Nat) (memo : CallMemo) :
+  Except String ((α × (ECtx × Nat)) × CallMemo)` observes the entire run.
+`AdmitsV2 action scope state memo output state' memo' : Prop` means that
+this actual run succeeds with those outputs. In particular, `.ok none` from
+a refused self-body lookup is only helper success, never return admission.
+It is not a premise sufficient
+for semantic transport, nor a decision procedure accepting unsupported input.
+Errors retain their exact diagnostic; no context/counter/memo is invented on
+failure. The reader includes callee visibility, inlined intervals, source names,
+overflow/unchecked modes, self-frame/value, retained failure bytes and recursion.
+The state retains LocalTy width/shape/function tags, not only erased Ctx types.
+The memo retains both starting indices and erased checked bodies.
+
+## Proposed helper signatures and obligations (not implemented or frozen)
+
+This module imports Stmt and is currently a post-producer observation boundary.
+Stmt/Arms cannot adopt helpers from it without an import cycle. Any lower-layer
+extraction or producer refactor belongs to the existing owner/integration route;
+no such refactor is authorized by this new-file lease.
+
+* `returnTypeV2 (d : FunDecl) (n : String) (T : Ty) : RawTy` must use the
+  existing `Tools.EntryReturn.returnType`: prefer `fnRow? d.widths n`, otherwise
+  `abiRawTy T d.widths n`. Required laws preserve the exact function signature
+  and each aggregate's recursive source shape; primitive erasure is insufficient.
+  `abiRawTy` is partial and maps unsupported mapping types to uint: its kernel
+  equation/production connection and the existing map-free admission conditions
+  must be justified, not assumed or broadened by this alias.
+* `serializeV2 (C : Contract) (d : FunDecl) : ElabM FunDecl` must reuse
+  `Tools.EntryReturn.serialize` and its actual `calleeBody` result, preserving
+  the complete runV2 result including context, counter and memo. No substitute
+  emitter and no assumed equality of emitted programs is permitted. Its
+  availability does not establish that its result is accepted or executable.
+* Value and execution transport must connect the actual produced typed program
+  to `Semantics.EntryReturn`'s module (namespace `Solidity.EntryReturn`):
+  `call_returns`, `call_serializes`, argument/body failure, capture identity,
+  caller preservation and heap-extension laws. Actual argument/body/encoder
+  executions are required. Proving those premises for the produced program,
+  ABI byte correctness and public-entry reachability remain separate obligations.
+  Preserve forward and backward PassCorrect obligations at the compiler boundary.
+
+## Exact proposed production equations for owner review
+
+The proposed `frameV2 (d : FunDecl) : ECtx` is precisely serialize's reversed
+parameter/return frame: primitive locals use the declaration's width and
+shapeUnder rows, reference locals use LocalTy.mem with those rows.
+`assembledV2 (d : FunDecl) (original : List RawStmt) : FunDecl` is precisely
+serialize's record update: sourceDecl none, one bytes result named resultName,
+retMem true, retStorage false, no modifiers, empty spec, the two result byte
+rows prepended to d.widths, and return declarations ++ original ++ the return
+of abi.encode of all original return names in declaration order. It retains
+all other fields of d. These are specifications for factoring the existing
+producer, not permission to use an independent demonstration emitter.
+
+```lean
+theorem serialize_runV2 (C : Contract) (d : FunDecl)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    runV2 (Tools.EntryReturn.serialize C d) sc st memo =
+      match runV2 (calleeBody C d [] false false (frameV2 d)) sc st memo with
+      | .error e => .error e
+      | .ok ((original, st'), memo') =>
+          .ok ((assembledV2 d original, st'), memo')
+
+theorem returnType_functionV2 (d : FunDecl) (n : String)
+    (T : Ty) (signature : String) (h : fnRow? d.widths n = some signature) :
+    Tools.EntryReturn.returnType d n T = .named signature
+
+theorem returnType_fallbackV2 (d : FunDecl) (n : String)
+    (T : Ty) (h : fnRow? d.widths n = none) :
+    Tools.EntryReturn.returnType d n T = abiRawTy T d.widths n
+```
+
+The equation must be proved from the production body, with no emitted-output
+agreement premise. The fallback is not a recursive aggregate reconstruction
+law. The exact generated-typed-program decomposition needed to instantiate
+EntryReturn.call_serializes remains an OPEN contract item for semantic-owner
+and ABI-consumer review: which actual program/contexts, source/encoder split,
+argument/entry evaluations, failure paths and heap extensions does the producer
+supply? No unspecified execution law is frozen or claimed by this draft.
+
+## Current public connections and unfinished integration
+
+`elabStmtP`/`elabStmt1` tie the actual recursive callbacks to the arms.
+`extCallStmt` emits `RawStmt.tryCall`; `extDispatchWith` and `callValueWith`
+reach it. `trySelfBody` calls `trySelfBodyWith` with `panicProducerRec`.
+The latter rejects nonprimitive declared returns before calling `elabCallRet`.
+`elabStmt1With`'s tryCall arm first rejects non-value arguments, then rejects
+nonprimitive return binders. It constructs primitive Binders, resolves a self
+body, applies `selfReturnAbiCompatible`, and restores branch context while
+retaining fresh counters. `elabCallRetWith` enters/leaves CallMemo;
+`inlinedBody` checks/stores the actual body and final counter. Context's
+`SProg.chain` joins named output to the intrinsic program.
+
+Required producer integration includes Stmt.callValueWith, Stmt.trySelfBodyWith
+and Arms.elabStmt1With. callValueWith rejects reference returns before
+extCallStmt and reconstructs primitive returns with declTyName, omitting fnRow?.
+The latter is the concrete ordinary-call function-signature loss site. Work includes
+argument capture, reference-capable return representation, decoding,
+continuation contexts, failures, heap/caller transport and memo correctness.
+Function-return recovery through ordinary expressions must retain fnRow? tags
+at callValueWith and the requested type reconstruction in Arms. Lower.extCallStmt
+already preserves supplied return strings as RawTy.named; no change to it is
+yet justified. Exact
+producer changes require review, and are outside this module's write scope.
+
+The ABI consumer's Tools.Upstream.ABI.program selects EntryReturn.scope .memory
+for multiple returns containing references and .functionTuple for function tuples.
+Tools.Upstream.entryProgParts freshens, obtains that scope, invokes the actual
+hoist/elabStmtsP callbacks with retained source failure data, and SProg.chain.
+EntryReturn.admitted only accepts primitive/bytes/string mixes without function
+markers; functionTupleAdmitted permits one external-void result and no function
+inputs. Both selectors and admission predicates are existing producer interfaces;
+new transport helpers cannot make the public consumer select a broader path.
+Their changes, if needed by the approved design, also require producer review in
+Tools/EntryReturn.lean and Tools/Upstream.lean, outside this lease.
+
+Primitive resolved-self returns have an existing path, with width checks and
+source ABI compatibility. World narrow returns require a resolved self frame.
+Internal memory returns and the bounded Tools.EntryReturn bridges are helpers,
+not external aggregate admission. Required aggregate families remain bytes,
+string, fixed/dynamic arrays, bytes arrays, structs with dynamic fields, nested
+arrays and struct arrays, including their required tuples and width variants.
+Both ordinary direct and typed-local echo(function(uint8) external pure
+returns(uint8)) probes remain required, alongside the explicit-try neighbor.
+The recorded incompatibleABItype refusal is not successful admission.
+The differentialAgreement goal and pin remain Unstated. Native ABI campaign,
+compiler/assembled-byte/external-EVM checks are independent of these Lean laws.
+-/
+
+namespace Solidity.ExternalReturnAdmissionV2
+
+/-- Observe the unchanged production action, including all threaded state. -/
+def runV2 {α : Type} (action : ElabM α) (scope : ElabScope)
+    (state : ECtx × Nat) (memo : CallMemo) :
+    Except String ((α × (ECtx × Nat)) × CallMemo) :=
+  action scope state memo
+
+/-- Actual successful elaboration, not a claim that every required input admits. -/
+def AdmitsV2 {α : Type} (action : ElabM α) (scope : ElabScope)
+    (state : ECtx × Nat) (memo : CallMemo) (output : α)
+    (state' : ECtx × Nat) (memo' : CallMemo) : Prop :=
+  runV2 action scope state memo = .ok ((output, state'), memo')
+
+end Solidity.ExternalReturnAdmissionV2
