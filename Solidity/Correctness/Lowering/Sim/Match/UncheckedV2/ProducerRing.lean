@@ -546,11 +546,9 @@ theorem lowered_unchecked_assignment [FreshNames] (b : Body) (u : Emitted)
   obtain ⟨parts, memo⟩ := Prod.mk.inj (Except.ok.inj run)
   obtain ⟨output, locals⟩ := Prod.mk.inj parts
   refine ⟨output.symm.trans raw.symm, ?_⟩
-  cases b.input.before
-  cases u.output.afterLower
-  cases locals
-  cases memo
-  rfl
+  change Checker.Snapshot.mk u.output.afterLower.locals u.output.afterLower.memo =
+    Checker.Snapshot.mk b.input.before.locals b.input.before.memo
+  rw [locals, memo]
 
 /-- Source spelling works for every decoder table. Wrapping operators belong
 in the rewritten program, not in the Source decoder's input. -/
