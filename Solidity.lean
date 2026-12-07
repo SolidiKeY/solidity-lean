@@ -2263,6 +2263,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -2477,6 +2478,8 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
