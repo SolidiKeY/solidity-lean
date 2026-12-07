@@ -190,6 +190,43 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
       (pairedPlacements T Γ la rb).2.rawPath = [0, 1] ∧
       (pairedPlacements T Γ la rb).1.tree = (leftCastPlacement T Γ).tree ∧
       (pairedPlacements T Γ la rb).2.tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl, rfl⟩
+private def quietCastMode : Mode := ((mode true).at [0, 0]).replace [0] (fun _ => false)
+private def quietSubMode : Mode := ((mode true).at [1, 0]).replace [0, 0, 0] (fun _ => false)
+private def castConstant {E : Source.Env} {Δ : Source.RCtx} :
+    ChildLink (Expr.mk (castByte (E := E) (Δ := Δ) false) ((mode true).at [0, 0]))
+      (Expr.mk (.const (Source.Q.ofInt 1)) (((mode true).at [0, 0]).at [0])) where
+  path := [0]
+  occurrence := rfl
+private def subConstant {E : Source.Env} {Δ : Source.RCtx} :
+    ChildLink (Expr.mk (subtraction (E := E) (Δ := Δ)) ((mode true).at [1, 0]))
+      (Expr.mk (.const (Source.Q.ofInt 1)) (((mode true).at [1, 0]).at [0, 0, 0])) where
+  path := [0, 0, 0]
+  occurrence := rfl
+private def quietPair (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (leftCastPlacement T Γ).replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    quietCastMode quietSubMode
+    (Tree.checked_fromRaw true (rawByte 1)).symm (Tree.checked_fromRaw true rawSubtraction).symm
+/-- Independently derived constant actions preserve the actual inferred parent under both installations. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (annotated T Γ true).eval G F n p known =
+      (Expr.mk (annotated T Γ true).term
+        (((mode true).replace [0, 0] quietCastMode).replace [1, 0] quietSubMode)).eval G F n p known :=
+  (leftCastPlacement T Γ).eval_replacePair (checked_placement T Γ) [] [0] [0] 0 1 rfl rfl (by decide)
+    quietCastMode quietSubMode G F n p known
+    (fun frame k _ => castConstant.eval_replace_const (fun _ => false) G frame k p known)
+    (fun frame k _ => subConstant.eval_replace_const (fun _ => false) G frame k p known)
+/-- The same updated root also retains both actual raw placements, under their separate root guards. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    let updated := Expr.mk (annotated T Γ true).term
+      (((mode true).replace [0, 0] quietCastMode).replace [1, 0] quietSubMode)
+    updated.at [0, 0] = some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) quietCastMode⟩ ∧
+      updated.at [1, 0] = some ⟨.int Source.IntTy.u8, Expr.mk subtraction quietSubMode⟩ ∧
+      (quietPair T Γ).1.rawPath = [0, 0] ∧ (quietPair T Γ).2.rawPath = [0, 1] :=
+  ⟨(quietPair T Γ).1.occurrence, (quietPair T Γ).2.occurrence, rfl, rfl⟩
+/-- Each real constant's flag changes, while both placed child roots remain checked. -/
+example : quietCastMode [0] = false ∧ quietSubMode [0, 0, 0] = false ∧
+    quietCastMode [] = true ∧ quietSubMode [] = true := ⟨rfl, rfl, rfl, rfl⟩
 /-- A tuple's actual argument helper has no operational root flag; all expression flags stay checked. -/
 example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
     (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
@@ -243,6 +280,195 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
     (path := [0, 0, 0, 0]) (found := rfl)
   intro frame k fuel direction
   cases k <;> cases known <;> rfl
+private def wideningArgs (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    Decode.AnnotatedExpr.Args Γ.env Γ.tys [.int Source.IntTy.u8] := Decode.AnnotatedExpr.Args.cons (annotated T Γ checked) Decode.AnnotatedExpr.Args.nil
+/-- Widening changes the helper result type, never the actual expression occurrence's type. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    ((wideningArgs T Γ checked).convert [.int Source.IntTy.u256] (by rfl)).at [0] =
+      some ⟨.int Source.IntTy.u8, annotated T Γ checked⟩ := by
+  rw [Decode.AnnotatedExpr.Args.convert_at]
+  rfl
+/-- Original argument occurrence agreement transports through a real uint8-to-uint256 conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (Mode.node true args.mode.child)).convert [.int Source.IntTy.u256] (by rfl)).eval
+        G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_congr
+  intro path τ e found
+  cases path with
+  | nil => cases found
+  | cons i suffix => rfl
+/-- The actual original constant path transports its computed local equation through widening. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (args.mode.replace [0, 0, 0, 0] (fun _ => false))).convert
+        [.int Source.IntTy.u256] (by rfl)).eval G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.const (Source.Q.ofInt 1)) [0, 0, 0, 0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The real helper returns uint256 three under both pipelines, not an ordinary-argument RVal list. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      pure (.cons (Source.intWrap Source.IntTy.u256 3) .nil) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- A checked child's arithmetic failure remains ahead of helper conversion under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ true).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- The converted helper retains timeout at zero rather than erasing its real fuel requirement. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 0 none true =
+      Source.EM.halt .timeout := rfl
+private def invalidBoolWord : List UInt8 := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
+private def calldataBools : Source.STy := .array .calldata .bool none
+private def memoryBools : Source.STy := .array .memory .bool none
+private theorem invalidBoolValue : Source.beValue (Source.fitBytes 32 invalidBoolWord) = 2 := by decide
+private theorem invalidBoolDecode {E : Source.Env} (F : Source.Fr) :
+    Source.decodeWord E.layout (Source.cdWordAt {F with cd := invalidBoolWord} 0) .bool =
+      .error (.revert []) := by
+  change Source.decodeWord E.layout (Source.beValue (Source.fitBytes 32 invalidBoolWord)) .bool = _
+  rw [invalidBoolValue]
+  rfl
+private theorem invalidBoolConversion {E : Source.Env} {Δ : Source.RCtx} (F : Source.Fr) :
+    (Source.cdToMem {F with cd := invalidBoolWord} memoryBools 0 1 : Source.EM E Δ _) =
+      Source.EM.halt (.revert []) := by
+  simp only [Source.cdToMem, memoryBools]
+  simp only [Source.STy.loc?]
+  rw [show List.range 1 = [0] from rfl, List.mapM_cons, List.mapM_nil]
+  rw [Nat.mul_zero, Nat.zero_add, invalidBoolDecode (E := E) F]
+  rfl
+private def calldataArgs {E : Source.Env} (m : Mode) :
+    Decode.AnnotatedExpr.Args E [calldataBools] [calldataBools] :=
+  Decode.AnnotatedExpr.Args.cons ⟨.local .here, m⟩ Decode.AnnotatedExpr.Args.nil
+/-- The stateful read succeeds before conversion, retaining the exact calldata reference and state. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    ((calldataArgs m).eval G {F with cd := invalidBoolWord} 2 none true false).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.ok (.cons (.val (.cdRef rfl 0 1)) .nil), (.cons (.cdRef rfl 0 1) .nil, state)) := rfl
+private theorem calldataArgs_run {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval G F 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+    ((do
+      let v ← Source.cdToMem F memoryBools 0 1
+      let x ← Source.getV v
+      pure (.cons x .nil)) : Source.EM E [calldataBools] (Source.Vals E.layout [memoryBools])).run
+        (.cons (.cdRef rfl 0 1) .nil, state) := rfl
+/-- Actual calldata-to-memory conversion rejects Boolean word two, before allocation or tail effects. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval
+      G {F with cd := invalidBoolWord} 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.error (.revert []), (.cons (.cdRef rfl 0 1) .nil, state)) := by
+  rw [calldataArgs_run G {F with cd := invalidBoolWord} m state]
+  rw [invalidBoolConversion F]
+  rfl
+/-- Changing only this real local child's mode preserves the complete converted action at every horizon. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (old fresh : Mode) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((calldataArgs old).convert [memoryBools] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk (calldataArgs (E := E) old).term
+        ((calldataArgs (E := E) old).mode.replace [0] fresh)).convert [memoryBools] (by rfl)).eval G F n p known := by
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.local .here) [0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The local-read specialization composes through a real explicit conversion without assuming its result. -/
+example {E : Source.Env} {Δ : Source.RCtx} (i : Source.Idx Δ (.int Source.IntTy.u8))
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (old fresh : Mode)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let root := Expr.convertExplicit true (Expr.mk (.local i) old)
+      (show (Source.STy.int Source.IntTy.u8).explicit E.isBase E.mapFree (.int Source.IntTy.u256) = true from rfl)
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace [0] fresh)).eval G F n p known := by
+  dsimp only
+  exact (⟨[0], rfl⟩ : ChildLink _ (Expr.mk (.local i) old)).eval_replace_local fresh G F n p known
+private def writeCtx : Source.Ctx :=
+  { env := (Source.Syn.unit .nil).env, scope := none,
+    locals := [("dst", .int Source.IntTy.u256), ("src", .int Source.IntTy.u8)] }
+private def writeEntry : CallSpelling :=
+  ⟨"#copyLocal", fun _ => some (.assign .assign (.ident "dst") (.ident "src"))⟩
+private def writeInferred (T : Decode.Tables) :=
+  (Registered.inferSyntax T [writeEntry] writeCtx "#copyLocal" [] 4 true).get (by rfl)
+private def writeRoot (T : Decode.Tables) : Expr writeCtx.env writeCtx.tys (.int Source.IntTy.u256) :=
+  (writeInferred T).2.val.annotate (fun _ => true)
+private def writeLocal (T : Decode.Tables) :
+    ChildLink (writeRoot T) (Expr.mk (.local (.there .here)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := rfl
+/-- Actual registered inference inserts the widening conversion before the generated local RHS. -/
+example (T : Decode.Tables) :
+    (writeRoot T).term =
+      .assign (.local .here) (.conv (.local (.there .here)) (.inl rfl)) := rfl
+/-- The selected registry spelling generated this child; the empty raw argument list has no slot zero. -/
+example (T : Decode.Tables) :
+    (writeInferred T).2.val.provenance.at [0] = none ∧
+      (writeRoot T).at [1, 0] =
+        some ⟨.int Source.IntTy.u8, Expr.mk (.local (.there .here)) (fun _ => true)⟩ := by
+  constructor
+  · rw [(writeInferred T).2.property.2]
+    rfl
+  · exact (writeLocal T).occurrence
+/-- The actual generated child supplies the local-read equation, preserving the full assignment action. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (writeRoot T).eval G F n p known =
+      (Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F n p known :=
+  (writeLocal T).eval_replace_local fresh G F n p known
+/-- Reannotating the actual local RHS retains conversion, destination write, source local and all state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 4).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 7) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := by
+  have same := (writeLocal T).eval_replace_local fresh G F 4 none true
+  dsimp only [writeLocal] at same
+  rw [← same]
+  rfl
+/-- Zero fuel still times out without changing either local or the machine state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 0).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.error .timeout,
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := rfl
+private def readEntry : CallSpelling := ⟨"#readLocal", fun _ => some (.ident "src")⟩
+private def extendedCtx : Source.Ctx :=
+  { writeCtx with locals := ("fresh", .bool) :: writeCtx.locals }
+private def readOriginal (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [] 1 true).get (by rfl)
+private def readExtended (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] extendedCtx "#readLocal" [] 1 true).get (by rfl)
+/-- Actual name inference shifts the generated local past a new, differently named binding. -/
+example (T : Decode.Tables) :
+    (readOriginal T).2.val.typed.toR = .local (.there .here) ∧
+    (readExtended T).2.val.typed.toR = .local (.there (.there .here)) := ⟨rfl, rfl⟩
+/-- The two actual chosen terms transport all results and states at every horizon. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((readExtended T).2.val.annotate m).eval G F n p known).run (.cons extra locals, state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) :=
+  Expr.eval_local_cons (.there .here) m G F n p known extra locals state
+/-- Extension does not suppress the real unknown-calldata guard or alter the added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (value : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.local (.there .here)) m).eval G F 1 none false).run
+      (.cons extra (.cons value .nil), state) =
+      (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
+  rw [Expr.eval_local_cons]
+  rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)

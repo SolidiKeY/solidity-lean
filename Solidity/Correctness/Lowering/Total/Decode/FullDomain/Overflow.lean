@@ -1,0 +1,419 @@
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
+import Solidity.Correctness.Lowering.Sim.Expr.Scope
+
+/-! Scoped overflow composition. Ambient flags alone do not install the typed
+overflow guard; explicit regions do. These receipts retain the existing kernel
+hypothesis and do not establish full-domain association or either refinement. -/
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
+
+open RawAddKernel
+local instance : FreshNames := names
+
+/-- The same ordinary add elaborates in the branch context of an explicit region. -/
+theorem elaborated_top (hk : Solidity.Goals.elabKernelTotal) (u top : Bool)
+    (mode : Option OFMode) (n : Nat) (memo : CallMemo) :
+    elabStmtP contract statement { funs := [], unchecked := u, overflow := mode, top := top }
+      (RawAddKernel.locals, n) memo = .ok ((parts, (RawAddKernel.locals, n)), memo) := by
+  cases u
+  all_goals
+    rw [show elabStmtP contract = elabStmtPWith contract (elabRec contract ()) from
+      (hk.1 contract).1.2.2.1]
+    conv => lhs; whnf
+    simp only [statement, expression, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    conv => lhs; whnf
+    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+    conv => lhs; whnf
+    simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+      Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name, narrowWholeUse?_binop]
+    conv => lhs; whnf
+    simp only [narrowPure_binop, narrowPure_other]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.2.1]
+    unfold hoistStmtWith
+    dsimp only
+    rw [(hk.1 contract).2.1.2.2.2.1]
+    dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hh (sc : ElabScope) : hoistAssign contract (.name "x")
+        (.binop .add (.name "x") (.num 1)) sc (RawAddKernel.locals, n) memo =
+        .ok ((([], statement), (RawAddKernel.locals, n)), memo) := hoisted hk sc n memo
+    rw [hh]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
+      ReaderT.pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    rw [(hk.1 contract).1.2.2.2.1]
+    unfold elabStmt1With
+    dsimp only [statement, expression]
+    conv => lhs; whnf
+    have hp (sc : ElabScope) : narrowPost contract (.name "x")
+        (.binop .add (.name "x") (.num 1))
+        sc (RawAddKernel.locals, n) memo =
+        .ok (([], (RawAddKernel.locals, n)), memo) := rfl
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [hp]
+    dsimp only [synthM, nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+      ReaderT.pure, StateT.pure, pure, StateT.get, Except.bind, Except.pure]
+    have hs : synth contract (ECtx.toNCtx RawAddKernel.locals) (.name "x") =
+        .ok (.val .uint (.simple (.local .here))) := by rw [synth.eq_def]; rfl
+    rw [hs]
+    dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
+      Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+    have hv : check contract (ECtx.toNCtx RawAddKernel.locals) .uint
+        (.binop .add (.name "x") (.num 1)) = .ok
+        (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))) := by
+      simp only [check, RawExpr.constRat?, checkVia, synth.eq_def]
+      rfl
+    simp only [checkIn, hv]
+    rfl
+
+
+/-- Actual branch entry restores the complete local frame and keeps the counter
+and memo, while the child runs with deployment disabled. -/
+theorem branch (hk : Solidity.Goals.elabKernelTotal) (u : Bool)
+    (mode : Option OFMode) (n : Nat) (memo : CallMemo) :
+    elabBranch contract [statement] { funs := [], unchecked := u, overflow := mode }
+      (RawAddKernel.locals, n) memo = .ok ((parts, (RawAddKernel.locals, n)), memo) := by
+  unfold elabBranch elabBranchWith elabStmtsPWith
+  dsimp only [get, getThe, MonadStateOf.get, Bind.bind, Pure.pure, ReaderT.bind,
+    StateT.bind, bind, ReaderT.pure, StateT.pure, pure, StateT.get,
+    Except.bind, Except.pure, withReader, withTheReader, MonadWithReaderOf.withReader,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift]
+  rw [elaborated_top hk]
+  rfl
+
+/-- The production overflow transform, with the direct request's self-frame flags. -/
+def guarded (o : OFMode) : SProg contract := parts.flatMap (SStmt.withOF o false)
+
+/-- An explicit outer region installs guards after its actual child branch;
+this equation deliberately differs from ambient-mode elaboration. -/
+theorem region (hk : Solidity.Goals.elabKernelTotal) (o : OFMode)
+    (n : Nat) (memo : CallMemo) :
+    elabStmtP contract (.checked o [statement]) { funs := [] }
+      (RawAddKernel.locals, n) memo = .ok ((guarded o, (RawAddKernel.locals, n)), memo) := by
+  rw [show elabStmtP contract = elabStmtPWith contract (elabRec contract ()) from
+    (hk.1 contract).1.2.2.1]
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM]
+  conv => lhs; whnf
+  rw [(hk.1 contract).1.2.2.2.1]
+  rw [Sim.stmt1_checked]
+  have hb : (elabRec contract ()).elabBranch = elabBranch contract :=
+    (hk.1 contract).2.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  rw [hb]
+  dsimp only [Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+    ReaderT.pure, StateT.pure, pure, Except.bind, Except.pure,
+    read, readThe, ReaderT.read, MonadReaderOf.read, liftM, MonadLift.monadLift, MonadLiftT.monadLift, withReader, withTheReader, MonadWithReaderOf.withReader]
+  rw [branch hk]
+  rfl
+
+/-- Actual lowering, explicit guard elaboration and placement succeed for the
+refused ignoring region under precisely the existing open kernel hypothesis. -/
+theorem ignoring_succeeds (hk : Solidity.Goals.elabKernelTotal) :
+    (V2.Fixed.RawModes.request false none [.checked .ignoring [V2.Fixed.RawModes.bump]]).Succeeds := by
+  have he : elabStmtsP contract [.checked .ignoring [statement]] { funs := [] }
+      (RawAddKernel.locals, 1) {} =
+      .ok ((guarded .ignoring, (RawAddKernel.locals, 1)), {}) := by
+    rw [show elabStmtsP contract [.checked .ignoring [statement]] = (do
+      let P ← elabStmtP contract (.checked .ignoring [statement])
+      let Q ← elabStmtsP contract []
+      pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+    rw [elabStmtsP_nil]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [region hk]
+    rfl
+  let r := V2.Fixed.RawModes.request false none [.checked .ignoring [V2.Fixed.RawModes.bump]]
+  refine ⟨⟨[.checked .ignoring [V2.Fixed.RawModes.bump]], r.input.before⟩,
+    r.input.before, guarded .ignoring, ?_, V2.Fixed.RawModes.lowering_region, he, ?_⟩
+  case refine_2 => rfl
+
+/-- The fixed partial selector's refusal is a genuine missing successful request;
+there is no decoder-success or frontend-origin assumption in this control. -/
+theorem ignoring_coverage_gap (hk : Solidity.Goals.elabKernelTotal) :
+    (V2.Fixed.RawModes.request false none [.checked .ignoring [V2.Fixed.RawModes.bump]]).Succeeds ∧
+      V2.Fixed.decode (V2.Fixed.RawModes.input false none
+        [.checked .ignoring [V2.Fixed.RawModes.bump]]) = none :=
+  ⟨ignoring_succeeds hk, V2.Fixed.RawModes.explicit_ignoring⟩
+
+/-- Installing either explicit policy adds a guard to this ordinary addition. -/
+theorem guarded_length (o : OFMode) : (guarded o).length = 2 := by cases o <;> rfl
+
+/-- Explicit guarded parts are structurally different from ordinary parts. -/
+theorem guarded_ne_parts (o : OFMode) : guarded o ≠ parts := by
+  intro h
+  have lengths := congrArg List.length h
+  rw [guarded_length] at lengths
+  cases lengths
+
+/-- This particular fixed selector is not a certificate of unconditional request
+coverage. The witness retains an explicit guard absent from the ordinary parts. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    guarded .ignoring ≠ parts ∧
+      ¬ (∀ i : V2.ReferenceLocation.Packet.Input,
+        (V2.ReferenceLocation.Packet.project i).Succeeds → (V2.Fixed.decode i).isSome = true) := by
+  refine ⟨guarded_ne_parts .ignoring, ?_⟩
+  intro covered
+  obtain ⟨hs, hd⟩ := ignoring_coverage_gap hk
+  have h := covered (V2.Fixed.RawModes.input false none
+    [.checked .ignoring [V2.Fixed.RawModes.bump]]) hs
+  rw [hd] at h
+  cases h
+
+namespace Runtime
+
+abbrev frame : Ctx := [.val .uint]
+
+def add : Val contract frame .uint :=
+  .binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide)))
+
+def bound : Val contract frame .bool :=
+  Checked.cmpU .le rfl rfl (.simple (.local .here))
+    (Checked.arU .addW rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide))))
+
+def ordinary : Prog contract frame frame := .cons (.assignLocal .here add) .nil
+
+def explicit (o : OFMode) : Prog contract frame frame :=
+  .cons (o.guardStmt bound false) ordinary
+
+/-- The programs below are the exact production placements, not a surrogate run. -/
+theorem place_ordinary : SProg.chain [.user "x"] frame parts = .ok ⟨frame, ordinary⟩ := rfl
+
+theorem place_explicit (o : OFMode) :
+    SProg.chain [.user "x"] frame (guarded o) = .ok ⟨frame, explicit o⟩ := by cases o <;> rfl
+
+/-- The same initial state is used for both modes of operation. -/
+def maximum : State contract frame :=
+  (State.init contract).push (t := .val .uint) (uintOfNat (2 ^ 256 - 1))
+
+theorem bound_false : bound.evalT maximum = .ok false := rfl
+
+theorem ordinary_reverts : Prog.run maximum ordinary = .error .revert := rfl
+
+theorem ignoring_exhausts : Prog.run maximum (explicit .ignoring) = .error .exhausted := rfl
+
+/-- The ambient-mode receipt exposes the exact placed program and all snapshots. -/
+theorem ordinary_pipeline (hk : Solidity.Goals.elabKernelTotal) (u : Bool)
+    (mode : Option OFMode) :
+    let r := V2.Fixed.RawModes.request u mode [V2.Fixed.RawModes.bump]
+    r.pipeline ⟨[V2.Fixed.RawModes.bump], r.input.before⟩ r.input.before
+      parts ⟨frame, ordinary⟩ := by
+  refine ⟨V2.Fixed.RawModes.lowering u mode, ?_, place_ordinary⟩
+  change elabStmtsP contract [statement]
+    { funs := [], unchecked := u, overflow := mode } (RawAddKernel.locals, 1) {} =
+      .ok ((parts, (RawAddKernel.locals, 1)), {})
+  rw [show elabStmtsP contract [statement] = (do
+    let P ← elabStmtP contract statement
+    let Q ← elabStmtsP contract []
+    pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+  rw [elabStmtsP_nil]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [RawAddKernel.elaborated hk]
+  rfl
+
+/-- The explicit ignoring receipt retains the guard in its actual placement. -/
+theorem ignoring_pipeline (hk : Solidity.Goals.elabKernelTotal) :
+    let raw := [.checked .ignoring [V2.Fixed.RawModes.bump]]
+    let r := V2.Fixed.RawModes.request false none raw
+    r.pipeline ⟨raw, r.input.before⟩ r.input.before
+      (guarded .ignoring) ⟨frame, explicit .ignoring⟩ := by
+  refine ⟨V2.Fixed.RawModes.lowering_region, ?_, place_explicit .ignoring⟩
+  change elabStmtsP contract [.checked .ignoring [statement]] { funs := [] }
+    (RawAddKernel.locals, 1) {} = .ok ((guarded .ignoring, (RawAddKernel.locals, 1)), {})
+  rw [show elabStmtsP contract [.checked .ignoring [statement]] = (do
+    let P ← elabStmtP contract (.checked .ignoring [statement])
+    let Q ← elabStmtsP contract []
+    pure (P ++ Q)) from (hk.1 contract).1.2.1 _ []]
+  rw [elabStmtsP_nil]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [region hk]
+  rfl
+
+/-- The actual two programs cannot share an exact intrinsic execution result. -/
+theorem different_outcomes : Prog.run maximum ordinary ≠ Prog.run maximum (explicit .ignoring) := by
+  rw [ordinary_reverts, ignoring_exhausts]
+  intro h
+  cases h
+
+/-- Both successful direct pipelines are retained; changing ambient flags does
+not turn an ordinary add into the explicit ignoring-region operation. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    (let r := V2.Fixed.RawModes.request false (some .ignoring) [V2.Fixed.RawModes.bump];
+      r.pipeline ⟨[V2.Fixed.RawModes.bump], r.input.before⟩ r.input.before parts ⟨frame, ordinary⟩) ∧
+    (let raw := [.checked .ignoring [V2.Fixed.RawModes.bump]];
+      let r := V2.Fixed.RawModes.request false none raw;
+      r.pipeline ⟨raw, r.input.before⟩ r.input.before (guarded .ignoring) ⟨frame, explicit .ignoring⟩) ∧
+    bound.evalT maximum = .ok false ∧
+    Prog.run maximum ordinary ≠ Prog.run maximum (explicit .ignoring) :=
+  ⟨ordinary_pipeline hk false (some .ignoring), ignoring_pipeline hk, bound_false, different_outcomes⟩
+
+end Runtime
+
+namespace Scopes
+
+/-- An incoming mode does not imply that this body installed overflow guards. -/
+inductive Decision where
+  | install | reuse | conflict
+  deriving DecidableEq
+
+def decideRegion (active : Option OFMode) (requested : OFMode) : Decision :=
+  match active with
+  | none => .install
+  | some current => if current == requested then .reuse else .conflict
+
+/-- Interpret the fixed decision using the original branch callback and flags. -/
+def regionWith (C : Contract) (rc : ElabRec C) (o : OFMode) (raw : List RawStmt) :
+    ElabM (SProg C) := fun sc =>
+  match decideRegion sc.overflow o with
+  | .reuse => rc.elabBranch raw sc
+  | .conflict => (throw "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" :
+      ElabM (SProg C)) sc
+  | .install => (do
+      let P ← withReader (fun (c : ElabScope) => { c with overflow := some o }) (rc.elabBranch raw)
+      pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))) sc
+
+/-- The scope decision agrees with the production region arm for every callback,
+raw body, reader scope, local state and memo, including failure. -/
+theorem regionWith_exact (C : Contract) (rc : ElabRec C) (o : OFMode) (raw : List RawStmt) :
+    elabStmt1With C rc (.checked o raw) = regionWith C rc o raw := by
+  rw [Sim.stmt1_checked]
+  funext sc st memo
+  dsimp only [regionWith, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, bind,
+    ReaderT.pure, StateT.pure, pure, Except.bind, Except.pure,
+    read, readThe, ReaderT.read, MonadReaderOf.read, liftM, MonadLift.monadLift,
+    MonadLiftT.monadLift, withReader, withTheReader, MonadWithReaderOf.withReader]
+  cases h : sc.overflow with
+  | none => simp only [decideRegion, h]; rfl
+  | some current => cases current <;> cases o <;> simp only [decideRegion, h] <;> rfl
+
+/-- Keep operator spelling, lexical uncheckedness and actual guard installation
+separate. This is a scope reading, not an assertion of Source association. -/
+structure Context where
+  unchecked : Bool
+  active : Option OFMode
+  installed : Option OFMode
+  viaUnchecked : Bool
+  panicGuard : Bool
+  deriving DecidableEq
+
+/-- A direct root has no implicit installed guard, even with an ambient mode.
+Entered callees use the exact unchecked reset from Request.elabScope. -/
+def root (r : Request) : Context :=
+  ⟨if r.callee.isSome then false else r.input.scope.unchecked, r.input.scope.overflow, none,
+    false, (r.callee.map (·.selfFrame) |>.getD r.input.scope.selfFrame) ||
+      r.input.scope.retainFailureData⟩
+
+theorem root_scope (r : Request) (o : ProductionOutput) :
+    (root r).unchecked = (r.elabScope o).unchecked ∧
+    (root r).active = (r.elabScope o).overflow ∧ (root r).installed = none ∧
+    (root r).viaUnchecked = false ∧
+    (root r).panicGuard = ((r.elabScope o).selfFrame || (r.elabScope o).retainFailureData) := by
+  cases h : r.callee <;> simp [root, Request.elabScope, h]
+
+/-- Only a newly entered outer region installs a policy. Reusing an ambient
+policy retains the prior installed status; opposite policies are distinguished. -/
+def enter (c : Context) (o : OFMode) : Option Context :=
+  match decideRegion c.active o with
+  | .install => some { c with active := some o, installed := some o }
+  | .reuse => some c
+  | .conflict => none
+
+/-- Record lexical markers without rewriting any RawExpr. `viaUnchecked` is
+separate from ambient uncheckedness; transformed-body correspondence and the
+production uncheck pass's checking-region refusal are separate obligations. -/
+def edge (c : Context) : V2.BodyEdge → Option Context
+  | .unchecked => some { c with unchecked := true, viaUnchecked := true }
+  | .checked o => enter c o
+  | _ => some c
+
+/-- Fixed positional reader over the exact retained raw bodies. A path refusal
+is not an exclusion of its Request from Request.Succeeds. -/
+def body (raw : List RawStmt) (c : Context) : List (Nat × V2.BodyEdge) →
+    Option (List RawStmt × Context)
+  | [] => some (raw, c)
+  | (slot, e) :: path => do
+      let statement ← raw[slot]?
+      let child ← V2.bodyChild e statement
+      let next ← edge c e
+      body child next path
+
+def read (r : Request) (path : List (Nat × V2.BodyEdge)) :
+    Option (List RawStmt × Context) := body r.input.raw (root r) path
+
+/-- Every request, including every successful request, has its exact root read. -/
+theorem read_root (r : Request) : read r [] = some (r.input.raw, root r) := rfl
+
+/-- Success never substitutes a different body for the positional carrier. -/
+theorem body_original (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) {out : List RawStmt × Context}
+    (h : body raw c path = some out) : V2.bodyAt raw path = some out.1 := by
+  induction path generalizing raw c with
+  | nil => cases h; rfl
+  | cons step path ih =>
+    rcases step with ⟨slot, e⟩
+    simp only [body, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨statement, hs, child, hb, next, he, h⟩ := h
+    simpa only [V2.bodyAt, hs, hb, Option.bind_eq_bind, Option.bind_some] using ih child next h
+
+/-- Prefix traversal composes both the raw body and its lexical policy. -/
+theorem body_append (raw : List RawStmt) (c : Context)
+    (p q : List (Nat × V2.BodyEdge)) :
+    body raw c (p ++ q) = (body raw c p).bind (fun x => body x.1 x.2 q) := by
+  induction p generalizing raw c with
+  | nil => rfl
+  | cons step p ih =>
+    rcases step with ⟨slot, e⟩
+    simp only [List.cons_append, body, Option.bind_eq_bind, Option.bind_assoc]
+    congr 1; funext statement
+    congr 1; funext child
+    congr 1; funext next
+    exact ih child next
+
+/-- Explicit installation and ambient reuse remain observably different data. -/
+example : enter ⟨false, none, none, false, false⟩ .ignoring =
+      some ⟨false, some .ignoring, some .ignoring, false, false⟩ ∧
+    enter ⟨false, some .ignoring, none, false, false⟩ .ignoring =
+      some ⟨false, some .ignoring, none, false, false⟩ ∧
+    enter ⟨false, some .checking, none, false, false⟩ .ignoring = none := by decide
+
+/-- Nested unchecked/region positions preserve the raw ordinary add. -/
+example : read (V2.Fixed.RawModes.request false none
+      [.checked .ignoring [.unchecked [V2.Fixed.RawModes.bump]]])
+      [(0, .checked .ignoring), (0, .unchecked)] =
+    some ([V2.Fixed.RawModes.bump], ⟨true, some .ignoring, some .ignoring, true, false⟩) := rfl
+
+/-- The selected root policy uses the actual callee/caller flags, for every
+request and every output, without assuming pipeline success. -/
+example (r : Request) (o : ProductionOutput) :
+    ∃ c, read r [] = some (r.input.raw, c) ∧
+      c.unchecked = (r.elabScope o).unchecked ∧ c.active = (r.elabScope o).overflow ∧
+      c.installed = none ∧ c.viaUnchecked = false ∧
+      c.panicGuard = ((r.elabScope o).selfFrame || (r.elabScope o).retainFailureData) :=
+  ⟨root r, read_root r, root_scope r o⟩
+
+example (r : Request) (p q : List (Nat × V2.BodyEdge)) :
+    read r (p ++ q) = (read r p).bind (fun x => body x.1 x.2 q) :=
+  body_append r.input.raw (root r) p q
+
+example (r : Request) (p : List (Nat × V2.BodyEdge))
+    {out : List RawStmt × Context} (h : read r p = some out) :
+    V2.bodyAt r.input.raw p = some out.1 := body_original r.input.raw (root r) p h
+
+/-- The opposite policy fails before invoking a branch callback. -/
+example (C : Contract) (rc : ElabRec C) (raw : List RawStmt) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (h : sc.overflow = some .ignoring) :
+    elabStmt1With C rc (.checked .checking raw) sc st memo =
+      .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" := by
+  rw [regionWith_exact]
+  simp only [regionWith, decideRegion, h]
+  rfl
+
+/-- Loop nesting does not change policy installation or rewrite the raw add. -/
+example : read (V2.Fixed.RawModes.request true none
+      [.whileLoop {} (.bool true) [.checked .ignoring [V2.Fixed.RawModes.bump]]])
+      [(0, .whileBody), (0, .checked .ignoring)] =
+    some ([V2.Fixed.RawModes.bump], ⟨true, some .ignoring, some .ignoring, false, false⟩) := rfl
+
+end Scopes
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
