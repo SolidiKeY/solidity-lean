@@ -10,8 +10,10 @@ public v1 at depth zero; the ordinary call-return boundary also remains v1.
 `hoistDepth_conversion` retains complete results but its LOCAL selector hypothesis
 and sufficient depth must be derived for every reached generated cast, including
 enum precedence. No unavailable partial-v1 equation or parent premise is asserted.
-`step` selects same-typed plain integer locals, widths 8..256 divisible by 8,
-both signs and all aliases. Arithmetic.quotientBlock's three identity conversions
+`step` selects same-typed plain integer locals by raw ECtx lookup, widths 8..256 divisible by 8,
+both signs and all aliases. Production must relate raw lookup to intrinsic
+NCtx lookup, including distinct spellings parsed to the same variable.
+Arithmetic.quotientBlock's three identity conversions
 are the intended conversion family; mixed-width promotion needs separate laws.
 Selected unchecked assignments use closed bodies and divisor guards. Nonselected
 arms retain public hoisting; statement callbacks recurse only at smaller ranks.

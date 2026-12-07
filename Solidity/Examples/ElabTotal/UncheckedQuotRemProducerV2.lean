@@ -1,7 +1,9 @@
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Semantics.RunFuel
+import Solidity.Source.Observe
 
-/-! Candidate preprocessing controls. These do not approve the interface or
-replace all-width production and semantic preservation laws. -/
+/-! Candidate uint256 quotient public-route controls. These do not approve
+the interface or replace all-width production and preservation laws. -/
 namespace Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 open Solidity.UncheckedQuotRemProducerV2
 
@@ -99,6 +101,54 @@ private theorem synth_z : synth C0 Γ (.name "z") =
     .ok (.val .uint (.simple (.local .here))) := by
   rw [synth]; rfl
 
+private def va : Val C0 Γ.ctx .uint := .simple (.local (.there .here))
+private def vb : Val C0 Γ.ctx .uint := .simple (.local (.there (.there .here)))
+private def quotient : Val C0 Γ.ctx .uint := .binop .div rfl rfl va vb
+private theorem synth_a : synth C0 Γ (.name "a") = .ok (.val .uint va) := by
+  rw [synth]; rfl
+private theorem synth_b : synth C0 Γ (.name "b") = .ok (.val .uint vb) := by
+  rw [synth]; rfl
+private theorem check_a : check C0 Γ .uint (.name "a") = .ok va := by
+  rw [check, checkVia, synth_a]; rfl
+  all_goals intros; contradiction
+private theorem check_b : check C0 Γ .uint (.name "b") = .ok vb := by
+  rw [check, checkVia, synth_b]; rfl
+  all_goals intros; contradiction
+private theorem check_quotient :
+    check C0 Γ .uint (.binop .div (.name "a") (.name "b")) = .ok quotient := by
+  rw [check]
+  change checkVia C0 Γ .uint (.binop .div (.name "a") (.name "b")) = _
+  rw [checkVia, synth]
+  have hc : (RawExpr.binop .div (.name "a") (.name "b")).constRat? = none := rfl
+  simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    pure_bind, bind_ok, synth_a, TExpr.toVal?]
+  simp only [check_a, check_b]
+  rfl
+  all_goals intros; contradiction
+
+private theorem post_empty (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    narrowPost C0 (.name "z") (.binop .div (.name "a") (.name "b")) sc (locals, k) memo =
+      .ok (([], (locals, k)), memo) := by
+  unfold narrowPost
+  simp only [ctx_run]
+  rfl
+
+private def assignment : SProg C0 := [SStmt.of Γ (.assignLocal .here quotient)]
+private theorem assignment_emitted (rc : ElabRec C0) (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    elabStmt1With C0 rc raw sc (locals, k) memo = .ok ((assignment, (locals, k)), memo) := by
+  unfold elabStmt1With
+  simp only [raw, run_bind, post_empty, bind_ok]
+  have hg (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (get : ElabM (ECtx × Nat)) sc st m = .ok ((st, st), m) := rfl
+  have hp {α : Type} (a : α) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (pure a : ElabM α) sc st m = .ok ((a, st), m) := rfl
+  have hs := synth_z
+  have hq := check_quotient
+  dsimp only [Γ] at hs hq
+  simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs,
+    lift_ok, hp, checkIn, hq]
+  rfl
+
 private theorem hoist_statement (stmt : RawStmt → ElabM (SProg C0)) (k : Nat) (memo : CallMemo) :
     (callbackRecord C0 (UncheckedQuotRemProducerV2.hoist C0 stmt) stmt).hoistStmt raw
       {funs := [], unchecked := true} (locals, k) memo =
@@ -139,6 +189,57 @@ private theorem closed_to_assignment (stmt : RawStmt → ElabM (SProg C0))
   rw [closedStmtPWith_eq]
   exact preprocessed _ k memo (hoist_statement stmt k memo)
 
+private def output : SProg C0 := guardProg C0 assignment
+private def nonzero : Val C0 Γ.ctx .bool :=
+  .binop .neB rfl rfl vb (.simple (.lit 0 (by decide)))
+private def program : Blk C0 Γ.ctx :=
+  ⟨Γ.ctx, .cons (panicStmt 0x12 nonzero) (.cons (.assignLocal .here quotient) .nil)⟩
+
+private theorem public_quotient (k : Nat) (memo : CallMemo) :
+    UncheckedQuotRemProducerV2.elabStmtsP C0 [raw] {funs := [], unchecked := true}
+      (locals, k) memo = .ok ((output, (locals, k)), memo) := by
+  apply (public_single_selected C0 raw _ _ _ _ _ _ (by rfl)).2
+  refine ⟨assignment, ?_, rfl⟩
+  rw [closed_to_assignment]
+  simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, elabStmt1ClosedWith]
+  exact assignment_emitted _ _ k memo
+
+/-- `z = a / b;` under an unchecked caller: the actual candidate public entry
+emits and chains the guard and assignment, retaining counter and both memo fields. -/
+theorem public_receipt (k : Nat) (memo : CallMemo) :
+    Receipt C0 Γ.names Γ.ctx [raw] {funs := [], unchecked := true}
+      (locals, k) (locals, k) memo memo output program := by
+  exact ⟨public_quotient k memo, by rfl⟩
+
+private def initial (b : PrimTy.uint.Denote) : State C0 Γ.ctx :=
+  (((State.init C0).push (t := .val .uint) b).push
+    (t := .val .uint) ⟨17, by decide⟩).push (t := .val .uint) ⟨42, by decide⟩
+
+/-- Actual-public quotient receipt plus its complete division-by-zero result. -/
+theorem public_zero (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 Γ.names Γ.ctx [raw] {funs := [], unchecked := true}
+      (locals, k) (locals, k) memo memo output program ∧
+    program.2.runF fuel (initial ⟨0, by decide⟩) =
+      .error (THalt.ofData (Source.panicData .divZero)) := ⟨public_receipt k memo, by rfl⟩
+
+/-- Actual-public quotient receipt plus the complete successful state at 17/3. -/
+theorem public_success (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 Γ.names Γ.ctx [raw] {funs := [], unchecked := true}
+      (locals, k) (locals, k) memo memo output program ∧
+    program.2.runF fuel (initial ⟨3, by decide⟩) =
+      .ok ⟨(initial ⟨3, by decide⟩).setLocal .here ⟨5, by decide⟩, List.prefix_refl _⟩ :=
+  ⟨public_receipt k memo, by rfl⟩
+
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_receipt' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_receipt
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_zero
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_success
+
 /-- info: '_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.closed_to_assignment' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms closed_to_assignment
@@ -152,7 +253,6 @@ private theorem closed_to_assignment (stmt : RawStmt → ElabM (SProg C0))
 #guard_msgs (whitespace := lax) in
 #print axioms hoist_top
 
--- Full actual-public emission, chain and execution controls remain unfinished.
--- These kernel-checked facts cover preprocessing only, not receipt admission.
+-- All-width, remainder, signed, alias and nested-mode controls remain unfinished.
 
 end Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
