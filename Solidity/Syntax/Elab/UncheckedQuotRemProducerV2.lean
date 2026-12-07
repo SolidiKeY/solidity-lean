@@ -82,6 +82,33 @@ theorem narrow_uint_quotrem (unc : Bool) (Γ : ECtx) (rem : Bool) (a b : String)
   cases rem <;> by_cases hn : 256 ≤ n <;>
     simp [hn, la, lb] <;> rfl
 
+/-- Unsigned quotient/remainder has no post-narrowing code and retains the full elaboration state. -/
+theorem narrowPost_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n rb)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))
+      sc (Γ, k) memo = .ok (([], (Γ, k)), memo) := by
+  have tr : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.uint, n) := by
+    cases rem <;> change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [raw_name_type C Γ a .uint n ra ha,
+      raw_name_type C Γ b .uint n rb hb, joinIT, Nat.max_self]
+  have lit : (RawExpr.binop (if rem then .mod else .div) (.name a) (.name b)).litVal? = none := rfl
+  have fit : fitCheck C Γ .uint n (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok () := by
+    simp [fitCheck, lit, tr, Nat.lt_irrefl]; rfl
+  have cn : checkedNarrow? C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      none := by
+    simp only [checkedNarrow?, tr]
+    cases rem <;> simp
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  unfold narrowPost
+  simp only [hc, raw_name_type C Γ d .uint n rd hd, fit, cn, tr]
+  rfl
+
 /-- Intrinsic name synthesis follows its actual typed slot, without a
 spelling-injectivity or destination/operand-distinctness requirement. -/
 theorem name_synth (Γ : NCtx) (x : String) (p : PrimTy) (i : Idx Γ.ctx (.val p))
@@ -431,3 +458,7 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem
