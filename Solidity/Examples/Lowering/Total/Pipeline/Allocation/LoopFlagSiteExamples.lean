@@ -132,4 +132,68 @@ example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   simpa only [hf] using run
 
 
+/-- The first bare pass allocates twice; duplicate brk and the second pass are reuses. -/
+example [FreshNames] (alias : String) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let nb : RawExpr := .unop .not (.name (FreshNames.name "brk" 5))
+    let nk : RawExpr := .unop .not (.name alias)
+    let nr : RawExpr := .unop .not (.name (FreshNames.name "ret" 6))
+    ((((do let a ← notAny [.brk, .cnt, .brk, .ret]
+           let b ← notAny [.brk, .cnt, .brk, .ret] (some c)
+           pure (a, b) : LowerM (RawExpr × RawExpr)).run
+      { cnt := some alias, inLoop := false }).run sc).run (locals, 5)).run memo =
+      .ok (((((.binop .and nb (.binop .and nk (.binop .and nb nr))),
+        .binop .and nb (.binop .and nk (.binop .and nb (.binop .and nr c)))),
+        { brk := some (FreshNames.name "brk" 5), cnt := some alias,
+          ret := some (FreshNames.name "ret" 6), inLoop := false }), (locals, 7)), memo) := by
+  exact notAny_twice [.brk, .cnt, .brk, .ret] _ c sc locals 5 memo
+
+/-- Explicit calls to both empty guard forms preserve every incoming state component. -/
+example [FreshNames] (flags : LoopFlags) (c : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    ((((do let a ← notAny []; let b ← notAny [] (some c)
+           pure (a, b) : LowerM (RawExpr × RawExpr)).run flags).run sc).run st).run memo =
+      .ok ((((RawExpr.bool true, c), flags), st), memo) :=
+  notAny_twice [] flags c sc st.1 st.2 memo
+
+/-- The actual nonempty update and condition read the same break/return spellings. -/
+example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let flags : LoopFlags := { brk := some (FreshNames.name "brk" 5), ret := some r, inLoop := true }
+    let nb : RawExpr := .unop .not (.name (FreshNames.name "brk" 5))
+    let nr : RawExpr := .unop .not (.name r)
+    ((((do let a ← notAny [.brk, .ret]
+           let b ← notAny [.brk, .ret] (some (.name "condition"))
+           pure (a, b) : LowerM (RawExpr × RawExpr)).run flags).run sc).run (locals, 6)).run memo =
+      .ok (((((.binop .and nb nr), .binop .and nb (.binop .and nr (.name "condition"))),
+        flags), (locals, 6)), memo) ∧
+    ReservedOrigin flags 6 ["brk004", "ret003"] (FreshNames.name "brk" 5) ∧
+    ReservedOrigin flags 6 ["brk004", "ret003"] r := by
+  let outer : LoopFlags := { brk := some b, cnt := some k, ret := some r, inLoop := true }
+  let source := [RawStmt.ite (.bool false) [.brk] [.ret none]]
+  let update := RawStmt.setBool "tick" true
+  have succeeds : ∃ out ab final after m,
+      ((((lowerLoop (some []) (.forLoop {} [] (some (.name "condition")) [update] source)).run
+        outer).run sc).run (locals, 5)).run memo = .ok ((((out, ab), final), after), m) := by
+    dsimp only [source, update]
+    rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ (some []) _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, _, _, _, rfl⟩
+  obtain ⟨out, ab, final, after, m, run⟩ := succeeds
+  obtain ⟨body, kinds, flags, st, cache, child, ctx, sameMemo, grow, bound, guardCase⟩ :=
+    for_update_guards_reserved (some []) {} [] source update [] (.name "condition") out ab
+      outer final sc (locals, 5) after memo m ["brk004", "ret003"] 0
+      (by change ValuesV2.nextIndex ["brk004", "ret003"] 0 ≤ 5; decide) run
+  have actualBody : ((((lowerList (some []) source).run (entry outer)).run sc).run (locals, 5)).run memo =
+      .ok (((([.ite (.bool false) [.setBool (FreshNames.name "brk" 5) true]
+        [.block [.setBool r true]]], [.brk, .ret]),
+        { brk := some (FreshNames.name "brk" 5), ret := some r, inLoop := true }), (locals, 6)), memo) := by
+    dsimp only [source]
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ (some []) _ (Nat.lt_succ_self _)]
+    rfl
+  rw [actualBody] at child
+  cases child
+  obtain ⟨K, cut, detail⟩ := guardCase rfl
+  dsimp only [orderedNames, selectStep, selected, RawExpr.andAll] at detail
+  exact ⟨detail.1, detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected]),
+    detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected])⟩
+
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
