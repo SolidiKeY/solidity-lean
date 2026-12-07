@@ -1266,4 +1266,13 @@ example (E : Source.Env) :
 
 end SourceLocationProjection
 
+/-- Value casts wrap, but literal casts retain Source's representability check.
+This is a conversion control, not staged execution or Request provenance. -/
+theorem explicit_cast_boundary (D : Source.Layout) :
+    let t : Source.IntTy := ⟨false, 8, by decide⟩
+    Source.convExplicitVal (.int t) (Source.intWrap (D := D) Source.IntTy.u256 256) =
+      .ok (Source.intWrap t 0) ∧
+    Source.constExplicit (D := D) (Source.Q.ofInt 256) (.int t) =
+      .error (.stuck "constant explicit integer") := by constructor <;> rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
