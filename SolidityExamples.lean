@@ -760,6 +760,7 @@ import Solidity.Examples.Source.DispatchTraversal.NamedAdmission
 import Solidity.Examples.Source.DispatchTraversal.NamedSelectedChild
 import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
+import Solidity.Examples.Source.ModelWidthV2
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
