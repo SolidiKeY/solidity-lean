@@ -413,6 +413,52 @@ theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames
     next program out sc st' memo') = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Successful continuation recovers an actual intermediate producer receipt and exact final run.
+No independently assumed decomposition or equality of intermediate and initial states is needed. -/
+theorem Tree.hoistSyntax_bind_ok_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+          .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro success
+      exact ⟨program, out, (context, counter), middleMemo, rfl, success⟩
+    · rintro ⟨P, raw, state, cache, receipt, success⟩
+      cases receipt
+      exact success
+/-- Refusal occurs either in the producer or after its actual successful returned states.
+The error itself carries no final state or memo. -/
+theorem Tree.hoistSyntax_bind_error_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      hoistWith C rc e sc st memo = .error msg ∨
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo = .error msg := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error err => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro failure
+      exact Or.inr ⟨program, out, (context, counter), middleMemo, rfl, failure⟩
+    · rintro (impossible | ⟨P, raw, state, cache, receipt, failure⟩)
+      · cases impossible
+      · cases receipt
+        exact failure
 /-- An actual producer receipt specializes the continuation at its returned, not original, states. -/
 theorem Tree.hoistSyntax_bind_ok {e α out} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
