@@ -1,8 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 
-/-! Kernel controls of explicit ordinary reconstruction and existing slot relations.
-Association and universal accepted-input coverage are separate obligations. -/
+/-! Kernel controls of explicit ordinary reconstruction, additive association and
+existing slot relations. Universal accepted-input coverage is a separate obligation. -/
 namespace Solidity.Examples.Lowering.Sim.OrdinaryCalleeV4
 open Solidity.Correctness.Lowering
 open Solidity.Correctness.Lowering.Sim
@@ -63,6 +63,21 @@ theorem empty_sameInput (hk : Solidity.Goals.elabKernelTotal) :
   · intro x T mem; cases mem
   · exact CoverageV3.Callee.ordinary_production hk
 
+/-- The accepted empty-table ordinary production has the additive association
+on exactly its original input, including its ordinary flag and complete states. -/
+theorem empty_associated (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b : Body, b.SameInput CoverageV3.Callee.ordinaryBody ∧
+      ∃ m : ContextMap b.ctx CoverageV3.Callee.constructorEmitted.Γ,
+        AssocV4 b CoverageV3.Callee.constructorEmitted m := by
+  obtain ⟨b, same, s, m, produced, reads, aligned, slots, typed, receipt, _⟩ :=
+    empty_sameInput hk
+  refine ⟨b, same, m, Or.inr ⟨{
+    site := bindingSite, callee := ⟨AssociationV2.emptyDeclaration, [], false, false, [], [], 0⟩,
+    binding := s, selected := ?_, ordinary := rfl, produced := produced,
+    receipt := receipt, reads := reads, aligned := aligned, slots := slots, typed := typed }⟩⟩
+  rw [same.1]
+  rfl
+
 /-- Missing metadata causes the actual new producer to refuse. -/
 theorem missing_metadata_refused :
     produce bindingSite CoverageV3.Callee.constructorEmitted.C
@@ -105,6 +120,13 @@ example (b : Body) (same : b.SameInput CoverageV3.Callee.ordinaryBody)
   CoverageV3.Callee.ordinary_no_sameInput b same m
 
 #print axioms empty_binding
+#print axioms empty_associated
+#print axioms Witness.lowered
+#print axioms Witness.checked
+#print axioms Witness.placement
+#print axioms loop_iff
+#print axioms initial_matching
+#print axioms frame_matching
 #print axioms empty_sameInput
 #print axioms missing_metadata_refused
 #print axioms parameter_return_capture

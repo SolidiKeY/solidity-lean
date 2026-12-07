@@ -5,7 +5,8 @@ import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 Explicit ordinary-callee reconstruction for `Solidity.Goals.loweringBySimulationV3`.
 The selected declaration is explicit; membership in the emitted function table is not required.
 These conditional producer certificates reuse the published binding machinery;
-they do not establish universal reconstruction, association or simulation.
+the additive association retains precise input relations and does not establish
+universal reconstruction, accepted-input coverage or simulation.
 -/
 namespace Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4
 open Solidity.Goals.Shrink.Lowering
@@ -133,5 +134,122 @@ theorem frame_matching_of_alignment {b : Body} {u : Emitted}
     globRel_frame typed src.2 env G F static checked
   cases same
   exact ⟨_, related, glob, frame⟩
+
+/-- Retain actual production, caller placement, typed state and renamed slots,
+with no bound on parameter or capture count. -/
+structure Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) where
+  site : Site
+  callee : Total.CalleeRequest
+  binding : CalleeBinding.Output
+  selected : siteCallee b.site = some callee
+  ordinary : callee.constructor = false
+  produced : produce site u.C callee.declaration = some binding
+  receipt : @ProductionV2 productionNames b u
+  reads : Reads b (AssociationV2.program binding)
+  aligned : ConstructorV4.CaptureAligned m
+  slots : ConstructorV4.RenamedSlots m callee binding.frame
+  typed : StorageTyped b.E u.C
+/-- Additive association: the existing branch is retained verbatim. -/
+def AssocV4 (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
+  ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)
+/-- The actual lowering receipt is at the ordinary endpoint. -/
+theorem Witness.lowered {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (w : Witness b u m) :
+    b.input.raw = w.callee.declaration.body ∧
+      Total.SuccessfulCalleeBodyRun productionNames u.C w.callee.declaration w.callee.names
+        false w.callee.selfFrame w.callee.locals b.input.scope b.input.before
+        ⟨u.output.raw, u.output.afterLower⟩ := by
+  have success : (request b u).success ⟨u.output.raw, u.output.afterLower⟩ := by
+    have selected := w.selected
+    have lower := w.receipt.1
+    cases hs : b.site <;> simp only [siteCallee, hs, Option.some.injEq] at selected
+    · cases selected
+    · simp only [Lowered, hs] at lower
+      simpa only [request, hs, siteCallee, Total.Request.success] using And.intro lower.1 lower.2.2
+    · simp only [Lowered, hs] at lower
+      simpa only [request, hs, siteCallee, Total.Request.success] using And.intro lower.1 lower.2.2
+  have h := (CalleeBinding.success_callee w.selected).mp success
+  rw [w.ordinary] at h
+  exact h
+/-- The actual elaborator scope at either callee endpoint is checked. -/
+theorem Witness.checked {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (w : Witness b u m) : u.output.elabScope.unchecked = false := by
+  have thread := w.receipt.2.2.1
+  have selected := w.selected
+  cases hs : b.site <;> simp only [hs, Threaded] at thread
+  · simp only [hs, siteCallee] at selected
+    cases selected
+  · rw [thread.2.2]; rfl
+  · rw [thread.2.2]; rfl
+/-- Retain the complete callee frame and production name placement. -/
+theorem Witness.placement {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (w : Witness b u m) :
+    u.Γ = (@ECtx.toNCtx productionNames w.callee.locals).ctx ∧
+      u.output.names = (@ECtx.toNCtx productionNames w.callee.locals).names := by
+  have placement := w.receipt.2.2
+  dsimp only [ThreadedV2] at placement
+  have placement := placement.2
+  have selected := w.selected
+  cases hs : b.site <;> simp only [hs, siteCallee, Option.some.injEq] at selected
+  · cases selected
+  · rw [← selected]
+    simpa only [hs] using placement
+  · rw [← selected]
+    simpa only [hs] using placement
+/-- Preserve every published constructor and older association branch. -/
+theorem of_constructor {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : ConstructorV4.AssocV4 b u m) : AssocV4 b u m := Or.inl h
+
+/-- Ordinary witnesses cannot introduce loop coverage. -/
+theorem loop_iff {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (hl : b.site = .loop) : AssocV4 b u m ↔ UncheckedV2.AssocV3 b u m := by
+  constructor
+  · intro h
+    rcases h with old | new
+    · exact (ConstructorV4.loop_iff hl).mp old
+    · obtain ⟨w⟩ := new
+      have h := w.selected
+      simp only [hl, siteCallee] at h
+      cases h
+  · intro h
+    exact of_constructor (ConstructorV4.of_assocV3 h)
+
+/-- Project existing capture alignment from each additive branch. -/
+theorem AssocV4.captureAligned {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : AssocV4 b u m) : ConstructorV4.CaptureAligned m := by
+  rcases h with old | new
+  · rcases old with old | new
+    · exact ConstructorV4.captureAligned_of_aligned old.aligned
+    · obtain ⟨w⟩ := new
+      exact w.aligned
+  · obtain ⟨w⟩ := new
+    exact w.aligned
+
+/-- Project existing storage typing without a new state premise. -/
+theorem AssocV4.storageTyped {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : AssocV4 b u m) : StorageTyped b.E u.C := by
+  rcases h with old | new
+  · rcases old with old | new
+    · exact old.storageTyped
+    · obtain ⟨w⟩ := new
+      exact w.typed
+  · obtain ⟨w⟩ := new
+    exact w.typed
+
+/-- Every Source initial state has a match through the additive association. -/
+theorem initial_matching {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : AssocV4 b u m) (src : Source.EMState b.E b.ctx) :
+    ∃ tgt : State u.C u.Γ,
+      m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧ globRel src.2 tgt :=
+  initial_matching_of_alignment h.captureAligned h.storageTyped src
+
+/-- Every transactional frame has a match under the unchanged frame premises. -/
+theorem frame_matching {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : AssocV4 b u m) (G : Source.Glob b.E) (F : Source.Fr)
+    (static : F.static = false) (checked : F.checked = true)
+    (src : Source.EMState b.E b.ctx) :
+    ∃ tgt : State u.C u.Γ,
+      m.Related (fun τ v => valRel τ v) src.1 tgt.env ∧ globRel src.2 tgt ∧ frameRel G F tgt :=
+  frame_matching_of_alignment h.captureAligned h.storageTyped G F static checked src
 
 end Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4
