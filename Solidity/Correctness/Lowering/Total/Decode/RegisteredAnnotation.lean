@@ -868,6 +868,21 @@ theorem Registered.infer_local_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ 
   · rw [Registered.inferSyntax_annotate]
     exact infer_project selected spelled (ArgumentInference.inferN_loc resolved nextSlot) _ m
   · exact (index_context_heq (by simp [Ctx.tys]) (by simp) nextSlot shifted).trans (heq_of_eq same)
+/-- A first matching added binding shadows the old context and every later duplicate.
+Only the earlier bindings must miss the name; inference retains the actual chosen local. -/
+theorem Registered.infer_local_shadow_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (earlier.map Prod.snd)
+        (Source.Idx.here : Source.Idx (τ :: (later ++ Γ.locals).map Prod.snd) τ)) := by
+  exact Registered.infer_local_prefix (i := 0) (Γ := {Γ with locals := (x, τ) :: (later ++ Γ.locals)})
+    earlier selected spelled (by simp [List.idxOf?_cons]) rfl miss ambient m
 /-- Install an ordered typed value prefix in the actual extended named context. -/
 def namedPrefixLocals (Γ : Source.Ctx) (added : List (String × Source.STy))
     (values : Source.Locals Γ.env.layout (added.map Prod.snd)) (locals : Source.Locals Γ.env.layout Γ.tys) :

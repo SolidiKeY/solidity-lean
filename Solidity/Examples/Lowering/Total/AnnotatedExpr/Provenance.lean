@@ -569,6 +569,32 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Sourc
 /-- An empty named prefix is the actual identity on stores, including reference-valued locals. -/
 example (Γ : Source.Ctx) (locals : Source.Locals Γ.env.layout Γ.tys) :
     namedPrefixLocals Γ [] .nil locals = locals := rfl
+private def shadowPrefix : List (String × Source.STy) :=
+  [("fresh", .int Source.IntTy.u256), ("src", .bool), ("src", .int Source.IntTy.u256)]
+private def shadowPrefixCtx : Source.Ctx := {writeCtx with locals := shadowPrefix ++ writeCtx.locals}
+/-- The generic first-match construction skips fresh bindings and ignores later same-name types. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx shadowPrefixCtx.tys .bool,
+      (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.bool, ⟨.local idx, m⟩⟩ : Σ ty, Expr writeCtx.env shadowPrefixCtx.tys ty) ∧
+      idx = .there .here := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_shadow_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := .bool) (n := n) [("fresh", .int Source.IntTy.u256)]
+    [("src", .int Source.IntTy.u256)] rfl rfl
+    (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+private def shadowPrefixRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- The actual registered computation reads the first added src and preserves both shadowed values. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((shadowPrefixRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state) =
+      (.ok (.val (.bool true)), (.cons (Source.intWrap Source.IntTy.u256 13)
+        (.cons (.bool true) (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state)) := rfl
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
