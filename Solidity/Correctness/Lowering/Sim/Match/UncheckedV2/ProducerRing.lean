@@ -438,5 +438,66 @@ theorem signedCapturesLTR_run {C : Contract} {Γ : Ctx} (target : State C Γ)
   rw [captured]
   rfl
 
+/-- Full explicit-Source simulation for left-first captures; receipt selection remains separate. -/
+theorem signedCapturesLTR_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (si : ι → Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (ti : ι → Idx Γ (.val .int)) (mapped : ∀ k, m.slot (si k) = ⟨.val .int,ti k⟩)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (out : Idx Γ (.val .int)) (destMap : m.slot dest = ⟨.val .int,out⟩)
+    (a b : ι) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readB : src.1.get (si b) = .int y hy)
+    (first second result : Var)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid))) :
+    let t := SignedWidthCasts.ty bits valid
+    let program := signedCapturesLTR (C := C) bits op first second result out (ti a) (ti b)
+    let thin : Thin Γ (.val .int :: .val .uint :: .val .uint :: Γ) := .drop (.drop (.drop .refl))
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedArithmeticBlock (R := R) (M := M) t op dest (si a) (si b) h) src.1).run (.nil,src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m thin (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m thin (run j) (program.runF n tgt)) ∧
+    (∀ n, ∃ post, program.runF n tgt = .ok post ∧ FrameRel G F post.st) := by
+  let t := SignedWidthCasts.ty bits valid
+  let program := signedCapturesLTR (C := C) bits op first second result out (ti a) (ti b)
+  let statement := convertedArithmeticBlock (E := E) (R := R) (M := M) t op dest (si a) (si b) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil,src.2)
+  let thin : Thin Γ (.val .int :: .val .uint :: .val .uint :: Γ) := .drop (.drop (.drop .refl))
+  have family := integerFamily m src.1 tgt.env related t si ti mapped
+  have targetRun := signedCapturesLTR_run tgt bits valid op first second result out (ti a) (ti b)
+  have targetReadsA := family.read a x hx readA
+  have targetReadsB := family.read b y hy readB
+  have matchPost := signedCaptures_matching G F src tgt m related glob frame bits valid dest out destMap
+    (t.wrap (op.calculate x y)) (t.wrap_mem (op.calculate x y))
+    (integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x))
+    (integerValue Source.IntTy.u256 (Source.IntTy.u256.wrap y) (Source.IntTy.u256.wrap_mem y))
+  have sourceRun : run 10 = (.ok (.normal (src.1.set dest (Source.intWrap t (op.calculate x y)))), (.nil,src.2)) := by
+    change ((Source.execS G F 10 nps ph _ src.1).run (.nil,src.2)) = _
+    rw [converted_block_identity G F 0 nps ph]
+    exact arithmetic_source G F 0 nps ph src tgt t op si ti family dest a b x y hx hy readA readB
+  have done10 : (run 10).1 ≠ .error .timeout := by rw [sourceRun]; intro bad; cases bad
+  have final (n : Nat) : diagramV3.Final m thin (run 10) (program.runF n tgt) := by
+    rw [sourceRun, targetRun n x y hx hy targetReadsA targetReadsB]
+    exact ⟨matchPost.1,matchPost.2.1⟩
+  have base := signedCaptures_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    bits valid op si ti mapped dest out destMap a b x y hx hy readA readB first second result h
+  refine ⟨?_,base.2.1,fun n _ => ⟨10,final n⟩,
+    fun n => ⟨_,targetRun n x y hx hy targetReadsA targetReadsB,matchPost.2.2⟩⟩
+  intro n hn
+  have same : run n = run 10 := (Nat.le_total n 10).elim
+    (fun le => (base.2.1 n 10 le hn).symm) (fun le => base.2.1 10 n le done10)
+  change diagramV3.Final m thin (run n) (program.runF (diagramV3.fuel n) tgt)
+  rw [same]
+  exact final _
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

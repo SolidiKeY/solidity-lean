@@ -78,6 +78,7 @@ theorem signed_sub_left_alias :
       (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there .here))) out.st.env).val) = some (-1) := by decide +kernel
 
 #print axioms signedCapturesLTR_run
+#print axioms signedCapturesLTR_simulates
 #print axioms signed_sub_left_capture_shape
 #print axioms signed_sub_left_alias
 
