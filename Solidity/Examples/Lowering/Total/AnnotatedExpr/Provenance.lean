@@ -1127,5 +1127,28 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree 
     (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
       (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
   rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+/-- A real folded result reaches a state-changing continuation with the actual raw output and scope. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C rc ambient
+      (fun scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × Bool × ElabScope))) sc st memo =
+      .ok (((.num 2, ambient, sc), (st.1, st.2 + 1)), memo) := by
+  simpa only [Tree.checked_fromRaw, rootMode] using Tree.hoistSyntax_bind_ok (out := .num 2) t C rc ambient
+    (fun _ out scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache))
+    sc st st memo memo [] (by
+      rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+      rfl)
+/-- Actual fractional-fold refusal prevents an arbitrary post-hoist continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (next : SProg C → (Σ out, Tree (.binop .div (.num 1) (.num 2)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "a non-integral rational constant" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
