@@ -500,4 +500,105 @@ theorem signedCapturesLTR_simulates {E : Source.Env} {R : List Source.STy} {M : 
   rw [same]
   exact final _
 
+/-- The actual Source syntax for a same-type primitive ring expression. -/
+def sourceExpr (op : RingOp) (left right : String) : Source.Syn .expr :=
+  match op with
+  | .add => .addSub .add (.ident left) (.ident right)
+  | .sub => .addSub .sub (.ident left) (.ident right)
+  | .mul => .mulDivMod .mul (.ident left) (.ident right)
+
+/-- A single unchecked Source assignment; names need not be distinct. -/
+def sourceItems (op : RingOp) (dest left right : String) :
+    Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt (.exprStmt
+    (.assign .assign (.ident dest) (sourceExpr op left right))))) .nil))) .nil
+
+/-- The checked spelling retained before the actual unchecked rewrite. -/
+def originalAssignment (op : RingOp) (dest left right : String) : RawStmt :=
+  .assign (.name dest) (.binop
+    (match op with | .add => .add | .sub => .sub | .mul => .mul)
+    (.name left) (.name right))
+
+/-- Source spelling works for every decoder table. Wrapping operators belong
+in the rewritten program, not in the Source decoder's input. -/
+theorem source_spelling (tables : Total.Decode.Tables) (op : RingOp)
+    (dest left right : String) :
+    Total.Spells.ItemsT tables .body [.unchecked [originalAssignment op dest left right]]
+      (sourceItems op dest left right) := by
+  cases op <;> exact .unchecked
+    (.stmt (.simple (.assign (.name dest)
+      (.binop rfl (.name left) (.name right) rfl))) .nil) .nil
+
+/-- The Source spelling and actual unchecked rewriting share one preimage. -/
+theorem source_provenance (tables : Total.Decode.Tables) (op : RingOp)
+    (dest left right : String) :
+    Total.Spells.ItemsT tables .body [.unchecked [originalAssignment op dest left right]]
+      (sourceItems op dest left right) ∧
+    uncheckStmts [originalAssignment op dest left right] =
+      .ok [rawAssignment op dest left right] :=
+  ⟨source_spelling tables op dest left right, uncheck_assignment op dest left right⟩
+
+/-- Same-type integer conversion is derived for every supported width and sign. -/
+theorem integer_implicit (C : Source.Ctx) (t : Source.IntTy) :
+    (Source.STy.int t).implicit C.isBase C.mapFree (.int t) = true := by
+  change t.implicit t = true
+  simp only [Source.IntTy.implicit, beq_self_eq_true, Nat.le_refl,
+    decide_true, Bool.and_true, Bool.true_or]
+
+/-- Membership records actual name resolution and actual typed local slots.
+No separation condition is imposed on the three indices or names. -/
+structure LocalRing (C : Source.Ctx) (L : List (String × Source.STy))
+    (t : Source.IntTy) (dest left right : String) where
+  destIndex : Nat
+  leftIndex : Nat
+  rightIndex : Nat
+  destName : (C.at L).resolve dest = some (.loc destIndex)
+  leftName : (C.at L).resolve left = some (.loc leftIndex)
+  rightName : (C.at L).resolve right = some (.loc rightIndex)
+  destType : (Source.tysOf L)[destIndex]? = some (.int t)
+  leftType : (Source.tysOf L)[leftIndex]? = some (.int t)
+  rightType : (Source.tysOf L)[rightIndex]? = some (.int t)
+
+/-- Construct the Source derivation from fragment membership, without assuming
+its resolved program or an inference/simulation conclusion. -/
+def LocalRing.derivation {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp) :
+    Source.ItemsD C L (sourceItems op dest left right) L := by
+  have ha : Source.Typed (C.at L) (.ident left) (.int t) :=
+    .loc member.leftName member.leftType
+  have hb : Source.Typed (C.at L) (.ident right) (.int t) :=
+    .loc member.rightName member.rightType
+  have common : Source.STy.common? (C.at L).isBase (C.at L).mapFree (.int t) (.int t) = some (.int t) := by
+    simp only [Source.STy.common?, Source.STy.isConstTy, Bool.false_and,
+      Bool.false_eq_true, if_false, Source.STy.mobile, integer_implicit, if_true]
+  cases op <;> exact .unchecked (.stmt (.expr
+    (.assign (.loc member.destName member.destType)
+      (.arith rfl ha hb common rfl rfl) (integer_implicit _ _) rfl) (by cases C.inModifier <;> rfl)) .nil) .nil
+
+/-- Actual typed resolution yields the conversion-bearing block consumed by
+`converted_arithmetic_simulates`, with the complete original local context. -/
+theorem LocalRing.resolved {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp) :
+    Source.RStmt.block (member.derivation op).toR =
+      convertedArithmeticBlock (R := C.rets) (M := C.inModifier) t op
+        (Source.Idx.ofGet? _ member.destIndex member.destType)
+        (Source.Idx.ofGet? _ member.leftIndex member.leftType)
+        (Source.Idx.ofGet? _ member.rightIndex member.rightType)
+        (.inl (integer_implicit C t)) := by
+  cases op <;> rfl
+
+/-- The actual resolved Source block has the adapter's full action, retaining
+all errors, locals and global state at the explicit conversion fuel offset. -/
+theorem LocalRing.resolved_run {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp)
+    (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout (Source.tysOf L)) :
+    Source.execS G F (n + 10) nps ph (.block (member.derivation op).toR) ls =
+    Source.execS G F (n + 8) nps ph (arithmeticBlock (R := C.rets) (M := C.inModifier) t op
+      (Source.Idx.ofGet? _ member.destIndex member.destType)
+      (Source.Idx.ofGet? _ member.leftIndex member.leftType)
+      (Source.Idx.ofGet? _ member.rightIndex member.rightType)) ls := by
+  rw [member.resolved]
+  exact converted_block_identity G F n nps ph ls _ _ _ _ _ _
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
