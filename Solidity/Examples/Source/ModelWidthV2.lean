@@ -12,18 +12,18 @@ def wideCaller (E : Solidity.Source.Env) : Value E.layout uint7 :=
   .int 255 (by decide)
 
 /-- Zero and greater-than-256 metadata are representable without premises. -/
-example : (Ty.integer ⟨false, 0⟩).erase = uint7.erase ∧
-    (Ty.integer ⟨false, 257⟩).erase = uint7.erase := ⟨rfl, rfl⟩
+example : (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 0⟩).erase = uint7.erase ∧
+    (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 257⟩).erase = uint7.erase := ⟨rfl, rfl⟩
 
 /-- Erasure sharing does not authorize relabelling the intrinsic local. -/
 theorem cannot_relabel_seven_as_eight :
-    ¬ Nonempty (Idx [uint7] (.integer ⟨false, 8⟩)) := by
+    ¬ Nonempty (Solidity.Source.ModelWidthV2.Idx [uint7] (.integer ⟨false, 8⟩)) := by
   rintro ⟨i⟩
   cases i with
   | there i => cases i
 
 /-- The local stays at slot one, behind an unrelated Boolean caller. -/
-def callerIndex : Idx [.source .bool, uint7] uint7 := .there .here
+def callerIndex : Solidity.Source.ModelWidthV2.Idx [.source .bool, uint7] uint7 := .there .here
 
 example : callerIndex.erase =
     (Solidity.Source.Idx.there .here :
@@ -50,7 +50,7 @@ example (E : Solidity.Source.Env) (v : Value E.layout uint7) :
 This establishes a typing endpoint, not evaluation compatibility. -/
 def legacyTypedOperand {C : Solidity.Source.Ctx} {e : Solidity.Source.Syn .expr}
     {t : Solidity.Source.IntTy} (d : Solidity.Source.Typed C e (.int t)) :
-    Expr C.env (C.tys.map Ty.source) (.integer (Integer.ofSource t)) :=
+    Expr C.env (C.tys.map Solidity.Source.ModelWidthV2.Ty.source) (.integer (Integer.ofSource t)) :=
   .fromSourceInteger (liftTyped d)
 
 /-- Duplicate names are not collapsed by carrier erasure. -/
@@ -81,7 +81,7 @@ example (E : Solidity.Source.Env) (s s' : Solidity.Source.St E)
         (.cons (.bool b) (.cons old .nil), s) =
       (.error (.revert []), (.cons (.bool b) (.cons (wideCaller E) .nil), s')) := rfl
 
-example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
     (a b : Solidity.Source.Locals E.layout (eraseCtx Γ)) :
     e.project (e.writeback outer a) = a ∧
@@ -89,16 +89,16 @@ example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     e.writeback (e.writeback outer a) b = e.writeback outer b :=
   ⟨e.project_writeback outer a, e.writeback_project outer, e.writeback_writeback outer a b⟩
 
-example {Γ Δ : Ctx} {τ : Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
-    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ)) (i : Idx Γ τ)
+    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ)) (i : Solidity.Source.ModelWidthV2.Idx Γ τ)
     (v : Value E.layout τ) :
     (e.project outer).get i.erase = outer.get (e.index i).erase ∧
     e.writeback outer (inner.set i.erase v) =
       (e.writeback outer inner).set (e.index i).erase v :=
   ⟨e.project_get outer i, e.writeback_set outer inner i v⟩
 
-example {Γ Δ : Ctx} {τ : Ty} (e : Embedding Γ Δ) (i j : Idx Γ τ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (e : Embedding Γ Δ) (i j : Solidity.Source.ModelWidthV2.Idx Γ τ)
     (h : e.index i = e.index j) : i = j := e.index_injective h
 
 example (E : Solidity.Source.Env) (b : Bool) (x y : Value E.layout uint7) :
@@ -106,7 +106,7 @@ example (E : Solidity.Source.Env) (b : Bool) (x y : Value E.layout uint7) :
       Solidity.Source.Val.bool b :=
   selectCaller.writeback_skipped .here .here _ _
 
-example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     (m : Solidity.Source.EM E (eraseCtx Γ) Unit)
     (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
     (inner : Solidity.Source.Locals E.layout (eraseCtx Γ))
@@ -146,5 +146,33 @@ example {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {t : Solidity.Sour
 #print axioms Embedding.writeback_skipped
 #print axioms cannot_relabel_seven_as_eight
 #print axioms Solidity.Source.ModelWidthV2.uint7_carrier
+
+/-- Actual model callers round-trip for every metadata width, not just byte widths. -/
+example (D : Solidity.Source.Layout) (t : Integer) (v : t.prim.Denote) :
+    toModel (D := D) t (ofModel (D := D) t v) = v :=
+  toModel_ofModel t v
+
+example (D : Solidity.Source.Layout) (t : Integer) (v : Value D (.integer t)) :
+    ofModel t (toModel t v) = v := ofModel_toModel t v
+
+example (t : Integer) :
+    .int t.carrier = Solidity.Source.Agreement.sourceTy t.prim := carrier_eq_sourceTy t
+
+/-- The actual uint model value200 is retained even at metadata width0 or7. -/
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (ofModel (D := D) ⟨false, bits⟩ ⟨200, by decide⟩).key = some 200 := rfl
+
+/-- Signed values outside narrow metadata also retain their full model value. -/
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (ofModel (D := D) ⟨true, bits⟩ ⟨-129, by decide⟩).key = some (-129) := rfl
+
+example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val D (.int t)) :
+    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key :=
+  legacyInteger_model v
+
+#print axioms ofModel_toModel
+#print axioms toModel_ofModel
+#print axioms toModel_observe
 
 end Solidity.Examples.Source.ModelWidthV2
