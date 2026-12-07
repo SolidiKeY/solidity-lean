@@ -48,6 +48,87 @@ namespace Solidity.UncheckedQuotRemProducerV2
 
 variable (C : Contract) [FreshNames]
 
+/-- The actual raw-name width query, including all source metadata rows. -/
+theorem raw_name_type (Γ : ECtx) (x : String) (p : PrimTy) (n : Nat)
+    (rows : List (String × Nat)) (found : Semantics.lookupBy x Γ = some (.val p n rows)) :
+    intTyOf C Γ (.name x) = some (p, n) := by
+  change (match Semantics.lookupBy x Γ with
+    | some (.val p n _) => some (p, n)
+    | some _ => some (.uint, 256)
+    | none => match C.rootType x with
+      | some (.prim p) => some (p, (Semantics.lookupBy x C.widths).getD 256)
+      | _ => some (.uint, 256)) = _
+  rw [found]
+
+/-- Named unsigned quotient/remainder survives the real narrowing pass at
+any common width. These are raw width-lookup facts, not intrinsic slot facts. -/
+theorem narrow_uint_quotrem (unc : Bool) (Γ : ECtx) (rem : Bool) (a b : String) (n : Nat)
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n)) :
+    narrowPure C unc Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (.name a) (.name b)) := by
+  have ta := raw_name_type C Γ a .uint n [] ha
+  have tb := raw_name_type C Γ b .uint n [] hb
+  have ty : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.uint, n) := by
+    cases rem <;>
+      change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [ta, tb, joinIT, Nat.max_self]
+  have la : (RawExpr.name a).litVal? = none := rfl
+  have lb : (RawExpr.name b).litVal? = none := rfl
+  simp only [narrowPure_binop, narrowPure_other, pure_bind]
+  unfold narrowWrapNode
+  simp only [ty]
+  cases rem <;> by_cases hn : 256 ≤ n <;>
+    simp [hn, la, lb] <;> rfl
+
+/-- Intrinsic name synthesis follows its actual typed slot, without a
+spelling-injectivity or destination/operand-distinctness requirement. -/
+theorem name_synth (Γ : NCtx) (x : String) (p : PrimTy) (i : Idx Γ.ctx (.val p))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val p))
+    (hi : Γ.idx (Var.ofName x) (.val p) = .ok i) :
+    synth C Γ (.name x) = .ok (.val p (.simple (.local i))) := by
+  rw [synth]
+  simp only [ht, hi, bind, Except.bind]
+  rfl
+
+/-- Name checking retains the selected intrinsic slot and primitive type. -/
+theorem name_check (Γ : NCtx) (x : String) (p : PrimTy) (i : Idx Γ.ctx (.val p))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val p))
+    (hi : Γ.idx (Var.ofName x) (.val p) = .ok i) :
+    check C Γ p (.name x) = .ok (.simple (.local i)) := by
+  rw [check, checkVia, name_synth C Γ x p i ht hi]
+  simp only [bind, Except.bind, TExpr.toVal?, ↓reduceDIte]
+  rfl
+  all_goals intros; contradiction
+
+/-- The actual checker emits unsigned quotient/remainder on the selected
+intrinsic operand slots. The slots may coincide. Raw width facts are separate. -/
+theorem uint_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .uint))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    check C Γ .uint (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))) := by
+  have sa := name_synth C Γ a .uint ia hta hia
+  have ca := name_check C Γ a .uint ia hta hia
+  have cb := name_check C Γ b .uint ib htb hib
+  have hc (op : BinOp) : (RawExpr.binop op (.name a) (.name b)).constRat? = none := rfl
+  cases rem <;> rw [check]
+  all_goals first
+    | change checkVia C Γ .uint (.binop .div (.name a) (.name b)) = _
+    | change checkVia C Γ .uint (.binop .mod (.name a) (.name b)) = _
+  all_goals
+    rw [checkVia, synth]
+    simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+      pure_bind, bind, Except.bind, sa, TExpr.toVal?]
+    simp only [ca, cb]
+    rfl
+  all_goals intros; contradiction
+
 /-- Assemble existing bodies around explicit expression and statement callbacks.
 The ordinary call-return boundary remains the unchanged public producer. -/
 def callbackRecord (h : RawExpr → ElabM (SProg C × RawExpr))
@@ -342,3 +423,11 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.step_run' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.step_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check
