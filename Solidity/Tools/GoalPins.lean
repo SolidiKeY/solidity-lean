@@ -205,7 +205,6 @@ def tail (n : Nat) : List Nat :=
 def finish (n : Nat) (s : State) : List Nat :=
   let done := (tail n).foldl push s
   (done.h.map (beBytes 4)).flatten
-
 private theorem fold_short (s : State) (xs : List Nat)
     (bound : s.count + xs.length < 64) :
     xs.foldl push s = ⟨s.h, xs.reverse ++ s.pendingRev, s.count + xs.length⟩ := by
@@ -222,7 +221,6 @@ private theorem fold_short (s : State) (xs : List Nat)
     rw [List.foldl_cons, ih (push s b) ht]
     simp [push, hn, List.reverse_cons, List.append_assoc,
       Nat.add_comm, Nat.add_left_comm]
-
 private theorem fold_block (xs h : List Nat) (len : xs.length = 64) :
     xs.foldl push (start h) = start (shaBlock h xs) := by
   have hd : (xs.drop 63).length = 1 := by simp [List.length_drop, len]
@@ -238,7 +236,6 @@ private theorem fold_block (xs h : List Nat) (len : xs.length = 64) :
     _ = start (shaBlock h xs) := by
       rw [fold_short (start h) (xs.take 63) (by simp [start, hp])]
       simp [push, start, hp, hr]
-
 private theorem fold_aligned (k : Nat) (data h : List Nat)
     (len : data.length = k * 64) :
     data.foldl push (start h) = start ((blocks k data).foldl shaBlock h) := by
@@ -264,7 +261,6 @@ private theorem fold_aligned (k : Nat) (data h : List Nat)
           (shaBlock h (data.take 64))) := ih _ _ hd
       _ = start ((blocks (k + 1) data).foldl shaBlock h) := by
         simp [blocks, hn]
-
 private theorem padded_aligned (msg : List Nat) :
     (pad false msg).length = ((pad false msg).length / 64) * 64 := by
   have hm : (pad false msg).length % 64 = 0 := by
@@ -278,7 +274,6 @@ private theorem padded_aligned (msg : List Nat) :
     change ((msg.length + (119 - msg.length % 64) % 64) + 9) % 64 = 0
     rw [← Nat.mod_add_mod (msg.length + (119 - msg.length % 64) % 64) 64 9, hz]
   simpa only [hm, Nat.zero_add] using (Nat.mod_add_div' (pad false msg).length 64).symm
-
 /-- Exact unrestricted-Nat agreement; there is no byte-range premise. -/
 theorem finish_fold (msg : List Nat) :
     finish msg.length (msg.foldl push (start shaH0)) = sha256 msg := by
@@ -289,9 +284,7 @@ theorem finish_fold (msg : List Nat) :
   rw [← List.foldl_append, hp,
     fold_aligned ((pad false msg).length / 64) (pad false msg) shaH0 (padded_aligned msg)]
   rfl
-
 end Solidity.Hashes.ShaStream
-
 namespace Solidity.Hashes
 /-- Incremental execution; the reference message and padding stay unchanged. -/
 private def sha256Stream (msg : List Nat) : List Nat :=
@@ -352,7 +345,6 @@ private theorem derive_eq_of_active_membership (env : Environment) :
           (fun x y hxy => ih x y hxy)
         cases labels
         simp only [derive, ha, hb, bind, Except.bind, outputs]
-
 open ActiveMembership in
 private theorem count_eq_of_active_membership
     (env : Environment) (fuel : Nat) (a b : Task)
@@ -364,7 +356,6 @@ private theorem count_eq_of_active_membership
     ((derive_forget_active env fuel a).symm.trans
       ((derive_eq_of_active_membership env fuel (forgetTask a) (forgetTask b) h).trans
         (derive_forget_active env fuel b)))
-
 theorem propResult_mono (env : Environment) (fuel : Nat) :
     ∀ larger ty result, fuel ≤ larger →
       propResult env fuel ty = .ok result → propResult env larger ty = .ok result := by
@@ -559,6 +550,34 @@ def sameLocals : (a b : List Local) → Option (PLift (a = b))
     let ⟨ht⟩ ← sameLocals as bs
     pure ⟨congr (congrArg List.cons ha) ht⟩
   | _, _ => none
+section
+open RecursiveComparator
+private theorem recursiveLocal_exact (a b : Local) :
+    localCmp sameExpr sameBinder a b = sameLocal a b := by
+  cases a; cases b; rfl
+private theorem recursiveList_exact (a b : List Local) :
+    listCmp (localCmp sameExpr sameBinder) a b = sameLocals a b := by
+  induction b generalizing a with
+  | nil => cases a <;> rfl
+  | cons b bs ih =>
+    cases a with
+    | nil => rfl
+    | cons a as =>
+      change ((localCmp sameExpr sameBinder a b).bind fun hh =>
+        (listCmp (localCmp sameExpr sameBinder) as bs).bind fun ht =>
+          some (⟨congr (congrArg List.cons hh.down) ht.down⟩ : PLift ((a :: as) = (b :: bs)))) =
+        ((sameLocal a b).bind fun hh => (sameLocals as bs).bind fun ht =>
+          some (⟨congr (congrArg List.cons hh.down) ht.down⟩ : PLift ((a :: as) = (b :: bs))))
+      rw [recursiveLocal_exact, ih]
+private def recursiveSameLocals (a b : List Local) (self : (sameLocals b b).isSome = true) :
+    { r // r = sameLocals a b } :=
+  let localFast : ∀ x y : Local, (localCmp sameExpr sameBinder y y).isSome = true →
+      { r // r = localCmp sameExpr sameBinder x y } :=
+    fastLocal sameExpr sameBinder recursiveSameExpr
+  let out : { r // r = listCmp (localCmp sameExpr sameBinder) a b } :=
+    fastList (localCmp sameExpr sameBinder) localFast b a (by rw [recursiveList_exact]; exact self)
+  ⟨out.val, out.property.trans (recursiveList_exact a b)⟩
+end
 def sameTask : (a b : Task) → Option (PLift (a = b))
   | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => do
     if hp : ps = qs then
@@ -576,12 +595,10 @@ structure CacheEntry (env : Environment) where
 abbrev Cache (env : Environment) := Std.HashMap UInt64 (List (CacheEntry env))
 abbrev Certified (env : Environment) (fuel : Nat) (task : Task) :=
   { result : Except Error Tree // derive env fuel task = result }
-
 def taskHash (task : Task) : UInt64 :=
   let localsHash := task.locals.foldl
     (fun h l => mixHash h (mixHash (hash l.type) (hash l.info))) (hash task.params)
   mixHash (hash task.expression) (mixHash (hash task.active) localsHash)
-
 def findEntry (env : Environment) (fuel : Nat) (task : Task) :
     List (CacheEntry env) → Option (Certified env fuel task)
   | [] => none
@@ -600,17 +617,14 @@ def findEntry (env : Environment) (fuel : Nat) (task : Task) :
             exact entry.proof.trans hr
           some ⟨.ok tree, derive_mono env entry.fuel fuel task tree hle old⟩
       else findEntry env fuel task rest
-
 def lookup (env : Environment) (fuel : Nat) (task : Task) (cache : Cache env) :
     Option (Certified env fuel task) :=
   findEntry env fuel task (cache.getD (taskHash task) [])
-
 def save (env : Environment) (fuel : Nat) (task : Task) (value : Certified env fuel task)
     (cache : Cache env) : Cache env :=
   let key := taskHash task
   let entry : CacheEntry env := ⟨fuel, task, value.val, value.property⟩
   cache.insert key (entry :: cache.getD key [])
-
 /-- Shared left-to-right traversal retains the exact reference collect certificate. -/
 private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
     (visit : (task : Task) → m (Certified env fuel task)) (tasks : List Task) :
@@ -631,7 +645,6 @@ private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
         exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
           (a.property.trans ha)).trans
           (congrArg (Except.map (tree :: ·)) b.property)⟩
-
 private def deriveCached {σ : Type} (env : Environment)
     (readCache : σ → Cache env) (writeCache : Cache env → σ → σ)
     (nextStep : (fuel : Nat) → (task : Task) → StateM σ
@@ -652,11 +665,9 @@ private def deriveCached {σ : Type} (env : Environment)
           exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify fun state => writeCache (save env (fuel + 1) task value (readCache state)) state
     return value
-
 def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (Cache env) (Certified env fuel task) :=
   deriveCached env id (fun cache _ => cache) (fun fuel task => pure ⟨step env fuel task, rfl⟩)
-
 /-- Inspect the actual goal declaration before traversing its statement. -/
 def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error Tree := do
   let (label, task) ← root env name
@@ -793,8 +804,6 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (QueryState env) (Certified env fuel task) :=
   deriveCached env (·.trees) (fun cache state => { state with trees := cache }) (queryStep env)
-
-
 private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name) :
     Except Error Tree := do
   let (label, task) ← root env name
@@ -812,13 +821,11 @@ private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name)
       ((deriveQueries env fuel task).run {}).1.property.symm.trans
         ((deriveMemo env fuel task).run {}).1.property
     simp [recompute, recomputeQueries, h, bind, Except.bind, same]
-
 /-- Digest the canonical graph; malformed encodings fail closed. -/
 def digest (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) := do
   let tree ← recompute env fuel name
   let some bytes := EncodingV2.encode tree | throw .unsupported
   pure (Solidity.Hashes.sha256 bytes)
-
 /-- The executable traversal produces a derivation in the reference graph. -/
 theorem derive_sound (env : Environment) (fuel : Nat) :
     ∀ task, Derives env fuel task (derive env fuel task) := by
@@ -845,7 +852,6 @@ theorem derive_sound (env : Environment) (fuel : Nat) :
       | ok trees =>
         simpa [derive, h, hc, Except.bind, Except.map, bind, Functor.map] using
           (Derives.node h children hc)
-
 /-- Every reference derivation agrees with the executable traversal. -/
 theorem derive_complete (env : Environment) (fuel : Nat) :
     ∀ {task output}, Derives env fuel task output → derive env fuel task = output := by
@@ -872,7 +878,6 @@ theorem derive_complete (env : Environment) (fuel : Nat) :
     | childFailed hs children hc =>
       have he := list_complete children
       simp [derive, hs, he, hc, Except.bind, bind]
-
 /-- Root recomputation agrees exactly with the reference graph. -/
 theorem recompute_exact (env : Environment) (fuel : Nat) (name : Lean.Name)
     (output : Except Error Tree) : recompute env fuel name = output ↔ RootGraph env fuel name output := by
@@ -892,14 +897,12 @@ theorem recompute_exact (env : Environment) (fuel : Nat) (name : Lean.Name)
       have eq := derive_complete env fuel hd
       simpa only [recompute, bind, Except.bind, h, memoEq, eq, Pure.pure,
         Except.pure, Except.map] using he.symm
-
 /-- The reference traversal has at most one result for fixed fuel. -/
 theorem graph_deterministic (env : Environment) (fuel : Nat) (name : Lean.Name)
     (a b : Except Error Tree) (ha : RootGraph env fuel name a)
     (hb : RootGraph env fuel name b) : a = b :=
   ((recompute_exact env fuel name a).2 ha).symm.trans
     ((recompute_exact env fuel name b).2 hb)
-
 /-- A successful reference graph remains valid at every larger fuel bound. -/
 theorem graph_budget_adequate (env : Environment) (name : Lean.Name) (fuel : Nat)
     (tree : Tree) (h : RootGraph env fuel name (.ok tree)) (larger : Nat)
@@ -919,7 +922,6 @@ theorem graph_budget_adequate (env : Environment) (name : Lean.Name) (fuel : Nat
       refine ⟨.ok bodyTree, ?_, he⟩
       rw [← new]
       exact derive_sound env larger task
-
 /-- Every supported root has a bound after which recomputation succeeds. -/
 theorem supported_complete (env : Environment) (name : Lean.Name)
     (h : Supported env name) :
@@ -928,13 +930,11 @@ theorem supported_complete (env : Environment) (name : Lean.Name)
   refine ⟨bound, tree, fun fuel hle => ?_⟩
   exact (recompute_exact env fuel name (.ok tree)).2
     (graph_budget_adequate env name bound tree graph fuel hle)
-
 /-- Equal digests identify input bytes only under the stated collision boundary. -/
 theorem collision_boundary (a b : List Nat)
     (h : Solidity.Goals.GoalPinSpec.CollisionFreeOn a b)
     (digestEq : Solidity.Hashes.sha256 a = Solidity.Hashes.sha256 b) : a = b :=
   h digestEq
-
 open Lean Elab Command
 /-- Report the failure class without treating an incomplete traversal as a digest. -/
 def errorLabel : Error → String
@@ -1107,7 +1107,7 @@ private def sameTaskModulo : (a b : Task) →
     if hp : ps = qs then
       if ha : active ⊆ running ∧ running ⊆ active then
         let ⟨hl⟩ ← if h : support.val = true then
-          (PointerComparator.guarded sameLocals ls ms (support.property h).1).val else sameLocals ls ms
+          (recursiveSameLocals ls ms (support.property h).1).val else sameLocals ls ms
         let ⟨he⟩ ← if h : support.val = true then
           (recursiveSameExpr e f (support.property h).2).val else sameExpr e f
         pure ⟨⟨hp, hl, he, fun n => by

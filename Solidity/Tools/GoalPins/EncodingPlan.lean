@@ -941,4 +941,88 @@ theorem recursive_exact (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref
     (recursive leaf ref law b a self).val = ref a b :=
   (recursive leaf ref law b a self).property
 
+open Solidity.Goals.GoalPinSpecV2
+
+def listCmp {α : Type} (cmp : Cmp α) : Cmp (List α)
+  | [], [] => some ⟨rfl⟩
+  | x :: xs, y :: ys => do
+    let ⟨hh⟩ ← cmp x y
+    let ⟨ht⟩ ← listCmp cmp xs ys
+    pure ⟨congr (congrArg List.cons hh) ht⟩
+  | _, _ => none
+
+theorem list_support {α : Type} (cmp : Cmp α) (y : α) (ys : List α)
+    (self : (listCmp cmp (y :: ys) (y :: ys)).isSome = true) :
+    (cmp y y).isSome = true ∧ (listCmp cmp ys ys).isSome = true := by
+  change ((cmp y y).bind fun hh => (listCmp cmp ys ys).bind fun ht =>
+    some (⟨congr (congrArg List.cons hh.down) ht.down⟩ :
+      PLift ((y :: ys) = (y :: ys)))).isSome = true at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self)⟩
+
+def listLayer {α : Type} (cmp : Cmp α)
+    (head : ∀ a b, (cmp b b).isSome = true → { r // r = cmp a b })
+    (bs as : List α) (self : (listCmp cmp bs bs).isSome = true)
+    (next : ∀ ys xs : List α, ys.length < bs.length →
+      (listCmp cmp ys ys).isSome = true → { r // r = listCmp cmp xs ys }) :
+    { r // r = listCmp cmp as bs } :=
+  match bs, as with
+  | [], [] => ⟨some ⟨rfl⟩, rfl⟩
+  | [], _ :: _ => ⟨none, rfl⟩
+  | _ :: _, [] => ⟨none, rfl⟩
+  | y :: ys, x :: xs =>
+    have supports := list_support cmp y ys self
+    let result : Option (PLift ((x :: xs) = (y :: ys))) := do
+      let ⟨hh⟩ ← (head x y supports.1).val
+      let ⟨ht⟩ ← (next ys xs (Nat.lt_succ_self ys.length) supports.2).val
+      pure ⟨congr (congrArg List.cons hh) ht⟩
+    ⟨result, by
+      dsimp only [result, listCmp]
+      rw [(head x y supports.1).property,
+        (next ys xs (Nat.lt_succ_self ys.length) supports.2).property]⟩
+
+def fastList {α : Type} (cmp : Cmp α)
+    (head : ∀ a b, (cmp b b).isSome = true → { r // r = cmp a b })
+    (bs as : List α) (self : (listCmp cmp bs bs).isSome = true) :
+    { r // r = listCmp cmp as bs } :=
+  let next : ∀ ys xs : List α, ys.length < bs.length →
+      (listCmp cmp ys ys).isSome = true → { r // r = listCmp cmp xs ys } :=
+    fun ys xs _ support => fastList cmp head ys xs support
+  let compute : Unit → { r // r = listCmp cmp as bs } :=
+    fun _ => listLayer cmp head bs as self next
+  let out := guardedThunk as bs (fun _ => (compute ()).val) (by
+    intro hab
+    rw [(compute ()).property, hab]
+    exact self)
+  ⟨out.val, out.property.trans (compute ()).property⟩
+termination_by bs.length
+decreasing_by assumption
+
+def localCmp (expr : Cmp Expr) (binder : Cmp BinderInfo) : Cmp Local
+  | ⟨t, i⟩, ⟨u, j⟩ => do
+    let ⟨ht⟩ ← expr t u
+    let ⟨hi⟩ ← binder i j
+    pure ⟨congr (congrArg Local.mk ht) hi⟩
+
+def fastLocal (expr : Cmp Expr) (binder : Cmp BinderInfo)
+    (fast : ∀ a b, (expr b b).isSome = true → { r // r = expr a b })
+    (a b : Local) (self : (localCmp expr binder b b).isSome = true) :
+    { r // r = localCmp expr binder a b } :=
+  let compute : Unit → { r // r = localCmp expr binder a b } := fun _ => by
+    obtain ⟨t, i⟩ := a
+    obtain ⟨u, j⟩ := b
+    have support : (expr u u).isSome = true := Option.isSome_of_isSome_bind self
+    let result : Option (PLift ((Local.mk t i) = (Local.mk u j))) := do
+      let ⟨ht⟩ ← (fast t u support).val
+      let ⟨hi⟩ ← binder i j
+      pure ⟨congr (congrArg Local.mk ht) hi⟩
+    exact ⟨result, by
+      dsimp only [result, localCmp]
+      rw [(fast t u support).property]⟩
+  let out := guardedThunk a b (fun _ => (compute ()).val) (by
+    intro hab
+    rw [(compute ()).property, hab]
+    exact self)
+  ⟨out.val, out.property.trans (compute ()).property⟩
+
 end Solidity.GoalPins.RecursiveComparator
