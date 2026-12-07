@@ -16,6 +16,17 @@ private theorem context (payable : Bool) : Context ec (source payable) := by
   refine .cons _ (.scalar (.ofKind .boolean [] rfl)) (.cons _ ?_
     (.cons _ (.scalar (.ofKind .boolean [] rfl)) .nil))
   exact ht ▸ Binding.scalar (.ofKind (.address payable) rows rfl)
+/-- The non-head address keeps its raw rows and has no reference width path. -/
+theorem raw_metadata : widthPath? C ec (.name "a") = none ∧ localShape ec "a" = rows :=
+  scalar_lookup_metadata C ec "a" .uint 256 rows rfl
+/-- The mixed context derives actual Source child inference for the nearer address. -/
+theorem nonhead_child (payable : Bool) :
+    ∃ d, Typed.infer (S.at (source payable)) (.ident "a") = some ⟨.address payable, d⟩ := by
+  obtain ⟨_, _, _, σ, _, found, child⟩ := scalar_lookup_child C S ec (source payable)
+    (context payable) "a" (.address payable) rows rfl rfl rfl
+  have eq : STy.address payable = σ := Option.some.inj found
+  cases eq
+  exact child
 /-- `bool pad; address a;` reads the nearer `a`, not the older shadowed bool. -/
 theorem selected : synth C ec.toNCtx (.name "a") =
     .ok (.val .uint (.simple (.local (.there .here)))) := by rw [synth]; rfl
