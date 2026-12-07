@@ -48,8 +48,11 @@ theorem conversion (payable target : Bool) :
         (some (.simple (.local (.there .here)))))], .name "se1") captured 2 {} {} := by
   obtain ⟨σ, _, found, result⟩ := capture_scalar_lookup_conversion C (.address target) S
     (source payable) Solidity.Correctness.Lowering.Total.Decode.tables1 [] "a" rows [("pad", .val .bool 256 [])] suffix
-    (context payable) (by intro entry member; simp only [List.mem_singleton] at member
-                          subst entry; decide) rfl { funs := [] } 1 {} _ captured 2 {} actual_capture
+    (context payable) (by
+      intro entry member
+      simp only [List.mem_singleton] at member
+      subst entry
+      decide) rfl { funs := [] } 1 {} _ captured 2 {} actual_capture
   have eq : STy.address payable = σ := Option.some.inj found
   cases eq
   exact result
