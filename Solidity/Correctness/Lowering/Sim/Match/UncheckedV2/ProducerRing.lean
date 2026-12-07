@@ -604,6 +604,27 @@ theorem LocalRing.resolved_run {C L t dest left right}
 
 local instance : FreshNames := productionNames
 
+/-- Any completely decoded caller context has total initial-state/frame
+matching, including supported noninteger locals surrounding the ring slots. -/
+theorem width_context_matching (E : Source.Env) (C : Contract)
+    (typed : StorageTyped E C) {Γ : ECtx} {L : List (String × Source.STy)}
+    (decoded : Total.Decode.tablesW.locals Γ = some L) :
+    ∃ m : ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
+      Aligned m ∧ ∀ (G : Source.Glob E) (F : Source.Fr),
+        F.static = false → F.checked = true →
+        ∀ src : Source.EMState E (Source.tysOf L),
+        ∃ tgt : State C (ECtx.toNCtx Γ).ctx,
+          m.Related (fun τ v => diagramV3.valRel τ v) src.1 tgt.env ∧
+          diagramV3.globRel src.2 tgt ∧ FrameRel G F tgt := by
+  obtain ⟨m, aligned⟩ := CheckedOverflowV4.width_locals_aligned decoded
+  refine ⟨m, aligned, ?_⟩
+  intro G F static checked src
+  obtain ⟨env, related⟩ := aligned.locals E.layout C [] src.1
+  obtain ⟨⟨storage, H, heap, env', funds, tx⟩, rfl, same, glob, frame⟩ :=
+    globRel_frame typed src.2 env G F static checked
+  cases same
+  exact ⟨_, related, glob, frame⟩
+
 /-- Decode the complete integer caller context at its actual widths and signs,
 then construct a matching target state for every Source state and transactional
 frame. This is initial representation, not an elaboration receipt. -/
@@ -617,14 +638,7 @@ theorem integer_context_matching (E : Source.Env) (C : Contract)
         ∃ tgt : State C (ECtx.toNCtx (ts.map (fun (x,t) => (x, .val (integerPrim t) t.bits [])))).ctx,
           m.Related (fun τ v => diagramV3.valRel τ v) src.1 tgt.env ∧
           diagramV3.globRel src.2 tgt ∧ FrameRel G F tgt := by
-  obtain ⟨m, aligned⟩ := CheckedOverflowV4.width_locals_aligned
+  exact width_context_matching E C typed
     (CheckedOverflowV4.integer_width_locals_decoded ts)
-  refine ⟨m, aligned, ?_⟩
-  intro G F static checked src
-  obtain ⟨env, related⟩ := aligned.locals E.layout C [] src.1
-  obtain ⟨⟨storage, H, heap, env', funds, tx⟩, rfl, same, glob, frame⟩ :=
-    globRel_frame typed src.2 env G F static checked
-  cases same
-  exact ⟨_, related, glob, frame⟩
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

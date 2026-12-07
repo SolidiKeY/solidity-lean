@@ -117,6 +117,7 @@ theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Ari
         (R := []) (M := false) t op .here .here .here (.inl (integer_implicit sourceContext t)) :=
   (aliasMember t).resolved op
 
+#print axioms width_context_matching
 #print axioms integer_context_matching
 #print axioms source_provenance
 #print axioms LocalRing.resolved
