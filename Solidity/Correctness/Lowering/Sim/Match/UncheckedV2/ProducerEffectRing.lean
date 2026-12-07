@@ -78,38 +78,4 @@ theorem resolved_eq : Source.RStmt.block typed.toR =
     convertedEffectArithmeticBlock .u256 .sub .here (.there .here)
       (.there (.there .here)) (.inl rfl) := rfl
 
-/-- H8250 review candidate: at this entry, the incoming context consists of
-caller locals, not captures introduced by this elaboration. Keep the existing
-scope guards and register every incoming spelling before generating captures.
-This does not change the legacy entry or authorize adoption by its consumers. -/
-def scopeV2 (ec : ECtx) (sc : ElabScope) : ElabScope :=
-  { sc with mutableFreshNames := ec.map Prod.fst ++ sc.mutableFreshNames }
-
-/-- The versioned entry cannot mistake an incoming caller local for an
-immutable capture merely because its spelling parses as a fresh name. -/
-theorem scopeV2_contains (ec : ECtx) (sc : ElabScope) (x : String)
-    (h : x ∈ ec.map Prod.fst) : (scopeV2 ec sc).mutableFreshNames.contains x = true := by
-  apply List.contains_iff_mem.mpr
-  exact List.mem_append_left _ h
-
-/-- Unadopted versioned producer for precisely the assignment/read ring family.
-All actual callbacks and both phase states are retained. The input counter and
-memo are caller supplied; this definition asserts no freshness or simulation
-premise. Source locals are distinguished from captures at the entry boundary.
-The rejection controls show that distinct raw-name aliases still prevent
-adoption; this prototype is not a general repair or simulation export. -/
-def produceV2 (C : Contract) (ec : ECtx) (sc : ElabScope)
-    (op : Solidity.Lowering.G16.Arithmetic.RingOp) (dest i a : String)
-    (next : Nat) (memo : CallMemo) :
-    Except String (Blk C ec.toNCtx.ctx ×
-      ((ECtx × Nat) × CallMemo) × ((ECtx × Nat) × CallMemo)) := do
-  let sc := scopeV2 ec sc
-  let op := match op with | .add => BinOp.add | .sub => .sub | .mul => .mul
-  let input := [.unchecked [.assign (.name dest)
-    (.binop op (.assign (.name i) (.name a)) (.name i))]]
-  let ((lowered, st), memo) ← lowerLoops none input sc (ec, next) memo
-  let ((parts, after), memo') ← elabStmtsP C lowered sc st memo
-  let block ← SProg.chain ec.toNCtx.names ec.toNCtx.ctx parts
-  pure (block, (st, memo), (after, memo'))
-
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerEffectRing

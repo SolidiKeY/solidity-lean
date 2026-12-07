@@ -119,26 +119,6 @@ theorem candidate_not_final (fuel : Nat) :
   have impossible : (5 : Int) = 0 := Option.some.inj dest.2
   omega
 
-/-- Review the H8250 candidate using actual producer output. All contexts
-have the same three uint slots; only their raw spellings change. -/
-def probeV2 (dest i : String) : Except String (Int × Int × Nat × Nat) := do
-  let ec : ECtx := [(dest, .val .uint), (i, .val .uint), ("a", .val .uint)]
-  let (program, before, after) ← produceV2 contract ec scope .sub dest i "a" 10 {}
-  match (Prog.cons (.block program.2) .nil).runF 0 target with
-  | .error _ => throw "target halted"
-  | .ok result => pure ((TEnv.get .here result.st.env).val,
-      (TEnv.get (.there .here) result.st.env).val, before.1.2, after.1.2)
-
-/-- info: Except.ok (5, 7, 10, 12) -/
-#guard_msgs in
-#eval probeV2 "z" "se0"
-
--- Distinct raw identifiers still collide in the intrinsic name representation.
--- This is a rejection control for adoption, not an accepted-input exclusion.
-/-- info: Except.ok (7, 2, 10, 12) -/
-#guard_msgs in
-#eval probeV2 "se01" "se1"
-
 private def aliasLocals : List (String × Source.STy) :=
   [("se01", .int .u256), ("se1", .int .u256), ("a", .int .u256)]
 private def aliasItems : Source.Syn (.list (.item .body)) :=
@@ -160,7 +140,8 @@ private def aliasTyped : Source.ItemsD sourceContext aliasLocals aliasItems alia
     (.arith rfl write i rfl rfl rfl) rfl rfl) rfl) .nil) .nil
 
 /-- The accepted alias-spelling block resolves to the same Source computation:
-its complete Source result is destination5 and operand7, not producer7 and2. -/
+its complete Source result is destination5 and operand7. This theorem does not
+assert an end-to-end production receipt. -/
 theorem alias_source_block :
     (Source.execS (G0 .legacy) F0 12 0 none
       (.block aliasTyped.toR) source.1).run (.nil, source.2) =
@@ -168,38 +149,16 @@ theorem alias_source_block :
         .here (.int 5 (by decide)))), (.nil, source.2)) := source_block
 
 /-- The primitive intrinsic lookup still aliases distinct Source spellings.
-This kernel check identifies why the versioned scope guard alone is insufficient. -/
+This kernel check reports existing lookup behavior; it implements no repair. -/
 theorem alias_selected :
     synth contract (ECtx.toNCtx [("se01", .val .uint), ("se1", .val .uint), ("a", .val .uint)])
       (.name "se1") = .ok (.val .uint (.simple (.local .here))) := by
   rw [synth]
   rfl
 
-/-- The guarded entry actually captures the incoming se0 read. -/
-theorem captureV2_se0 : captureExpr contract (.name "se0") (scopeV2 locals scope)
-    (locals, 10) {} =
-    .ok ((([.of locals.toNCtx (.declLocal .uint (.fresh "se" 10)
-      (some (.simple (.local (.there .here)))))], .name "se10"),
-      (("se10", .val .uint 256 []) :: locals, 11)), {}) := by
-  have hs : synth contract locals.toNCtx (.name "se0") =
-      .ok (.val .uint (.simple (.local (.there .here)))) := by rw [synth]; rfl
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se0" = .fresh "se" 0 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false]
-  simp only [show (contract.rootType "se0").isSome = false from rfl, TExpr.toVal?]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    show (scopeV2 locals scope).mutableFreshNames.contains "se0" = true from rfl,
-    Bool.or_true, Bool.true_or, ↓reduceIte, hs]
-  rfl
-
 #print axioms aliasTyped
 #print axioms alias_source_block
 #print axioms alias_selected
-#print axioms scopeV2_contains
-#print axioms captureV2_se0
 
 #print axioms initial_related
 #print axioms initial_globals
