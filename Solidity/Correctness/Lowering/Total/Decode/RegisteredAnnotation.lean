@@ -764,6 +764,59 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- An actual first-match local lookup constructs both registered derivations across a
+nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
+theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+    (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (.there (Source.Idx.ofGet? Γ.tys i slot)), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) := by
+  have before : Γ.resolve x = some (.loc i) := by
+    simp [Ctx.resolve, Source.Env.resolve, index]
+  have after : (Γ.push fresh σ).resolve x = some (.loc (i + 1)) := by
+    simp [Ctx.resolve, Ctx.push, Source.Env.resolve, List.idxOf?_cons,
+      distinct, Ne.symm distinct, index]
+  have shifted : (Γ.push fresh σ).tys[i + 1]? = some τ := by
+    simpa [Ctx.push, Ctx.tys] using slot
+  constructor
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc before slot) _ m
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc after shifted) _ m
+/-- Join the actual registered local derivations to complete evaluation transport.
+Inference fuel is independent of every runtime horizon; no successful evaluation is assumed. -/
+theorem Registered.infer_local_push_eval {T R} {Γ : Source.Ctx} {f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ,
+    ∃ after : AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (extra : Source.Val Γ.env.layout σ) (locals : Source.Locals Γ.env.layout Γ.tys)
+        (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (.cons extra locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (.cons extra result.2.1, result.2.2)) := by
+  obtain ⟨before, after⟩ := Registered.infer_local_push (T := T) (n := n) (σ := σ)
+    selected spelled index slot distinct ambient m
+  refine ⟨_, _, before, after, ?_⟩
+  intro G F fuel p known extra locals state
+  exact AnnotatedExpr.Expr.eval_local_cons (Source.Idx.ofGet? Γ.tys i slot)
+    m G F fuel p known extra locals state
 /-- Registered builtin construction reuses actual argument inference and live status/type guards.
 Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
 theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
