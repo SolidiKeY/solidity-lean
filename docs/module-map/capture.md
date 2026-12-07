@@ -1,3 +1,4 @@
+<!-- Generated from docs/module-map/capture.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Base.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | Actual Source inference or refusal for every successful raw rational tree. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Metadata.lean` | Actual scalar-head capture preserves retained metadata observations and derives Source declaration and identifier inference, without assuming output rows or child inference. |
@@ -33,3 +34,17 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleContext.lean` | Actual two-component preparation derives both Source tuples and the captured context. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Lookup.lean` | Deeper retained locals preserve first-match Source inference and shadowing. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/TupleComponents.lean` | Concrete component capture and tuple inference, with explicit callback and refusal boundaries. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FreshName.lean` | Fresh-name passthrough uses parsed names and actual guards, independently of local synthesis. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IntrinsicLookup.lean` | Intrinsic lookup selects the first parsed name, including distinct raw spellings that alias. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSelection.lean` | Actual scalar child synthesis and Source inference retain the distinct-spelling alias branch. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSynthesis.lean` | Arbitrary-depth intrinsic name selection discharges scalar child synthesis without spelling injectivity. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/FreshName.lean` | Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceContext.lean` | Selected reference-name capture preserves context and derives raw Source lookup outcomes. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceName.lean` | Selected memory-reference names retain the actual fresh bypass and mapping-refusal guards. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ReferenceName.lean` | Arbitrary-depth reference names preserve actual rows, parsed aliases and mapping-refusal guards. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | Elementary scalar declarations retain the actual initializer-conversion outcome. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarLookup.lean` | Arbitrary-depth raw scalar lookup determines actual capture metadata without parsed-name injectivity. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRecapture.lean` | Actual scalar name recapture retains primitive mismatches and Source conversion refusal. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRetained.lean` | Arbitrary retained scalar rows preserve their Source interpretation through actual aligned name capture. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRecapture.lean` | Deep address recapture preserves first-match metadata and actual Source conversion refusal. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRetained.lean` | Deep bool and uint8 captures retain nonempty, noncanonical rows without scalar marker admission. |

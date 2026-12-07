@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Syntax.Elab.Panic
+import Solidity.Correctness.Panic.Capture
 
 namespace Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 open Solidity.Correctness.Lowering
@@ -252,6 +253,19 @@ theorem boolean_sequence_produced (next : Nat) (memo : CallMemo) (sc : ElabScope
     ∃ s, produce (booleanRequest next memo sc) = some s :=
   (boolean_sequence_input next memo sc).produced
 
+/-- The nonempty Boolean control, including its mixed primitive and shadowed
+locals, survives in the width producer with the same inferred Source program. -/
+theorem boolean_sequence_width_preserved (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (booleanRequest next memo sc) = some s ∧
+      produceWidths (booleanRequest next memo sc) = some s := by
+  obtain ⟨s, h⟩ := boolean_sequence_produced next memo sc
+  exact ⟨s, h, produceWidths_of_produce h⟩
+
+/-- The original arithmetic regression keeps its exact Source spelling. -/
+theorem arithmetic_width_preserved :
+    produceWidths (request arithmeticBody arithmeticEmitted) = some arithmeticSource :=
+  produceWidths_of_produce arithmetic_produced
+
 /-- The regression really exercises nonempty raw input. -/
 theorem boolean_sequence_nonempty (next : Nat) (memo : CallMemo) (sc : ElabScope) :
     (booleanRequest next memo sc).input.raw ≠ [] := by
@@ -322,6 +336,260 @@ theorem signed_narrow_alignment :
       ∃ m : Solidity.Lowering.V07.ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
         Aligned m := ⟨rfl, width_locals_aligned rfl⟩
 
+/-- Empty actual callers at every valid integer width are produced, including
+shadowed names and arbitrary counters, memo and ambient scope. -/
+theorem integer_caller_width_produced (ts : List (String × Source.IntTy)) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    let Γ := ts.map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []))
+    ∃ s, produceWidths (request (callerBody Γ next memo sc)
+      (callerEmitted C Γ next memo sc)) = some s := by
+  apply EmptyWidthInput.produced
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, ts, rfl⟩
+
+/-- The reported accepted uint8 caller now has an exactly produced Source
+body. The old producer-gap theorem remains true; diagram adoption is separate. -/
+theorem narrow_caller_width_body (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ s b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap b'.ctx u.Γ,
+        b'.site = .loop ∧ u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.Reads b' s := by
+  obtain ⟨s, hs⟩ := integer_caller_width_produced [("x", Source.IntTy.u8)] next memo sc
+  exact ⟨s, width_produced_body _ _ rfl (caller_production _ _ _ _ _)
+    (caller_accepted _ _ _ _ _) s hs⟩
+
+def widthArithmeticRequest (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name "x") (.binop op (.name "x") (.name "x"))],
+    callerScope sc, ⟨((("x", t) :: ts).map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits [])), next), memo⟩⟩, none⟩
+
+/-- The parameterized arithmetic fixture meets the structural width family. -/
+theorem width_arithmetic_input (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthArithmeticHeadInput (widthArithmeticRequest t ts op next memo sc) := by
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, "x", t, ts, op, hop, rfl, rfl⟩
+
+/-- Arithmetic spelling retains actual widths and derives fixed-producer
+success; this is not a public partial-elaboration or execution receipt. -/
+theorem width_arithmetic_produced (t : Source.IntTy) (ts : List (String × Source.IntTy))
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthArithmeticRequest t ts op next memo sc) = some s := by
+  exact (width_arithmetic_input t ts op hop next memo sc).produced
+
+/-- A nonempty primitive store and a later same-name local do not change the
+first-binding arithmetic producer. These controls do not assert elaboration
+receipts or execution simulation for the nonempty body. -/
+def storedWidthArithmeticRequest (t : Source.IntTy) (op : BinOp)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  { widthArithmeticRequest t [("x", .u256)] op next memo sc with
+    contract := { vars := [("stored", .prim .uint)] } }
+
+/-- Primitive storage and a shadowed full-width tail satisfy the structural family. -/
+theorem stored_width_arithmetic_input (t : Source.IntTy) (op : BinOp)
+    (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthArithmeticHeadInput (storedWidthArithmeticRequest t op next memo sc) := by
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[("stored", .uint)], rfl⟩, "x", t, [("x", .u256)], op, hop, rfl, rfl⟩
+
+/-- Signed int8 multiplication produces a Source body with storage and shadowing. -/
+theorem signed_narrow_stored_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (storedWidthArithmeticRequest
+      { Source.IntTy.u8 with signed := true } .mul next memo sc) = some s := by
+  exact (stored_width_arithmetic_input _ _ (Or.inr (Or.inr rfl)) next memo sc).produced
+
+/-- Unsigned uint8 subtraction produces a Source body with storage and shadowing. -/
+theorem unsigned_narrow_stored_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (storedWidthArithmeticRequest .u8 .sub next memo sc) = some s := by
+  exact (stored_width_arithmetic_input _ _ (Or.inr (Or.inl rfl)) next memo sc).produced
+
+/-- The model selects the same narrow width that the Source producer retains. -/
+theorem narrow_add_selected :
+    checkedNarrow? C [("x", .val .uint 8 [])]
+      (.binop .add (.name "x") (.name "x")) = some (.uint, 8) := rfl
+
+/-- Source checked uint8 addition overflows at 400; it is not full-width addition. -/
+theorem narrow_source_add_overflow {D : Source.Layout} :
+    Source.binVal true .add
+      (.int 200 (by decide) : Source.Val D (.int Source.IntTy.u8))
+      (.int 200 (by decide)) = Source.panic .arithmetic := by
+  change Source.intRes Source.IntTy.u8 true 400 = Source.panic .arithmetic
+  exact Source.intRes_overflow _ _ (by decide)
+
+/-- The actual post-write producer emits the uint8 bound guard for x+x.
+This substep receipt does not assert complete assignment/rollback simulation. -/
+theorem narrow_add_post (next : Nat) :
+    (narrowPost C (.name "x") (.binop .add (.name "x") (.name "x"))).runFrom
+      scope ([("x", .val .uint 8 [])], next) =
+    .ok ([.of (ECtx.toNCtx [("x", .val .uint 8 [])])
+      (.assert (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+        (Solidity.Checked.litU 255 (by decide))))], ([("x", .val .uint 8 [])], next)) := by
+  change (narrowCheck C .uint 8 (.name "x")).runFrom scope
+    ([("x", .val .uint 8 [])], next) = _
+  have checked : check C (ECtx.toNCtx [("x", .val .uint 8 [])]) .bool
+      (inTyCond .uint 8 (.name "x")) = .ok
+        (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+          (Solidity.Checked.litU 255 (by decide))) :=
+    Solidity.Correctness.Panic.uint_narrow_condition_check [] "x" 8 (by decide)
+  simp [narrowCheck_source, ElabM.runFrom, nctx, ctx, checkIn, ElabM.lift,
+    checked, scope, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, ReaderT.pure, StateT.pure, Except.pure, ReaderT.run, StateT.run, StateT.run', get,
+    getThe, MonadStateOf.get, StateT.get, read, readThe, MonadReaderOf.read,
+    ReaderT.read, StateT.lift, liftM, monadLift, MonadLift.monadLift]
+  rfl
+
+/-- The emitted post-write bound rejects 400, matching the Source overflow
+boundary above. It is evaluated after the write, not at an operand value 200. -/
+theorem narrow_add_guard_fails :
+    (Solidity.Checked.cmpU .le rfl rfl (.simple (.local .here))
+      (Solidity.Checked.litU 255 (by decide))).evalT
+      ((State.init C).push (t := .val .uint) (uintOfNat 400)) = .ok false := by
+  rfl
+
+/-- Unused narrow integers and later shadowing coexist with a Boolean head. -/
+def widthBooleanRequest (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  { booleanRequest next memo sc with input :=
+      { (booleanRequest next memo sc).input with before :=
+        ⟨([("b", .val .bool 256 []), ("x", .val .uint 8 []),
+           ("b", .val .int 16 [])], next), memo⟩ } }
+
+/-- The nonempty nested grammar uses the actual first Boolean binding. -/
+theorem width_boolean_input (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    WidthBooleanSequenceInput (widthBooleanRequest next memo sc) := by
+  refine ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩, ?_,
+    ["b"], ?_, ?_⟩
+  · intro q hq
+    simp only [widthBooleanRequest, booleanRequest, List.mem_cons, List.not_mem_nil,
+      or_false] at hq
+    rcases hq with rfl | rfl | rfl <;> simp [WidthLocalShape]
+  · exact .cons (.assign (by simp) (.bool true))
+      (.cons (.whileLoop (.name (by simp))
+        (.cons (.ite (.name (by simp))
+          (.cons (.assign (by simp) (.bool false)) (.cons .cont .nil))
+          (.cons .brk .nil)) .nil)) (.cons (.block .nil) .nil))
+  · intro x hx
+    have eq : x = "b" := by simpa using hx
+    subst x
+    rfl
+
+/-- Kernel producer success only; no nonempty public elaboration receipt. -/
+theorem width_boolean_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthBooleanRequest next memo sc) = some s :=
+  (width_boolean_input next memo sc).produced
+
+/-- This nonempty width-family control lies outside the original producer. -/
+theorem width_boolean_old_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    produce (widthBooleanRequest next memo sc) = none := by
+  cases h : produce (widthBooleanRequest next memo sc) with
+  | none => rfl
+  | some s =>
+    obtain ⟨_, _, _, _, _, _, _, hL, _, _, _⟩ := produce_eq_some_iff.mp h
+    simp [widthBooleanRequest, booleanRequest, Total.Decode.locals, Total.Decode.localTy] at hL
+
+/-- Arbitrary structurally supported mixed caller locals retain genuine empty
+production and all same-input produced-body evidence. -/
+theorem scalar_caller_width_body (Γ : ECtx) (shape : ∀ q ∈ Γ, WidthLocalShape q.2)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ s b', b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap b'.ctx u.Γ,
+        b'.site = .loop ∧ u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧
+        Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.Reads b' s := by
+  apply WidthBooleanSequenceInput.produced_body rfl ?_
+    (caller_production _ _ _ _ _) (caller_accepted _ _ _ _ _)
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    shape, [], .nil, by simp⟩
+
+/-- The intrinsic target model admits this caller metadata even though seven
+is not a Source integer width. Actual empty production and acceptance remain. -/
+theorem invalid_width_caller_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 7 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      produceWidths (request b u) = none := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, ?_⟩
+  cases h : produceWidths (request (callerBody [("x", .val .uint 7 [])] next memo sc)
+      (callerEmitted C [("x", .val .uint 7 [])] next memo sc)) with
+  | none => rfl
+  | some s =>
+    obtain ⟨_, _, _, _, _, _, _, hL, _, _, _⟩ := produceWidths_eq_some_iff.mp h
+    simp [request, callerBody, emptyBody, Coverage.body, Total.Decode.Tables.locals,
+      Total.Decode.tablesW, Total.Decode.localTyW, Total.Decode.primTy,
+      Total.Decode.primElem] at hL
+
+/-- Replacing only the resolved Source body cannot repair this producer gap:
+all request fields are fixed by SameInput. No universal nonassociation is claimed. -/
+theorem invalid_width_same_input_gap (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (candidate : Body)
+    (same : candidate.SameInput (callerBody [("x", .val .uint 7 [])] next memo sc)) :
+    produceWidths (request candidate
+      (callerEmitted C [("x", .val .uint 7 [])] next memo sc)) = none := by
+  have eq : request candidate (callerEmitted C [("x", .val .uint 7 [])] next memo sc) =
+      request (callerBody [("x", .val .uint 7 [])] next memo sc)
+        (callerEmitted C [("x", .val .uint 7 [])] next memo sc) := by
+    rcases same with ⟨site, raw, slots, scope, before⟩
+    simp only [request, site, raw, slots, scope, before]
+  rw [eq]
+  exact (invalid_width_caller_gap next memo sc).2.2
+
+/-- No existing Source integer type spells the target caller's exact seven bits.
+This does not rule out a separately designed and proved encoding. -/
+theorem no_source_integer_width_seven : ¬ ∃ t : Source.IntTy, t.bits = 7 := by
+  rintro ⟨t, h⟩
+  have valid := t.valid
+  simp [h] at valid
+
+#print axioms invalid_width_caller_gap
+#print axioms invalid_width_same_input_gap
+#print axioms no_source_integer_width_seven
+
+#print axioms width_locals_decoded
+#print axioms width_boolean_bound_names
+#print axioms WidthBooleanSequenceInput.produced
+#print axioms WidthBooleanSequenceInput.produced_body
+#print axioms width_boolean_input
+#print axioms width_boolean_old_gap
+#print axioms width_boolean_produced
+#print axioms scalar_caller_width_body
+
+#print axioms WidthArithmeticHeadInput.produced
+#print axioms WidthArithmeticHeadInput.produced_body
+#print axioms width_arithmetic_input
+#print axioms stored_width_arithmetic_input
+#print axioms signed_narrow_stored_produced
+#print axioms unsigned_narrow_stored_produced
+
+#print axioms narrow_add_post
+#print axioms narrow_add_guard_fails
+
+#print axioms produceWidths_eq_some_iff
+#print axioms produceWidths_aligned
+#print axioms produceWidths_storageTyped
+#print axioms width_produced_body
+#print axioms integer_width_locals_decoded
+#print axioms EmptyWidthInput.produced
+#print axioms width_arithmetic_head_items
+#print axioms integer_caller_width_produced
+#print axioms narrow_caller_width_body
+#print axioms width_arithmetic_produced
+#print axioms narrow_add_selected
+#print axioms narrow_source_add_overflow
+
 #print axioms width_local_liftable
 #print axioms width_locals_aligned
 #print axioms narrow_caller_alignment
@@ -354,6 +622,10 @@ theorem signed_narrow_alignment :
 #print axioms Spelling.storageTyped
 #print axioms associated
 #print axioms empty_production
+#print axioms width_locals_preserve
+#print axioms produceWidths_of_produce
+#print axioms boolean_sequence_width_preserved
+#print axioms arithmetic_width_preserved
 #print axioms empty_produced
 #print axioms empty_associated
 #print axioms arithmetic_produced

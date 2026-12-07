@@ -1143,4 +1143,353 @@ example (b c r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
       ← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ none _ (Nat.lt_succ_self _)]
     rfl⟩
 
+/-- Callee reset can refuse even when every caller spelling is held and the caller is inside. -/
+example [FreshNames] (b c r : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerM.outside (lowerStmt none .brk)).run
+      { brk := some b, cnt := some c, ret := some r, inLoop := true }).run sc).run
+        (locals, counter)).run memo = .error "`break` outside a loop" := by
+  apply (outside_error_iff _ _ sc (locals, counter) memo _).mpr
+  exact brk_outside none {} rfl sc locals counter memo
+
+/-- A refusing head does not require the following loop to lower successfully. -/
+example [FreshNames] (b c r : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerList none [.brk, .loop {} (.bool true) [.cont]]).run
+      { brk := some b, cnt := some c, ret := some r }).run sc).run
+        (locals, counter)).run memo = .error "`break` outside a loop" := by
+  apply (list_error_iff _ _ _ _ sc (locals, counter) memo _).mpr
+  exact Or.inl (brk_outside none _ rfl sc locals counter memo)
+
+/-- Both guard forms allocate one fresh spelling, revisit it, retain a held alias,
+then pass the exact resulting world to a refusing continuation. -/
+example (condition : Option RawExpr) (alias retAlias : String)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ guard,
+      ((((notAny [.brk, .cnt, .brk] condition).run
+        { cnt := some alias, ret := some retAlias, inLoop := true }).run sc).run
+          (locals, 9)).run memo =
+        .ok (((guard,
+          { brk := some "brk9", cnt := some alias, ret := some retAlias, inLoop := true }),
+          (locals, 10)), memo) ∧
+      ((((do let _ ← notAny [.brk, .cnt, .brk] condition
+             throw "after guards" : LowerM Unit).run
+        { cnt := some alias, ret := some retAlias, inLoop := true }).run sc).run
+          (locals, 9)).run memo = .error "after guards" := by
+  have success : ∃ guard,
+      ((((notAny [.brk, .cnt, .brk] condition).run
+        { cnt := some alias, ret := some retAlias, inLoop := true }).run sc).run
+          (locals, 9)).run memo =
+        .ok (((guard,
+          { brk := some "brk9", cnt := some alias, ret := some retAlias, inLoop := true }),
+          (locals, 10)), memo) := by
+    cases condition with
+    | none =>
+      exact ⟨_, by simpa [orderedNames, selectStep, selected, base, install] using
+        (notAny_ordered_bare [.brk, .cnt, .brk]
+          { cnt := some alias, ret := some retAlias, inLoop := true } sc locals 9 memo)⟩
+    | some c =>
+      exact ⟨_, by simpa [orderedNames, selectStep, selected, base, install] using
+        (notAny_ordered_condition [.brk, .cnt, .brk]
+          { cnt := some alias, ret := some retAlias, inLoop := true } c sc locals 9 memo)⟩
+  obtain ⟨guard, success⟩ := success
+  refine ⟨guard, success, ?_⟩
+  apply (run_bind_error_iff _ _ _ sc (locals, 9) memo "after guards").mpr
+  exact Or.inr ⟨guard, _, (locals, 10), memo, success, rfl⟩
+
+/-- Two visited break blocks share fresh brk9; the subsequent actual return refuses.
+The reservation theorem supplies the refusing tail's entry floor, not a final error state. -/
+example (cntAlias retAlias : String) (names : List String) (start : Nat)
+    (floor : ValuesV2.nextIndex names start ≤ 9)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let source := RawStmt.block [.block [.brk], .block [.brk]]
+    let fl : LoopFlags := { cnt := some cntAlias, ret := some retAlias, inLoop := true }
+    let final : LoopFlags :=
+      { brk := some "brk9", cnt := some cntAlias, ret := some retAlias, inLoop := true }
+    ((((lowerList none [source, .ret none]).run fl).run sc).run (locals, 9)).run memo =
+      .error "`return` outside a function's body" ∧
+    ∃ head ah,
+      ((((lowerStmt none source).run fl).run sc).run (locals, 9)).run memo =
+        .ok ((((head, ah), final), (locals, 10)), memo) ∧
+      ∃ head' ah' mid st m,
+        ((((lowerStmt none source).run fl).run sc).run (locals, 9)).run memo =
+          .ok ((((head', ah'), mid), st), m) ∧
+        st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 ∧
+        ValuesV2.nextIndex names start ≤ st.2 ∧
+        (ah'.isEmpty = true ∨ source.isJump = false) ∧
+        ((((lowerList none [.ret none]).run mid).run sc).run st).run m =
+          .error "`return` outside a function's body" := by
+  dsimp only
+  have child : ∃ head ah,
+      ((((lowerStmt none (.block [.block [.brk], .block [.brk]])).run
+        { cnt := some cntAlias, ret := some retAlias, inLoop := true }).run sc).run
+          (locals, 9)).run memo =
+        .ok ((((head, ah),
+          { brk := some "brk9", cnt := some cntAlias, ret := some retAlias, inLoop := true }),
+          (locals, 10)), memo) := by
+    refine ⟨.block [.block [.setBool "brk9" true],
+      .ite (.unop .not (.name "brk9")) [.block [.setBool "brk9" true]] []], [.brk], ?_⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _
+      (Nat.lt_succ_self _)]
+    rfl
+  obtain ⟨head, ah, child⟩ := child
+  have tail : ((((lowerList none [.ret none]).run
+      { brk := some "brk9", cnt := some cntAlias, ret := some retAlias, inLoop := true }).run
+        sc).run (locals, 10)).run memo = .error "`return` outside a function's body" := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+      (Nat.lt_succ_self _)]
+    rfl
+  have parent := (list_error_iff none (.block [.block [.brk], .block [.brk]]) [.ret none]
+    { cnt := some cntAlias, ret := some retAlias, inLoop := true } sc (locals, 9) memo
+    "`return` outside a function's body").mpr
+      (Or.inr ⟨head, ah, _, (locals, 10), memo, child, Or.inr rfl, tail⟩)
+  refine ⟨parent, head, ah, child, ?_⟩
+  rcases list_error_prefix_reserved _ _ _ _ sc (locals, 9) memo _ names start floor parent
+    with bad | receipt
+  · rw [child] at bad
+    cases bad
+  · exact receipt
+
+/-- An actual abrupt jump suppresses a tail which would itself refuse. -/
+example [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerList none [.brk, .ret none]).run
+      { brk := some alias, inLoop := true }).run sc).run (locals, counter)).run memo ≠
+        .error "`return` outside a function's body" := by
+  have child : ((((lowerStmt none .brk).run
+      { brk := some alias, inLoop := true }).run sc).run (locals, counter)).run memo =
+        .ok ((((RawStmt.setBool alias true, [.brk]),
+          { brk := some alias, inLoop := true }), (locals, counter)), memo) := by
+    rw [brk_site none _ rfl, flag_reuse .brk _ alias sc locals counter memo rfl]
+    rfl
+  intro run
+  rcases (list_error_iff none .brk [.ret none] _ sc (locals, counter) memo _).mp run
+    with bad | ⟨head, ah, mid, st, m, headRun, called, tail⟩
+  · rw [child] at bad
+    cases bad
+  · rw [child] at headRun
+    simp only [Except.ok.injEq, Prod.mk.injEq] at headRun
+    rcases headRun with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩
+    simp [RawStmt.isJump] at called
+
+/-- A false runtime condition does not skip static lowering of either branch:
+the then branch allocates brk9, and the else return refuses from that exact state. -/
+example (cntAlias retAlias : String) (names : List String) (start : Nat)
+    (floor : ValuesV2.nextIndex names start ≤ 9)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let fl : LoopFlags := { cnt := some cntAlias, ret := some retAlias, inLoop := true }
+    ((((lowerStmt none (.ite (.bool false) [.brk] [.ret none])).run fl).run sc).run
+      (locals, 9)).run memo = .error "`return` outside a function's body" ∧
+    ∃ lowered kinds mid st m,
+      ((((lowerList none [.brk]).run fl).run sc).run (locals, 9)).run memo =
+        .ok ((((lowered, kinds), mid), st), m) ∧
+      st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      ((((lowerList none [.ret none]).run mid).run sc).run st).run m =
+        .error "`return` outside a function's body" := by
+  dsimp only
+  have child : ((((lowerList none [.brk]).run
+      { cnt := some cntAlias, ret := some retAlias, inLoop := true }).run sc).run
+        (locals, 9)).run memo =
+      .ok (((([RawStmt.setBool "brk9" true], [.brk]),
+        { brk := some "brk9", cnt := some cntAlias, ret := some retAlias, inLoop := true }),
+        (locals, 10)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+      (Nat.lt_succ_self _)]
+    rfl
+  have tail : ((((lowerList none [.ret none]).run
+      { brk := some "brk9", cnt := some cntAlias, ret := some retAlias, inLoop := true }).run
+        sc).run (locals, 10)).run memo = .error "`return` outside a function's body" := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+      (Nat.lt_succ_self _)]
+    rfl
+  have parent := (ite_error_iff none (.bool false) [.brk] [.ret none]
+    { cnt := some cntAlias, ret := some retAlias, inLoop := true } sc (locals, 9) memo
+    "`return` outside a function's body").mpr
+      (Or.inr ⟨_, _, _, (locals, 10), memo, child, tail⟩)
+  refine ⟨parent, ?_⟩
+  rcases ite_error_prefix_reserved none (.bool false) [.brk] [.ret none] _ sc (locals, 9)
+    memo _ names start floor parent with bad | receipt
+  · rw [child] at bad
+    cases bad
+  · exact receipt
+
+/-- A block propagates refusal after its body has visited a fresh break prefix. -/
+example [FreshNames] (cntAlias retAlias : String) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((lowerStmt none (.block [.block [.brk], .ret none])).run
+      { cnt := some cntAlias, ret := some retAlias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .error "`return` outside a function's body" := by
+  apply (block_error_iff _ _ _ sc (locals, 9) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
+/-- An unchecked wrapper outside a loop does not make held break flags usable. -/
+example [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerStmt none (.unchecked [.brk])).run { brk := some alias }).run sc).run
+      (locals, counter)).run memo = .error "`break` outside a loop" := by
+  apply (unchecked_error_iff _ _ _ sc (locals, counter) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
+/-- Checked wrappers retain their body's actual refusal for every arithmetic mode. -/
+example [FreshNames] (mode : OFMode) (alias : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerStmt none (.checked mode [.ret none])).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, counter)).run memo =
+        .error "`return` outside a function's body" := by
+  apply (checked_error_iff mode _ _ _ sc (locals, counter) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
+/-- An actual fresh-or-reused flag visit followed by empty lowering cannot refuse. -/
+example [FreshNames] (k : Abrupt) (rs : Option (List String)) (fl : LoopFlags)
+    (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((do let _ ← LoopFlags.flag k; lowerList rs []).run fl).run sc).run before).run
+      memo ≠ .error why := by
+  intro bad
+  rcases (run_bind_error_iff _ _ fl sc before memo why).mp bad with
+    failed | ⟨_, mid, st, m, _, failed⟩
+  · exact flag_ne_error k fl sc before memo why failed
+  · exact list_nil_ne_error rs mid sc st m why failed
+
+/-- Outside tries visit clauses in order; eight choices exercise all four first-failure positions. -/
+example [FreshNames] (first second third : Bool) (b c r : String)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    let prefixBody := [RawStmt.loop {} (.bool true) [.brk]]
+    ((((lowerStmt none (.tryCall (.name "callee") "f" [] []
+      (if first then [.brk] else prefixBody) (if second then [.brk] else prefixBody) none
+      (if third then [.brk] else prefixBody) [.brk])).run
+        { brk := some b, cnt := some c, ret := some r }).run sc).run
+          (locals, counter)).run memo = .error "`break` outside a loop" := by
+  dsimp only
+  cases first <;> cases second <;> cases third
+  all_goals
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _
+      (Nat.lt_succ_self _)]
+    rfl
+
+/-- The fourth clause refuses after three actual allocating loop prefixes; the theorem
+supplies the caller floor at all three exact successful-prefix boundaries. -/
+example [FreshNames] (b c r : String) (names : List String) (start counter : Nat)
+    (floor : ValuesV2.nextIndex names start ≤ counter)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let body := [RawStmt.loop {} (.bool true) [.brk]]
+    let fl : LoopFlags := { brk := some b, cnt := some c, ret := some r }
+    ((((lowerStmt none (.tryCall (.name "callee") "f" [] [] body body none body [.brk])).run
+      fl).run sc).run (locals, counter)).run memo = .error "`break` outside a loop" ∧
+    ∃ x1 x2 x3 : List RawStmt × List Abrupt,
+      ((((lowerList none body).run fl).run sc).run (locals, counter)).run memo =
+        .ok (((x1, fl), (locals, counter + 1)), memo) ∧
+      ((((lowerList none body).run fl).run sc).run (locals, counter + 1)).run memo =
+        .ok (((x2, fl), (locals, counter + 2)), memo) ∧
+      ((((lowerList none body).run fl).run sc).run (locals, counter + 2)).run memo =
+        .ok (((x3, fl), (locals, counter + 3)), memo) ∧
+      ValuesV2.nextIndex names start ≤ counter + 1 ∧
+      ValuesV2.nextIndex names start ≤ counter + 2 ∧
+      ValuesV2.nextIndex names start ≤ counter + 3 := by
+  dsimp only
+  let fl : LoopFlags := { brk := some b, cnt := some c, ret := some r }
+  have succeeds (n : Nat) : ∃ x : List RawStmt × List Abrupt,
+      ((((lowerList none [.loop {} (.bool true) [.brk]]).run fl).run sc).run
+        (locals, n)).run memo = .ok (((x, fl), (locals, n + 1)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+      (Nat.lt_succ_self _)]
+    exact ⟨_, rfl⟩
+  obtain ⟨⟨x1, a1⟩, h1⟩ := succeeds counter
+  obtain ⟨⟨x2, a2⟩, h2⟩ := succeeds (counter + 1)
+  obtain ⟨⟨x3, a3⟩, h3⟩ := succeeds (counter + 2)
+  have last : ((((lowerList none [.brk]).run fl).run sc).run
+      (locals, counter + 3)).run memo = .error "`break` outside a loop" := by
+    apply (list_error_iff none .brk [] fl sc _ memo _).mpr
+    exact Or.inl (brk_outside none fl rfl sc locals _ memo)
+  have parent := (try_error_clauses_iff none (.name "callee") "f" [] []
+    [.loop {} (.bool true) [.brk]] [.loop {} (.bool true) [.brk]] none
+    [.loop {} (.bool true) [.brk]] [.brk] fl sc (locals, counter) memo
+    "`break` outside a loop").mpr (Or.inr ⟨by simp [fl],
+      Or.inr ⟨x1, a1, fl, (locals, counter + 1), memo, h1,
+      Or.inr ⟨x2, a2, fl, (locals, counter + 2), memo, h2,
+      Or.inr ⟨x3, a3, fl, (locals, counter + 3), memo, h3, last⟩⟩⟩⟩)
+  refine ⟨parent, (x1, a1), (x2, a2), (x3, a3), h1, h2, h3, ?_⟩
+  rcases try_error_prefixes_reserved none (.name "callee") "f" [] []
+    [.loop {} (.bool true) [.brk]] [.loop {} (.bool true) [.brk]] none
+    [.loop {} (.bool true) [.brk]] [.brk] fl sc (locals, counter) memo _ names start floor parent
+    with rejected | ⟨noJump, cases⟩
+  · simp [fl] at rejected
+  · simp only [show fl.inLoop = false from rfl, Bool.false_eq_true, ↓reduceIte] at cases
+    rcases cases with bad | ⟨ok', a, f1, s1, m1, q1, ctx1, cache1, grow1, floor1, rest1⟩
+    · rw [h1] at bad
+      cases bad
+    · rw [h1] at q1
+      simp only [Except.ok.injEq, Prod.mk.injEq] at q1
+      rcases q1 with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩
+      rcases rest1 with bad | ⟨err', a2, f2, s2, m2, q2, ctx2, cache2, grow2, floor2, rest2⟩
+      · rw [h2] at bad
+        cases bad
+      · rw [h2] at q2
+        simp only [Except.ok.injEq, Prod.mk.injEq] at q2
+        rcases q2 with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩
+        rcases rest2 with bad | ⟨pnc', a3, f3, s3, m3, q3, ctx3, cache3, grow3, floor3, tail⟩
+        · rw [h3] at bad
+          cases bad
+        · rw [h3] at q3
+          simp only [Except.ok.injEq, Prod.mk.injEq] at q3
+          rcases q3 with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩
+          exact ⟨floor1, floor2, floor3⟩
+
+/-- Both classifier outcomes are retained: rejection, or a child refusing from reset flags. -/
+example [FreshNames] (b c r : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    let source := RawStmt.tryCall (.name "callee") "f" [] [] [.brk] [] none [] []
+    ((((lowerStmt none source).run
+      { brk := some b, cnt := some c, ret := some r, inLoop := true }).run sc).run
+        (locals, counter)).run memo = .error (if source.hasJump then
+          "`break`, `continue` or `return` inside `try` inside a loop" else "`break` outside a loop") := by
+  dsimp only
+  cases jump : (RawStmt.tryCall (.name "callee") "f" [] [] [.brk] [] none [] []).hasJump with
+  | true =>
+    apply (try_error_action_iff _ _ _ _ _ _ _ _ _ _ _ sc (locals, counter) memo _).mpr
+    exact Or.inl ⟨rfl, jump, rfl⟩
+  | false =>
+    apply (try_error_action_iff _ _ _ _ _ _ _ _ _ _ _ sc (locals, counter) memo _).mpr
+    refine Or.inr ⟨fun _ => jump, ?_⟩
+    apply (run_bind_error_iff _ _ {} sc (locals, counter) memo _).mpr
+    exact Or.inl ((list_error_iff none .brk [] {} sc (locals, counter) memo _).mpr
+      (Or.inl (brk_outside none {} rfl sc locals counter memo)))
+
+/-- Refusal after a body flag write and capture propagates through every finisher form. -/
+example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt)
+    (isDo : Bool) (alias why : String) (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (n : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c init upd isDo (do
+      set ({ cnt := some alias, inLoop := true } : LoopFlags); let _ ← freshCapture "prefix"
+      throw why)).run outer).run sc).run (locals, n)).run memo = .error why := by
+  apply (loopFinish_error_iff _ _ _ _ _ _ outer sc (locals, n) memo why).mpr
+  rfl
+
+/-- A do-loop enters loop mode before a functionless return refuses beside held aliases. -/
+example [FreshNames] (outer : LoopFlags) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((((lowerLoop none (.doWhile {} [.ret none] (.bool false))).run outer).run sc).run st).run memo =
+      .error "`return` outside a function's body" := by
+  apply (loop_error_iff _ _ outer sc st memo _).mpr
+  dsimp only [LowerKernel.loopGuard, LowerKernel.loopParts, LowerKernel.loopBody]
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+  rfl
+
+/-- Actual body capture advances the replay world, preserving the original outer flags. -/
+example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt) (isDo : Bool)
+    (outer flags : LoopFlags) (sc : ElabScope) (locals : ECtx) (n : Nat) (memo : CallMemo) :
+    let body : LowerM (List RawStmt × List Abrupt) := do
+      set flags; let _ ← freshCapture "prefix"; pure ([], [.brk, .ret, .cnt, .brk])
+    ((((LowerKernel.loopFinish spec c init upd isDo body).run outer).run sc).run (locals, n)).run memo =
+    ((((LowerKernel.loopFinish spec c init upd isDo (do
+      set flags; pure ([], [.brk, .ret, .cnt, .brk]))).run outer).run sc).run (locals, n + 1)).run memo := by
+  dsimp only
+  exact loopFinish_body_run_ok _ _ _ _ _ _ outer flags sc (locals, n) (locals, n + 1) memo memo _ rfl
+
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
