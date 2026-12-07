@@ -162,4 +162,40 @@ theorem Locals.capture_simulates (h : Locals C L t bits valid destination base e
     rw [Prog.run_cons_ok assigned, Prog.run_nil]
     rfl
 
+/-- Candidate scoped statements for the published capture program. This
+constructs their named input contexts; it is not an elaboration receipt. -/
+def captureParts {K : Contract} (names : NCtx) (t : Source.IntTy)
+    (baseName resultName : Var) (out input : Idx names.ctx (.val (integerPrim t)))
+    (exponentSlot : Idx names.ctx (.val .uint)) : SProg K :=
+  match t with
+  | ⟨false, width, valid⟩ =>
+    [.of names (.assignLocal out (TypedPower.value ⟨false, width, valid⟩
+      (.simple (.local input)) (.simple (.local exponentSlot))))]
+  | ⟨true, width, _⟩ =>
+    [.of names (.declLocal .uint baseName (some
+      (.unop .toUint rfl rfl (.simple (.local input))))),
+     .of ((baseName, .val .uint) :: names) (.declLocal .int resultName (some
+      (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+        (.simple (.local .here)) (.simple (.local (.there exponentSlot))))))),
+     .of ((resultName, .val .int) :: (baseName, .val .uint) :: names)
+       (.assignLocal (.there (.there out)) (.simple (.local .here)))]
+
+/-- Actual chaining derives the order and final context of the candidate
+parts, even with compatible aliases. Public selection of these parts is still
+separate; no emitted-program or chaining equality is assumed here. -/
+theorem capture_chain [FreshNames] {K : Contract} (names : NCtx) (t : Source.IntTy)
+    (baseName resultName : Var) (out input : Idx names.ctx (.val (integerPrim t)))
+    (exponentSlot : Idx names.ctx (.val .uint)) :
+    SProg.chain names.names names.ctx
+      (captureParts (K := K) names t baseName resultName out input exponentSlot) =
+      .ok ⟨PowerCaptureTransport.captureCtx t names.ctx,
+        PowerCaptureTransport.captureProgram t baseName resultName out input exponentSlot⟩ := by
+  have named {Δ : Ctx} (ns : List Var) (p : PrimTy) (x : Var)
+      (v : Option (Val K Δ p)) : (Stmt.declLocal p x v).outNames ns = x :: ns := rfl
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign <;> simp only [captureParts, PowerCaptureTransport.captureProgram,
+    SProg.chain, SStmt.place, SStmt.of, NCtx.ctx, NCtx.names, List.map_cons,
+    named, and_self, dite_true, bind, Except.bind, pure, Except.pure]
+  all_goals rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

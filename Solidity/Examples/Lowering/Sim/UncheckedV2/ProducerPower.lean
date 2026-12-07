@@ -76,6 +76,19 @@ example : uncheckStmts [.assign (.name "z") (.binop .pow (.name "z") (.name "z")
     .ok [.assign (.name "z") (.binop .powW (.name "z") (.name "z"))] :=
   ProducerPower.uncheck_assignment "z" "z" "z"
 
+/-- Actual chaining keeps both signed capture slots when the destination
+aliases the base. This is placement of candidate parts, not an elab receipt. -/
+example :
+    SProg.chain [.user "a", .user "b"] [.val .int, .val .uint]
+      (ProducerPower.captureParts (K := C) [(.user "a", .val .int), (.user "b", .val .uint)]
+        ⟨true, 8, by decide⟩ (.user "se7") (.user "se8") .here .here (.there .here)) =
+      .ok ⟨[.val .int, .val .uint, .val .int, .val .uint],
+        PowerCaptureTransport.signedPrefix 8 (.user "se7") (.user "se8") .here
+          (.simple (.local .here)) (.simple (.local (.there (.there .here))))⟩ :=
+  ProducerPower.capture_chain (K := C) [(.user "a", .val .int), (.user "b", .val .uint)]
+    ⟨true, 8, by decide⟩ (.user "se7") (.user "se8") .here .here (.there .here)
+
+#print axioms ProducerPower.capture_chain
 #print axioms ProducerPower.Locals.capture_simulates
 #print axioms ProducerPower.uncheck_assignment
 #print axioms ProducerPower.lowered
