@@ -780,4 +780,43 @@ theorem powerBody_budget_lt_of_capture_general [FreshNames] (w : ExprWeights)
     simp only [exprPotential]
     omega
 
+/-- A positive source-loop reserve can pay for expressions introduced by
+lowering. Existing statement ranks and their exact child export are unchanged. -/
+def statementLoopBudgetRank (loopCost : Nat) (w : ExprWeights) (C : Contract)
+    (sc : ElabScope) (s : RawStmt) : (Nat × Nat × Nat) × Nat × Nat :=
+  (sc.callRank C,
+    loopCost * ElabLoopMeasure.stmtCount s +
+      exprPotentials w (s.flatMapDeep RawStmt.exprs),
+    CalleeKernel.stmtWeight s)
+
+/-- Increasing the loop reserve preserves descent for every raw child block,
+including zero expression reserves. Positivity is needed only for loop descent. -/
+theorem statementLoopBudgetRank_child (loopCost : Nat) (hloop : 0 < loopCost)
+    (w : ExprWeights) (C : Contract) {sc sc' : ElabScope}
+    {s child : RawStmt} {b : List RawStmt}
+    (hs : sc'.callRank C = sc.callRank C ∨
+      WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
+    (hb : b ∈ s.blocks) (hc : child ∈ b) :
+    WellFoundedRelation.rel (statementLoopBudgetRank loopCost w C sc' child)
+      (statementLoopBudgetRank loopCost w C sc s) := by
+  have hp := statement_child_potential_le w hb hc
+  have hd := statementRank_child w C hs hb hc
+  unfold statementRank at hd
+  unfold statementLoopBudgetRank
+  rcases Prod.lex_def.mp hd with hscope | ⟨hscope, hsyntax⟩
+  · exact Prod.Lex.left _ _ hscope
+  · dsimp only at hscope hsyntax
+    rw [hscope]
+    apply Prod.Lex.right
+    rcases Prod.lex_def.mp hsyntax with hcount | ⟨hcount, hpotential⟩
+    · exact Prod.Lex.left _ _ (Nat.add_lt_add_of_lt_of_le
+        (Nat.mul_lt_mul_of_pos_left hcount hloop) hp)
+    · dsimp only at hcount hpotential
+      rw [hcount]
+      rcases Prod.lex_def.mp hpotential with hpot | ⟨hpot, hweight⟩
+      · exact Prod.Lex.left _ _ (Nat.add_lt_add_left hpot _)
+      · dsimp only at hpot hweight
+        rw [hpot]
+        exact Prod.Lex.right _ hweight
+
 end Solidity.ElabV3

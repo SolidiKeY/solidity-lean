@@ -1045,4 +1045,23 @@ theorem hoist_pow_agree_of_bodyBudget [FreshNames] (C : Contract)
   exact hbody ss (ElabV3.powerBody_budget_lt_of_capture_general w reserve
     C rc sc a b captured first last ss hout hpair hp)
 
+/-- The actual source-loop arm selects its lowering block. A loop reserve
+larger than the introduced boolean pays for this edge with arbitrary expression
+weights. This does not assert descent for the synthetic reverse callback. -/
+theorem for_lowering_loopBudget_descent (w : ElabV3.ExprWeights)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C0)) :
+    ElabAgree.Agree sc0 (knotF C0 k (.stmt forT))
+      (elabStmtsPWith C0 (fun s => k (.stmt s)) [blk]) ∧
+    WellFoundedRelation.rel
+      (ElabV3.statementLoopBudgetRank (w.atom + 1) w C0 sc0 blk)
+      (ElabV3.statementLoopBudgetRank (w.atom + 1) w C0 sc0 forT) := by
+  refine ⟨ElabAgree.knotF_for_init_eval C0 k sc0, ?_⟩
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  simp [forT, blk, eS,
+    ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+    RawStmt.flatMapDeep, RawStmt.exprs, RawLoopSpec.exprs,
+    ElabV3.exprPotentials, ElabV3.exprPotential]
+  exact Nat.lt_succ_self _
+
 end Solidity.Examples.ElabTotalMeasureV3
