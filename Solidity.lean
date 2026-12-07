@@ -2460,6 +2460,7 @@ import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.Decode.Marked
 import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
 import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation.Provenance
 import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
@@ -2548,6 +2549,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags

@@ -1181,4 +1181,24 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs 0 false).isSome = false := by
   rw [Registered.inferSyntax_isSome]
   rfl
+/-- Missing declaration wins over invalid names and an effectful raw argument. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Missing" = [])
+    (t : Tree (.named "Missing" ["bad"] [.incDec .preInc (.name "x")]))
+    (next : SProg C → (Σ out, Tree (.named "Missing" ["bad"] [.incDec .preInc (.name "x")]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "Missing({…}): Missing is not a struct or a function declared before this one" := by
+  exact Tree.hoistSyntax_named_empty_error C rc _ _ _ t ambient next
+    (by rw [fields]; rfl) sc st memo
+/-- Duplicate names with the correct count fail coverage before the effect-order guard. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "b"] [.incDec .preInc (.name "x"), .num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "b"] [.incDec .preInc (.name "x"), .num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"Pair(\{…}) names each member of Pair once: {(C.structFields "Pair").map Prod.fst}" := by
+  exact Tree.hoistSyntax_named_names_error C rc _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl) sc st memo
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

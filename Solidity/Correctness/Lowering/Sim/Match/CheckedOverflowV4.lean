@@ -343,16 +343,12 @@ private theorem width_int_common (t : Source.IntTy)
   simp only [Source.STy.common?, Source.STy.isConstTy, Bool.false_and,
     Bool.false_eq_true, if_false, Source.STy.mobile, width_int_implicit, if_true]
 
-/-- Actual arithmetic item inference retains any valid Source integer width.
-No spelling, inference-success or value-range premise is added. -/
-theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+/-- Reusable actual statement inference for numeric-head arithmetic. -/
+private theorem width_arithmetic_head_stmt (C : Source.Ctx) (L : List (String × Source.STy))
     (x : String) (t : Source.IntTy) (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
-    ∃ (raw : Source.Syn (.list (.item .body)))
-      (d : Source.ItemsD C ((x, Source.STy.int t) :: L) raw
-        ((x, Source.STy.int t) :: L)),
-      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
-      Source.ItemsD.infer C ((x, Source.STy.int t) :: L) raw =
-        some ⟨_, d⟩ := by
+    ∃ raw : Source.Syn (.stmt .body),
+      Total.Decode.stmt .body (.assign (.name x) (.binop op (.name x) (.name x))) = some raw ∧
+      Coverage.BooleanDomain.InfersStmt C ((x, Source.STy.int t) :: L) raw := by
   let τ := Source.STy.int t
   let locals := (x, τ) :: L
   let Γ := C.at locals
@@ -410,11 +406,26 @@ theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source
     | succ n =>
       exact ⟨_, Total.Decode.SuccessfulStmt.inferN_simple
         (Total.Decode.SuccessfulStmt.inferSimple_expr hai (by simp [Source.Syn.isUnderscore]))⟩
-  obtain ⟨ds, hds⟩ := hi.singleton
-  refine ⟨_, _, ?_, hds⟩
-  have hs' : Total.Decode.expr (.binop op (.name x) (.name x)) = some s := by
+  refine ⟨_, ?_, hi⟩
+  have decoded : Total.Decode.expr (.binop op (.name x) (.name x)) = some s := by
     simpa only [Total.Decode.expr_tables1] using hs
-  simp only [Total.Decode.items, Total.Decode.stmt, Total.Decode.simple, hs']
+  simp only [Total.Decode.stmt, Total.Decode.simple, decoded]
+  rfl
+
+/-- Actual arithmetic item inference retains any valid Source integer width.
+No spelling, inference-success or value-range premise is added. -/
+theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+    (x : String) (t : Source.IntTy) (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ (raw : Source.Syn (.list (.item .body)))
+      (d : Source.ItemsD C ((x, Source.STy.int t) :: L) raw
+        ((x, Source.STy.int t) :: L)),
+      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
+      Source.ItemsD.infer C ((x, Source.STy.int t) :: L) raw =
+        some ⟨_, d⟩ := by
+  obtain ⟨raw, decoded, inferred⟩ := width_arithmetic_head_stmt C L x t op hop
+  obtain ⟨d, hd⟩ := inferred.singleton
+  refine ⟨_, _, ?_, hd⟩
+  simp only [Total.Decode.items, decoded]
   rfl
 
 
@@ -860,6 +871,18 @@ def MixedWidthArithmeticHeadInput (r : Total.Request) : Prop :=
       (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail ∧
     r.input.raw = [.assign (.name x) (.binop op (.name x) (.name x))]
 
+private theorem width_integer_head_decoded (x : String) (t : Source.IntTy)
+    {tail : ECtx} {L : List (String × Source.STy)}
+    (hL : Total.Decode.tablesW.locals tail = some L) :
+    Total.Decode.tablesW.locals
+      ((x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail) =
+      some ((x, Source.STy.int t) :: L) := by
+  rcases t with ⟨signed, bits, valid⟩
+  cases signed <;>
+    simp [Total.Decode.Tables.locals, Total.Decode.tablesW, Total.Decode.localTyW,
+      Total.Decode.primTy, Total.Decode.primElem, Solidity.Lowering.V07.integerPrim,
+      Source.Elem.ty, valid] at hL ⊢ <;> rw [hL] <;> rfl
+
 /-- Mixed-tail shapes derive the actual local receipt; the shared arithmetic
 inference proof keeps the first head binding and its exact integer width. -/
 theorem MixedWidthArithmeticHeadInput.produced {r}
@@ -871,17 +894,92 @@ theorem MixedWidthArithmeticHeadInput.produced {r}
   obtain ⟨b, d, hb, hd⟩ := width_arithmetic_head_items C L x t op hop
   refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
   · rw [locals]
-    rcases t with ⟨signed, bits, valid⟩
-    cases signed <;>
-      simp [Total.Decode.Tables.locals, Total.Decode.tablesW, Total.Decode.localTyW,
-        Total.Decode.primTy, Total.Decode.primElem, Solidity.Lowering.V07.integerPrim,
-        Source.Elem.ty, valid] at hL ⊢ <;> rw [hL] <;> rfl
+    exact width_integer_head_decoded x t hL
   · simpa only [raw] using hb
 
 /-- Derived mixed-tail producer success is bound to the unchanged actual loop
 production, acceptance, caller placement and same-input body evidence. -/
 theorem MixedWidthArithmeticHeadInput.produced_body {b : Body} {u : Emitted}
     (loop : b.site = .loop) (h : MixedWidthArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ (s : Total.SourceProgram) (b' : Body), b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : ContextMap b'.ctx u.Γ, b'.site = .loop ∧
+        u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Reads b' s := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact ⟨s, width_produced_body b u loop production accepted s produced⟩
+
+/-- Every finite list of supported head updates has actual raw decoding and
+Source inference at all sufficient node-count fuel, with locals unchanged. -/
+theorem width_arithmetic_sequence_items (C : Source.Ctx)
+    (L : List (String × Source.STy)) (x : String) (t : Source.IntTy)
+    (ops : List BinOp) (allowed : ∀ op ∈ ops, op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ raw : Source.Syn (.list (.item .body)),
+      Total.Decode.items .body (ops.map (fun op =>
+        RawStmt.assign (.name x) (.binop op (.name x) (.name x)))) = some raw ∧
+      Coverage.BooleanDomain.InfersItems C ((x, Source.STy.int t) :: L) raw := by
+  induction ops with
+  | nil =>
+    refine ⟨.nil, rfl, ?_⟩
+    intro n hn
+    cases n with
+    | zero => omega
+    | succ n => exact ⟨.nil, rfl⟩
+  | cons op ops ih =>
+    obtain ⟨stmt, decoded, inferred⟩ := width_arithmetic_head_stmt C L x t op
+      (allowed op (by simp))
+    obtain ⟨rest, decodedRest, inferredRest⟩ := ih (fun q hq => allowed q (by simp [hq]))
+    refine ⟨.cons (.stmtItem stmt) rest, ?_, ?_⟩
+    · simp only [List.map_cons, Total.Decode.items, decoded, decodedRest]
+      rfl
+    · intro n hn
+      simp only [Source.Syn.nodes, List.length_cons, List.length_append] at hn
+      cases n with
+      | zero => omega
+      | succ n =>
+        obtain ⟨ds, hs⟩ := inferred.2 n (by omega)
+        obtain ⟨dr, hr⟩ := inferredRest n (by omega)
+        exact ⟨_, Total.Decode.SuccessfulStmt.inferItems_stmt hs hr⟩
+
+/-- Finite checked arithmetic sequences at one numeric head with mixed
+scalar tails. Length, order and repeated operations are unrestricted; this
+sufficient structural family is not universal accepted-input coverage. -/
+def WidthArithmeticSequenceInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (x : String) (t : Source.IntTy) (tail : ECtx) (ops : List BinOp),
+    (∀ op ∈ ops, op = .add ∨ op = .sub ∨ op = .mul) ∧
+    (∀ q ∈ tail, WidthLocalShape q.2) ∧
+    r.input.before.locals.1 =
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail ∧
+    r.input.raw = ops.map (fun op =>
+      RawStmt.assign (.name x) (.binop op (.name x) (.name x)))
+
+/-- Structural sequence membership derives exact producer success at the
+public inference fuel, without assuming decoding, spelling or success. -/
+theorem WidthArithmeticSequenceInput.produced {r}
+    (h : WidthArithmeticSequenceInput r) : ∃ s, produceWidths r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, x, t, tail, ops, allowed, shapes, locals, raw⟩ := h
+  obtain ⟨C, hC⟩ := primitive_context_decoded transient funs enums ctor widths inits state vars
+  obtain ⟨L, hL⟩ := width_locals_decoded shapes
+  obtain ⟨b, hb, inferred⟩ := width_arithmetic_sequence_items C L x t ops allowed
+  obtain ⟨d, hd⟩ := inferred (b.nodes.length + 1) (by omega)
+  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, _, b, _, d, hC, ?_, ?_, hd, rfl⟩⟩
+  · rw [locals]
+    exact width_integer_head_decoded x t hL
+  · simpa only [raw] using hb
+
+/-- Finite sequence success feeds the existing body bridge; actual production
+and acceptance remain required and all placement/typing receipts are retained. -/
+theorem WidthArithmeticSequenceInput.produced_body {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : WidthArithmeticSequenceInput (request b u))
     (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
     ∃ (s : Total.SourceProgram) (b' : Body), b'.SameInput b ∧
       @ProductionV2 productionNames b' u ∧ Accepted u ∧
