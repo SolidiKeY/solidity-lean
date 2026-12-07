@@ -163,8 +163,8 @@ def ScalarLookupConversion (k : ScalarKind) (S : Source.Ctx)
       some ⟨k.ty, d⟩)
 
 /-- Extend the head theorem to the first matching binding after any compatible prefix.
-The prefix obligation is about normalized names, not canonical raw spellings. Suffix
-bindings may shadow freely. Branch selection remains the parent's actual-run obligation. -/
+The prefix obligation is about normalized names, not canonical raw spellings. The suffix
+may contain shadowed duplicate names. Branch selection remains the parent's actual-run obligation. -/
 theorem capture_scalar_lookup_conversion (k : ScalarKind) (S : Source.Ctx)
     (L : List (String × Source.STy)) (T : Tables) (R : CallSpellExt.Registry)
     (x : String) (rows : List (String × Nat)) (pre suffix : ECtx)
