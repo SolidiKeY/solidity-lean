@@ -1453,4 +1453,47 @@ end RawModes
 
 end Fixed
 
+namespace CarrierCoherence
+/-- H7462 obstruction: successful direct requests and function-marker readings
+need not satisfy Binding. The carrier is already in Request: this is a reader
+gap, not missing annotations. Existing readers remain unchanged. -/
+def request (p : PrimTy) : Request :=
+  { FunctionMutability.request .pure with input :=
+    { (FunctionMutability.request .pure).input with
+      before := ⟨([("f", .val p 256 LocalReading.rows)], 0), {}⟩ } }
+def input (p : PrimTy) (m : Source.Mutability) : Input WithMetadata.Occurrence :=
+  ⟨request p, (LocalReading.packet m).entries⟩
+def output (p : PrimTy) (m : Source.Mutability) : LocalReading.Reading :=
+  { LocalReading.output m with original := .val p 256 LocalReading.rows }
+theorem succeeds (p : PrimTy) : (request p).Succeeds :=
+  ⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline (request p) rfl rfl⟩
+theorem read (refs : Refs) (E : Source.Env) (scope : Option String)
+    (p : PrimTy) (m : Source.Mutability) : LocalReading.read refs E scope (input p m) .caller 0 0 = some (output p m) := by
+  obtain ⟨L, marker, hl, hs, hp, hm, hf, ht, hty⟩ :=
+    (LocalReading.read_eq_some _ _ _ _ _ _ _ _).mp
+      (LocalReading.packet_read refs E scope m)
+  apply (LocalReading.read_eq_some _ _ _ _ _ _ _ _).mpr
+  exact ⟨[("f", .val p 256 LocalReading.rows)], marker, rfl, rfl, hp, hm, hf, ht, hty⟩
+theorem boolean_not_binding (m : Source.Mutability) :
+    ¬ SuccessfulExpr.Capture.Binding (.val .bool 256 LocalReading.rows)
+      (.fn false [] [] (some m)) := by
+  have scalar_ne_fn : ∀ {original ty},
+      SuccessfulExpr.Capture.ScalarBinding original ty →
+        ty ≠ .fn false [] [] (some m) := by
+    intro original ty h; cases h with
+    | ofKind k ws hm =>
+      cases k with
+      | boolean => intro heq; cases heq
+      | integer i => intro heq; cases heq
+      | address payable => cases payable <;> (intro heq; cases heq)
+      | bytes n hn => intro heq; cases heq
+  intro h; cases h with
+  | scalar hs => exact scalar_ne_fn hs rfl
+example (refs : Refs) (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
+    (input .bool m).request.Succeeds ∧
+      ∃ out, LocalReading.read refs E scope (input .bool m) .caller 0 0 = some out ∧
+        ¬ SuccessfulExpr.Capture.Binding out.original out.ty :=
+  ⟨succeeds .bool, output .bool m, read refs E scope .bool m, boolean_not_binding m⟩
+end CarrierCoherence
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
