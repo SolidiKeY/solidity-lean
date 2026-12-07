@@ -2,6 +2,9 @@
 """Run already-built standalone observer controls using the actual sidecar reader.
 
 Does not compile. These tests are not Lean integration/full-suite acceptance.
+Handshake, completion and direct-child reap share the original 120-second cap;
+one second is reserved within it for cleanup. Failure kills the control process
+group. This is not a supervisor for descendants that escape their process group.
 Native descendants are conservatively rejected; the fork+exec case demonstrates
 why valid individual sidecars alone cannot prove complete kernel observation.
 """
@@ -12,6 +15,7 @@ from pathlib import Path
 import platform
 import re
 import selectors
+import signal
 import struct
 import subprocess
 import tempfile
@@ -57,15 +61,17 @@ def run(binary, mode, directory, sdk, *, configured=True, residency=False):
                    SOLKEY_U01_TELEMETRY=json.dumps({'schemaVersion':1,'runId':'controls','selectionId':mode,'mode':'certified'}))
     started=time.monotonic_ns()
     deadline=time.monotonic()+CONTROL_TIMEOUT_SECONDS
+    # Reserve cleanup inside the existing cap, never append a new allowance.
+    action_deadline=deadline-min(1.0,CONTROL_TIMEOUT_SECONDS/2)
     process=subprocess.Popen([str(binary),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE,bufsize=0,env=env)
+                             stderr=subprocess.PIPE,bufsize=0,env=env,start_new_session=True)
     try:
-        handshake(process,f'BOOT {process.pid}\n'.encode(),deadline)
+        handshake(process,f'BOOT {process.pid}\n'.encode(),action_deadline)
         binding=WorkerBinding(process.pid,ticks(process.pid),{'x86_64':1,'aarch64':2}[platform.machine()],sdk,'b'*64)
         rss=None
         if residency:
             process.stdin.write(b'go\n'); process.stdin.flush()
-            handshake(process,b'READY\n',deadline)
+            handshake(process,b'READY\n',action_deadline)
             target=f'{process.pid}:{binding.start_ticks}.kernel-v1'
             active=False; rss=0
             for row in Path(f'/proc/{process.pid}/smaps').read_text().splitlines():
@@ -74,11 +80,22 @@ def run(binary, mode, directory, sdk, *, configured=True, residency=False):
                 elif active and row.startswith('Rss:'):
                     rss+=int(row.split()[1])*1024
             need(rss>=FILE_BYTES,f'fixed mapping not resident at READY: {rss}/{FILE_BYTES}')
-        remaining=deadline-time.monotonic()
+        remaining=action_deadline-time.monotonic()
         need(remaining>0,'control deadline expired')
         stdout,stderr=process.communicate(b'go\n',timeout=remaining)
-    except BaseException:
-        process.kill(); process.communicate(); raise
+    except BaseException as error:
+        # Controls may fork; killing only the leader can leave inherited pipes open.
+        try:
+            os.killpg(process.pid,signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        for stream in (process.stdin,process.stdout,process.stderr):
+            stream.close()
+        try:
+            process.wait(timeout=max(0,deadline-time.monotonic()))
+        except subprocess.TimeoutExpired:
+            error.add_note('control did not reap within the original deadline')
+        raise
     ended=time.monotonic_ns()
     stdout,stderr=stdout.decode(),stderr.decode()
     need(process.returncode==0,f'{mode}: return {process.returncode}; {stdout}; {stderr}')
