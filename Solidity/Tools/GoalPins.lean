@@ -28,12 +28,19 @@ private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat))
 @[macro_inline] private def not32Word (a : Nat) : Nat := (~~~UInt32.ofNat a).toNat
 @[noinline] private def rotr32Reference (a n : Nat) : Nat := rotr32 a n
 @[noinline] private def wordLimit : Nat := 2^32
-@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
+@[macro_inline] private def rotr32UInt (a n : Nat) : UInt32 :=
   if a < wordLimit ∧ n < 32 then
-    if n = 0 then a else
-      ((UInt32.ofNat a >>> UInt32.ofNat n) |||
-        (UInt32.ofNat a <<< UInt32.ofNat (32-n))).toNat
-  else rotr32Reference a n
+    if n = 0 then UInt32.ofNat a else
+      (UInt32.ofNat a >>> UInt32.ofNat n) |||
+        (UInt32.ofNat a <<< UInt32.ofNat (32-n))
+  else UInt32.ofNat (rotr32Reference a n)
+@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
+  if a < wordLimit ∧ n < 32 then (rotr32UInt a n).toNat else rotr32Reference a n
+private theorem rotr32UInt_eq (a n : Nat) :
+    rotr32UInt a n = UInt32.ofNat (rotr32Word a n) := by
+  by_cases h : a < wordLimit ∧ n < 32
+  · simp only [rotr32Word, if_pos h, UInt32.ofNat_toNat]
+  · simp only [rotr32Word, rotr32UInt, if_neg h]
 private theorem add32_eq_word : add32 = add32Word := by
   funext a b
   simp [add32, add32Word, Nat.add_mod]
@@ -42,10 +49,10 @@ private theorem not32_eq_word : not32 = not32Word := by
   simp [not32, not32Word, mask32, UInt32.size]
 private theorem rotr32_eq_word : rotr32 = rotr32Word := by
   funext a n
-  unfold rotr32Word wordLimit
+  unfold rotr32Word rotr32UInt wordLimit
   by_cases h : a < 2^32 ∧ n < 32
   · by_cases hn : n = 0
-    · simp [rotr32, h, hn]
+    · simp [rotr32, h, hn, UInt32.toNat_ofNat', Nat.mod_eq_of_lt h.1]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
       have hsub : 32-n < 32 := by omega
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
@@ -58,7 +65,6 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
       simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
   · simp [rotr32Reference, h]
 end Solidity.Hashes
-
 
 namespace Solidity.Hashes
 private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun (Eq.symm add32_eq_word) a) b
@@ -73,33 +79,33 @@ private theorem getD_toList (w : Array Nat) (i : Nat) :
 private theorem getD_toArray (w : List Nat) (i : Nat) :
     w.toArray.getD i 0 = w.getD i 0 := by
   exact (getD_toList w.toArray i).symm
+@[macro_inline] private def scheduleWord (get : Nat → Nat) (t : Nat) : Nat :=
+  let i := t + 16
+  let x := get (i - 15)
+  let y := get (i - 2)
+  let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
+  let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
+  add32Word (add32Word (get (i - 16)) s0) (add32Word (get (i - 7)) s1)
 private def stepList (w : List Nat) (t : Nat) : List Nat :=
-  let i := t + 16
-    let x := w.getD (i - 15) 0
-    let y := w.getD (i - 2) 0
-    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
-    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
-    w ++ [add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1)]
+  w ++ [scheduleWord (fun i => w.getD i 0) t]
 @[macro_inline] private def stepArray (w : Array Nat) (t : Nat) : Array Nat :=
-  let i := t + 16
-    let x := w.getD (i - 15) 0
-    let y := w.getD (i - 2) 0
-    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
-    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
-    w.push (add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1))
+  w.push (scheduleWord (fun i => w.getD i 0) t)
 private theorem stepArray_toList (w : Array Nat) (t : Nat) :
     (stepArray w t).toList = stepList w.toList t := by
-  simp only [stepArray, stepList, Array.toList_push, getD_toList]
+  simp only [stepArray, stepList, scheduleWord, Array.toList_push, getD_toList]
 private def initialWords : Nat → List Nat → List Nat
   | 0, _ => []
+  | n + 1, a :: b :: c :: d :: rest => ofBytes [a, b, c, d] :: initialWords n rest
   | n + 1, blk => ofBytes (blk.take 4) :: initialWords n (blk.drop 4)
 private theorem initialWords_eq (n : Nat) (blk : List Nat) :
     initialWords n blk = (List.range n).map (fun i => ofBytes ((blk.drop (4 * i)).take 4)) := by
   induction n generalizing blk with
   | zero => rfl
   | succ n ih =>
-      simp [initialWords, List.range_succ_eq_map, List.map_map, ih,
-        Function.comp_def, List.drop_drop, Nat.mul_succ, Nat.add_comm]
+      rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;>
+      simp only [initialWords, List.take_nil, List.drop_nil, ih, List.range_succ_eq_map,
+        List.map_cons, List.map_map, Function.comp_def, List.take_succ_cons, List.drop_succ_cons,
+        Nat.mul_zero, List.drop_zero, Nat.succ_eq_add_one, Nat.mul_succ, List.take_zero]
 private def scheduleArray (blk : List Nat) : Array Nat :=
   let w0 := initialWords 16 blk
   (List.range 48).foldl stepArray w0.toArray
@@ -110,7 +116,7 @@ private theorem scheduleArray_toList (blk : List Nat) :
     (List.foldl_hom Array.toList (g₁ := stepArray) (g₂ := stepList) (l := List.range 48)
       (init := ((List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)).toArray)
       (fun w t => (stepArray_toList w t).symm)).symm
-  unfold stepList at hom
+  unfold stepList scheduleWord at hom
   simp only [add32Word_apply, rotr32Word_apply] at hom
   simpa only [List.toList_toArray] using hom
 private def kArray : Array Nat := shaK.toArray
@@ -140,16 +146,16 @@ private def Work.toList (v : Work) : List Nat :=
   ⟨add32Word t1 t2, v.a, v.b, v.c, add32Word v.d t1, v.e, v.f, v.g⟩
 @[inline] private def roundWorkFast (w : Array Nat) (v : Work) (t : Nat) : Work :=
   let u := UInt32.ofNat
-  let s1 := u (rotr32Word v.e 6) ^^^ u (rotr32Word v.e 11) ^^^ u (rotr32Word v.e 25)
+  let s1 := rotr32UInt v.e 6 ^^^ rotr32UInt v.e 11 ^^^ rotr32UInt v.e 25
   let ch := (u v.e &&& u v.f) ^^^ (~~~(u v.e) &&& u v.g)
   let t1 := ((u v.hh + s1) + (ch + u (kArray.getD t 0))) + u (w.getD t 0)
-  let s0 := u (rotr32Word v.a 2) ^^^ u (rotr32Word v.a 13) ^^^ u (rotr32Word v.a 22)
+  let s0 := rotr32UInt v.a 2 ^^^ rotr32UInt v.a 13 ^^^ rotr32UInt v.a 22
   let maj := (u v.a &&& u v.b) ^^^ (u v.a &&& u v.c) ^^^ (u v.b &&& u v.c)
   let t2 := s0 + maj
   ⟨(t1 + t2).toNat, v.a, v.b, v.c, (u v.d + t1).toNat, v.e, v.f, v.g⟩
 @[csimp] private theorem roundWork_eq_fast : roundWork = roundWorkFast := by
   funext w v t
-  simp only [roundWork, roundWorkFast, add32Word, not32Word,
+  simp only [roundWork, roundWorkFast, rotr32UInt_eq, add32Word, not32Word,
     UInt32.ofNat_xor, UInt32.ofNat_and, UInt32.ofNat_toNat]
 private def roundList (w : Array Nat) (v : List Nat) (t : Nat) : List Nat :=
   (roundWork w (Work.ofList v) t).toList
@@ -175,12 +181,10 @@ private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h b
   rw [← scheduleArray_toList blk, fold_work]
   unfold roundList roundWork Work.ofList Work.toList <;>
     simp only [kArray, getD_toList, getD_toArray, add32Word_apply, not32Word_apply, rotr32Word_apply]
-private theorem blockWork_eq_fun : blockWork = shaBlock := by
-  funext h blk
-  exact blockWork_eq h blk
+private theorem blockWork_eq_fun : blockWork = shaBlock :=
+  funext fun h => funext (blockWork_eq h)
 @[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
 end Solidity.Hashes.ShaRounds
-
 
 namespace Solidity.Hashes.ShaStream
 
@@ -191,7 +195,7 @@ structure State where
 
 def start (h : List Nat) : State := ⟨h, [], 0⟩
 
-def push (s : State) (byte : Nat) : State :=
+@[inline] def push (s : State) (byte : Nat) : State :=
   if s.count = 63 then start (shaBlock s.h (byte :: s.pendingRev).reverse)
   else ⟨s.h, byte :: s.pendingRev, s.count + 1⟩
 
@@ -307,12 +311,15 @@ def derive (env : Environment) : Nat → Task → Except Error Tree
       let children ← collect (tasks.map (derive env fuel))
       pure (.node label children)
 private def forgetTask (t : Task) : Task :=
-  match t.expression with
-  | .sort _ | .bvar _ | .lit _ => { t with active := [] }
-  | _ => t
+  match erase t.expression with
+  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
+  | e => { t with expression := e }
 private theorem step_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel (forgetTask t) = step env fuel t := by
-  cases t with | mk ps ls active e => cases e <;> rfl
+  apply Eq.trans _ (ActiveMembership.step_erase env fuel t)
+  cases t with | mk ps ls active e =>
+    generalize he : erase e = erased
+    cases erased <;> simp only [forgetTask, he] <;> rfl
 private theorem derive_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     derive env fuel (forgetTask t) = derive env fuel t := by
   cases fuel <;> simp only [derive, step_forget_active]
@@ -376,7 +383,7 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
       | error err => rw [hw] at h; cases h
       | ok value =>
         rw [hw] at h
-        cases value <;> try dsimp only at h ⊢
+        cases value
         all_goals try exact h
         case forallE name domain body info => exact ih larger body result hleSmall h
         case sort level => cases level <;> exact h
@@ -463,11 +470,11 @@ def sameLevel : (a b : Level) → Option (PLift (a = b))
   | .max a b, .max c d => do
     let ⟨h⟩ ← sameLevel a c
     let ⟨k⟩ ← sameLevel b d
-    pure ⟨(congrArg (fun x => Level.max x b) h).trans (congrArg (Level.max c) k)⟩
+    pure ⟨congr (congrArg Level.max h) k⟩
   | .imax a b, .imax c d => do
     let ⟨h⟩ ← sameLevel a c
     let ⟨k⟩ ← sameLevel b d
-    pure ⟨(congrArg (fun x => Level.imax x b) h).trans (congrArg (Level.imax c) k)⟩
+    pure ⟨congr (congrArg Level.imax h) k⟩
   | .param a, .param b => if h : a = b then some ⟨congrArg Level.param h⟩ else none
   | _, _ => none
 def sameLevels : (a b : List Level) → Option (PLift (a = b))
@@ -475,7 +482,7 @@ def sameLevels : (a b : List Level) → Option (PLift (a = b))
   | a :: as, b :: bs => do
     let ⟨h⟩ ← sameLevel a b
     let ⟨k⟩ ← sameLevels as bs
-    pure ⟨(congrArg (fun x => x :: as) h).trans (congrArg (List.cons b) k)⟩
+    pure ⟨congr (congrArg List.cons h) k⟩
   | _, _ => none
 def sameBinder (a b : BinderInfo) : Option (PLift (a = b)) := by
   cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none
@@ -486,48 +493,48 @@ def sameLiteral : (a b : Literal) → Option (PLift (a = b))
 def sameExpr : (a b : Expr) → Option (PLift (a = b))
   | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
   | .sort a, .sort b => do
-    let ⟨h⟩ ← sameLevel a b
-    pure ⟨congrArg Expr.sort h⟩
+    let h ← sameLevel a b
+    pure ⟨congrArg Expr.sort h.down⟩
   | .const a us, .const b vs => do
     if h : a = b then
-      let ⟨k⟩ ← sameLevels us vs
-      pure ⟨congr (congrArg Expr.const h) k⟩
+      let k ← sameLevels us vs
+      pure ⟨congr (congrArg Expr.const h) k.down⟩
     else none
   | .app a b, .app c d => do
-    let ⟨h⟩ ← sameExpr a c
-    let ⟨k⟩ ← sameExpr b d
-    pure ⟨congr (congrArg Expr.app h) k⟩
+    let h ← sameExpr a c
+    let k ← sameExpr b d
+    pure ⟨congr (congrArg Expr.app h.down) k.down⟩
   | .lam n t b i, .lam m u c j => do
     if hn : n = m then
-      let ⟨ht⟩ ← sameExpr t u
-      let ⟨hb⟩ ← sameExpr b c
-      let ⟨hi⟩ ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht) hb) hi⟩
+      let ht ← sameExpr t u
+      let hb ← sameExpr b c
+      let hi ← sameBinder i j
+      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
     else none
   | .forallE n t b i, .forallE m u c j => do
     if hn : n = m then
-      let ⟨ht⟩ ← sameExpr t u
-      let ⟨hb⟩ ← sameExpr b c
-      let ⟨hi⟩ ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht) hb) hi⟩
+      let ht ← sameExpr t u
+      let hb ← sameExpr b c
+      let hi ← sameBinder i j
+      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
     else none
   | .letE n t v b d, .letE m u w c e => do
     if hn : n = m then
       if hd : d = e then
-        let ⟨ht⟩ ← sameExpr t u
-        let ⟨hv⟩ ← sameExpr v w
-        let ⟨hb⟩ ← sameExpr b c
-        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht) hv) hb) hd⟩
+        let ht ← sameExpr t u
+        let hv ← sameExpr v w
+        let hb ← sameExpr b c
+        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
       else none
     else none
   | .lit a, .lit b => do
-    let ⟨h⟩ ← sameLiteral a b
-    pure ⟨congrArg Expr.lit h⟩
+    let h ← sameLiteral a b
+    pure ⟨congrArg Expr.lit h.down⟩
   | .proj n i a, .proj m j b => do
     if hn : n = m then
       if hi : i = j then
-        let ⟨h⟩ ← sameExpr a b
-        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h⟩
+        let h ← sameExpr a b
+        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
       else none
     else none
   | _, _ => none
@@ -536,13 +543,13 @@ def sameLocal : (a b : Local) → Option (PLift (a = b))
   | ⟨t, i⟩, ⟨u, j⟩ => do
     let ⟨ht⟩ ← sameExpr t u
     let ⟨hi⟩ ← sameBinder i j
-    pure ⟨by cases ht; cases hi; rfl⟩
+    pure ⟨congr (congrArg Local.mk ht) hi⟩
 def sameLocals : (a b : List Local) → Option (PLift (a = b))
   | [], [] => some ⟨rfl⟩
   | a :: as, b :: bs => do
     let ⟨ha⟩ ← sameLocal a b
     let ⟨ht⟩ ← sameLocals as bs
-    pure ⟨by cases ha; cases ht; rfl⟩
+    pure ⟨congr (congrArg List.cons ha) ht⟩
   | _, _ => none
 def sameTask : (a b : Task) → Option (PLift (a = b))
   | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => do
@@ -550,7 +557,7 @@ def sameTask : (a b : Task) → Option (PLift (a = b))
       if ha : active = running then
         let ⟨hl⟩ ← sameLocals ls ms
         let ⟨he⟩ ← sameExpr e f
-        pure ⟨by cases hp; cases hl; cases ha; cases he; rfl⟩
+        pure ⟨congr (congr (congr (congrArg Task.mk hp) hl) ha) he⟩
       else none
     else none
 structure CacheEntry (env : Environment) where
@@ -617,25 +624,30 @@ private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
           (a.property.trans ha)).trans
           (congrArg (Except.map (tree :: ·)) b.property)⟩
 
-def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
-    StateM (Cache env) (Certified env fuel task)
+private def deriveCached {σ : Type} (env : Environment)
+    (readCache : σ → Cache env) (writeCache : Cache env → σ → σ)
+    (nextStep : (fuel : Nat) → (task : Task) → StateM σ
+      { r : Except Error (Label × List Task) // step env fuel task = r }) :
+    (fuel : Nat) → (task : Task) → StateM σ (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
   | fuel + 1, task => do
-    let cache ← get
-    if let some value := lookup env (fuel + 1) task cache then
-      return value
-    let value ← match h : step env fuel task with
-      | .error err =>
-        pure ⟨.error err, by rw [derive, h]; rfl⟩
+    let state ← get
+    if let some value := lookup env (fuel + 1) task (readCache state) then return value
+    let next ← nextStep fuel task
+    let value ← match h : next.val with
+      | .error err => pure ⟨.error err, by rw [derive, next.property.trans h]; rfl⟩
       | .ok (lab, tasks) => do
-        let output ← collectCertified env fuel (deriveMemo env fuel) tasks
+        let output ← collectCertified env fuel (deriveCached env readCache writeCache nextStep fuel) tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          rw [derive, h]
+          rw [derive, next.property.trans h]
           exact congrArg (Except.map (Tree.node lab)) output.property⟩
-    modify (save env (fuel + 1) task value)
+    modify fun state => writeCache (save env (fuel + 1) task value (readCache state)) state
     return value
 
+def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
+    StateM (Cache env) (Certified env fuel task) :=
+  deriveCached env id (fun cache _ => cache) (fun fuel task => pure ⟨step env fuel task, rfl⟩)
 
 /-- Inspect the actual goal declaration before traversing its statement. -/
 def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error Tree := do
@@ -643,7 +655,6 @@ def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error
   let certified := ((deriveMemo env fuel task).run {}).1
   let body ← certified.val
   pure (.node label [body])
-
 /-! Exact closed-input certificates let inference results be reused across active paths.
 The separate tree cache still checks the entire task and fuel. -/
 private def inferClosed (env : Environment) (e : Expr) : Except Error Expr :=
@@ -651,15 +662,15 @@ private def inferClosed (env : Environment) (e : Expr) : Except Error Expr :=
   | .ok ty => .ok ty
   | .error err => .error (kernelFailure .illTyped err)
 private structure InferEntry (env : Environment) where
-  key : Expr
+  key : List Local × Expr
   result : Except Error Expr
-  proof : inferClosed env key = result
+  proof : inferClosed env (close key.1 key.2) = result
 private abbrev InferCache (env : Environment) := Std.HashMap UInt64 (List (InferEntry env))
 private def findInference (env : Environment) (key : Expr) :
     List (InferEntry env) → Option { r : Except Error Expr // inferClosed env key = r }
   | [] => none
   | entry :: rest =>
-    match sameExpr key entry.key with
+    match sameExpr key (close entry.key.1 entry.key.2) with
     | none => findInference env key rest
     | some ⟨h⟩ => some ⟨entry.result, by cases h; exact entry.proof⟩
 private def inferenceOracle (env : Environment) (cache : InferCache env) (task : Task) :
@@ -675,10 +686,11 @@ private structure QueryState (env : Environment) where
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
-  if state.typeCount ≥ 65536 then return
-  let key := close task.locals (erase task.expression)
+  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+  let input := (task.locals, erase task.expression)
+  let key := close input.1 input.2
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
-  let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
+  let entry : InferEntry env := ⟨input, inferClosed env key, rfl⟩
   modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
 private def foldedWithLabel
     (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label)
@@ -771,27 +783,8 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
         (fun t => (inferenceOracle env state.types t).property.symm)
       simpa only [stepWithInference, hr, hLabel, bind, Except.bind] using h.symm⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
-    StateM (QueryState env) (Certified env fuel task)
-  | 0, task => pure ⟨.error .resource, rfl⟩
-  | fuel + 1, task => do
-    let cache ← get
-    if let some value := lookup env (fuel + 1) task cache.trees then
-      return value
-    let next ← queryStep env fuel task
-    let value ← match h : next.val with
-      | .error err =>
-        pure ⟨.error err, by
-          have hs := next.property.trans h
-          rw [derive, hs]; rfl⟩
-      | .ok (lab, tasks) => do
-        have hs := next.property.trans h
-        let output ← collectCertified env fuel (deriveQueries env fuel) tasks
-        let result := output.val.map (fun trees => Tree.node lab trees)
-        pure ⟨result, by
-          rw [derive, hs]
-          exact congrArg (Except.map (Tree.node lab)) output.property⟩
-    modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
-    return value
+    StateM (QueryState env) (Certified env fuel task) :=
+  deriveCached env (·.trees) (fun cache state => { state with trees := cache }) (queryStep env)
 
 
 private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name) :
@@ -885,12 +878,12 @@ theorem recompute_exact (env : Environment) (fuel : Nat) (name : Lean.Name)
     constructor
     · intro he
       refine ⟨derive env fuel task, derive_sound env fuel task, ?_⟩
-      simpa [recompute, h, memoEq, bind, Functor.map, Except.bind, Except.map,
+      simpa only [Except.map, recompute, bind, Except.bind, h, memoEq,
         Pure.pure, Except.pure] using he.symm
     · rintro ⟨body, hd, he⟩
       have eq := derive_complete env fuel hd
-      simpa [recompute, h, memoEq, eq, bind, Functor.map, Except.bind, Except.map,
-        Pure.pure, Except.pure] using he.symm
+      simpa only [recompute, bind, Except.bind, h, memoEq, eq, Pure.pure,
+        Except.pure, Except.map] using he.symm
 
 /-- The reference traversal has at most one result for fixed fuel. -/
 theorem graph_deterministic (env : Environment) (fuel : Nat) (name : Lean.Name)
@@ -980,8 +973,9 @@ private def nameLength : Lean.Name → Nat
 private theorem nameLength_eq (n : Lean.Name) :
     nameLength n = (Encoding.name n).length := by
   induction n <;>
-    simp_all [nameLength, Encoding.name, bytesLength_eq, numberLength_eq,
-      List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+    simp_all only [nameLength, Encoding.name, List.length_cons, List.length_nil, Nat.zero_add,
+      bytesLength_eq, Nat.add_comm, Nat.add_left_comm, List.cons_append, List.nil_append,
+      List.length_append, numberLength_eq, Nat.add_assoc]
 
 private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
@@ -1003,16 +997,16 @@ private def termLength (depth : Nat) : Canonical → Option Nat
 
 private theorem termLength_eq (e : Canonical) (depth : Nat) :
     termLength depth e = (Encoding.term depth e).map List.length := by
-  induction e generalizing depth <;>
-    simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq,
-      nameLength_eq, *, Option.bind_eq_bind, Option.pure_def,
-      Option.bind_map, Option.map_bind, Option.map_map,
-      Option.map_some, Function.comp_def,
-      List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+  induction e generalizing depth
   case bvar =>
-    split <;> simp_all only [Option.map_some, Option.map_none,
+    simp only [termLength, Encoding.term]
+    split <;> simp_all only [numberLength_eq, Option.map_some, Option.map_none,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
-  all_goals exact Option.map_eq_bind
+  all_goals
+    simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq, nameLength_eq, *,
+      Option.bind_eq_bind, Option.pure_def, Option.bind_map, Option.map_bind, Option.map_map,
+      Option.map_some, Function.comp_def, List.length_append, List.length_cons,
+      List.length_nil, Nat.zero_add] <;> exact Option.map_eq_bind
 
 private def framedLength (size : α → Option Nat) : List α → Option Nat
   | [] => some 1
@@ -1093,7 +1087,7 @@ private theorem countSpec_mono (env : Environment) (lower upper : Nat) (task : T
   | error err => simp [countSpec, hd, Except.map] at h
   | ok tree =>
     have hu := derive_mono env lower upper task tree hle hd
-    simpa [countSpec, hd, hu, Except.map] using h
+    simpa only [countSpec, Except.map, hu, Except.ok.injEq, Option.map_eq_some_iff, hd] using h
 private abbrev Counted (env : Environment) (fuel : Nat) (task : Task) :=
   { result : Except Error (Option Nat) // countSpec env fuel task = result }
 private structure Entry (env : Environment) where
@@ -1140,10 +1134,13 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
+  let saved := forgetTask task
+  if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
-    entries := base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
+    entries := base.entries.insert key (⟨fuel, saved, value.val, by
+      simpa only [saved, countSpec, derive_forget_active] using value.property⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
 private structure State (env : Environment) where
@@ -1196,8 +1193,13 @@ private def countChildren (env : Environment) (fuel : Nat)
     match ha : a.val with
     | .error err => return ⟨.error err, by
         have qa := a.property.trans ha
-        cases hd : derive env fuel t <;>
-          simp_all [countSpec, collect, Except.map]⟩
+        cases hd : derive env fuel t with
+        | error childErr =>
+          have he : childErr = err :=
+            Except.error.inj (by simpa only [countSpec, hd, Except.map] using qa)
+          cases he
+          simp only [List.map_cons, hd, collect, Except.map]
+        | ok tree => simp only [countSpec, hd, Except.map] at qa; cases qa⟩
     | .ok n =>
       -- Encoding none is not a derivation error: still visit all siblings.
       let b ← countChildren env fuel recur ts
@@ -1220,7 +1222,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | fuel + 1, task => do
     let s ← get
     let cacheTask := forgetTask task
-    let key := taskHash { cacheTask with active := cacheTask.active.eraseDups.mergeSort Name.quickLt }
+    let key := taskHash { cacheTask with active := (cacheTask.active.mergeSort Name.quickLt).eraseReps }
     if let some value := find env (fuel + 1) task
         (s.counts.entries.getD key []) then return value
     if let some value := find env (fuel + 1) task
@@ -1287,6 +1289,54 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
       EncodingV2.treeBytes tree = some bs → result = .ok (bs.foldl push initial) }
+@[specialize] private def feedChildren (env : Environment) (push : α → Nat → α)
+    (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
+    (tasks : List Task) (s : α) : StateM (State env)
+    { result : Except Error α // ∀ trees bs,
+      collect (tasks.map (derive env fuel)) = .ok trees →
+      EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
+  match tasks with
+  | [] => return ⟨.ok (push s 0), by
+      intro trees bs hd hb
+      simp [collect] at hd
+      subst trees
+      have he : [0] = bs := by simpa [EncodingV2.forestBytes] using hb
+      subst bs
+      rfl⟩
+  | t :: ts =>
+    let amount ← count env fuel t
+    match ha : amount.val with
+    | .error err => return ⟨.error err, by
+        intro trees bs hd hb
+        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+        have q := counted_bytes amount tree head ht hh
+        simp [ha] at q⟩
+    | .ok none => return ⟨.error .unsupported, by
+        intro trees bs hd hb
+        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+        have q := counted_bytes amount tree head ht hh
+        simp [ha] at q⟩
+    | .ok (some n) =>
+      let before := (Encoding.number n).foldl push (push s 1)
+      let child ← recur t before
+      match hf : child.val with
+      | .error err => return ⟨.error err, by
+          intro trees bs hd hb
+          obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+          have q := child.property tree head ht hh
+          simp [hf] at q⟩
+      | .ok after =>
+        let rest ← feedChildren env push fuel recur ts after
+        return ⟨rest.val, by
+          intro trees bs hd hb
+          obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+          have qn := counted_bytes amount tree head ht hh
+          have qf := child.property tree head ht hh
+          have qr := rest.property tailTrees tail hr htail
+          have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
+          have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
+          simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
+termination_by structural tasks
 @[specialize] private def feed (env : Environment) (push : α → Nat → α) :
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
   | 0, task, initial => pure ⟨.error .resource, by
@@ -1301,67 +1351,20 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
         simp [derive, hs, bind, Except.bind] at hd⟩
     | .ok (lab, tasks) =>
       have hs := next.property.trans hn
-      match hl : EncodingV2.labelBytes lab with
+      match hl : Streaming.framedLabel termLength (fun d e => termLength_eq e d)
+          labelLength labelLength_eq push lab initial with
       | none => return ⟨.error .unsupported, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          simp [hl] at hh⟩
-      | some header => do
-        let start := (Encoding.number header.length ++ header).foldl push initial
-        let rec @[specialize] children (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
-            (tasks : List Task) (s : α) : StateM (State env)
-            { result : Except Error α // ∀ trees bs,
-              collect (tasks.map (derive env fuel)) = .ok trees →
-              EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
-          match tasks with
-          | [] => return ⟨.ok (push s 0), by
-              intro trees bs hd hb
-              simp [collect] at hd
-              subst trees
-              have he : [0] = bs := by simpa [EncodingV2.forestBytes] using hb
-              subst bs
-              rfl⟩
-          | t :: ts =>
-            let amount ← count env fuel t
-            match ha : amount.val with
-            | .error err => return ⟨.error err, by
-                intro trees bs hd hb
-                obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                have q := counted_bytes amount tree head ht hh
-                simp [ha] at q⟩
-            | .ok none => return ⟨.error .unsupported, by
-                intro trees bs hd hb
-                obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                have q := counted_bytes amount tree head ht hh
-                simp [ha] at q⟩
-            | .ok (some n) =>
-              let before := (Encoding.number n).foldl push (push s 1)
-              let child ← recur t before
-              match hf : child.val with
-              | .error err => return ⟨.error err, by
-                  intro trees bs hd hb
-                  obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                  have q := child.property tree head ht hh
-                  simp [hf] at q⟩
-              | .ok after =>
-                let rest ← children recur ts after
-                return ⟨rest.val, by
-                  intro trees bs hd hb
-                  obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                  have qn := counted_bytes amount tree head ht hh
-                  have qf := child.property tree head ht hh
-                  have qr := rest.property tailTrees tail hr htail
-                  have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
-                  have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
-                  simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
-        termination_by structural tasks
-        let output ← children (fun t before => feed env push fuel t before) tasks start
+          simp [Streaming.framedLabel, hh] at hl⟩
+      | some start => do
+        let output ← feedChildren env push fuel (fun t before => feed env push fuel t before) tasks start
         return ⟨output.val, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          have same : head = header := Option.some.inj (hh.symm.trans hl)
-          subst head
-          simpa [he, start, List.foldl_append] using output.property trees tail hc ht⟩
+          have same : (Encoding.number head.length ++ head).foldl push initial = start :=
+            Option.some.inj (by simpa only [Streaming.framedLabel, hh, Option.map_some] using hl)
+          simpa [he, ← same, List.foldl_append] using output.property trees tail hc ht⟩
 termination_by structural fuel _ _ => fuel
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
@@ -1375,10 +1378,10 @@ private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except
   let (n, h, s) ← prepareRoot env fuel name
   -- Regenerate the same pure root inspection instead of retaining its Label.
   let (lab, task) ← root env name
-  let some header := EncodingV2.labelBytes lab | throw .unsupported
   let push := Solidity.Hashes.ShaStream.push
-  let start := (([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-    [1] ++ Encoding.number n) : List Nat).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+  let some headerState := Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
+    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) | throw .unsupported
+  let start := ([1] ++ Encoding.number n).foldl push headerState
   let after ← ((feed env push fuel task start).run s).1.val
   pure (Solidity.Hashes.ShaStream.finish
     (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
@@ -1392,10 +1395,10 @@ private theorem execute_eq : execute = digest := by
     have hc := ((count env fuel task).run {}).1.property.symm
     cases hd : derive env fuel task with
     | error err =>
-      simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec, hd,
-        Except.map, bind, Except.bind]
+      simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
+        countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
-      simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+      simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind]
       cases hl : EncodingV2.labelBytes lab with
       | none =>
@@ -1412,28 +1415,27 @@ private theorem execute_eq : execute = digest := by
         | some body =>
           let s := ((count env fuel task).run {}).2
           let push := Solidity.Hashes.ShaStream.push
-          let start := (([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-            [1] ++ Encoding.number body.length) : List Nat).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+          let start := ([1] ++ Encoding.number body.length).foldl push
+            ((Encoding.number header.length ++ header).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
           have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
           let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
             [1] ++ Encoding.number body.length ++ body ++ [0]
           have hn : message.length = 4 + ((Encoding.number header.length).length + header.length) +
               1 + (Encoding.number body.length).length + body.length + 1 := by
             simp only [message, List.length_append, List.length_cons, List.length_nil,
-              Nat.zero_add, Nat.add_assoc] <;> omega
+              Nat.zero_add, ← Nat.add_assoc]
           have hs : push (body.foldl push start) 0 = message.foldl push
               (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
             simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          simp only [headerLength, hl]
-          simp only [Option.map_some, Pure.pure, Except.pure]
+          simp only [headerLength, hl, Option.map_some, Pure.pure, Except.pure]
           rw [hf]
           dsimp only
           change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
             message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
           rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
-          simp [hl, hb, EncodingV2.encode,
+          simp only [hl, hb, EncodingV2.encode,
             EncodingV2.treeBytes, EncodingV2.forestBytes, message,
-            bind, Pure.pure, List.append_assoc]
+            bind, Pure.pure, Option.map, Option.bind, List.append_assoc]
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq

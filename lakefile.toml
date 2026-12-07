@@ -11,16 +11,25 @@ enableArtifactCache = true
 name = "Solidity"
 weakLeanArgs = ["--tstack=131072"]
 
-# Native backing for goal-pin evaluation (H3142). Own this exact dependency
-# closure to avoid a dependency on the broad Solidity shared library.
+# Native backing for goal-pin evaluation (H3142, H8135). Keep the stable
+# dependencies separate so implementation changes do not invalidate their users.
+# These two libraries own exactly the same six-module dependency closure.
 [[lean_lib]]
-name = "GoalPins"
+name = "GoalPinsDeps"
 roots = []
 globs = [
   "Solidity.Tools.Goal",
   "Solidity.Hashes",
   "Solidity.Goals.GoalPinSpecBase",
   "Solidity.Goals.GoalPinsSpec",
+]
+precompileModules = true
+weakLeanArgs = ["--tstack=131072"]
+
+[[lean_lib]]
+name = "GoalPinsImpl"
+roots = []
+globs = [
   "Solidity.Tools.GoalPins.EncodingPlan",
   "Solidity.Tools.GoalPins",
 ]
