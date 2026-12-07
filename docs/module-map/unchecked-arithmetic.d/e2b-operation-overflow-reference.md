@@ -8,19 +8,16 @@ is insufficient and must not be adopted. Recursive coverage is required.
 
 ## Fixed semantics and separate annotation inputs
 
-Read `LoopExhaustionReference` and the existing Source execution/assumption
-interfaces without changing them. The preserved decoder `Decode/FullDomain/Overflow.lean`
-at `b12de8f90beded517e86787ed55be252ae98952e` agrees with the assigned base
-`36c6a8a8e133bbf33b3f9ac73e48fc3f630c4c79`. In that same decoder path at
-`3cdffda9291a3d2dbd734e223fd625251f7b6942`, `UncheckedControl` equations
-distinguish actual unchecked rewriting from an ambient unchecked reader flag.
-Its `Scopes.Context` separates lexical uncheckedness, incoming mode, installed
-ordinary policy, the raw unchecked path and panic-data policy. Keep these separate.
+Reuse read-only `LoopExhaustionReference` and Source execution/assumption interfaces.
+Decoder `Decode/FullDomain/Overflow.lean` at
+`b12de8f90beded517e86787ed55be252ae98952e` agrees with base
+`36c6a8a8e133bbf33b3f9ac73e48fc3f630c4c79`; its `UncheckedControl` at
+`3cdffda9291a3d2dbd734e223fd625251f7b6942` distinguishes actual unchecked
+rewriting from an ambient reader flag. Preserve `Scopes.Context`'s lexical
+uncheckedness, incoming mode, installed ordinary policy, raw path and panic-data policy.
 
-The reference must evaluate original operands once, preserving their effects and
-order, then operate on the returned values. It cannot evaluate an equivalent
-Boolean Source expression that rereads those operands. Nor may it inspect target
-execution, accept producer success, or obtain semantic agreement from a callback.
+Evaluate original operands once, preserving effects/order. No equivalent Boolean
+expression may reread them; no target execution, producer success or agreement callback.
 
 There are two different check stages, fixed by production definitions:
 
@@ -85,22 +82,18 @@ structure NarrowInput (D : Source.Layout) where
   placement : Placement
 ```
 
-`Operation.source` delegates to existing `binVal`, `unaryVal`, `incDecVal` and
-`shiftVal`; it is the unchanged Source leaf, not the staged narrow evaluator.
-For an ordinary integer stage, widening its evaluated operands to `nativeTy`
-must be a deterministic, proved value-preserving construction, not a supplied
-native result or an agreement premise. The ordinary range and arithmetic use
-native bounds. Narrow validation uses `NarrowInput.declared` only after successful
-native arithmetic. The transition must produce `NarrowInput.value` from that
-actual result and placement; constructing a record is not reachability.
-`OrdinaryInput.lexicalChecked` alone is not operator/installation provenance. Failure in native arithmetic skips capture/write and narrow
-validation; operand/conversion errors skip all later stages.
+`Operation.source` uses unchanged `binVal`, `unaryVal`, `incDecVal`, `shiftVal`,
+not staged narrow evaluation. Widen evaluated integer operands deterministically
+to `nativeTy`, with a value-preservation proof, never a supplied result/agreement
+premise. Ordinary ranges/arithmetic use native bounds; narrow validation uses the
+declared width after native success. The transition must produce the actual
+`NarrowInput.value` and placement: records do not prove reachability, nor does
+`lexicalChecked` prove operator/installation provenance. Native errors skip
+capture/write and narrow validation; operand/conversion errors skip all later stages.
 
-These integer stage records do not restrict the original Source language or the
-Request domain. The full recursive interface must retain every original construct
-and its behavior, including operations to which neither check applies. Annotation
-selection, operator spelling, widths and policies must be independently associated
-with original syntax; erasure alone does not establish that association.
+Preserve every original construct and the full Request domain, including unchecked
+operations. Independently associate selection, spelling, widths and policies with
+original syntax; erasure alone does not establish association.
 
 ## State representation: unresolved project choice
 
@@ -120,16 +113,13 @@ all global fields and alias-relevant information remain represented. Pending
 states are not ordinary Source states, and a narrow failure returns the pending
 state rather than silently restoring the original one.
 
-Required relation `RepresentsStage` must specify how each pending read, destination,
-alias and generated capture denotes the actual stage state. Its exact inductive
-clauses and transition functions are **not yet supplied**. No evaluator or parent
-theorem may take an arbitrary `RepresentsStage` proof, no-intervening-observation
-assumption, convenient producer-origin premise or opaque write callback as a new
-admission condition. Prove the relation and observation span from actual associated
-syntax and execution, for every applicable construction. Successful narrowing may
-construct the original typed value only from the proved bound and commit through
-the original write operation; relating that commit timing to the represented
-post-write state is a required theorem, not an identification by definition.
+`RepresentsStage` must relate pending reads, destinations, aliases and captures to
+actual stage states; its inductive clauses/transitions are **not supplied**.
+Prove this relation and observation span from associated syntax/execution for every
+applicable construction. No arbitrary relation proof, no-observation assumption,
+convenient producer-origin premise or opaque write callback may become an admission
+condition. Only a proved bound permits construction of the original typed value
+and commit through its original write; prove the timing relation to post-write state.
 
 **Candidate B: widened intrinsic environment/context.** Execute wide writes and
 captures in a derived intrinsic environment retaining original widths as metadata.
@@ -145,21 +135,17 @@ thunk correspondence remain the decoder's existing obligations, not new premises
 
 ## Recursive syntax, erasure and execution laws still required
 
-A one-exposed-site wrapper with opaque original operands/callees cannot deliver
-this prerequisite. The recursive syntax must expose expressions, locations,
-arguments, statement/item bodies, loops (including the next condition guard),
-entered calls, try/catch/self bodies and lazy recursive call bodies. Retain actual
-Source declaration/constructor lookup and arbitrary modifier/placeholder
-continuations. Reuse the `Source.AssumptionV2` pattern of a decorated body indexed
-by its original body, and a program indexed by actual body/constructor lookup.
-Do not import the decoder merely to reexport its equations and create a dependency
-cycle. Exact operation/narrow constructors and the chosen staged-state family
-remain to be specified before this is a precise, adoptable interface.
+Opaque original operands/callees cannot deliver this prerequisite. Expose expressions,
+locations, arguments, statements/items, loops (including next-condition guards),
+entered calls, try/catch/self and lazy recursive bodies. Retain actual declaration/
+constructor lookup and arbitrary modifier/placeholder continuations. Reuse
+`Source.AssumptionV2` bodies indexed by originals and programs indexed by actual
+lookup; do not import the decoder or duplicate its equations. Exact operation/narrow
+constructors and staged states remain unspecified, so the interface is not adoptable.
 
-The following signatures are required obligations. `Decoration`/`StageState` and
-the recursive evaluator are deliberately not asserted to exist yet. `inject`
-embeds the complete original result and stable state; it cannot erase a failed
-pending state into a fictitious Source state.
+Required signatures below do not assert that `Decoration`, `StageState` or execution
+exists. `inject` embeds complete original results/stable states; it cannot turn a
+failed pending state into a fictitious Source state.
 
 ```lean
 Expr.erase (e : Expr E Γ τ) : Source.RExpr E Γ τ
