@@ -130,7 +130,7 @@
 | `Correctness/Lowering/Total/Decode/LexicalScope.lean` | Additive lexical-scope pass over landed Decode spelling; local and every-depth scope guards, idempotence, scoped typing of every control form over any typed body, typed fixed points, exact old inference preservation, and H3765 brace/empty-else metadata boundaries. Advances `Solidity.Goals.lowerLoopsCorrect`; no execution-horizon or refinement claim. |
 | `Examples/Lowering/Total/LexicalScope.lean` | Declaration refusal and scoped acceptance, retained locals/types, nested control bodies under blocks/unchecked, ordinary spelling controls, the scoped-typing and idempotence laws on typed and nested programs, and a successful token-yield collision for distinct branch associations (H3765). |
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | Concrete composition of positional annotated locals and complete actual-frame traversal: first-marker lookup, exact names/count and frozen primitive-frame preservation, original-body metadata adapter, additive same-slot width/address/bytes reading with function-refusal preservation, exact storage-alias slot reading, checked memory/calldata projection obstruction and additive positional location attachment and exact located-frame/body preservation, and direct-request controls. A fixed partial selector preserves landed address/frozen successes first, with exact UTF-8 checked reference parsing and a syntax guard against unrecorded function annotations; general ambient-flag independence and fallback-selection laws, raw-add/explicit-ignoring controls and snapshot-preserving lowering equations, and actual raw-add pipeline success for every ambient mode under the existing open `elabKernelTotal`, using the parent module’s exact hoisting/elaboration receipts; full-domain coverage, independent Source association and both refinements remain open. |
-| `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | Additive branch-context ordinary-add elaboration, actual explicit overflow-region guard installation, and conditional full-pipeline success for the fixed decoder’s ignoring-region refusal; exact local frame/counter/memo preservation and structural guard controls. Exact named placements and pipeline witnesses establish ordinary-add revert versus explicit-ignoring exhaustion from the same maximum-uint state. A fixed positional scope reader distinguishes installation, reuse and conflict, retains raw-unchecked provenance and panic flags, agrees with the production region arm for arbitrary callbacks, and preserves original nested bodies with prefix-composition laws. Pipeline receipts use the existing open `elabKernelTotal`; scoped Source decoding, association and both refinements remain open. |
+| `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | Additive branch-context ordinary-add elaboration, actual explicit overflow-region guard installation, and conditional full-pipeline success for the fixed decoder’s ignoring-region refusal; exact local frame/counter/memo preservation and structural guard controls. Exact named placements and pipeline witnesses establish ordinary-add revert versus explicit-ignoring exhaustion from the same maximum-uint state. A fixed positional scope reader distinguishes installation, reuse and conflict, retains raw-unchecked provenance and panic flags, agrees with the production region arm for arbitrary callbacks, and preserves original nested bodies with prefix-composition, installation-consistency and exact lookup/policy factorization laws. An exact explicit-unchecked pipeline runs the production arithmetic rewrite and wraps maximum uint to zero with every other state field retained, unlike the ambient-unchecked ordinary-add pipeline. Pipeline receipts use the existing open `elabKernelTotal`; scoped Source decoding, association and both refinements remain open. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
 | `Correctness/Lowering/Total/Coverage.lean` | `LowersTo` is functional, and its exact raw output on each loop-family input template. |
@@ -261,17 +261,162 @@ correctness.
 | `Correctness/Lowering/Sim/Coverage/BooleanCoverage.lean` | Restricted coverage under the Boolean syntax boundary and threaded placement, retaining original acceptance; actual production nonvacuity remains separate. |
 | `Correctness/Lowering/Sim/Coverage/BooleanBlocksV3.lean` | Additive Boolean-block coverage with owned-decoder completeness, retaining the delivered Boolean domain and unchanged production/acceptance. |
 | `Correctness/Lowering/Sim/Coverage/BooleanStatements.lean` | Versioned exact-list association with frozen-association bridge and complete Boolean sequence decoding/coverage; actual accepted empty/pair nonvacuity and singleton-domain inclusion. Exact two-inequality elaboration, placement and acceptance receipts. Frozen loop association requires exactly one raw top-level statement; both empty and non-empty multi-statement inputs are obstructed. Shared singleton Boolean-statement coverage in checked scopes, primitive-state contracts and mixed primitive locals with Boolean first bindings, inequality and conditionals; earlier interfaces and unchanged production/acceptance are retained, with actual nonvacuity receipts. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/NegationCastTransport.lean` | Execution of the retained unsigned and signed captures for unchecked negation. |
+| `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | Kernel controls for the helper's explicit two-capture sequence. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | Actual unchecked power capture execution and simulation transport, retaining enlarged signed contexts. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | Kernel controls for wrapping, signed readback, aliases, zero exponents and exact capture-prefix failures. |
 | `Syntax/Elab/UncheckedEntryV2.lean` | Versioned unchecked caller entry: the prepass selected by the caller flag, then the unchanged v1 producer. Laws: checked identity, per-node wrapping operator, `wordOp`/`wrappingValue` helper facts, elaboration order, explicit regions as written; typed wrapping-update helpers. Compound updates stay checked and the entry does not yet preserve v1's whole admitted domain. |
 | `Goals/LoweringUncheckedEntryV2.lean` | Draft, unfrozen consumer contract under review: production, frame matching, simulation, coverage and composition through the v2 entry. Not a registered goal. |
 | `Examples/Lowering/Sim/UncheckedEntryV2.lean` | Lowering/elaboration/run regression of the v1 obstruction against the v2 entry, with checked and nested checked-region controls; prepass, wrapping-helper and signed-loop checks; contract shape checks. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerNegation.lean` | Capture-preserving adapters for the unchecked signed-negation producer. |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | Kernel controls for quoted actual unchecked signed-negation output. |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | Kernel checks of production-quoted unsigned and signed ring overflow and destination/operand aliases, retaining signed capture contexts; exact capture-shape controls for signed add/mul and left-first subtraction; no elaboration receipt. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | Actual unchecked respelling and standalone lowering for local ring assignments, same-context assignment placement through SProg.chain, and exact signed-formula evaluation/program transport at all supported widths; both signed capture-order executions and full explicit-Source simulations with retained contexts, state and frame; general elaborator receipt selection remains separate. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | Additive V2 association with explicit unchecked spelling and empty-block normalization; exact H3333 fixture association, total initial matching, frame-total matching, and the `Sim.diagramV3` interface. |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | Checks the exact unchecked fixture, V2 embedding, frame matching and theorem axioms. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | Add/sub/mul assignment simulation in explicit unchecked Source blocks, all integer widths/signs, with actual emitted runF, full mapped locals, globals, FrameRel, forward/stability/backward clauses; arbitrary producer selection and other arithmetic forms remain separate. |
+# Additive lowering diagram V4
+
+Target: `Solidity.Goals.loweringBySimulationV3`, unchanged in
+`Solidity/Goals/LoweringDiagramV3.lean`.
+
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/DiagramV4.lean` | `Solidity.Correctness.Lowering.Sim.diagramV4`; `Assoc`, `assoc_iff`, `of_assocV3`, `of_checked`, `of_constructor`, `Assoc.captureAligned`, `Assoc.storageTyped`, `loop_iff`, `initial_matching`, `frame_matching`, `checked_associated`, `constructor_associated` in namespace `Solidity.Correctness.Lowering.Sim.DiagramV4` (except `diagramV4`) |
+| `Examples/Lowering/Sim/DiagramV4.lean` | Old, checked-loop and constructor production controls; exact site identities for loop `1a8107d954d39b5b24579564671bf3ff51b3f636` and constructor `579bd4adf3adb933283f91637ce81a192e7f2c16` |
+
+The immutable declaration identity is the fully qualified name paired with the
+Git commit containing this module. Consumers must pin that commit when reviewing
+or retargeting. The two imported producer modules are read-only:
+`Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4` and
+`Solidity.Correctness.Lowering.Sim.Match.ConstructorV4` (their public namespaces
+omit `Match`).
+
+Only `Assoc` changes from `diagramV3`. Fuel, value/global relations and the
+transactional `FrameRel` definition remain V3's. The exact constructor witness
+retains `CaptureAligned`, renamed slots, actual production and storage typing.
+The constructor lift retains the supplied `SameInput` proof for the original
+input. Filling target-only captures proves matching, not execution agreement
+for arbitrary capture values. There is no global alignment hypothesis. Frames still require `static = false`
+and `checked = true`. `ProductionV2`, `Accepted` and `SameInput` are unchanged.
+
+## Handoff boundary
+
+This interface establishes association and total initial/frame matching, not
+execution simulation or universal coverage. Remaining obligations include both
+forward and backward `SimulatesV2`, universal accepted-input `TotalV2` (including
+all loop/callee/recursive arguments and existing `hk` uses), `CallerBound`, and
+`SessionLift`. Producer success is conditional: the checked producer still needs
+canonical decoding and inference success; constructors need the exact resolver
+binding witness. The parent tasks retain their accepted-input proofs, reviews
+and full validation. `ls3b-coverage-v3` waits on both parents and this diagram.
+
+Owner and coverage-consumer semantic review are required before any consumer is
+retargeted. No consumer is retargeted here; frozen V3 remains unchanged. This
+module does not authorize assuming the registered goal, producer success,
+simulation, or coverage. Historical site evidence not available locally is
+UNVERIFIABLE and does not replace current kernel checks.
+
+The existing `Solidity.Examples.Lowering.Sim.CheckedOverflowV4.narrow_caller_gap`
+retains `ProductionV2` and `Accepted` while the fixed checked producer returns
+`none` for an 8-bit uint local. Parent and coverage-consumer work must retain
+this accepted-input case in the universal domain and discharge its association
+obligation. No missing export is needed for the bounded composition above.
+
+## Width-preserving additive successor
+
+The successor is `Solidity.Correctness.Lowering.Sim.diagramV4Widths` in the
+same module. The original `diagramV4`, `DiagramV4.Assoc` and all original
+declarations remain unchanged. New exports under
+`Solidity.Correctness.Lowering.Sim.DiagramV4` are `WidthAssoc`, `AssocWidths`,
+`assocWidths_iff`, `of_assocV4`, `AssocWidths.captureAligned`,
+`AssocWidths.storageTyped`, `loopWidths_iff`, `initial_matchingWidths`,
+`frame_matchingWidths` and `width_associated`.
+
+The read-only checked producer dependency is published at
+`be0e1756ce025e1a594a36521264943da726120c` (implementation
+`4df61e5e196830d1dc98822fb036c3c5b692042f`), in
+`Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4`.
+The integrated proof-sharing replacement is
+`d240e790e66d37b9fb1fadddd2fa95bd3f53500a`, following the byte-identical
+replacement `57754b15f432f30d4a28dbcd824c2e257978f20f`. It factors storage
+and arithmetic proofs without changing the producer definitions or consumed
+theorem hypotheses; its examples remain byte-identical. Consumers must retain
+this exact dependency in their committed tree. The consumed declarations are
+`Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.produceWidths` and
+`Solidity.Correctness.Lowering.Sim.CheckedOverflowV4.width_produced_body`.
+The earlier `10194bba4cbced275a48921e681ce0361004b282` alignment-only
+publication does not supply these exports.
+
+`AssocWidths` is exactly the old `Assoc` or `WidthAssoc`.
+The latter carries precisely the published loop-site, context and names
+placement, `Aligned`, `StorageTyped`, successful `produceWidths` result and
+qualified checked-producer `Reads` facts. It does not require old full-width
+`Spelling`. The bridge retains the producer's original loop, `ProductionV2`,
+`Accepted` and success hypotheses and returns its original-input
+`SameInput` receipt. Constructor captures still use `CaptureAligned`;
+the common interface gains no global `Aligned` hypothesis. Initial and
+frame matching retain the full original contracts.
+
+`Solidity.Examples.Lowering.Sim.DiagramV4.widths_narrow_control` associates
+the actual accepted empty uint8-local input with arbitrary caller counter,
+memo and ambient scope. `widths_old_control`, `widths_checked_control` and
+`widths_constructor_control` preserve the three existing controls.
+The original `narrow_caller_gap` and `diagramV4.loop_iff` remain true for
+the original producer and diagram; this successor supplies an additional
+branch for that accepted input, without excluding it.
+
+Consumers must pin this successor's containing commit and obtain substantive
+owner and coverage-consumer semantic review before retargeting. No consumer
+is retargeted here. Width success for this control does not prove success for
+all accepted inputs, either execution-simulation direction, universal
+coverage or the registered goal. All remaining obligations above persist.
+
+## Ordinary-callee additive successor
+
+`Solidity.Correctness.Lowering.Sim.diagramV4Ordinary` changes only `Assoc`
+of `diagramV4Widths`. The read-only dependency is
+`Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4` at
+`46e2de6a79c0ce973c89ef43c50f5f7bc4274a37`; its exact `Witness` and `AssocV4`
+are consumed without reconstructing the producer or modifying its hypotheses.
+
+New exports in `Solidity.Correctness.Lowering.Sim.DiagramV4` are
+`AssocOrdinary`, `assocOrdinary_iff`, `of_widths`, `of_ordinary`,
+`AssocOrdinary.captureAligned`, `AssocOrdinary.storageTyped`,
+`loopOrdinary_iff`, `initial_matchingOrdinary`, `frame_matchingOrdinary`
+and `ordinary_associated`. Exact elimination is the entire previous
+`AssocWidths` or a nonempty ordinary `Witness`. All previous checked,
+unchecked, width and constructor branches inject unchanged. At loops the
+association is exactly `AssocWidths`. The constructor and ordinary branches
+retain their `CaptureAligned` thinning and precise renamed-slot requirements;
+no global alignment premise is added. Initial and transactional-frame matching
+reuse the producer's existing helpers with unchanged frame conditions.
+`ordinary_associated` retains SameInput, actual ProductionV2 and Accepted.
+
+In `Solidity.Examples.Lowering.Sim.DiagramV4`, `ordinary_control` consumes the
+actual empty-function-table producer control with the original
+`Solidity.Goals.elabKernelTotal` argument. `ordinary_initial` supplies matching
+for every Source state of that witness. `ordinary_narrow_control` and
+`ordinary_constructor_control` retain the actual original production and
+acceptance receipts through the additive injection. These controls do not
+prove universal coverage, runtime execution or either simulation direction.
+
+The metadata-free and missing-unused-header-slot accepted cases remain in the
+universal domain. The ordinary producer's genuine metadata refusal and its
+header/context obligations are unchanged. This conditional association does
+not supply the additional coverage path for those cases. The typed nonempty
+slot control in the producer establishes relations, not a general production
+receipt. No new premise or accepted-input exclusion repairs these gaps.
+
+This successor must receive substantive ordinary-producer and callee-consumer
+review at its published containing commit before any consumer retargeting.
+No consumer is retargeted here; all original arguments and `hk` uses remain.
+All previously listed universal coverage, forward/backward simulation,
+CallerBound and SessionLift obligations remain open.
 | Module | Responsibility |
 | --- | --- |
-| `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input, existing Boolean-sequence and signed/unsigned arithmetic-head primitive-family producer completeness and same-input association derive success without a spelling/success premise. Existing width-aware local decoding additionally supplies one-way ContextMap alignment, preserving narrow Source integer widths without altering the producer or storage decoder. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |
-| `Examples/Lowering/Sim/CheckedOverflowV4.lean` | Accepted empty regression; actual accepted uint8 caller alignment and signed narrow shadowing controls for the existing width decoder, retaining the original narrow producer gap; parameterized add/sub/mul producer controls with signed/unsigned head locals and later shadowing, retaining the original overflow control; nonempty nested Boolean producer control with mixed primitive locals and first-binding shadowing; parameterized actual empty production preserving arbitrary caller state and scope, primitive caller association and an accepted narrow-local producer gap; nonempty checked arithmetic spelling, actual lowering and accepted expected target, exact public pipeline executable control running its emitted program on normal and overflowing full-width inputs, and kernel checked narrowing equation. |
+| `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input, existing Boolean-sequence and signed/unsigned arithmetic-head primitive-family producer completeness and same-input association derive success without a spelling/success premise. Existing width-aware local decoding additionally supplies one-way ContextMap alignment, preserving narrow Source integer widths without altering the producer or storage decoder. An additive produceWidths retains policy/context/raw decoding, derives actual-width local alignment and canonical storage evidence, and exports exact SameInput produced-body receipts for successor-owner review; a structural empty integer-width family and generic width arithmetic inference derive success. A structural integer-width arithmetic-head family derives success and same-input produced-body evidence from actual production/acceptance without a producer-success premise; primitive-storage context decoding is shared across families. No existing diagram adoption is asserted. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |
+| `Examples/Lowering/Sim/CheckedOverflowV4.lean` | Accepted empty regression; parameterized actual empty integer-width producer success and same-input uint8 produced-body evidence; structural all-width arithmetic membership and signed narrow multiplication/unsigned narrow subtraction controls with nonempty primitive storage and later same-name locals; all-width add/sub/mul producer controls and kernel uint8 Source-overflow, narrowPost-production and post-write guard-failure controls; actual accepted uint8 caller alignment and signed narrow shadowing controls for the existing width decoder, retaining the original narrow producer gap; parameterized add/sub/mul producer controls with signed/unsigned head locals and later shadowing, retaining the original overflow control; nonempty nested Boolean producer control with mixed primitive locals and first-binding shadowing; parameterized actual empty production preserving arbitrary caller state and scope, primitive caller association and an accepted narrow-local producer gap; nonempty checked arithmetic spelling, actual lowering and accepted expected target, exact public pipeline executable control running its emitted program on normal and overflowing full-width inputs, and kernel checked narrowing equation. |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | additive constructor binding through generated contract parts, whole-unit Source resolution and `Env.ctorDecl`. Retains the selected declaration, original body and parameter slots, complete resolved body, constructor program-table entry, production receipt, caller placement and typed frame matching. `RenamedSlots` binds every Source slot to the actual production renaming via typed first-match target lookup. `ConstructorV4.AssocV4` preserves `UncheckedV2.AssocV3` as a constructor contribution for the shared diagram owner; neither frozen association nor simulation goal is changed. |
 | `Examples/Lowering/Sim/ConstructorV4.lean` | H7536 constructor regression, genuine constructor binding and same-input association, nonempty parameter producer control, capture alignment, same-typed capture misbinding rejection and axiom checks. |
 
@@ -280,19 +425,26 @@ The constructor producer's success domain is separate from the consumer's univer
 `CaptureAligned` embeds all header slots with the existing `ContextMap.wk`/`Thin` API and retains target-only captures in the full frame. Its total-local-matching theorem fills the additional typed slots without a premise restricting the Source state. `Witness.slots` additionally ties the map to the real renamed parameter locations, rejecting shadowed/misplaced slots; the consumer must construct this evidence. This is structural matching, not execution agreement for arbitrary captured values.
 # Ordinary explicit-callee association contract
 
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | Explicit ordinary reconstruction, actual resolution/frame/body certificates, additive association and initial/frame matching through existing binding APIs. |
+| `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Exact same-input empty-function-table association, missing-metadata refusal and typed parameter/return capture-renaming controls. |
+
+
 Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
-prerequisite. This is the proposed interface for owner/consumer review, not a
-frozen interface or a claim that the registered goal is proved. Implementation
+prerequisite. H8211 approves implementation of this contract, subject to substantive review
+by both named owners before adoption. It is not a frozen interface or a claim
+that the registered goal is proved. Implementation
 belongs only in the two assigned new OrdinaryCalleeV4 modules. DiagramV4
 composition and universal accepted same-input coverage remain with their owners.
 
 ## Producer and declaration identity
 
-Proposed namespace: `Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4`.
+Namespace: `Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4`.
 Reuse `ConstructorV4.Site` (tables, registry, settings, scope). No second
 resolution, frame binding, capture alignment or renamed-slot implementation.
 
-The exact proposed producer is:
+The exact producer is:
 
 ```lean
 abbrev Site := ConstructorV4.Site
@@ -314,7 +466,7 @@ ambient entries retain their order. No original-table membership premise is
 introduced. The existing constructor/state prefix retains `C.ctor`, state and
 initializers; this is not the constructor producer's replacement of `C.ctor`.
 
-Proposed `produce_bound` exports, for each successful output `s`, witnesses
+`produce_bound` exports, for each successful output `s`, witnesses
 `parts` and `unit` with all of these equations:
 
 - `Constructor.declarationParts site.tables site.registry C = some parts`;
@@ -329,8 +481,8 @@ Proposed `produce_bound` exports, for each successful output `s`, witnesses
 - `s.source.prog.body s.declaration = some s.body`;
 - `(Source.elabBody s.source.res.env s.declaration).map Subtype.val = some s.body`.
 
-Proposed `produce_function` reuses `CalleeBinding.fromFunctions_frame` for
-frame correspondence and exposes `fromMetadata_header` /
+`produce_function` reuses `CalleeBinding.fromFunctions_frame` for
+frame correspondence; `produce_header` exposes `fromMetadata_header` /
 `functionDecl_faithful` certificates for node/modifier identity: retain the original source metadata and exact function
 node, signature, ordered modifier spelling and original body spelling;
 `s.frame.names = d.params.map (fun p => some p.1)` and the corresponding return
@@ -341,7 +493,7 @@ signature decoder's refusal behavior. No empty-body or zero-slot restriction.
 
 ## Association inputs and exports
 
-Proposed `Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)` fields:
+`Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)` fields:
 
 ```lean
 site : Site
@@ -357,10 +509,10 @@ slots : ConstructorV4.RenamedSlots m callee binding.frame
 typed : StorageTyped b.E u.C
 ```
 
-Proposed `AssocV4 b u m := ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)`.
+`AssocV4 b u m := ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)`.
 This preserves the published constructor and older association branches
 verbatim. No shared DiagramV4 definition is edited or automatically retargeted.
-Proposed exports: `of_constructor`, exact `loop_iff`, `Witness.lowered`,
+Exports: `of_constructor`, exact `loop_iff`, `Witness.lowered`,
 `Witness.checked`, `Witness.placement`, alignment/storage projections,
 `initial_matching` and `frame_matching`. The ordinary lowering export retains
 `b.input.raw = callee.declaration.body` and the existing
@@ -444,7 +596,7 @@ source metadata). They do not prove universal coverage or EVM execution.
 
 Before interface adoption, obtain substantive review of this exact contract
 from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
-Then implement and prove the exports and controls within 500 net Lean lines;
+The helper implements these exports and controls within 500 net Lean lines;
 run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
 standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
 generated roots and combined maps are regenerated and committed when needed;
@@ -534,9 +686,9 @@ never hand-edit them. The semantic implementation remains in the assigned files.
 | `Examples/Lowering/Total/SuccessfulContext.lean` | Successful-production versus enum-component coverage regression checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr.lean` | One-step equations for actual Source inference of numeric prefix/suffix and assignment effects, deletion, arrays, tuples and builtin environment members and self address/balance; registered bytes-literal spelling/inference; actual capture/callback spelling composition and named-hoister guard/run extraction; explicit recursive child obligations and retained refusal guards. |
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, syntax-derived producer output provenance with exact receipts/refusals, actual registered inference, folded-literal construction and named producer selection with original callback fuel/state; complete raw modes derived from provenance, reconstruction of every raw subtree and exact legacy/syntax-inference record compatibility, and bidirectional pre-recursion named-selection placement transport, including duplicate first-match origins and separately placed synthetic defaults; original placement transport through actual inferred constant folding; stateful hoist provenance with exact program/state/memo/error projection; actual-child mode replacement retaining provenance under the recorded root guard, and full placement preservation across divergent installations and paired complete-child assembly under one updated root, with bounded local-action preservation for both divergent replacements. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, syntax-derived producer output provenance with exact receipts/refusals, actual registered inference with chosen local-index transport from first-match lookup across arbitrary nonshadowing prefixes with exact dependent index alignment and joined complete evaluation transport at independent runtime horizons through the exact named-prefix locals cast, plus actual first-match prefix shadowing joined to complete selected-binding evaluation, retaining later duplicates, arbitrary old locals, calldata refusal and timeout, folded-literal construction and named producer selection with original callback fuel/state; complete raw modes derived from provenance, reconstruction of every raw subtree and exact legacy/syntax-inference record compatibility, and bidirectional pre-recursion named-selection placement transport, including duplicate first-match origins and separately placed synthetic defaults; original placement transport through actual inferred constant folding; stateful hoist provenance with exact program/state/memo/error projection and continuation sequencing at the actual returned context, counter and memo with producer-refusal short-circuiting and negative-fold child/narrowing receipt composition at successive returned states; actual-child mode replacement retaining provenance under the recorded root guard, and full placement preservation across divergent installations and paired complete-child assembly under one updated root, with bounded local-action preservation for both divergent replacements. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement, complete structural-path mode installation with shared-prefix localization and divergent-branch preservation, local-to-parent full-action preservation for mode replacement agreeing at actual subtree occurrences, bounded all-frame child-action transport through actual expression/helper paths and ChildLink witnesses, including computed constant/local-read child preservation, indexed local-read, implicit integer-conversion and local-assignment transport across one added binding with complete updated state and refusal and original-occurrence/local-action transport through actual argument conversions, and conversion-aware local mode/evaluation construction. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement, complete structural-path mode installation with shared-prefix localization and divergent-branch preservation, local-to-parent full-action preservation for mode replacement agreeing at actual subtree occurrences, bounded all-frame child-action transport through actual expression/helper paths and ChildLink witnesses, including computed constant/local-read child preservation, ordered arbitrary-prefix indexed local-read transport, implicit integer-conversion and local-assignment transport across one added binding with complete updated state and refusal and original-occurrence/local-action transport through actual argument conversions, and conversion-aware local mode/evaluation construction. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | Unchanged ModeControl registered descendant-mode, placement, raw-provenance, producer-composition and folded-output controls, including conversion-specific calldata rejection with exact state and generated registered local-RHS transport through actual assignment conversion/write and joined full-state registered assignment extension with exact conversion-fuel controls, independently importing RegisteredAnnotation. |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/ExternalCall.lean` | Additive typed external-call assembly: `Expr.externalCall`, exact receiver/value children (`externalCall_children`), argument helper (`externalCall_args`), arbitrary nested argument occurrences (`externalCall_at`), full predecessor-fuel evaluation (`eval_externalCall`) and zero-fuel refusal (`eval_externalCall_zero`). Reuses the published annotation evaluator; raw provenance, normalization correspondence and whole-goal composition remain with the parent interface. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/ExternalCall.lean` | Kernel controls for independent external-call child modes, nested argument paths, actual call/return success, arithmetic failures, absent code, external revert, short return data and fuel exhaustion, retaining full states and events. |
@@ -583,6 +735,14 @@ never hand-edit them. The semantic implementation remains in the assigned files.
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleContext.lean` | Actual two-component preparation derives both Source tuples and the captured context. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Lookup.lean` | Deeper retained locals preserve first-match Source inference and shadowing. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/TupleComponents.lean` | Concrete component capture and tuple inference, with explicit callback and refusal boundaries. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FreshName.lean` | Fresh-name passthrough uses parsed names and actual guards, independently of local synthesis. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IntrinsicLookup.lean` | Intrinsic lookup selects the first parsed name, including distinct raw spellings that alias. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSelection.lean` | Actual scalar child synthesis and Source inference retain the distinct-spelling alias branch. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSynthesis.lean` | Arbitrary-depth intrinsic name selection discharges scalar child synthesis without spelling injectivity. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/FreshName.lean` | Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceContext.lean` | Selected reference-name capture preserves context and derives raw Source lookup outcomes. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceName.lean` | Selected memory-reference names retain the actual fresh bypass and mapping-refusal guards. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ReferenceName.lean` | Arbitrary-depth reference names preserve actual rows, parsed aliases and mapping-refusal guards. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
@@ -648,6 +808,8 @@ never hand-edit them. The semantic implementation remains in the assigned files.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | `list_error_iff` characterizes actual nonempty-list refusal exactly: head refusal, or head success and actual tail refusal at the head's exact flags/locals/counter/memo. It derives the production tail-call condition (`ah.isEmpty` or non-jump) rather than assuming it; ordered guard allocation and finishing cannot add a refusal. `list_error_prefix_reserved` derives locals/memo identities, counter growth and the reserved floor at that tail entry from actual parent refusal and the caller floor. Controls cover fresh duplicate-break blocks then a refusing return, and successful abrupt-jump suppression of a refusing tail. `ite_error_iff` and `ite_error_prefix_reserved` similarly expose actual sequential then/else calls in both incoming modes; a false-condition control still statically lowers the fresh then-prefix before the else refuses. These are one-level actual refusal attributions, not exhaustive recursive flag-origin/protected-name completeness, typed/callee allocation, Source correctness, canonical binding or full validation. |
 
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | `block_error_iff`, `unchecked_error_iff` and `checked_error_iff` identify each actual wrapper refusal with its actual `lowerList` body refusal in either incoming mode and arbitrary caller world. They reuse pure-bind refusal inversion and preserve the exact error text, without a child-success or final-error-state premise. Controls cover a fresh break prefix before block-body return refusal, outside unchecked refusal beside a held alias, and checked refusal for arbitrary arithmetic mode. `list_nil_ne_error` supplies the exact empty-list non-refusal base case for arbitrary incoming worlds. `flag_ne_error` excludes refusal in either the actual reuse or fresh-allocation branch, for arbitrary held spellings. A combined control composes an actual flag visit with empty-list lowering, consuming both non-refusal base facts for arbitrary worlds. These wrapper steps complement the one-level list/ite results; exhaustive recursive attribution, original origins/protected-name completeness, typed/callee allocation, Source correctness, canonical binding and full validation remain open. |
+
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | `try_error_action_iff` splits actual try refusal into inside-loop classifier rejection with the exact error text, or the actual one sequential clause action. Outside uses incoming flags; accepted inside resets once to empty flags. `try_error_clauses_iff` gives both directions for every first-refusal position across ok/err/panic/other, preserving every successful prefix output/kinds/flags/locals/counter/memo. No child-success or no-jump premise is added: the classifier condition is derived in the refusal alternatives. `try_error_prefixes_reserved` derives all three possible successful-prefix context/memo identities, counter growth and caller floors at the refusing clause entry. Eight-choice outside control covers all four first-failure positions; the fourth-clause consumer checks three allocating nested-loop prefixes and all three floors. An inside conditional error equation retains both classifier outcomes and tests empty-flag reset before child refusal; closed `hasJump` acceptance/rejection remains unproved over partial `anyDeep`. Errors have no final state. These actual one-level raw call receipts do not discharge recursive flag-origin/protected-name completeness, typed/callee allocation, Source correctness, canonical binding or full validation. |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | Exact abrupt do-loop finishing equations supporting `Solidity.Goals.lowerLoopsCorrect`. |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | Actual raw `lowerLoops` controls for abrupt do-loops. |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | Exact return-containing for-loop finishing runs with nonempty updates, ordered flag allocation, invariant heads, return propagation and complete state. |
