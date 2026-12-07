@@ -1,0 +1,261 @@
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
+
+/-! Widening assignment hoisting and preprocessing. Public receipts remain to be integrated. -/
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+
+theorem hoistAssign_widening_tree_run (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    hoistAssignWith C (hoist C stmt) (.name d) (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc (Γ, k) memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ x
+        checkFresh C after1 y
+        match Semantics.lookupBy (tyName .int n) C.enums with
+        | some _ => .error "a int where a uint is expected"
+        | none => do
+          checkFresh C after2 z
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value))],
+            .assign (.name d) (.name z)), ((z, .val .int n) :: after2, k + 3)), memo)) := by
+  dsimp only
+  have tree := hoist_widening_tree_run C stmt Γ a b n k valid narrow
+    ha hb ia ib hta hia htb hib sc memo
+  dsimp only at tree
+  have fail {err : String} (h : hoist C stmt (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc (Γ, k) memo = .error err) :
+      hoistAssignWith C (hoist C stmt) (.name d) (.call (tyName .int n)
+        [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc (Γ, k) memo = .error err := by
+    apply hoistAssign_rhs_error C stmt d _ sc (Γ, k) memo err
+    simpa only [hoistTop_call] using h
+  cases enums : Semantics.lookupBy "int" C.enums with
+  | some members =>
+    simp only [enums] at tree ⊢
+    exact fail tree
+  | none =>
+    simp only [enums] at tree ⊢
+    cases fresh1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err =>
+      simp only [fresh1, bind, Except.bind] at tree ⊢
+      exact fail tree
+    | ok unit1 =>
+      cases unit1
+      simp only [fresh1, bind, Except.bind] at tree ⊢
+      cases fresh2 : checkFresh C ((toString (Var.fresh "se" k), .val .int 256) :: Γ)
+          (toString (Var.fresh "se" (k + 1))) with
+      | error err =>
+        simp only [fresh2, bind, Except.bind] at tree ⊢
+        exact fail tree
+      | ok unit2 =>
+        cases unit2
+        simp only [fresh2, bind, Except.bind] at tree ⊢
+        cases outer : Semantics.lookupBy (tyName .int n) C.enums with
+        | some members =>
+          simp only [outer] at tree ⊢
+          exact fail tree
+        | none =>
+          simp only [outer] at tree ⊢
+          cases fresh3 : checkFresh C
+            ((toString (Var.fresh "se" (k + 1)), .val .int 256) ::
+              (toString (Var.fresh "se" k), .val .int 256) :: Γ)
+            (toString (Var.fresh "se" (k + 2))) with
+          | error err =>
+            simp only [fresh3, bind, Except.bind] at tree ⊢
+            exact fail tree
+          | ok unit3 =>
+            cases unit3
+            simp only [fresh3, bind, Except.bind, pure, Except.pure] at tree ⊢
+            exact hoistAssign_capture_result C stmt d (tyName .int n) _ _ _
+              .int n (k + 2) (k + 3) sc (Γ, k) memo memo tree
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistAssign_widening_tree_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms hoistAssign_widening_tree_run
+
+theorem hoistStmt_widening_tree_run (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (sc : ElabScope) (memo : CallMemo) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    (callbackRecord C (hoist C stmt) stmt).hoistStmt
+      (.assign (.name d) (.call (tyName .int n)
+        [.binop .div (.call "int" [.name a]) (.call "int" [.name b])])) sc (Γ, k) memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ x
+        checkFresh C after1 y
+        match Semantics.lookupBy (tyName .int n) C.enums with
+        | some _ => .error "a int where a uint is expected"
+        | none => do
+          checkFresh C after2 z
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value))],
+            .assign (.name d) (.name z)), ((z, .val .int n) :: after2, k + 3)), memo)) := by
+  dsimp only
+  rw [callback_assignment_run C stmt d (tyName .int n) _ Γ k .int id
+    (name_synth C Γ.toNCtx d .int id htd hid)
+    (by rw [signed_cast_type n valid]; rfl) sc memo]
+  exact hoistAssign_widening_tree_run C stmt Γ d a b n k valid narrow
+    ha hb ia ib hta hia htb hib sc memo
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistStmt_widening_tree_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms hoistStmt_widening_tree_run
+
+theorem preprocess_int_div_widening (rc : ElabRec C) (Γ : ECtx) (d a b : String)
+    (n k : Nat) (narrow : n < 256) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n)) :
+    elabStmtPWith C rc (.assign (.name d) (.binop .div (.name a) (.name b))) sc (Γ, k) memo =
+      (do
+        let (P, s) ← rc.hoistStmt (.assign (.name d) (.call (tyName .int n)
+          [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]))
+        let Γ' ← ctx
+        match s with
+        | .declStorage T _ (some e) | .declMemory T _ (some e) =>
+          ElabM.lift (shapeCheck C Γ' (← ElabM.lift (elabTyW C T)).2 e)
+        | .assign l r =>
+          if (widthPath? C Γ' l).any (fun (entry : List (String × Nat) × String × Ty) => entry.2.2 matches .ref _) then
+            match synth C Γ'.toNCtx l with
+            | .ok (.path (.ref _) (.loc _)) => ElabM.lift (storageCopyShape C Γ' (placeShape C Γ' l) r)
+            | _ => ElabM.lift (shapeCheck C Γ' (placeShape C Γ' l) r)
+        | _ => pure ()
+        let Q ← rc.elabStmt1 s
+        match s with
+        | .declStorage T x _ | .declMemory T x _ | .declStoragePush T x _ =>
+          declareShape x (← ElabM.lift (elabTyW C T)).2
+        | _ => pure ()
+        pure (P ++ Q)) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop .div (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? C Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt C Γ raw = .ok raw := by
+    simp [bytesStmt, raw, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?]; rfl
+  let widened := RawStmt.assign (.name d) (.call (tyName .int n)
+    [.binop .div (.call "int" [.name a]) (.call "int" [.name b])])
+  have narrowed : raw.mapExprsM (narrowPure C sc.unchecked Γ) = .ok widened := by
+    have hn := narrow_int_quotrem C true false Γ a b n ha hb
+    simp only [Bool.not_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte, narrow] at hn
+    simp only [raw, widened, RawStmt.mapExprsM, unc, narrowPure_other, hn, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val .int n)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_widening' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms preprocess_int_div_widening
+end Solidity.UncheckedQuotRemProducerV2
