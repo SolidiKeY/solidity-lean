@@ -133,4 +133,7 @@ theorem captured_selection :
   rcases result with ⟨impossible, _, _⟩ | ⟨v, _, bindings, _, fresh⟩
   · cases impossible
   · exact ⟨bindings, fresh⟩
+/-- A name absent from every parsed local has no intrinsic selection. -/
+example : ec.toNCtx.lookupTy (Var.ofName "se9") = none :=
+  (lookupTy_none_iff "se9" ec).mpr (by decide)
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
