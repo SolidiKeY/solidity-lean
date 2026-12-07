@@ -85,4 +85,16 @@ example : let locals : ECtx := [("sp01", .alias (.array .uint) [])]
       .ok ((([], .name "sp01"), (locals, 7)), {}) :=
   capture_alias_head C "sp01" (.array .uint) [] [] _ 7 {}
 
+private def rootC : Contract := { vars := [("se01", .prim .uint)] }
+
+/-- An unshadowed primitive root is loaded and recaptured, not restricted to a local value. -/
+example : captureExpr rootC (.name "se01") { funs := [] } ([], 7) {} =
+    .ok ((([.of [] (.declLocal .uint (.fresh "se" 7)
+      (some (.read (.root "se01" rfl))))], .name "se7"),
+      ([("se7", .val .uint 256 [])], 8)), {}) := by
+  rw [capture_guarded_value_eq rootC "se01" "se" 1 _ [] 7 {} .uint
+    (.read (.root "se01" rfl)) (.path (.prim .uint) (.loc (.root "se01" rfl)))
+    rfl rfl (by rw [synth]; rfl) rfl]
+  rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
