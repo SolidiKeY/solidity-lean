@@ -1396,5 +1396,32 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   cases child
   rw [uncapturedUpdate_narrow] at capture
   cases capture
+/-- Actual narrowing refusal fixes the error message, regardless of the later continuation. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo = .error msg ↔
+      msg = "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  rw [Tree.hoistSyntax_neg_bind_error_iff (k := 2) (folded := rfl)]
+  have child : (uncapturedUpdateRec C rc context).hoist (.num 2) sc st memo =
+      .ok ((([], .incDec .preInc (.name "x")), (("x", .val .int 8) :: context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := rfl
+  rw [child]
+  simp [and_assoc, uncapturedUpdate_narrow, eq_comm]
+/-- A later failure is admitted by actual successful child and narrowing receipts,
+including the child's changed context, counter and memo. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_neg_bind_error_iff t C (advancingRec C rc context) ambient
+    (fun _ _ => (throw msg : ElabM Nat)) sc st memo msg (k := 2) rfl).mpr
+  refine Or.inr ⟨[], .num 2, (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, Or.inr ?_⟩
+  exact ⟨[], .unop .neg (.num 2), (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, rfl⟩
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
