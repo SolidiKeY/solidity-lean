@@ -1,3 +1,6 @@
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents

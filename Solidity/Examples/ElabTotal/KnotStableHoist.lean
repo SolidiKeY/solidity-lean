@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.Hoist
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
-/-! Kernel-checked production applications of decoder, arithmetic and conversion stability.
+/-! Kernel-checked production applications of decoder, arithmetic, conversion and byte-prefix stability.
 These checks retain an arbitrary well-founded measure and full run equality;
 they do not establish recursive Hoist stability or a concrete rank. -/
 namespace Solidity.Examples.ElabTotal.KnotStableHoist
@@ -155,5 +155,135 @@ theorem cast_twoArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScop
     rw [ElabAgree.Conversion.select, hc]
     rfl
   · decide
+
+open Correctness.Lowering.Total.FunctionTypeParserLaws.Str
+open Correctness.Lowering.Total.FunctionTypeRoundTrip
+
+omit [FreshNames] in
+/-- Reduce the actual byte-prefix suffix parser to the published character-list parser. -/
+private theorem bytesPrefix_width (l : List Char) :
+    ((String.mk l).drop 12).toNat? = natL (l.drop 12) := by
+  rw [drop_mk, toNat?_mk]
+
+/-- The actual #bytesPrefixx(payload) call refuses its malformed width.
+The measure and all scope fields except the function table remain arbitrary;
+the complete run equality retains errors and both state layers. -/
+theorem bytesPrefix_malformedWidth (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefixx" [.name "payload"]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixRefusal_dispatch
+  refine ⟨rfl, ?_, ?_⟩
+  · exact (startsWith_mk _ _).trans (by decide)
+  · have hw : ("#bytesPrefixx".drop 12).toNat? = none := (bytesPrefix_width _).trans (by decide)
+    change (match ("#bytesPrefixx".drop 12).toNat? with
+      | none => True
+      | some n => if (0 < n && n ≤ 32) then ([.name "payload"] : List RawExpr).length ≠ 1 else True)
+    rw [hw]
+    decide
+
+/-- The actual #bytesPrefix0(payload) call refuses width zero.
+The measure and all scope fields except the function table remain arbitrary;
+the complete run equality retains errors and both state layers. -/
+theorem bytesPrefix_zeroWidth (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix0" [.name "payload"]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixRefusal_dispatch
+  refine ⟨rfl, ?_, ?_⟩
+  · exact (startsWith_mk _ _).trans (by decide)
+  · have hw : ("#bytesPrefix0".drop 12).toNat? = some 0 := (bytesPrefix_width _).trans (by decide)
+    change (match ("#bytesPrefix0".drop 12).toNat? with
+      | none => True
+      | some n => if (0 < n && n ≤ 32) then ([.name "payload"] : List RawExpr).length ≠ 1 else True)
+    rw [hw]
+    decide
+
+/-- The actual #bytesPrefix33(payload) call refuses width above 32.
+The measure and all scope fields except the function table remain arbitrary;
+the complete run equality retains errors and both state layers. -/
+theorem bytesPrefix_largeWidth (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix33" [.name "payload"]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixRefusal_dispatch
+  refine ⟨rfl, ?_, ?_⟩
+  · exact (startsWith_mk _ _).trans (by decide)
+  · have hw : ("#bytesPrefix33".drop 12).toNat? = some 33 := (bytesPrefix_width _).trans (by decide)
+    change (match ("#bytesPrefix33".drop 12).toNat? with
+      | none => True
+      | some n => if (0 < n && n ≤ 32) then ([.name "payload"] : List RawExpr).length ≠ 1 else True)
+    rw [hw]
+    decide
+
+/-- The actual #bytesPrefix4() call refuses its missing argument.
+The measure and all scope fields except the function table remain arbitrary;
+the complete run equality retains errors and both state layers. -/
+theorem bytesPrefix_noArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "#bytesPrefix4" []
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesPrefixRefusal_dispatch
+  refine ⟨rfl, ?_, ?_⟩
+  · exact (startsWith_mk _ _).trans (by decide)
+  · have hw : ("#bytesPrefix4".drop 12).toNat? = some 4 := (bytesPrefix_width _).trans (by decide)
+    change (match ("#bytesPrefix4".drop 12).toNat? with
+      | none => True
+      | some n => if (0 < n && n ≤ 32) then ([] : List RawExpr).length ≠ 1 else True)
+    rw [hw]
+    decide
+
+/-- The actual address(0) conversion preserves its leaf argument and conversion capture.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem address_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "address" [.num 0]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  exact ⟨rfl, trivial⟩
+/-- The actual E(x) conversion preserves name lookup, enum conversion and all refusals.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem enum_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [], enums := [("E", ["A", "B"])] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "E" [.name "x"]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  exact ⟨rfl, trivial⟩
+/-- The actual uint16(300) conversion preserves its literal argument and conversion capture.
+The published measure and remaining scope fields stay arbitrary; complete
+run equality retains outcomes and both state layers. -/
+theorem cast_leafArgument (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := ({ vars := [] } : Contract)
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "uint16" [.num 300]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafConversion_dispatch
+  have hn : narrowTy? "uint16" = some (.uint, 16) :=
+    (Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk _).trans (by decide)
+  have hc : castTy? "uint16" = some (.uint, 16) := by
+    unfold castTy?
+    rw [hn]
+  constructor
+  · change (ElabAgree.Conversion.select _ _ "uint16" _).isSome = true
+    rw [ElabAgree.Conversion.select, hc]
+    rfl
+  · trivial
 
 end Solidity.Examples.ElabTotal.KnotStableHoist

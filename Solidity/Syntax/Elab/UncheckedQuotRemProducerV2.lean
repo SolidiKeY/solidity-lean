@@ -1,223 +1,862 @@
+import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+
 /-!
-# Unchecked quotient/remainder producer v2: proposed contract
-
-DRAFT FOR H8184 REVIEW. This module publishes a design, not an implemented
-producer, a receipt theorem, or a new frozen semantic interface. This is a
-preliminary publication; the exact-contract checkpoint remains incomplete. No consumer
-may infer production from it. Required reviewers are the existing
-ls3u-unchecked-quotrem-producer-binding consumer and
-ls3v-additive-diagram-association-rest owner. Successor adoption is separate.
-
-## Proposed declaration identities and inputs
-
-All producer declarations are proposed in `Solidity.UncheckedQuotRemProducerV2`:
-
-* `elabStmtP (C : Contract) [FreshNames] (s : RawStmt) : ElabM (SProg C)`:
-  the additive statement entry. Reuse `elabStmtPClosedWith`,
-  `elabStmt1ClosedWith`, `elabRecWithCallbacks`, `hoistWithCallbacks`, and
-  `panicProducerWithCallbacks`. Retain the existing preprocessing, name
-  resolution, width checks, capture order, and assignment arm.
-* `elabStmtsP (C : Contract) [FreshNames] (ss : List RawStmt) :
-  ElabM (SProg C)`: select `UncheckedEntryV2.prepareEntry` from the actual
-  reader mode, then sequence the additive statement entry using
-  `elabStmtsPWith`. Explicit regions must dispatch through their own mode,
-  including unchecked regions nested inside an outer checked entry.
-* `elabStmtsP_checked`: proposed checked-only preservation law, with its
-  precise domain still to be reviewed. It cannot assert equality on every
-  input merely from `sc.unchecked = false`: such an input can contain an
-  explicit unchecked region needing repair. Checked arithmetic must retain
-  its semantics; blanket delegation would miss that region.
-* `elabStmtsP_cons`: head-then-tail sequencing, preserving the intermediate
-  locals, counter, and both `CallMemo.starts` and `CallMemo.bodies`.
-* `elabQuotRemP_run`: exact result mapping of the selected closed producer,
-  as specified below. Errors and both state layers are preserved by that
-  map. This does not claim equality with the opaque partial v1 entry.
-  Acceptance preservation and nonselected fallback remain separate laws;
-  the earlier proposed global error-iff-v1 law was not an established fact.
-* `elabStmtsP_quotrem_uint` and `elabStmtsP_quotrem_int`: production laws
-  for the actual local assignment input `dest = a / b` or `dest = a % b`,
-  at every supported width (multiples of 8 from 8 through 256). Inputs
-  include the actual named context and successful typed lookups of operands
-  and destination. They do not include an assumed emitted program.
-  Destination/operand identity is permitted; no distinctness premise.
-
-These are proposed identities, not declarations available for import.
-Exact quantified production-law signatures and emitted-code formulas are
-still pending; this is not yet the requested exact interface checkpoint.
-The callback wiring and its linkage proof are a review blocker below; this
-publication does not pretend that naming the closed arms resolves it.
-
-## Exact selected-action mapping and callback boundary for review
-
-The coordinator confirmed additive v2 beside frozen v1 under R11 (H314,
-narrowed H1392). The following is proposed code, intentionally kept inside
-this comment until the required consumer/owner review. It is not a separate
-emitter: the existing closed producer performs all elaboration. The public
-record shown here exposes the mapping contract, but is NOT a sufficient
-signed producer: its cast-hoisting callback is opaque, as detailed below.
-
-```
-def guardStmt {C : Contract} (s : SStmt C) : SProg C :=
-  match s with
-  | ⟨names, final, stmt⟩ =>
-    ((stmt.panics.filter (fun kg => kg.1 == 0x12)).map
-      (fun (code, condition) => SStmt.of names (panicStmt code condition))) ++ [s]
-
-def guardProg {C : Contract} (P : SProg C) : SProg C :=
-  P.flatMap guardStmt
-
-def elabQuotRemP (C : Contract) [FreshNames] (s : RawStmt) : ElabM (SProg C) :=
-  guardProg <$> Solidity.elabStmtPClosedWith C (Solidity.elabRec C ()) s
-```
-
-The initial receipt family is for raw local assignments
-`.assign (.name dest) (.binop (if rem then .mod else .div) (.name a) (.name b))`
-with actual typed local lookups, including aliases. The dispatcher selects
-this action only at its unchecked mode. This family is not an exclusion from
-any parent goal or an assertion that effectful inputs are repaired. Existing
-nonselected inputs retain the original entry; their broader repair coverage
-must be explicit before delivery can be accepted.
-
-The exact complete-result equation proposed as `elabQuotRemP_run` is:
-
-```
-(elabQuotRemP C s) sc st memo =
-  ((Solidity.elabStmtPClosedWith C (Solidity.elabRec C ()) s) sc st memo).map
-    (fun ((P, after), memoAfter) => ((guardProg P, after), memoAfter))
-```
-
-Here `sc : ElabScope`, `st : ECtx × Nat`, and `memo : CallMemo` are arbitrary.
-The error corollary compares these two actions, with the same error string;
-it does not compare the closed producer to partial v1. The success inversion
-must return an existential `P` with the actual closed run equality and
-`emitted = guardProg P`. No premise specifies the desired output program.
-
-This map alone is insufficient. Production laws must derive the original
-assignment/captures from the raw local input, including signed narrowing and
-cast hoisting, then derive the precise guard list and `SProg.chain` result.
-The public-record shortcut above cannot currently establish signed emission:
-`hoistWithCallbacks` sends every `.call`, including primitive casts, to its
-fallback. In `elabRec C ()` that fallback is private partial `hoistCallCore`.
-Recognizing a primitive cast does not by itself cross this opacity boundary.
-
-The intended final `elabQuotRemP` must replace that record with explicitly
-wired transparent callbacks before the interface can be frozen. Existing
-`hoistWith` and `castCapture` remain the bodies. The published
-`Conversion.hoistWith_conversion_single` factors a selected cast into its
-argument hoist followed by the existing capture, retaining complete states.
-This supports a transparent closure for the reached primitive casts. Its
-exact recursion/wiring and coverage proof remain to be supplied, not assumed.
-An alternative is the existing measured `elabStmtPV2`, with local no-cut
-proofs for every reached callback of these inputs; its candidate rank is
-not globally stable, so neither universal stability nor acceptance of all
-v1 inputs follows from selecting it. Owner review must assess the final
-callback wiring and its acceptance argument, not approve the public-record
-shortcut as a signed producer.
-`guardStmt` is deliberately nonrecursive: region callbacks must repair their
-own contents under the correct mode, without touching a checked nested body.
-Filtering 0x12 is safe only after proving the selected output family has no
-other earlier failure whose evaluation would be reordered. Arbitrary
-`Val.panics` filtering has no general semantic-preservation claim here.
-
-For explicit unchecked regions, existing `knotF_unchecked` exposes precisely
-`uncheckStmts ss` followed by `elabBranchWith` at `unchecked := true`.
-The versioned branch callback must be wired to this entry and prove the same
-complete execution factorization, including restored locals, final counter,
-and complete memo. Successful `uncheckStmts_weight` supports structural
-recursion; no global measured-knot stability premise is proposed. Exact
-recursive dispatcher wiring remains a publication obligation, not an
-implicit claim supplied by the selected-action equation above.
-
-## Complete receipt, at the producer boundary
-
-`Receipt` is proposed with explicit arguments
-`C`, `names : List Var`, `initial : Ctx`, `raw : List RawStmt`,
-`scope : ElabScope`, `before after : ECtx × Nat`,
-`memoBefore memoAfter : CallMemo`, `emitted : SProg C`, and
-`program : (final : Ctx) × Prog C initial final`, under `[FreshNames]`.
-Its exact logical content is the conjunction
-
-```
-(((elabStmtsP C raw).run scope).run before).run memoBefore =
-  .ok ((emitted, after), memoAfter)
-  ∧ SProg.chain names initial emitted = .ok program
-```
-
-This copies the *shape*, not an alternative interpretation, of the published
-`Goals.Shrink.Lowering.UncheckedEntryV2.ElaborationReceipt`. It avoids a core
-elaborator import of Goals/Checker. `receipt_quotrem_uint` and
-`receipt_quotrem_int` must derive both conjuncts from the actual entry run
-and placement. They may require existing source typing/lookup/placement
-facts; they may not require the desired emitted guards/assignment, a
-successful Source run, a nonzero divisor, or an assumed producer agreement.
-The consumer adapter to `Checker.Output` is outside this two-file lease.
-
-## Arithmetic and panic behavior
-
-Reuse `Checked.divPG` and `panicStmt`, whose 0x12 guard has the exact panic
-payload. Retain the successful assignment and any existing captures. Do
-not apply `Prog.withPanics` wholesale: it also inserts overflow guards.
-Zero-divisor checks must occur after the required operand evaluation and
-before the arithmetic failure; a guard may not reorder or duplicate effects.
-
-Signed quotient handling must reuse `narrowWrapNode` and the existing casts:
-`intN` minimum divided by -1 wraps at N, including N = 256. Signed remainder
-and unsigned quotient/remainder retain their existing successful arithmetic.
-No range, nonzero, alias separation, or checkedness premise may be added to
-an existing simulation contract. The emitted code may differ syntactically
-from the V07 simulation helper, so prove a semantic bridge if necessary;
-do not assume the helper was emitted.
-
-`quotrem_zero`, `quotrem_success`, and `quotrem_min_neg_one` are proposed
-run laws derived from the production receipts. They preserve entire target
-results and states, with exact `THalt.ofData (Source.panicData .divZero)` on
-zero. Source conversion, both directions of simulation, and the Source
-execution state remains as published in UncheckedV2/Arithmetic. Elaborator
-CallMemo preservation is a separate producer obligation.
-
-## Public linkage requiring substantive review
-
-The old `UncheckedEntryV2.elabStmtsP` calls the partial v1 `elabStmtP`.
-There is no usable defining equation for that partial declaration. Its
-public list equations do not expose the statement output. The closed arms
-have proved equations, but replacing callbacks is not itself proof of
-agreement with the old public entry. `KnotV2` explicitly does not assert
-stability/agreement; silently choosing a measure cut can change acceptance.
-
-The additive v2 boundary is authorized; it does not require changing or
-asserting equations for partial v1. The proposed new entry must prove its
-connection to the reused closed machinery, preserve acceptance, and expose
-complete errors/states. A separate materialized emitter is not acceptable.
-The remaining review concerns are the exact recursive dispatcher, the scope
-of the selected action, all-width signed cast recognition, and whether the
-proposed guard placement preserves all required evaluation behavior. Neither
-agreement nor stability will be introduced as a premise to disguise these
-obligations. No frozen-body edit is proposed. Required owner review must
-precede freezing or consuming the entry or receipts.
-
-## Controls and acceptance obligations
-
-The planned controls will be added in the leased Examples/ElabTotal module
-UncheckedQuotRemProducerV2 (not yet implemented), namespace
-`Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2`. Proposed identities:
-`public_uint_div_success`, `public_uint_mod_success`,
-`public_uint_div_zero`, `public_uint_mod_zero`,
-`public_int_div_zero`, `public_int_mod_zero`,
-`public_int_min_div_neg_one`, `public_int_min_mod_neg_one`, and
-`public_destination_alias`. Each must use the actual additive public route
-and retain complete elaboration and execution results, not just projections.
-Widths 8 and 256 are controls; the general laws quantify all supported widths.
-
-Preserve the diagnostic at 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775:
-externally materialized uint256 quotient/remainder at 17 and 0 yields an
-empty target revert while converted Source yields panicData divZero. Its
-quoted execution is kernel checked; it is neither an unconditional public
-producer receipt nor a refutation of loweringBySimulationV3.
-
-Remaining obligations: owner/consumer review; executable linked producer;
-full receipt and placement proofs; all-width arithmetic and failure laws;
-public-route controls; per-file lean-verify; fresh standard-budget serial
-checks; generated registration outputs; unchanged touched/checkpoint/full
-gates; independent finder/skeptic review; validated H71 handoff. No universal
-goal completion follows from this prerequisite or from sample executions.
+Unchecked quotient/remainder producer v2 — candidate under review.
+H8184/H8210 additive prerequisite: unapproved and unfrozen. Adoption is separate; existing bodies, Source semantics, accepted-input
+obligations and goals remain unchanged.
+`callbackRecord` reuses closed bodies. `hoistDepth` exposes call layers, retaining
+public v1 at depth zero; the ordinary call-return boundary also remains v1.
+`hoistDepth_conversion` retains complete results but its LOCAL selector hypothesis
+and sufficient depth must be derived for every reached generated cast, including
+enum precedence. No unavailable partial-v1 equation or parent premise is asserted.
+`step` selects same-typed plain integer locals by raw ECtx lookup, widths 8..256 divisible by 8,
+both signs and all aliases. Production must relate raw lookup to intrinsic
+NCtx lookup, including distinct spellings parsed to the same variable.
+Arithmetic.quotientBlock's three identity conversions
+are the intended conversion family; mixed-width promotion needs separate laws.
+Selected unchecked assignments use closed bodies and divisor guards. Nonselected
+arms retain public hoisting; statement callbacks recurse only at smaller ranks.
+Coverage remains to prove for blocks, branches, loops, generated callbacks and
+nested checked/unchecked regions, retaining both unchecked and overflow fields.
+The entry keeps prepareEntry and caller wrapping under H8248. Its inherited signed
+loop admission mismatch remains a separate prerequisite and original parent
+obligation, with no exclusion. Fallback proves neither acceptance nor coverage.
+`Receipt` requires the actual public full run (program, locals/counter, CallMemo)
+and actual SProg.chain/final context. `receipt_uint_quotrem` derives unsigned
+existence and exact chaining from actual raw/intrinsic lookups at every supported
+common width, permitting coincident slots. Their Source/placement correspondence
+remains open. Signed production must derive captures and assignment without assumed emission,
+Source success, nonzero divisors, distinct destinations, producer agreement or
+knot stability. Mapping preserves full elaboration results relative to the closed
+action, not execution correctness. Signed captures require actual embeddings,
+capture values, original-variable/frame preservation and complete failure states.
+Frozen same-context simulations cannot erase captures. Frozen Checker receipt and
+ProductionV2 linkage retaining Accepted/SameInput remains separate consumer work.
+`guardStmt` is nonrecursive and retains 0x12 order; dropping 0x11 touches still
+requires generated-family safety. Use existing divPG/panicStmt, not wholesale
+withPanics. Prove exact zero payloads, successes, signed minimum divided by -1 including width256,
+operand order, aliases and complete states/results, separating both memo fields
+from execution state. Unsigned public controls cover both operators at every
+supported width, including zero and destination/divisor aliases, on fixed initial
+frames. General runtime laws, signed/minimum controls and nesting remain unfinished,
+as do renewed owner review, unconditional preservation, unchanged gates and H71.
+Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
+quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
+Quoted execution is checked, not public receipt or goal refutation. Missing historical
+evidence is UNVERIFIABLE, nonblocking; no goal completion is claimed.
 -/
+
+namespace Solidity.UncheckedQuotRemProducerV2
+
+variable (C : Contract) [FreshNames]
+
+/-- The actual raw-name width query, including all source metadata rows. -/
+theorem raw_name_type (Γ : ECtx) (x : String) (p : PrimTy) (n : Nat)
+    (rows : List (String × Nat)) (found : Semantics.lookupBy x Γ = some (.val p n rows)) :
+    intTyOf C Γ (.name x) = some (p, n) := by
+  change (match Semantics.lookupBy x Γ with
+    | some (.val p n _) => some (p, n)
+    | some _ => some (.uint, 256)
+    | none => match C.rootType x with
+      | some (.prim p) => some (p, (Semantics.lookupBy x C.widths).getD 256)
+      | _ => some (.uint, 256)) = _
+  rw [found]
+
+/-- Named unsigned quotient/remainder survives the real narrowing pass at
+any common width. These are raw width-lookup facts, not intrinsic slot facts. -/
+theorem narrow_uint_quotrem (unc : Bool) (Γ : ECtx) (rem : Bool) (a b : String) (n : Nat)
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n)) :
+    narrowPure C unc Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (.name a) (.name b)) := by
+  have ta := raw_name_type C Γ a .uint n [] ha
+  have tb := raw_name_type C Γ b .uint n [] hb
+  have ty : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.uint, n) := by
+    cases rem <;>
+      change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [ta, tb, joinIT, Nat.max_self]
+  have la : (RawExpr.name a).litVal? = none := rfl
+  have lb : (RawExpr.name b).litVal? = none := rfl
+  simp only [narrowPure_binop, narrowPure_other, pure_bind]
+  unfold narrowWrapNode
+  simp only [ty]
+  cases rem <;> by_cases hn : 256 ≤ n <;>
+    simp [hn, la, lb] <;> rfl
+
+/-- Exact existing signed narrowing output, for both modes and operators.
+This derives raw casts, not their selection, captures, execution or public receipt. -/
+theorem narrow_int_quotrem (unc rem : Bool) (Γ : ECtx) (a b : String) (n : Nat)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n)) :
+    narrowPure C unc Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (if unc && !rem then
+        if n < 256 then
+          .call (tyName .int n) [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]
+        else
+          .call "int" [.binop .mulW
+            (.call "uint" [.binop .div (.name a)
+              (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+                (.unop .neg (.name b)) (.name b))])
+            (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+              (.num (2 ^ 256 - 1)) (.num 1))]
+        else .binop (if rem then .mod else .div) (.name a) (.name b)) := by
+  have ta := raw_name_type C Γ a .int n [] ha
+  have tb := raw_name_type C Γ b .int n [] hb
+  have ty : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.int, n) := by
+    cases rem <;> change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [ta, tb, joinIT, Nat.max_self]
+  simp only [narrowPure_binop, narrowPure_other, pure_bind]
+  unfold narrowWrapNode
+  simp only [ty]
+  cases unc <;> cases rem <;> by_cases hn : n < 256
+  all_goals first
+    | have hg : ¬256 ≤ n := by omega
+    | have hg : 256 ≤ n := by omega
+  all_goals simp [hn, hg, RawExpr.litVal?, RawExpr.hasIncDec, RawExpr.any] <;> rfl
+
+/-- Unsigned quotient/remainder has no post-narrowing code and retains the full elaboration state. -/
+theorem narrowPost_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n rb)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))
+      sc (Γ, k) memo = .ok (([], (Γ, k)), memo) := by
+  have tr : intTyOf C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      some (.uint, n) := by
+    cases rem <;> change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [raw_name_type C Γ a .uint n ra ha,
+      raw_name_type C Γ b .uint n rb hb, joinIT, Nat.max_self]
+  have lit : (RawExpr.binop (if rem then .mod else .div) (.name a) (.name b)).litVal? = none := rfl
+  have fit : fitCheck C Γ .uint n (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok () := by
+    simp [fitCheck, lit, tr, Nat.lt_irrefl]; rfl
+  have cn : checkedNarrow? C Γ (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      none := by
+    simp only [checkedNarrow?, tr]
+    cases rem <;> simp
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  unfold narrowPost
+  simp only [hc, raw_name_type C Γ d .uint n rd hd, fit, cn, tr]
+  rfl
+
+/-- Signed remainder has no postlude, retaining complete elaboration state.
+This does not assert the same for signed division. -/
+theorem narrowPost_int_rem (Γ : ECtx) (d a b : String) (n k : Nat)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n rb)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.binop .mod (.name a) (.name b))
+      sc (Γ, k) memo = .ok (([], (Γ, k)), memo) := by
+  have tr : intTyOf C Γ (.binop .mod (.name a) (.name b)) =
+      some (.int, n) := by
+    change joinIT (intTyOf C Γ (.name a)) (intTyOf C Γ (.name b)) = _
+    all_goals simp only [raw_name_type C Γ a .int n ra ha,
+      raw_name_type C Γ b .int n rb hb, joinIT, Nat.max_self]
+  have lit : (RawExpr.binop .mod (.name a) (.name b)).litVal? = none := rfl
+  have fit : fitCheck C Γ .int n (.binop .mod (.name a) (.name b)) =
+      .ok () := by
+    simp [fitCheck, lit, tr, Nat.lt_irrefl]; rfl
+  have cn : checkedNarrow? C Γ (.binop .mod (.name a) (.name b)) =
+      none := by
+    simp only [checkedNarrow?, tr]
+    simp
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  unfold narrowPost
+  simp only [hc, raw_name_type C Γ d .int n rd hd, fit, cn, tr]
+  rfl
+
+/-- Intrinsic name synthesis follows its actual typed slot, without a
+spelling-injectivity or destination/operand-distinctness requirement. -/
+theorem name_synth (Γ : NCtx) (x : String) (p : PrimTy) (i : Idx Γ.ctx (.val p))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val p))
+    (hi : Γ.idx (Var.ofName x) (.val p) = .ok i) :
+    synth C Γ (.name x) = .ok (.val p (.simple (.local i))) := by
+  rw [synth]
+  simp only [ht, hi, bind, Except.bind]
+  rfl
+
+/-- Name checking retains the selected intrinsic slot and primitive type. -/
+theorem name_check (Γ : NCtx) (x : String) (p : PrimTy) (i : Idx Γ.ctx (.val p))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val p))
+    (hi : Γ.idx (Var.ofName x) (.val p) = .ok i) :
+    check C Γ p (.name x) = .ok (.simple (.local i)) := by
+  rw [check, checkVia, name_synth C Γ x p i ht hi]
+  simp only [bind, Except.bind, TExpr.toVal?, ↓reduceDIte]
+  rfl
+  all_goals intros; contradiction
+
+/-- The actual checker emits unsigned quotient/remainder on the selected
+intrinsic operand slots. The slots may coincide. Raw width facts are separate. -/
+theorem uint_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .uint))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    check C Γ .uint (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))) := by
+  have sa := name_synth C Γ a .uint ia hta hia
+  have ca := name_check C Γ a .uint ia hta hia
+  have cb := name_check C Γ b .uint ib htb hib
+  have hc (op : BinOp) : (RawExpr.binop op (.name a) (.name b)).constRat? = none := rfl
+  cases rem <;> rw [check]
+  all_goals first
+    | change checkVia C Γ .uint (.binop .div (.name a) (.name b)) = _
+    | change checkVia C Γ .uint (.binop .mod (.name a) (.name b)) = _
+  all_goals
+    rw [checkVia, synth]
+    simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+      pure_bind, bind, Except.bind, sa, TExpr.toVal?]
+    simp only [ca, cb]
+    rfl
+  all_goals intros; contradiction
+
+/-- Intrinsic signed quotient/remainder checking on the actual local slots.
+This checks the value; signed quotient rewriting and capture placement are separate. -/
+theorem int_quotrem_check (Γ : NCtx) (rem : Bool) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    check C Γ .int (.binop (if rem then .mod else .div) (.name a) (.name b)) =
+      .ok (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))) := by
+  have sa := name_synth C Γ a .int ia hta hia
+  have ca := name_check C Γ a .int ia hta hia
+  have cb := name_check C Γ b .int ib htb hib
+  have hc (op : BinOp) : (RawExpr.binop op (.name a) (.name b)).constRat? = none := rfl
+  cases rem <;> rw [check]
+  all_goals first
+    | change checkVia C Γ .int (.binop .div (.name a) (.name b)) = _
+    | change checkVia C Γ .int (.binop .mod (.name a) (.name b)) = _
+  all_goals
+    rw [checkVia, synth]
+    simp only [hc, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+      pure_bind, bind, Except.bind, sa, TExpr.toVal?]
+    simp only [ca, cb]
+    rfl
+  all_goals intros; contradiction
+
+/-- Actual unsigned assignment-arm emission, retaining every elaboration state field.
+Raw width and intrinsic slot facts remain separate obligations of public placement. -/
+theorem uint_quotrem_assignment (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n rb))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+          (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))],
+        (Γ, k)), memo) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ, k) memo =
+        (do let ((v, st), m) ← x sc (Γ, k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ, k) memo =
+      .ok (((Γ, k), (Γ, k)), memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ, k) memo = .ok ((x, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_uint_quotrem C Γ d a b n k rem rd ra rb hd ha hb sc memo
+  have hs := name_synth C Γ.toNCtx d .uint id htd hid
+  have hq := uint_quotrem_check C Γ.toNCtx rem a b ia ib hta hia htb hib
+  unfold elabStmt1With
+  simp only [run_bind, post, bind_ok]
+  simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs,
+    lift_ok, hp, checkIn, hq]
+  rfl
+
+/-- Assemble existing bodies around explicit expression and statement callbacks.
+The ordinary call-return boundary remains the unchanged public producer. -/
+def callbackRecord (h : RawExpr → ElabM (SProg C × RawExpr))
+    (stmt : RawStmt → ElabM (SProg C)) : ElabRec C :=
+  elabRecWithProducers C
+    (elabRecWithCallbacks C h stmt (@Solidity.elabCallRet C _))
+    (panicProducerWithCallbacks C stmt (@Solidity.elabCallRet C _))
+
+/-- Transparent call layers around the existing structural hoister. Exhaustion
+uses the existing producer at depth zero; this is not an acceptance theorem
+for the whole route. No equality with partial v1
+is asserted; selected-kernel proofs must show that its fallback is not used. -/
+def hoistDepth (stmt : RawStmt → ElabM (SProg C)) :
+    Nat → RawExpr → ElabM (SProg C × RawExpr)
+  | 0 => Solidity.hoist C
+  | n + 1 => hoistWithCallbacks C
+      (hoistWith C (callbackRecord C (hoistDepth stmt n) stmt))
+      stmt (@Solidity.elabCallRet C _)
+
+/-- The budget is read after the existing preprocessing, from the expression
+actually passed to hoisting. Primitive casts still use the original arm. -/
+def hoist (stmt : RawStmt → ElabM (SProg C)) (e : RawExpr) :
+    ElabM (SProg C × RawExpr) := hoistDepth C stmt (e.nodes + 1) e
+
+theorem hoist_name (stmt : RawStmt → ElabM (SProg C)) (x : String) :
+    hoist C stmt (.name x) = pure ([], .name x) := rfl
+
+theorem hoistTop_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (a b : String) (rem : Bool) (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    hoistTopWith C (hoist C stmt) (.binop (if rem then .mod else .div) (.name a) (.name b))
+      sc (Γ, k) memo =
+      .ok ((([], .binop (if rem then .mod else .div) (.name a) (.name b)), (Γ, k)), memo) := by
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have hn (x : String) : hasNarrow C Γ (.name x) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have hf : (liftM (RawExpr.binop (if rem then .mod else .div) (.name a) (.name b)).foldConst :
+      ElabM RawExpr) = pure (.binop (if rem then .mod else .div) (.name a) (.name b)) := by
+    cases rem <;> rfl
+  simp only [hoistTopWith, hf, pure_bind]
+  cases rem
+  all_goals
+    simp only [read_run, ctx_run, BinOp.shortCircuits, Bool.false_eq_true, ↓reduceIte]
+    cases order : C.evalOrder.binaryLeftToRight <;>
+      simp only [hoistBinopWith, hoistPairWith, order, Bool.false_eq_true, ↓reduceIte,
+        hoist_name, pure_bind]
+    all_goals
+      simp [powerDataNeeded, captureBefore, hn, read_run, ctx_run,
+        RawExpr.hasIncDec, RawExpr.any]
+      rfl
+
+/-- Actual assignment hoisting for named quotient/remainder, with no captures.
+Only destination synthesis is inspected by the assignment-shape callback. -/
+theorem hoistStmt_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (rem : Bool) (p : PrimTy)
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val p) = .ok id)
+    (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    (callbackRecord C (hoist C stmt) stmt).hoistStmt
+      (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)))
+      sc (Γ, k) memo = .ok ((([], .assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))), (Γ, k)), memo) := by
+  change (do let _ ← nctx
+             hoistAssignWith C (hoist C stmt) (.name d)
+               (.binop (if rem then .mod else .div) (.name a) (.name b))) _ _ _ = _
+  simp only [nctx, bind_assoc, pure_bind]
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, hoist_name]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  have hg (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (get : ElabM (ECtx × Nat)) sc st m = .ok ((st, st), m) := rfl
+  have hn (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      nctx sc st m = .ok ((st.1.toNCtx, st), m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hs := name_synth C Γ.toNCtx d p id htd hid
+  simp only [run_bind, hg, hoistTop_quotrem, hn, bind_ok, Bool.or_self,
+    Bool.false_eq_true, ↓reduceIte]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [hs]
+  rfl
+
+/-- Internal preprocessing factorization. The hoist premise is discharged by
+`hoistStmt_quotrem` for the actual candidate callbacks; it is not a receipt premise. -/
+theorem preprocess_uint_quotrem (rc : ElabRec C) (Γ : ECtx) (d a b : String)
+    (n k : Nat) (rem : Bool) (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (hh : rc.hoistStmt (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      .ok ((([], .assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))), (Γ, k)), memo)) :
+    elabStmtPWith C rc (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      rc.elabStmt1 (.assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop (if rem then .mod else .div) (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? C Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt C Γ raw = .ok raw := by
+    cases rem <;> simp [bytesStmt, raw, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?] <;> rfl
+  have narrowed (unc : Bool) : raw.mapExprsM (narrowPure C unc Γ) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, narrowPure_other,
+      narrow_uint_quotrem C unc Γ rem a b n ha hb, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val .uint n)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have ctx_value : ctx sc (Γ, k) memo = .ok ((Γ, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = rc.elabStmt1 raw sc (Γ, k) memo
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  simp only [run_bind, hh, bind_ok]
+  simp only [ctx_value, bind_ok, wd, Bool.false_eq_true, ↓reduceIte,
+    List.nil_append, bind_pure]
+
+/-- A transparent selected statement body. Recursive statement callbacks are
+explicit; this helper takes the recursive dispatcher as a callback. -/
+def closedStmtPWith (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
+    ElabM (SProg C) :=
+  elabStmtPClosedWith C (callbackRecord C (hoist C stmt) stmt) s
+
+/-- Full-action linkage to the existing closed body, with no output premise. -/
+theorem closedStmtPWith_eq (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
+    closedStmtPWith C stmt s =
+      elabStmtPClosedWith C (callbackRecord C (hoist C stmt) stmt) s := rfl
+
+/-- The selected closed body reaches its real assignment arm, without
+unfolding the recursive statement callback or assuming an emitted program. -/
+theorem closed_uint_quotrem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool) (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (id : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id) :
+    closedStmtPWith C stmt (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo =
+      (callbackRecord C (hoist C stmt) stmt).elabStmt1 (.assign (.name d)
+        (.binop (if rem then .mod else .div) (.name a) (.name b))) sc (Γ, k) memo := by
+  rw [closedStmtPWith_eq]
+  exact preprocess_uint_quotrem C _ Γ d a b n k rem sc memo hd ha hb
+    (hoistStmt_quotrem C stmt Γ d a b rem .uint id htd hid sc k memo)
+
+/-- A call-layer successor is the original structural wrapper and hoist body,
+with the shallower expression callback and identical statement/call hooks. -/
+theorem hoistDepth_succ (stmt : RawStmt → ElabM (SProg C)) (n : Nat) :
+    hoistDepth C stmt (n + 1) = hoistWithCallbacks C
+      (hoistWith C (callbackRecord C (hoistDepth C stmt n) stmt))
+      stmt (@Solidity.elabCallRet C _) := rfl
+
+/-- A raw call reaches the transparent original hoist body at the next layer,
+not the private partial fallback used by the public v1 hoister. -/
+theorem hoistDepth_succ_call (stmt : RawStmt → ElabM (SProg C)) (n : Nat)
+    (f : String) (args : List RawExpr) :
+    hoistDepth C stmt (n + 1) (.call f args) =
+      hoistWith C (callbackRecord C (hoistDepth C stmt n) stmt) (.call f args) := by
+  simp only [hoistDepth_succ, hoistWithCallbacks, ElabHoist.namedStructural,
+    ElabHoist.hoistStructural, RawExpr.nodes]
+  rw [Nat.add_comm 1 (RawExpr.nodesList args), ElabHoist.hoistFuel]
+  rfl
+
+/-- Exact conversion callback equation, retaining the complete result. Selection
+is explicit here and must be derived for generated casts in the final receipt;
+this helper neither supplies a cast-selection premise to that receipt nor
+establishes sufficient depth or independence from the depth-zero fallback. -/
+theorem hoistDepth_conversion (stmt : RawStmt → ElabM (SProg C)) (n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f : String) (a : RawExpr) (arm : ElabAgree.Conversion.Arm)
+    (hsel : ElabAgree.Conversion.select C sc f [a] = some arm) :
+    hoistDepth C stmt (n + 1) (.call f [a]) sc st memo = (do
+      let (P, a) ← hoistDepth C stmt n a
+      let (Q, e) ← arm.capture C f a
+      pure (P ++ Q, e)) sc st memo := by
+  rw [hoistDepth_succ_call]
+  exact ElabAgree.Conversion.hoistWith_conversion_single C
+    (callbackRecord C (hoistDepth C stmt n) stmt) sc st memo f a arm hsel
+
+/-- Transform only the returned program. The transformation is a parameter;
+no panic insertion or arithmetic contract is selected by this helper. -/
+def mapProgram (f : SProg C → SProg C) (action : ElabM (SProg C)) :
+    ElabM (SProg C) := f <$> action
+
+omit [FreshNames] in
+/-- Exact preservation of the error or the entire success-state tuple,
+including locals, fresh counter and both fields of the elaboration memo. -/
+theorem mapProgram_run (f : SProg C → SProg C) (action : ElabM (SProg C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    mapProgram C f action sc st memo =
+      (action sc st memo).map
+        (fun ((P, after), memoAfter) => ((f P, after), memoAfter)) := by
+  change (do
+    let ((P, after), memoAfter) ← action sc st memo
+    pure ((f P, after), memoAfter)) = _
+  cases action sc st memo with
+  | error err => rfl
+  | ok out =>
+    rcases out with ⟨⟨P, after⟩, memoAfter⟩
+    rfl
+
+/-- Candidate divisor-only instrumentation in original guard order. Its safety
+for the generated family remains a semantic proof obligation, not a general
+filtering theorem. Container contents are handled by their own callbacks. -/
+def guardStmt (s : SStmt C) : SProg C :=
+  (s.s.panics.filter (fun kg => kg.1 == 0x12)).map
+    (fun (code, condition) => SStmt.of s.Γ (panicStmt code condition)) ++ [s]
+
+def guardProg (P : SProg C) : SProg C := P.flatMap (guardStmt C)
+
+/-- Actual chaining of the generated unsigned divisor guard and assignment.
+The context and all slots are arbitrary, including coincident destination/operands. -/
+theorem uint_quotrem_chain (Γ : NCtx) (rem : Bool) (id ia ib : Idx Γ.ctx (.val .uint)) :
+    SProg.chain Γ.names Γ.ctx (guardProg C [SStmt.of Γ (.assignLocal id
+      (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))]) =
+      .ok ⟨Γ.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop (if rem then .mod else .div)
+          (by cases rem <;> rfl) (by cases rem <;> rfl)
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have ng (g : Val C Γ.ctx .bool) : (panicStmt 0x12 g).outNames Γ.names = Γ.names := rfl
+  have chain (v : Val C Γ.ctx .uint) (g : Val C Γ.ctx .bool) :
+      SProg.chain Γ.names Γ.ctx
+        [SStmt.of Γ (panicStmt 0x12 g), SStmt.of Γ (.assignLocal id v)] =
+        .ok ⟨Γ.ctx, .cons (panicStmt 0x12 g) (.cons (.assignLocal id v) .nil)⟩ := by
+    simp [SProg.chain, SStmt.place, ng]
+    rfl
+  cases rem <;> exact chain _ _
+
+/-- Membership in the plain supported integer-local family, not a refusal.
+Other local kinds and widths enter the nonselected body with its original hoister. -/
+def integerLocal (Γ : ECtx) (x : String) : Option (PrimTy × Nat) :=
+  match Semantics.lookupBy x Γ with
+  | some (.val p n []) =>
+    if (p = .uint ∨ p = .int) ∧ n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256 then some (p, n)
+    else none
+  | _ => none
+
+/-- Select actual same-type locals, not names that may resolve to storage.
+Aliases of the destination with either operand remain selected. -/
+def selected (sc : ElabScope) (Γ : ECtx) : RawStmt → Bool
+  | .assign (.name d) (.binop .div (.name a) (.name b))
+  | .assign (.name d) (.binop .mod (.name a) (.name b)) =>
+    match integerLocal Γ d, integerLocal Γ a, integerLocal Γ b with
+    | some t, some u, some v => sc.unchecked && decide (t = u ∧ u = v)
+    | _, _, _ => false
+  | _ => false
+
+/-- Candidate one-step public body. Only selected arithmetic uses transparent
+cast hoisting and divisor guards. All other arms retain the public hoister. -/
+def step (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) := do
+  if selected (← read) (← ctx) s then
+    mapProgram C (guardProg C) (closedStmtPWith C stmt s)
+  else
+    Solidity.elabStmtPClosedWith C (callbackRecord C (Solidity.hoist C) stmt) s
+
+/-- Candidate recursive entry, not an approved semantic interface. Smaller
+structural/lowered-loop callbacks recurse; other requests retain the old
+producer. Coverage must prove the selected family never escapes this route. -/
+def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
+  step C (fun t =>
+    if _h : WellFoundedRelation.rel (ElabLoopMeasure.stmtRank t)
+        (ElabLoopMeasure.stmtRank s) then elabStmtP t
+    else Solidity.elabStmtP C t) s
+termination_by ElabLoopMeasure.stmtRank s
+decreasing_by exact _h
+
+/-- Candidate public list entry with the existing caller-mode prepass.
+Its known v1 acceptance gap remains unresolved; it is not a new exclusion. -/
+def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) := do
+  let sc ← read
+  elabStmtsPWith C (elabStmtP C) (UncheckedEntryV2.prepareEntry sc.unchecked ss)
+
+omit [FreshNames] in
+private theorem prepareExpr_name (x : String) :
+    UncheckedEntryV2.prepareExpr (.name x) = .name x := by
+  unfold UncheckedEntryV2.prepareExpr RawExpr.mapM
+  have hp : 0 < RawExpr.mapMSlack + (RawExpr.name x).fuel := by
+    unfold RawExpr.mapMSlack
+    omega
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hp)
+  rw [hn, RawExpr.mapMFuel]
+  rfl
+
+omit [FreshNames] in
+/-- The existing caller prepass leaves named quotient/remainder inputs intact. -/
+theorem prepareEntry_quotrem (unc rem : Bool) (d a b : String) :
+    UncheckedEntryV2.prepareEntry unc
+      [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))] =
+      [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))] := by
+  have hd := UncheckedEntryV2.prepareExpr_binop .div (.name a) (.name b) (by rfl)
+  have hm := UncheckedEntryV2.prepareExpr_binop .mod (.name a) (.name b) (by rfl)
+  cases unc <;> cases rem <;>
+    simp only [UncheckedEntryV2.prepareEntry, Bool.false_eq_true, ↓reduceIte,
+      UncheckedEntryV2.prepareList, UncheckedEntryV2.prepareStmt, Bool.not_true,
+      RawStmt.mapExprsM, Function.comp_apply, hd, hm, prepareExpr_name,
+      UncheckedEntryV2.wrapOp] <;> rfl
+
+omit [FreshNames] in
+/-- Selection supplies prepass stability, never a receipt premise. -/
+theorem prepareEntry_selected (sc : ElabScope) (Γ : ECtx) (s : RawStmt)
+    (hs : selected sc Γ s = true) :
+    UncheckedEntryV2.prepareEntry sc.unchecked [s] = [s] := by
+  unfold selected at hs
+  split at hs
+  · rename_i d a b
+    exact prepareEntry_quotrem sc.unchecked false d a b
+  · rename_i d a b
+    exact prepareEntry_quotrem sc.unchecked true d a b
+  · contradiction
+
+/-- Exact one-step dispatch, retaining the complete result on both branches.
+This is not an equality to the partial public v1 producer. -/
+theorem step_run (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    step C stmt s sc st memo =
+      if selected sc st.1 s then
+        (closedStmtPWith C stmt s sc st memo).map
+          (fun ((P, after), memoAfter) => ((guardProg C P, after), memoAfter))
+      else Solidity.elabStmtPClosedWith C
+        (callbackRecord C (Solidity.hoist C) stmt) s sc st memo := by
+  change ((if selected sc st.1 s then mapProgram C (guardProg C)
+    (closedStmtPWith C stmt s) else Solidity.elabStmtPClosedWith C
+      (callbackRecord C (Solidity.hoist C) stmt) s) sc st memo) = _
+  split
+  · exact mapProgram_run C _ _ sc st memo
+  · rfl
+
+omit [FreshNames] in
+/-- Success exposes an actual input run and its mapped output; no expected
+emission is a premise, and both state layers are retained. -/
+theorem mapProgram_success (f : SProg C → SProg C) (action : ElabM (SProg C))
+    (sc : ElabScope) (st after : ECtx × Nat) (memo memoAfter : CallMemo)
+    (out : SProg C) :
+    mapProgram C f action sc st memo = .ok ((out, after), memoAfter) ↔
+      ∃ P, action sc st memo = .ok ((P, after), memoAfter) ∧ f P = out := by
+  rw [mapProgram_run]
+  cases h : action sc st memo with
+  | error err => simp [Except.map]
+  | ok result =>
+    rcases result with ⟨⟨P, st'⟩, m'⟩
+    simp [Except.map, Prod.mk.injEq, and_assoc, and_comm]
+
+/-- The exact callback selected by the recursive public entry. -/
+def next (s t : RawStmt) : ElabM (SProg C) :=
+  if WellFoundedRelation.rel (ElabLoopMeasure.stmtRank t) (ElabLoopMeasure.stmtRank s)
+  then elabStmtP C t else Solidity.elabStmtP C t
+
+/-- Full-action equation of the actual candidate public entry. -/
+theorem elabStmtP_eq (s : RawStmt) :
+    elabStmtP C s = step C (next C s) s := by
+  rw [elabStmtP]
+  rfl
+
+theorem elabStmtsP_single (s : RawStmt) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (hp : UncheckedEntryV2.prepareEntry sc.unchecked [s] = [s]) :
+    elabStmtsP C [s] sc st memo = elabStmtP C s sc st memo := by
+  change elabStmtsPWith C (elabStmtP C)
+    (UncheckedEntryV2.prepareEntry sc.unchecked [s]) sc st memo = _
+  rw [hp]
+  simp [elabStmtsPWith]
+
+/-- Actual public success yields the closed run and its emitted guards, with
+both complete state layers. Determining that closed program remains separate. -/
+theorem public_single_selected (s : RawStmt) (sc : ElabScope)
+    (st after : ECtx × Nat) (memo memoAfter : CallMemo) (out : SProg C)
+    (hs : selected sc st.1 s = true) :
+    elabStmtsP C [s] sc st memo = .ok ((out, after), memoAfter) ↔
+      ∃ P, closedStmtPWith C (next C s) s sc st memo =
+        .ok ((P, after), memoAfter) ∧ guardProg C P = out := by
+  rw [elabStmtsP_single C s sc st memo (prepareEntry_selected sc st.1 s hs),
+    elabStmtP_eq, step_run, if_pos hs]
+  simpa only [mapProgram_run] using
+    mapProgram_success C (guardProg C) (closedStmtPWith C (next C s) s)
+      sc st after memo memoAfter out
+
+/-- Candidate versioned receipt at the actual entry and placement boundary.
+It is not the frozen goal-side receipt and does not assert its own existence. -/
+def Receipt (names : List Var) (initial : Ctx) (raw : List RawStmt)
+    (sc : ElabScope) (before after : ECtx × Nat) (memoBefore memoAfter : CallMemo)
+    (emitted : SProg C) (program : Blk C initial) : Prop :=
+  elabStmtsP C raw sc before memoBefore = .ok ((emitted, after), memoAfter) ∧
+    SProg.chain names initial emitted = .ok program
+
+/-- The real singleton receipt exposes actual guard production and placement.
+No expected assignment or successful source execution is assumed. -/
+theorem receipt_single_selected (names : List Var) (initial : Ctx)
+    (s : RawStmt) (sc : ElabScope) (before after : ECtx × Nat)
+    (memoBefore memoAfter : CallMemo) (emitted : SProg C) (program : Blk C initial)
+    (hs : selected sc before.1 s = true) :
+    Receipt C names initial [s] sc before after memoBefore memoAfter emitted program ↔
+      ∃ P, closedStmtPWith C (next C s) s sc before memoBefore =
+        .ok ((P, after), memoAfter) ∧ guardProg C P = emitted ∧
+        SProg.chain names initial (guardProg C P) = .ok program := by
+  unfold Receipt
+  rw [public_single_selected C s sc before after memoBefore memoAfter emitted hs]
+  constructor
+  · rintro ⟨⟨P, hp, he⟩, hc⟩
+    exact ⟨P, hp, he, by simpa only [he] using hc⟩
+  · rintro ⟨P, hp, he, hc⟩
+    exact ⟨⟨P, hp, he⟩, by simpa only [he] using hc⟩
+
+/-- Actual public production and chaining for the supported plain unsigned family.
+All lookup facts refer to the real context; their Source/placement linkage remains
+separate. No emitted-program, hoist agreement or nonzero-divisor premise is used. -/
+theorem receipt_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Bool)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (hd : Semantics.lookupBy d Γ = some (.val .uint n))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint n))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint n))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (hu : sc.unchecked = true) (memo : CallMemo) :
+    Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+      [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc (Γ, k) (Γ, k) memo memo
+      (guardProg C [SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+          (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))])
+      ⟨Γ.toNCtx.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop (if rem then .mod else .div)
+          (by cases rem <;> rfl) (by cases rem <;> rfl)
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have sel : selected sc Γ (.assign (.name d)
+      (.binop (if rem then .mod else .div) (.name a) (.name b))) = true := by
+    cases rem <;> simp [selected, integerLocal, hd, ha, hb, valid, hu]
+  constructor
+  · apply (public_single_selected C _ sc (Γ, k) (Γ, k) memo memo _ sel).2
+    refine ⟨[SStmt.of Γ.toNCtx (.assignLocal id
+      (.binop (if rem then .mod else .div) (by cases rem <;> rfl)
+        (by cases rem <;> rfl) (.simple (.local ia)) (.simple (.local ib))))], ?_, rfl⟩
+    rw [closed_uint_quotrem C _ Γ d a b n k rem sc memo hd ha hb id htd hid]
+    simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, elabStmt1ClosedWith]
+    exact uint_quotrem_assignment C Γ d a b n k rem [] [] [] hd ha hb
+      id ia ib htd hid hta hia htb hib _ sc memo
+  · exact uint_quotrem_chain C Γ.toNCtx rem id ia ib
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.mapProgram_run' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.mapProgram_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_single_selected' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.receipt_single_selected
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.step_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.step_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_quotrem_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_quotrem_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem
