@@ -1290,3 +1290,139 @@ end Solidity.UncheckedQuotRemProducerV2
  Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_enum
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- A generated scalar result is synthesized at the newly declared head, at every raw width. -/
+theorem capture_name_synth (Γ : ECtx) (p : PrimTy) (n k : Nat) :
+    let x := toString (Var.fresh "se" k)
+    let after : ECtx := (x, .val p n) :: Γ
+    synth C after.toNCtx (.name x) = .ok (.val p (.simple (.local .here))) := by
+  dsimp only
+  apply name_synth C (ECtx.toNCtx ((toString (Var.fresh "se" k), .val p n) :: Γ)) _ p .here
+  · change (if Var.ofName (toString (Var.fresh "se" k)) =
+        Var.ofName (toString (Var.fresh "se" k)) then some (LTy.val p) else Γ.toNCtx.lookupTy (Var.ofName (toString (Var.fresh "se" k)))) = _
+    simp
+  · change NCtx.idx ((Var.ofName (toString (Var.fresh "se" k)), .val p) :: Γ.toNCtx)
+      (Var.ofName (toString (Var.fresh "se" k))) (.val p) = .ok .here
+    simp [NCtx.idx, NCtx.find]
+    rfl
+/-- The actual top-level wrapper leaves a conversion call to the expression hoister. -/
+theorem hoistTop_call (h : RawExpr → ElabM (SProg C × RawExpr))
+    (f : String) (args : List RawExpr) :
+    hoistTopWith C h (.call f args) = h (.call f args) := by
+  have hf : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) =
+      pure (.call f args) := rfl
+  simp only [hoistTopWith, hf, pure_bind]
+/-- Internal assignment factorization: a scalar RHS requires no memory-copy capture.
+The actual RHS run is supplied here; this is not a public receipt premise. -/
+theorem hoistAssign_scalar_result (stmt : RawStmt → ElabM (SProg C))
+    (d : String) (rhs rhs' : RawExpr) (P : SProg C)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (p : PrimTy) (v : Val C st'.1.toNCtx.ctx p)
+    (hrun : hoistTopWith C (hoist C stmt) rhs sc st memo = .ok (((P, rhs'), st'), memo'))
+    (hs : synth C st'.1.toNCtx rhs' = .ok (.val p v)) :
+    hoistAssignWith C (hoist C stmt) (.name d) rhs sc st memo =
+      .ok (((P, .assign (.name d) rhs'), st'), memo') := by
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, hoist_name]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  have hn (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      nctx sc st m = .ok ((st.1.toNCtx, st), m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  simp only [run_bind, hrun, hn, bind_ok, Bool.or_self, Bool.false_eq_true, ↓reduceIte]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [hs]
+  cases synth C st'.1.toNCtx (.name d) with
+  | error err => simp [List.append_nil, pure, ReaderT.pure, StateT.pure, bind, Except.bind, Except.pure]
+  | ok e =>
+    cases e <;> simp [List.append_nil, pure, ReaderT.pure, StateT.pure, bind, Except.bind, Except.pure]
+/-- A failing RHS stops assignment hoisting with exactly its original error. -/
+theorem hoistAssign_rhs_error (stmt : RawStmt → ElabM (SProg C))
+    (d : String) (rhs : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (err : String)
+    (hrun : hoistTopWith C (hoist C stmt) rhs sc st memo = .error err) :
+    hoistAssignWith C (hoist C stmt) (.name d) rhs sc st memo = .error err := by
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [↓reduceIte, bind_assoc]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  rw [run_bind, hrun]
+  rfl
+/-- The actual conversion-call result supplies scalar checking; no destination-query
+or non-aliasing assumption is needed at this assignment-hoisting stage. -/
+theorem hoistAssign_capture_result (stmt : RawStmt → ElabM (SProg C))
+    (d f : String) (args : List RawExpr) (P : SProg C)
+    (Γ' : ECtx) (p : PrimTy) (n fresh next : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo memo' : CallMemo)
+    (hrun : hoist C stmt (.call f args) sc st memo =
+      .ok (((P, .name (toString (Var.fresh "se" fresh))),
+        ((toString (Var.fresh "se" fresh), .val p n) :: Γ', next)), memo')) :
+    hoistAssignWith C (hoist C stmt) (.name d) (.call f args) sc st memo =
+      .ok (((P, .assign (.name d) (.name (toString (Var.fresh "se" fresh)))),
+        ((toString (Var.fresh "se" fresh), .val p n) :: Γ', next)), memo') := by
+  apply hoistAssign_scalar_result C stmt d (.call f args) _ P sc st
+    (((toString (Var.fresh "se" fresh), .val p n) :: Γ'), next) memo memo' p
+    (.simple (.local .here))
+  · simpa only [hoistTop_call] using hrun
+  · exact capture_name_synth C Γ' p n fresh
+
+theorem callback_assignment_run (stmt : RawStmt → ElabM (SProg C))
+    (d f : String) (args : List RawExpr) (Γ : ECtx) (k : Nat)
+    (p : PrimTy) (id : Idx Γ.toNCtx.ctx (.val p))
+    (hs : synth C Γ.toNCtx (.name d) = .ok (.val p (.simple (.local id))))
+    (hc : (castTy? f).isSome = true) (sc : ElabScope) (memo : CallMemo) :
+    (callbackRecord C (hoist C stmt) stmt).hoistStmt (.assign (.name d) (.call f args)) sc (Γ, k) memo =
+      hoistAssignWith C (hoist C stmt) (.name d) (.call f args) sc (Γ, k) memo := by
+  simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, hoistStmtWith]
+  have run_bind {α β : Type} (x : ElabM α) (g : α → ElabM β) sc st m :
+      (x >>= g) sc st m = (do let ((v, st'), m') ← x sc st m; g v sc st' m') := rfl
+  have hn : nctx sc (Γ, k) memo = .ok ((Γ.toNCtx, (Γ, k)), memo) := rfl
+  have hr : (read : ElabM ElabScope) sc (Γ, k) memo = .ok ((sc, (Γ, k)), memo) := rfl
+  simp only [ReaderT.bind, StateT.bind, bind, pure, ReaderT.pure, StateT.pure,
+    hn, hr, Except.bind, Except.pure, hs, hc, Bool.true_or, Bool.false_eq_true, ↓reduceIte]
+  cases sc.funs.find? (fun x => x.1 == f) <;> simp only [hs, hc, Bool.true_or, Bool.false_eq_true, ↓reduceIte,
+    ReaderT.bind, StateT.bind, bind, pure, ReaderT.pure, StateT.pure, hn, hr, Except.bind, Except.pure]
+  all_goals rfl
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.capture_name_synth' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.capture_name_synth
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistTop_call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistTop_call
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistAssign_scalar_result' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistAssign_scalar_result
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistAssign_rhs_error' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistAssign_rhs_error
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistAssign_capture_result' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistAssign_capture_result
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.callback_assignment_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.callback_assignment_run
