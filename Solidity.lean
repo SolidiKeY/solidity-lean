@@ -2498,6 +2498,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarI
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
