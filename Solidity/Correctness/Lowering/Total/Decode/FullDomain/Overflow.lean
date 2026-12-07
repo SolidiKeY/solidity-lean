@@ -369,6 +369,59 @@ theorem body_append (raw : List RawStmt) (c : Context)
     congr 1; funext next
     exact ih child next
 
+/-- A valid edge preserves the panic policy, any existing active overflow policy,
+and both already-enabled unchecked flags. No Source interpretation is assumed. -/
+theorem edge_preserves (c next : Context) (e : V2.BodyEdge)
+    (h : edge c e = some next) :
+    next.panicGuard = c.panicGuard ∧
+    (∀ o, c.active = some o → next.active = some o) ∧
+    (c.unchecked = true → next.unchecked = true) ∧
+    (c.viaUnchecked = true → next.viaUnchecked = true) := by
+  cases e <;> simp only [edge] at h
+  all_goals try { cases h; exact ⟨rfl, fun _ h => h, fun h => h, fun h => h⟩ }
+  · cases h
+    exact ⟨rfl, fun _ h => h, fun _ => rfl, fun _ => rfl⟩
+  · rename_i o
+    cases ha : c.active with
+    | none =>
+      simp only [enter, decideRegion, ha] at h
+      cases h
+      exact ⟨rfl, by simp [ha], fun h => h, fun h => h⟩
+    | some current =>
+      cases current <;> cases o <;> simp [enter, decideRegion, ha] at h
+      all_goals cases h
+      all_goals exact ⟨rfl, fun _ h => ha.trans h, fun h => h, fun h => h⟩
+
+/-- The edge laws lift to every successful positional traversal, including
+recursive loop bodies. An ambient policy cannot silently become another mode. -/
+theorem body_preserves (raw : List RawStmt) (c : Context)
+    (path : List (Nat × V2.BodyEdge)) {out : List RawStmt × Context}
+    (h : body raw c path = some out) :
+    out.2.panicGuard = c.panicGuard ∧
+    (∀ o, c.active = some o → out.2.active = some o) ∧
+    (c.unchecked = true → out.2.unchecked = true) ∧
+    (c.viaUnchecked = true → out.2.viaUnchecked = true) := by
+  induction path generalizing raw c with
+  | nil => cases h; exact ⟨rfl, fun _ h => h, fun h => h, fun h => h⟩
+  | cons step path ih =>
+    rcases step with ⟨slot, e⟩
+    simp only [body, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨statement, hs, child, hb, next, he, h⟩ := h
+    obtain ⟨panic, active, unchecked, via⟩ := edge_preserves c next e he
+    obtain ⟨panic', active', unchecked', via'⟩ := ih child next h
+    exact ⟨panic'.trans panic, fun o h => active' o (active o h),
+      fun h => unchecked' (unchecked h), fun h => via' (via h)⟩
+
+/-- For every Request, successful lexical reads retain the actual root panic
+policy and every ambient overflow mode. This does not assert guard execution. -/
+example (r : Request) (o : ProductionOutput) (path : List (Nat × V2.BodyEdge))
+    {out : List RawStmt × Context} (h : read r path = some out) :
+    out.2.panicGuard = ((r.elabScope o).selfFrame || (r.elabScope o).retainFailureData) ∧
+    (∀ mode, (r.elabScope o).overflow = some mode → out.2.active = some mode) := by
+  obtain ⟨panic, active, _, _⟩ := body_preserves r.input.raw (root r) path h
+  obtain ⟨_, scope, _, _, flags⟩ := root_scope r o
+  exact ⟨panic.trans flags, fun mode h => active mode (scope.trans h)⟩
+
 /-- Explicit installation and ambient reuse remain observably different data. -/
 example : enter ⟨false, none, none, false, false⟩ .ignoring =
       some ⟨false, some .ignoring, some .ignoring, false, false⟩ ∧
