@@ -1,0 +1,2 @@
+| `Syntax/Elab/ExternalReturnAdmissionV2.lean` | Review proposal for external aggregate/function-return transport; exact whole-run observation `runV2` and success predicate `AdmitsV2`, preserving scope, locals, counter and memo. No new public-entry admission. |
+| `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | Kernel aggregate self-body refusal, type/metadata and lowering controls; executable public aggregate-binder and function-return refusals and explicit-try success. Raw-route controls do not establish retained-source replay. |
