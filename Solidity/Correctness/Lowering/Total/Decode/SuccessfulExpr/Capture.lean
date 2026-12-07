@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup

@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 /-! Named reference capture preserves arbitrary retained metadata and derives Source identifier inference. -/
@@ -290,5 +291,24 @@ theorem capture_nested_array_context (S : Source.Ctx) (L : List (String × STy))
     exact .cons _ (.storage C S (.array w)
       (RetainedRows.array_under (.array model) _ rows (array_rows_root_absent canonical) aligned))
       (.cons x (.storage C S (.array (.array w)) aligned) prior)
+
+/-- Actual alias selection at any depth keeps the original spelling, context and memo. -/
+theorem capture_alias_selected (locals : ECtx) (x : String) (R : RefTy)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.alias R)) :
+    captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+  obtain ⟨sp, child⟩ := synth_name_selected_alias C locals x R found
+  exact capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)
+
+/-- Actual map-free memory selection at any depth keeps both state layers unchanged. -/
+theorem capture_mem_selected (locals : ECtx) (x : String) (R : RefTy)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.mem R))
+    (hm : (Ty.ref R).mapFree = true) :
+    captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+  obtain ⟨mp, child⟩ := synth_name_selected_mem C locals x R found hm
+  exact capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
