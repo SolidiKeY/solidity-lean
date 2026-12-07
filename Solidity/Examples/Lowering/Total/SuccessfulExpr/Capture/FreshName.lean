@@ -55,12 +55,12 @@ theorem guarded_capture : captureExpr C (.name "se1")
   simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
     Bool.false_or, Bool.false_eq_true, if_false]
   simp only [show (C.rootType "se1").isSome = false from rfl]
-  simp only [   
+  simp only [
        TExpr.toVal?]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
     List.contains_cons, List.contains_nil, beq_self_eq_true,  List.any_nil,
-    Bool.false_or,  Bool.or_false,  
+    Bool.false_or,  Bool.or_false,
       ↓reduceIte, aliased_synth]
   rfl
 /-- An inlined range containing index1 also disables `se1` passthrough. -/
@@ -75,12 +75,12 @@ theorem inlined_capture : captureExpr C (.name "se1")
   simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
     Bool.false_or, Bool.false_eq_true, if_false]
   simp only [show (C.rootType "se1").isSome = false from rfl]
-  simp only [   
+  simp only [
        TExpr.toVal?]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
      List.contains_nil,  List.any_cons, List.any_nil,
-    Bool.false_or,  Bool.or_false, Bool.and_self, 
+    Bool.false_or,  Bool.or_false, Bool.and_self,
     show decide (1 ≤ 1) = true from rfl, show decide (1 < 2) = true from rfl, ↓reduceIte, aliased_synth]
   rfl
 /-- Missing `se01` still takes the unguarded early return in an empty context. -/
@@ -105,7 +105,7 @@ theorem missing_guarded_refused : captureExpr C (.name "se01")
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
     List.contains_cons, List.contains_nil, beq_self_eq_true,  List.any_nil,
-    Bool.false_or,  Bool.or_false,  
+    Bool.false_or,  Bool.or_false,
       ↓reduceIte, hs]
 /-- Exact-string freshness accepts `se1` beside `se01`; it does not assert parsed-name uniqueness. -/
 theorem freshness_distinction : checkFresh C [("se01", .val .uint 8 [])] "se1" = .ok () ∧
