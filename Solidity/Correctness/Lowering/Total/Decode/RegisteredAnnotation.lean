@@ -474,6 +474,24 @@ theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [Fres
     (receipt : hoistWith C rc e sc st memo = .error msg) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
   rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- A whole numeric fold reaches its continuation at the original state without any callback.
+Fractional children need not fold independently; only the actual whole-fold receipt is used. -/
+theorem Tree.hoistSyntax_num_bind {e α k} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (folded : e.foldConst = .ok (.num k)) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      next [] ⟨.num k, (t, Tree.fromRaw ambient (.num k))⟩ sc st memo := by
+  apply Tree.hoistSyntax_bind_ok
+  rw [SuccessfulExpr.Normalize.foldConst_hoist_num C rc folded]
+  rfl
+/-- Actual folding refusal occurs before both recursive callbacks and the continuation. -/
+theorem Tree.hoistSyntax_fold_error_bind {e α msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (folded : e.foldConst = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  apply Tree.hoistSyntax_bind_error
+  rw [SuccessfulExpr.Normalize.foldConst_hoist_error C rc folded]
+  rfl
 /-- The complete negative-fold action exposes all three failure boundaries in order.
 No child or narrowing success is assumed, and later actions use only returned states. -/
 theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [FreshNames]
