@@ -316,4 +316,37 @@ theorem derive_preserves_flags [FreshNames] (depth : Nat) :
         after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) :=
   keep_derive depth
 
+/-- A successful finite list derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_list_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : List RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).list rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).1 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
+/-- A successful finite stmt derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_stmt_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).stmt rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).2.1 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
+/-- A successful finite loop derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_loop_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).loop rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).2.2 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
