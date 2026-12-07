@@ -95,6 +95,54 @@ private theorem hoist_top (stmt : RawStmt → ElabM (SProg C0)) (k : Nat) (memo 
     RawExpr.hasIncDec, RawExpr.any]
   rfl
 
+private theorem synth_z : synth C0 Γ (.name "z") =
+    .ok (.val .uint (.simple (.local .here))) := by
+  rw [synth]; rfl
+
+private theorem hoist_statement (stmt : RawStmt → ElabM (SProg C0)) (k : Nat) (memo : CallMemo) :
+    (callbackRecord C0 (UncheckedQuotRemProducerV2.hoist C0 stmt) stmt).hoistStmt raw
+      {funs := [], unchecked := true} (locals, k) memo =
+      .ok ((([], raw), (locals, k)), memo) := by
+  change (do let _ ← nctx
+             hoistAssignWith C0 (UncheckedQuotRemProducerV2.hoist C0 stmt)
+               (.name "z") (.binop .div (.name "a") (.name "b"))) _ _ _ = _
+  simp only [nctx, bind_assoc, pure_bind]
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [raw, RawExpr.hasIncDec, RawExpr.any, ↓reduceIte,
+    pure_bind, bind_assoc, hoist_name]
+  have hg (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (get : ElabM (ECtx × Nat)) sc st m = .ok ((st, st), m) := rfl
+  have hn (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      nctx sc st m = .ok ((st.1.toNCtx, st), m) := rfl
+  have hs := synth_z
+  dsimp only [Γ] at hs
+  simp only [run_bind, hg, hoist_top, hn, bind_ok, Bool.or_self,
+    Bool.false_eq_true, ↓reduceIte]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [hs]
+  rfl
+
+private theorem closed_to_assignment (stmt : RawStmt → ElabM (SProg C0))
+    (k : Nat) (memo : CallMemo) :
+    closedStmtPWith C0 stmt raw {funs := [], unchecked := true} (locals, k) memo =
+      (callbackRecord C0 (UncheckedQuotRemProducerV2.hoist C0 stmt) stmt).elabStmt1 raw
+        {funs := [], unchecked := true} (locals, k) memo := by
+  rw [closedStmtPWith_eq]
+  exact preprocessed _ k memo (hoist_statement stmt k memo)
+
+/-- info: '_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.closed_to_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms closed_to_assignment
+
 /-- info: '_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.preprocessed' depends on axioms: [propext,
   Quot.sound] -/
 #guard_msgs (whitespace := lax) in

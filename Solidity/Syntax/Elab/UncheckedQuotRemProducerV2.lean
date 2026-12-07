@@ -2,81 +2,44 @@ import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-!
-# Unchecked quotient/remainder producer v2 — candidate under review
-
-H8184/H8210 additive closed-entry prerequisite. This is not a frozen or
-approved semantic interface. Both the binding consumer and diagram owner
-require changes before approval; successor adoption remains separate.
-Every existing producer, Source semantics, accepted-input obligation and
-registered goal remains unchanged. No universal-goal completion is claimed.
-
-## Executable boundary
-
-`callbackRecord` reuses existing closed producer bodies. `hoistDepth` exposes
-call layers; its depth-zero fallback is the unchanged public hoister.
-`hoistDepth_conversion` factors a selected conversion through argument
-hoisting and the original capture, retaining the entire result. Its selector
-condition is a LOCAL helper condition, to be derived for every generated cast
-in a final receipt. It is not a new premise for the parent theorem.
-
-`step` selects actual plain integer locals of identical supported signedness
-and width (8 through 256, in steps of 8), allowing all destination/operand
-aliases. The source conversion family is Arithmetic.quotientBlock's three
-identity conversions. Mixed-width promotion needs separate production laws.
-Selected unchecked assignments use closed bodies and divisor guards;
-nonselected arms retain the public hoister. `elabStmtP` recurses through
-strictly smaller statement-rank callbacks and retains the old producer for
-other requests. `elabStmtsP` sequences that entry. These are candidate
-computations, not acceptance, coverage or arithmetic preservation proofs.
-
-The public entry retains UncheckedEntryV2.prepareEntry, preserving its
-caller-mode wrapping. That pass can reject signed loop conditions admitted
-by v1. H8248 preserves this behavior for this partial delivery; admission
-reconciliation remains a separate prerequisite, with the original parent
-obligation open and no exclusion. Explicit regions reuse the existing arm's
-preprocessing and both reader fields, unchecked and overflow. Coverage must
-include plain blocks, branches, loops, checked/unchecked nesting and generated
-callbacks; falling back to a public producer does not prove agreement or
-repair coverage. Partial v1 has no asserted defining equation here.
-
-## Required receipt and preservation contract
-
-Receipt is the conjunction of the actual additive public run
-returning the full (emitted program, ECtx/counter, CallMemo) tuple and
-SProg.chain returning the actual final context/program. Production laws must
-derive emitted guards/captures/assignment from supported typed local lookups,
-not assume the desired program, successful Source run, nonzero divisor,
-destination distinctness, producer agreement or global knot stability.
-
-Full-state mapping is relative to the selected closed action. It alone proves
-neither public acceptance nor runtime agreement. Signed captures may enlarge
-the final context: placement, capture values, embedding, original-variable
-and frame preservation must account for the complete success/failure state.
-The frozen same-context arithmetic simulations do not erase those captures.
-The new receipt does not establish frozen Checker.ElaborationReceipt or
-ProductionV2. Their actual adapter/linkage, retaining Accepted and SameInput,
-is separate consumer work; copying their shape is not that proof.
-
-`guardStmt` preserves code-0x12 guard order before its original statement.
-It is deliberately nonrecursive. Safety must be proved on actual emitted
-statements: filtering can drop code-0x11 touches protecting earlier failures.
-Use Checked.divPG/panicStmt, not wholesale Prog.withPanics. Prove exact zero
-payloads, success, signed minimum divided by -1 including width256, operand order,
-aliasing and complete errors/states. Preserve locals, counter and BOTH memo
-fields separately from target execution-state correctness. Enum-before-cast
-selection and sufficient transparent depth must be derived, not excluded.
-
-Public-route controls in the leased Examples module must cover widths8/256,
-both operations/signs, zero, minimum divided by -1, aliases and nested modes. General
-laws quantify all supported widths; controls cannot replace them. Remaining
-obligations include these laws, unconditional acceptance/mode preservation,
-renewed two-owner review, unchanged gates and H71 delivery.
-
-Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: externally
-materialized uint256 quotient/remainder at17/0 yields empty target revert,
-while converted Source yields panicData divZero. Its quoted execution is
-kernel checked; it is neither an unconditional producer receipt nor a
-refutation of loweringBySimulationV3. Historical evidence may be UNVERIFIABLE.
+Unchecked quotient/remainder producer v2 — candidate under review.
+H8184/H8210 additive prerequisite: unapproved and unfrozen. Adoption is separate; existing bodies, Source semantics, accepted-input
+obligations and goals remain unchanged.
+`callbackRecord` reuses closed bodies. `hoistDepth` exposes call layers, retaining
+public v1 at depth zero; the ordinary call-return boundary also remains v1.
+`hoistDepth_conversion` retains complete results but its LOCAL selector hypothesis
+and sufficient depth must be derived for every reached generated cast, including
+enum precedence. No unavailable partial-v1 equation or parent premise is asserted.
+`step` selects same-typed plain integer locals, widths 8..256 divisible by 8,
+both signs and all aliases. Arithmetic.quotientBlock's three identity conversions
+are the intended conversion family; mixed-width promotion needs separate laws.
+Selected unchecked assignments use closed bodies and divisor guards. Nonselected
+arms retain public hoisting; statement callbacks recurse only at smaller ranks.
+Coverage remains to prove for blocks, branches, loops, generated callbacks and
+nested checked/unchecked regions, retaining both unchecked and overflow fields.
+The entry keeps prepareEntry and caller wrapping under H8248. Its inherited signed
+loop admission mismatch remains a separate prerequisite and original parent
+obligation, with no exclusion. Fallback proves neither acceptance nor coverage.
+`Receipt` requires the actual public full run (program, locals/counter, CallMemo)
+and actual SProg.chain/final context. Inversion is not existence: production must
+derive guards, captures and assignment from typed lookups, without assumed emission,
+Source success, nonzero divisors, distinct destinations, producer agreement or
+knot stability. Mapping preserves full elaboration results relative to the closed
+action, not execution correctness. Signed captures require actual embeddings,
+capture values, original-variable/frame preservation and complete failure states.
+Frozen same-context simulations cannot erase captures. Frozen Checker receipt and
+ProductionV2 linkage retaining Accepted/SameInput remains separate consumer work.
+`guardStmt` is nonrecursive and retains 0x12 order; dropping 0x11 touches still
+requires generated-family safety. Use existing divPG/panicStmt, not wholesale
+withPanics. Prove exact zero payloads, successes, signed minimum divided by -1 including width256,
+operand order, aliases and complete states/results, separating both memo fields
+from execution state. General all-width laws and actual-public controls at 8/256
+for both operations/signs, zeros, minimum divided by -1, aliases and nesting remain unfinished,
+as do renewed owner review, unconditional preservation, unchanged gates and H71.
+Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
+quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
+Quoted execution is checked, not public receipt or goal refutation. Missing historical
+evidence is UNVERIFIABLE, nonblocking; no goal completion is claimed.
 -/
 
 namespace Solidity.UncheckedQuotRemProducerV2
