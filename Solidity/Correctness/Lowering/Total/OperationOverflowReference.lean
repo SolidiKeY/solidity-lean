@@ -488,7 +488,7 @@ unsupported-key exclusion is an input to these operations.
 ### State, finite history and outcome carriers under review
 
 A current staged context must not require original `Source.Locals` at that same
-context. In `Source.execStmt`, `declInit` evaluates/converts/extracts under `sub`
+context. In `Source.execS`, `declInit` evaluates/converts/extracts under `sub`
 and returns `.normal (.cons value locals)`; `declTuple` returns the extended
 `pushVals` locals. A staged pending initializer may have no original narrow
 value. This is a carrier requirement, not a proved successful-Request example.
@@ -501,7 +501,7 @@ These are review signatures, not implemented definitions or approved exports.
 
 ```lean
 structure StateCore (E : Source.Env) (Γ : Source.RCtx) where
-  originalEntry : Σ Δ, Source.EMState E Δ
+  originalSnapshot : Σ Δ, Source.EMState E Δ
   backing : Source.St E
   active : LocalFrame E Γ
   suspended : List (Σ Δ, LocalFrame E Δ)
@@ -581,8 +581,13 @@ abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
   ExceptT (StageHalt E) (StateM (StageState E Γ))
 ```
 
-`originalEntry` is immutable provenance, not current state, a rollback target or
-permission to project. Current locals and function locals are exclusively
+`originalSnapshot` retains the exact original state supplied to `stable`, at its
+own context. An enabled staged run initializes it from its actual entry and keeps
+it immutable; it is not current state, a rollback target or permission to project.
+Canonical legacy-result injection instead applies `stable` to the returned state,
+so that wrapper's snapshot is the original result state, not the execution entry.
+Do not infer initial-state association from it: that association still comes from
+the actual original execution and its independently associated annotation. Current locals and function locals are exclusively
 `active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
 backing data while their staged representations are active; no helper may choose
 between the two representations according to projectability. Events, logs and
@@ -635,7 +640,7 @@ control data preserving actual body lookup and staged locals. Original `Source.P
 contains original locals and cannot silently stand in for them; no function field
 is added to `StateCore` to hide that remaining evaluator obligation.
 
-`stable` embeds an arbitrary original state: `originalEntry` retains that exact
+`stable` embeds an arbitrary original state: `originalSnapshot` retains that exact
 state at its own context, `backing` is its global state, and active/staged function
 locals embed its actual locals. Override/undo/history tables and captures are
 empty; heap space 0 contains its original heap with `next = heap.next`; root
