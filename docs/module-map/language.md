@@ -324,8 +324,11 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | Eventual equality and completing fuel for actual call and constructor frames, before rollback. |
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | Proves the exact registered intrinsic storage accounting goal, retaining every session law, and pins the theorem's standard axioms. |
 | `Correctness/IntrinsicSession/Main.lean` | Binds the registered intrinsic-session goal to the existing `spec`, `view`, and `storage_session_laws` witness for each fixed parameter. |
+| `Examples/ElabTotal/UncheckedNegationProducerV2.lean` | Reservation-only controls for the candidate API. |
+| `Syntax/Elab/UncheckedNegationProducerV2.lean` | Unchecked negation producer v2: candidate API Additive production helper for H8461/H8489. |
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | Candidate uint256 quotient public-route controls. |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean` | Closed signed quotient capture computations through the existing producer actions. |
+| `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | Signed widening capture queries, scheduling and selected outer conversion laws. |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
 

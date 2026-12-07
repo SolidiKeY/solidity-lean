@@ -824,4 +824,90 @@ theorem leafModular_dispatch {C : Contract} [FreshNames]
         · exact child x selected.1
     | _ => simp only [folded_to] at selected
 
+/-- Actual prefix/postfix increment and decrement with a leaf operand preserve
+all typed-target checks, captures, narrow checks and refusals. Recursive
+operands remain obligations of the full Hoist arm. -/
+theorem leafIncDec_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.incDec _ a) => match a with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | incDec op a =>
+      simp only [folded_to] at selected
+      have original : RawExpr.incDec op a = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.incDec op a) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C
+            (ElabV2.cut μ (μ (.hoist (.incDec op a)) sc) (knotWith μ C))).hoist a)
+          ((ElabAgree.callBodyRec C (knotWith μ C)).hoist a) := by
+        intro st memo
+        have leaf_run := leaf_cut_run μ (μ (.hoist (.incDec op a)) sc)
+          (knotWith μ C) a a sc st memo
+        cases a <;> try contradiction
+        case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+        all_goals
+          simp only [structural_entry]
+          exact leaf_run rfl trivial
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.incDec op a)) sc) (knotWith μ C)))
+        (.incDec op a) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.incDec op a) sc st memo
+      exact ElabAgree.hoistWith_incDec_agree C _ _ sc op a child st memo
+    | _ => simp only [folded_to] at selected
+
+/-- Actual named-initializer refusals reach no reordered callback. The selected
+case reads the production field, name-list and effect guards; successful named
+initializers and their transformed call remain obligations of the full arm. -/
+theorem namedRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.named f ns args) =>
+        let fs := (C.structFields f).map (·.1)
+        fs.isEmpty = true ∨ (ns.length == fs.length && fs.all ns.contains) = false ∨
+          (ns != fs && args.any (·.hasIncDec)) = true
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | named f ns args =>
+      simp only [folded_to] at selected
+      have original : RawExpr.named f ns args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.named f ns args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      have agree := ElabAgree.hashNamedHoist_cut_run C μ (μ (.hoist (.named f ns args)) sc)
+        (knotWith μ C) sc st memo f ns args (by
+          dsimp only
+          intro nonempty names effects
+          rcases selected with empty | badNames | badOrder
+          · rw [empty] at nonempty
+            cases nonempty
+          · rw [badNames] at names
+            cases names
+          · rw [badOrder] at effects
+            cases effects)
+      simpa only [structural_entry] using agree
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
