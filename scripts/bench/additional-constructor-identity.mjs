@@ -13,8 +13,17 @@ const need = (ok, message) => {if (!ok) throw new Error(message);};
 const SOURCE = '4c4ec559d94bbe6bc02900964a074496f37e2c0b8f5bb49a4f632140658cba0c';
 const SIGNATURE = 'constructor(string,string,uint8)';
 const selectorFields = ['requestVersion','sourceId','function','signature','obligationKind','obligationVersion','reading'];
+function dataKeys(value) {
+  const keys = Reflect.ownKeys(value).filter(key=>!(Array.isArray(value) && key === 'length'));
+  need(keys.every(key=>typeof key === 'string'), 'symbol identity field');
+  need(keys.every(key=>{
+    const descriptor = Object.getOwnPropertyDescriptor(value,key);
+    return descriptor.enumerable && Object.hasOwn(descriptor,'value');
+  }), 'non-data JSON field');
+  return keys;
+}
 function exact(value, fields) {
-  need(plain(value) && Object.keys(value).length === fields.length &&
+  need(plain(value) && dataKeys(value).length === fields.length &&
     fields.every(key => Object.hasOwn(value,key)), 'unexpected or missing identity fields');
 }
 
@@ -26,12 +35,12 @@ export function canonicalJson(value) {
     if (typeof item === 'number') {need(Number.isFinite(item), 'nonfinite JSON'); return JSON.stringify(item);}
     need(Array.isArray(item) || plain(item), 'non-JSON identity');
     need(!active.has(item), 'cyclic identity'); active.add(item);
-    need(Object.getOwnPropertySymbols(item).length === 0, 'symbol identity field');
+    const keys = dataKeys(item);
     let encoded;
     if (Array.isArray(item)) {
-      need(Object.keys(item).length === item.length && item.every((_,i)=>Object.hasOwn(item,i)), 'non-dense JSON array');
+      need(keys.length === item.length && keys.every((key,i)=>key === String(i)), 'non-dense JSON array');
       encoded = '['+Array.from(item,encode).join(',')+']';
-    } else encoded = '{'+Object.keys(item).sort().map(key=>JSON.stringify(key)+':'+encode(item[key])).join(',')+'}';
+    } else encoded = '{'+keys.sort().map(key=>JSON.stringify(key)+':'+encode(item[key])).join(',')+'}';
     active.delete(item); return encoded;
   }
   return encode(value);
@@ -64,6 +73,21 @@ function dependencies(entries) {
   return Object.fromEntries(entries.map(entry=>[entry.name,entry.sha256]));
 }
 
+function ordinaryIdentity(ordinaryRow, input, request) {
+  need(plain(ordinaryRow) && ordinaryRow.status === 'skipped' && ordinaryRow.tag === 'skip' &&
+    ordinaryRow.sourceHash === input.sourceHash && ordinaryRow.contract === input.contract &&
+    ordinaryRow.sourceId === request.sourceId && ordinaryRow.signature === request.signature &&
+    ordinaryRow.function === request.function && ordinaryRow.reading === request.reading, 'ordinary skip identity mismatch');
+}
+function frozenJson(value) {
+  const copy = JSON.parse(canonicalJson(value));
+  function freeze(item) {
+    if (item && typeof item === 'object') {Object.values(item).forEach(freeze); Object.freeze(item);}
+    return item;
+  }
+  return freeze(copy);
+}
+
 /** Internal consumer representation of the approved canonical record. Both modes
  * use this same record. expectedInput/expectedDependencies must come from an
  * independent complete registry, not be copied from an untrusted response.
@@ -74,10 +98,7 @@ export function bindAdditionalFormula({request, input, ordinaryRow, formulaDecla
   request = validateAdditionalSelector(request); inputIdentity(input,request);
   inputIdentity(expectedInput,request);
   need(canonicalJson(input) === canonicalJson(expectedInput), 'input identity mismatch');
-  need(plain(ordinaryRow) && ordinaryRow.status === 'skipped' && ordinaryRow.tag === 'skip' &&
-    ordinaryRow.sourceHash === input.sourceHash && ordinaryRow.contract === input.contract &&
-    ordinaryRow.sourceId === request.sourceId && ordinaryRow.signature === request.signature &&
-    ordinaryRow.function === request.function && ordinaryRow.reading === request.reading, 'ordinary skip identity mismatch');
+  ordinaryIdentity(ordinaryRow,input,request);
   need(typeof formulaDeclaration === 'string' && formulaDeclaration.split('.').length > 1 && formulaDeclaration.split('.').every(text),
     'qualified formula declaration required');
   need(Buffer.isBuffer(formulaBytes) && formulaBytes.length > 0, 'formula artifact required');
@@ -85,7 +106,7 @@ export function bindAdditionalFormula({request, input, ordinaryRow, formulaDecla
   need(canonicalJson(imports) === canonicalJson(registered), 'dependency registry mismatch');
   const record = JSON.parse(canonicalJson({schemaVersion:1,recipeVersion:1,selector:request,
     formulaDeclaration,formulaFileSha256:sha(formulaBytes),inputIdentity:input,dependencies:imports}));
-  return {record,formulaArtifactIdentity:sha(canonicalJson(record)),ordinaryRow:structuredClone(ordinaryRow),accepted:false};
+  return Object.freeze({record,formulaArtifactIdentity:sha(canonicalJson(record)),ordinaryRow:frozenJson(ordinaryRow),accepted:false});
 }
 
 /** Distinct versioned key for the additional route; never an ordinary sourceId key. */
@@ -95,6 +116,7 @@ export function additionalRequestKey(request, binding, verification) {
   need(binding?.accepted === false && digest(binding.formulaArtifactIdentity) &&
     sha(canonicalJson(binding.record)) === binding.formulaArtifactIdentity &&
     canonicalJson(binding.record.selector) === canonicalJson(request), 'changed formula binding');
+  ordinaryIdentity(binding.ordinaryRow,binding.record.inputIdentity,request);
   return 'u01-additional-v2:'+sha(canonicalJson({selector:request,verification,
     formulaArtifactIdentity:binding.formulaArtifactIdentity}));
 }
@@ -109,7 +131,7 @@ export function validateAdditionalNativeRow(row, request, binding) {
     'formulaArtifactIdentity','verification','status'];
   const allowed = new Set([...required,'reason','elapsedMs','counterexample']);
   need(plain(row) && required.every(key=>Object.hasOwn(row,key)) &&
-    Object.keys(row).every(key=>allowed.has(key)), 'unexpected or missing native response fields');
+    dataKeys(row).every(key=>allowed.has(key)), 'unexpected or missing native response fields');
   need(selectorFields.every(key=>row[key] === request[key]) && row.ordinaryStatus === 'skipped' &&
     row.ordinaryTag === 'skip' && row.formulaDeclaration === binding.record.formulaDeclaration &&
     row.formulaArtifactIdentity === binding.formulaArtifactIdentity && row.verification === 'native', 'native binding mismatch');

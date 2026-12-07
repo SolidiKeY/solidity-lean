@@ -30,6 +30,11 @@ test('canonical encoding sorts every object key and rejects non-JSON values',()=
   for(const value of [undefined,NaN,Infinity,1n,()=>0,new Date(),[undefined],new Array(1)])
     assert.throws(()=>canonicalJson(value));
   const cycle={};cycle.self=cycle;assert.throws(()=>canonicalJson(cycle),/cyclic/);
+  let evaluated=false;const accessor={get value(){evaluated=true;return 1;}};
+  assert.throws(()=>canonicalJson(accessor),/non-data/);assert.equal(evaluated,false);
+  const hidden={};Object.defineProperty(hidden,'secret',{value:1});
+  assert.throws(()=>canonicalJson(hidden),/non-data/);
+  assert.throws(()=>canonicalJson({[Symbol('hidden')]:1}),/symbol/);
 });
 
 test('only the exact approved additional selector has a versioned cache key',()=>{
@@ -78,6 +83,11 @@ test('ordinary skip is retained independently and cannot become the additional r
   assert.equal(b.accepted,false);assert.deepEqual(b.ordinaryRow,original);
   f.args.ordinaryRow.reason='changed caller';assert.deepEqual(b.ordinaryRow,original);
   assert.throws(()=>validateAdditionalNativeRow(original,f.args.request,b));
+  assert.throws(()=>{b.ordinaryRow.status='proved';},TypeError);
+  assert.throws(()=>{b.ordinaryRow={...original,status:'proved'};},TypeError);
+  const substituted={...b,ordinaryRow:{...original,status:'proved'}};
+  assert.throws(()=>additionalRequestKey(f.args.request,substituted,'native'),/ordinary skip/);
+  assert.throws(()=>validateAdditionalNativeRow(row(f,b),f.args.request,substituted),/ordinary skip/);
   for(const field of ['status','tag','sourceHash','signature','reading']) {
     const bad=fixture();bad.args.ordinaryRow[field]='different';assert.throws(()=>bind(bad));
   }
