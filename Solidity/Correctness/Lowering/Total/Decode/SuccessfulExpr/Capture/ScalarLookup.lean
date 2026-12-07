@@ -51,6 +51,7 @@ theorem retainedBinding_scalar_lookup (locals : ECtx) (x : String) (p : PrimTy) 
   rw [scalar_lookup_shape C locals x p bits rows found]
   exact retainedBinding_scalar_head C x p bits rows locals input
 
+omit [FreshNames] in
 /-- Mixed correspondence transports the first raw binding, including shadowing. -/
 theorem Context.lookup {locals : ECtx} {L : List (String × Source.STy)}
     (context : Context locals L) (x : String) {binding : LocalTy}
@@ -67,6 +68,7 @@ theorem Context.lookup {locals : ECtx} {L : List (String × Source.STy)}
     · simp only [Semantics.lookupBy, if_neg same] at found ⊢
       exact ih found
 
+omit [FreshNames] in
 /-- Source child inference is derived from the first raw binding, not assumed. -/
 theorem Context.infer_lookup (S : Source.Ctx) {locals : ECtx}
     {L : List (String × Source.STy)} (context : Context locals L)

@@ -37,7 +37,7 @@ theorem actual_capture : captureExpr C (.name "a") { funs := [] } (ec, 1) {} =
   simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
     pure, liftM, monadLift, MonadLift.monadLift]
   simp only [show Var.ofName "a" = .user "a" from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false, pure_bind]
+    Bool.false_or, Bool.false_eq_true, if_false]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, selected, TExpr.toVal?]
   rfl
@@ -65,7 +65,7 @@ theorem payable_to_address : ∃ d, StmtD.inferSimple S (k := .body) (source tru
   · cases bad
   · have spelling : toString y = "se1" := RawExpr.name.inj output.symm
     rcases guards with ⟨_, success⟩ | ⟨bad, _⟩
-    · simpa only [spelling] using success
+    · exact spelling ▸ success
     · cases bad
 /-- `address payable se1 = a` refuses the non-head nonpayable address. -/
 theorem address_to_payable_refused : StmtD.inferSimple S (k := .body) (source false)
@@ -76,7 +76,7 @@ theorem address_to_payable_refused : StmtD.inferSimple S (k := .body) (source fa
   · have spelling : toString y = "se1" := RawExpr.name.inj output.symm
     rcases guards with ⟨bad, _⟩ | ⟨_, refused⟩
     · cases bad
-    · simpa only [spelling] using refused
+    · exact spelling ▸ refused
 /-- `int16 n` retains signed synthesis and width beyond a bool prefix. -/
 theorem signed_width_control :
     synth C (ECtx.toNCtx [("pad", .val .bool 256 []), ("n", .val .int 16 [])]) (.name "n") =
