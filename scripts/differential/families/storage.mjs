@@ -83,6 +83,7 @@ export async function main(args) {
   const {seeded, minimize} = await import('../generate.mjs');
   const {evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
+  const {outputDirectory} = await import('./control.mjs');
   if (args[0] !== '--fuzz' || !/^\d+$/.test(args[1]) || !/^\d+$/.test(args[2])) throw Error('expected --fuzz SEED COUNT');
   const seed = Number(args[1]), count = Number(args[2]), opts = {};
   for (let i = 3; i < args.length; i += 2) {
@@ -93,8 +94,7 @@ export async function main(args) {
   if (!Number.isSafeInteger(count) || count < 1) throw Error('count must be positive');
   const rng = seeded(seed), size = Number(opts['--size'] ?? 8);
   if (!Number.isSafeInteger(size) || size < 1 || size > 32) throw Error('size must be 1..32');
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), out = resolve(opts['--out']);
-  if (out === root || out.startsWith(root + '/')) throw Error('observations must be outside checkout');
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), out = outputDirectory(opts['--out'], root);
   mkdirSync(out); // Fresh output only; never overwrite a campaign.
   const {execFileSync} = await import('node:child_process');
   const {createHash} = await import('node:crypto');
