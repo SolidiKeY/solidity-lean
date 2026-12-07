@@ -70,6 +70,7 @@ import Solidity.Examples.Benchmark.Governance.AccessControl
 import Solidity.Examples.Benchmark.Governance.DutchAuction
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
 import Solidity.Examples.Benchmark.Governance.GovernorCounting
+import Solidity.Examples.Benchmark.Governance.ModelLeaves
 import Solidity.Examples.Benchmark.Governance.Multisig
 import Solidity.Examples.Benchmark.Governance.Ownable
 import Solidity.Examples.Benchmark.Governance.Ownable2Step
@@ -509,6 +510,8 @@ import Solidity.Examples.Lowering.Sim.UncheckedShortCircuit
 import Solidity.Examples.Lowering.Sim.UncheckedV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed256
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
@@ -532,6 +535,7 @@ import Solidity.Examples.Lowering.Total.CalleeSelection
 import Solidity.Examples.Lowering.Total.CaptureComponents.Function
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
+import Solidity.Examples.Lowering.Total.CaptureReferenceIndex
 import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
