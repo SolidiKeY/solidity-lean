@@ -1,54 +1,60 @@
-# Operation overflow reference: proposed contract
+# Operation overflow reference: contract under review
 
-H8208/H8221 proposal advancing `Solidity.Goals.lowerLoopsCorrect`: **unimplemented,
-unproved and unfrozen**. Names belong to the proposed
-`Solidity.Correctness.Lowering.Total.OperationOverflowReference` namespace;
-none is available for decoder adoption.
+H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **unimplemented,
+unproved and unfrozen**. Proposed names belong to
+`Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
+approved decoder export. The earlier single-site/native-Source-width candidate
+is insufficient and must not be adopted. Recursive coverage is required.
 
-## Boundary and original Source
+## Fixed semantics and separate annotation inputs
 
-The boundary follows operand evaluation and precedes arithmetic/writeback.
-Reuse Source value operations and `LoopExhaustionReference`/`Source.AssumptionV2`
-composition patterns. Never reevaluate operands or fabricate a Boolean refusal
-receipt for an operation check.
+Read `LoopExhaustionReference` and the existing Source execution/assumption
+interfaces without changing them. The preserved decoder `Decode/FullDomain/Overflow.lean`
+at `b12de8f90beded517e86787ed55be252ae98952e` agrees with the assigned base
+`36c6a8a8e133bbf33b3f9ac73e48fc3f630c4c79`. In that same decoder path at
+`3cdffda9291a3d2dbd734e223fd625251f7b6942`, `UncheckedControl` equations
+distinguish actual unchecked rewriting from an ambient unchecked reader flag.
+Its `Scopes.Context` separates lexical uncheckedness, incoming mode, installed
+ordinary policy, the raw unchecked path and panic-data policy. Keep these separate.
 
-The preserved decoder `Decode/FullDomain/Overflow.lean` at
-`b12de8f90beded517e86787ed55be252ae98952e` is unchanged at the assigned base
-`36c6a8a8e133bbf33b3f9ac73e48fc3f630c4c79`. Its `Scopes.Context` separates
-`unchecked`, `active`, `installed`, `viaUnchecked` and `panicGuard`. The proposed
-reference receives lexical checkedness and an explicitly installed policy;
-ambient mode alone installs no ordinary operation guard (narrow policy is separate below). Association of these inputs with a raw
-region remains a decoder proof, never a successful-producer premise.
+The reference must evaluate original operands once, preserving their effects and
+order, then operate on the returned values. It cannot evaluate an equivalent
+Boolean Source expression that rereads those operands. Nor may it inspect target
+execution, accept producer success, or obtain semantic agreement from a callback.
 
-## Unresolved staged-state contract
+There are two different check stages, fixed by production definitions:
 
-The single-stage design below is **not sufficient for adoption**. Review of
-`Solidity/Syntax/Elab/Values.lean` identifies separate ordinary-operation and
-narrow-result checks: `narrowCheck` reads ambient overflow independently of ordinary
-guard installation; `narrowPost` checks after writeback; `narrowCapture` checks a
-widened temporary before the enclosing statement. `checkedNarrow?` includes narrow
-power although the ordinary 256-bit guard excludes power. Default narrow failure
-can be empty-data require failure, not arithmetic-panic bytes.
+| Stage | Domain and inputs | Continuation position |
+| --- | --- | --- |
+| Ordinary operation | Native 256-bit signed/unsigned operands, operator spelling, lexical rewriting and explicitly installed ordinary policy; `Checked.rangeU/rangeI/negRange/bumpRange` determine guard coverage. | Guarded operation boundary; no narrow writeback claim follows from a state-preserving value leaf. |
+| Narrow result | Successful native-width result, original declared width, independently selected ambient narrow mode, `selfFrame || retainFailureData`, and actual capture/write placement. | `narrowCapture` declares a wide temporary then checks it before the enclosing statement; `narrowPost` and compound/increment paths check after writeback. |
 
-An original Source `uint8` state cannot contain transient `256`. The reference
-must not fabricate a narrow value or discard the pending write while claiming an
-exact complete post-state. Two designs remain for live-consumer review:
+`Syntax/Checked.lean` guards native add/sub/mul, signed div/neg and bump; ordinary
+power has no such guard. `Syntax/Elab/Values.lean`'s `checkedNarrow?` includes
+narrow power as well as add/sub/mul and signed div/neg. Zero division remains its
+own arithmetic failure. Signed narrow MIN/-1 and native MIN/-1 are different
+width/stage cases. A Source-type-width range test is not the ordinary guard.
+`narrowCheck` reads ambient overflow independently of ordinary guard installation.
+Do not suppress every narrow check from `F.checked`; actual raw rewriting and
+`checkedNarrow?` determine which remain. These facts are not project choices.
 
-- A typed pending capture/write overlay, retaining the entire original Source
-  state, resolved destination, original result type, wide value and ordered stage
-  effects. The overlay is explicitly not an ordinary Source state. Its relation
-  to actual widened writeback and the absence of intervening observations must be
-  proved from source-associated structure, never added as a parent premise.
-- A widened intrinsic reference environment/context, with actual widened writes
-  and a projection to original Source only at stable in-range states. This needs
-  substantially more environment/location/heap correspondence machinery.
+| False check | Fixed production outcome |
+| --- | --- |
+| Narrow default, panic-data flag false | require / intrinsic revert; empty-data behavior at its call boundary |
+| Narrow default, panic-data flag true | explicit arithmetic Panic(0x11) revert payload |
+| Checking, panic-data flag false | assert / intrinsic panic |
+| Checking, panic-data flag true | explicit arithmetic Panic(0x11) revert payload |
+| Ignoring, either flag | assumeFalse / intrinsic exhausted |
 
-Both alternatives require separate ordinary/narrow policies, wide failure before
-narrow checking, exact staging, rollback and observations. Neither is adopted.
-The following intrinsic single-stage kernel is only a candidate, not a sufficient
-full-domain contract.
+Reference correspondence must retain those distinctions, ordinary Source arithmetic
+panic bytes, Source assert Panic(0x01), empty revert, refusal, stuck and timeout.
+Equal-looking labels do not prove byte correspondence. Finite timeout is not
+annotation exhaustion and does not by itself establish external divergence.
 
-## Proposed data and pure operation rule
+## Evaluated-value boundary: proposed type shapes
+
+These are review signatures, not Lean declarations or assumed laws. The arithmetic
+leaf receives values, never syntax evaluators or target/producer results:
 
 ```lean
 inductive Operation (D : Source.Layout) : Source.STy → Type where
@@ -58,180 +64,128 @@ inductive Operation (D : Source.Layout) : Source.STy → Type where
   | shift {t} : Source.BinOp → Nat → Source.Val D t → Operation D t
 
 Operation.source (checked : Bool) (op : Operation D t) : Source.R (Source.Val D t)
-Operation.range (op : Operation D t) : Option Bool
+def nativeTy (t : Source.IntTy) : Source.IntTy := ⟨t.signed, 256, by decide⟩
 
-inductive Installed where
-  | checking (panicGuard : Bool)
-  | ignoring
+structure OrdinaryInput (D : Source.Layout) where
+  declared : Source.IntTy
+  operands : Operation D (.int declared)
+  lexicalChecked : Bool
+  installed : Option OFMode
+  panicData : Bool
+
+inductive Placement where
+  | afterCapture
+  | afterWrite
+
+structure NarrowInput (D : Source.Layout) where
+  declared : Source.IntTy
+  value : Source.Val D (.int (nativeTy declared))
+  ambient : Option OFMode
+  panicData : Bool
+  placement : Placement
 ```
 
-`source` delegates respectively to `Source.binVal`, `unaryVal`, `incDecVal`,
-`shiftVal`. It receives evaluated values, not expressions, callbacks, target
-results or proof-search oracles. `range` is a closed arithmetic calculation:
-integer add/sub/mul test the mathematical result against the integer type's
-bounds; signed integer division tests `not (x = MIN and y = -1)`; signed negation
-tests `x != MIN`; bump tests the corresponding add/sub by one. Other operations
-return `none`, including power, shifts, unsigned division and fixed-point
-operations. A zero divisor is not overflow and reaches the ordinary Source
-operation (retaining Panic 0x12). Narrow integer guard correspondence is an
-explicit consumer obligation; this proposal does not equate every narrow
-Source bound with the target's 256-bit guard or its separate narrow check.
+`Operation.source` delegates to existing `binVal`, `unaryVal`, `incDecVal` and
+`shiftVal`; it is the unchanged Source leaf, not the staged narrow evaluator.
+For an ordinary integer stage, widening its evaluated operands to `nativeTy`
+must be a deterministic, proved value-preserving construction, not a supplied
+native result or an agreement premise. The ordinary range and arithmetic use
+native bounds. Narrow validation uses `NarrowInput.declared` only after successful
+native arithmetic. The transition must produce `NarrowInput.value` from that
+actual result and placement; constructing a record is not reachability.
+`OrdinaryInput.lexicalChecked` alone is not operator/installation provenance. Failure in native arithmetic skips capture/write and narrow
+validation; operand/conversion errors skip all later stages.
 
-The effective check is absent when lexical `checked = false`, when installation
-is `none`, or when `range = none`. Otherwise use the computed Boolean. A true
-check continues with `source checked op`. A false check has three distinct
-results: ignoring refuses; checking with `panicGuard = true` returns the exact
-Source arithmetic-panic revert bytes; checking with `panicGuard = false` produces
-a new assertion-failure tag. The last case must not be conflated with Source's
-assert builtin (Panic 0x01), ordinary arithmetic panic (0x11), stuck or timeout.
-This distinction is proposed to represent `OFMode.guardStmt` without importing
-or observing target execution. Its downstream observation needs review.
+These integer stage records do not restrict the original Source language or the
+Request domain. The full recursive interface must retain every original construct
+and its behavior, including operations to which neither check applies. Annotation
+selection, operator spelling, widths and policies must be independently associated
+with original syntax; erasure alone does not establish that association.
 
-```lean
-structure Point (E : Source.Env) (ctx : Source.RCtx) where
-  origin : LoopExhaustionReference.Origin
-  glob : Source.Glob E
-  frame : Source.Fr
-  plan : Source.FailureExecution.RuntimePlan
-  calldataKnown : Bool
+## State representation: unresolved project choice
 
-structure Receipt (E : Source.Env) where
-  ctx : Source.RCtx
-  ty : Source.STy
-  point : Point E ctx
-  operation : Operation E.layout ty
-  installed : Installed
-  state : Source.EMState E ctx
-  failed : operation.range = some false
-  checked : point.frame.checked = true
+`Except … value × Source.EMState` alone cannot represent every intermediate
+state: an original Source `uint8` cannot hold transient `256`. The schematic
+`uint8(255) + uint8(1)` pattern illustrates a native success followed by narrow
+failure, but concrete Request admissibility and capture/write placement still
+require proof. Do not fabricate a narrow value or discard a pending write.
 
-inductive Halt (E : Source.Env) where
-  | source : Source.Halt → Halt E
-  | refused : Receipt E → Halt E
-  | assertion : Receipt E → Halt E
+**Candidate A: typed pending capture/write overlay.** Retain the complete original
+Source state plus an explicitly separate pending stage. A pending write must
+retain a typed resolved destination `Source.Loc E.layout Γ (.int declared)`, its
+old value, the native value, stage policy and actual origin. A capture must retain
+its actual context extension/fresh-slot identity and native value. Both retain
+pre-operand, per-operand, post-conversion, arithmetic and post-stage snapshots;
+all global fields and alias-relevant information remain represented. Pending
+states are not ordinary Source states, and a narrow failure returns the pending
+state rather than silently restoring the original one.
 
-abbrev Result (E : Source.Env) (ctx : Source.RCtx) (a : Type) :=
-  Except (Halt E) a × Source.EMState E ctx
-abbrev OM (E : Source.Env) (ctx : Source.RCtx) :=
-  ExceptT (Halt E) (StateM (Source.EMState E ctx))
+Required relation `RepresentsStage` must specify how each pending read, destination,
+alias and generated capture denotes the actual stage state. Its exact inductive
+clauses and transition functions are **not yet supplied**. No evaluator or parent
+theorem may take an arbitrary `RepresentsStage` proof, no-intervening-observation
+assumption, convenient producer-origin premise or opaque write callback as a new
+admission condition. Prove the relation and observation span from actual associated
+syntax and execution, for every applicable construction. Successful narrowing may
+construct the original typed value only from the proved bound and commit through
+the original write operation; relating that commit timing to the represented
+post-write state is a required theorem, not an identification by definition.
 
-apply (point : Point E ctx) (installed : Option Installed)
-  (op : Operation E.layout t) : OM E ctx (Source.Val E.layout t)
-```
+**Candidate B: widened intrinsic environment/context.** Execute wide writes and
+captures in a derived intrinsic environment retaining original widths as metadata.
+Supply complete location, storage, heap, alias and local-frame correspondence.
+Only stable in-range states project to original Source; failed/intermediate states
+retain the full widened state. Define the environment transformation and its
+execution relation before adoption. It is not selected by analogy to target code.
 
-`apply` consumes no evaluator fuel and changes no state. Its receipt state is
-the entire state *after* operands and conversions, including locals, storage,
-heap, events and resource cursor. The enclosing evaluator retains its initial
-state separately. No proof in `Receipt` claims that a program reached this site.
-`inject`, `lift`, `forget`, `sub`, `attempt` follow the existing reference pattern,
-with `forget = none` for the two new tags. `attempt` catches only Source errors;
-refusal and assertion are propagated. Ordinary errors retain their exact payload
-and complete failed state. No new axiom or assumed execution law is permitted.
+Neither representation is selected or certified sufficient. Both must cover
+narrow destinations/aliases, temporaries, compound and pre/post increments,
+nested operations, loops and calls. Source identity, frame coherence and recorded
+thunk correspondence remain the decoder's existing obligations, not new premises.
 
-## Syntax, erasure and exact execution obligations
+## Recursive syntax, erasure and execution laws still required
 
-The proposed wrapper is explicitly **one exposed operation site**, with original
-Source operands, locations and callees. It is not a recursive decorated evaluator.
-A call reached while evaluating an operand remains ordinary Source execution.
-Whether this boundary supplies the live decoder prerequisite is a review gate;
-no full-domain integration is inferred from this local API.
+A one-exposed-site wrapper with opaque original operands/callees cannot deliver
+this prerequisite. The recursive syntax must expose expressions, locations,
+arguments, statement/item bodies, loops (including the next condition guard),
+entered calls, try/catch/self bodies and lazy recursive call bodies. Retain actual
+Source declaration/constructor lookup and arbitrary modifier/placeholder
+continuations. Reuse the `Source.AssumptionV2` pattern of a decorated body indexed
+by its original body, and a program indexed by actual body/constructor lookup.
+Do not import the decoder merely to reexport its equations and create a dependency
+cycle. Exact operation/narrow constructors and the chosen staged-state family
+remain to be specified before this is a precise, adoptable interface.
 
-```lean
-structure Site where
-  origin : LoopExhaustionReference.Origin
-  installed : Option Installed
-
-inductive Expr (E : Source.Env) (ctx : Source.RCtx) : Source.STy → Type where
-  | legacy {t} : Source.RExpr E ctx t → Expr E ctx t
-  | binary {t} : Site → Source.BinOp →
-      Source.RExpr E ctx t → Source.RExpr E ctx t → Expr E ctx t
-  | unary {t} : Site → Source.PrefixOp → Source.RExpr E ctx t → Expr E ctx t
-  | bump {t} : Site → Bool → Bool → Source.RLVal E ctx t → Expr E ctx t
-  | shift {t s} : Site → Source.BinOp → Source.RExpr E ctx t →
-      Source.RExpr E ctx s → s.isAmount = true → Expr E ctx t
-  | compound {t s} (site : Site) (op : Source.AssignOp)
-      (loc : Source.RLVal E ctx t) (rhs : Source.RExpr E ctx s)
-      (fits : op.fits E.isBase E.mapFree s t = true) : Expr E ctx t
-```
-
-Erasure drops `Site`; `binary`, `unary`, `bump`, `shift`, `compound` reconstruct
-Source `.binary`, `.unary`, `.incDec`, `.shiftLike`, `.compound`, respectively,
-preserving every operand, location, Boolean and typing witness.
-Bump/compound retain the resolved location and old value without reevaluation.
-
-Required signatures (universally quantified in all displayed free parameters):
+The following signatures are required obligations. `Decoration`/`StageState` and
+the recursive evaluator are deliberately not asserted to exist yet. `inject`
+embeds the complete original result and stable state; it cannot erase a failed
+pending state into a fictitious Source state.
 
 ```lean
-Expr.erase (e : Expr E ctx t) : Source.RExpr E ctx t
-Expr.erase_legacy (e : Source.RExpr E ctx t) : (Expr.legacy e).erase = e
-execute (G : Source.Glob E) (F : Source.Fr) (n : Nat)
-  (e : Expr E ctx t) (plan : Source.FailureExecution.RuntimePlan)
-  (known : Bool) : OM E ctx (Source.RVal E.layout t)
+Expr.erase (e : Expr E Γ τ) : Source.RExpr E Γ τ
+Expr.erase_legacy (e : Source.RExpr E Γ τ) : (Expr.legacy e).erase = e
 legacy_exact :
-  (execute G F n (.legacy e) plan known).run st =
+  (execute G F n (.legacy e) plan known).run (stable st) =
     inject ((Source.evalE G F n e plan known).run st)
-apply_uninstalled : (apply point none op).run st =
-  inject (((Source.EM.lift (op.source point.frame.checked)) :
-    Source.EM E ctx (Source.Val E.layout t)).run st)
-apply_state : ((apply point installed op).run st).2 = st
+program_legacy_exact :
+  executeProgram (Decoration.legacy s execution) n = inject (execution.result n)
 ```
 
-The exposed-site execution equations must expand to the actual Source spine,
-replacing only the arithmetic leaf with `apply`. In particular binary at
-`n + 2` calls `Source.evalPair G F (n + 1) a b plan known`, then `getV` on each
-returned operand, then `apply`; unary at `n + 1` evaluates its operand at `n`.
-Binary `.and` / `.or` retain Source short-circuit evaluation; they cannot use
-the eager pair spine. Preserve `withLibraryCalldata`, all existing preflight
-checks at their original positions, and failure short-circuiting. The `.legacy`
-pipeline evaluates right then left; `.viaIR` evaluates left then right.
+Erasure must reconstruct the exact original constructors, operands, locations,
+Boolean fields, type witnesses, bodies and continuation metadata. Legacy embedding
+is unrestricted, at the same horizon, for every plan, calldata flag, frame and
+initial state. It is not an enabled-annotation semantics-preservation theorem.
+Reached-site provenance must derive the actual typed origin, evaluated operands,
+policy and all snapshots from a recursive run; a constructed receipt proves no
+reachability. Prove refusal only at the ignoring stage and assertion only at the
+appropriate checking stage, with their actual policies and guard results.
 
-Prove complete run equations for operand failure, conversion failure, successful
-check, ignoring refusal, both checking failures, and ordinary arithmetic failure.
-No operand is evaluated after an earlier error. In this single-stage candidate, no writeback happens after a
-false guard or arithmetic failure; this does not describe the unresolved post-write narrow guard. `sub` retains outer locals and inner global
-state even on failure. Rollback is **not** performed at the operation boundary:
-ordinary Source calls retain their existing catch/rollback semantics. Any new
-annotated call composition must prove its exact rollback field updates before
-being exposed; do not silently substitute whole-state restoration.
-
-Fuel correspondence is local and explicit: `apply` has zero cost; the Source
-binary/pair spine has two levels, unary has one, and legacy embedding has the
-same horizon. At horizon zero the exposed evaluator returns Source timeout
-before evaluating operands or creating a receipt. Do not claim same-horizon
-whole-program equivalence for inserted statement wrappers, nor a uniform offset
-for recursive insertion. A structural cost relation or cofinal horizon theorem
-would be required for such an integration, beyond these local equations.
-
-## Additional exact leaf equations proposed for review
-
-In the equations below, `p : Point E ctx`, `op : Operation E.layout t`, and
-`st : Source.EMState E ctx`. Let `hc : p.frame.checked = true` and
-`hf : op.range = some false`. The notation `receipt mode` means exactly
-`⟨ctx, t, p, op, mode, st, hf, hc⟩`, with no input or execution premise beyond
-these displayed field proofs. These are unproved proposed signatures:
-
-```lean
-apply_ignoring_false :
-  (apply p (some .ignoring) op).run st =
-    (.error (.refused (receipt .ignoring)), st)
-apply_checking_false :
-  (apply p (some (.checking false)) op).run st =
-    (.error (.assertion (receipt (.checking false))), st)
-apply_panic_false :
-  (apply p (some (.checking true)) op).run st =
-    (.error (.source (.revert (Source.panicData .arithmetic))), st)
-```
-
-`apply_unchecked`, `apply_unguarded`, `apply_true` each have the same complete
-right-hand side as `apply_uninstalled`, under respectively
-`p.frame.checked = false`, `op.range = none`, `op.range = some true`.
-Reached refusal implies receipt installation `.ignoring`; reached assertion
-implies `.checking false`. Both imply exactly the current context, point,
-operation and state above, and the two displayed guard proofs. They are disjoint
-from `.source .timeout` and from every other Source halt, including empty revert.
-
-`lift action` maps any Source result by `inject` with identical post-state.
-The proposed public `run_bind` equation is:
+Every constructor needs a complete run equation, including both successful and
+failed states. These must expose operand order, value extraction/conversion,
+location resolution/read, ordinary guard, native arithmetic, capture/write,
+narrow guard and continuation in the applicable order. A value-leaf state law
+can hold locally; it cannot be lifted to a post-write narrow pipeline unchanged.
+Use the existing full-state bind equation:
 
 ```lean
 (action >>= next).run st = match action.run st with
@@ -239,54 +193,65 @@ The proposed public `run_bind` equation is:
   | (.error why, after) => (.error why, after)
 ```
 
-This is the failure equation at every operand/conversion/write boundary. A false
-guard skips the continuation, including writeback; any error preceding `apply`
-skips `apply`. Execution must expose the complete spine equation for each of the
-five constructors, not merely invoke `run_bind` as a substitute for proving the
-spine matches Source. Bump/compound at `n+1` use Source `evalLoc`, `convRV` and
-`writeLoc` at `n`; they do not add an extra horizon for the guard. Shift at `n+2`
-uses pair at `n+1`, then amount conversion, then value conversion, then `apply`.
-Binary/shift at horizon one invoke pair at zero and return its exact timeout
-state, subject first to Source's calldata wrapper; a blocked calldata observation
-can instead be stuck before the pair. Logical binary spines use the original
-short-circuit evaluator because no operation guard applies. Horizon-zero Source
-timeout precedes even the calldata wrapper.
+It preserves the exact failed state/payload and skips later stages, but does not
+substitute for the constructor or whole-call equations. No arbitrary Source
+fallback, guard-free coverage trick or producer-success premise is permitted.
 
-A proposed observation is deliberately separate from Source `Outcome`: successful
-values, Source revert bytes, assertion failure, and refusal are four different
-terminal alternatives; timeout and stuck have no terminal observation, while the
-raw result always retains their exact errors and states. Assertion and refusal
-propagate through `attempt` and typed `sub` without rollback at this boundary.
-There is no new annotated call-boundary operator in this proposal. Its absence
-must not be read as a theorem about assertion handling by an enclosing catch.
-If the consumer needs recursive instrumentation, its call/rollback/observation
-contract must be specified and reviewed before this boundary can be delivered
-as sufficient. No target execution is used to define these observations.
+## Calls, observations and fuel
 
-Schematic mismatch requiring review: `uint8(255) + uint8(1)`. The candidate
-refuses before writeback; wide arithmetic can pass before a later narrow failure.
-Actual Request admissibility and capture/write placement remain unproved; this
-is not an accepted exclusion or producer premise.
+A new assertion observation remains a model-review question. A distinct local
+tag would avoid confusing intrinsic panic with Source panic bytes, but a rule
+that always propagates that tag through `attempt` does not prove call correctness:
+`Semantics/Run.lean`'s self-call `tryCall` catches intrinsic panic, and `catchBytes`
+encodes its selected code. Either derive the relevant panic-data/self-frame
+invariant from existing inputs or model the actual catch interpretation. Do not
+add that invariant as a parent assumption. Refusal propagation also needs exact
+recursive rules, not automatic reuse of Boolean AssumptionV2 refusal semantics.
 
-## Review and delivery obligations
+`Source.EM.sub` restores outer locals and retains the inner global state on both
+success and failure. For checkpoint `m`, `rollbackTo m` changes exactly
+`ex := ex.undoN (ex.journal.length - m.1)` and
+`logs := logs.drop (logs.length - m.2.1)`; it does not restore the entire state.
+Library/instance boundaries restore the saved heap separately. Preserve actual
+dispatch, calldata, depth, events, resource cursor and plan preflights, including
+failures during cleanup. New tag cleanup/catch equations remain unproved.
 
-Before adoption, review the new assertion outcome, operation coverage (including
-narrow types), expression/location decomposition, recursion boundary, and exact
-fuel laws with both an independent semantic reviewer and the live
-`plan-e2b-versioned-full-domain-de-1206/e2b-versioned-full-domain-decoder` consumer.
-Helper reviews cannot substitute for the live consumer or authorize exclusions.
+Source's zero horizon times out before its calldata wrapper. Unary/bump/compound
+at `n+1` use predecessor `n` for their recursive evaluator/location/conversion/write
+calls. Binary/shift at `n+2` call pair at `n+1`, which evaluates operands at `n`:
+right then left in legacy, left then right in viaIR. Logical and/or short-circuit.
+Shift extracts amount before base value. At binary/shift horizon one, the calldata
+wrapper can reject before the pair's zero-fuel timeout. Preserve these complete
+low-fuel states and failures for every plan and known flag.
 
-After review, implement and kernel-check the agreed exports in the two assigned
-new Lean modules. Controls must include effectful operands in both pipelines,
-operand/conversion errors with complete states, checked/unchecked and installed/
-ambient distinctions, signed division overflow versus zero divisor, unguarded
-power, checking payloads, refusal versus timeout, and no-writeback/rollback laws.
-Run per-file diagnostics, serial Lean checks, generators and unchanged checkpoint,
-touched and full gates; obtain independent finder and skeptic reviews. No theorem
-signature in this document is a trusted premise or already-passing gate.
+A zero-cost pure value leaf is only a local convention. Recursive staging requires
+an actual structural/cofinal horizon correspondence sufficient for both frozen
+refinements; no uniform offset or same-horizon equality may be assumed. Preserve
+same-horizon legacy embedding and distinguish current timeout from reached refusal.
 
-The decoder still owes full-domain assembly, independent original Source
-provenance/annotation association, frame coherence, recorded-thunk correspondence,
-both refinements and all parent obligations. Erasure is not that independent
-association. Neither target output nor producer success selects this reference.
-The parent `lowerLoopsCorrect` remains open; this prerequisite never closes it.
+## Reuse and delivery controls
+
+Source-owned `AssumptionV2.ArgumentStep.pair_legacy`,
+`AssumptionV2.ExpressionStep.run_legacy`, `AM.lift_bind/sub/attempt` and
+`Source.Hoare.run_bind` already retain the relevant full-result equations. Their
+Boolean-refusal contract cannot silently supply new operation/narrow semantics.
+Decoder-side `AnnotatedExpr` and `SuccessfulExpr/Assign` contain useful comparison
+equations, not a reason to duplicate wrappers or invert the dependency direction.
+
+Required kernel controls include both effectful operand orders and complete
+states; first-operand/conversion failures; location aliases; pre/post increments;
+wide-success/narrow-failure after assignment and capture; ambient-only ignoring;
+narrow power; narrow/native signed division and negation; zero divisor; both
+self/retain-data flags; failure before/after write; nested loops and entered
+recursive callees; self-call panic catch and refusal propagation; zero/one/growing
+horizons and runtime-plan interruption. Controls support universal laws, not replace
+them. Keep the consumer's ordinary/explicit-ignoring/explicit-unchecked controls.
+
+After substantive semantic and live-consumer review and resolution of the model
+choices, implement the two assigned Lean modules. Run per-file lean-verify,
+serial bounded Lean checks, generators, unchanged checkpoint/touched/full gates,
+standard-axiom audits and independent finder/skeptic delivery reviews. The full
+Request.Succeeds domain, both refinements, independent original Source association,
+frame coherence, recorded-thunk correspondence, all parent obligations, exclusions,
+axioms and budgets remain unchanged. No completion or adoption follows from this
+proposal, erasure alone, or a partial checkpoint.
