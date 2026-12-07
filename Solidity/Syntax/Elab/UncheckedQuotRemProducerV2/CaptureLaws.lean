@@ -396,6 +396,108 @@ theorem literal_check (Γ : NCtx) (p : PrimTy) (k : Nat)
     · simp_all
   simp [check, hl, bind, Except.bind, pure, Except.pure]
 
+/-- Nonliteral uint input followed by a literal uses the actual binary synthesis arm. -/
+theorem synth_uint_literal_op (Γ : NCtx) (op : BinOp) (e : RawExpr)
+    (v : Val C Γ.ctx .uint) (k : Nat)
+    (range : PrimTy.uint.inRange (k : Int) = true)
+    (accepts : op.accepts .uint = true)
+    (plain : op = .addW ∨ op = .mod ∨ op = .subW)
+    (nonlit : e.isLit = false) (nonconst : e.constRat? = none)
+    (hs : synth C Γ e = .ok (.val .uint v))
+    (hc : check C Γ .uint e = .ok v) :
+    synth C Γ (.binop op e (.num k)) =
+      .ok (.val (op.ret .uint) (.binop op accepts rfl v (.simple (.lit (k : Int) range)))) := by
+  have lit := literal_check C Γ .uint k range
+  rcases plain with rfl | rfl | rfl <;> rw [synth] <;>
+    simp_all [RawExpr.constRat?, bind, Option.bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+  all_goals rfl
+/-- A nonliteral binary expression is checked through its actual synthesized value. -/
+theorem check_binary_value (Γ : NCtx) (p : PrimTy) (op : BinOp) (a b : RawExpr)
+    (v : Val C Γ.ctx p) (nonlit : a.isLit = false) (nonconst : a.constRat? = none)
+    (hs : synth C Γ (.binop op a b) = .ok (.val p v)) :
+    check C Γ p (.binop op a b) = .ok v := by
+  rw [check]
+  simp only [RawExpr.constRat?, nonconst, bind, Option.bind, nonlit, Bool.false_and,
+    Bool.false_eq_true, ↓reduceIte, Except.bind, pure, Except.pure]
+  rw [checkVia, hs]
+  simp [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+/-- A non-negating unary expression is checked through its actual synthesized value. -/
+theorem check_unary_value (Γ : NCtx) (p : PrimTy) (op : UnOp) (e : RawExpr)
+    (v : Val C Γ.ctx p) (notNeg : op ≠ .neg)
+    (hs : synth C Γ (.unop op e) = .ok (.val p v)) :
+    check C Γ p (.unop op e) = .ok v := by
+  rw [check, checkVia, hs]
+  simp [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+  all_goals intros; simp_all
+/-- Actual checking of the generated signed narrowing formula below 256 bits. -/
+theorem signedAt_quotient_check (Γ : NCtx) (a b : String) (n : Nat)
+    (narrow : n < 256) (ia ib : Idx Γ.ctx (.val .int))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.idx (Var.ofName b) (.val .int) = .ok ib) :
+    let half : Val C Γ.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C Γ.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    check C Γ .int (signedAt n (.unop .toUint (.binop .div (.name a) (.name b)))) =
+      .ok (.unop .toInt rfl rfl (.binop .subW rfl rfl
+        (.binop .mod rfl rfl (.binop .addW rfl rfl
+          (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib))))
+          half) modulus) half)) := by
+  have halfRange := PrimTy.inRange_uint_of_lt
+    (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : n-1 < 256))
+  have modRange := PrimTy.inRange_uint_of_lt
+    (Nat.pow_lt_pow_right (by decide : 1 < 2) narrow)
+  let q : RawExpr := .binop .div (.name a) (.name b)
+  let w : RawExpr := .unop .toUint q
+  have qs := int_quotient_synth C Γ a b ia ib hta hia htb hib
+  have ws := synth_unary C Γ .toUint .int q _ (by decide) rfl qs
+  have wc := check_unary_value C Γ .uint .toUint q _ (by decide) ws
+  have ps := synth_uint_literal_op C Γ .addW w _ (2^(n-1)) halfRange
+    rfl (Or.inl rfl) rfl rfl ws wc
+  have pc := check_binary_value C Γ .uint .addW w (.num (2^(n-1))) _ rfl rfl ps
+  let plus : RawExpr := .binop .addW w (.num (2^(n-1)))
+  have ms := synth_uint_literal_op C Γ .mod plus _ (2^n) modRange
+    rfl (Or.inr (Or.inl rfl)) rfl rfl ps pc
+  have mc := check_binary_value C Γ .uint .mod plus (.num (2^n)) _ rfl rfl ms
+  let cut : RawExpr := .binop .mod plus (.num (2^n))
+  have ss := synth_uint_literal_op C Γ .subW cut _ (2^(n-1)) halfRange
+    rfl (Or.inr (Or.inr rfl)) rfl rfl ms mc
+  have out := synth_unary C Γ .toInt .uint (.binop .subW cut (.num (2^(n-1)))) _
+    (by decide) rfl ss
+  have final := check_unary_value C Γ .int .toInt _ _ (by decide) out
+  simpa only [signedAt, show ¬256 ≤ n by omega, ↓reduceIte, q, w, plus, cut] using final
+/-- The actual outer narrowing capture checks the quotient, retaining freshness refusal and full state. -/
+theorem castCapture_signed_quotient_checked (Γ : ECtx) (a b : String) (n k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (ra rb : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256 ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256 rb))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    let half : Val C Γ.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C Γ.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C Γ.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib))))
+        half) modulus) half)
+    castCapture C (tyName .int n) (.binop .div (.name a) (.name b)) sc (Γ, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh C Γ (toString x)
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int x (some value))], .name (toString x)),
+            ((toString x, .val .int n) :: Γ, k + 1)), memo)) := by
+  dsimp only
+  rw [castCapture_narrow_quotient C Γ a b n k valid narrow ra rb ha hb sc memo]
+  rw [signedAt_quotient_check C Γ.toNCtx a b n narrow ia ib hta hia htb hib]
+  rfl
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -495,3 +597,25 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.literal_check' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.literal_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.synth_uint_literal_op' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.synth_uint_literal_op
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.check_binary_value' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.check_binary_value
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.check_unary_value' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.check_unary_value
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.signedAt_quotient_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.signedAt_quotient_check
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_signed_quotient_checked' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_signed_quotient_checked
