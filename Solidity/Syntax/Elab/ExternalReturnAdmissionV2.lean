@@ -14,7 +14,9 @@ before implementing or adopting the proposed transport interface.
   (state : ECtx × Nat) (memo : CallMemo) :
   Except String ((α × (ECtx × Nat)) × CallMemo)` observes the entire run.
 `AdmitsV2 action scope state memo output state' memo' : Prop` means that
-this actual run succeeds with those outputs. It is not a premise sufficient
+this actual run succeeds with those outputs. In particular, `.ok none` from
+a refused self-body lookup is only helper success, never return admission.
+It is not a premise sufficient
 for semantic transport, nor a decision procedure accepting unsupported input.
 Errors retain their exact diagnostic; no context/counter/memo is invented on
 failure. The reader includes callee visibility, inlined intervals, source names,
