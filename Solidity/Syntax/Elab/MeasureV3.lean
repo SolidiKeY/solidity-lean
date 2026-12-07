@@ -897,4 +897,48 @@ theorem sliceCopyBody_loopBudget_lt [FreshNames] (loopCost : Nat) (w : ExprWeigh
   simp only [exprPotential, exprPotentials, Nat.max_zero]
   omega
 
+/-- Include named statement-call wrappers among their expression roots.
+Taking a maximum charges arguments once and does not combine unrelated siblings. -/
+def statementCallExprs (s : RawStmt) : List RawExpr :=
+  match s with
+  | .call (.name f) args => .call f args :: s.exprs
+  | _ => s.exprs
+
+/-- The weighted statement component with local named-call root credit.
+This does not yet rank every entry of the elaborator knot. -/
+def statementCallBudgetRank (loopCost : Nat) (w : ExprWeights) (C : Contract)
+    (sc : ElabScope) (s : RawStmt) : (Nat × Nat × Nat) × Nat × Nat :=
+  (sc.callRank C, loopCost * ElabLoopMeasure.stmtCount s +
+    exprPotentials w (s.flatMapDeep statementCallExprs), CalleeKernel.stmtWeight s)
+
+/-- The augmented roots preserve every child descent, even at loop cost zero. -/
+theorem statementCallBudgetRank_child (loopCost : Nat) (w : ExprWeights)
+    (C : Contract) {sc sc' : ElabScope} {s child : RawStmt} {b : List RawStmt}
+    (hs : sc'.callRank C = sc.callRank C ∨
+      WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
+    (hb : b ∈ s.blocks) (hc : child ∈ b) :
+    WellFoundedRelation.rel (statementCallBudgetRank loopCost w C sc' child)
+      (statementCallBudgetRank loopCost w C sc s) := by
+  have hp : exprPotentials w (child.flatMapDeep statementCallExprs) ≤
+      exprPotentials w (s.flatMapDeep statementCallExprs) := by
+    apply potentials_le
+    intro e he
+    apply argument_le
+    rw [RawStmt.flatMapDeep_eq]
+    exact List.mem_append.mpr (.inr (List.mem_flatMap.mpr
+      ⟨b, hb, List.mem_flatMap.mpr ⟨child, hc, he⟩⟩))
+  have hm := ElabV2.mem_le hc
+  have hb' := ElabV2.block_le hb
+  have count := Nat.mul_le_mul_left loopCost (Nat.le_trans hm.1 hb'.1)
+  have budget := Nat.add_le_add count hp
+  unfold statementCallBudgetRank
+  rcases hs with hs | hs
+  · rw [hs]
+    apply Prod.Lex.right
+    rcases Nat.lt_or_eq_of_le budget with hbudget | hbudget
+    · exact Prod.Lex.left _ _ hbudget
+    · rw [hbudget]
+      exact Prod.Lex.right _ (Nat.lt_of_le_of_lt hm.2.2 hb'.2.2)
+  · exact Prod.Lex.left _ _ hs
+
 end Solidity.ElabV3

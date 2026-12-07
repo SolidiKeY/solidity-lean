@@ -1150,4 +1150,42 @@ example : ∃ w : ElabV3.ExprWeights,
     call := fun f => if f == "#sliceCopy" then 5 else 0, named := 0, tuple := 0 }, ?_⟩
   decide
 
+/-- Named-call arguments occur in two roots but are charged only by the maximum. -/
+example (loopCost : Nat) (w : ElabV3.ExprWeights) (C : Contract)
+    (sc : ElabScope) (f : String) (args : List RawExpr) :
+    (ElabV3.statementCallBudgetRank loopCost w C sc (.call (.name f) args)).2.1 =
+      max w.atom (w.call f + ElabV3.exprPotentials w args) := by
+  simp [ElabV3.statementCallBudgetRank, ElabV3.statementCallExprs,
+    RawStmt.flatMapDeep, RawStmt.exprs, ElabLoopMeasure.stmtCount,
+    ElabV3.exprPotentials, ElabV3.exprPotential] <;> omega
+
+/-- The actual block arm preserves child descent after adding named-call roots. -/
+theorem block_callBudget_descent [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights) (sc : ElabScope) (ss : List RawStmt)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    ElabAgree.Agree sc (knotF C k (.stmt (.block ss)))
+      (elabBranchWith C (fun s => k (.stmt s)) ss) ∧
+    ∀ child ∈ ss, WellFoundedRelation.rel
+      (ElabV3.statementCallBudgetRank loopCost w C { sc with top := false } child)
+      (ElabV3.statementCallBudgetRank loopCost w C sc (.block ss)) := by
+  refine ⟨ElabAgree.knotF_block C k ss sc, ?_⟩
+  intro child hc
+  exact ElabV3.statementCallBudgetRank_child loopCost w C
+    (ElabV2.callRank_branch C sc) (by simp [RawStmt.blocks]) hc
+
+/-- The exact power template has no named statement calls, so its potential is unchanged. -/
+example (w : ElabV3.ExprWeights) (a b : RawExpr) (ss : List RawStmt)
+    (hbody : ElabAgree.PowerBody a b ss) :
+    ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep ElabV3.statementCallExprs)) =
+      ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) := by
+  cases hbody
+  simp [RawStmt.flatMapDeep, ElabV3.statementCallExprs]
+
+/-- Unrelated siblings contribute a maximum, not the sum of their reserves. -/
+example : (ElabV3.statementCallBudgetRank 0
+    { ElabV3.v2Weights with atom := 0, unary := 20, call := fun _ => 10 }
+    C0 sc0 (.block [.eval [.unop .not (.bool true)], .call (.name "f") []])).2.1 = 20 := by
+  simp [ElabV3.statementCallBudgetRank, RawStmt.flatMapDeep, ElabV3.statementCallExprs,
+    RawStmt.exprs, ElabV3.exprPotentials, ElabV3.exprPotential]
+
 end Solidity.Examples.ElabTotalMeasureV3
