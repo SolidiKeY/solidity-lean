@@ -73,4 +73,27 @@ example : ¬ Nonempty (Solidity.Lowering.V07.ContextMap [.bool] constructorEmitt
 #print axioms unusedParameter_production
 #print axioms nonempty_context_no_empty_map
 
+/-- The metadata-free case is a real accepted constructor, not an ordinary callee. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    metadataFreeConstructorDeclaration.sourceDecl = none ∧
+      metadataFreeConstructorBody.site =
+        .callee metadataFreeConstructorDeclaration [] true false [] [] 0 ∧
+      @ProductionV2 productionNames metadataFreeConstructorBody constructorEmitted ∧
+      Accepted constructorEmitted :=
+  ⟨rfl, rfl, metadataFreeConstructor_production hk, constructor_accepted⟩
+
+/-- The constructor retains its unused header and metadata with empty target placement. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    unusedParameterConstructorDeclaration.params = [("unused", .prim .bool)] ∧
+      unusedParameterConstructorDeclaration.sourceDecl = constructorDeclaration.sourceDecl ∧
+      unusedParameterConstructorBody.site =
+        .callee unusedParameterConstructorDeclaration [] true false [] [] 0 ∧
+      constructorEmitted.Γ = [] ∧ constructorEmitted.output.names = [] ∧
+      @ProductionV2 productionNames unusedParameterConstructorBody constructorEmitted ∧
+      Accepted constructorEmitted :=
+  ⟨rfl, rfl, rfl, rfl, rfl, unusedParameterConstructor_production hk, constructor_accepted⟩
+
+#print axioms metadataFreeConstructor_production
+#print axioms unusedParameterConstructor_production
+
 end Solidity.Examples.Lowering.Sim.CoverageV3.Callee
