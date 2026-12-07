@@ -47,6 +47,9 @@ theorem signed_mul_alias :
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.uncheck_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.lower_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.chain_assignment
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_run
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_eq_cast
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAt_assignment_eq
 #print axioms unsigned_add_alias
 #print axioms signed_add_alias
 #print axioms unsigned_sub_alias
