@@ -1,11 +1,11 @@
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 /-!
-Private semantic prerequisites for unchecked-entry admission reconciliation.
+Kernel controls for existing guard outcomes in unchecked-entry reconciliation.
 These laws describe existing panic guards and their complete continuations.
 They do not define a repaired entry or select an admission/error policy.
 -/
-namespace Solidity.UncheckedEntryAdmissionV2
+namespace Solidity.Examples.UncheckedEntryAdmissionV2
 open Semantics
 
 private theorem guard_complete_run {C : Contract} {Γ : Ctx}
@@ -46,4 +46,4 @@ private theorem guard_then_complete_run {C : Contract} {Γ Δ : Ctx}
       cases tail.runR σ <;> rfl
 
 
-end Solidity.UncheckedEntryAdmissionV2
+end Solidity.Examples.UncheckedEntryAdmissionV2
