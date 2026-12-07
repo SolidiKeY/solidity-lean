@@ -49,6 +49,19 @@ def sourceExpr (dest operand : String) : Source.Syn .expr :=
 def raw (dest operand : String) : List RawStmt :=
   [.unchecked [.assign (.name dest) (.unop .neg (.name operand))]]
 
+/-- Lowering preserves this exact block and every state layer for arbitrary
+names, return slots, reader scope, fresh counter and memo. -/
+theorem raw_lower [FreshNames] (dest operand : String) (rs : Option (List String))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (((lowerLoops rs (raw dest operand)).run sc).run st).run memo =
+      .ok ((raw dest operand, st), memo) := by
+  simp only [raw, lowerLoops, LowerKernel.fixed.1, LowerKernel.listStep,
+    LowerKernel.fixed.2.1, LowerKernel.stmtStep, LowerKernel.stmtOutside,
+    LowerKernel.stmtInside]
+  rfl
+
+#print axioms raw_lower
+
 def sourceItems (dest operand : String) : Source.Syn (.list (.item .body)) :=
   .cons (.uncheckedItem (.block
     (.cons (.stmtItem (.simpleStmt (.exprStmt (sourceExpr dest operand)))) .nil))) .nil
