@@ -819,4 +819,82 @@ theorem statementLoopBudgetRank_child (loopCost : Nat) (hloop : 0 < loopCost)
         rw [hpot]
         exact Prod.Lex.right _ hweight
 
+/-- A member inherits the list budget for any source-loop cost, including zero. -/
+theorem stmt_loopBudget_le_list (loopCost : Nat) (w : ExprWeights)
+    (ss : List RawStmt) (s : RawStmt) (hs : s ∈ ss) :
+    loopCost * ElabLoopMeasure.stmtCount s +
+      exprPotentials w (s.flatMapDeep RawStmt.exprs) ≤
+    loopCost * ElabLoopMeasure.listCount ss +
+      exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) := by
+  have count := Nat.mul_le_mul_left loopCost (ElabV2.mem_le hs).1
+  have exprs := potentials_le w (s.flatMapDeep RawStmt.exprs)
+    (exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)))
+    (fun e he => argument_le w (List.mem_flatMap.mpr ⟨s, hs, he⟩))
+  exact Nat.add_le_add count exprs
+
+/-- Actual operand capture supplies the atom invariant in both evaluation
+orders. This bounds precisely the generated body; capture preludes stay separate. -/
+theorem powerBody_loopBudget_lt_of_capture [FreshNames] (loopCost : Nat)
+    (w : ExprWeights)
+    (reserve : loopCost + powerBodyPotentialBudget w < w.binary .pow)
+    (C : Contract) (rc : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (captured : SProg C × List RawExpr) (first last : RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss) :
+    loopCost * ElabLoopMeasure.listCount ss +
+      exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+      exprPotential w (.binop .pow a b) := by
+  obtain ⟨st, m, st', m', hrun⟩ := hout
+  have atoms : ∃ x y, captured.2 = [x, y] ∧
+      ElabCaptureProof.CaptureAtom x ∧ ElabCaptureProof.CaptureAtom y := by
+    split at hrun
+    · exact ElabCaptureProof.eagerArgs_pair_captureAtoms C rc.hoist a b .uint .uint
+        sc st st' m m' captured hrun
+    · exact ElabCaptureProof.eagerArgs_pair_captureAtoms C rc.hoist b a .uint .uint
+        sc st st' m m' captured hrun
+  obtain ⟨x, y, hxy, hx, hy⟩ := atoms
+  rw [hpair] at hxy
+  simp only [List.cons.injEq, and_true] at hxy
+  obtain ⟨rfl, rfl⟩ := hxy
+  dsimp only at hbody
+  split at hbody <;>
+    have hp := powerBody_potential_le_budget w _ _ ss (by assumption) (by assumption) hbody
+  all_goals rw [hbody.loopCount, Nat.mul_one]; simp only [exprPotential]; omega
+
+/-- The slice body pays up to two weighted loop units, for both successful
+opening forms. These are the retained zero-operation reserve assumptions;
+view expressions may still carry arbitrary potential. Prelude bounds are separate. -/
+theorem sliceCopyBody_loopBudget_lt [FreshNames] (loopCost : Nat) (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hsub : w.binary .sub = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (reserve : loopCost * 2 < w.call "#sliceCopy")
+    (t : String) (view : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t view = .ok (v, pre))
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    loopCost * ElabLoopMeasure.listCount (ElabAgree.sliceCopyBody v T L j r copy) +
+      exprPotentials w ((ElabAgree.sliceCopyBody v T L j r copy).flatMap
+        (RawStmt.flatMapDeep RawStmt.exprs)) < exprPotential w (.call "#sliceCopy" [view]) := by
+  obtain ⟨count, _⟩ := ElabAgree.sliceCopyBody_measure_of_copy sc v T L j r E ws copy
+    ⟨st, m, st', m', hcopy⟩
+  have weightedCount := Nat.mul_le_mul_left loopCost count
+  have keep := sliceCopyBody_potential_of_copy w ha hu hlt had v T L j r E ws
+    sc st st' m m' copy hcopy
+  have bound : max (exprPotential w v.len) (exprPotential w v.off) ≤ exprPotential w view := by
+    rcases ElabCallHeight.inlineSliceOpen_cases t view v pre hopen with ⟨rfl, _⟩ | ⟨b, i, k, rfl⟩
+    · have hlen := sliceSub_potential_max w ha hsub v.fin v.off
+      simp only [SliceView.len, hlen, exprPotential, exprPotentials, ha, Nat.max_zero,
+        Nat.zero_max]
+      omega
+    · obtain ⟨off, _, len⟩ := inlineSliceOpen_raw_potential_zero w ha hu hsub t b i k v pre hopen
+      simp [off, len]
+  simp only [exprPotential, exprPotentials, Nat.max_zero]
+  omega
+
 end Solidity.ElabV3

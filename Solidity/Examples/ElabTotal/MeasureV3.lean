@@ -1080,4 +1080,74 @@ theorem block_loopBudget_descent [FreshNames] (C : Contract)
   exact ElabV3.statementLoopBudgetRank_child loopCost hloop w C
     (ElabV2.callRank_branch C sc) (by simp [RawStmt.blocks]) hc
 
+/-- Every statement selected by the production power body is below the
+source budget at the same loop cost used for source lowering. Operand and
+fallback agreement, and capture preludes, are still separate obligations. -/
+theorem hoist_pow_agree_of_loopBudget [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (reserve : loopCost + ElabV3.powerBodyPotentialBudget w < w.binary .pow)
+    (rc rd : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (ha : ElabAgree.Agree sc (rc.hoist a) (rd.hoist a))
+    (hb : ElabAgree.Agree sc (rc.hoist b) (rd.hoist b))
+    (hbin : ElabAgree.Agree sc (rc.hoistBinop .pow a b) (rd.hoistBinop .pow a b))
+    (hbody : ∀ ss, (∀ s ∈ ss, loopCost * ElabLoopMeasure.stmtCount s +
+      ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      ElabV3.exprPotential w (.binop .pow a b)) →
+      ElabAgree.Agree sc (rc.elabStmtsP ss) (rd.elabStmtsP ss)) :
+    ElabAgree.Agree sc (hoistWith C rc (.binop .pow a b))
+      (hoistWith C rd (.binop .pow a b)) := by
+  apply ElabAgree.hoistWith_pow_agree C rc rd sc a b ha hb hbin
+  intro captured first last ss hout hpair
+  dsimp only
+  intro hp
+  apply hbody ss
+  intro s hs
+  exact Nat.lt_of_le_of_lt (ElabV3.stmt_loopBudget_le_list loopCost w ss s hs)
+    (ElabV3.powerBody_loopBudget_lt_of_capture loopCost w reserve
+      C rc sc a b captured first last ss hout hpair hp)
+
+/-- The actual slice-copy arm selects body statements below the same weighted
+loop budget. Both view-opening forms are covered; the producer's existing
+shape checks and the separate opening-prelude agreement remain intact. -/
+theorem hoist_sliceCopy_agree_of_loopBudget [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hsub : w.binary .sub = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (reserve : loopCost * 2 < w.call "#sliceCopy")
+    (rc rd : ElabRec C) (sc : ElabScope) (view : RawExpr)
+    (hpre : ∀ t opened, ElabAgree.Out sc (freshCapture "mv") t →
+      inlineSliceOpen (toString t) view = .ok opened →
+      ElabAgree.Agree sc (rc.elabStmtsP opened.2) (rd.elabStmtsP opened.2))
+    (hbody : ∀ ss, (∀ s ∈ ss, loopCost * ElabLoopMeasure.stmtCount s +
+      ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      ElabV3.exprPotential w (.call "#sliceCopy" [view])) →
+      ElabAgree.Agree sc (rc.elabStmtsP ss) (rd.elabStmtsP ss)) :
+    ElabAgree.Agree sc (hoistWith C rc (.call "#sliceCopy" [view]))
+      (hoistWith C rd (.call "#sliceCopy" [view])) := by
+  apply ElabAgree.hoistWith_sliceCopy_agree C rc rd sc view hpre
+  intro t opened P Γ E p L j r copy hopen ht hP hΓ hsynth hL hj hr
+  dsimp only
+  intro hws hout
+  obtain ⟨st, m, st', m', hrun⟩ := hout
+  apply hbody
+  intro s hs
+  exact Nat.lt_of_le_of_lt (ElabV3.stmt_loopBudget_le_list loopCost w _ s hs)
+    (ElabV3.sliceCopyBody_loopBudget_lt loopCost w ha hu hsub hlt had reserve
+      (toString t) view opened.1 opened.2 hopen _ (toString L) (toString j)
+      (toString r) E (exprShape C Γ (.name opened.1.base)) sc st st' m m' copy hrun)
+
+/-- The two generated-body reserves are simultaneously satisfiable at loop
+cost two, even with a nonzero ternary reserve. This is a local budget witness,
+not a choice of weights proved adequate for every elaborator arm. -/
+example : ∃ w : ElabV3.ExprWeights,
+    w.atom = 0 ∧ w.unary = 0 ∧ w.binary .sub = 0 ∧ w.binary .lt = 0 ∧
+    w.binary .add = 0 ∧ w.ternary = 1 ∧
+    2 + ElabV3.powerBodyPotentialBudget w < w.binary .pow ∧
+    2 * 2 < w.call "#sliceCopy" := by
+  refine ⟨{
+    atom := 0, unary := 0, binary := fun op => if op == .pow then 5 else 0,
+    ternary := 1, assignment := 1, compound := fun _ => 0,
+    call := fun f => if f == "#sliceCopy" then 5 else 0, named := 0, tuple := 0 }, ?_⟩
+  decide
+
 end Solidity.Examples.ElabTotalMeasureV3
