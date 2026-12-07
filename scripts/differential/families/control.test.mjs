@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generate, render, controlOptions, outputDirectory, evaluateBatch} from './control.mjs';
+import {generate, render, controlOptions, outputDirectory, evaluateBatch, main} from './control.mjs';
 import {seeded} from '../generate.mjs';
 import {minimize} from '../generate.mjs';
 test('control generation is deterministic, bounded and covers control forms', () => {
@@ -123,3 +123,8 @@ test('real control outcomes cover branches, loops, modifiers and halt/catch payl
       }
     } finally { rmSync(work, {recursive: true, force: true}); }
   });
+
+test('local campaign rejects wrong family before touching campaign output', async () => {
+  await assert.rejects(main(['--fuzz', '7', '1', '--family', 'storage',
+    '--compiler', '/missing/compiler.js', '--out', '/missing/output']), /expected --family control/);
+});
