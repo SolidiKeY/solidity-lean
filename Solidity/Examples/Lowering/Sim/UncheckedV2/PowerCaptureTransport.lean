@@ -41,6 +41,30 @@ example : (signedPrefix 8 (.user "base") (.user "result") .here
       (t := .val .uint) ⟨0, by decide⟩).push (t := .val .int) ⟨1, by decide⟩,
       List.prefix_refl _⟩ := by rfl
 
+/-- A failing signed base stops the prefix before capture or assignment. -/
+example : (signedPrefix 8 (.user "base") (.user "result") .here
+    (.binop .div rfl rfl (.simple (.lit 1 (by decide))) (.simple (.lit 0 (by decide))))
+    (.simple (.lit 3 (by decide)))).run (initial 12 (by decide)) = .error .revert := by
+  apply signedPrefix_base_error
+  rfl
+
+/-- A failing exponent propagates exactly after the successful base capture. -/
+example : (signedPrefix 8 (.user "base") (.user "result") .here (.simple (.local .here))
+    (.binop .div rfl rfl (.simple (.lit 1 (by decide))) (.simple (.lit 0 (by decide))))).run
+      (initial 12 (by decide)) = .error .revert := by
+  apply signedPrefix_result_error (word := ⟨12, by decide⟩)
+  · rfl
+  · rfl
+
+/-- The common unsigned route wraps uint8 power and retains a base/destination alias. -/
+example : (captureProgram (C := C) ⟨false, 8, by decide⟩ (.user "base") (.user "result")
+    .here .here (.there .here)).run
+      (((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨20, by decide⟩) =
+    .ok ⟨(((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨144, by decide⟩),
+      List.prefix_refl _⟩ := by rfl
+
+#print axioms simulates
+#print axioms captures_fresh
 #print axioms shifted_wrap
 #print axioms signedReadback_run
 #print axioms signedPrefix_run
