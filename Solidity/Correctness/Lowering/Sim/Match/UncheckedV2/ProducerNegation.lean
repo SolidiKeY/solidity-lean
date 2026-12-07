@@ -1,4 +1,4 @@
-import Solidity.Semantics.RunFuel
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 
 /-! Capture-preserving adapters for the unchecked signed-negation producer.
 These equations retain both producer temporaries and the complete target state.
@@ -40,6 +40,72 @@ theorem captures_run (unsignedName signedName : Var) (out : Idx Γ (.val .int))
     cases hsecond : second.evalT (target.push (t := .val .uint) u) with
     | error err => rfl
     | ok v => rfl
+
+
+/-- The actual Source spelling of one primitive local negation assignment. -/
+def sourceExpr (dest operand : String) : Source.Syn .expr :=
+  .assign .assign (.ident dest) (.unaryPrefix .neg (.ident operand))
+
+def raw (dest operand : String) : List RawStmt :=
+  [.unchecked [.assign (.name dest) (.unop .neg (.name operand))]]
+
+def sourceItems (dest operand : String) : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block
+    (.cons (.stmtItem (.simpleStmt (.exprStmt (sourceExpr dest operand)))) .nil))) .nil
+
+def sourceSyntax (dest operand : String) : Source.Syn (.stmt .body) :=
+  .blockStmt (.block (sourceItems dest operand))
+
+/-- The published spelling relation connects the exact raw input to this block. -/
+theorem source_spelled (T : Solidity.Correctness.Lowering.Total.Decode.Tables)
+    (dest operand : String) :
+    Solidity.Correctness.Lowering.Total.Spells.ItemsT T .body
+      (raw dest operand) (sourceItems dest operand) :=
+  .unchecked (.stmt (.simple (.assign (.name dest) (.neg (.name operand)))) .nil) .nil
+
+
+/-- The assignment conversion is derived, rather than required as an extra
+assumption. The operand of unary negation needs no conversion. -/
+theorem integer_identity (E : Source.Env) (t : Source.IntTy) :
+    (Source.STy.int t).implicit E.isBase E.mapFree (.int t) = true := by
+  change Source.IntTy.implicit t t = true
+  simp only [Source.IntTy.implicit, beq_self_eq_true, Nat.le_refl,
+    decide_true, Bool.and_true, Bool.true_or]
+
+/-- Construct the ordinary published typing derivation from name resolution.
+There is no distinctness requirement on names or indices. -/
+def sourceTyping (Q : Source.Ctx) (L : List (String × Source.STy))
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest operand : String) (di ai : Nat)
+    (dr : (Q.at L).resolve dest = some (.loc di))
+    (ar : (Q.at L).resolve operand = some (.loc ai))
+    (dt : (Q.at L).tys[di]? = some (.int (Solidity.Lowering.V07.SignedWidthCasts.ty bits valid)))
+    (ah : (Q.at L).tys[ai]? = some (.int (Solidity.Lowering.V07.SignedWidthCasts.ty bits valid))) :
+    Source.StmtD Q L (sourceSyntax dest operand) L :=
+  .block (.unchecked (.stmt (.expr
+    (.assign (.loc dr dt) (.neg (.loc ar ah) rfl)
+      (integer_identity Q.env _) rfl)
+      (by simp only [sourceExpr, Source.Syn.isUnderscore, Bool.and_false])) .nil) .nil)
+
+/-- Resolution retains exactly the unchecked block and assignment conversion
+used by the published local simulation theorem. This is a typing link, not an
+elaboration receipt or a producer-program equality. -/
+theorem source_resolved (Q : Source.Ctx) (L : List (String × Source.STy))
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest operand : String) (di ai : Nat)
+    (dr : (Q.at L).resolve dest = some (.loc di))
+    (ar : (Q.at L).resolve operand = some (.loc ai))
+    (dt : (Q.at L).tys[di]? = some (.int (Solidity.Lowering.V07.SignedWidthCasts.ty bits valid)))
+    (ah : (Q.at L).tys[ai]? = some (.int (Solidity.Lowering.V07.SignedWidthCasts.ty bits valid))) :
+    (sourceTyping Q L bits valid dest operand di ai dr ar dt ah).toR =
+      negationBlock (R := Q.rets) (M := Q.inModifier)
+        (Solidity.Lowering.V07.SignedWidthCasts.ty bits valid)
+        (Source.Idx.ofGet? _ di dt) (Source.Idx.ofGet? _ ai ah)
+        (.inl (integer_identity Q.env _)) := rfl
+
+#print axioms integer_identity
+#print axioms source_spelled
+#print axioms source_resolved
 
 #print axioms captures_run
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerNegation

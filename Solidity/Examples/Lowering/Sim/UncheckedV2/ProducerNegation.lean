@@ -24,7 +24,8 @@ open Lean Elab Term in
 elab "capture_unchecked_negation_control%" n:num : term => do
   let alias := n.getNat == 1
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
-  let raw : List RawStmt := [.unchecked [.assign (.name (if alias then "a" else "z")) (.unop .neg (.name "a"))]]
+  let raw := Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.raw
+    (if alias then "a" else "z") "a"
   let loweredResult := (((lowerLoops none raw).run { funs := [] }).run (locals, 0)).run {}
   match loweredResult with
   | .error e => throwError "lowering refused: {e}"
