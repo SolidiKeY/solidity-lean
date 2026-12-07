@@ -60,8 +60,7 @@ export async function controlOptions(args) {
   const {fuzzOptions} = await import('../run.mjs');
   const familyIndex = args.indexOf('--family');
   if (familyIndex < 0 || args[familyIndex + 1] !== 'control') throw Error('expected --family control');
-  const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
-  return {...fuzzOptions(parsed), family:'control'};
+  return fuzzOptions(args);
 }
 /** Family-local deployment adapter. The scalar fallback uses selfAddress=0;
  * that is not the environment of a deployed self-call. Supply the existing

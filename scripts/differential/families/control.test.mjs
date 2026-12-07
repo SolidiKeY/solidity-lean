@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generate, render, controlOptions, outputDirectory} from './control.mjs';
+import {generate, render, controlOptions, outputDirectory, evaluateBatch} from './control.mjs';
 import {seeded} from '../generate.mjs';
 import {minimize} from '../generate.mjs';
 test('control generation is deterministic, bounded and covers control forms', () => {
@@ -71,3 +71,55 @@ test('scoped loop bounds remain shrinkable while a loop is retained', async () =
     assert.match(reduced.record.statements[0], /uint256 bound = uint256\(0\)/);
   }
 });
+
+// Opt in to the real, pinned compiler + typed interpreter + EVM route after
+// building Solidity.Tools.Upstream. These checks are executable evidence only.
+test('real control outcomes cover branches, loops, modifiers and halt/catch payloads',
+  {skip: !process.env.CONTROL_SOLC, timeout: 300000}, async () => {
+    const {compiler} = await import('../../evm-reference/generated.mjs');
+    const {mkdtempSync, rmSync} = await import('node:fs');
+    const {tmpdir} = await import('node:os');
+    const {join} = await import('node:path');
+    const word = n => BigInt(n).toString(16).padStart(64, '0');
+    const errorString = text => '0x08c379a0' + word(32) + word(Buffer.byteLength(text)) +
+      Buffer.from(text).toString('hex').padEnd(64, '0');
+    const cases = [
+      ['if true', 'if (a == 0) { a = 3; } else { a = 7; }', 3],
+      ['if false', 'if (a != 0) { a = 3; } else { a = 7; }', 7],
+      ['for continue and break', 'for (uint256 i = 0; i < 5; i++) { if (i == 1) continue; if (i == 4) break; a += i; }', 5],
+      ['while continue and break', 'uint256 i = 0; while (i < 5) { i++; if (i == 1) continue; if (i == 4) break; a += i; }', 5],
+      ['do executes once', 'do { a++; } while (a < 0);', 1],
+      ['do continue and break', 'uint256 i = 0; do { i++; if (i == 1) continue; if (i == 4) break; a += i; } while (i < 5);', 5],
+      ['internal early return', 'a = helper(a, 9);', 9],
+      ['internal fallthrough', 'a = helper(9, a);', 9],
+      ['early return skips tail', 'return 7; a = 99;', 7],
+      ['guard success', '', 0, 1],
+      ['guard failure', '', errorString('guard'), 1, '16'],
+      ['modifier continuation', 'a++;', 3, 2],
+      ['modifier early return', 'return ticks;', 2, 2],
+      ['require success', 'require(a == 0, "control require");', 0],
+      ['require failure', 'require(a != 0, "control require");', errorString('control require')],
+      ['revert message', 'revert("control revert");', errorString('control revert')],
+      ['custom revert payload', 'revert Control(7);', '0x0a196c64' + word(7)],
+      ['assert success', 'assert(a == 0);', 0],
+      ['assert panic', 'assert(a != 0);', '0x4e487b71' + word(1)],
+      ['try success', 'try this.probe(5, 1) returns (uint256 value) { a = value; } catch { a = 99; }', 5],
+      ['catch Error', 'try this.probe(0, 1) returns (uint256 value) { a = value; } catch Error(string memory) { a = 11; } catch { a = 99; }', 11],
+      ['catch Panic', 'try this.probe(16, 1) returns (uint256 value) { a = value; } catch Panic(uint256) { a = 12; } catch { a = 99; }', 12],
+      ['catch custom bytes', 'try this.probe(0, 0) returns (uint256 value) { a = value; } catch Error(string memory) { a = 98; } catch Panic(uint256) { a = 99; } catch (bytes memory) { a = 13; }', 13],
+    ];
+    const records = cases.map(([, statement, , modifier = 0, a = '0']) => render({
+      family: 'control', a, b: '0', modifier, statements: statement ? [statement] : []
+    }));
+    const work = mkdtempSync(join(tmpdir(), 'control-real-'));
+    try {
+      const results = await evaluateBatch(records, compiler(process.env.CONTROL_SOLC), work);
+      for (const [i, actual] of results.entries()) {
+        const [name, , expected] = cases[i];
+        assert.equal(actual.status, 'agree', name + ': ' + JSON.stringify(actual));
+        const failed = typeof expected === 'string';
+        assert.deepEqual(actual.lean, {status: 'observed', failed,
+          returnData: failed ? expected : '0x' + word(expected)}, name);
+      }
+    } finally { rmSync(work, {recursive: true, force: true}); }
+  });
