@@ -263,10 +263,10 @@ If the consumer needs recursive instrumentation, its call/rollback/observation
 contract must be specified and reviewed before this boundary can be delivered
 as sufficient. No target execution is used to define these observations.
 
-Counterexample requiring review: `uint8(255) + uint8(1)` in an ignoring region.
-The candidate refuses before writeback; the 256-bit target guard passes, then the
-narrow guard fails after capture/write. This mismatch is unresolved, not an
-accepted exclusion or producer premise.
+Schematic mismatch requiring review: `uint8(255) + uint8(1)`. The candidate
+refuses before writeback; wide arithmetic can pass before a later narrow failure.
+Actual Request admissibility and capture/write placement remain unproved; this
+is not an accepted exclusion or producer premise.
 
 ## Review and delivery obligations
 
