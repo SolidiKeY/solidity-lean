@@ -498,6 +498,101 @@ theorem castCapture_signed_quotient_checked (Γ : ECtx) (a b : String) (n k : Na
   rw [signedAt_quotient_check C Γ.toNCtx a b n narrow ia ib hta hia htb hib]
   rfl
 
+/-- Actual preprocessing reaches the full-width tree and retains the complete existing
+post-hoist continuation. No hoist result, shape-check success or emission is assumed. -/
+theorem preprocess_int_div_fullwidth (rc : ElabRec C) (Γ : ECtx) (d a b : String)
+    (k : Nat) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256)) :
+    elabStmtPWith C rc (.assign (.name d) (.binop .div (.name a) (.name b))) sc (Γ, k) memo =
+      (do
+        let (P, s) ← rc.hoistStmt (.assign (.name d) (.call "int" [.binop .mulW
+          (.call "uint" [.binop .div (.name a)
+            (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+              (.unop .neg (.name b)) (.name b))])
+          (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+            (.num (2 ^ 256 - 1)) (.num 1))]))
+        let Γ' ← ctx
+        match s with
+        | .declStorage T _ (some e) | .declMemory T _ (some e) =>
+          ElabM.lift (shapeCheck C Γ' (← ElabM.lift (elabTyW C T)).2 e)
+        | .assign l r =>
+          if (widthPath? C Γ' l).any (fun (entry : List (String × Nat) × String × Ty) => entry.2.2 matches .ref _) then
+            match synth C Γ'.toNCtx l with
+            | .ok (.path (.ref _) (.loc _)) => ElabM.lift (storageCopyShape C Γ' (placeShape C Γ' l) r)
+            | _ => ElabM.lift (shapeCheck C Γ' (placeShape C Γ' l) r)
+        | _ => pure ()
+        let Q ← rc.elabStmt1 s
+        match s with
+        | .declStorage T x _ | .declMemory T x _ | .declStoragePush T x _ =>
+          declareShape x (← ElabM.lift (elabTyW C T)).2
+        | _ => pure ()
+        pure (P ++ Q)) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop .div (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? C Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt C Γ raw = .ok raw := by
+    simp [bytesStmt, raw, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?]; rfl
+  let rewritten := RawStmt.assign (.name d) (.call "int" [.binop .mulW
+    (.call "uint" [.binop .div (.name a)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.unop .neg (.name b)) (.name b))])
+    (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1))])
+  have narrowed : raw.mapExprsM (narrowPure C sc.unchecked Γ) = .ok rewritten := by
+    have hn := narrow_int_quotrem C true false Γ a b 256 ha hb
+    simp only [Bool.not_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl] at hn
+    simp only [raw, rewritten, RawStmt.mapExprsM, unc, narrowPure_other, hn, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val .int 256)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  rfl
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -619,3 +714,7 @@ end Solidity.UncheckedQuotRemProducerV2
  Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_signed_quotient_checked
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_fullwidth' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_fullwidth
