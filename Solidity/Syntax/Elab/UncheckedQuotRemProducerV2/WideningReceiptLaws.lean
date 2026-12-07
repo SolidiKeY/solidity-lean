@@ -259,3 +259,75 @@ theorem preprocess_int_div_widening (rc : ElabRec C) (Γ : ECtx) (d a b : String
 #guard_msgs in
 #print axioms preprocess_int_div_widening
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract)
+/-- Three actual successful capture checks retain the destination's raw type. -/
+theorem lookup_after_three_fresh (Γ : ECtx) (d x y z : String)
+    (old tx ty tz : LocalTy) (hd : Semantics.lookupBy d Γ = some old)
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x, tx) :: Γ) y = .ok ())
+    (fz : checkFresh C ((y, ty) :: (x, tx) :: Γ) z = .ok ()) :
+    Semantics.lookupBy d ((z, tz) :: (y, ty) :: (x, tx) :: Γ) = some old := by
+  exact lookup_after_fresh C _ z d tz old
+    (lookup_after_fresh C _ y d ty old
+      (lookup_after_fresh C Γ x d tx old hd fx) fy) fz
+variable [FreshNames]
+/-- A scalar destination still has no reference-width path after those captures. -/
+theorem widthPath_after_three_fresh (Γ : ECtx) (d x y z : String)
+    (p : PrimTy) (n : Nat) (rows : List (String × Nat)) (tx ty tz : LocalTy)
+    (hd : Semantics.lookupBy d Γ = some (.val p n rows))
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x, tx) :: Γ) y = .ok ())
+    (fz : checkFresh C ((y, ty) :: (x, tx) :: Γ) z = .ok ()) :
+    widthPath? C ((z, tz) :: (y, ty) :: (x, tx) :: Γ) (.name d) = none := by
+  have preserved := lookup_after_three_fresh C Γ d x y z _ tx ty tz hd fx fy fz
+  simp only [widthPath?, preserved]
+/-- Width erasure does not erase the actual parsed-collision choice of typed slot. -/
+theorem int_capture_idx_width (Γ : ECtx) (capture d : String) (n : Nat) :
+    (ECtx.toNCtx ((capture, LocalTy.val .int n) :: Γ)).idx (Var.ofName d) (.val .int) =
+      if Var.ofName capture = Var.ofName d then .ok .here
+      else (Γ.toNCtx.idx (Var.ofName d) (.val .int)).map Idx.there := by
+  exact int_capture_idx Γ capture d
+/-- Actual destination slot after three signed captures, including every parsed collision. -/
+theorem int_three_capture_idx (Γ : ECtx) (d x y z : String) (nx ny nz : Nat)
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id) :
+    let after : ECtx := (z, .val .int nz) :: (y, .val .int ny) :: (x, .val .int nx) :: Γ
+    let chosen : Idx after.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    after.toNCtx.idx (Var.ofName d) (.val .int) = .ok chosen := by
+  dsimp only
+  simp only [int_capture_idx_width, hid]
+  by_cases hz : Var.ofName z = Var.ofName d <;>
+    by_cases hy : Var.ofName y = Var.ofName d <;>
+      by_cases hx : Var.ofName x = Var.ofName d <;> simp only [hz, hy, hx, ↓reduceIte] <;> rfl
+/-- Signed type lookup survives even when a parsed collision selects a new signed capture. -/
+theorem int_three_capture_type (Γ : ECtx) (d x y z : String) (nx ny nz : Nat)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int)) :
+    (ECtx.toNCtx ((z, .val .int nz) :: (y, .val .int ny) :: (x, .val .int nx) :: Γ)).lookupTy
+      (Var.ofName d) = some (.val .int) := by
+  change (if Var.ofName z = Var.ofName d then some (LTy.val .int)
+    else if Var.ofName y = Var.ofName d then some (LTy.val .int)
+    else if Var.ofName x = Var.ofName d then some (LTy.val .int)
+    else Γ.toNCtx.lookupTy (Var.ofName d)) = _
+  simp only [htd, ite_self]
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.lookup_after_three_fresh' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms lookup_after_three_fresh
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.widthPath_after_three_fresh' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms widthPath_after_three_fresh
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_capture_idx_width' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms int_capture_idx_width
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_three_capture_idx' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms int_three_capture_idx
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_three_capture_type' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms int_three_capture_type
+end Solidity.UncheckedQuotRemProducerV2
