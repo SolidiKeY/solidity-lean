@@ -130,6 +130,7 @@ example (b : Body) (same : b.SameInput CoverageV3.Callee.ordinaryBody)
 #print axioms empty_sameInput
 #print axioms missing_metadata_refused
 #print axioms parameter_return_capture
+#print axioms produce_refuses_parts
 #print axioms produce_bound
 #print axioms produce_function
 #print axioms produce_header

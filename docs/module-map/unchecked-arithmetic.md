@@ -336,7 +336,7 @@ initializers; this is not the constructor producer's replacement of `C.ctor`.
 - `(Source.elabBody s.source.res.env s.declaration).map Subtype.val = some s.body`.
 
 `produce_function` reuses `CalleeBinding.fromFunctions_frame` for
-frame correspondence and exposes `fromMetadata_header` /
+frame correspondence; `produce_header` exposes `fromMetadata_header` /
 `functionDecl_faithful` certificates for node/modifier identity: retain the original source metadata and exact function
 node, signature, ordered modifier spelling and original body spelling;
 `s.frame.names = d.params.map (fun p => some p.1)` and the corresponding return
