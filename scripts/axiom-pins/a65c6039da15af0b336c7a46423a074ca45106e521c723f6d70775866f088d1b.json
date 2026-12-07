@@ -12,10 +12,23 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.castCapture_signed_quotient_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_decl_prefix": [
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_decl_single": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.check_binary_value": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.check_unary_value": [
+  "Quot.sound",
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.enumCapture_int_name_error": [
@@ -87,6 +100,15 @@
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.quotient_word_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.signedAt_quotient_check": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.synth_uint_literal_op": [
   "Quot.sound",
   "propext"
  ],

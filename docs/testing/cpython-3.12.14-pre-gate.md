@@ -2898,13 +2898,9 @@ only this new supplement root after checking ownership and live processes;
 the original archive, source/build, installed prefix and earlier evidence remain
 retained. No system configuration, source or assertion changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, remaining optional/platform/debug/memory
-coverage, original tested handoff, artifact-integrity/signer limitations,
-H7503/H7505 exact-command positive/negative controls and resolution environment,
-workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
-remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
-`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 bounded full-size bigmem coverage
 
@@ -2980,13 +2976,9 @@ Rollback removes only this supplement root after ownership/process checks;
 original archives, source/build, installed prefix and earlier evidence remain
 retained. No system configuration changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, remaining optional/platform/debug/memory
-coverage, original tested handoff, artifact-integrity/signer limitations,
-H7503/H7505 exact-command positive/negative controls and resolution environment,
-workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
-remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
-`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 cross-supplement skip reconciliation
 
@@ -3161,14 +3153,9 @@ ownership and live processes; original archives, source/build, installed prefix,
 prior reconciliation and earlier evidence remain retained. No system
 configuration changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
-and external-service coverage, original tested handoff, artifact-integrity/signer
-limits, H7503/H7505 exact-command positive/negative controls and resolution
-environment, workflow equivalence, and factory host rollout/validation and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
-Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
-unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 command-local locale prerequisites
 
@@ -3245,14 +3232,9 @@ checks; child environment settings end with their processes. Original archives,
 source/build, installed prefix, compiled locales, prior reconciliations and
 earlier evidence remain retained.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
-and external-service coverage, original tested handoff, artifact-integrity/signer
-limits, H7503/H7505 exact-command positive/negative controls and resolution
-environment, workflow equivalence, and factory host rollout/validation and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
-Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
-unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 optional ZIP complexity attempt
 
@@ -3344,13 +3326,74 @@ prior reconciliations and predecessor artifacts remain separate.
 
 The changed-environment result, predecessor complexity failure, original
 full-suite/timezone failures and all skip/interruption ledgers remain recorded.
-Successful complete-suite validation, unresolved optional/platform/debug/memory
-and external-service coverage, original tested handoff, artifact-integrity/signer
-limits, H7503/H7505 exact-command positive/negative controls and resolution
-environment, workflow equivalence, and factory host rollout/validation and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
-Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
-unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Historical timezone-data diagnostic
+
+One separate copied, pip-free venv used the same verified 3.12.14 binary/stdlib
+and five companion pins from **Installed-prefix optional-package supplement**, with `tzdata==2020.1` (IANA `2020a`, matching the
+unchanged fixture metadata). Its wheel was 337,509 bytes, SHA256
+`02aa27fe896fbd4d3b530fa1c8a28602dfd890b0c1c8710f3911167c18d4b7ba`,
+matching public PyPI metadata; signer verification remains open. This diagnoses
+data vintage, not a deployment downgrade or current-data coverage.
+
+In fresh owned paths, select the three methods `test_folds_and_gaps`,
+`test_folds_from_utc`, `test_unambiguous` under each
+`test.test_zoneinfo.test_zoneinfo.{CTZDataTests,TZDataTests}` (six full IDs):
+
+```sh
+CI=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+HYPOTHESIS_STORAGE_DIRECTORY="$root/hypothesis-state" TMPDIR="$tmp" \
+ "$root/venv/bin/python" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+ --randseed=4189813857 --tempdir="$tmp" --junit-xml="$root/evidence/vintage.xml" \
+ --matchfile="$root/evidence/vintage.selectors" test_zoneinfo
+```
+
+One attempt: six methods passed, zero failures/errors/skips or environment
+changes, exit 0; runner 481 ms, guarded wrapper 2.424 s, minimum available memory
+17,686,093,824 bytes. Existing guards applied; no timeout or surviving process.
+An XML accounting `classname` KeyError was corrected to full `name`; no rerun.
+All 26 current-data failure records remain unresolved; reconciliation is
+unchanged and excludes these historical passes. Different paths/time also
+limit causal inference. Source, binary and both package manifests still match.
+Archive raw evidence before removing only this fresh root and empty temporary
+directory; retain prior environments, fixtures and every acceptance obligation.
+
+## Retained-r1207 BytesWarning prerequisite
+
+`test.test_bytes.AssortedBytesTest.test_compare` requires
+`sys.flags.bytes_warning`. One isolated selection used the retained installed
+3.12.14 executable/stdlib and assertions, with `-bb`:
+
+```sh
+TMPDIR="$tmp" "$prefix/bin/python3.12" -E -bb -Wd -m test -j1 -v -u all \
+ --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
+ --junit-xml="$root/evidence/warning.xml" \
+ --match test.test_bytes.AssortedBytesTest.test_compare test_bytes
+```
+
+Fresh owned root/temp paths and the existing serial guard were used. The single
+attempt passed one method, zero failures/errors/skips or environment changes,
+exit 0; runner 181 ms, wrapper 2.144 s, minimum available memory
+17,740,226,560 bytes. No timeout, interruption or surviving process was observed;
+the temporary directory was empty. Existing source/binary/extension/installed
+stdlib preservation checks passed.
+
+Fresh reconciliation over 21 runs/45 hashed inputs changes exactly this original
+skip's link: 198 later case passes, six failures, four later skips, 95 parent-only
+links, ten descendant links and 1,195 unmatched entries. All 1,508 original rows
+and the separate skipped-group map remain unchanged. Historical timezone passes
+remain excluded. Four source-reviewed compileall/SIGINT variant skips remain unexecuted and
+unwaived; their wrappers deliberately set the skipping conditions.
+
+Archive raw results, commands, identity/preservation, source-review and accounting
+receipts before removing only this supplement root and empty temporary path.
+Retain all prior inputs. Replay archived `reconcile.py` and `validate.py` against
+those paths. All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Exact local resolution and actual-patch negative control
 
