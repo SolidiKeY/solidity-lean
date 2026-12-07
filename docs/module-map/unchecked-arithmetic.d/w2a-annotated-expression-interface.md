@@ -1,5 +1,5 @@
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Actual registered inference, named selection and local-context transport; re-exports raw provenance. Retains real guards, fuel, padding, duplicate origins and refusal behavior. |
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation/Provenance.lean` | Raw trees, complete modes, occurrence placement and producer/hoist receipts. Full state/memo/failure equations and reached-callback transport; semantic correspondence remains a separate obligation. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Resolved-tree evaluation, Source inheritance, occurrence queries, mode installation and local-action/context transport through real helper and conversion paths. |
-| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping, conversions, both pipelines, rational folding and named-selection refusal controls. |
-| `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | Descendant-mode, placement, producer receipts, callback sequencing and context/state transport controls; independently imports RegisteredAnnotation. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Registered inference, guarded named selection and local-context transport; re-exports provenance. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation/Provenance.lean` | Raw trees, modes, placement and full producer/hoist state, memo and failure receipts. Global semantic correspondence remains open. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Resolved evaluation, Source inheritance, occurrence queries and mode/context transport through actual helper/conversion paths. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Wrapping, conversions, both pipelines, folding and named-selection controls. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | Descendant modes, placement, producer receipts and callback/context controls; imports RegisteredAnnotation independently. |
