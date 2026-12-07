@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import selectors
 import struct
 import subprocess
 import tempfile
@@ -29,6 +30,24 @@ def ticks(pid):
     return int(raw[raw.rfind(')')+2:].split()[19])
 
 
+CONTROL_TIMEOUT_SECONDS = 120
+
+
+def handshake(process, expected, deadline):
+    """Bound the entire handshake, including silence and partial lines."""
+    data = bytearray()
+    with selectors.DefaultSelector() as selector:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while not data.endswith(b'\n'):
+            remaining = deadline - time.monotonic()
+            need(remaining > 0 and selector.select(remaining), 'handshake timeout')
+            part = os.read(process.stdout.fileno(), 1)
+            need(part, 'worker closed handshake early')
+            data.extend(part)
+            need(len(data) <= 128, 'oversized handshake')
+    need(bytes(data) == expected, 'unexpected control handshake')
+
+
 def run(binary, mode, directory, sdk, *, configured=True, residency=False):
     env=os.environ.copy()
     for key in ('SOLKEY_U01_KERNEL_DIR','SOLKEY_U01_KERNEL_CONTEXT_SHA256','SOLKEY_U01_TELEMETRY'):
@@ -37,16 +56,16 @@ def run(binary, mode, directory, sdk, *, configured=True, residency=False):
         env.update(SOLKEY_U01_KERNEL_DIR=str(directory), SOLKEY_U01_KERNEL_CONTEXT_SHA256='b'*64,
                    SOLKEY_U01_TELEMETRY=json.dumps({'schemaVersion':1,'runId':'controls','selectionId':mode,'mode':'certified'}))
     started=time.monotonic_ns()
+    deadline=time.monotonic()+CONTROL_TIMEOUT_SECONDS
     process=subprocess.Popen([str(binary),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE,text=True,env=env)
+                             stderr=subprocess.PIPE,bufsize=0,env=env)
     try:
-        line=process.stdout.readline().strip()
-        need(line==f'BOOT {process.pid}',f'bad boot handshake: {line}')
+        handshake(process,f'BOOT {process.pid}\n'.encode(),deadline)
         binding=WorkerBinding(process.pid,ticks(process.pid),{'x86_64':1,'aarch64':2}[platform.machine()],sdk,'b'*64)
         rss=None
         if residency:
-            process.stdin.write('go\n'); process.stdin.flush()
-            need(process.stdout.readline().strip()=='READY','missing residency handshake')
+            process.stdin.write(b'go\n'); process.stdin.flush()
+            handshake(process,b'READY\n',deadline)
             target=f'{process.pid}:{binding.start_ticks}.kernel-v1'
             active=False; rss=0
             for row in Path(f'/proc/{process.pid}/smaps').read_text().splitlines():
@@ -55,10 +74,13 @@ def run(binary, mode, directory, sdk, *, configured=True, residency=False):
                 elif active and row.startswith('Rss:'):
                     rss+=int(row.split()[1])*1024
             need(rss>=FILE_BYTES,f'fixed mapping not resident at READY: {rss}/{FILE_BYTES}')
-        stdout,stderr=process.communicate('go\n',timeout=120)
+        remaining=deadline-time.monotonic()
+        need(remaining>0,'control deadline expired')
+        stdout,stderr=process.communicate(b'go\n',timeout=remaining)
     except BaseException:
         process.kill(); process.communicate(); raise
     ended=time.monotonic_ns()
+    stdout,stderr=stdout.decode(),stderr.decode()
     need(process.returncode==0,f'{mode}: return {process.returncode}; {stdout}; {stderr}')
     need(f'PASS {mode}' in stdout,f'missing pass: {stdout}')
     return binding,started,ended,stdout,rss
