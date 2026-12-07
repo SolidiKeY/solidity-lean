@@ -1461,4 +1461,35 @@ example [FreshNames] (b c r : String) (sc : ElabScope) (locals : ECtx)
     exact Or.inl ((list_error_iff none .brk [] {} sc (locals, counter) memo _).mpr
       (Or.inl (brk_outside none {} rfl sc locals counter memo)))
 
+/-- Refusal after a body flag write and capture propagates through every finisher form. -/
+example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt)
+    (isDo : Bool) (alias why : String) (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (n : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c init upd isDo (do
+      set ({ cnt := some alias, inLoop := true } : LoopFlags); let _ ← freshCapture "prefix"
+      throw why)).run outer).run sc).run (locals, n)).run memo = .error why := by
+  apply (loopFinish_error_iff _ _ _ _ _ _ outer sc (locals, n) memo why).mpr
+  rfl
+
+/-- A do-loop enters loop mode before a functionless return refuses beside held aliases. -/
+example [FreshNames] (outer : LoopFlags) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((((lowerLoop none (.doWhile {} [.ret none] (.bool false))).run outer).run sc).run st).run memo =
+      .error "`return` outside a function's body" := by
+  apply (loop_error_iff _ _ outer sc st memo _).mpr
+  dsimp only [LowerKernel.loopGuard, LowerKernel.loopParts, LowerKernel.loopBody]
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+  rfl
+
+/-- Actual body capture advances the replay world, preserving the original outer flags. -/
+example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt) (isDo : Bool)
+    (outer flags : LoopFlags) (sc : ElabScope) (locals : ECtx) (n : Nat) (memo : CallMemo) :
+    let body : LowerM (List RawStmt × List Abrupt) := do
+      set flags; let _ ← freshCapture "prefix"; pure ([], [.brk, .ret, .cnt, .brk])
+    ((((LowerKernel.loopFinish spec c init upd isDo body).run outer).run sc).run (locals, n)).run memo =
+    ((((LowerKernel.loopFinish spec c init upd isDo (do
+      set flags; pure ([], [.brk, .ret, .cnt, .brk]))).run outer).run sc).run (locals, n + 1)).run memo := by
+  dsimp only
+  exact loopFinish_body_run_ok _ _ _ _ _ _ outer flags sc (locals, n) (locals, n + 1) memo memo _ rfl
+
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

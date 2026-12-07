@@ -737,4 +737,210 @@ theorem try_error_prefixes_reserved [FreshNames] (rs : Option (List String))
           exact Or.inr ⟨pnc', c, f3, s3, m3, h3, ctx3.trans (ctx2.trans ctx1),
             cache3.trans (cache2.trans cache1), grow3, Nat.le_trans floor2 grow3, last⟩
 
+/-- Share the actual post-body continuation independently of the body action. -/
+private theorem uniform_entry [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (isDo : Bool) :
+    ∃ K : LoopFlags → List RawStmt × List Abrupt → LowerM (RawStmt × List Abrupt),
+      ∀ bodyCall : LowerM (List RawStmt × List Abrupt),
+      LowerKernel.loopFinish spec c init upd isDo bodyCall =
+        (do let outer ← get; set (entry outer); let r ← bodyCall; K outer r) :=
+  ⟨_, fun _ => rfl⟩
+
+/-- Replay an actual successful body at its exact post-world, retaining the original outer flags. -/
+theorem loopFinish_body_run_ok [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt))
+    (outer flags : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (result : List RawStmt × List Abrupt)
+    (ok : (((bodyCall.run (entry outer)).run sc).run before).run memo =
+      .ok (((result, flags), after), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd isDo bodyCall).run outer).run sc).run before).run memo =
+    ((((LowerKernel.loopFinish spec c init upd isDo (do set flags; pure result)).run outer).run sc).run after).run memo' := by
+  obtain ⟨K, shape⟩ := uniform_entry spec c init upd isDo
+  simp only [shape]
+  change ((((bodyCall >>= K outer).run (entry outer)).run sc).run before).run memo =
+    ((((K outer result).run flags).run sc).run after).run memo'
+  exact run_bind_ok bodyCall (K outer) (entry outer) flags sc before after memo memo' result ok
+
+private theorem bind_ne_error {α β : Type} (x : LowerM α) (f : α → LowerM β)
+    (fl : LoopFlags) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (why : String)
+    (hx : (((x.run fl).run sc).run st).run memo ≠ .error why)
+    (hf : ∀ a mid after m, ((((f a).run mid).run sc).run after).run m ≠ .error why) :
+    ((((x >>= f).run fl).run sc).run st).run memo ≠ .error why := by
+  intro bad
+  rcases (run_bind_error_iff x f fl sc st memo why).mp bad with bad | ⟨a, mid, after, m, ok, bad⟩
+  · exact hx bad
+  · exact hf a mid after m bad
+
+private theorem capture_ne_error [FreshNames] (base : String) (fl : LoopFlags)
+    (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((show LowerM Var from do let x ← freshCapture base; pure x).run fl).run sc).run before).run memo ≠
+      .error why := by
+  rcases before with ⟨locals, counter⟩
+  intro bad
+  change Except.ok (((_, fl), (locals, counter + 1)), memo) = Except.error why at bad
+  cases bad
+
+private def NoError {α : Type} (x : LowerM α) : Prop :=
+  ∀ fl sc st memo why, (((x.run fl).run sc).run st).run memo ≠ .error why
+
+private theorem noError_pure {α : Type} (a : α) : NoError (pure a) := by
+  intro fl sc st memo why bad
+  cases bad
+
+private theorem noError_get : NoError (get : LowerM LoopFlags) := by
+  intro fl sc st memo why bad
+  cases bad
+
+private theorem noError_set (fl : LoopFlags) : NoError (set fl : LowerM PUnit) := by
+  intro fl sc st memo why bad
+  cases bad
+
+private theorem noError_bind {α β : Type} {x : LowerM α} {f : α → LowerM β}
+    (hx : NoError x) (hf : ∀ a, NoError (f a)) : NoError (x >>= f) := by
+  intro fl sc st memo why
+  exact bind_ne_error x f fl sc st memo why (hx fl sc st memo why)
+    (fun a mid after m => hf a mid sc after m why)
+
+private theorem noError_capture [FreshNames] (base : String) :
+    NoError (show LowerM Var from freshCapture base) := by
+  intro fl sc st memo why
+  exact capture_ne_error base fl sc st memo why
+
+private theorem noError_guard [FreshNames] (kinds : List Abrupt) (cond : Option RawExpr) :
+    NoError (notAny kinds cond) := by
+  intro fl sc st memo why
+  exact notAny_ne_error kinds cond fl sc st memo why
+
+set_option hygiene false in
+local macro "loop_noerror_tail" next:ident : tactic =>
+  `(tactic| repeat' first
+    | with_reducible apply $next
+    | with_reducible exact noError_get
+    | with_reducible apply noError_set
+    | with_reducible apply noError_pure
+    | with_reducible apply noError_capture
+    | with_reducible apply noError_guard
+    | with_reducible apply noError_bind
+    | split
+    | dsimp only
+    | intro _)
+
+private theorem noError_loopFinish [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (isDo : Bool) {x : LowerM (List RawStmt × List Abrupt)}
+    (h : NoError x) : NoError (LowerKernel.loopFinish spec c init upd isDo x) := by
+  unfold LowerKernel.loopFinish
+  with_reducible apply noError_bind noError_get
+  intro outer
+  with_reducible apply noError_bind (noError_set _)
+  intro unused
+  with_reducible apply noError_bind h
+  intro out
+  split
+  extract_lets exits before iter cond heads returns ab' afterUpdate afterContinue afterFirst
+  have safeUpdate : ∀ a b c d y, NoError (afterUpdate a b c d y) := by
+    intro a b c d y
+    simp -zeta only [afterUpdate]
+    extract_lets afterExitGuard
+    have safeExitGuard : ∀ a b c y, NoError (afterExitGuard a b c y) := by
+      intro a b c y
+      simp -zeta only [afterExitGuard]
+      with_reducible apply noError_bind noError_get
+      intro fl
+      extract_lets retX afterReturnHead afterBreakHead
+      have safeReturnHead : ∀ a b y, NoError (afterReturnHead a b y) := by
+        intro a b y
+        simp -zeta only [afterReturnHead]
+        extract_lets spec' w afterState afterResult
+        have safeState : ∀ a y, NoError (afterState a y) := by
+          intro a y
+          simp -zeta only [afterState]
+          with_reducible apply noError_bind (noError_set _)
+          intro unused
+          extract_lets afterReturn afterPlain
+          have safeReturn : ∀ y, NoError (afterReturn y) := by
+            intro y
+            exact noError_pure _
+          clear_value afterReturn
+          have safePlain : ∀ y, NoError (afterPlain y) := by
+            intro y
+            simp -zeta only [afterPlain]
+            loop_noerror_tail safeReturn
+          clear_value afterPlain
+          loop_noerror_tail safePlain
+        clear_value afterState
+        have safeResult : ∀ a y, NoError (afterResult a y) := by
+          intro a y
+          simp -zeta only [afterResult]
+          loop_noerror_tail safeState
+        clear_value afterResult
+        loop_noerror_tail safeResult
+      clear_value afterReturnHead
+      have safeBreakHead : ∀ a b y, NoError (afterBreakHead a b y) := by
+        intro a b y
+        simp -zeta only [afterBreakHead]
+        loop_noerror_tail safeReturnHead
+      clear_value afterBreakHead
+      loop_noerror_tail safeBreakHead
+    clear_value afterExitGuard
+    loop_noerror_tail safeExitGuard
+  clear_value afterUpdate
+  have safeContinue : ∀ a b c d y, NoError (afterContinue a b c d y) := by
+    intro a b c d y
+    simp -zeta only [afterContinue]
+    loop_noerror_tail safeUpdate
+  clear_value afterContinue
+  have safeFirst : ∀ a b c d y, NoError (afterFirst a b c d y) := by
+    intro a b c d y
+    simp -zeta only [afterFirst]
+    loop_noerror_tail safeContinue
+  clear_value afterFirst
+  simp only [before, iter]
+  loop_noerror_tail safeFirst
+
+/-- Finishing an actual loop introduces no refusal: its only error is its body error. -/
+theorem loopFinish_error_iff [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt))
+    (outer : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((LowerKernel.loopFinish spec c init upd isDo bodyCall).run outer).run sc).run before).run memo =
+      .error why ↔
+    (((bodyCall.run (entry outer)).run sc).run before).run memo = .error why := by
+  constructor
+  · intro refused
+    cases bodyRun : (((bodyCall.run (entry outer)).run sc).run before).run memo with
+    | error err =>
+      rcases before with ⟨locals, counter⟩
+      have same := loop_entry spec c init upd isDo bodyCall outer sc locals counter memo err bodyRun
+      rw [same] at refused
+      cases refused
+      rfl
+    | ok receipt =>
+      rcases receipt with ⟨⟨⟨result, flags⟩, after⟩, memo'⟩
+      rw [loopFinish_body_run_ok spec c init upd isDo bodyCall outer flags sc before after memo memo'
+        result bodyRun] at refused
+      exact False.elim ((noError_loopFinish spec c init upd isDo
+        (noError_bind (noError_set flags) (fun _ => noError_pure result)))
+        outer sc after memo' why refused)
+  · intro refused
+    rcases before with ⟨locals, counter⟩
+    exact loop_entry spec c init upd isDo bodyCall outer sc locals counter memo why refused
+
+/-- Actual loop refusal follows its rewrite call, or its body at exact loop-entry flags. -/
+theorem loop_error_iff [FreshNames] (rs : Option (List String)) (s : RawStmt)
+    (outer : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((lowerLoop rs s).run outer).run sc).run before).run memo = .error why ↔
+    if LowerKernel.loopGuard s then
+      ((((lowerLoop rs (LowerKernel.loopRewrite s)).run outer).run sc).run before).run memo = .error why
+    else
+      ((((lowerList rs (LowerKernel.loopBody s)).run (entry outer)).run sc).run before).run memo =
+        .error why := by
+  cases mode : LowerKernel.loopGuard s with
+  | true =>
+    simp only [↓reduceIte]
+    rw [LowerKernel.fixed.2.2, Coverage.loopStep_rewrite _ _ rs s mode]
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs s mode]
+    exact loopFinish_error_iff _ _ _ _ _ _ outer sc before memo why
+
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
