@@ -493,6 +493,8 @@ import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2
+import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
+import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.ExternalCall
@@ -536,6 +538,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
+import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
@@ -580,10 +583,12 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

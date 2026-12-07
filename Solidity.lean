@@ -2367,6 +2367,7 @@ import Solidity.Correctness.Lowering.Sim.Match.StatementV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
@@ -2433,6 +2434,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
@@ -2457,6 +2459,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDe
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedSource
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryIndex
@@ -2469,6 +2472,8 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarI
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls

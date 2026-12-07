@@ -103,13 +103,28 @@ export function generate(rng, size) {
     // of external aggregate arguments; those require the pending prerequisite.
     declarations.push('function echo(uint256 x) external pure returns (uint256) { return x; }');
     expression = 'this.echo(uint256(keccak256(abi.encode(v))))';
+  } else if (kind === 'self' && shape === 11) {
+    // An explicit try-return binder preserves the external function signature;
+    // ordinary call expressions currently lose it in frontend type recovery.
+    declarations.push(`function echo(${parameter}) external pure returns (${value.type}) { return x; }`);
+    setup.push('bytes32 digest;',
+      `try this.echo(v) returns (${value.type} returned) { digest = keccak256(abi.encode(returned)); } catch { revert(); }`);
+    expression = 'digest';
   } else if (kind === 'self') {
-    declarations.push(`function echo(${parameter}) external pure returns (uint256) { return uint256(keccak256(abi.encode(x))); }`);
-    expression = 'this.echo(v)';
+    declarations.push(`function echo(${parameter}) external pure returns (${value.type}) { return x; }`);
+    expression = 'keccak256(abi.encode(this.echo(v)))';
   }
   if (kind === 'tuple') {
     setup.push(`(${decodedType}${location} decoded, uint256 tag) = abi.decode(abi.encode(v, uint256(${uint(256)})), (${decodedType}, uint256));`);
     expression = 'keccak256(abi.encode(decoded, tag))';
+    if (!value.reference) {
+      // Preserve the local tuple round trip, then observe both components after
+      // external return decoding. Reference-valued transport remains pending.
+      declarations.push(`function echoTuple(${decodedType} x, uint256 tag) external pure returns (${decodedType}, uint256) { return (x, tag); }`);
+      setup.push('bytes32 tupleDigest;',
+        `try this.echoTuple(decoded, tag) returns (${decodedType} returned, uint256 returnedTag) { tupleDigest = keccak256(abi.encode(returned, returnedTag)); } catch { revert(); }`);
+      expression = 'tupleDigest';
+    }
   }
   if (kind === 'call' && value.reference) {
     declarations.push('function echo(uint256 x) external pure returns (uint256) { return x; }');
@@ -263,7 +278,7 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
   return results;
 }
 
-/** Lease-local campaign entry point until the framework registry admits ABI.
+/** Family-local campaign entry point, alongside the shared --family abi CLI.
  * Uses the production bilateral evaluator, never a JS model as the oracle.
  * node scripts/differential/families/abi.mjs --fuzz SEED COUNT --compiler PATH --out DIR
  */

@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
 import Solidity.Correctness.Lowering.Total.ArithmeticInference.Budget
+import Solidity.Correctness.Lowering.Total.Decode.Widths
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 
@@ -426,5 +427,55 @@ theorem ArithmeticHeadInput.associated {b : Body} {u : Emitted}
   obtain ⟨s, produced⟩ := h.produced
   exact CheckedOverflowV4.associated b u loop production.1 production.2.1
     production.2.2 accepted s produced
+
+/-- The existing width decoder preserves a Source type whose values lift to
+its model local. This is one-way alignment, not model range coverage. -/
+theorem width_local_liftable {t : LocalTy} {τ : Source.STy}
+    (h : Total.Decode.localTyW t = some τ) : Liftable τ t.toLTy := by
+  cases t with
+  | val p bits shape =>
+    cases shape with
+    | cons _ _ => simp [Total.Decode.localTyW] at h
+    | nil =>
+      cases p <;>
+        simp only [Total.Decode.localTyW, Total.Decode.primTy, Total.Decode.primElem] at h
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_bool
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_int _
+      · split at h <;> simp [Source.Elem.ty] at h
+        subst τ
+        exact liftable_int _
+  | _ => simp [Total.Decode.localTyW] at h
+
+/-- Successful width-aware local decoding supplies positional alignment,
+without changing the original full-width producer or storage decoder. -/
+theorem width_locals_aligned {Γ : ECtx} {L : List (String × Source.STy)}
+    (h : Total.Decode.tablesW.locals Γ = some L) :
+    ∃ m : ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx, Aligned m := by
+  induction Γ generalizing L with
+  | nil =>
+    simp [Total.Decode.Tables.locals] at h
+    subst L
+    exact ⟨.empty, .nil⟩
+  | cons xt Γ ih =>
+    rcases xt with ⟨x, t⟩
+    cases ht : Total.Decode.localTyW t with
+    | none => simp [Total.Decode.Tables.locals, Total.Decode.tablesW, ht] at h
+    | some τ =>
+      cases hl : Total.Decode.tablesW.locals Γ with
+      | none =>
+        change (do pure ((x, ← Total.Decode.localTyW t) ::
+          (← Total.Decode.tablesW.locals Γ))) = some L at h
+        simp [ht, hl] at h
+      | some L' =>
+        change (do pure ((x, ← Total.Decode.localTyW t) ::
+          (← Total.Decode.tablesW.locals Γ))) = some L at h
+        simp [ht, hl] at h
+        cases h
+        obtain ⟨m, hm⟩ := ih hl
+        exact ⟨m.cons τ t.toLTy, .cons τ t.toLTy hm (width_local_liftable ht)⟩
 
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
