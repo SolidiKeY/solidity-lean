@@ -76,6 +76,7 @@ theorem source_block :
 #print axioms skipped_read
 #print axioms candidate_accepted
 #print axioms resolved_eq
+#print axioms typed
 #print axioms source_rhs
 #print axioms candidate_run
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
