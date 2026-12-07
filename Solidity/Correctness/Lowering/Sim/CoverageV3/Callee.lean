@@ -174,4 +174,58 @@ theorem ordinary_no_sameInput (b' : Body) (same : b'.SameInput ordinaryBody)
     ¬ diagramV3.Assoc b' constructorEmitted m :=
   empty_functions_unassociated b' constructorEmitted _ _ _ _ _ _ _ same.1 rfl m
 
+/-- Retained metadata is not needed to run an empty ordinary callee. -/
+def metadataFreeDeclaration : FunDecl :=
+  { AssociationV2.emptyDeclaration with sourceDecl := none }
+
+/-- The metadata-free input keeps the ordinary flag and empty caller placement. -/
+def metadataFreeBody : Body :=
+  { ordinaryBody with site := .callee metadataFreeDeclaration [] false false [] [] 0 }
+
+/-- The actual public production receipt survives removal of retained metadata. -/
+theorem metadataFree_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames metadataFreeBody constructorEmitted := by
+  letI : FreshNames := productionNames
+  have produced := ordinary_production hk
+  have sameLowering :
+      calleeBody constructorEmitted.C metadataFreeDeclaration [] false false [] =
+        calleeBody constructorEmitted.C AssociationV2.emptyDeclaration [] false false [] := by
+    simp only [calleeBody, metadataFreeDeclaration, AssociationV2.emptyDeclaration,
+      List.map_nil, pure_bind, wrapMods_nil]
+  refine ⟨⟨rfl, rfl, ?_⟩, produced.2⟩
+  change (((calleeBody constructorEmitted.C metadataFreeDeclaration
+    [] false false []).run _).run _).run _ = _
+  rw [sameLowering]
+  exact produced.1.2.2
+
+/-- A genuine ordinary declaration may have an unused Boolean parameter. -/
+def unusedParameterDeclaration : FunDecl :=
+  { AssociationV2.emptyDeclaration with params := [("unused", .prim .bool)] }
+
+/-- The universal site domain does not require the unused parameter in caller locals. -/
+def unusedParameterBody : Body :=
+  { ordinaryBody with site := .callee unusedParameterDeclaration [] false false [] [] 0 }
+
+/-- Empty actual production does not establish a target slot for an unused header. -/
+theorem unusedParameter_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames unusedParameterBody constructorEmitted := by
+  letI : FreshNames := productionNames
+  have produced := ordinary_production hk
+  have sameLowering :
+      calleeBody constructorEmitted.C unusedParameterDeclaration [] false false [] =
+        calleeBody constructorEmitted.C AssociationV2.emptyDeclaration [] false false [] := by
+    simp only [calleeBody, unusedParameterDeclaration, AssociationV2.emptyDeclaration,
+      List.map_nil, pure_bind, wrapMods_nil]
+  refine ⟨⟨rfl, rfl, ?_⟩, produced.2⟩
+  change (((calleeBody constructorEmitted.C unusedParameterDeclaration
+    [] false false []).run _).run _).run _ = _
+  rw [sameLowering]
+  exact produced.1.2.2
+
+/-- Target-only captures cannot supply a missing target slot: even an arbitrary
+context map from a nonempty Source context into an empty target is impossible. -/
+theorem nonempty_context_no_empty_map (τ : Source.STy) (Γ : Source.RCtx)
+    (m : ContextMap (τ :: Γ) []) : False := by
+  cases (m.slot (.here : Source.Idx (τ :: Γ) τ)).2
+
 end Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
