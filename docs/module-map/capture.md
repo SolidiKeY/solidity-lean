@@ -50,3 +50,5 @@
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRecapture.lean` | Deep address recapture preserves first-match metadata and actual Source conversion refusal. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRetained.lean` | Deep bool and uint8 captures retain nonempty, noncanonical rows without scalar marker admission. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarLookup.lean` | Non-head scalar conversion, first-match shadowing and admitted parsed-name aliases. |
+| `Correctness/Lowering/Total/Decode/CaptureReferenceIndex.lean` | Exact indexed-reference synthesis equations and refusal priority for storage mappings and storage/memory arrays. |
+| `Examples/Lowering/Total/CaptureReferenceIndex.lean` | Variable and nonzero index controls, incompatible keys and bounds-before-key refusals; reuses landed zero-index results. |
