@@ -1,4 +1,5 @@
 import Solidity.Goals.StmtTraceExistence
+import Solidity.Tools.GoalPins
 
 namespace Solidity.Examples.ElabTotal.StmtTraceExistence
 open Semantics ElabV2 ElabAgree ElabAgree.StmtTraceExistence
@@ -252,6 +253,27 @@ info: proved Solidity.Goals.hoistElabStmtSelectedTraceCutV2 ← Solidity.ElabAgr
 -/
 #guard_msgs in
 #roadmap_goal Solidity.Goals.hoistElabStmtSelectedTraceCutV2
+
+-- H7938 adopts this exact conditional V2 consumer. Check its fixed statement
+-- digest without adding a row to the separately owned global pin registry.
+open Lean Elab Command in
+run_cmd do
+  let expected : List Nat := [229, 105, 87, 97, 190, 249, 237, 220,
+    91, 86, 111, 146, 103, 79, 73, 2, 230, 218, 21, 19, 147, 114, 91, 129,
+    87, 10, 100, 174, 100, 109, 9, 7]
+  let snapshot := fun (env : Environment) =>
+    (Solidity.GoalPins.pinExt.getState env).map (fun p => (p.goal, p.decision, p.digest))
+  let before := snapshot (← getEnv)
+  withoutModifyingEnv do
+    let row := "#goal_pin Solidity.Goals.hoistElabStmtSelectedTraceCutV2 \"H7938\" gp_bytes " ++
+      String.intercalate " " (expected.map toString) ++ " end gp_fuel 96"
+    elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+    let after := snapshot (← getEnv)
+    unless after == before.push
+        (`Solidity.Goals.hoistElabStmtSelectedTraceCutV2, "H7938", expected) do
+      throwError "selected statement pin did not register the exact reviewed row"
+  unless snapshot (← getEnv) == before do
+    throwError "selected statement pin escaped its temporary environment"
 
 #print axioms selected_send_control
 
