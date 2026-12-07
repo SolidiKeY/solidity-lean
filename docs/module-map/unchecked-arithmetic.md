@@ -367,6 +367,48 @@ owner and coverage-consumer semantic review before retargeting. No consumer
 is retargeted here. Width success for this control does not prove success for
 all accepted inputs, either execution-simulation direction, universal
 coverage or the registered goal. All remaining obligations above persist.
+
+## Ordinary-callee additive successor
+
+`Solidity.Correctness.Lowering.Sim.diagramV4Ordinary` changes only `Assoc`
+of `diagramV4Widths`. The read-only dependency is
+`Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4` at
+`46e2de6a79c0ce973c89ef43c50f5f7bc4274a37`; its exact `Witness` and `AssocV4`
+are consumed without reconstructing the producer or modifying its hypotheses.
+
+New exports in `Solidity.Correctness.Lowering.Sim.DiagramV4` are
+`AssocOrdinary`, `assocOrdinary_iff`, `of_widths`, `of_ordinary`,
+`AssocOrdinary.captureAligned`, `AssocOrdinary.storageTyped`,
+`loopOrdinary_iff`, `initial_matchingOrdinary`, `frame_matchingOrdinary`
+and `ordinary_associated`. Exact elimination is the entire previous
+`AssocWidths` or a nonempty ordinary `Witness`. All previous checked,
+unchecked, width and constructor branches inject unchanged. At loops the
+association is exactly `AssocWidths`. The constructor and ordinary branches
+retain their `CaptureAligned` thinning and precise renamed-slot requirements;
+no global alignment premise is added. Initial and transactional-frame matching
+reuse the producer's existing helpers with unchanged frame conditions.
+`ordinary_associated` retains SameInput, actual ProductionV2 and Accepted.
+
+In `Solidity.Examples.Lowering.Sim.DiagramV4`, `ordinary_control` consumes the
+actual empty-function-table producer control with the original
+`Solidity.Goals.elabKernelTotal` argument. `ordinary_initial` supplies matching
+for every Source state of that witness. `ordinary_narrow_control` and
+`ordinary_constructor_control` retain the actual original production and
+acceptance receipts through the additive injection. These controls do not
+prove universal coverage, runtime execution or either simulation direction.
+
+The metadata-free and missing-unused-header-slot accepted cases remain in the
+universal domain. The ordinary producer's genuine metadata refusal and its
+header/context obligations are unchanged. This conditional association does
+not supply the additional coverage path for those cases. The typed nonempty
+slot control in the producer establishes relations, not a general production
+receipt. No new premise or accepted-input exclusion repairs these gaps.
+
+This successor must receive substantive ordinary-producer and callee-consumer
+review at its published containing commit before any consumer retargeting.
+No consumer is retargeted here; all original arguments and `hk` uses remain.
+All previously listed universal coverage, forward/backward simulation,
+CallerBound and SessionLift obligations remain open.
 | Module | Responsibility |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input, existing Boolean-sequence and signed/unsigned arithmetic-head primitive-family producer completeness and same-input association derive success without a spelling/success premise. Existing width-aware local decoding additionally supplies one-way ContextMap alignment, preserving narrow Source integer widths without altering the producer or storage decoder. An additive produceWidths retains policy/context/raw decoding, derives actual-width local alignment and canonical storage evidence, and exports exact SameInput produced-body receipts for successor-owner review; a structural empty integer-width family and generic width arithmetic inference derive success. A structural integer-width arithmetic-head family derives success and same-input produced-body evidence from actual production/acceptance without a producer-success premise; primitive-storage context decoding is shared across families. No existing diagram adoption is asserted. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |

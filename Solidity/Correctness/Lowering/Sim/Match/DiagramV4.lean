@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
+import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 
 /-! Additive association only. Execution simulation and accepted-input coverage
 remain obligations of the producers and consumers of `loweringBySimulationV3`. -/
@@ -187,6 +188,75 @@ theorem width_associated (b : Body) (u : Emitted) (loop : b.site = .loop)
     CheckedOverflowV4.width_produced_body b u loop production accepted s produced
   exact ⟨b', same, receipt, accepted, m,
     Or.inr ⟨loop, placed, names, aligned, typed, s, hp, reads⟩⟩
+
+/-- Retain every width-diagram branch and the exact ordinary producer interface. -/
+def AssocOrdinary (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
+  AssocWidths b u m ∨ OrdinaryCalleeV4.AssocV4 b u m
+
+/-- Exact elimination adds only an ordinary witness to the previous diagram. -/
+theorem assocOrdinary_iff {b u m} : AssocOrdinary b u m ↔
+    AssocWidths b u m ∨ Nonempty (OrdinaryCalleeV4.Witness b u m) := by
+  constructor
+  · rintro (old | ctor | ordinary)
+    · exact Or.inl old
+    · exact Or.inl (of_assocV4 (of_constructor ctor))
+    · exact Or.inr ordinary
+  · rintro (old | ordinary)
+    · exact Or.inl old
+    · exact Or.inr (Or.inr ordinary)
+
+/-- Every prior branch injects unchanged. -/
+theorem of_widths {b u m} (h : AssocWidths b u m) : AssocOrdinary b u m := Or.inl h
+
+/-- Consume the producer's association with all its original hypotheses. -/
+theorem of_ordinary {b u m} (h : OrdinaryCalleeV4.AssocV4 b u m) :
+    AssocOrdinary b u m := Or.inr h
+
+/-- Ordinary captures keep their thinning, without a new global alignment premise. -/
+theorem AssocOrdinary.captureAligned {b u m} (h : AssocOrdinary b u m) :
+    ConstructorV4.CaptureAligned m := h.elim (fun h => h.captureAligned) (fun h => h.captureAligned)
+
+/-- Storage typing is supplied by each original branch. -/
+theorem AssocOrdinary.storageTyped {b u m} (h : AssocOrdinary b u m) :
+    StorageTyped b.E u.C := h.elim (fun h => h.storageTyped) (fun h => h.storageTyped)
+
+/-- Ordinary witnesses add no loop cases and remove none. -/
+theorem loopOrdinary_iff {b u m} (loop : b.site = .loop) :
+    AssocOrdinary b u m ↔ AssocWidths b u m := by
+  constructor
+  · rintro (old | ordinary)
+    · exact old
+    · exact of_assocV4 (of_assocV3 ((OrdinaryCalleeV4.loop_iff loop).mp ordinary))
+  · exact of_widths
+
+end DiagramV4
+
+/-- Ordinary additive successor; every non-association field remains frozen V3. -/
+def diagramV4Ordinary : Diagram := { diagramV4Widths with Assoc := DiagramV4.AssocOrdinary }
+
+namespace DiagramV4
+
+/-- Initial matching reuses the producer's capture-aware construction. -/
+theorem initial_matchingOrdinary {b u m} (h : AssocOrdinary b u m)
+    (src : Source.EMState b.E b.ctx) :
+    ∃ tgt : State u.C u.Γ, m.Related (fun τ v => diagramV4Ordinary.valRel τ v)
+      src.1 tgt.env ∧ diagramV4Ordinary.globRel src.2 tgt :=
+  OrdinaryCalleeV4.initial_matching_of_alignment h.captureAligned h.storageTyped src
+
+/-- Transactional frames retain exactly the original static and checked conditions. -/
+theorem frame_matchingOrdinary [FreshNames] : diagramV4Ordinary.FrameTotal := by
+  intro b u m _ _ assoc G F static checked src
+  have h : AssocOrdinary b u m := assoc
+  exact OrdinaryCalleeV4.frame_matching_of_alignment h.captureAligned h.storageTyped
+    G F static checked src
+
+/-- Preserve SameInput, the complete actual production receipt and acceptance. -/
+theorem ordinary_associated (original : Body) {b u m}
+    (same : b.SameInput original) (w : OrdinaryCalleeV4.Witness b u m)
+    (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput original ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m', diagramV4Ordinary.Assoc b' u m' :=
+  ⟨b, same, w.receipt, accepted, m, of_ordinary (Or.inr ⟨w⟩)⟩
 
 end DiagramV4
 end Solidity.Correctness.Lowering.Sim
