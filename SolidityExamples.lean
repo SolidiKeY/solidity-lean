@@ -304,6 +304,7 @@ import Solidity.Examples.ElabTotal.CallInternalDispatch
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
 import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
+import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace
@@ -354,6 +355,7 @@ import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Examples.ElabTotal.MeasureV3
+import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
@@ -504,6 +506,7 @@ import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Sim.UncheckedConditional
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
+import Solidity.Examples.Lowering.Sim.UncheckedShortCircuit
 import Solidity.Examples.Lowering.Sim.UncheckedV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
@@ -530,6 +533,7 @@ import Solidity.Examples.Lowering.Total.CalleeSelection
 import Solidity.Examples.Lowering.Total.CaptureComponents.Function
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
+import Solidity.Examples.Lowering.Total.CaptureReferenceIndex
 import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
@@ -573,6 +577,7 @@ import Solidity.Examples.Lowering.Total.LexicalScope
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
+import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
@@ -604,12 +609,16 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

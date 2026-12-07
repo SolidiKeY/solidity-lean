@@ -1,4 +1,7 @@
 import Solidity.Goals.StmtTraceExistence
+import Solidity.Tools.GoalPins
+import Solidity.Correctness.Panic.Dispatch
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 namespace Solidity.Examples.ElabTotal.StmtTraceExistence
 open Semantics ElabV2 ElabAgree ElabAgree.StmtTraceExistence
@@ -253,6 +256,182 @@ info: proved Solidity.Goals.hoistElabStmtSelectedTraceCutV2 ← Solidity.ElabAgr
 #guard_msgs in
 #roadmap_goal Solidity.Goals.hoistElabStmtSelectedTraceCutV2
 
+-- H7938 adopts this exact conditional V2 consumer. Check its fixed statement
+-- digest without adding a row to the separately owned global pin registry.
+open Lean Elab Command in
+run_cmd do
+  let expected : List Nat := [229, 105, 87, 97, 190, 249, 237, 220,
+    91, 86, 111, 146, 103, 79, 73, 2, 230, 218, 21, 19, 147, 114, 91, 129,
+    87, 10, 100, 174, 100, 109, 9, 7]
+  let snapshot := fun (env : Environment) =>
+    (Solidity.GoalPins.pinExt.getState env).map (fun p => (p.goal, p.decision, p.digest))
+  let before := snapshot (← getEnv)
+  withoutModifyingEnv do
+    let row := "#goal_pin Solidity.Goals.hoistElabStmtSelectedTraceCutV2 \"H7938\" gp_bytes " ++
+      String.intercalate " " (expected.map toString) ++ " end gp_fuel 96"
+    elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+    let after := snapshot (← getEnv)
+    unless after == before.push
+        (`Solidity.Goals.hoistElabStmtSelectedTraceCutV2, "H7938", expected) do
+      throwError "selected statement pin did not register the exact reviewed row"
+  unless snapshot (← getEnv) == before do
+    throwError "selected statement pin escaped its temporary environment"
+
 #print axioms selected_send_control
+
+namespace CrossPart
+
+private def root : RawStmt := .ite (.call "condition" []) [.revert] [.brk]
+private def seed : CallMemo := { starts := [("seed", 4)] }
+private def preparedMemo : CallMemo := { starts := [("prepare", 1), ("seed", 4)] }
+private def thenMemo : CallMemo := { starts := [("then", 2), ("prepare", 1), ("seed", 4)] }
+private def returnedMemo : CallMemo :=
+  { starts := [("else", 3), ("then", 2), ("prepare", 1), ("seed", 4)] }
+
+private def probe (refuse : Bool) : DecodeKnot contract
+  | .hoist (.call "condition" []) => do
+    unless (← read).top do throw "preparation reader"
+    unless (← get).2 == 3 && (← getThe CallMemo).starts == seed.starts do
+      throw "preparation snapshot"
+    if refuse then throw "preparation refused"
+    modify fun (Γ, _) => (Γ, 10)
+    set preparedMemo
+    pure ([], .name "ok")
+  | .stmt .revert => do
+    unless !(← read).top do throw "then reader"
+    unless (← get).2 == 10 && (← getThe CallMemo).starts == preparedMemo.starts do
+      throw "then snapshot"
+    modify fun (Γ, _) => (Γ, 12)
+    set thenMemo
+    pure []
+  | .stmt .brk => do
+    unless !(← read).top do throw "else reader"
+    unless (← get).2 == 12 && (← getThe CallMemo).starts == thenMemo.starts do
+      throw "else snapshot"
+    modify fun (Γ, _) => (Γ, 24)
+    set returnedMemo
+    pure []
+  | _ => throw "unexpected cross-part callback"
+
+private theorem order_condition (fs : List (Name × FunDecl)) :
+    RawExpr.orderNamed fs (.call "condition" []) = pure (.call "condition" []) := by
+  unfold RawExpr.orderNamed RawExpr.mapM
+  cases h : RawExpr.mapMSlack + _ with
+  | zero => simp [RawExpr.mapMSlack] at h
+  | succ fuel => simp [RawExpr.mapMFuel, ModOp.ofName?]
+
+private theorem bytes_condition (Γ : ECtx) :
+    bytesPure contract Γ (.call "condition" []) = pure (.call "condition" []) := by
+  rw [bytesPure_call _ _ _ _ (by decide)]
+  have hp : "condition".startsWith "#bytesPrefix" = false :=
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk _ _
+  have hb : "condition".startsWith "bytes" = false :=
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk _ _
+  simp [contract, lookupBy, bytesTy?, dynBytesTy, encodeBuiltin, hp, hb]
+
+private theorem prepare_root (k : DecodeKnot contract) :
+    (callBodyRec contract k).hoistStmt root = (do
+      let (P, e) ← k (.hoist (.call "condition" []))
+      pure (P, RawStmt.ite e [.revert] [.brk])) := by
+  have hc : (callBodyRec contract k).hoist (.call "condition" []) =
+      k (.hoist (.call "condition" [])) := by
+    change hoistWithCallbacks contract _ _ _ _ = _
+    simp only [hoistWithCallbacks, ElabHoist.namedStructural_call]
+  rw [StmtConditional.statementPrepare_eq]
+  simp only [root, hoistStmtWith, RawStmt.mapExprsM, pure_bind, hc]
+  funext sc st memo
+  simp only [bind, pure, liftM, StateT.run]
+  cases h : k (.hoist (.call "condition" [])) sc st memo <;>
+    simp [bind, pure, ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, StateT.lift, monadLift,
+      MonadLift.monadLift, modify, modifyGet, StateT.modifyGet, MonadStateOf.modifyGet,
+      Except.bind, Except.pure, h]
+
+private theorem preprocess_root (rc : ElabRec contract)
+    (F : ElabM (SProg contract × RawExpr))
+    (prepared : rc.hoistStmt root = (do
+      let (P, e) ← F
+      pure (P, RawStmt.ite e [.revert] [.brk]))) :
+    elabStmtPWith contract rc root = (do
+      let (P, e) ← F
+      let Q ← rc.elabStmt1 (.ite e [.revert] [.brk])
+      pure (P ++ Q)) := by
+  simp [elabStmtPWith, root, RawStmt.mapExprsM, order_condition,
+    fnPure_call_nil, bytesStmt, bytes_condition, narrowPure_call,
+    RawStmt.exprs, narrowWholeUse?, placeShape,
+    root] at prepared ⊢
+  rw [prepared]
+  funext sc st memo
+  simp only [bind, pure, Functor.map, ctx]
+  cases h : F sc st memo <;>
+    simp [bind, pure, ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, liftM, monadLift,
+      MonadLift.monadLift, StateT.map, get, getThe, MonadStateOf.get, StateT.get, read,
+      readThe, MonadReaderOf.read, ReaderT.read, Except.bind, Except.pure, h]
+
+private theorem root_entry (k : DecodeKnot contract) :
+    knotF contract k (.stmt root) = (do
+      let (P, e) ← k (.hoist (.call "condition" []))
+      let Q ← (callBodyRec contract k).elabStmt1 (.ite e [.revert] [.brk])
+      pure (P ++ Q)) := by
+  rw [StmtConditional.statementEntry_eq, elabStmtPClosedWith]
+  exact preprocess_root
+    {callBodyRec contract k with elabStmtP := elabStmtPWith contract (callBodyRec contract k)}
+    _ (prepare_root k)
+
+private theorem checked_condition :
+    check contract boolState.toNCtx .bool (.name "ok") =
+      .ok (.simple (.local .here)) := by
+  rw [check] <;> simp [checkVia, synth_ok, bind, Except.bind, pure, Except.pure, TExpr.toVal?]
+
+private theorem prepared_result :
+    probe false (.hoist (.call "condition" [])) scope (boolState, 3) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := by rfl
+
+private def finalIte (rc : ElabRec contract) (e : RawExpr) : ElabM (SProg contract) := do
+  let Γ ← nctx
+  let c ← checkIn contract Γ .bool e
+  let thn ← rc.elabScope Γ [.revert]
+  let els ← rc.elabScope Γ [.brk]
+  pure [.of Γ (.ite c thn.2 els.2)]
+
+set_option smartUnfolding false in
+private theorem final_ite_eq (rc : ElabRec contract) (e : RawExpr) :
+    elabStmt1With contract rc (.ite e [.revert] [.brk]) = finalIte rc e := by
+  dsimp only [elabStmt1With, finalIte]
+
+private theorem final_result :
+    (callBodyRec contract (probe false)).elabStmt1 (.ite (.name "ok") [.revert] [.brk])
+      scope (boolState, 10) preparedMemo =
+      .ok (([.of boolState.toNCtx (.ite (.simple (.local .here)) .nil .nil)],
+        (boolState, 24)), returnedMemo) := by
+  rw [StmtConditional.statementFinal_eq, final_ite_eq]
+  simp only [finalIte, nctx, checkIn, ElabM.lift, bind, pure,
+    ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift,
+    get, getThe, MonadStateOf.get, StateT.get, Except.bind, Except.pure]
+  rw [checked_condition]
+  rfl
+
+/-- `if (condition()) { revert; } else { break; }` crosses preparation and both final
+branches. Every callback checks the previous callback's counter and memo markers. -/
+theorem preparation_then_final :
+    knotF contract (probe false) (.stmt root) scope (boolState, 3) seed =
+      .ok (([.of boolState.toNCtx (.ite (.simple (.local .here)) .nil .nil)],
+        (boolState, 24)), returnedMemo) := by
+  rw [root_entry, Correctness.Panic.bind_run, prepared_result]
+  dsimp only
+  rw [Correctness.Panic.bind_run, final_result]
+  rfl
+
+/-- Refusal at the preparation callback prevents either final branch callback. -/
+theorem preparation_refuses_before_final :
+    knotF contract (probe true) (.stmt root) scope (boolState, 3) seed =
+      .error "preparation refused" := by
+  rw [root_entry]
+  rfl
+
+#print axioms preparation_then_final
+#print axioms preparation_refuses_before_final
+
+end CrossPart
 
 end Solidity.Examples.ElabTotal.StmtTraceExistence
