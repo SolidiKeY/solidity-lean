@@ -724,4 +724,38 @@ theorem LocalRing.spells_request {C L t dest left right}
   rw [raw]
   exact source_spelling tables op dest left right
 
+/-- The four signed capture statements, each retaining the exact named context
+in which it is elaborated. Selection of this list by the public producer is
+still the receipt bridge's obligation. -/
+def scopedCaptures {C : Contract} (names : NCtx) (ltr : Bool) (bits : Nat) (op : RingOp)
+    (first second result : Var) (dest a b : Idx names.ctx (.val .int)) : SProg C :=
+  [.of names (.declLocal .uint first
+      (some (.unop .toUint rfl rfl (.simple (.local (if ltr then a else b)))))),
+   .of ((first, .val .uint) :: names) (.declLocal .uint second
+      (some (.unop .toUint rfl rfl (.simple (.local (.there (if ltr then b else a))))))),
+   .of ((second, .val .uint) :: (first, .val .uint) :: names)
+      (.declLocal .int result (some (signedAtValue bits (wrappingValue .u256 op
+        (.simple (.local (if ltr then .there .here else .here)))
+        (.simple (.local (if ltr then .here else .there .here))))))),
+   .of ((result, .val .int) :: (second, .val .uint) :: (first, .val .uint) :: names)
+      (.assignLocal (.there (.there (.there dest))) (.simple (.local .here)))]
+
+/-- Actual chaining derives the complete retained-capture program and output
+context for either evaluation order. No emitted-program equality is assumed. -/
+theorem chain_scopedCaptures {C : Contract} (names : NCtx) (ltr : Bool)
+    (bits : Nat) (op : RingOp) (first second result : Var)
+    (dest a b : Idx names.ctx (.val .int)) :
+    SProg.chain names.names names.ctx
+      (scopedCaptures (C := C) names ltr bits op first second result dest a b) =
+      .ok ⟨.val .int :: .val .uint :: .val .uint :: names.ctx,
+        if ltr then signedCapturesLTR bits op first second result dest a b
+        else signedCaptures bits op first second result dest a b⟩ := by
+  have declNames (Γ : Ctx) (p : PrimTy) (x : Var) (v : Option (Val C Γ p)) (ns : List Var) :
+      (Stmt.declLocal p x v).outNames ns = x :: ns := rfl
+  cases ltr <;>
+    simp only [scopedCaptures, SProg.chain, SStmt.place, SStmt.of,
+      NCtx.ctx, NCtx.names, List.map_cons, declNames, Bool.false_eq_true,
+      and_self, ↓reduceIte, ↓reduceDIte,
+      bind, Except.bind, Pure.pure, Except.pure, signedCaptures, signedCapturesLTR] <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

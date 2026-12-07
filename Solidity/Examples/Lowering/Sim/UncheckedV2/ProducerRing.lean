@@ -135,6 +135,7 @@ theorem name_shadow_selection :
   rw [synth]
   rfl
 
+#print axioms chain_scopedCaptures
 #print axioms selected_name_position
 #print axioms selected_name_mapped
 #print axioms selected_local_mapped
