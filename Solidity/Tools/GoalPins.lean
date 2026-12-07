@@ -1351,20 +1351,20 @@ termination_by structural tasks
         simp [derive, hs, bind, Except.bind] at hd⟩
     | .ok (lab, tasks) =>
       have hs := next.property.trans hn
-      match hl : EncodingV2.labelBytes lab with
+      match hl : Streaming.framedLabel termLength (fun d e => termLength_eq e d)
+          labelLength labelLength_eq push lab initial with
       | none => return ⟨.error .unsupported, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          simp [hl] at hh⟩
-      | some header => do
-        let start := (Encoding.number header.length ++ header).foldl push initial
+          simp [Streaming.framedLabel, hh] at hl⟩
+      | some start => do
         let output ← feedChildren env push fuel (fun t before => feed env push fuel t before) tasks start
         return ⟨output.val, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          have same : head = header := Option.some.inj (hh.symm.trans hl)
-          subst head
-          simpa [he, start, List.foldl_append] using output.property trees tail hc ht⟩
+          have same : (Encoding.number head.length ++ head).foldl push initial = start :=
+            Option.some.inj (by simpa only [Streaming.framedLabel, hh, Option.map_some] using hl)
+          simpa [he, ← same, List.foldl_append] using output.property trees tail hc ht⟩
 termination_by structural fuel _ _ => fuel
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
