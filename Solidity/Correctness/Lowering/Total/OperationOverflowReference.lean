@@ -86,7 +86,8 @@ convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
 
 `SM E Γ α` is proposed to be `StageState E Γ →
 (Except (StageHalt E) α × StageState E Γ)`: every branch returns its complete
-state. `StageState`/`StageHalt` are not yet closed definitions. `SVals` and
+state. Review shapes for `StageState`/`StageHalt` appear below; their transitions
+and the recursive evaluator are not implemented. `SVals` and
 `SLocals` have indexed nil/cons spines of `SVal`, mirroring `Vals`/`Locals`;
 `SData`/`SDataList` must carry staged values through aggregate contents. They live
 in the overlay alongside original `EMState`, not in a changed Source environment.
@@ -484,21 +485,161 @@ encoding; bytes/string keys read the effective referenced object. Complete key
 and aggregate conversion equations remain required; no projected narrow key or
 unsupported-key exclusion is an input to these operations.
 
-`StageState E Γ` has exactly these components: `base : Source.EMState E Γ`,
-active `LocalFrame E Γ`, suspended frames `List (Σ Δ, LocalFrame E Δ)`, staged
-`fnLocals : Σ Δ, SLocals E.layout Δ`, account/transient tables, heap spaces
-`List (Nat × HeapView E)`, active heap ID, fresh heap/invocation counters,
-`List (OverlayUndo E)`, and the typed reached-stage history. Events, logs and
-resource cursor use the fields in `base.2`, never independently mutable copies.
-Backing world/transient storage is fixed while its overlay undo stack is active.
-Ordinary no-overlay helpers may not mutate it behind a pending effective view.
-History contains closed reached-stage data and complete immutable snapshots;
-snapshot references point only to prior execution-generated entries. Defining
-that history's recursive type and the remaining outcome type is still required.
+### State, finite history and outcome carriers under review
 
-`stable` embeds an arbitrary original state: empty override/undo/history tables,
-original staged locals and fnLocals, empty captures, active heap space 0 containing
-its original heap with `next = heap.next`, and fresh counters above used IDs.
+A current staged context must not require original `Source.Locals` at that same
+context. In `Source.execStmt`, `declInit` evaluates/converts/extracts under `sub`
+and returns `.normal (.cons value locals)`; `declTuple` returns the extended
+`pushVals` locals. A staged pending initializer may have no original narrow
+value. This is a carrier requirement, not a proved successful-Request example.
+Keep the actual original entry snapshot at its own context and current effective
+locals in the staged spine. Do not invent a narrow default for a new local.
+
+The following replaces the mandatory `base : Source.EMState E Γ` proposal.
+It preserves the previously specified overlay-undo/inherited-journal model.
+These are review signatures, not implemented definitions or approved exports.
+
+```lean
+structure StateCore (E : Source.Env) (Γ : Source.RCtx) where
+  originalEntry : Σ Δ, Source.EMState E Δ
+  backing : Source.St E
+  active : LocalFrame E Γ
+  suspended : List (Σ Δ, LocalFrame E Δ)
+  fnLocals : Σ Δ, SLocals E.layout Δ
+  accounts : Accounts E
+  transients : Transients E
+  heaps : List (Nat × HeapView E)
+  activeHeap : Nat
+  nextHeap : Nat
+  nextInvocation : Nat
+  undo : List (OverlayUndo E)
+
+inductive OriginalNode (E : Source.Env) where
+  | expr {Γ τ} : Source.RExpr E Γ τ → OriginalNode E
+  | location {Γ τ} : Source.RLVal E Γ τ → OriginalNode E
+  | statement {R M k Γ Δ} : Source.RStmt E R M k Γ Δ → OriginalNode E
+  | items {R M k Γ Δ} : Source.RItems E R M k Γ Δ → OriginalNode E
+  | body : Source.RBody E → OriginalNode E
+
+structure Visit (E : Source.Env) where
+  origin : LoopExhaustionReference.Origin
+  original : OriginalNode E
+  invocation : Nat
+  calls : List Source.Decl
+  glob : Source.Glob E
+  frame : Source.Fr
+  horizon : Nat
+  modifierFuel : Nat
+  plan : Source.FailureExecution.RuntimePlan
+  calldataKnown : Bool
+
+inductive Cut where
+  | beforeOperand | afterOperand (index : Nat) | afterConversion | afterLocation
+  | beforeWrite | afterWrite | afterCapture | afterCheck
+  | scopeEnter | scopeExit | callEnter | callExit | rollback
+
+inductive CheckInput (E : Source.Env) where
+  | ordinary {t} : OrdinaryInput E.layout t → CheckInput E
+  | narrow {t placement} : NarrowInput E.layout t placement → CheckInput E
+
+inductive HistoryData (E : Source.Env) where
+  | cut : Cut → HistoryData E
+  | prepared {Γ τ} : PreparedValue E Γ τ → HistoryData E
+  | check : CheckInput E → HistoryData E
+  | written {Γ τ} : WriteResult E Γ τ → HistoryData E
+
+inductive History (E : Source.Env) : Nat → Type where
+  | empty : History E 0
+  | step {n Γ} : History E n → Visit E → HistoryData E →
+      StateCore E Γ → List (Fin n) → History E (n + 1)
+
+structure StageState (E : Source.Env) (Γ : Source.RCtx) where
+  core : StateCore E Γ
+  length : Nat
+  history : History E length
+
+abbrev SomeSnapshot (E : Source.Env) := Σ Γ, StageState E Γ
+
+structure CheckFailure (E : Source.Env) where
+  visit : Visit E
+  input : CheckInput E
+  before : SomeSnapshot E
+  after : SomeSnapshot E
+
+inductive StageHalt (E : Source.Env) where
+  | source : Source.Halt → StageHalt E
+  | refused : CheckFailure E → StageHalt E
+  | assertion : CheckFailure E → StageHalt E
+
+inductive StageOut (E : Source.Env) (Γ Δ : Source.RCtx) where
+  | normal : SLocals E.layout Δ → StageOut E Γ Δ
+  | ret : SLocals E.layout Γ → StageOut E Γ Δ
+  | brk : SLocals E.layout Γ → StageOut E Γ Δ
+  | cont : SLocals E.layout Γ → StageOut E Γ Δ
+
+abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT (StageHalt E) (StateM (StageState E Γ))
+```
+
+`originalEntry` is immutable provenance, not current state, a rollback target or
+permission to project. Current locals and function locals are exclusively
+`active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
+backing data while their staged representations are active; no helper may choose
+between the two representations according to projectability. Events, logs and
+resource cursor use the authoritative fields in `backing`, with no independently
+mutable duplicates. The original execution journal remains in `backing.ex`;
+world/transient backing is fixed while its overlay undo stack is active. Original
+no-overlay helpers may not mutate it behind a pending effective view.
+
+`StateCore` contains no history or receipt embedding history. `HistoryData` is
+also history-free: prepared/check/write payloads are the earlier pure records,
+not execution functions, state-agreement proofs or arbitrary transition callbacks.
+A history step stores a complete core snapshot at its actual context; its explicit
+references are indices strictly below that step. `snapshotAt` must reconstruct
+that entry's core together with its entire history prefix through the entry,
+not pair an old core with the current later history. The newest-entry equation
+returns the stored core and the whole current `History.step`; older-entry lookup
+recurses into its predecessor. Thus every recovered snapshot retains all preceding
+overlay versions without a recursive record containing itself.
+
+The interpreter alone computes visits, payloads, references and snapshot cuts.
+Bounds on references establish only existence of an earlier entry, not that it is
+the correct operand, frame or write. Prove the actual predecessor relation from
+closed transitions. History tags are not those transitions: exact local writes,
+account/transient mutation, heap allocation/update/install/restore, capture and
+scope/call cleanup equations remain required. Do not accept an arbitrary history
+or a well-formedness certificate as a parent input.
+
+`CheckFailure.input` distinguishes an ordinary operation guard from a reached
+narrow guard. Ordinary refusal can precede destination resolution/write, so it
+must not require a fictitious `ReachedStage` write/capture receipt. The before
+and after contexts are retained independently; exact constructor laws must derive
+their real relationship. In particular, declarations and heterogeneous copies
+need their own provenance equations; the same-context assignment receipt alone
+does not cover them. Each narrow failure must be derived from its actual prior
+write/capture and policy, even though its raw record is constructible as data.
+
+These halt constructors distinguish candidate observations; they do not approve
+assertion catch semantics or cleanup. Only execution laws may establish that a
+reachable refusal has the actual ignoring policy and a false successful check,
+or that a reachable assertion has the actual checking/panic-data interpretation.
+Original halts retain their exact payload; no capacity halt, timeout conversion
+or synthetic Source state is introduced by this representation.
+
+`sub` must restore the saved outer `LocalFrame` on success and failure while
+retaining inner global/overlay changes. Declaration context extension remains
+in `StageOut.normal`, as in Source, not in a silently changed outer monad context.
+Rollback changes the specified journal/log prefixes only; it does not restore
+locals, captures or heap. Staged modifier/placeholder continuations must be closed
+control data preserving actual body lookup and staged locals. Original `Source.Ph`
+contains original locals and cannot silently stand in for them; no function field
+is added to `StateCore` to hide that remaining evaluator obligation.
+
+`stable` embeds an arbitrary original state: `originalEntry` retains that exact
+state at its own context, `backing` is its global state, and active/staged function
+locals embed its actual locals. Override/undo/history tables and captures are
+empty; heap space 0 contains its original heap with `next = heap.next`; root
+invocation is 0 and fresh heap/invocation counters start at 1.
 It is total on all original states; no new well-formedness admission is requested.
 Reachability must prove freshness, scope consistency and heap bounds from this
 initializer and the closed transitions, not accept them as caller certificates.
@@ -533,7 +674,7 @@ helper performs them; the effect constructor does not make a failing write valid
 
 `undoOne` pops a table snapshot and restores that table exactly. If overlay undo
 is empty it applies Source.ExecState.undo to backing execution state. The effective
-journal length is `undo.length + base.2.ex.journal.length`. Reached marks save that
+journal length is `undo.length + backing.ex.journal.length`. Reached marks save that
 length and log length; `rollbackTo` performs the exact difference in undo steps
 then the original log drop. Reachability proves the tables are back at their
 initial form before undo crosses into inherited journal entries. Snapshotting the
