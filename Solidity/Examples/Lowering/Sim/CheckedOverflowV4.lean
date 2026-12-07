@@ -253,6 +253,19 @@ theorem boolean_sequence_produced (next : Nat) (memo : CallMemo) (sc : ElabScope
     ∃ s, produce (booleanRequest next memo sc) = some s :=
   (boolean_sequence_input next memo sc).produced
 
+/-- The nonempty Boolean control, including its mixed primitive and shadowed
+locals, survives in the width producer with the same inferred Source program. -/
+theorem boolean_sequence_width_preserved (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (booleanRequest next memo sc) = some s ∧
+      produceWidths (booleanRequest next memo sc) = some s := by
+  obtain ⟨s, h⟩ := boolean_sequence_produced next memo sc
+  exact ⟨s, h, produceWidths_of_produce h⟩
+
+/-- The original arithmetic regression keeps its exact Source spelling. -/
+theorem arithmetic_width_preserved :
+    produceWidths (request arithmeticBody arithmeticEmitted) = some arithmeticSource :=
+  produceWidths_of_produce arithmetic_produced
+
 /-- The regression really exercises nonempty raw input. -/
 theorem boolean_sequence_nonempty (next : Nat) (memo : CallMemo) (sc : ElabScope) :
     (booleanRequest next memo sc).input.raw ≠ [] := by
@@ -498,6 +511,10 @@ theorem narrow_add_guard_fails :
 #print axioms Spelling.storageTyped
 #print axioms associated
 #print axioms empty_production
+#print axioms width_locals_preserve
+#print axioms produceWidths_of_produce
+#print axioms boolean_sequence_width_preserved
+#print axioms arithmetic_width_preserved
 #print axioms empty_produced
 #print axioms empty_associated
 #print axioms arithmetic_produced
