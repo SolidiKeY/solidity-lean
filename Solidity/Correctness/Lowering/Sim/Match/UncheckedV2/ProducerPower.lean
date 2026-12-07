@@ -67,7 +67,7 @@ def Locals.derivation (h : Locals C L t bits valid destination base exponent) :
 /-- Resolution computes the same indices from the typing receipt, retaining
 both conversions. This is a syntactic equality, with no execution premise. -/
 theorem Locals.resolved (h : Locals C L t bits valid destination base exponent) :
-    Source.RStmt.block h.derivation.toR =
+    Source.RStmt.block (Locals.derivation h).toR =
       convertedPowerBlock t bits valid
         (Source.Idx.ofGet? _ h.destIndex h.destType)
         (Source.Idx.ofGet? _ h.baseIndex h.baseType)
