@@ -2266,6 +2266,95 @@ negative controls, workflow equivalence, the original tested handoff and factory
 host rollout/16 GiB enforcement remain open. No runtime PASS or Lean proof is
 claimed; parent budgets, `budget_root`, `recut_kept` and refusals are preserved.
 
+## Retained-r1207 source debugger supplement
+
+The five GDB groups skipped by the installed-prefix full run were selected
+separately against the retained source-tree executable at
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`.
+It still reports `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+These observations supplement this build's installed-layout skips; they do not
+replace the earlier frozen-v2 debugger ledger or either full-run result.
+
+A fresh `/workspace/scratch/cpython-r1207-gdb` root holds the debugger, receipts
+and wrappers. Using the retained owned APT configuration, the eight GDB-related
+pins in “Additional Tix and debugger coverage with frozen v2” were downloaded,
+verified against authenticated package sizes/SHA256 and extracted into this
+root's `overlay`. Tix was not included in this debugger-only selection. No system
+package was installed. `ldd` found no unresolved debugger dependencies; its
+resolved library paths are retained with the package and overlay manifests.
+
+For reproduction, refuse an existing supplement root or temporary path, extract
+those verified packages into the new root, and create its command-local `bin/gdb`:
+
+```sh
+#!/bin/sh
+root=/workspace/scratch/cpython-r1207-gdb/overlay
+export LD_LIBRARY_PATH="$root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export DEBUGINFOD_URLS=''
+exec "$root/usr/bin/gdb" --data-directory="$root/usr/share/gdb" \
+  -iex 'set debuginfod enabled off' "$@"
+```
+
+This selects Debian GDB 16.3-1; its embedded Python is **3.13.5**, distinct from
+the tested CPython **3.12.14**. The wrapper disables automatic symbol-service
+fetching. Tests retain `-nx` and their existing safe-path setting for the owned
+`python-gdb.py`; no global debugger configuration or ptrace policy changed.
+From the retained source directory, the normal runner command was:
+
+```sh
+extra=/workspace/scratch/cpython-r1207-gdb
+PATH="$extra/bin:$PATH" DEBUGINFOD_URLS='' TMPDIR=/workspace/scratch/cp1207-gdb \
+./python -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-gdb \
+  --junit-xml="$extra/evidence/regression.xml" \
+  test.test_gdb.test_backtrace test.test_gdb.test_cfunction \
+  test.test_gdb.test_cfunction_full test.test_gdb.test_misc \
+  test.test_gdb.test_pretty_print
+```
+
+Retrieve the archived `run-selection.py` and supervisor before reproduction;
+the inner command alone omits admission, fresh-directory and cleanup guards.
+The wrapper exclusively creates the short temporary directory and records the
+exact environment, argv and cwd. Its outer launch is:
+
+```sh
+flock "$writer_lock" python3 "$extra/supervise.py" regression "$extra" 1800 \
+  python3 "$extra/run-selection.py"
+```
+
+All five groups completed in **12.797 seconds**, exit 0, with **57 cases:
+23 passes and 34 skips**, zero failures/errors. Group case/skip counts were
+`test_backtrace` 5/5, `test_cfunction` 6/6, `test_cfunction_full` 6/6,
+`test_misc` 13/11 and `test_pretty_print` 27/6. The XML ledger and normal-runner
+summary reconcile all 34 skips: 28 require an unoptimized Python build; six
+report `' ?? ()' found in gdb output`. Group-level OK does not close those cases.
+No timeout, interruption, memory stop or live group survivor was recorded;
+minimum sampled available memory was 17,714,077,696 bytes under the existing
+12 GiB availability guard. This is not hard 16 GiB enforcement.
+
+A separately supervised raw `id(42)` backtrace using the same interpreter and
+GDB reproduces an unresolved frame in `/lib/x86_64-linux-gnu/libc.so.6`.
+The installed libc is still `2.41-12+deb13u4`, Build ID
+`5e5b51f4c39af9ac589408c1dc432ba390a273cc`; the retained authenticated index
+supplies `libc6-dbg=2.41-12+deb13u5`. No mismatched symbols were substituted,
+and no runtime, optimization flags or assertions were changed. These 34 skips
+remain unresolved rather than being relabeled as passes.
+
+Before/after checks matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes.
+Final process scans found no matching debugger or source-interpreter process;
+the empty owned temporary directory was removed. After preserving evidence and
+checking ownership/processes again, rollback removes only the new debugger
+supplement root. Retain the original archive, source/build, installed prefix,
+other supplements and their evidence separately.
+
+All earlier failures, optional/platform/debug/memory coverage gaps, successful
+complete-suite validation, signer limitations, original tested handoff,
+H7503/H7505 exact-command positive/negative controls and workflow equivalence,
+and factory host rollout/resource obligations remain open. No runtime PASS,
+Lean proof, budget change or modification to `budget_root`/`recut_kept` is claimed.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
