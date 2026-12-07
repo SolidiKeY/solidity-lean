@@ -1,19 +1,16 @@
 # Operation overflow reference: proposed contract
 
-This is the first-checkpoint review specification for H8208/H8221, advancing
-`Solidity.Goals.lowerLoopsCorrect`. It is **not a frozen interface or delivered
-implementation**. Names below are proposed exports of
-`Solidity.Correctness.Lowering.Total.OperationOverflowReference`; they are not
-yet available for decoder imports. No execution law below is claimed proved.
+H8208/H8221 proposal advancing `Solidity.Goals.lowerLoopsCorrect`: **unimplemented,
+unproved and unfrozen**. Names belong to the proposed
+`Solidity.Correctness.Lowering.Total.OperationOverflowReference` namespace;
+none is available for decoder adoption.
 
 ## Boundary and original Source
 
-The reference adds an operation boundary after operand evaluation and before
-arithmetic/writeback. It must not encode an operation guard as a Source Boolean
-expression that evaluates the original operands again. It reuses Source's value
-operations and execution inputs, and the refusal-aware composition pattern in
-`LoopExhaustionReference` / `Source.AssumptionV2`. The latter's Boolean refusal
-receipt is not an operation receipt and will not be fabricated.
+The boundary follows operand evaluation and precedes arithmetic/writeback.
+Reuse Source value operations and `LoopExhaustionReference`/`Source.AssumptionV2`
+composition patterns. Never reevaluate operands or fabricate a Boolean refusal
+receipt for an operation check.
 
 The preserved decoder `Decode/FullDomain/Overflow.lean` at
 `b12de8f90beded517e86787ed55be252ae98952e` is unchanged at the assigned base
@@ -46,16 +43,12 @@ exact complete post-state. Two designs remain for live-consumer review:
   and a projection to original Source only at stable in-range states. This needs
   substantially more environment/location/heap correspondence machinery.
 
-Either design needs separate ordinary installed policy and narrow ambient policy,
-wide arithmetic failure before narrow checking, exact capture/writeback placement,
-and explicit rollback and failure observations. Neither is adopted. The remaining
-single-stage specification records the candidate operation kernel and its known
-limits, rather than a complete full-domain reference contract.
+Both alternatives require separate ordinary/narrow policies, wide failure before
+narrow checking, exact staging, rollback and observations. Neither is adopted.
+The following intrinsic single-stage kernel is only a candidate, not a sufficient
+full-domain contract.
 
 ## Proposed data and pure operation rule
-
-Use the existing intrinsic types throughout. The following signatures are a
-specification to elaborate after substantive semantic and live-consumer review.
 
 ```lean
 inductive Operation (D : Source.Layout) : Source.STy → Type where
@@ -164,10 +157,7 @@ inductive Expr (E : Source.Env) (ctx : Source.RCtx) : Source.STy → Type where
 Erasure drops `Site`; `binary`, `unary`, `bump`, `shift`, `compound` reconstruct
 Source `.binary`, `.unary`, `.incDec`, `.shiftLike`, `.compound`, respectively,
 preserving every operand, location, Boolean and typing witness.
-Erasure reconstructs that *original* Source constructor, not temporaries,
-re-evaluated guards or lowered target syntax. Bump/compound writeback uses the
-same pure operation rule at the Source location boundary; it must retain the
-resolved location and old value, with no second location evaluation/read.
+Bump/compound retain the resolved location and old value without reevaluation.
 
 Required signatures (universally quantified in all displayed free parameters):
 
@@ -273,13 +263,10 @@ If the consumer needs recursive instrumentation, its call/rollback/observation
 contract must be specified and reviewed before this boundary can be delivered
 as sufficient. No target execution is used to define these observations.
 
-The narrow-width review counterexample is `uint8(255) + uint8(1)` in an explicit
-ignoring region: the proposed Source-width guard refuses before writeback, while
-a 256-bit target arithmetic guard succeeds and any later narrow check has its
-own failure and writeback position. Neither correspondence nor admissibility of
-this mismatch has been established. This is an unresolved contract question;
-implementation/adoption is blocked on the live consumer's concrete placement
-review, not repaired by excluding this request or adding a producer premise.
+Counterexample requiring review: `uint8(255) + uint8(1)` in an ignoring region.
+The candidate refuses before writeback; the 256-bit target guard passes, then the
+narrow guard fails after capture/write. This mismatch is unresolved, not an
+accepted exclusion or producer premise.
 
 ## Review and delivery obligations
 
@@ -287,8 +274,7 @@ Before adoption, review the new assertion outcome, operation coverage (including
 narrow types), expression/location decomposition, recursion boundary, and exact
 fuel laws with both an independent semantic reviewer and the live
 `plan-e2b-versioned-full-domain-de-1206/e2b-versioned-full-domain-decoder` consumer.
-A read-only helper is not a substitute for the live consumer. Any unresolved
-coverage need is recorded, not converted into an input exclusion.
+Helper reviews cannot substitute for the live consumer or authorize exclusions.
 
 After review, implement and kernel-check the agreed exports in the two assigned
 new Lean modules. Controls must include effectful operands in both pipelines,
