@@ -1,8 +1,11 @@
+import Solidity.Syntax.Elab.UncheckedEntryV2
+
 /-!
 # Unchecked quotient/remainder producer v2: proposed contract
 
-DRAFT FOR H8184 REVIEW. This module publishes a design, not an implemented
-producer, a receipt theorem, or a new frozen semantic interface. This is a
+DRAFT FOR H8184 REVIEW. The declarations below supply callback closure and
+complete-result mapping only, not a repaired producer or receipt theorem.
+No new semantic interface is frozen. This is a
 preliminary publication; the exact-contract checkpoint remains incomplete. No consumer
 may infer production from it. Required reviewers are the existing
 ls3u-unchecked-quotrem-producer-binding consumer and
@@ -41,7 +44,7 @@ All producer declarations are proposed in `Solidity.UncheckedQuotRemProducerV2`:
   and destination. They do not include an assumed emitted program.
   Destination/operand identity is permitted; no distinctness premise.
 
-These are proposed identities, not declarations available for import.
+These final producer/receipt identities remain proposed, not implemented.
 Exact quantified production-law signatures and emitted-code formulas are
 still pending; this is not yet the requested exact interface checkpoint.
 The callback wiring and its linkage proof are a review blocker below; this
@@ -221,3 +224,91 @@ checks; generated registration outputs; unchanged touched/checkpoint/full
 gates; independent finder/skeptic review; validated H71 handoff. No universal
 goal completion follows from this prerequisite or from sample executions.
 -/
+
+namespace Solidity.UncheckedQuotRemProducerV2
+
+variable (C : Contract) [FreshNames]
+
+/-- Assemble existing bodies around explicit expression and statement callbacks.
+The ordinary call-return boundary remains the unchanged public producer. -/
+def callbackRecord (h : RawExpr → ElabM (SProg C × RawExpr))
+    (stmt : RawStmt → ElabM (SProg C)) : ElabRec C :=
+  elabRecWithProducers C
+    (elabRecWithCallbacks C h stmt (@Solidity.elabCallRet C _))
+    (panicProducerWithCallbacks C stmt (@Solidity.elabCallRet C _))
+
+/-- Transparent call layers around the existing structural hoister. Exhaustion
+uses the existing producer, never a new refusal. No equality with partial v1
+is asserted; selected-kernel proofs must show that its fallback is not used. -/
+def hoistDepth (stmt : RawStmt → ElabM (SProg C)) :
+    Nat → RawExpr → ElabM (SProg C × RawExpr)
+  | 0 => Solidity.hoist C
+  | n + 1 => hoistWithCallbacks C
+      (hoistWith C (callbackRecord C (hoistDepth stmt n) stmt))
+      stmt (@Solidity.elabCallRet C _)
+
+/-- The budget is read after the existing preprocessing, from the expression
+actually passed to hoisting. Primitive casts still use the original arm. -/
+def hoist (stmt : RawStmt → ElabM (SProg C)) (e : RawExpr) :
+    ElabM (SProg C × RawExpr) := hoistDepth C stmt (e.nodes + 1) e
+
+/-- A transparent selected statement body. Recursive statement callbacks are
+explicit; this helper does not yet choose a recursive public dispatcher. -/
+def closedStmtPWith (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
+    ElabM (SProg C) :=
+  elabStmtPClosedWith C (callbackRecord C (hoist C stmt) stmt) s
+
+/-- Full-action linkage to the existing closed body, with no output premise. -/
+theorem closedStmtPWith_eq (stmt : RawStmt → ElabM (SProg C)) (s : RawStmt) :
+    closedStmtPWith C stmt s =
+      elabStmtPClosedWith C (callbackRecord C (hoist C stmt) stmt) s := rfl
+
+/-- A call-layer successor is the original structural wrapper and hoist body,
+with the shallower expression callback and identical statement/call hooks. -/
+theorem hoistDepth_succ (stmt : RawStmt → ElabM (SProg C)) (n : Nat) :
+    hoistDepth C stmt (n + 1) = hoistWithCallbacks C
+      (hoistWith C (callbackRecord C (hoistDepth C stmt n) stmt))
+      stmt (@Solidity.elabCallRet C _) := rfl
+
+/-- A raw call reaches the transparent original hoist body at the next layer,
+not the private partial fallback used by the public v1 hoister. -/
+theorem hoistDepth_succ_call (stmt : RawStmt → ElabM (SProg C)) (n : Nat)
+    (f : String) (args : List RawExpr) :
+    hoistDepth C stmt (n + 1) (.call f args) =
+      hoistWith C (callbackRecord C (hoistDepth C stmt n) stmt) (.call f args) := by
+  simp only [hoistDepth_succ, hoistWithCallbacks, ElabHoist.namedStructural,
+    ElabHoist.hoistStructural, RawExpr.nodes]
+  rw [Nat.add_comm 1 (RawExpr.nodesList args), ElabHoist.hoistFuel]
+  rfl
+
+/-- Transform only the returned program. The transformation is a parameter;
+no panic insertion or arithmetic contract is selected by this helper. -/
+def mapProgram (f : SProg C → SProg C) (action : ElabM (SProg C)) :
+    ElabM (SProg C) := f <$> action
+
+omit [FreshNames] in
+/-- Exact preservation of the error or the entire success-state tuple,
+including locals, fresh counter and both fields of the elaboration memo. -/
+theorem mapProgram_run (f : SProg C → SProg C) (action : ElabM (SProg C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    mapProgram C f action sc st memo =
+      (action sc st memo).map
+        (fun ((P, after), memoAfter) => ((f P, after), memoAfter)) := by
+  change (do
+    let ((P, after), memoAfter) ← action sc st memo
+    pure ((f P, after), memoAfter)) = _
+  cases action sc st memo with
+  | error err => rfl
+  | ok out =>
+    rcases out with ⟨⟨P, after⟩, memoAfter⟩
+    rfl
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.mapProgram_run' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.mapProgram_run
