@@ -178,6 +178,21 @@ theorem arbitrary_local_true_control (C : Contract) :
     (Val.simple (Simple.local .here)).evalT
       ((State.init C).push (t := .val .bool) true) = .ok true := rfl
 
+/-- Kernel controls jointly distinguish the seed from an arbitrary true local. -/
+example (C : Contract) :
+    (Val.simple (Simple.local .here)).evalT (state C [.val .bool]) ≠ .ok true ∧
+    (Val.simple (Simple.local .here)).evalT
+      ((State.init C).push (t := .val .bool) true) = .ok true :=
+  ⟨literal_initial_not_true C _ _, arbitrary_local_true_control C⟩
+
+/-- The non-head seed read supplies, rather than assumes, the agreement value. -/
+example (C : Contract) :
+    (Val.simple (Simple.local (.there (.there .here)))).evalT
+      (state C [.old, .kint, .val .bool, .oldNet]) = .ok false ∧
+    (∀ b : Bool, (Val.simple (Simple.local (.there (.there .here)))).evalT
+      (state C [.old, .kint, .val .bool, .oldNet]) = .ok b → b = false) :=
+  ⟨mixed_context_control C, fun b h => initial_agreement_forces_false C _ _ b h⟩
+
 end LiteralSeed
 
 end Solidity.FrameExecution
