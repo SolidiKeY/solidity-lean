@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-!
 # Unchecked quotient/remainder producer v2: proposed contract
@@ -21,10 +22,13 @@ All producer declarations are proposed in `Solidity.UncheckedQuotRemProducerV2`:
   `panicProducerWithCallbacks`. Retain the existing preprocessing, name
   resolution, width checks, capture order, and assignment arm.
 * `elabStmtsP (C : Contract) [FreshNames] (ss : List RawStmt) :
-  ElabM (SProg C)`: select `UncheckedEntryV2.prepareEntry` from the actual
-  reader mode, then sequence the additive statement entry using
-  `elabStmtsPWith`. Explicit regions must dispatch through their own mode,
-  including unchecked regions nested inside an outer checked entry.
+  ElabM (SProg C)`: sequence the additive statement entry using
+  `elabStmtsPWith`. The preprocessing policy remains to be proved: blindly
+  reusing `UncheckedEntryV2.prepareEntry` can reject signed loop conditions
+  accepted by v1. The acceptance baseline must be explicit, without a new
+  exclusion or agreement premise. Both `unchecked` and `overflow` modes
+  matter. Blocks, branches, loops and explicit regions need recursive
+  dispatch, including unchecked descendants of checked outer entries.
 * `elabStmtsP_checked`: proposed checked-only preservation law, with its
   precise domain still to be reviewed. It cannot assert equality on every
   input merely from `sc.unchecked = false`: such an input can contain an
@@ -41,8 +45,10 @@ All producer declarations are proposed in `Solidity.UncheckedQuotRemProducerV2`:
   for the actual local assignment input `dest = a / b` or `dest = a % b`,
   at every supported width (multiples of 8 from 8 through 256). Inputs
   include the actual named context and successful typed lookups of operands
-  and destination. They do not include an assumed emitted program.
-  Destination/operand identity is permitted; no distinctness premise.
+  and destination, the same source integer type and the three operand/result
+  identity conversions used by Arithmetic.quotientBlock. Mixed-width
+  promotion is not supplied by that theorem. No emitted-program premise is
+  allowed. Destination/operand identity is permitted; no distinctness premise.
 
 These final producer/receipt identities remain proposed, not implemented.
 Exact quantified production-law signatures and emitted-code formulas are
@@ -109,7 +115,8 @@ wired transparent callbacks before the interface can be frozen. Existing
 `Conversion.hoistWith_conversion_single` factors a selected cast into its
 argument hoist followed by the existing capture, retaining complete states.
 This supports a transparent closure for the reached primitive casts. Its
-exact recursion/wiring and coverage proof remain to be supplied, not assumed.
+call-layer recursion is implemented below; dispatcher wiring, sufficient depth
+and coverage proofs remain to be supplied, not assumed.
 An alternative is the existing measured `elabStmtPV2`, with local no-cut
 proofs for every reached callback of these inputs; its candidate rank is
 not globally stable, so neither universal stability nor acceptance of all
@@ -153,7 +160,12 @@ elaborator import of Goals/Checker. `receipt_quotrem_uint` and
 and placement. They may require existing source typing/lookup/placement
 facts; they may not require the desired emitted guards/assignment, a
 successful Source run, a nonzero divisor, or an assumed producer agreement.
-The consumer adapter to `Checker.Output` is outside this two-file lease.
+The actual final context may contain cast captures. Placement and its
+embedding must account for their values and the complete environment on
+success and failure; the frozen same-context arithmetic theorem cannot
+silently erase them. This versioned relation does not establish frozen
+Checker.ElaborationReceipt, whose endpoint is v1. The consumer adapter to
+`Checker.Output` and adoption are outside this two-file lease.
 
 ## Arithmetic and panic behavior
 
@@ -238,7 +250,8 @@ def callbackRecord (h : RawExpr → ElabM (SProg C × RawExpr))
     (panicProducerWithCallbacks C stmt (@Solidity.elabCallRet C _))
 
 /-- Transparent call layers around the existing structural hoister. Exhaustion
-uses the existing producer, never a new refusal. No equality with partial v1
+uses the existing producer at depth zero; this is not an acceptance theorem
+for the whole route. No equality with partial v1
 is asserted; selected-kernel proofs must show that its fallback is not used. -/
 def hoistDepth (stmt : RawStmt → ElabM (SProg C)) :
     Nat → RawExpr → ElabM (SProg C × RawExpr)
@@ -281,6 +294,22 @@ theorem hoistDepth_succ_call (stmt : RawStmt → ElabM (SProg C)) (n : Nat)
   rw [Nat.add_comm 1 (RawExpr.nodesList args), ElabHoist.hoistFuel]
   rfl
 
+/-- Exact conversion callback equation, retaining the complete result. Selection
+is explicit here and must be derived for generated casts in the final receipt;
+this helper neither supplies a cast-selection premise to that receipt nor
+establishes sufficient depth or independence from the depth-zero fallback. -/
+theorem hoistDepth_conversion (stmt : RawStmt → ElabM (SProg C)) (n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f : String) (a : RawExpr) (arm : ElabAgree.Conversion.Arm)
+    (hsel : ElabAgree.Conversion.select C sc f [a] = some arm) :
+    hoistDepth C stmt (n + 1) (.call f [a]) sc st memo = (do
+      let (P, a) ← hoistDepth C stmt n a
+      let (Q, e) ← arm.capture C f a
+      pure (P ++ Q, e)) sc st memo := by
+  rw [hoistDepth_succ_call]
+  exact ElabAgree.Conversion.hoistWith_conversion_single C
+    (callbackRecord C (hoistDepth C stmt n) stmt) sc st memo f a arm hsel
+
 /-- Transform only the returned program. The transformation is a parameter;
 no panic insertion or arithmetic contract is selected by this helper. -/
 def mapProgram (f : SProg C → SProg C) (action : ElabM (SProg C)) :
@@ -312,3 +341,7 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.mapProgram_run' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.mapProgram_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion
