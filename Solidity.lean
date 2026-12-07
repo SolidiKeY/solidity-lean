@@ -2271,6 +2271,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
@@ -2484,10 +2485,14 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rationa
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
