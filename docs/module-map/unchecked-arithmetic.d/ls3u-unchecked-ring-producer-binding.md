@@ -1,0 +1,2 @@
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | Kernel checks of production-quoted unsigned and signed ring overflow and destination/operand aliases, retaining signed capture contexts; successful intrinsic observations, not a Source simulation or elaboration receipt. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | Actual unchecked respelling and standalone lowering for local ring assignments, plus same-context assignment placement through SProg.chain; elaborator binding and simulation composition remain separate obligations. |
