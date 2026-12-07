@@ -401,6 +401,10 @@ theorem candidate_contract_impossible (hk : Solidity.Goals.elabKernelTotal)
 
 namespace Reserved
 
+/-- Unfold the common Reader/State/Except bind layers at an elaboration boundary. -/
+local macro "reserved_bind" : tactic =>
+  `(tactic| dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind])
+
 /-- Reduce one preprocessing stage, then apply its explicit pure-expression laws. -/
 local macro "reserved_phase" "[" facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
@@ -489,11 +493,11 @@ theorem set_flag_run (hk : Solidity.Goals.elabKernelTotal) :
   unfold elabStmt1With
   dsimp only
   conv => lhs; whnf
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  reserved_bind
   rw [narrow_flag]
   dsimp only
   unfold synthM
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  reserved_bind
   rw [nctx_run]
   dsimp only
   rw [synth_flag]
