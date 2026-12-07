@@ -207,7 +207,16 @@ their prior contents. Storage path alone is insufficient without address and sto
 kind; local index alone is insufficient across recursive invocations. Aggregate
 reads/copies must observe affected descendants, not bypass the overlay through an
 unmodified parent aggregate. Heap restoration/address reuse and frame exit must not
-leave stale entries. Any Source helper used while entries are live needs an exact
+leave stale entries. Memory keys also retain an execution-derived heap-space identity:
+`callInternal` enters using the existing heap space, including aliases into caller memory;
+`callLibrary` installs `Heap.empty` and later restores the saved heap. A temporary
+heap address must not alias the same address in the suspended heap. Fresh-space
+installation (not ordinary allocation or writes) changes this identity, while restoration reinstates the saved identity
+and its pending entries. Invocation identity alone cannot express both behaviors.
+Successful `evalLoc` is not proof of a valid memory object: fixed-array `lengthOf`
+can return its declared length without `heapObj`. Preserve the later read/write
+failures; do not validate or cache aggregate shape prematurely at location resolution.
+Any Source helper used while entries are live needs an exact
 observation law; no arbitrary fallback may silently read the underlying state.
 
 The state relation must preserve `ex.world`, `ex.transient`, the effective journal,
