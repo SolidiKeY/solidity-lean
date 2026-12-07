@@ -3352,94 +3352,36 @@ environment, workflow equivalence, and factory host rollout/validation and
 Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
 unchanged.
 
-## Historical timezone-data comparison (diagnostic only)
+## Historical timezone-data diagnostic
 
-The retained package supplement used `tzdata==2026.6` (IANA `2026f`), whereas
-CPython's unchanged `test/test_zoneinfo/data/zoneinfo_data.json` identifies its
-frozen data as `2020a`. Its `TZDataTests` source explicitly describes the risk
-of comparing frozen fixtures with changing package data. To investigate that
-specific mismatch, one separate historical-data diagnostic selected exactly the
-six previously failing methods, without replacing the earlier environment,
-fixtures, assertions or interpreter. This is not a package downgrade proposal
-or passing coverage for the current-data requirement.
+One separate copied, pip-free venv used the same verified 3.12.14 binary/stdlib
+and five companion pins above, with `tzdata==2020.1` (IANA `2020a`, matching the
+unchanged fixture metadata). Its wheel was 337,509 bytes, SHA256
+`02aa27fe896fbd4d3b530fa1c8a28602dfd890b0c1c8710f3911167c18d4b7ba`,
+matching public PyPI metadata; signer verification remains open. This diagnoses
+data vintage, not a deployment downgrade or current-data coverage.
 
-A fresh copied, pip-free venv used the same installed CPython 3.12.14 executable
-(SHA256 `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`),
-base prefix and installed stdlib described above. Only the timezone package pin
-changed: `tzdata-2020.1-py2.py3-none-any.whl`, 337,509 bytes, SHA256
-`02aa27fe896fbd4d3b530fa1c8a28602dfd890b0c1c8710f3911167c18d4b7ba`.
-The ordinary public PyPI release metadata and HTTPS artifact agreed on size
-and digest; the imported package reported version `2020.1`, IANA `2020a`.
-This transport/digest check supplies no independent signer verification.
-The five companion artifacts were reused byte-for-byte from the earlier
-supplement: NumPy 2.5.5, Hypothesis 6.111.2, attrs 26.1.0,
-sortedcontainers 2.4.0 and pyfakefs 6.3.2. Venv and temporary paths and execution
-time necessarily differed; this is not proof that version alone caused every
-prior failure.
-
-Reproduce only in a fresh task-owned directory, verifying these pins before
-safe extraction into its venv. The archived `download.py`, `prepare.py`,
-`install-wheels.py`, `probe.py`, `run-vintage.py` and `supervise.py` record the
-exact acquisition, preparation, identity checks and guarded command. The
-selection file contains `test_folds_and_gaps`, `test_folds_from_utc` and
-`test_unambiguous` under each of
-`test.test_zoneinfo.test_zoneinfo.CTZDataTests` and
-`test.test_zoneinfo.test_zoneinfo.TZDataTests`, one full method ID per line.
-The normal regression invocation was:
+In fresh owned paths, select the three methods `test_folds_and_gaps`,
+`test_folds_from_utc`, `test_unambiguous` under each
+`test.test_zoneinfo.test_zoneinfo.{CTZDataTests,TZDataTests}` (six full IDs):
 
 ```sh
-CI=1 HYPOTHESIS_STORAGE_DIRECTORY="$root/hypothesis-state" \
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR="$tmp" \
-  "$root/venv/bin/python" -E -Wd -m test -j1 -v -u all \
-  --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
-  --junit-xml="$root/evidence/vintage.xml" \
-  --matchfile="$root/evidence/vintage.selectors" test_zoneinfo
+CI=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+HYPOTHESIS_STORAGE_DIRECTORY="$root/hypothesis-state" TMPDIR="$tmp" \
+ "$root/venv/bin/python" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+ --randseed=4189813857 --tempdir="$tmp" --junit-xml="$root/evidence/vintage.xml" \
+ --matchfile="$root/evidence/vintage.selectors" test_zoneinfo
 ```
 
-The single attempt completed **six methods, six passes, zero failures/errors
-or skips**, with no environment-change report: runner exit 0, `test_zoneinfo
-passed`, 481 ms runner duration (0.039 s test execution). The guarded wrapper
-took 2.424 s, sampled minimum available memory 17,686,093,824 bytes, and observed
-no stop, timeout, interruption or surviving owned process. The existing serial
-12 GiB available-memory/disk admission and sampled memory guard, core limit 0
-and 1,800 s outer deadline applied; no systemd scope or hard 16 GiB enforcement
-was established. No other methods or groups received new execution credit.
-
-Both verbose output and XML identify all six selected methods. The first
-private accounting attempt incorrectly expected a `classname` XML attribute;
-it stopped with `KeyError` before producing a ledger. The retained correction
-uses the full identity in `name` and verifies exact equality with the selection;
-no regression retry occurred. In each class, the earlier current-data run's
-three methods contributed respectively 5, 3 and 5 failure records: all **26
-records across six methods remain unresolved**. The historical comparison
-supports the data-vintage hypothesis without repairing current-data behavior,
-proving each subtest's cause, or establishing timezone-data currency.
-
-The diagnostic is deliberately excluded from passing-coverage reconciliation.
-The preceding ledger stayed byte-identical: 197 later case passes, six later
-failures, four later skips, 95 parent-only links, ten descendant links and 1,196
-unmatched original entries. Neither the original full-suite outcome nor its
-separate skipped-group ledger changed. All 1,787 previously installed package
-files and 1,782 historical-diagnostic package files matched their manifests;
-all 4,577 archive source files, executable/extensions and 1,801 mapped installed
-stdlib sources passed the existing preservation checks. The task temporary
-directory was empty and the owned interpreter had no live processes.
-
-Retain the new venv/artifacts, identities, selection, raw results, failed and
-corrected accounting scripts, comparison ledger and checksums for review.
-Replay `validate.py` against the retained paths without rerunning the regression.
-After verifying ownership and process cleanup and archiving evidence, rollback
-removes only this diagnostic's fresh root and empty temporary directory. Keep
-the earlier current-data venv, original archive, build/prefix, fixtures and
-coverage ledgers intact. No system installation or real host was changed.
-
-Successful full-suite validation, unresolved optional/platform/debug/memory and
-external coverage, the original tested handoff, artifact-integrity/signer
-limitations, H7503/H7505 exact-command positive/negative controls and resolution
-environment, workflow equivalence, and factory host rollout/validation and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed;
-parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
-unchanged.
+One attempt: six methods passed, zero failures/errors/skips or environment
+changes, exit 0; runner 481 ms, guarded wrapper 2.424 s, minimum available memory
+17,686,093,824 bytes. Existing guards applied; no timeout or surviving process.
+An XML accounting `classname` KeyError was corrected to full `name`; no rerun.
+All 26 current-data failure records remain unresolved; reconciliation is
+unchanged and excludes these historical passes. Different paths/time also
+limit causal inference. Source, binary and both package manifests still match.
+Archive raw evidence before removing only this fresh root and empty temporary
+directory; retain prior environments, fixtures and every acceptance obligation.
 
 ## Exact local resolution and actual-patch negative control
 
