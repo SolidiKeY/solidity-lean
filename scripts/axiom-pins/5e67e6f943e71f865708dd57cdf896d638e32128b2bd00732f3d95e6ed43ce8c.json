@@ -11,6 +11,20 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_receipt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_receipt": [
   "Quot.sound",
   "propext"
