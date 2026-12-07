@@ -2379,6 +2379,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
@@ -4442,6 +4443,7 @@ import Solidity.Syntax.StringLaws
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
+import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Assignable
 import Solidity.Theory.Mutability.Closer
 import Solidity.Theory.Mutability.Payable
