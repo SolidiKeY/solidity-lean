@@ -2648,6 +2648,111 @@ resolution environment, workflow equivalence and factory host rollout/16 GiB
 enforcement remain open. No runtime PASS or Lean proof is claimed; parent
 budgets, `budget_root`, `recut_kept` and predecessor ledgers are preserved.
 
+## Retained-r1207 pinned fixture regression coverage
+
+An isolated `/workspace/scratch/cpython-r1207-fixtures` supplement ran 52 exact
+cases from the original r1207 skip ledger using the unchanged installed
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`:
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This extends cached-data coverage on that executable; it does not replace the
+original full-suite failure or establish availability of the original HTTP URLs.
+
+Fixture preparation reused the earlier pinned upstream identities, with fresh
+retrieval over normal HTTPS and inherited trust/proxy configuration. A Git clone
+of `https://github.com/python/pythontestdotnet.git` supplied the 23 paths listed
+in **Cached upstream fixture coverage**, at exact commit
+`a226968296ab3054903aa4d0b453714310ebf3e7`. Extract each with
+`git show COMMIT:PATH`; the 23 files total 9,181,371 bytes. The separately retrieved
+`https://raw.githubusercontent.com/unicode-org/unicodetools/dab2709cbea876ec702b6cb150921e8e611e4891/unicodetools/data/ucd/15.0.0/NamedSequences.txt`
+matched 20,776 bytes, SHA256
+`1d5202155f14841973aa540b1625f4befbde185ac77ce5aceaaaa0501a68bd66`,
+header `# NamedSequences-15.0.0.txt`, and 461 noncomment rows. These are one
+case's data, not 461 additional tests. Private provenance records every original
+URL, repository/path, pinned commit, Git blob ID, byte count and SHA256.
+Transport/content pinning establishes neither signer verification nor equality
+with a current response from the original HTTP service.
+
+Probe `test.support.TEST_DATA_DIR` with the tested executable. Here it resolved
+to the installed prefix's `lib/python3.12/test/data`. With the writer lock held,
+refuse every existing destination, including symlinks, and exclusively create
+only the selected files under their original basenames. Do not alter the helper,
+cache directory setting, fixture content or test version checks. The unchanged
+helper consults this cache before requiring `urlfetch`; URL fetching was disabled
+in both selections. The normalization run enabled only `network,cpu` to satisfy
+its existing resource decorators. The named-sequences run enabled no optional
+resources. A rejected version check may delete a cache entry, so missing or
+changed entries must be recorded as preservation failures, not silently replaced.
+
+The 51-case match file contained full IDs formed by appending each of
+`test_errorhandle`, `test_mapping_file`, `test_mapping_supplemental` to these
+`test.test_codecmaps_*` classes: `cn.TestGB18030Map`, `cn.TestGB2312Map`,
+`cn.TestGBKMap`, `hk.TestBig5HKSCSMap`, `jp.TestCP932Map`,
+`jp.TestEUCJISX0213Map`, `jp.TestEUCJPCOMPATMap`, `jp.TestSJISCOMPATMap`,
+`jp.TestSJISX0213Map`, `kr.TestCP949Map`, `kr.TestEUCKRMap`, `kr.TestJOHABMap`,
+`tw.TestBIG5Map`, `tw.TestCP950Map` (42 IDs). Add eight methods under
+`test.test_hashlib.HashLibTestCase`: `test_blake2b_vectors`,
+`test_blake2s_vectors`, `test_case_sha3_224_vector`, `test_case_sha3_256_vector`,
+`test_case_sha3_384_vector`, `test_case_sha3_512_vector`,
+`test_case_shake128_vector`, `test_case_shake256_vector`; finally add
+`test.test_unicodedata.NormalizationTest.test_normalization`.
+The separate one-case match file contained
+`test.test_ucn.UnicodeNamesTest.test_named_sequences_full`.
+
+With `py` set to the absolute executable above and `out` to a fresh owned output
+directory, the normal runner commands were:
+
+```sh
+"$py" -E -Wd -m test -j1 -v -u network,cpu \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/common-tmp" \
+  --junit-xml="$out/evidence/common.xml" \
+  --matchfile="$out/evidence/common.selectors" \
+  test_codecmaps_cn test_codecmaps_hk test_codecmaps_jp test_codecmaps_kr \
+  test_codecmaps_tw test_hashlib test_unicodedata
+"$py" -E -Wd -m test -j1 -v \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/named-tmp" \
+  --junit-xml="$out/evidence/named.xml" \
+  --matchfile="$out/evidence/named.selectors" test_ucn
+```
+
+The first selection passed all 51 cases in seven groups; the second passed its
+one case. XML case IDs exactly matched the original-ledger selections, with zero
+failures, errors or skips. Supervised elapsed times including cache staging and
+cleanup were 4.270 and 1.199 seconds. Both launches used the existing serial,
+12 GiB available-memory/free-disk admission, 0.5-second memory polling,
+1,500-second outer deadline and bounded process-group cleanup. Minimum sampled
+available memory was 17,781,010,432 bytes; no timeout, interruption, resource stop
+or live group survivor occurred. This is not a hard 16 GiB enforcement result.
+
+Preparation initially failed because its parser expected a `text` key in every
+skip-ledger row. A premature runner invocation then exited before test discovery
+because its match file was absent; all 23 staged cache files were verified and
+removed. A parser retry found no IDs because multiline verbose records put them
+in the immediately preceding line. The final selector extraction handles these
+records and verifies 52 unique IDs. An initial accounting attempt also assumed
+JUnit `classname` attributes, whereas CPython writes full IDs in `name`; corrected
+accounting compared those full IDs. These preparation/accounting failures grant
+no test coverage and do not alter the successful runs or their raw XML/logs.
+
+After each successful selection, all added cache bytes matched their manifests
+and were removed, leaving no selected cache entries or temporary directories.
+Final checks matched all 4,577 archive source files, 1,801 installed source files,
+both retained interpreter hashes and thirteen extension hashes. A separate
+process scan found no live owned interpreter/rehearsal process. For rollback,
+first stop and reap only owned processes, verify cache ownership and hashes,
+remove only unchanged owned additions, and retain any unexpected entry for
+investigation. After retaining private evidence, the new supplement root can be
+removed independently; the original archive, source/build, installed prefix and
+prior evidence remain retained. No system configuration was changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+remaining optional/platform/debug/memory coverage, original tested handoff,
+artifact/signer limitations, H7503/H7505 exact-command positive/negative controls
+and resolution environment, workflow equivalence, and factory host rollout and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and all predecessor ledgers remain
+unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
