@@ -1002,6 +1002,58 @@ theorem Expr.eval_local_cons {Γ σ τ} (i : Source.Idx Γ τ) (m : Mode)
       (result.1, (.cons extra result.2.1, result.2.2)) := by
   cases n <;> cases known <;> cases h : τ.containsCalldata <;>
     simp only [Expr.eval, Expr.erase, evalE, Source.evalE, withLibraryCalldata, h] <;> rfl
+/-- Shift an intrinsic local index by the entire ordered type prefix. -/
+def prefixIndex {Γ τ} : (types : Source.RCtx) → Source.Idx Γ τ → Source.Idx (types ++ Γ) τ
+  | [], i => i
+  | _ :: rest, i => .there (prefixIndex rest i)
+/-- Retain every value of an added typed prefix, in its actual context order. -/
+def prefixLocals {Γ} : {types : Source.RCtx} → Source.Locals E.layout types →
+    Source.Locals E.layout Γ → Source.Locals E.layout (types ++ Γ)
+  | _, .nil, locals => locals
+  | _, .cons extra rest, locals => .cons extra (prefixLocals rest locals)
+/-- Repeated local extension transports complete reads at all horizons, including refusal.
+No name lookup or callback-generated context relation is assumed to follow from this index map. -/
+theorem Expr.eval_local_prefix {Γ types τ} (i : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (added : Source.Locals E.layout types) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.local (prefixIndex types i)) m).eval G F n p known).run
+        (prefixLocals added locals, state) =
+      let result := ((Expr.mk (.local i) m).eval G F n p known).run (locals, state)
+      (result.1, (prefixLocals added result.2.1, result.2.2)) := by
+  induction added with
+  | nil => rfl
+  | cons extra rest ih =>
+    simp only [prefixIndex, prefixLocals]
+    rw [Expr.eval_local_cons (prefixIndex _ i) m G F n p known extra (prefixLocals rest locals) state, ih]
+/-- An actual implicit integer conversion transports its indexed local operand across one binding.
+The real conversion node and predecessor fuel are retained, rather than erased as a read. -/
+theorem Expr.eval_convert_int_local_cons {Γ ρ} (σ τ : Source.IntTy) (i : Source.Idx Γ (.int σ))
+    (conversion : (Source.STy.int σ).implicit E.isBase E.mapFree (.int τ) = true) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout ρ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.conv (.local (.there i)) (.inl conversion)) m).eval G F n p known).run
+        (.cons extra locals, state) =
+      let result := ((Expr.mk (.conv (.local i) (.inl conversion)) m).eval G F n p known).run
+        (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | n) <;> cases known <;>
+    simp only [Expr.eval, evalE, Source.evalE, withLibraryCalldata, STy.containsCalldata] <;> try rfl
+  all_goals
+    by_cases same : σ = τ
+    · subst τ; simp only [convRV, ↓reduceDIte]; rfl
+    · change (convRV (Γ := ρ :: Γ) {F with checked := m []} (n + 1) (.int τ)
+          (.val (locals.get i))).run (.cons extra locals, state) =
+        let result := (convRV (Γ := Γ) {F with checked := m []} (n + 1) (.int τ)
+          (.val (locals.get i))).run (locals, state)
+        (result.1, (.cons extra result.2.1, result.2.2))
+      cases value : locals.get i with
+      | int v hv =>
+        simp only [convRV, STy.int.injEq, same, ↓reduceDIte]
+        cases result : convVal (.int τ) (Val.int (D := E.layout) v hv) <;>
+          simp only [result, EM.lift] <;> rfl
+      | memRef impossible _ => cases impossible
+      | storRef impossible _ => cases impossible
+      | cdRef impossible _ _ => cases impossible
 /-- Agreement on original argument expression occurrences preserves the converted helper action.
 The real conversion and value extraction still run under the unchanged caller frame. -/
 theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)

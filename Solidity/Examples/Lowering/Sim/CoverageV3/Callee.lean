@@ -48,4 +48,29 @@ example : ¬ ∃ b' : Body, b'.SameInput ordinaryBody ∧
 #print axioms ordinary_production
 #print axioms ordinary_no_sameInput
 
+/-- Missing metadata still gives actual accepted production, not an excluded input. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    metadataFreeDeclaration.sourceDecl = none ∧
+      @ProductionV2 productionNames metadataFreeBody constructorEmitted ∧
+      Accepted constructorEmitted :=
+  ⟨rfl, metadataFree_production hk, constructor_accepted⟩
+
+/-- The unused header is genuinely nonempty while the actual caller context is empty. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    unusedParameterDeclaration.params = [("unused", .prim .bool)] ∧
+      unusedParameterDeclaration.sourceDecl = AssociationV2.emptyDeclaration.sourceDecl ∧
+      constructorEmitted.Γ = [] ∧
+      @ProductionV2 productionNames unusedParameterBody constructorEmitted ∧
+      Accepted constructorEmitted :=
+  ⟨rfl, rfl, rfl, unusedParameter_production hk, constructor_accepted⟩
+
+/-- No choice of slot map embeds even the single Boolean header into this target. -/
+example : ¬ Nonempty (Solidity.Lowering.V07.ContextMap [.bool] constructorEmitted.Γ) := by
+  rintro ⟨m⟩
+  exact nonempty_context_no_empty_map .bool [] m
+
+#print axioms metadataFree_production
+#print axioms unusedParameter_production
+#print axioms nonempty_context_no_empty_map
+
 end Solidity.Examples.Lowering.Sim.CoverageV3.Callee
