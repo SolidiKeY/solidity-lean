@@ -1,4 +1,4 @@
-import Solidity.Source.Hoare
+import Solidity.Source.MonetaryRollback
 
 /-!
 Controls for existing Source primitives needed by the proposed operation overlay.
@@ -34,5 +34,36 @@ theorem missingCell_write_without_read {E : Env} {Γ : RCtx}
     rfl
   · simp [writeAt, setCell, hp, applyOp, hs, EM.modSt]
     rfl
+
+/-- A failing Solidity callee restores the caller's local frame, but retains
+all of the callee's returned global state and its exact failure payload. -/
+theorem sub_failure_keeps_returned_state {E : Env} {Γ Δ : RCtx} {α : Type}
+    (outer : Locals E.layout Γ) (inner returned : Locals E.layout Δ)
+    (before after : St E) (body : EM E Δ α) (h : Halt)
+    (run : body.run (inner, before) = (.error h, (returned, after))) :
+    (EM.sub (Γ := Γ) inner body).run (outer, before) =
+      (.error h, (outer, after)) := by
+  simp only [EM.sub, ExceptT.run, ExceptT.mk] at *
+  rw [run]
+
+/-- A failing Solidity call followed by journal/log rollback keeps its returned
+heap; restoring a saved heap is a separate call-boundary operation. -/
+theorem sub_attempt_rollback_keeps_returned_heap {E : Env} {Γ Δ : RCtx} {α : Type}
+    (outer : Locals E.layout Γ) (inner returned : Locals E.layout Δ)
+    (before after : St E) (body : EM E Δ α) (h : Halt)
+    (saved : Nat × Nat × Heap E.layout)
+    (run : body.run (inner, before) = (.error h, (returned, after))) :
+    ((do
+      let outcome ← EM.attempt (EM.sub inner body)
+      rollbackTo saved
+      pure outcome) : EM E Γ (Except Halt (α × Locals E.layout Δ))).run
+        (outer, before) =
+      (.ok (.error h), (outer, {after with
+        ex := after.ex.undoN (after.ex.journal.length - saved.1),
+        logs := after.logs.drop (after.logs.length - saved.2.1)})) := by
+  simp only [Hoare.run_bind, MonetaryExecution.attempt_run,
+    sub_failure_keeps_returned_state outer inner returned before after body h run,
+    MonetaryExecution.rollback_run]
+  rfl
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
