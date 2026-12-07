@@ -460,6 +460,32 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Sourc
       let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
       (result.1, (.cons extra result.2.1, result.2.2)) :=
   Expr.eval_local_cons (.there .here) m G F n p known extra locals state
+/-- The generic constructor derives both actual registered results, even with ignored raw data. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [raw] (n + 1) true).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨.int Source.IntTy.u8, ⟨.local (.there .here), m⟩⟩ :
+        Σ ty, Expr writeCtx.env writeCtx.tys ty) ∧
+    (Registered.inferSyntax T [readEntry] (writeCtx.push "fresh" .bool)
+        "#readLocal" [raw] (n + 1) true).map (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨.int Source.IntTy.u8, ⟨.local (.there (.there .here)), m⟩⟩ :
+        Σ ty, Expr writeCtx.env (.bool :: writeCtx.tys) ty) :=
+  Registered.infer_local_push (x := "src") (i := 1) rfl rfl rfl rfl (by decide) true m
+private def shadowRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] (writeCtx.push "src" .bool)
+    "#readLocal" [raw] 1 true).get (by rfl)
+/-- A same-name extension really shadows the old uint8: actual inference selects the new Boolean. -/
+example (T : Decode.Tables) :
+    (shadowRead T).1 = .bool ∧ (shadowRead T).2.val.typed.toR = .local .here := ⟨rfl, rfl⟩
+/-- Shadowing changes the executed local; it is not covered by the nonshadowing transport premise. -/
+example (T : Decode.Tables) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    (((shadowRead T).2.val.annotate (fun _ => true)).eval G F 1).run
+      (.cons (.bool true) (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (.bool true)), (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 99)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
 /-- Extension does not suppress the real unknown-calldata guard or alter the added local. -/
 example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
     (extra : Source.Val E.layout .bool) (value : Source.Val E.layout calldataBools)
@@ -468,6 +494,107 @@ example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
       (.cons extra (.cons value .nil), state) =
       (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
   rw [Expr.eval_local_cons]
+  rfl
+private def convertedOriginal (m : Mode) : Expr writeCtx.env writeCtx.tys (.int Source.IntTy.u256) :=
+  ⟨.conv (.local (.there .here)) (.inl rfl), m⟩
+private def convertedExtended (m : Mode) : Expr extendedCtx.env extendedCtx.tys (.int Source.IntTy.u256) :=
+  ⟨.conv (.local (.there (.there .here))) (.inl rfl), m⟩
+private def writeExtended (T : Decode.Tables) :=
+  (Registered.inferSyntax T [writeEntry] extendedCtx "#copyLocal" [] 4 true).get (by rfl)
+/-- Both actual registered assignments contain the transported widening node at RHS slot one. -/
+example (T : Decode.Tables) :
+    (writeRoot T).at [1] = some ⟨.int Source.IntTy.u256, convertedOriginal (fun _ => true)⟩ ∧
+    ((writeExtended T).2.val.annotate (fun _ => true)).at [1] =
+      some ⟨.int Source.IntTy.u256, convertedExtended (fun _ => true)⟩ := ⟨rfl, rfl⟩
+/-- The selected conversion operands differ by their actual local-context embedding. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F n p known).run (.cons extra locals, state) =
+      let result := ((convertedOriginal m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) :=
+  Expr.eval_convert_int_local_cons .u8 .u256 (.there .here) rfl m G F n p known extra locals state
+/-- Widening returns an actual uint256 while retaining both old locals and the fresh Boolean. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 255) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 255)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+          (.cons (Source.intWrap Source.IntTy.u8 255) .nil)), state)) := rfl
+/-- The inserted conversion really consumes a tick: one fuel still times out its local child. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F 1).run (.cons extra locals, state) =
+      (.error .timeout, (.cons extra locals, state)) := rfl
+private def extendedWriteRoot (T : Decode.Tables) (m : Mode) :
+    Expr extendedCtx.env extendedCtx.tys (.int Source.IntTy.u256) :=
+  (writeExtended T).2.val.annotate m
+/-- Actual inference shifts the destination as well as the genuinely converted source. -/
+example (T : Decode.Tables) (m : Mode) :
+    (extendedWriteRoot T m).term = .assign (.local (.there .here))
+      (.conv (.local (.there (.there .here))) (.inl rfl)) := rfl
+/-- The two actual registered assignments agree across extension at every horizon.
+This concrete chosen program transports its write, not just its converted child value. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F n p known).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      let result := (((writeInferred T).2.val.annotate m).eval G F n p known).run
+        (.cons (Source.intWrap Source.IntTy.u256 99)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  rcases n with _ | (_ | (_ | n)) <;> cases known <;> rfl
+/-- The conversion requires a third tick before this assignment can write and return uint256. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F 3).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 7)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u256 7)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+/-- Two ticks still fail in the converted RHS, preserving the old destination and fresh local. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((extendedWriteRoot T m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.error .timeout, (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+/-- The shifted assignment updates the old destination, not the newly added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u8 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u8 7)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Insufficient child fuel preserves the entire store before either read or write. -/
+example {E : Source.Env} {Γ σ τ} (dst src : Source.Idx Γ τ) (m : Mode)
+    (G : Source.Glob E) (F : Source.Fr) (extra : Source.Val E.layout σ)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there dst)) (.local (.there src))) m).eval G F 1).run
+      (.cons extra locals, state) = (.error .timeout, (.cons extra locals, state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Reference-valued locals retain the outer calldata refusal before a destination update. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (a b : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval
+      G F 2 none false).run (.cons extra (.cons a (.cons b .nil)), state) =
+      (.error (.stuck "unsupported calldata observation"),
+        (.cons extra (.cons a (.cons b .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
   rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
