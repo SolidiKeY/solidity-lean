@@ -446,6 +446,28 @@ views, not a widened Source environment. The following shapes and equations clos
 the heap/table mechanics for review; they are not implemented declarations.
 
 ```lean
+inductive SVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SVals D []
+  | cons {τ τs} : SVal D τ → SVals D τs → SVals D (τ :: τs)
+
+inductive SLocals (D : Source.Layout) : Source.RCtx → Type where
+  | nil : SLocals D []
+  | cons {τ Γ} : SVal D τ → SLocals D Γ → SLocals D (τ :: Γ)
+
+mutual
+inductive SData (D : Source.Layout) : Source.STy → Type where
+  | original {τ} : Source.Data D τ → SData D τ
+  | val {τ} : SVal D τ → SData D τ
+  | bytes {l} : List UInt8 → SData D (.bytes l)
+  | string {l} : List UInt8 → SData D (.string l)
+  | array {l τ n} (len : Nat) (hl : ∀ m, n = some m → m = len)
+      (xs : Fin len → SData D τ) : SData D (.array l τ n)
+  | struct {l d} : SDataList D (D.fields d) → SData D (.struct l d)
+inductive SDataList (D : Source.Layout) : List Source.STy → Type where
+  | nil : SDataList D []
+  | cons {τ τs} : SData D τ → SDataList D τs → SDataList D (τ :: τs)
+end
+
 abbrev CellPatch (E : Source.Env) :=
   Σ p : Source.SPath, Option (SVal E.layout (E.cellTy p))
 structure StoreView (E : Source.Env) where
@@ -474,10 +496,8 @@ inductive OverlayUndo (E : Source.Env) where
   | transients : Solidity.Roadmap.Address → Transients E → OverlayUndo E
 ```
 
-All tables are newest-first. `SData` has an `original : Source.Data D τ` case,
-plus staged scalar, bytes, string, finite array and struct cases with the same
-indices/length witnesses as Source.Data. Array entries are indexed by `Fin len`;
-struct fields use a staged typed list. Original mapping data is retained as data,
+All tables are newest-first. The staged aggregate indices and length witnesses
+match `Source.Data`; original mapping data is retained as data,
 not replaced by an arbitrary evaluation function. Memory aggregate access still
 rejects a mapping object where the original helper rejects it. Storage mappings
 are accessed by encoded paths: staged integer keys use the native value's word
@@ -587,7 +607,8 @@ it immutable; it is not current state, a rollback target or permission to projec
 Canonical legacy-result injection instead applies `stable` to the returned state,
 so that wrapper's snapshot is the original result state, not the execution entry.
 Do not infer initial-state association from it: that association still comes from
-the actual original execution and its independently associated annotation. Current locals and function locals are exclusively
+the actual original execution and its independently associated annotation.
+Current locals and function locals are exclusively
 `active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
 backing data while their staged representations are active; no helper may choose
 between the two representations according to projectability. Events, logs and
