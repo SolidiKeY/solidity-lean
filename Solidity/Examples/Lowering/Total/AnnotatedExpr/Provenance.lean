@@ -469,6 +469,41 @@ example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
       (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
   rw [Expr.eval_local_cons]
   rfl
+private def convertedOriginal (m : Mode) : Expr writeCtx.env writeCtx.tys (.int Source.IntTy.u256) :=
+  ⟨.conv (.local (.there .here)) (.inl rfl), m⟩
+private def convertedExtended (m : Mode) : Expr extendedCtx.env extendedCtx.tys (.int Source.IntTy.u256) :=
+  ⟨.conv (.local (.there (.there .here))) (.inl rfl), m⟩
+private def writeExtended (T : Decode.Tables) :=
+  (Registered.inferSyntax T [writeEntry] extendedCtx "#copyLocal" [] 4 true).get (by rfl)
+/-- Both actual registered assignments contain the transported widening node at RHS slot one. -/
+example (T : Decode.Tables) :
+    (writeRoot T).at [1] = some ⟨.int Source.IntTy.u256, convertedOriginal (fun _ => true)⟩ ∧
+    ((writeExtended T).2.val.annotate (fun _ => true)).at [1] =
+      some ⟨.int Source.IntTy.u256, convertedExtended (fun _ => true)⟩ := ⟨rfl, rfl⟩
+/-- The selected conversion operands differ by their actual local-context embedding. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F n p known).run (.cons extra locals, state) =
+      let result := ((convertedOriginal m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) :=
+  Expr.eval_convert_int_local_cons .u8 .u256 (.there .here) rfl m G F n p known extra locals state
+/-- Widening returns an actual uint256 while retaining both old locals and the fresh Boolean. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+        (.cons (Source.intWrap Source.IntTy.u8 255) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 255)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u256 99)
+          (.cons (Source.intWrap Source.IntTy.u8 255) .nil)), state)) := rfl
+/-- The inserted conversion really consumes a tick: one fuel still times out its local child. -/
+example (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (extra : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ((convertedExtended m).eval G F 1).run (.cons extra locals, state) =
+      (.error .timeout, (.cons extra locals, state)) := rfl
 /-- The shifted assignment updates the old destination, not the newly added local. -/
 example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
     (extra : Source.Val E.layout .bool) (state : Source.St E) :
