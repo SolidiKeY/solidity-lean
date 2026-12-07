@@ -1,41 +1,38 @@
-| `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | Exact consumer residual receipts, metadata-free ordinary witness refusal and unused-header Source-context obstruction; no new association branch. |
-| `Examples/Lowering/Sim/CalleeResidualV4.lean` | Definitional identity with the existing constructor reconciliation fixtures and reuse of its constructed witness through DiagramV4; no universal coverage claim. |
+| `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | Exact callee receipts, metadata-free ordinary witness refusal and retained-header context obstruction; no new association branch. |
+| `Examples/Lowering/Sim/CalleeResidualV4.lean` | Constructor fixture identities and existing witness reuse through DiagramV4; no universal coverage claim. |
 
-### Residual contract proposed for owner review
+### Residual contract and exported boundaries
 
-The accepted-input obligation stays unchanged: for every original callee body
-`b` and emitted result `u`, actual `ProductionV2 productionNames b u` and
-`Accepted u` must yield a body `b'` with `b'.SameInput b`, the same production
-and acceptance receipts, and a context map carrying the chosen association.
-SameInput preserves site, raw input, return slots, scope and pre-state. It may
-replace the resolved Source program, but cannot fabricate metadata, a header,
-a caller slot, a different request or a different result.
+The unchanged obligation quantifies over every original callee body `b` and
+result `u`: actual `ProductionV2 productionNames b u` and `Accepted u` must yield
+`b'` with `b'.SameInput b`, the same receipts and a map carrying the association.
+SameInput preserves site, raw input, return slots, scope and pre-state. Replacing
+resolved Source cannot fabricate metadata, a header, caller slot, request or result.
 
-The published additive contract remains `DiagramV4.AssocOrdinary`: every
-`AssocWidths` branch or the existing ordinary association. This packet proposes
-no replacement for that definition and no new semantic interface. Any later
-residual branch must retain all existing branches, `CaptureAligned`, storage
-typing, exact renamed slots and the frozen forward/backward simulation and
-transactional-frame obligations. Producer success alone does not establish
-`Reads`, a context map, alignment or execution simulation.
+`DiagramV4.AssocOrdinary` remains additive: `AssocWidths` or the existing ordinary
+association. This packet adds no interface. Any later branch must preserve those
+branches, `CaptureAligned`, storage typing, exact renamed slots and frozen
+forward/backward simulation and transactional-frame obligations. Producer success
+alone supplies neither `Reads`, a map, alignment nor execution simulation.
 
-| Exact consumer fixture (`CoverageV3.Callee`) | Actual production and result | Applicable existing exports | Remaining boundary |
-| --- | --- | --- | --- |
-| `metadataFreeBody`, declaration `metadataFreeDeclaration` | `metadataFree_production hk`, accepted `constructorEmitted`, empty target context and names | `OrdinaryCalleeV4.produce_missing_metadata` applies for every reconstruction site | Source reconstruction refuses `sourceDecl = none`. Proposed `metadataFree_no_witness` rules out an ordinary witness even after SameInput rebinding. It does not assert that every other diagram branch is impossible. |
-| `unusedParameterBody`, declaration `unusedParameterDeclaration` | `unusedParameter_production hk`, same accepted `constructorEmitted`; retained unused Boolean parameter, no caller locals | `produce_function` and `produce_body_frame` expose the exact header and body context on successful ordinary reconstruction | Proposed `unusedParameter_nonempty` and `unusedParameter_no_binding_map` retain the nonempty Source/empty target obstruction; `unusedParameter_no_witness` connects it to the exact same-input ordinary witness through the existing `Session.Reads.before` export. Success is a hypothesis in these exports, not an executed success receipt. No projection erasing the Source header or invented target slot is authorized. |
-| `constructorBody`, declaration `constructorDeclaration` | `constructor_production hk`; the existing constructor example additionally proves unconditional actual production | Existing example `constructor_witness` and `DiagramV4.constructor_associated` | Proposed example `constructor_correspondence` reuses the already constructed witness after definitional fixture identity checks. This closes only this concrete constructor association, not arbitrary constructor reconstruction or simulation. |
+The following are exact `CoverageV3.Callee` fixtures, all producing the accepted
+`constructorEmitted` with empty target context and names:
 
-`residual_receipts` preserves the consumer's `elabKernelTotal` premise rather
-than presenting an assumed producer success as execution. The constructor
-example's unconditional receipt is separately identified. No metadata-free or
-missing-header association is supplied. The missing header is specifically a
-missing target slot for the retained source parameter, not missing metadata.
+| Fixture | Existing producer export and remaining obligation |
+| --- | --- |
+| `metadataFreeBody` / `metadataFreeDeclaration` | `produce_missing_metadata` refuses `sourceDecl = none` at every site. `metadataFree_refused` and `metadataFree_no_witness` preserve this refusal even after SameInput rebinding. They exclude the existing ordinary Witness, not every diagram branch. |
+| `unusedParameterBody` / `unusedParameterDeclaration` | Conditional `produce_function` and `produce_body_frame` retain the unused Boolean parameter. `unusedParameter_nonempty` and `unusedParameter_no_binding_map` expose the singleton Source/empty target obstruction; `unusedParameter_no_witness` uses `Session.Reads.before` to bind it to the exact ordinary Witness. No executed reconstruction success is claimed. Header erasure or an invented target slot is not authorized. |
+| `constructorBody` / `constructorDeclaration` | Definitional identity controls allow reuse of the constructed `constructor_witness` through `DiagramV4.constructor_associated`. `constructor_correspondence` proves this concrete association only, not arbitrary constructor reconstruction or simulation. |
 
-The proposed exports above form an obstruction and correspondence packet for
-the ordinary producer, DiagramV4 owner and callee consumer. Their substantive
-review must precede any new interface freeze, implementation or adoption.
-Constructor reconciliation code is reused directly; historical review evidence
-that cannot be retrieved is UNVERIFIABLE, not a new proof prerequisite.
-Shared integration remains with DiagramV4; universal same-input coverage and
-final consumption remain with the callee consumer. This bounded packet does
-not discharge `Solidity.Goals.loweringBySimulationV3`.
+`residual_receipts` reuses each fixture's actual lowering receipt under the original
+`elabKernelTotal` premise. The existing constructor example separately supplies
+unconditional production (`constructor_receipt`). No metadata-free or missing-header
+association is supplied; here the missing header means a missing target slot for
+the retained Source parameter, not missing metadata.
+
+This obstruction/correspondence packet requires substantive ordinary-producer,
+DiagramV4-owner and callee-consumer review before any new interface freeze or
+adoption. Constructor reconciliation is reused; unavailable historical evidence
+is UNVERIFIABLE, not a proof prerequisite. Shared integration stays with DiagramV4;
+universal same-input coverage and final consumption stay with the callee consumer.
+This checkpoint does not discharge `Solidity.Goals.loweringBySimulationV3`.
