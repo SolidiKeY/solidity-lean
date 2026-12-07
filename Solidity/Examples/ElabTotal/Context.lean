@@ -94,7 +94,8 @@ example (funs : List (String × FunDecl)) (fuel : Nat) (rets : List String) :
 
 /-- A bare return is still found when it is nested inside a block. -/
 example : RawStmt.hasReturn (.block [.ret none]) = true := by
-  have h := RawStmt.hasReturn_ret_none
-  simpa [RawStmt.hasReturn, RawStmt.anyDeep] using h
+  rw [RawStmt.hasReturn, RawStmt.anyDeep]
+  change (RawStmt.hasReturn (.ret none) || false) = true
+  simpa only [Bool.or_false] using RawStmt.hasReturn_ret_none
 
 end Solidity.Examples.ElabTotal.Context
