@@ -116,8 +116,8 @@ entry or receipts are frozen or consumed.
 
 ## Controls and acceptance obligations
 
-The planned controls live only in
-`Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean`, namespace
+The planned controls will be added in the leased Examples/ElabTotal module
+UncheckedQuotRemProducerV2 (not yet implemented), namespace
 `Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2`. Proposed identities:
 `public_uint_div_success`, `public_uint_mod_success`,
 `public_uint_div_zero`, `public_uint_mod_zero`,
