@@ -478,4 +478,241 @@ theorem width_locals_aligned {Γ : ECtx} {L : List (String × Source.STy)}
         obtain ⟨m, hm⟩ := ih hl
         exact ⟨m.cons τ t.toLTy, .cons τ t.toLTy hm (width_local_liftable ht)⟩
 
+/-- Additive checked producer retaining the original policy, canonical context
+and raw decoder, but spelling caller locals at their actual valid widths.
+Unsupported inputs remain obligations, not exclusions from coverage. -/
+def produceWidths (r : Total.Request) : Option Total.SourceProgram :=
+  if Policy r then do
+    let C ← Total.Decode.context r
+    let L ← Total.Decode.tablesW.locals r.input.before.locals.1
+    let raw ← Total.Decode.items .body r.input.raw
+    let ⟨L', d⟩ ← Source.ItemsD.infer C L raw
+    pure ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩
+  else none
+
+/-- Exact stage receipts for the additive width-preserving producer. -/
+theorem produceWidths_eq_some_iff {r s} : produceWidths r = some s ↔
+    Policy r ∧ ∃ (C : Source.Ctx) (L : List (String × Source.STy))
+      (raw : Source.Syn (.list (.item .body))) (L' : List (String × Source.STy))
+      (d : Source.ItemsD C L raw L'),
+      Total.Decode.context r = some C ∧
+      Total.Decode.tablesW.locals r.input.before.locals.1 = some L ∧
+      Total.Decode.items .body r.input.raw = some raw ∧
+      Source.ItemsD.infer C L raw = some ⟨L', d⟩ ∧
+      s = ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩ := by
+  unfold produceWidths
+  split
+  · rename_i policy
+    simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff,
+      Option.some.injEq, policy, true_and]
+    constructor
+    · rintro ⟨C, hC, L, hL, raw, hr, ⟨L', d⟩, hd, rfl⟩
+      exact ⟨C, L, raw, L', d, hC, hL, hr, hd, rfl⟩
+    · rintro ⟨C, L, raw, L', d, hC, hL, hr, hd, rfl⟩
+      exact ⟨C, hC, L, hL, raw, hr, ⟨L', d⟩, hd, rfl⟩
+  · rename_i policy
+    simp only [reduceCtorEq, policy, false_and]
+
+/-- Local width decoding supplies alignment at the unchanged caller context. -/
+theorem produceWidths_aligned {r s} (h : produceWidths r = some s) :
+    ∃ m : ContextMap s.before r.context.ctx, Aligned m := by
+  obtain ⟨policy, C, L, raw, L', d, _, hL, _, _, rfl⟩ := produceWidths_eq_some_iff.mp h
+  obtain ⟨contract, input, callee⟩ := r
+  have none : callee = none := policy.1
+  subst none
+  have names_eq : ∀ Γ : ECtx,
+      (@ECtx.toNCtx productionNames Γ).ctx = (@ECtx.toNCtx input.names Γ).ctx := by
+    intro Γ
+    induction Γ with
+    | nil => rfl
+    | cons xt Γ ih => exact congrArg (List.cons xt.2.toLTy) ih
+  change ∃ m : ContextMap (Source.tysOf L)
+    (@ECtx.toNCtx input.names input.before.locals.1).ctx, Aligned m
+  rw [← names_eq]
+  exact width_locals_aligned hL
+
+/-- The environment decoder is unchanged, so canonical storage evidence is retained. -/
+theorem produceWidths_storageTyped {r s} (h : produceWidths r = some s) : StorageTyped s.env r.contract := by
+  obtain ⟨_, C, L, raw, L', d, hC, _, _, _, rfl⟩ := produceWidths_eq_some_iff.mp h
+  simp only [Total.Decode.context, Option.map_eq_some_iff] at hC
+  obtain ⟨un, hu, rfl⟩ := hC
+  have hu' := hu
+  unfold Total.Decode.unit at hu'
+  split at hu'
+  · simp only [Option.map_eq_some_iff] at hu'
+    obtain ⟨parts, hparts, _⟩ := hu'
+    intro x T mem
+    obtain ⟨p, rfl⟩ := Total.Simulation.stateVars_prim _ _ hparts x T mem
+    exact ⟨p, rfl, Total.Decode.unit_cellTy hu
+      (Total.Simulation.lookup_of_mem _ r.contract.vars_nodup x _ mem)⟩
+  · cases hu'
+
+/-- Exact produced-body evidence for the shared successor owner. This does not
+assert membership in the unchanged AssocV4 or any existing diagram. -/
+theorem width_produced_body (b : Body) (u : Emitted) (loop : b.site = .loop)
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u)
+    (s : Total.SourceProgram) (produced : produceWidths (request b u) = some s) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m : ContextMap b'.ctx u.Γ, b'.site = .loop ∧
+        u.Γ = (request b' u).context.ctx ∧
+        u.output.names = (request b' u).context.names ∧
+        Aligned m ∧ StorageTyped b'.E u.C ∧
+        produceWidths (request b' u) = some s ∧ Reads b' s := by
+  let b' : Body :=
+    { E := s.env, returns := s.returns, modifier := s.modifier, control := s.control,
+      ctx := s.before, input :=
+        { raw := b.input.raw, resolved := .block s.items, returnSlots := b.input.returnSlots,
+          scope := b.input.scope, before := b.input.before }, site := b.site }
+  obtain ⟨m, aligned⟩ := produceWidths_aligned produced
+  have placed : u.Γ = (request b u).context.ctx := by
+    simpa only [ThreadedV2, loop, request, siteCallee, Total.Request.context,
+      Option.map_none, Option.getD_none] using production.2.2.2.1
+  have names : u.output.names = (request b u).context.names := by
+    simpa only [ThreadedV2, loop, request, siteCallee, Total.Request.context,
+      Option.map_none, Option.getD_none] using production.2.2.2.2
+  have transport : ∀ Γ, Γ = (request b u).context.ctx →
+      ∃ m : ContextMap b'.ctx Γ, Aligned m := by
+    intro Γ eq
+    subst Γ
+    exact ⟨m, aligned⟩
+  obtain ⟨m', aligned'⟩ := transport u.Γ placed
+  exact ⟨b', ⟨rfl, rfl, rfl, rfl, rfl⟩, production, accepted, m', loop,
+    placed, names, aligned', produceWidths_storageTyped produced, produced,
+    s.after, s.items, rfl, rfl⟩
+
+/-- Numeric locals retain sign and every valid Source integer width. -/
+theorem integer_width_locals_decoded (ts : List (String × Source.IntTy)) :
+    Total.Decode.tablesW.locals (ts.map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []))) =
+      some (ts.map (fun (x, t) => (x, Source.STy.int t))) := by
+  induction ts with
+  | nil => rfl
+  | cons xt ts ih =>
+    rcases xt with ⟨x, ⟨signed, bits, valid⟩⟩
+    cases signed <;>
+      simp [Total.Decode.Tables.locals, Total.Decode.tablesW, Total.Decode.localTyW,
+        Total.Decode.primTy, Total.Decode.primElem, Solidity.Lowering.V07.integerPrim,
+        Source.Elem.ty, valid, ih] at *
+
+/-- A structural empty checked family with actual-width integer caller locals.
+This is sufficient membership, never a restriction on universal accepted inputs. -/
+def EmptyWidthInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.input.raw = [] ∧
+  r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ ts : List (String × Source.IntTy),
+    r.input.before.locals.1 = ts.map (fun (x, t) =>
+      (x, .val (Solidity.Lowering.V07.integerPrim t) t.bits []))
+
+/-- Producer success follows from structural fields, without spelling or success premises. -/
+theorem EmptyWidthInput.produced {r} (h : EmptyWidthInput r) :
+    ∃ s, produceWidths r = some s := by
+  obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, ⟨locals, hlocals⟩⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  let L := locals.map (fun (x, p) => (x, Source.STy.int p))
+  refine ⟨_, produceWidths_eq_some_iff.mpr ⟨policy, C, L, .nil, L, .nil,
+    hC, ?_, ?_, rfl, rfl⟩⟩
+  · rw [hlocals]
+    exact integer_width_locals_decoded locals
+  · rw [raw]
+    rfl
+
+private theorem width_int_implicit (t : Source.IntTy)
+    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
+    (Source.STy.int t).implicit B M (.int t) = true := by
+  change t.implicit t = true
+  simp only [Source.IntTy.implicit, beq_self_eq_true, Nat.le_refl, decide_true,
+    Bool.true_and, Bool.true_or]
+
+private theorem width_int_common (t : Source.IntTy)
+    (B : Source.DeclName → Source.DeclName → Bool) (M : Source.DeclName → Bool) :
+    Source.STy.common? B M (.int t) (.int t) = some (.int t) := by
+  simp only [Source.STy.common?, Source.STy.isConstTy, Bool.false_and,
+    Bool.false_eq_true, if_false, Source.STy.mobile, width_int_implicit, if_true]
+
+/-- Actual arithmetic item inference retains any valid Source integer width.
+No spelling, inference-success or value-range premise is added. -/
+theorem width_arithmetic_head_items (C : Source.Ctx) (L : List (String × Source.STy))
+    (x : String) (t : Source.IntTy) (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ (raw : Source.Syn (.list (.item .body)))
+      (d : Source.ItemsD C ((x, Source.STy.int t) :: L) raw
+        ((x, Source.STy.int t) :: L)),
+      Total.Decode.items .body [.assign (.name x) (.binop op (.name x) (.name x))] = some raw ∧
+      Source.ItemsD.infer C ((x, Source.STy.int t) :: L) raw =
+        some ⟨_, d⟩ := by
+  let τ := Source.STy.int t
+  let locals := (x, τ) :: L
+  let Γ := C.at locals
+  have hr : Γ.resolve x = some (.loc 0) := by
+    simp [Γ, locals, Source.Ctx.at, Source.Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
+  have ht : Γ.tys[0]? = some τ := rfl
+  have leaf : Total.ArithmeticInference.Infers Γ (.name x) τ := .local hr ht
+  have family : Total.ArithmeticInference.family op = some .arith := by
+    rcases hop with rfl | rfl | rfl <;> rfl
+  have common : Source.STy.common? Γ.isBase Γ.mapFree τ τ = some τ := by
+    exact width_int_common t _ _
+  have numeric : τ.isNumeric = true := by rfl
+  have divisor : (Total.ArithmeticInference.divMod op && τ.isZeroConst) = false := by
+    rcases hop with rfl | rfl | rfl <;> rfl
+  have rhs := Total.ArithmeticInference.Infers.arith family leaf leaf common numeric divisor
+  obtain ⟨s, hs⟩ := rhs.spelled (T := Total.Decode.tables1)
+  obtain ⟨d, hd⟩ := rhs.inferN_of_le hs (n := s.nodes.length + 2)
+    (by have := Total.ArithmeticInference.depth_le_nodes hs; omega)
+  have hl : ∃ l : Source.LVal Γ (.ident x) τ,
+      Source.LVal.inferN (s.nodes.length + 2) Γ (.ident x) = some ⟨τ, l⟩ := by
+    simp only [Source.LVal.inferN]
+    split
+    · rename_i i hi
+      have eq : i = 0 := by simpa only [hr, Option.some.injEq, Source.Denot.loc.injEq] using hi.symm
+      subst i
+      split
+      · rename_i σ hσ
+        have eq : σ = τ := by simpa only [ht, Option.some.injEq] using hσ.symm
+        subst σ
+        exact ⟨_, rfl⟩
+      · simp_all only [reduceCtorEq]
+    · simp_all only [Option.some.injEq, reduceCtorEq]
+    · simp_all only [Option.some.injEq, Source.Denot.loc.injEq, imp_false, forall_eq']
+  obtain ⟨l, hl⟩ := hl
+  have implicit : τ.implicit Γ.isBase Γ.mapFree τ = true := by
+    exact width_int_implicit t _ _
+  have refused : Γ.assignRefused τ (.ident x) = false := by
+    rfl
+  have ha := Total.Decode.SuccessfulExpr.inferN_assign hl hd implicit refused
+  have hai : Source.Typed.infer Γ (.assign .assign (.ident x) s) =
+      some ⟨τ, .assign l d implicit refused⟩ := by
+    have fuel : (Source.Syn.assign .assign (.ident x) s).nodes.length + 1 =
+        s.nodes.length + 2 + 1 := by
+      simp only [Source.Syn.nodes, List.length_cons, List.length_append, List.length_nil]
+      omega
+    unfold Source.Typed.infer
+    rw [fuel]
+    exact ha
+  have hi : Coverage.BooleanDomain.InfersStmt C locals
+      (k := .body) (.simpleStmt (.exprStmt (.assign .assign (.ident x) s))) := by
+    refine ⟨rfl, ?_⟩
+    intro n hn
+    cases n with
+    | zero => omega
+    | succ n =>
+      exact ⟨_, Total.Decode.SuccessfulStmt.inferN_simple
+        (Total.Decode.SuccessfulStmt.inferSimple_expr hai (by simp [Source.Syn.isUnderscore]))⟩
+  obtain ⟨ds, hds⟩ := hi.singleton
+  refine ⟨_, _, ?_, hds⟩
+  have hs' : Total.Decode.expr (.binop op (.name x) (.name x)) = some s := by
+    simpa only [Total.Decode.expr_tables1] using hs
+  simp only [Total.Decode.items, Total.Decode.stmt, Total.Decode.simple, hs']
+  rfl
+
 end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
