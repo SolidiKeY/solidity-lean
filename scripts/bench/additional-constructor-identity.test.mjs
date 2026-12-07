@@ -112,3 +112,18 @@ test('native response binding preserves all statuses without claiming acceptance
   b.record.formulaDeclaration='Changed.formula';
   assert.throws(()=>additionalRequestKey(f.args.request,b,'native'),/changed formula binding/);
 });
+
+test('native witnesses reject nested non-JSON data without invoking accessors',()=>{
+  const f=fixture(),b=bind(f);
+  let evaluated=false;
+  const response=row(f,b,'refuted');
+  response.counterexample={get certified(){evaluated=true;return false;}};
+  assert.throws(()=>validateAdditionalNativeRow(response,f.args.request,b),/non-data/);
+  assert.equal(evaluated,false);
+  for(const payload of [new Map(),undefined,NaN]) {
+    response.counterexample={certified:false,payload};
+    assert.throws(()=>validateAdditionalNativeRow(response,f.args.request,b));
+  }
+  response.counterexample={certified:false,payload:{nested:['retained',null,1]}};
+  assert.deepEqual(validateAdditionalNativeRow(response,f.args.request,b).row,response);
+});

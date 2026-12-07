@@ -132,6 +132,8 @@ export function validateAdditionalNativeRow(row, request, binding) {
   const allowed = new Set([...required,'reason','elapsedMs','counterexample']);
   need(plain(row) && required.every(key=>Object.hasOwn(row,key)) &&
     dataKeys(row).every(key=>allowed.has(key)), 'unexpected or missing native response fields');
+  // Reject nested accessors and non-JSON values before reading witness fields.
+  canonicalJson(row);
   need(selectorFields.every(key=>row[key] === request[key]) && row.ordinaryStatus === 'skipped' &&
     row.ordinaryTag === 'skip' && row.formulaDeclaration === binding.record.formulaDeclaration &&
     row.formulaArtifactIdentity === binding.formulaArtifactIdentity && row.verification === 'native', 'native binding mismatch');
