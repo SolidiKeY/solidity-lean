@@ -1,5 +1,6 @@
 import Solidity.Syntax.Elab.Arms
 import Solidity.Syntax.Elab.ValuesV2
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 
 /-!
 # Unchecked negation producer v2: candidate API
@@ -143,6 +144,79 @@ theorem produce_run (C : Contract) (rc : ElabRec C) (bits : Nat) (d a : String)
     (fun u => castCapture C (tyName .int bits) (.binop .subW (.num 0) u))
     (fun z => elabStmt1With C rc (.assign (.name d) z)) _
 
+/-- The actual first cast emits its checked operand and declaration, retaining
+raw metadata and intrinsic resolution as separate local facts. Freshness stays
+an executed check here; `uint_capture_reserved` derives it from allocation. -/
+theorem uint_capture (C : Contract) (Γ : ECtx) (a : String) (n k : Nat)
+    (rows : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n rows))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "uint" (.name a) sc (Γ, k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" k)
+        (some (.unop .toUint rfl rfl (.simple (.local ia)))))],
+        .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 1)), memo)) := by
+  have hc : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy? narrowTy?
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+      "uint".data "uint".data]
+    simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "uint".data 4]
+    rfl
+  have ht := UncheckedQuotRemProducerV2.raw_name_type C Γ a .int n rows ha
+  have hs := UncheckedQuotRemProducerV2.name_synth C Γ.toNCtx a .int ia hta hia
+  have us := UncheckedQuotRemProducerV2.synth_unary C Γ.toNCtx .toUint .int
+    (.name a) (.simple (.local ia)) (by decide) rfl hs
+  have uc := UncheckedQuotRemProducerV2.check_unary_value C Γ.toNCtx .uint .toUint
+    (.name a) _ (by decide) us
+  rw [UncheckedQuotRemProducerV2.castCapture_run]
+  simp only [hc, ht, RawExpr.litVal?, lowBits,
+    show (PrimTy.int == PrimTy.uint) = false from rfl,
+    show (PrimTy.uint == PrimTy.int) = false from rfl,
+    show (PrimTy.int == PrimTy.int) = true from rfl,
+    Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.le_refl, uc,
+    bind, Except.bind, pure, Except.pure]
+
+/-- Reservation discharges the first production declaration's freshness check;
+its name, typed value, full local context, next counter and memo are computed. -/
+theorem uint_capture_reserved (C : Contract) (Γ : ECtx) (d a : String) (n k : Nat)
+    (rows : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n rows))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    reserved C d a (castCapture C "uint" (.name a)) sc (Γ, k) memo =
+      .ok ((([SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" j)
+        (some (.unop .toUint rfl rfl (.simple (.local ia)))))],
+        .name (toString (Var.fresh "se" j))),
+        ((toString (Var.fresh "se" j), .val .uint 256) :: Γ, j + 1)), memo) := by
+  dsimp only
+  rw [reserved_run, uint_capture C Γ a n _ rows ha ia hta hia,
+    checkFresh_reserved C Γ sc d a k _ (Nat.le_refl _)]
+  rfl
+
+/-- The second capture is fresh in the actual context left by the first. -/
+theorem second_fresh (C : Contract) (Γ : ECtx) (sc : ElabScope) (d a : String) (k : Nat) :
+    let j := start C Γ sc d a k
+    checkFresh C ((toString (Var.fresh "se" j), .val .uint 256) :: Γ)
+      (toString (Var.fresh "se" (j + 1))) = .ok () := by
+  dsimp only
+  have different : toString (Var.fresh "se" (start C Γ sc d a k + 1)) ≠
+      toString (Var.fresh "se" (start C Γ sc d a k)) := by
+    intro same
+    have indices := congrArg (fun x => (Var.ofName x).idx) same
+    simp only [se_identity, Var.idx] at indices
+    omega
+  have old := checkFresh_reserved C Γ sc d a k _ (Nat.le_succ _)
+  simpa only [checkFresh, Semantics.lookupBy, different, ↓reduceIte] using old
+
 /-- Nonaliasing capture heads preserve every existing typed lookup, including
 its original error. This is the slot operation needed for destination writeback. -/
 theorem idx_under_capture (Γ : NCtx) (x capture : Var) (t u : LTy)
@@ -189,6 +263,9 @@ theorem uncheckedScope_run {α : Type} (action : ElabM α) (sc : ElabScope)
         action { sc with unchecked := true, top := false } (Γ, k) memo
       pure ((result, (Γ, finalCounter)), finalMemo)) := rfl
 
+#print axioms uint_capture
+#print axioms uint_capture_reserved
+#print axioms second_fresh
 #print axioms checkFresh_reserved
 #print axioms allocation_ne
 #print axioms se_identity
