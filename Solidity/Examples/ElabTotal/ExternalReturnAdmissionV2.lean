@@ -51,7 +51,11 @@ theorem uint_neighbor : selfReturnAbiCompatible "uint" "uint256" = true := by rf
 /-- An empty-return external call lowers successfully; this is a lowering control only. -/
 theorem void_lowering (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     extCallStmt (.num 0) "g" [] [] none scope st memo =
-      .ok ((.tryCall (.num 0) "g" [] [] [] [.revert] none [.revert] [.revert], st), memo) := by rfl
+      .ok ((.tryCall (.num 0) "g" [] [] [] [.revert] none [.revert] [.revert], st), memo) := by
+  change Solidity.ExternalReturnAdmissionV2.AdmitsV2
+    (extCallStmt (.num 0) "g" [] [] none) scope st memo
+    (.tryCall (.num 0) "g" [] [] [] [.revert] none [.revert] [.revert]) st memo
+  rfl
 
 -- Canonical raw spelling of function(uint8) external pure returns(uint8),
 -- as fnTyStr reconstructs it; mutability is absent from this spelling.
