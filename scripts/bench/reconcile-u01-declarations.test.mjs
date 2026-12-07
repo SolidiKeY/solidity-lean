@@ -145,3 +145,23 @@ test('committed TestSuite AST is compatible; historical rows are not fresh ID-bo
   assert.equal(r.structuralCoverageComplete,false);assert.equal(r.accepted,false);
   assert.ok(codes(r).includes('invalid-or-foreign-row'));
 });
+
+
+test('special declaration kinds require their production source display names',()=>{
+  for(const kind of ['constructor','fallback','receive']) {
+    const f=fixture();f.report.results.find(r=>r.function===kind).function='unrelated';
+    const r=reconcile(f);assert.equal(r.structuralCoverageComplete,false);
+    assert.ok(codes(r).includes('function-name-mismatch'));
+    assert.deepEqual(r.producerReport,f.report);
+  }
+});
+
+test('malformed attempt identities are retained without suppressing valid attempts',()=>{
+  const f=fixture(),o=observation(f),malformed=[null,42,'attempt',[],{}, {inputId:null}, {inputId:''}];
+  const r=reconcileSelections({records:[f.selection]},[...malformed,o],{repoRoot});
+  assert.deepEqual(r.unmatchedInputs,malformed);
+  assert.deepEqual(r.issues,['invalid-observation-identity']);
+  assert.equal(r.inputs[0].attempts.length,1);
+  assert.equal(r.inputs[0].attempts[0].structuralCoverageComplete,true);
+  assert.equal(r.accepted,false);
+});

@@ -130,7 +130,9 @@ export function reconcileSource(selection, observation, {repoRoot}) {
       const declaration = declarations.get(key);
       if (declaration) {
         declaration.observations.push(copy(row));
-        if (declaration.ast.kind === 'function' && declaration.ast.name !== row.function)
+        // Match SolcJson.Contract.nameOfFun, including unnamed special kinds.
+        const sourceName = declaration.ast.kind === 'function' ? declaration.ast.name : declaration.ast.kind;
+        if (sourceName !== row.function)
           issue('function-name-mismatch', {declarationId:row.sourceId});
         continue;
       }
@@ -162,13 +164,16 @@ export function reconcileSelections(preparation, observations, options) {
   const ids = preparation.records.map(r => r.inputId);
   const issues = [];
   if (new Set(ids).size !== ids.length) issues.push('duplicate-selected-input');
+  const hasInputId = o => o !== null && typeof o === 'object' && !Array.isArray(o) &&
+    typeof o.inputId === 'string' && o.inputId.length > 0;
+  if (observations.some(o => !hasInputId(o))) issues.push('invalid-observation-identity');
   const inputs = preparation.records.map(selection => {
-    const attempts = observations.filter(o => o.inputId === selection.inputId);
+    const attempts = observations.filter(o => hasInputId(o) && o.inputId === selection.inputId);
     return {inputId:selection.inputId, selection:copy(selection),
       issues:attempts.length === 1 ? [] : ['missing-or-ambiguous-observation'],
       attempts:(attempts.length ? attempts : [undefined]).map(o => reconcileSource(selection, o, options))};
   });
-  const unmatchedInputs = observations.filter(o => !ids.includes(o.inputId)).map(copy);
+  const unmatchedInputs = observations.filter(o => !hasInputId(o) || !ids.includes(o.inputId)).map(copy);
   return {kind:'u01-declaration-reconciliation', accepted:false, provenanceComplete:false,
     declarationInventoryComplete:false, structuralCoverageComplete:false,
     preparationErrors:copy(preparation.errors ?? []), unexpandedGroups:copy(preparation.unexpandedGroups ?? []),
