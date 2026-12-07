@@ -3097,6 +3097,79 @@ environment, workflow equivalence, and factory host rollout/validation and
 Parent budgets, `budget_root`, `recut_kept`, original failure/skip/interruption
 ledgers and all predecessor acceptance obligations remain unchanged.
 
+## Retained-r1207 source-layout translation tests
+
+A fresh `/workspace/scratch/cpython-r1207-translations` supplement exercised the
+three translation cases identified by the preceding reconciliation. It used the
+retained source-build executable
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This is the original source-build layout, not a modification of the installed
+prefix. The original installed-layout skips remain in their ledger.
+
+With `py` set to that absolute executable and `out` to the fresh supplement
+root, the supervised normal-runner command was:
+
+```sh
+"$py" -E -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/translations.xml" \
+  --matchfile="$out/evidence/translations.selectors" \
+  test_getopt test_optparse test_argparse
+```
+
+The match file contains exactly
+`test.test_getopt.TestTranslations.test_translations`,
+`test.test_optparse.TestTranslations.test_translations` and
+`test.test_argparse.TestTranslations.test_translations`.
+All three matched original skip identities and resulting XML exactly and passed
+with zero skips, failures or errors in 2.830 supervised seconds. No optional test
+resources were enabled. The unchanged helper requires the source `i18n` directory,
+runs the extraction tool, checks its exit status and empty stderr, and compares
+extracted message IDs against existing snapshots. No snapshot-update mode was
+used, and no source, fixture, helper or assertion was changed. These passes
+cover three extraction/snapshot checks, not translated-language correctness or
+complete validation of the three test groups.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,758,048,256 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final preservation checks matched all 4,577 archive source files (including the
+existing snapshots), 1,801 installed source files, both original interpreter
+hashes and thirteen extension hashes. The empty temporary directory was removed;
+a separate process scan found no live owned interpreter/rehearsal process.
+
+A fresh copy of the preceding private reconciliation adds this run without
+rewriting that checkpoint. Exactly three links change from unmatched to later
+case-pass observations. The new 1,508-record partition is: **195 later case
+passes, six failures, four skips, 95 parent-only links, nine descendant links
+and 1,199 unmatched records**. The three unmatched source-layout reason labels
+are removed; every other reason-label count and all original rows remain
+unchanged. Eighteen supplemental runs now supply the cross-reference, with
+39 hashed inputs. Two consecutive replays produced identical output hashes,
+all inputs remained unchanged, and the separate skipped-group map was
+byte-identical to the preceding checkpoint. Conditional source-layout passes
+are not replacements for installed-layout outcomes or a combined-suite PASS.
+
+Retain private scripts, command, XML, logs, identity/resource receipts and the
+new reconciliation before cleanup. Replay with
+`python3 /workspace/scratch/cpython-r1207-translations/reconcile.py` against the
+retained input paths. Rollback removes only this supplement root after checking
+ownership and live processes; original archives, source/build, installed prefix,
+prior reconciliation and earlier evidence remain retained. No system
+configuration changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
+unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
