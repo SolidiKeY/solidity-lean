@@ -314,7 +314,26 @@ The capture site's stored type is independent of the original expression index.
 Its typed slot, stored value and post-capture check input must be related by the
 actual conversion/capture equations, including UDVT and differing widths. Generic
 carriers do not supply those equations, close reference-copy dispatch, or prove
-reachability. The prepared numeric result (when present) and
+reachability.
+
+`assignCopy` has its own heterogeneous protocol, not the same-type `assign`
+spine above. Retain the original RHS type `σ`, its `RExpr E Γ σ` and evaluated
+`SRVal E.layout σ`, separately from destination type `τ` and its actual
+`σ.copiesTo τ = true` syntax witness. Evaluate that RHS, then resolve the
+location; a non-storage destination fails with `stuck "copy target"`. At a
+storage path `p`, the staged `copyInto F n τ p` dispatches on that retained RHS:
+string literals copy bytes data, calldata references perform their actual
+calldata-to-memory conversion before copying, and scalar values use the
+applicable staged `storeVal`. Other forms retain `stuck "copy source"`.
+After successful copying, compute and return the destination `storRef τ p`,
+including its own possible failure; do not return the copied RHS value or
+fabricate a `PreparedValue τ` for its differently typed syntax. Keep each
+partial effect and failed state in order. This requires a separate constructor
+equation and provenance receipt; `WriteResult.referenceCopy` alone is not its
+coverage proof. Same-path storage copies may have no effects, so neither the
+result constructor nor the type witness claims that a write occurred.
+
+The prepared numeric result (when present) and
 later observed narrow-check input are distinct reached-stage values, not mutually
 independent interpreter inputs or an assumed agreement. The actual conversion,
 write/capture and overlay lookup determine their relationship. Original destination
@@ -780,13 +799,15 @@ The local compatibility matcher is precisely
 For a fixed proved projection its equivalence with Final is a local lemma, not a
 new parent premise. The existing AnnotationInputProposal.Matches requires an
 ordinary projection for every non-exhausted target result. The lossless wrapper
-alone does not supply that projection. Two routes therefore remain distinct for
-semantic-owner decision: prove actual cleanup/normalization at the selected
-observation boundary yields the required original result, or design an additive
-pending-failure matcher whose production-stage/cleanup derivation retains the
-unprojectable raw state. The latter does not instantiate the existing matcher by
+alone does not supply that projection. An additive versioned pending-failure matcher may be designed alongside the
+frozen interface under R11 (H314, narrowed H1392); that permission does not
+approve its semantics or supply the universal frozen parent bridge. Its proposed
+production-stage/cleanup derivation must retain unprojectable raw states. It must
+also establish the actual boundary normalization/projection wherever needed to
+discharge the existing matcher. It does not instantiate that matcher by
 definition; frozen V2 and the existing ProposedContract remain unchanged separate
-obligations. Equal error labels alone cannot discharge either route. Target error
+obligations. No pending-failure clause or observation equivalence is adopted
+before substantive semantic-owner and live-consumer review. Equal error labels alone cannot discharge either route. Target error
 results have no failed post-state to invent or compare with a fabricated Source
 uint8 value. Targets occur only in correspondence propositions, never reference
 execution, annotation selection, projection or receipt construction.
