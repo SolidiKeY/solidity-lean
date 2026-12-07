@@ -1222,5 +1222,23 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     t C (uncapturedUpdateRec C rc context) ambient next sc st (("x", .val .int 8) :: context, st.2 + 3) memo
     {memo with starts := ("child", st.2) :: memo.starts} [] rfl rfl
     (uncapturedUpdate_narrow C sc context (st.2 + 3) _)
+/-- Real named selection pads the missing zipped value before a state-changing callback.
+The output order is declaration order, while original provenance remains the named input. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), state), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.call "Pair" [.num 0, .num 2], sc, st.2 + 3), (context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  rw [Tree.hoistSyntax_named_bind_run C (advancingRec C rc context) "Pair" ["b", "a"] [.num 2] t ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), state), cache))
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  rw [fields]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
