@@ -171,6 +171,32 @@ theorem hoistStmt_widening_tree_run (stmt : RawStmt → ElabM (SProg C))
 #guard_msgs in
 #print axioms hoistStmt_widening_tree_run
 
+/-- Named scalar assignments contain no named-call arguments to reorder. -/
+theorem orderNamed_named_assignment (fs : List (Name × FunDecl))
+    (d a b : String) (op : BinOp) :
+    (RawStmt.assign (.name d) (.binop op (.name a) (.name b))).mapExprsM
+      (RawExpr.orderNamed fs) = .ok (.assign (.name d) (.binop op (.name a) (.name b))) := by
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  simp only [RawStmt.mapExprsM, on, ob]
+  rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.orderNamed_named_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms orderNamed_named_assignment
+
 theorem preprocess_int_div_widening (rc : ElabRec C) (Γ : ECtx) (d a b : String)
     (n k : Nat) (narrow : n < 256) (sc : ElabScope) (memo : CallMemo)
     (unc : sc.unchecked = true)
@@ -199,24 +225,8 @@ theorem preprocess_int_div_widening (rc : ElabRec C) (Γ : ECtx) (d a b : String
         pure (P ++ Q)) sc (Γ, k) memo := by
   let raw := RawStmt.assign (.name d)
     (.binop .div (.name a) (.name b))
-  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
-    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
-    unfold RawExpr.mapMSlack
-    omega
-  have on (fs : List (Name × FunDecl)) (x : String) :
-      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
-    unfold RawExpr.orderNamed RawExpr.mapM
-    obtain ⟨q, hq⟩ := fuel (.name x)
-    rw [hq]; rfl
-  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
-      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
-        .ok (.binop op (.name a) (.name b)) := by
-    unfold RawExpr.orderNamed RawExpr.mapM
-    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
-    rw [hq]; rfl
-  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
-    simp only [raw, RawStmt.mapExprsM, on, ob]
-    rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw :=
+    orderNamed_named_assignment fs d a b .div
   have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
     simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
     rfl

@@ -29,6 +29,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.orderNamed_named_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_widening": [
   "Quot.sound",
   "propext"
