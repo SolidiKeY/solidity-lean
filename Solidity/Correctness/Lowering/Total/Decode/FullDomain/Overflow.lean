@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Sim.Expr.Scope
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 
 /-! Scoped overflow composition. Ambient flags alone do not install the typed
 overflow guard; explicit regions do. These receipts retain the existing kernel
@@ -620,6 +621,78 @@ example : read (V2.Fixed.RawModes.request true none
 
 end Scopes
 
+
+
+namespace Expressions
+
+/-- Original syntax coordinates, including the supplementary typed-send root.
+These are not positions in an unchecked rewrite: constant folding can change
+that tree. Scope reading does not supply the local frame at a nested body. -/
+structure Site where
+  body : List (Nat × V2.BodyEdge)
+  statement : Nat
+  root : ExpressionRoots.Root
+  operands : List Nat
+
+/-- Pair the selected original expression with its actual lexical policy.
+No Source inference, operand evaluation or rewrite is performed here. Loop
+specification roots are included; their lexical context does not imply that
+production rewrites them or installs guards on them. -/
+def read (r : Request) (site : Site) : Option (RawExpr × Scopes.Context) := do
+  let (raw, scope) ← Scopes.read r site.body
+  let statement ← raw[site.statement]?
+  let root ← ExpressionRoots.rootAt statement site.root
+  let expression ← ExpressionRoots.lookup root site.operands
+  pure (expression, scope)
+
+/-- Exact success, including every intermediate original carrier. In particular,
+a failed body, statement, root or operand lookup cannot be replaced by data
+from a different input. This is a reader law, not a Request admission premise. -/
+theorem read_eq_some (r : Request) (site : Site) (expression : RawExpr)
+    (scope : Scopes.Context) :
+    read r site = some (expression, scope) ↔
+      ∃ raw statement root, Scopes.read r site.body = some (raw, scope) ∧
+        raw[site.statement]? = some statement ∧
+        ExpressionRoots.rootAt statement site.root = some root ∧
+        ExpressionRoots.lookup root site.operands = some expression := by
+  simp only [read, Option.bind_eq_bind, Option.bind_eq_some_iff,
+    Option.pure_def, Option.some.injEq, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨raw, context⟩, hb, statement, hs, root, hr, value, hv, he, hc⟩
+    subst value
+    change context = scope at hc
+    subst context
+    exact ⟨raw, statement, root, hb, hs, hr, hv⟩
+  · rintro ⟨raw, statement, root, hb, hs, hr, hv⟩
+    exact ⟨(raw, scope), hb, statement, hs, root, hr, expression, hv, rfl, rfl⟩
+
+/-- Every structural occurrence of every direct field of a selected statement
+has a reading. The premise identifies a body whose policy fold succeeded; this
+is syntactic coverage, not full successful-Request or Source coverage. -/
+theorem occurrence_coverage (r : Request) (path : List (Nat × V2.BodyEdge))
+    (raw : List RawStmt) (scope : Scopes.Context) (index : Nat)
+    (statement : RawStmt) (expression : RawExpr)
+    (hb : Scopes.read r path = some (raw, scope))
+    (hs : raw[index]? = some statement)
+    (he : ∃ root ∈ ExpressionRoots.direct statement,
+      ExpressionRoots.Occurs expression root) :
+    ∃ root operands, read r ⟨path, index, root, operands⟩ = some (expression, scope) := by
+  obtain ⟨root, _, carrier, hr, operands, _, hp⟩ :=
+    (ExpressionRoots.direct_occurrence_coverage statement expression).mp he
+  exact ⟨root, operands, (read_eq_some _ _ _ _).mpr
+    ⟨raw, statement, carrier, hb, hs, hr, hp⟩⟩
+
+/-- A typed-send destination uses its own coordinate, without shifting the
+legacy receiver/value indices. -/
+example (r : Request) (raw : List RawStmt) (scope : Scopes.Context)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat) (t : RawTy)
+    (destination receiver amount : RawExpr) (full : Bool)
+    (hb : Scopes.read r path = some (raw, scope))
+    (hs : raw[index]? = some (.send (some t) destination receiver amount full)) :
+    read r ⟨path, index, .typedSendDestination, []⟩ = some (destination, scope) :=
+  (read_eq_some _ _ _ _).mpr ⟨raw, _, destination, hb, hs, rfl, rfl⟩
+
+end Expressions
 
 namespace UncheckedControl
 
