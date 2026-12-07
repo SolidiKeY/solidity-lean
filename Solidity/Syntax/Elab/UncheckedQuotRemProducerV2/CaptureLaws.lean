@@ -334,6 +334,33 @@ theorem int_quotient_synth (Γ : NCtx) (a b : String)
   rfl
   all_goals intros; contradiction
 
+/-- The actual raw capture binding adds exactly its declared intrinsic slot.
+This does not assert that later name lookup preserves an older parsed alias. -/
+theorem capture_toNCtx (Γ : ECtx) (p : PrimTy) (n k : Nat) :
+    ECtx.toNCtx ((toString (Var.fresh "se" k), .val p n) :: Γ) =
+      (Var.fresh "se" k, .val p) :: Γ.toNCtx := by
+  have name : Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k := by
+    change (match FreshNames.parse (FreshNames.name "se" k) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) k]
+  simp only [ECtx.toNCtx, List.map_cons, name]
+  rfl
+/-- Actual chaining of a capture prefix uses the extended names and full context. -/
+theorem chain_decl_prefix (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v : Val C Γ.ctx p) (rest : SProg C) :
+    SProg.chain Γ.names Γ.ctx (SStmt.of Γ (.declLocal p x (some v)) :: rest) =
+      (do let ⟨final, program⟩ ← SProg.chain (x :: Γ.names) (.val p :: Γ.ctx) rest
+          pure ⟨final, .cons (.declLocal p x (some v)) program⟩) := by
+  simp only [SProg.chain, SStmt.place, SStmt.of]
+  rfl
+/-- The emitted capture declaration chains to its actual larger final context. -/
+theorem chain_decl_single (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v : Val C Γ.ctx p) :
+    SProg.chain Γ.names Γ.ctx [SStmt.of Γ (.declLocal p x (some v))] =
+      .ok ⟨.val p :: Γ.ctx, .cons (.declLocal p x (some v)) .nil⟩ := by
+  rw [chain_decl_prefix]
+  rfl
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -409,3 +436,15 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.int_quotient_synth' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.int_quotient_synth
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.capture_toNCtx' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.capture_toNCtx
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_decl_prefix' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_decl_prefix
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_decl_single' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_decl_single
