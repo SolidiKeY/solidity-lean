@@ -2402,6 +2402,7 @@ import Solidity.Correctness.Lowering.Sim.Stmt.Framed
 import Solidity.Correctness.Lowering.Sim.Stmt.Jump
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
 import Solidity.Correctness.Lowering.Sim.UncheckedConditional
+import Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit
 import Solidity.Correctness.Lowering.Total.ArgumentInference
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Raw
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar
@@ -2481,6 +2482,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryIndex
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
@@ -2498,6 +2500,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarI
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
@@ -4395,6 +4398,7 @@ import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
+import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.KnotV2
 import Solidity.Syntax.Elab.Lower
@@ -4405,6 +4409,7 @@ import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
+import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
@@ -4415,6 +4420,7 @@ import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar

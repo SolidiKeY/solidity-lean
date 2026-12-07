@@ -2898,13 +2898,9 @@ only this new supplement root after checking ownership and live processes;
 the original archive, source/build, installed prefix and earlier evidence remain
 retained. No system configuration, source or assertion changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, remaining optional/platform/debug/memory
-coverage, original tested handoff, artifact-integrity/signer limitations,
-H7503/H7505 exact-command positive/negative controls and resolution environment,
-workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
-remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
-`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 bounded full-size bigmem coverage
 
@@ -2980,13 +2976,424 @@ Rollback removes only this supplement root after ownership/process checks;
 original archives, source/build, installed prefix and earlier evidence remain
 retained. No system configuration changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-all prior skips/interruption ledgers, remaining optional/platform/debug/memory
-coverage, original tested handoff, artifact-integrity/signer limitations,
-H7503/H7505 exact-command positive/negative controls and resolution environment,
-workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
-remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
-`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Retained-r1207 cross-supplement skip reconciliation
+
+A private, read-only reconciliation in
+`/workspace/scratch/cpython-r1207-reconcile` links the original 1,508 skip
+outcomes to the retained r1207 supplements described above. It adds relationships
+between existing observations, not new regression results or a replacement suite
+ledger. Every original row, origin, line, raw reason and preceding context is
+retained. Stable row indices prevent duplicate identities or subtests from being
+collapsed. The original structural counts are 1,382 case-status records
+(including ten XML-only curses records), 105 subtest records, twelve
+`unittest.loader.ModuleSkipped` placeholders and nine setup skips.
+
+The cross-reference reads seventeen supplemental runs: source-layout and its
+PTY selection; package-enabled tests; locale-enabled and locale SSL tests; GDB;
+terminal and UUID selections; optional tools and environment flags; common
+fixtures and named sequences; both descriptor selections; and the three
+full-size length/SQLite/marshal selections. Baseline-only runs are not positive
+follow-ups. Bigmem full-size results remain on a separate size axis: its original
+165 dry-run passes were not original skip outcomes and must not be subtracted
+from this ledger. Supplement commands, executable identities, source-versus-
+installed layout, dependency changes and resource limitations remain those of
+their individual sections; these were not one common environment or rerun.
+
+| Link from original skip outcome | Original records | Meaning |
+|---|---:|---|
+| Later exact-case pass observed | 192 | A later case observation passed; the earlier skip remains recorded |
+| Later exact-case failure observed | 6 | Six package-enabled timezone methods failed; no passing credit |
+| Later exact-case skip observed | 4 | Four source-layout embed cases remained skipped |
+| Parent observations only | 95 | Locale subtests are linked to their parent methods, not converted into case passes |
+| Descendant observations | 9 | Module placeholders link to later methods, not one-for-one replacements |
+| No supplemental match | 1,202 | No matching observation in these seventeen runs; no inference of inapplicability |
+| **Total** | **1,508** | Original outcomes are preserved |
+
+The 192 later case passes are 192 distinct identities. They are conditional
+observations under the recorded supplemental arrangements, not 192 waived
+requirements or proof of a successful combined suite. The four later skips are
+`test_getpath_abspath_win32`, `test_init_pybuilddir_win32`, `test_init_read_set`
+and `test_no_memleak` under `test.test_embed`. The nine module links cover four
+PEG-generator and five tools modules. Three module placeholders and all nine
+setup skips have no descendant match in this selection. Ten non-locale subtest
+records also have no match. Parent and descendant observations are deliberately
+not counted as exact-case passes.
+
+Six of the 95 locale subtest parameter combinations still have explicit later
+skip observations: `no_NO` and `sr_YU` for both alternate digits and eras, plus
+`ar_AE.UTF-8` and `bn_IN.UTF-8` for alternate digits. Reasons are retained for
+both runs; a repeated parameter does not imply an unchanged reason. The other
+89 lack a later skip at the same parameters, but that absence alone is not an
+explicitly logged subtest pass. The locale checkpoint's unchanged iteration and
+compiled-data checks remain separate evidence. Its historical expansion-ledger
+gap remains UNVERIFIABLE, as previously documented.
+
+Important format safeguards are part of the private replay:
+
+- Eighty-two original records obtain identity from the nearest preceding verbose
+  header; current-line headers accept dotted names and leading whitespace.
+  Subtest suffixes beginning with either `(` or `[` remain separate.
+- Package XML has 35 reported cases, six unnamed nodes and no failure children
+  despite 26 failure records. Raw verbose failure headers identify six failed
+  methods; they are marked as verbose-derived identities, never XML passes.
+  The remaining 29 package observations are separate passing methods.
+- Locale XML exposes only two skip children, while its raw log records six
+  skipped subtests. Parameter suffixes in XML names are preserved while linking
+  the parent method. No parent pass closes a subtest record.
+- The terminal run has no XML. Ten exact passing statuses are recovered from
+  its raw log, including docstring continuations and a warning-interrupted
+  status, and checked against the runner's ten-case total.
+
+The first replay attempt rejected the six unnamed package nodes with an
+assertion. That script and its failure log are retained. The final script
+handles them only through the verified verbose failure headers. This was an
+accounting failure, not a regression failure or coverage result.
+
+For navigation, the 1,202 unmatched records have deterministic, ordered
+reason-text labels: platform/build 613; test variant 158; kernel/filesystem 109;
+memory 41; external data/service 37; display/terminal 29; source layout 3;
+locale 2; other preserved reasons 210. These are lexical labels whose explicit
+rules are in the private script, not authoritative applicability decisions.
+Every raw reason remains available, including the 210 not assigned a more
+specific label. Nothing in these counts authorizes exclusions or additional
+memory use.
+
+The separate 492-group ledger still records 466 passes, six failures and twenty
+skips. Eight skipped groups have later descendant observations: five GDB groups
+(23 passing and 34 skipped methods in aggregate), `test_clinic` (161 passes),
+`test_asdl_parser` (six passes) and `test_ioctl` (five passes). Twelve skipped
+groups have no descendant match here. These links do not replace group outcomes.
+The original failure ledger remains eleven failure records and nineteen error
+records across the six failed groups; package timezone failures remain additional
+observations, not repairs of the full run.
+
+To reproduce, retain the original and supplemental private artifacts at their
+recorded paths, retrieve the archived `reconcile.py`, and run
+`python3 /workspace/scratch/cpython-r1207-reconcile/reconcile.py`. It emits
+per-row links, a separate skipped-group map, summary and a 37-file input hash
+manifest. Two consecutive replays produced identical output hashes; all input
+hashes remained unchanged. No interpreter tests, source changes, installation
+changes or host actions were performed by this reconciliation. After retaining
+its evidence, rollback removes only the new reconciliation directory; the
+original inputs and prior artifacts remain untouched.
+
+Successful complete-suite validation, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept`, original failure/skip/interruption
+ledgers and all predecessor acceptance obligations remain unchanged.
+
+## Retained-r1207 source-layout translation tests
+
+A fresh `/workspace/scratch/cpython-r1207-translations` supplement exercised the
+three translation cases identified by the preceding reconciliation. It used the
+retained source-build executable
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This is the original source-build layout, not a modification of the installed
+prefix. The original installed-layout skips remain in their ledger.
+
+With `py` set to that absolute executable and `out` to the fresh supplement
+root, the supervised normal-runner command was:
+
+```sh
+"$py" -E -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/translations.xml" \
+  --matchfile="$out/evidence/translations.selectors" \
+  test_getopt test_optparse test_argparse
+```
+
+The match file contains exactly
+`test.test_getopt.TestTranslations.test_translations`,
+`test.test_optparse.TestTranslations.test_translations` and
+`test.test_argparse.TestTranslations.test_translations`.
+All three matched original skip identities and resulting XML exactly and passed
+with zero skips, failures or errors in 2.830 supervised seconds. No optional test
+resources were enabled. The unchanged helper requires the source `i18n` directory,
+runs the extraction tool, checks its exit status and empty stderr, and compares
+extracted message IDs against existing snapshots. No snapshot-update mode was
+used, and no source, fixture, helper or assertion was changed. These passes
+cover three extraction/snapshot checks, not translated-language correctness or
+complete validation of the three test groups.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,758,048,256 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final preservation checks matched all 4,577 archive source files (including the
+existing snapshots), 1,801 installed source files, both original interpreter
+hashes and thirteen extension hashes. The empty temporary directory was removed;
+a separate process scan found no live owned interpreter/rehearsal process.
+
+A fresh copy of the preceding private reconciliation adds this run without
+rewriting that checkpoint. Exactly three links change from unmatched to later
+case-pass observations. The new 1,508-record partition is: **195 later case
+passes, six failures, four skips, 95 parent-only links, nine descendant links
+and 1,199 unmatched records**. The three unmatched source-layout reason labels
+are removed; every other reason-label count and all original rows remain
+unchanged. Eighteen supplemental runs now supply the cross-reference, with
+39 hashed inputs. Two consecutive replays produced identical output hashes,
+all inputs remained unchanged, and the separate skipped-group map was
+byte-identical to the preceding checkpoint. Conditional source-layout passes
+are not replacements for installed-layout outcomes or a combined-suite PASS.
+
+Retain private scripts, command, XML, logs, identity/resource receipts and the
+new reconciliation before cleanup. Replay with
+`python3 /workspace/scratch/cpython-r1207-translations/reconcile.py` against the
+retained input paths. Rollback removes only this supplement root after checking
+ownership and live processes; original archives, source/build, installed prefix,
+prior reconciliation and earlier evidence remain retained. No system
+configuration changed.
+
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Retained-r1207 command-local locale prerequisites
+
+A fresh `/workspace/scratch/cpython-r1207-locale-flags` supplement exercised the
+two remaining unmatched locale cases on unchanged installed executable
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+Before and after the run, all 1,248 files in the retained task-owned compiled
+locale tree matched its existing final manifest. The historical locale
+expansion mapping-ledger gap remains UNVERIFIABLE; these checks do not
+reconstruct that missing record or change the prior provenance limitations.
+
+The wrapper removes inherited `PYTHON*` variable names from its child environment
+(none were present here), then adds only these settings:
+
+```sh
+LOCPATH=/workspace/scratch/cpython-r1207-locales/compiled:/usr/lib/locale
+LC_ALL=fr_FR.utf8
+PYTHONUTF8=1
+```
+
+A probe using the same installed executable and child environment observed
+`LC_CTYPE=fr_FR.utf8`, filesystem encoding `utf-8`, preferred encoding `utf-8`,
+`FS_NONASCII='æ'` and UTF-8 mode 1. This satisfies the unchanged tests'
+prerequisites: a locale outside C and the coercion targets, plus a non-ASCII
+filesystem character with matching encodings. These are command-local diagnostic
+settings, not the unavailable workflow environment or system locale changes.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised inner command was:
+
+```sh
+"$py" -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/locale-flags.xml" \
+  --matchfile="$out/evidence/locale-flags.selectors" test_c_locale_coercion test_sys
+```
+
+The command deliberately omits `-E` so the explicit Python environment setting
+is available to the test process and its children. The match file contains
+exactly `test.test_c_locale_coercion.LocaleCoercionTests.test_PYTHONCOERCECLOCALE_set_to_one`
+and `test.test_sys.SysModuleTest.test_ioencoding_nonascii`. Both passed with
+zero skips, failures or errors in 3.264 supervised seconds. No optional test
+resources were enabled. No helper, assertion, locale data or interpreter source
+changed. These are two selected case passes, not complete-group validation.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,738,330,112 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final checks also matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. The empty
+temporary directory was removed, and a separate process scan found no live
+owned interpreter/rehearsal process.
+
+A fresh reconciliation adds only these two observations, leaving preceding
+checkpoints and every original row intact. The new 1,508-record partition is
+**197 later case passes, six failures, four skips, 95 parent-only links, nine
+descendant links and 1,197 unmatched records**. The two unmatched locale reason
+labels are removed; all other label counts remain unchanged. Nineteen
+supplemental runs now supply the cross-reference, with 41 hashed inputs.
+Two replays produced identical output hashes, all inputs stayed unchanged,
+and the separate skipped-group map remained byte-identical. The earlier locale
+subtest observations and six persistent skipped parameter combinations remain
+separate; these two passes do not close them or waive any original outcome.
+
+Retain the private commands, probe, XML, logs, locale manifest, preservation
+receipts and fresh reconciliation before cleanup. Replay accounting with
+`python3 /workspace/scratch/cpython-r1207-locale-flags/reconcile.py` and its checks
+with `python3 /workspace/scratch/cpython-r1207-locale-flags/validate.py` against
+retained inputs. Rollback removes only this new root after ownership/process
+checks; child environment settings end with their processes. Original archives,
+source/build, installed prefix, compiled locales, prior reconciliations and
+earlier evidence remain retained.
+
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Retained-r1207 optional ZIP complexity attempt
+
+A fresh `/workspace/scratch/cpython-r1207-zip-complexity` venv copied the unchanged
+installed r1207 executable using `-I -m venv --copies --without-pip`. Its
+`venv/bin/python` retained version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]` and SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`,
+with standard library `/workspace/scratch/cpython-r1207-run/prefix/lib/python3.12`.
+This is a new optional-dependency environment on the retained build; it does
+not replace the earlier frozen-v2 attempt or its failure.
+
+Fresh public PyPI retrievals matched all seven exact artifact hashes listed
+in **Frozen-v2 optional ZIP complexity attempt**: big_O 0.11.0, NumPy 2.5.5,
+pytest 9.2.0, iniconfig 2.3.1, packaging 26.4, pluggy 1.7.0 and Pygments 2.21.0.
+Private metadata records each URL, filename, version, byte count and hash.
+Six compatible wheels were checked for unsafe paths, symlinks, collisions and
+unsupported `.data` layouts before extraction into this venv. The big_O source
+archive used the data-safe tar filter; its setup script was inspected but not
+executed. An owned `.pth` entry exposes only that unmodified source tree.
+Import paths, versions and hashes are retained. No retry plugin or optional
+pytest extras were added. These checks establish pinned-byte/metadata integrity,
+not independent signatures or a reproducible NumPy build. No system installation
+or original prefix changed.
+
+The original r1207 ledger already records the module placeholder skipped for
+missing `big_o`; that is zero executed complexity cases. No new package-free
+baseline was claimed. With `extra` set to the new supplement root, the one enabled
+normal-runner attempt used:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --randseed=4189813857 --tempdir="$extra/tmp" \
+  --junit-xml="$extra/evidence/complexity.xml" \
+  test.test_zipfile._path.test_complexity
+```
+
+All five test methods completed without assertion failures, case skips or errors:
+`test_baseline_regex_complexity`, `test_glob_depth`, `test_glob_width`,
+`test_glob_width_and_depth` and `test_implied_dirs_performance` in
+`test.test_zipfile._path.test_complexity.TestComplexity`. Supervised elapsed
+time including the separate import/identity probe was 3.232 seconds; the runner
+reported 582 ms overall and 0.190 seconds for the five tests.
+
+**The group was flagged `failed (env changed)`**, with `warnings.filters`
+modified, even though the runner's default exit status was 0 and its final
+summary said `SUCCESS`. This is not a clean group acceptance result. The raw
+warning and `env_changed=1` summary are retained. A separate process importing
+NumPy alone added the same four filter entries: three size-change warning
+patterns and `numpy.exceptions.RankWarning`; no prior filter was removed. That
+probe explains the observed filter mutation without suppressing it or changing
+the test. No regression retry, fit threshold, sample count, strategy, source or
+assertion change was made. The `pytest.mark.flaky` annotations supplied no retries
+under this unittest runner.
+
+The predecessor's `test_implied_dirs_performance` failure remains a failure.
+This later passing observation on a different retained build does not identify
+its cause, reconstruct the original fit/raw timing data, or prove an asymptotic
+bound. No further timing diagnostic or pass-seeking rerun was performed here.
+
+Preparation and execution retained serial work under the writer lock and the
+existing 12 GiB available-memory/free-disk admission, 0.5-second memory polling,
+disabled core dumps and bounded owned-process-group cleanup. The regression
+outer deadline was 1,800 seconds. Its minimum sampled available memory was
+17,728,864,256 bytes; no timeout, interruption, guard stop or live group survivor
+occurred. This is not hard 16 GiB enforcement. Final verification preserved all
+seven artifacts, 1,421 wheel files, 22 big_O source files, the `.pth` entry and
+copied executable, together with all 4,577 archive source files, 1,801 installed
+source files, both original interpreter hashes and thirteen extension hashes.
+The empty temporary directory was removed; a separate process scan found no
+live owned interpreter/rehearsal process.
+
+A fresh reconciliation links just the original ZIP complexity module placeholder
+to the five descendant observations, each carrying the group environment-change
+flag. It does not add five exact-case passes to the original skip ledger. The
+1,508-record partition is now **197 later case passes, six failures, four skips,
+95 parent-only links, ten descendant links and 1,196 unmatched records**.
+Twenty supplemental runs and 43 hashed inputs supply this cross-reference.
+Two replays produced identical output hashes, all inputs remained unchanged,
+and the separate skipped-group map was byte-identical to the preceding checkpoint.
+
+Retain the venv, source, artifacts, raw results, import probes, manifests and
+fresh reconciliation until review. Replay accounting with the archived
+`reconcile.py` and `validate.py` in the new supplement root against retained
+input paths. Rollback removes only this root after ownership/process checks and
+private evidence retention; original archives, source/build, installed prefix,
+prior reconciliations and predecessor artifacts remain separate.
+
+The changed-environment result, predecessor complexity failure, original
+full-suite/timezone failures and all skip/interruption ledgers remain recorded.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Historical timezone-data diagnostic
+
+One separate copied, pip-free venv used the same verified 3.12.14 binary/stdlib
+and five companion pins from **Installed-prefix optional-package supplement**, with `tzdata==2020.1` (IANA `2020a`, matching the
+unchanged fixture metadata). Its wheel was 337,509 bytes, SHA256
+`02aa27fe896fbd4d3b530fa1c8a28602dfd890b0c1c8710f3911167c18d4b7ba`,
+matching public PyPI metadata; signer verification remains open. This diagnoses
+data vintage, not a deployment downgrade or current-data coverage.
+
+In fresh owned paths, select the three methods `test_folds_and_gaps`,
+`test_folds_from_utc`, `test_unambiguous` under each
+`test.test_zoneinfo.test_zoneinfo.{CTZDataTests,TZDataTests}` (six full IDs):
+
+```sh
+CI=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+HYPOTHESIS_STORAGE_DIRECTORY="$root/hypothesis-state" TMPDIR="$tmp" \
+ "$root/venv/bin/python" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+ --randseed=4189813857 --tempdir="$tmp" --junit-xml="$root/evidence/vintage.xml" \
+ --matchfile="$root/evidence/vintage.selectors" test_zoneinfo
+```
+
+One attempt: six methods passed, zero failures/errors/skips or environment
+changes, exit 0; runner 481 ms, guarded wrapper 2.424 s, minimum available memory
+17,686,093,824 bytes. Existing guards applied; no timeout or surviving process.
+An XML accounting `classname` KeyError was corrected to full `name`; no rerun.
+All 26 current-data failure records remain unresolved; reconciliation is
+unchanged and excludes these historical passes. Different paths/time also
+limit causal inference. Source, binary and both package manifests still match.
+Archive raw evidence before removing only this fresh root and empty temporary
+directory; retain prior environments, fixtures and every acceptance obligation.
+
+## Retained-r1207 BytesWarning prerequisite
+
+`test.test_bytes.AssortedBytesTest.test_compare` requires
+`sys.flags.bytes_warning`. One isolated selection used the retained installed
+3.12.14 executable/stdlib and assertions, with `-bb`:
+
+```sh
+TMPDIR="$tmp" "$prefix/bin/python3.12" -E -bb -Wd -m test -j1 -v -u all \
+ --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
+ --junit-xml="$root/evidence/warning.xml" \
+ --match test.test_bytes.AssortedBytesTest.test_compare test_bytes
+```
+
+Fresh owned root/temp paths and the existing serial guard were used. The single
+attempt passed one method, zero failures/errors/skips or environment changes,
+exit 0; runner 181 ms, wrapper 2.144 s, minimum available memory
+17,740,226,560 bytes. No timeout, interruption or surviving process was observed;
+the temporary directory was empty. Existing source/binary/extension/installed
+stdlib preservation checks passed.
+
+Fresh reconciliation over 21 runs/45 hashed inputs changes exactly this original
+skip's link: 198 later case passes, six failures, four later skips, 95 parent-only
+links, ten descendant links and 1,195 unmatched entries. All 1,508 original rows
+and the separate skipped-group map remain unchanged. Historical timezone passes
+remain excluded. Four source-reviewed compileall/SIGINT variant skips remain unexecuted and
+unwaived; their wrappers deliberately set the skipping conditions.
+
+Archive raw results, commands, identity/preservation, source-review and accounting
+receipts before removing only this supplement root and empty temporary path.
+Retain all prior inputs. Replay archived `reconcile.py` and `validate.py` against
+those paths. All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Exact local resolution and actual-patch negative control
 

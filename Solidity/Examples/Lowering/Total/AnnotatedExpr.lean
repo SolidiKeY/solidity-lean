@@ -1181,4 +1181,70 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs 0 false).isSome = false := by
   rw [Registered.inferSyntax_isSome]
   rfl
+/-- Missing declaration wins over invalid names and an effectful raw argument. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Missing" = [])
+    (t : Tree (.named "Missing" ["bad"] [.incDec .preInc (.name "x")]))
+    (next : SProg C → (Σ out, Tree (.named "Missing" ["bad"] [.incDec .preInc (.name "x")]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "Missing({…}): Missing is not a struct or a function declared before this one" := by
+  exact Tree.hoistSyntax_named_empty_error C rc _ _ _ t ambient next
+    (by rw [fields]; rfl) sc st memo
+/-- Duplicate names with the correct count fail coverage before the effect-order guard. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "b"] [.incDec .preInc (.name "x"), .num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "b"] [.incDec .preInc (.name "x"), .num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"Pair(\{…}) names each member of Pair once: {(C.structFields "Pair").map Prod.fst}" := by
+  exact Tree.hoistSyntax_named_names_error C rc _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl) sc st memo
+/-- Equal root flags do not identify provenance of an ignored registered payload:
+the actual wrapping descendant still distinguishes the complete trees. -/
+example :
+    (Tree.fromRaw true (.call "#data" rawArgs)).checked =
+        (Tree.decorate (fun _ => true) [] (.call "#data" rawArgs)).checked ∧
+      Tree.fromRaw true (.call "#data" rawArgs) ≠
+        Tree.decorate (fun _ => true) [] (.call "#data" rawArgs) := by
+  refine ⟨by rw [Tree.checked_fromRaw, Tree.checked_decorate]; rfl, ?_⟩
+  intro same
+  have child := (Tree.eq_iff_checked_at _ _).mp same [0]
+  simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw,
+    Tree.child_decorate, Tree.checked_decorate, rootMode, rawArgs] at child
+/-- Optional observations retain the difference between a present unchecked child and absence. -/
+example :
+    ((Tree.fromRaw true (.call "#data" rawArgs)).at [0]).map (fun child => child.2.checked) = some false ∧
+      ((Tree.fromRaw true (.call "#data" rawArgs)).at [2]).map (fun child => child.2.checked) = none :=
+  ⟨by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode, rawArgs], rfl⟩
+/-- Whole-call reconstruction retains two selections of one wrapping origin and a
+synthetic zero for a declared name whose value is missing from the original zip. -/
+example (ambient : Bool) (f : String) :
+    Tree.decorate (namedCallMode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)]
+      ["x", "x", "y"]) []
+      (.call f [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2), .num 0]) =
+        Tree.fromRaw ambient
+          (.call f [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2), .num 0]) :=
+  namedCallMode_decorate ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+/-- Repeated wrapping roots remain unchecked, their literal descendants retain ambient
+checkedness, and both synthetic and absent selected slots use the explicit ambient flag. -/
+example (f : String) :
+    let mode := namedCallMode true f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+    mode [0] = false ∧ mode [1] = false ∧ mode [0, 0] = true ∧
+      mode [2] = true ∧ mode [3] = true := by
+  simp [namedCallMode, namedMode, namedOrigin, CalleeAliases.firstIndex, Decode.AnnotatedExpr.Mode.child,
+    Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
+/-- The selected opaque registration keeps its exact inferred record with modes built
+from repeated wrapping origins and a missing zipped value; raw payloads stay untyped. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) (ambient : Bool) :
+    let selected := (namedSelections ["x", "y"] [.binop .addW (.num 1) (.num 2)]
+      ["x", "x", "y"]).map Prod.snd
+    (Registered.inferSyntax T [dataEntry] Γ "#data" selected n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) =
+      (Registered.infer T [dataEntry] Γ "#data" selected n
+        (namedCallMode ambient "#data" ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"])).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) :=
+  Registered.inferSyntax_named_records T [dataEntry] Γ "#data" ["x", "y"]
+    [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"] n ambient
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

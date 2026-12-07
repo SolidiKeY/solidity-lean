@@ -1450,5 +1450,38 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
   have effects := (Tree.hoistSyntax_named_bind_ok_iff C rc _ _ _ t ambient next
     sc st final memo finalMemo value).mp success |>.2.2.1
   simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any] at effects
+/-- A padded selection's callback refusal fixes the error before any continuation runs. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback"} ambient
+        next program out) sc st memo = .error msg ↔ msg = "callback" := by
+  rw [Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  change ((Except.error "callback" : Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo)) = _ ∨ _) ↔ _
+  constructor
+  · rintro (failure | ⟨program, out, middle, middleMemo, impossible, _⟩)
+    · exact (Except.error.inj failure).symm
+    · change Except.error "callback" = Except.ok _ at impossible
+      cases impossible
+  · intro failure
+    subst msg
+    exact Or.inl rfl
+/-- A later named-call failure requires the real changed callback states, including padding. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2])) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient
+    (fun _ _ => (throw msg : ElabM Nat)) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any]) sc st memo msg).mpr
+  refine Or.inr ⟨[], .call "Pair" [.num 0, .num 2], (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, ?_, rfl⟩
+  rw [fields]; rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
