@@ -514,6 +514,50 @@ theorem scalar_caller_width_body (Γ : ECtx) (shape : ∀ q ∈ Γ, WidthLocalSh
   exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
     shape, [], .nil, by simp⟩
 
+/-- The intrinsic target model admits this caller metadata even though seven
+is not a Source integer width. Actual empty production and acceptance remain. -/
+theorem invalid_width_caller_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 7 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      produceWidths (request b u) = none := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, ?_⟩
+  cases h : produceWidths (request (callerBody [("x", .val .uint 7 [])] next memo sc)
+      (callerEmitted C [("x", .val .uint 7 [])] next memo sc)) with
+  | none => rfl
+  | some s =>
+    obtain ⟨_, _, _, _, _, _, _, hL, _, _, _⟩ := produceWidths_eq_some_iff.mp h
+    simp [request, callerBody, emptyBody, Coverage.body, Total.Decode.Tables.locals,
+      Total.Decode.tablesW, Total.Decode.localTyW, Total.Decode.primTy,
+      Total.Decode.primElem] at hL
+
+/-- Replacing only the resolved Source body cannot repair this producer gap:
+all request fields are fixed by SameInput. No universal nonassociation is claimed. -/
+theorem invalid_width_same_input_gap (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (candidate : Body)
+    (same : candidate.SameInput (callerBody [("x", .val .uint 7 [])] next memo sc)) :
+    produceWidths (request candidate
+      (callerEmitted C [("x", .val .uint 7 [])] next memo sc)) = none := by
+  have eq : request candidate (callerEmitted C [("x", .val .uint 7 [])] next memo sc) =
+      request (callerBody [("x", .val .uint 7 [])] next memo sc)
+        (callerEmitted C [("x", .val .uint 7 [])] next memo sc) := by
+    rcases same with ⟨site, raw, slots, scope, before⟩
+    simp only [request, site, raw, slots, scope, before]
+  rw [eq]
+  exact (invalid_width_caller_gap next memo sc).2.2
+
+/-- No existing Source integer type spells the target caller's exact seven bits.
+This does not rule out a separately designed and proved encoding. -/
+theorem no_source_integer_width_seven : ¬ ∃ t : Source.IntTy, t.bits = 7 := by
+  rintro ⟨t, h⟩
+  have valid := t.valid
+  simp [h] at valid
+
+#print axioms invalid_width_caller_gap
+#print axioms invalid_width_same_input_gap
+#print axioms no_source_integer_width_seven
+
 #print axioms width_locals_decoded
 #print axioms width_boolean_bound_names
 #print axioms WidthBooleanSequenceInput.produced
@@ -588,4 +632,39 @@ theorem scalar_caller_width_body (Γ : ECtx) (shape : ∀ q ∈ Γ, WidthLocalSh
 #print axioms arithmetic_lowered
 #print axioms arithmetic_accepted
 #print axioms checked_narrowing
+
+def mixedWidthArithmeticRequest (t : Source.IntTy) (tail : ECtx)
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name "x") (.binop op (.name "x") (.name "x"))],
+    callerScope sc, ⟨(("x", .val (Solidity.Lowering.V07.integerPrim t) t.bits []) :: tail,
+      next), memo⟩⟩, none⟩
+
+/-- Arbitrary supported scalar tails, including repeated names, retain the
+numeric head for checked x = x op x producer inference. -/
+theorem mixed_width_arithmetic_produced (t : Source.IntTy) (tail : ECtx)
+    (shape : ∀ q ∈ tail, WidthLocalShape q.2)
+    (op : BinOp) (hop : op = .add ∨ op = .sub ∨ op = .mul)
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (mixedWidthArithmeticRequest t tail op next memo sc) = some s := by
+  apply MixedWidthArithmeticHeadInput.produced
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, "x", t, tail, op, hop, shape, rfl, rfl⟩
+
+/-- uint8 subtraction keeps the numeric first x despite a later Boolean x
+and signed int16 local. This proves producer success, not execution or a
+nonempty public elaboration receipt. -/
+theorem mixed_width_arithmetic_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (mixedWidthArithmeticRequest Source.IntTy.u8
+      [("x", .val .bool 256 []), ("y", .val .int 16 [])] .sub next memo sc) = some s := by
+  apply mixed_width_arithmetic_produced
+  · intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl <;> simp [WidthLocalShape]
+  · exact Or.inr (Or.inl rfl)
+
+#print axioms MixedWidthArithmeticHeadInput.produced
+#print axioms MixedWidthArithmeticHeadInput.produced_body
+#print axioms mixed_width_arithmetic_produced
+#print axioms mixed_width_arithmetic_shadowed
+
 end Solidity.Examples.Lowering.Sim.CheckedOverflowV4

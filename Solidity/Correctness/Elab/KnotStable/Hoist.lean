@@ -708,4 +708,120 @@ theorem leafConversion_dispatch (C : Contract) [FreshNames]
               exact leaf_run rfl trivial
     | _ => simp only [folded_to] at selected
 
+/-- Actual builtin byte-prefix calls with a numeric, boolean, environment or
+tuple argument refuse for every context. Their dynamic-bytes check is derived
+from syntax, not supplied as an observation. Earlier width refusals also agree;
+accepted byte-string operands and their recursive callbacks remain unfinished. -/
+theorem bytesPrefixTypeRefusal_dispatch (C : Contract) [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [a]) => sc.funs.all (·.1 != f) = true ∧
+          f.startsWith "#bytesPrefix" = true ∧
+          (match a with
+          | .num .. | .bool .. | .env .. | .tuple .. => True
+          | _ => False)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons a rest =>
+        cases rest with
+        | cons b rest => simp only [folded_to] at selected
+        | nil =>
+          simp only [folded_to] at selected
+          obtain ⟨builtin, isPrefix, nonBytes⟩ := selected
+          have emptyShape : sameShape [] dynBytesRows = false := by decide
+          have notBytes (Γ : ECtx) : dynamicBytesExpr C Γ a = false := by
+            cases a <;> simp only at nonBytes
+            all_goals
+              simp only [dynamicBytesExpr, exprShape, placeShape, widthPath?,
+                emptyShape, Bool.false_and]
+          have original : RawExpr.call f [a] = e := by
+            rcases ElabHoist.foldConst_same_or_lit e (.call f [a]) folded_to with same | lit
+            · exact same
+            · cases lit
+          subst e
+          funext st memo
+          change hoistWith C
+            (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.call f [a])) sc) (knotWith μ C)))
+            (.call f [a]) sc st memo =
+            hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.call f [a]) sc st memo
+          apply ElabAgree.HoistBytesPrefix.bytesPrefixHoist_refusal_cut_run C μ _ _
+            sc st memo f [a] isPrefix builtin
+          intro n arg ⟨_, _, singleton, dynamic⟩
+          have same : a = arg := by injection singleton
+          subst arg
+          rw [notBytes] at dynamic
+          cases dynamic
+    | _ => simp only [folded_to] at selected
+
+/-- Actual modular arithmetic with leaf operands preserves both IR and legacy
+argument orders, the modulus check, captures and refusals. Recursive operands
+remain obligations of the full Hoist arm; no rank premise is needed here. -/
+theorem leafModular_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : let leaf := fun a : RawExpr => match a with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False
+      match e.foldConst with
+      | .ok (.modular _ a b k) => leaf a ∧ leaf b ∧ leaf k
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  have child (a : RawExpr)
+      (leaf : match a with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False) : ElabAgree.Agree sc
+        ((ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))).hoist a)
+        ((ElabAgree.callBodyRec C (knotWith μ C)).hoist a) := by
+    intro st memo
+    have leaf_run := leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C) a a sc st memo
+    cases a <;> try contradiction
+    case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+    all_goals
+      simp only [structural_entry]
+      exact leaf_run rfl trivial
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | modular op a b k =>
+      simp only [folded_to] at selected
+      have original : RawExpr.modular op a b k = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.modular op a b k) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      change hoistWith C
+        (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.modular op a b k)) sc) (knotWith μ C)))
+        (.modular op a b k) sc st memo =
+        hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) (.modular op a b k) sc st memo
+      apply ElabAgree.hoistWith_modular_agree
+      · apply ElabAgree.hoistArgsWith_agree
+        intro x hx
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl | rfl
+        · exact child x selected.1
+        · exact child x selected.2.1
+        · exact child x selected.2.2
+      · exact child k selected.2.2
+      · apply ElabAgree.hoistArgsWith_agree
+        intro x hx
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact child x selected.2.1
+        · exact child x selected.1
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist

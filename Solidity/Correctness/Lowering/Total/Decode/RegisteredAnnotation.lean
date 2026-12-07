@@ -365,6 +365,32 @@ theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : 
   change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
     .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Actual annotated success contains exactly the original producer receipt and both trees.
+The output tree is derived from the returned syntax, not from an assumed semantic relation. -/
+theorem Tree.hoistSyntax_ok_iff {e out} (t original : Tree e) (output : Tree out)
+    (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (program : SProg C)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok (((program, ⟨out, (original, output)⟩), st'), memo') ↔
+      hoistWith C rc e sc st memo = .ok (((program, out), st'), memo') ∧
+        original = t ∧ output = Tree.fromRaw ambient out := by
+  rw [Tree.hoistSyntax_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [Except.map]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, raw⟩, state⟩, cache⟩
+    constructor
+    · intro success
+      cases success
+      exact ⟨rfl, rfl, rfl⟩
+    · rintro ⟨success, rfl, rfl⟩
+      cases success
+      rfl
+/-- Annotating a refusal neither changes its message nor adds an output tree. -/
+theorem Tree.hoistSyntax_error_iff {e msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ hoistWith C rc e sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> simp [Except.map]
 /-- Erasing only the provenance recovers the complete original elaborator action. -/
 theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) :
@@ -387,6 +413,52 @@ theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames
     next program out sc st' memo') = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Successful continuation recovers an actual intermediate producer receipt and exact final run.
+No independently assumed decomposition or equality of intermediate and initial states is needed. -/
+theorem Tree.hoistSyntax_bind_ok_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+          .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error msg => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro success
+      exact ⟨program, out, (context, counter), middleMemo, rfl, success⟩
+    · rintro ⟨P, raw, state, cache, receipt, success⟩
+      cases receipt
+      exact success
+/-- Refusal occurs either in the producer or after its actual successful returned states.
+The error itself carries no final state or memo. -/
+theorem Tree.hoistSyntax_bind_error_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      hoistWith C rc e sc st memo = .error msg ∨
+      ∃ program out middle middleMemo,
+        hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) ∧
+        next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo = .error msg := by
+  rw [Tree.hoistSyntax_bind_run]
+  cases receipt : hoistWith C rc e sc st memo with
+  | error err => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, ⟨context, counter⟩⟩, middleMemo⟩
+    simp only [bind, Except.bind]
+    constructor
+    · intro failure
+      exact Or.inr ⟨program, out, (context, counter), middleMemo, rfl, failure⟩
+    · rintro (impossible | ⟨P, raw, state, cache, receipt, failure⟩)
+      · cases impossible
+      · cases receipt
+        exact failure
 /-- An actual producer receipt specializes the continuation at its returned, not original, states. -/
 theorem Tree.hoistSyntax_bind_ok {e α out} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
     (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
@@ -402,6 +474,24 @@ theorem Tree.hoistSyntax_bind_error {e α msg} (t : Tree e) (C : Contract) [Fres
     (receipt : hoistWith C rc e sc st memo = .error msg) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
   rw [Tree.hoistSyntax_bind_run, receipt]; rfl
+/-- A whole numeric fold reaches its continuation at the original state without any callback.
+Fractional children need not fold independently; only the actual whole-fold receipt is used. -/
+theorem Tree.hoistSyntax_num_bind {e α k} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (folded : e.foldConst = .ok (.num k)) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      next [] ⟨.num k, (t, Tree.fromRaw ambient (.num k))⟩ sc st memo := by
+  apply Tree.hoistSyntax_bind_ok
+  rw [SuccessfulExpr.Normalize.foldConst_hoist_num C rc folded]
+  rfl
+/-- Actual folding refusal occurs before both recursive callbacks and the continuation. -/
+theorem Tree.hoistSyntax_fold_error_bind {e α msg} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (folded : e.foldConst = .error msg) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg := by
+  apply Tree.hoistSyntax_bind_error
+  rw [SuccessfulExpr.Normalize.foldConst_hoist_error C rc folded]
+  rfl
 /-- The complete negative-fold action exposes all three failure boundaries in order.
 No child or narrowing success is assumed, and later actions use only returned states. -/
 theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [FreshNames]
@@ -427,6 +517,18 @@ theorem Tree.hoistSyntax_neg_bind_run {e α k} (t : Tree e) (C : Contract) [Fres
       (narrowCapture C (.unop .neg a) sc st₁ memo₁ >>= fun (((Q, out), st₂), memo₂) =>
         next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂)
     cases narrowCapture C (.unop .neg a) sc st₁ memo₁ <;> rfl
+/-- Equality of the one reached negative-fold callback run preserves the complete action.
+Unrelated callback inputs need not agree; narrowing uses the actual returned states. -/
+theorem Tree.hoistSyntax_neg_callback_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc rc' : ElabRec C) (ambient : Bool)
+    (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (callback : rc.hoist (.num k) sc st memo = rc'.hoist (.num k) sc st memo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
+    Tree.hoistSyntax_neg_bind_run t C rc' ambient next sc st memo folded, callback]
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]
@@ -442,6 +544,30 @@ theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) 
     next (P ++ Q') ⟨out', (t, Tree.fromRaw ambient out')⟩ sc s'' m'') = _
   rw [capture]
   rfl
+/-- Successful negative-fold continuation yields actual child and narrowing receipts.
+Both intermediate contexts and memos are recovered, rather than assumed unchanged. -/
+theorem Tree.hoistSyntax_neg_bind_ok_iff {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α)
+    (folded : e.foldConst = .ok (.unop .neg (.num k))) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      ∃ P a st₁ memo₁ Q out st₂ memo₂,
+        rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) ∧
+        narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) ∧
+        next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ =
+          .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded]
+  cases child : rc.hoist (.num k) sc st memo with
+  | error msg => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, ⟨ctx₁, n₁⟩⟩, memo₁⟩
+    simp only [bind, Except.bind]
+    cases capture : narrowCapture C (.unop .neg a) sc (ctx₁, n₁) memo₁ with
+    | error msg => simp [bind, Except.bind, and_assoc, capture]
+    | ok result =>
+      rcases result with ⟨⟨⟨Q, out⟩, ⟨ctx₂, n₂⟩⟩, memo₂⟩
+      simp [bind, Except.bind, and_assoc, capture]
 /-- Actual narrowing failure after a successful child prevents the continuation.
 The failure is checked at the child's returned states, without inventing returned error states. -/
 theorem Tree.hoistSyntax_neg_bind_capture_error {e α k a msg} (t : Tree e) (C : Contract) [FreshNames]
@@ -671,6 +797,23 @@ theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : E
           next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
   rw [Tree.hoistSyntax_bind_run, named_struct_eq]
   simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- Under the actual named guards, only the selected call's callback run must agree.
+The equation preserves synthetic defaults, repeated origins and returned context/memo. -/
+theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
+  rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
+    Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
