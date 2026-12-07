@@ -341,6 +341,57 @@ theorem int_capture_after_uint (C : Contract) (Γ : ECtx) (sc : ElabScope)
     (scalar_capture_idx_same _ _ _ _ _ rfl), second_fresh]
   rfl
 
+open UncheckedQuotRemProducerV2 in
+/-- Named assignment postprocessing retains the actual width refusal, at every
+width, before synthesis/checking or destination writeback. -/
+theorem narrowPost_names (C : Contract) (Γ : ECtx) (d r : String)
+    (p q : PrimTy) (nd nr k : Nat) (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val p nd rd))
+    (hr : Semantics.lookupBy r Γ = some (.val q nr rr)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.name r) sc (Γ,k) memo = (do
+      fitCheck C Γ p nd (.name r)
+      pure (([],(Γ,k)),memo)) := by
+  have cn : checkedNarrow? C Γ (.name r) = none := rfl
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  unfold narrowPost
+  simp only [hc,raw_name_type C Γ d p nd rd hd,cn,raw_name_type C Γ r q nr rr hr]
+  cases fitCheck C Γ p nd (.name r) <;> rfl
+
+open UncheckedQuotRemProducerV2 in
+/-- Actual named assignment at arbitrary raw widths. The executed fit check is
+retained, not replaced by a width premise; raw and intrinsic facts stay separate. -/
+theorem name_assignment_run (C : Contract) (Γ : ECtx) (d r : String)
+    (pd pr p : PrimTy) (nd nr k : Nat) (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val pd nd rd))
+    (hr : Semantics.lookupBy r Γ = some (.val pr nr rr))
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val p) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d) (.name r)) sc (Γ,k) memo = (do
+      fitCheck C Γ pd nd (.name r)
+      let v ← check C Γ.toNCtx p (.name r)
+      pure (([SStmt.of Γ.toNCtx (.assignLocal id v)],(Γ,k)),memo)) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← x sc (Γ,k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ,k) memo = .ok (((Γ,k),(Γ,k)),memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ,k) memo = .ok ((x,(Γ,k)),memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_names C Γ d r pd pr nd nr k rd rr hd hr sc memo
+  have hs := name_synth C Γ.toNCtx d p id htd hid
+  unfold elabStmt1With
+  cases hf : fitCheck C Γ pd nd (.name r)
+  all_goals simp only [hf,bind,Except.bind,pure,Except.pure] at post
+  all_goals simp only [run_bind,post,hf,bind_ok]
+  case error => rfl
+  case ok =>
+    simp only [synthM,nctx,pure_bind,run_bind,hg,bind_ok,hs,lift_ok,hp,checkIn]
+    cases check C Γ.toNCtx p (.name r) <;> rfl
+
 /-- Nonaliasing capture heads preserve every existing typed lookup, including
 its original error. This is the slot operation needed for destination writeback. -/
 theorem idx_under_capture (Γ : NCtx) (x capture : Var) (t u : LTy)
@@ -406,3 +457,5 @@ end Solidity.UncheckedNegationProducerV2
 #print axioms Solidity.UncheckedNegationProducerV2.int_capture
 
 #print axioms Solidity.UncheckedNegationProducerV2.int_capture_after_uint
+
+#print axioms Solidity.UncheckedNegationProducerV2.name_assignment_run
