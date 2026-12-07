@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 
-/-! Reservation-only controls for the candidate API. Actual-helper declaration,
+/-! Reservation and width-refusal controls for the candidate API. Declaration,
 chaining and ordinary/minimum/self-alias/collision execution controls remain
 unfinished; these allocator checks do not establish producer repair. -/
 namespace Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
@@ -23,5 +23,14 @@ theorem old_collision : Var.ofName "se01" = Var.ofName "se1" := rfl
 theorem selected_names :
     Var.fresh "se" 2 ≠ Var.ofName "se01" ∧
     Var.fresh "se" 3 ≠ Var.ofName "se01" := by decide
+
+/-- The actual assignment helper refuses an implicit int16-to-int8 narrowing. -/
+theorem width_refusal (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    ∃ e, elabStmt1With C rc (.assign (.name "d") (.name "r")) sc
+      ([("d", .val .int 8), ("r", .val .int 16)], 7) memo = .error e := by
+  rw [name_assignment_run C [("d", .val .int 8), ("r", .val .int 16)] "d" "r"
+    .int .int .int 8 16 7 [] [] (by decide) (by decide) .here
+    (by decide) (by rfl) rc sc memo]
+  exact ⟨_, rfl⟩
 
 end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
