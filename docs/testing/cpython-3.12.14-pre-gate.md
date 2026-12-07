@@ -2648,6 +2648,612 @@ resolution environment, workflow equivalence and factory host rollout/16 GiB
 enforcement remain open. No runtime PASS or Lean proof is claimed; parent
 budgets, `budget_root`, `recut_kept` and predecessor ledgers are preserved.
 
+## Retained-r1207 pinned fixture regression coverage
+
+An isolated `/workspace/scratch/cpython-r1207-fixtures` supplement ran 52 exact
+cases from the original r1207 skip ledger using the unchanged installed
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`:
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This extends cached-data coverage on that executable; it does not replace the
+original full-suite failure or establish availability of the original HTTP URLs.
+
+Fixture preparation reused the earlier pinned upstream identities, with fresh
+retrieval over normal HTTPS and inherited trust/proxy configuration. A Git clone
+of `https://github.com/python/pythontestdotnet.git` supplied the 23 paths listed
+in **Cached upstream fixture coverage**, at exact commit
+`a226968296ab3054903aa4d0b453714310ebf3e7`. Extract each with
+`git show COMMIT:PATH`; the 23 files total 9,181,371 bytes. The separately retrieved
+`https://raw.githubusercontent.com/unicode-org/unicodetools/dab2709cbea876ec702b6cb150921e8e611e4891/unicodetools/data/ucd/15.0.0/NamedSequences.txt`
+matched 20,776 bytes, SHA256
+`1d5202155f14841973aa540b1625f4befbde185ac77ce5aceaaaa0501a68bd66`,
+header `# NamedSequences-15.0.0.txt`, and 461 noncomment rows. These are one
+case's data, not 461 additional tests. Private provenance records every original
+URL, repository/path, pinned commit, Git blob ID, byte count and SHA256.
+Transport/content pinning establishes neither signer verification nor equality
+with a current response from the original HTTP service.
+
+Probe `test.support.TEST_DATA_DIR` with the tested executable. Here it resolved
+to the installed prefix's `lib/python3.12/test/data`. With the writer lock held,
+refuse every existing destination, including symlinks, and exclusively create
+only the selected files under their original basenames. Do not alter the helper,
+cache directory setting, fixture content or test version checks. The unchanged
+helper consults this cache before requiring `urlfetch`; URL fetching was disabled
+in both selections. The normalization run enabled only `network,cpu` to satisfy
+its existing resource decorators. The named-sequences run enabled no optional
+resources. A rejected version check may delete a cache entry, so missing or
+changed entries must be recorded as preservation failures, not silently replaced.
+
+The 51-case match file contained full IDs formed by appending each of
+`test_errorhandle`, `test_mapping_file`, `test_mapping_supplemental` to these
+`test.test_codecmaps_*` classes: `cn.TestGB18030Map`, `cn.TestGB2312Map`,
+`cn.TestGBKMap`, `hk.TestBig5HKSCSMap`, `jp.TestCP932Map`,
+`jp.TestEUCJISX0213Map`, `jp.TestEUCJPCOMPATMap`, `jp.TestSJISCOMPATMap`,
+`jp.TestSJISX0213Map`, `kr.TestCP949Map`, `kr.TestEUCKRMap`, `kr.TestJOHABMap`,
+`tw.TestBIG5Map`, `tw.TestCP950Map` (42 IDs). Add eight methods under
+`test.test_hashlib.HashLibTestCase`: `test_blake2b_vectors`,
+`test_blake2s_vectors`, `test_case_sha3_224_vector`, `test_case_sha3_256_vector`,
+`test_case_sha3_384_vector`, `test_case_sha3_512_vector`,
+`test_case_shake128_vector`, `test_case_shake256_vector`; finally add
+`test.test_unicodedata.NormalizationTest.test_normalization`.
+The separate one-case match file contained
+`test.test_ucn.UnicodeNamesTest.test_named_sequences_full`.
+
+With `py` set to the absolute executable above and `out` to a fresh owned output
+directory, the normal runner commands were:
+
+```sh
+"$py" -E -Wd -m test -j1 -v -u network,cpu \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/common-tmp" \
+  --junit-xml="$out/evidence/common.xml" \
+  --matchfile="$out/evidence/common.selectors" \
+  test_codecmaps_cn test_codecmaps_hk test_codecmaps_jp test_codecmaps_kr \
+  test_codecmaps_tw test_hashlib test_unicodedata
+"$py" -E -Wd -m test -j1 -v \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/named-tmp" \
+  --junit-xml="$out/evidence/named.xml" \
+  --matchfile="$out/evidence/named.selectors" test_ucn
+```
+
+The first selection passed all 51 cases in seven groups; the second passed its
+one case. XML case IDs exactly matched the original-ledger selections, with zero
+failures, errors or skips. Supervised elapsed times including cache staging and
+cleanup were 4.270 and 1.199 seconds. Both launches used the existing serial,
+12 GiB available-memory/free-disk admission, 0.5-second memory polling,
+1,500-second outer deadline and bounded process-group cleanup. Minimum sampled
+available memory was 17,781,010,432 bytes; no timeout, interruption, resource stop
+or live group survivor occurred. This is not a hard 16 GiB enforcement result.
+
+Preparation initially failed because its parser expected a `text` key in every
+skip-ledger row. A premature runner invocation then exited before test discovery
+because its match file was absent; all 23 staged cache files were verified and
+removed. A parser retry found no IDs because multiline verbose records put them
+in the immediately preceding line. The final selector extraction handles these
+records and verifies 52 unique IDs. An initial accounting attempt also assumed
+JUnit `classname` attributes, whereas CPython writes full IDs in `name`; corrected
+accounting compared those full IDs. These preparation/accounting failures grant
+no test coverage and do not alter the successful runs or their raw XML/logs.
+
+After each successful selection, all added cache bytes matched their manifests
+and were removed, leaving no selected cache entries or temporary directories.
+Final checks matched all 4,577 archive source files, 1,801 installed source files,
+both retained interpreter hashes and thirteen extension hashes. A separate
+process scan found no live owned interpreter/rehearsal process. For rollback,
+first stop and reap only owned processes, verify cache ownership and hashes,
+remove only unchanged owned additions, and retain any unexpected entry for
+investigation. After retaining private evidence, the new supplement root can be
+removed independently; the original archive, source/build, installed prefix and
+prior evidence remain retained. No system configuration was changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+remaining optional/platform/debug/memory coverage, original tested handoff,
+artifact/signer limitations, H7503/H7505 exact-command positive/negative controls
+and resolution environment, workflow equivalence, and factory host rollout and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and all predecessor ledgers remain
+unchanged.
+
+## Retained-r1207 descriptor-limit coverage
+
+A fresh `/workspace/scratch/cpython-r1207-descriptors` supplement exercised the
+four original r1207 descriptor-related skips on the unchanged installed
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+The earlier frozen-v2 observations supplied a reproducible procedure, not
+coverage credit for this executable.
+
+Each selection ran in an owned child with only its soft `RLIMIT_NOFILE` lowered.
+Separate probes using the same `prlimit` invocation observed child limits
+`(1024, 16384)`. The supervising parent's limits were `(16384, 16384)` both before
+and after each run; the hard limit was not changed. No system configuration,
+test source, assertions, descriptor numbers or helper implementations changed,
+and no arbitrary inherited descriptors were closed.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised inner commands were:
+
+```sh
+/usr/bin/prlimit --nofile=1024: -- "$py" -E -Wd -m test -j1 -v \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/subprocess-tmp" \
+  --junit-xml="$out/evidence/subprocess.xml" \
+  --matchfile="$out/evidence/subprocess.selectors" test_subprocess
+/usr/bin/prlimit --nofile=1024: -- "$py" -E -Wd -m test --single-process -v \
+  --timeout=1200 --randseed=4189813857 --tempdir="$out/os-tmp" \
+  --junit-xml="$out/evidence/os.xml" \
+  --matchfile="$out/evidence/os.selectors" test_os
+```
+
+The first match file held exactly
+`test.test_subprocess.ProcessTestCase.test_no_leaking` and
+`test.test_subprocess.ProcessTestCaseNoPoll.test_no_leaking`; the second held
+`test.test_os.FileTests.test_closerange` and
+`test.test_os.TestInvalidFD.test_closerange`. All four IDs were checked against
+the original skip ledger and matched exactly to the resulting XML. Both
+selections passed two cases with zero skips, failures or errors. Supervised
+elapsed times, including limit probes and cleanup, were 2.384 and 1.295 seconds.
+No optional test resources were enabled. These are four selected case passes,
+not full `test_os` or `test_subprocess` group validation.
+
+The unchanged subprocess tests exhaust descriptors, close ten and create fifteen
+subprocesses to test leakage. A child soft limit of 1024 permits reaching that
+prerequisite within their existing 1,026-open attempt bound. The OS selection
+uses the normal single-process runner to avoid worker communication descriptors.
+Its success does not identify a particular descriptor responsible for the earlier
+skips, and those original skips remain in their ledger.
+
+Both launches retained the existing writer lock, serial execution, 12 GiB
+available-memory/free-disk admission, 0.5-second memory polling, disabled core
+dumps, 1,800-second outer deadline and bounded owned-process-group cleanup.
+Minimum sampled available memory was 17,797,509,120 bytes; no timeout,
+interruption, guard stop or live group survivor occurred. This is not hard
+16 GiB enforcement. Final verification matched all 4,577 archive source files,
+1,801 installed source files, both original interpreter hashes and thirteen
+extension hashes. Both empty temporary directories were removed, and a separate
+process scan found no live owned interpreter/rehearsal process. Retain the
+private commands, limit probes, XML, logs and preservation receipts before
+cleanup. Rollback removes only this new supplement root after checking ownership
+and live processes; child limits end with their processes. The original archive,
+source/build, installed prefix and earlier evidence remain retained.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+remaining optional/platform/debug/memory coverage, original tested handoff,
+artifact-integrity/signer limits, H7503/H7505 exact-command positive/negative
+controls and resolution environment, workflow equivalence, and factory host
+rollout/validation and 16 GiB enforcement remain open. No runtime PASS or Lean
+proof is claimed; parent budgets, `budget_root`, `recut_kept` and predecessor
+ledgers are unchanged.
+
+## Retained-r1207 full-size length and optional-module cases
+
+A fresh `/workspace/scratch/cpython-r1207-length` supplement ran seven original
+r1207 skipped cases using unchanged installed executable
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+The earlier frozen-v2 procedure supplied an approach, not coverage credit for
+this executable. The existing `dry_run=False` decorators and assertions were
+preserved. `-M` permits full-size tests; it is not an allocation limit or memory
+enforcement mechanism.
+
+With `py` set to the absolute executable above, `out` to the fresh supplement
+root and one exact full test ID per line in each match file, the supervised inner
+commands were:
+
+```sh
+"$py" -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/length-tmp" \
+  --junit-xml="$out/evidence/length.xml" \
+  --matchfile="$out/evidence/length.selectors" test_ctypes test_xml_etree_c test_os
+"$py" -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/sqlite-tmp" \
+  --junit-xml="$out/evidence/sqlite.xml" \
+  --matchfile="$out/evidence/sqlite.selectors" test_sqlite3
+"$py" -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/marshal-tmp" \
+  --junit-xml="$out/evidence/marshal.xml" \
+  --matchfile="$out/evidence/marshal.selectors" test_marshal
+```
+
+The length match file contained
+`test.test_ctypes.test_arrays.ArrayTestCase.test_large_array`,
+`test.test_xml_etree_c.MiscTests.test_length_overflow` and
+`test.test_os.FileTests.test_large_read`. The SQLite file contained
+`test.test_sqlite3.test_userfunctions.FunctionTests.test_func_return_too_large_blob`.
+The marshal file contained `test.test_marshal.LargeValuesTestCase.test_bytes`,
+`test.test_marshal.LargeValuesTestCase.test_str` and
+`test.test_marshal.LargeValuesTestCase.test_bytearray`.
+All seven IDs matched original skip records and resulting XML exactly.
+
+| Selection | Completed cases | Outcome | Supervised seconds | Minimum sampled available bytes |
+|---|---:|---|---:|---:|
+| ctypes / ElementTree / OS length | 3 | Passed, zero skips/errors/failures | 6.991 | 15,914,897,408 |
+| SQLite callback blob | 1 | Passed, zero skips/errors/failures | 6.922 | 16,182,317,056 |
+| marshal bytes / str / bytearray | 3 | Passed, zero skips/errors/failures | 7.371 | 15,536,513,024 |
+
+No optional test resources were enabled. The ctypes case constructs a type with
+length `2**31`, not an instance that size. ElementTree allocates `2**31+100`
+bytes and checks `OverflowError` from `parser.feed`. The OS case requests
+`INT_MAX+10` bytes from a four-byte file and checks the short result; it is not
+a multi-gigabyte file-read demonstration. SQLite checks callback blobs of
+`2**31-1` and `2**31` bytes against `DataError`. Marshal checks individual
+`2**31`-length values against `ValueError`. These are seven selected full-size
+case passes across five groups, not full-group or complete-suite validation.
+
+Each launch held the writer lock and retained serial execution, 12 GiB
+available-memory/free-disk admission, 0.5-second memory polling, disabled core
+dumps, a 1,800-second outer deadline and bounded owned-process-group cleanup.
+No timeout, interruption, guard stop or live group survivor occurred. Sampled
+available memory is not peak RSS or hard 16 GiB enforcement. Tcl was not retried:
+its earlier guard interruption remains preserved. Other near-limit/larger
+buffers, unselected bigmem, SQLite, marshal, Tcl, compression and checksum cases
+remain outside this selection; missing coverage receives no passing credit.
+
+Final verification matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. Empty
+owned temporary directories were removed, and a separate process scan found no
+live owned interpreter/rehearsal process. Retain private commands, selectors,
+logs, XML, resource and preservation receipts before cleanup. Rollback removes
+only this new supplement root after checking ownership and live processes;
+the original archive, source/build, installed prefix and earlier evidence remain
+retained. No system configuration, source or assertion changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, remaining optional/platform/debug/memory
+coverage, original tested handoff, artifact-integrity/signer limitations,
+H7503/H7505 exact-command positive/negative controls and resolution environment,
+workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
+remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
+`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+
+## Retained-r1207 bounded full-size bigmem coverage
+
+A fresh `/workspace/scratch/cpython-r1207-bigmem` supplement used unchanged
+installed executable `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`,
+version `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+The original r1207 full command had no `-M`: its 165 passing `test_bigmem` cases
+used default dry-run sizes, not full-size coverage. The earlier frozen-v2
+procedure is a reproduction reference, not evidence for this executable.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised normal-runner commands were:
+
+```sh
+"$py" -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/bounded-tmp" \
+  --junit-xml="$out/evidence/bounded.xml" test_bigmem
+"$py" -E -Wd -m test -j1 -v -M 3.1G --timeout=1200 \
+  --randseed=4189813857 --tempdir="$out/concat-tmp" \
+  --junit-xml="$out/evidence/concat.xml" \
+  --matchfile="$out/evidence/concat.selectors" test_bigmem
+```
+
+The second match file contains exactly `test.test_bigmem.CLASS.test_METHOD`
+for each of `BytearrayTest`, `BytesTest`, `StrTest` paired with `concat` and
+`repeat` (six full IDs). No optional resources were enabled. The unchanged
+`bigmemtest` passes declared sizes when `-M` is set and skips cases whose
+`size * memuse` exceeds the threshold; it does not shrink them to fit. Without
+`-M`, its default dry-run size is 5147. No source, helper, decorator or assertion
+was changed; `-M` is not memory enforcement.
+
+The 2.5G run reported 165 cases: **23 passes, 142 memory skips**, zero failures
+or errors, exit 0 in 100.204 supervised seconds. The passes are `center`,
+`ljust`, `lstrip`, `rjust`, `rstrip`, `strip`, `zfill` in all three classes,
+plus `hash` in BytesTest and StrTest. Minimum sampled available memory was
+15,597,793,280 bytes. The six concat/repeat decorators require
+`(2**30 + 2) * 3 = 3,221,225,478` estimated bytes, six bytes above 3 GiB.
+Their source paths retain an original value and a doubled result; the estimate
+is not measured peak allocation. The separate 3.1G selection passed all six
+without skips, failures or errors in 24.085 supervised seconds, with minimum
+sampled available memory 14,473,138,176 bytes.
+
+Together the selections establish **29 distinct full-size passing cases out of
+165; 136 remain unexecuted at full size in this supplement**. The first run's
+142 skips remain in its ledger; the six later passes are separately linked.
+Their rounded minimum-memory reasons and counts were:
+`3.0G:6`, `4.0G:80`, `4.2G:6`, `4.3G:2`, `4.8G:1`, `7.2G:1`, `8.0G:1`,
+`9.0G:1`, `10.0G:1`, `12.0G:3`, `16.0G:13`, `18.0G:5`, `20.0G:2`,
+`24.0G:5`, `28.0G:3`, `30.0G:2`, `32.0G:2`, `36.0G:3`, `48.0G:4`,
+`53.3G:1`. Rounded messages do not prove eligibility at the displayed numeric
+threshold. Private accounting retains every exact ID and skip text, matches
+all 165 to the original XML and checks the six-case selection exactly. Its first
+attempt raised `KeyError` on unrelated unnamed nodes in the original full XML;
+the corrected parser selects named bigmem nodes and still requires all 165 IDs.
+The initial script is retained. This accounting error changes no test outcome
+and grants no coverage.
+
+Both launches retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadlines and bounded owned-process-group cleanup. No timeout,
+interruption, guard stop or live group survivor occurred. Sampled available
+memory is not peak RSS or hard 16 GiB enforcement. Tcl's earlier guard
+interruption remains unchanged; no Tcl or additional 4 GiB-or-higher bigmem case
+was enabled here.
+
+Final verification matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. Empty
+owned temporary directories were removed, and a separate process scan found no
+live owned interpreter/rehearsal process. Retain private scripts, commands, logs,
+XML, per-case accounting and integrity/resource receipts before cleanup.
+Rollback removes only this supplement root after ownership/process checks;
+original archives, source/build, installed prefix and earlier evidence remain
+retained. No system configuration changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, remaining optional/platform/debug/memory
+coverage, original tested handoff, artifact-integrity/signer limitations,
+H7503/H7505 exact-command positive/negative controls and resolution environment,
+workflow equivalence, and factory host rollout/validation and 16 GiB enforcement
+remain open. No runtime PASS or Lean proof is claimed. Parent budgets,
+`budget_root`, `recut_kept` and predecessor evidence remain unchanged.
+
+## Retained-r1207 cross-supplement skip reconciliation
+
+A private, read-only reconciliation in
+`/workspace/scratch/cpython-r1207-reconcile` links the original 1,508 skip
+outcomes to the retained r1207 supplements described above. It adds relationships
+between existing observations, not new regression results or a replacement suite
+ledger. Every original row, origin, line, raw reason and preceding context is
+retained. Stable row indices prevent duplicate identities or subtests from being
+collapsed. The original structural counts are 1,382 case-status records
+(including ten XML-only curses records), 105 subtest records, twelve
+`unittest.loader.ModuleSkipped` placeholders and nine setup skips.
+
+The cross-reference reads seventeen supplemental runs: source-layout and its
+PTY selection; package-enabled tests; locale-enabled and locale SSL tests; GDB;
+terminal and UUID selections; optional tools and environment flags; common
+fixtures and named sequences; both descriptor selections; and the three
+full-size length/SQLite/marshal selections. Baseline-only runs are not positive
+follow-ups. Bigmem full-size results remain on a separate size axis: its original
+165 dry-run passes were not original skip outcomes and must not be subtracted
+from this ledger. Supplement commands, executable identities, source-versus-
+installed layout, dependency changes and resource limitations remain those of
+their individual sections; these were not one common environment or rerun.
+
+| Link from original skip outcome | Original records | Meaning |
+|---|---:|---|
+| Later exact-case pass observed | 192 | A later case observation passed; the earlier skip remains recorded |
+| Later exact-case failure observed | 6 | Six package-enabled timezone methods failed; no passing credit |
+| Later exact-case skip observed | 4 | Four source-layout embed cases remained skipped |
+| Parent observations only | 95 | Locale subtests are linked to their parent methods, not converted into case passes |
+| Descendant observations | 9 | Module placeholders link to later methods, not one-for-one replacements |
+| No supplemental match | 1,202 | No matching observation in these seventeen runs; no inference of inapplicability |
+| **Total** | **1,508** | Original outcomes are preserved |
+
+The 192 later case passes are 192 distinct identities. They are conditional
+observations under the recorded supplemental arrangements, not 192 waived
+requirements or proof of a successful combined suite. The four later skips are
+`test_getpath_abspath_win32`, `test_init_pybuilddir_win32`, `test_init_read_set`
+and `test_no_memleak` under `test.test_embed`. The nine module links cover four
+PEG-generator and five tools modules. Three module placeholders and all nine
+setup skips have no descendant match in this selection. Ten non-locale subtest
+records also have no match. Parent and descendant observations are deliberately
+not counted as exact-case passes.
+
+Six of the 95 locale subtest parameter combinations still have explicit later
+skip observations: `no_NO` and `sr_YU` for both alternate digits and eras, plus
+`ar_AE.UTF-8` and `bn_IN.UTF-8` for alternate digits. Reasons are retained for
+both runs; a repeated parameter does not imply an unchanged reason. The other
+89 lack a later skip at the same parameters, but that absence alone is not an
+explicitly logged subtest pass. The locale checkpoint's unchanged iteration and
+compiled-data checks remain separate evidence. Its historical expansion-ledger
+gap remains UNVERIFIABLE, as previously documented.
+
+Important format safeguards are part of the private replay:
+
+- Eighty-two original records obtain identity from the nearest preceding verbose
+  header; current-line headers accept dotted names and leading whitespace.
+  Subtest suffixes beginning with either `(` or `[` remain separate.
+- Package XML has 35 reported cases, six unnamed nodes and no failure children
+  despite 26 failure records. Raw verbose failure headers identify six failed
+  methods; they are marked as verbose-derived identities, never XML passes.
+  The remaining 29 package observations are separate passing methods.
+- Locale XML exposes only two skip children, while its raw log records six
+  skipped subtests. Parameter suffixes in XML names are preserved while linking
+  the parent method. No parent pass closes a subtest record.
+- The terminal run has no XML. Ten exact passing statuses are recovered from
+  its raw log, including docstring continuations and a warning-interrupted
+  status, and checked against the runner's ten-case total.
+
+The first replay attempt rejected the six unnamed package nodes with an
+assertion. That script and its failure log are retained. The final script
+handles them only through the verified verbose failure headers. This was an
+accounting failure, not a regression failure or coverage result.
+
+For navigation, the 1,202 unmatched records have deterministic, ordered
+reason-text labels: platform/build 613; test variant 158; kernel/filesystem 109;
+memory 41; external data/service 37; display/terminal 29; source layout 3;
+locale 2; other preserved reasons 210. These are lexical labels whose explicit
+rules are in the private script, not authoritative applicability decisions.
+Every raw reason remains available, including the 210 not assigned a more
+specific label. Nothing in these counts authorizes exclusions or additional
+memory use.
+
+The separate 492-group ledger still records 466 passes, six failures and twenty
+skips. Eight skipped groups have later descendant observations: five GDB groups
+(23 passing and 34 skipped methods in aggregate), `test_clinic` (161 passes),
+`test_asdl_parser` (six passes) and `test_ioctl` (five passes). Twelve skipped
+groups have no descendant match here. These links do not replace group outcomes.
+The original failure ledger remains eleven failure records and nineteen error
+records across the six failed groups; package timezone failures remain additional
+observations, not repairs of the full run.
+
+To reproduce, retain the original and supplemental private artifacts at their
+recorded paths, retrieve the archived `reconcile.py`, and run
+`python3 /workspace/scratch/cpython-r1207-reconcile/reconcile.py`. It emits
+per-row links, a separate skipped-group map, summary and a 37-file input hash
+manifest. Two consecutive replays produced identical output hashes; all input
+hashes remained unchanged. No interpreter tests, source changes, installation
+changes or host actions were performed by this reconciliation. After retaining
+its evidence, rollback removes only the new reconciliation directory; the
+original inputs and prior artifacts remain untouched.
+
+Successful complete-suite validation, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept`, original failure/skip/interruption
+ledgers and all predecessor acceptance obligations remain unchanged.
+
+## Retained-r1207 source-layout translation tests
+
+A fresh `/workspace/scratch/cpython-r1207-translations` supplement exercised the
+three translation cases identified by the preceding reconciliation. It used the
+retained source-build executable
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+This is the original source-build layout, not a modification of the installed
+prefix. The original installed-layout skips remain in their ledger.
+
+With `py` set to that absolute executable and `out` to the fresh supplement
+root, the supervised normal-runner command was:
+
+```sh
+"$py" -E -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/translations.xml" \
+  --matchfile="$out/evidence/translations.selectors" \
+  test_getopt test_optparse test_argparse
+```
+
+The match file contains exactly
+`test.test_getopt.TestTranslations.test_translations`,
+`test.test_optparse.TestTranslations.test_translations` and
+`test.test_argparse.TestTranslations.test_translations`.
+All three matched original skip identities and resulting XML exactly and passed
+with zero skips, failures or errors in 2.830 supervised seconds. No optional test
+resources were enabled. The unchanged helper requires the source `i18n` directory,
+runs the extraction tool, checks its exit status and empty stderr, and compares
+extracted message IDs against existing snapshots. No snapshot-update mode was
+used, and no source, fixture, helper or assertion was changed. These passes
+cover three extraction/snapshot checks, not translated-language correctness or
+complete validation of the three test groups.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,758,048,256 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final preservation checks matched all 4,577 archive source files (including the
+existing snapshots), 1,801 installed source files, both original interpreter
+hashes and thirteen extension hashes. The empty temporary directory was removed;
+a separate process scan found no live owned interpreter/rehearsal process.
+
+A fresh copy of the preceding private reconciliation adds this run without
+rewriting that checkpoint. Exactly three links change from unmatched to later
+case-pass observations. The new 1,508-record partition is: **195 later case
+passes, six failures, four skips, 95 parent-only links, nine descendant links
+and 1,199 unmatched records**. The three unmatched source-layout reason labels
+are removed; every other reason-label count and all original rows remain
+unchanged. Eighteen supplemental runs now supply the cross-reference, with
+39 hashed inputs. Two consecutive replays produced identical output hashes,
+all inputs remained unchanged, and the separate skipped-group map was
+byte-identical to the preceding checkpoint. Conditional source-layout passes
+are not replacements for installed-layout outcomes or a combined-suite PASS.
+
+Retain private scripts, command, XML, logs, identity/resource receipts and the
+new reconciliation before cleanup. Replay with
+`python3 /workspace/scratch/cpython-r1207-translations/reconcile.py` against the
+retained input paths. Rollback removes only this supplement root after checking
+ownership and live processes; original archives, source/build, installed prefix,
+prior reconciliation and earlier evidence remain retained. No system
+configuration changed.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
+unchanged.
+
+## Retained-r1207 command-local locale prerequisites
+
+A fresh `/workspace/scratch/cpython-r1207-locale-flags` supplement exercised the
+two remaining unmatched locale cases on unchanged installed executable
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+Before and after the run, all 1,248 files in the retained task-owned compiled
+locale tree matched its existing final manifest. The historical locale
+expansion mapping-ledger gap remains UNVERIFIABLE; these checks do not
+reconstruct that missing record or change the prior provenance limitations.
+
+The wrapper removes inherited `PYTHON*` variable names from its child environment
+(none were present here), then adds only these settings:
+
+```sh
+LOCPATH=/workspace/scratch/cpython-r1207-locales/compiled:/usr/lib/locale
+LC_ALL=fr_FR.utf8
+PYTHONUTF8=1
+```
+
+A probe using the same installed executable and child environment observed
+`LC_CTYPE=fr_FR.utf8`, filesystem encoding `utf-8`, preferred encoding `utf-8`,
+`FS_NONASCII='æ'` and UTF-8 mode 1. This satisfies the unchanged tests'
+prerequisites: a locale outside C and the coercion targets, plus a non-ASCII
+filesystem character with matching encodings. These are command-local diagnostic
+settings, not the unavailable workflow environment or system locale changes.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised inner command was:
+
+```sh
+"$py" -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/locale-flags.xml" \
+  --matchfile="$out/evidence/locale-flags.selectors" test_c_locale_coercion test_sys
+```
+
+The command deliberately omits `-E` so the explicit Python environment setting
+is available to the test process and its children. The match file contains
+exactly `test.test_c_locale_coercion.LocaleCoercionTests.test_PYTHONCOERCECLOCALE_set_to_one`
+and `test.test_sys.SysModuleTest.test_ioencoding_nonascii`. Both passed with
+zero skips, failures or errors in 3.264 supervised seconds. No optional test
+resources were enabled. No helper, assertion, locale data or interpreter source
+changed. These are two selected case passes, not complete-group validation.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,738,330,112 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final checks also matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. The empty
+temporary directory was removed, and a separate process scan found no live
+owned interpreter/rehearsal process.
+
+A fresh reconciliation adds only these two observations, leaving preceding
+checkpoints and every original row intact. The new 1,508-record partition is
+**197 later case passes, six failures, four skips, 95 parent-only links, nine
+descendant links and 1,197 unmatched records**. The two unmatched locale reason
+labels are removed; all other label counts remain unchanged. Nineteen
+supplemental runs now supply the cross-reference, with 41 hashed inputs.
+Two replays produced identical output hashes, all inputs stayed unchanged,
+and the separate skipped-group map remained byte-identical. The earlier locale
+subtest observations and six persistent skipped parameter combinations remain
+separate; these two passes do not close them or waive any original outcome.
+
+Retain the private commands, probe, XML, logs, locale manifest, preservation
+receipts and fresh reconciliation before cleanup. Replay accounting with
+`python3 /workspace/scratch/cpython-r1207-locale-flags/reconcile.py` and its checks
+with `python3 /workspace/scratch/cpython-r1207-locale-flags/validate.py` against
+retained inputs. Rollback removes only this new root after ownership/process
+checks; child environment settings end with their processes. Original archives,
+source/build, installed prefix, compiled locales, prior reconciliations and
+earlier evidence remain retained.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
+unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias

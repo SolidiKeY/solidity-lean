@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
 
@@ -381,5 +382,66 @@ example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
     ["brk009", "first004"] none [.loop {} (.bool true) [.brk]] out sc locals 0 memo memo
       (locals, n + 1) run
   exact ⟨out, kinds, flags, run, child, floor⟩
+
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
+
+/-- Root provenance includes both actual allocating prefixes and a protected arbitrary held alias. -/
+example (r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let names := [r, "brk008", "cnt007"]
+    let n := ValuesV2.nextIndex names 9
+    let initial : LoopFlags := { ret := some r, inLoop := true }
+    ReservedOrigin initial n names (FreshNames.name "brk" n) ∧
+      ReservedOrigin initial n names (FreshNames.name "cnt" (n + 1)) ∧
+      ReservedOrigin initial n names r := by
+  let names := [r, "brk008", "cnt007"]
+  let n := ValuesV2.nextIndex names 9
+  let initial : LoopFlags := { ret := some r, inLoop := true }
+  let final : LoopFlags := { brk := some (FreshNames.name "brk" n), cnt := some (FreshNames.name "cnt" (n + 1)), ret := some r, inLoop := true }
+  have succeeds : ∃ out ab, ((((lowerList none [.block [.brk], .block [.cont]]).run initial).run
+      sc).run (locals, n)).run memo = .ok ((((out, ab), final), (locals, n + 2)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, rfl⟩
+  obtain ⟨out, ab, run⟩ := succeeds
+  have provenance := guard_after_list_slot_origins_v2 none _ out ab [.brk, .cnt, .brk, .ret]
+    initial final sc (locals, n) (locals, n + 2) memo memo names 9 (Nat.le_refl _) run
+  dsimp only [orderedNames, selectStep, selected] at provenance
+  have origin := provenance.2
+  exact ⟨origin .brk _ rfl, origin .cnt _ rfl, origin .ret _ rfl⟩
+
+/-- The universal statement theorem preserves held noncanonical spellings without a freshness premise. -/
+example (b r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let names := [b, r]
+    let n := ValuesV2.nextIndex names 0
+    let initial : LoopFlags := { brk := some b, ret := some r, inLoop := true }
+    ReservedOrigin initial n names b ∧ ReservedOrigin initial n names r := by
+  let names := [b, r]
+  let n := ValuesV2.nextIndex names 0
+  let initial : LoopFlags := { brk := some b, ret := some r, inLoop := true }
+  have run : ((((lowerStmt none (.block [.brk])).run initial).run sc).run (locals, n)).run memo =
+      .ok ((((.block [.setBool b true], [.brk]), initial), (locals, n)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have origin := lowerStmt_slot_origins_v2 none _ _ [.brk] initial initial sc (locals, n)
+    (locals, n) memo memo names 0 (Nat.le_refl _) run
+  exact ⟨origin .brk _ rfl, origin .ret _ rfl⟩
+
+/-- A nested do-return allocates ret at n, captures first at n+1 and restores caller break/continue aliases. -/
+example (b k : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    let names := [b, k, "ret009", "first008"]
+    let n := ValuesV2.nextIndex names 0
+    let initial : LoopFlags := { brk := some b, cnt := some k, inLoop := true }
+    ReservedOrigin initial n names (FreshNames.name "ret" n) ∧ ReservedOrigin initial n names b := by
+  let names := [b, k, "ret009", "first008"]
+  let n := ValuesV2.nextIndex names 0
+  let initial : LoopFlags := { brk := some b, cnt := some k, inLoop := true }
+  let final := { initial with ret := some (FreshNames.name "ret" n) }
+  have succeeds : ∃ out ab, ((((lowerLoop (some []) (.doWhile {} [.ret none] (.bool false))).run
+      initial).run sc).run (locals, n)).run memo = .ok ((((out, ab), final), (locals, n + 2)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ (some []) _ (Nat.lt_succ_self _)]
+    exact ⟨_, _, rfl⟩
+  obtain ⟨out, ab, run⟩ := succeeds
+  have origin := lowerLoop_slot_origins_v2 (some []) _ out ab initial final sc (locals, n)
+    (locals, n + 2) memo memo names 0 (Nat.le_refl _) run
+  exact ⟨origin .ret _ rfl, origin .brk _ rfl⟩
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples

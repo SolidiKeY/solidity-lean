@@ -8,12 +8,9 @@ Target: `Solidity.Goals.loweringBySimulationV3`, unchanged in
 | `Correctness/Lowering/Sim/Match/DiagramV4.lean` | `Solidity.Correctness.Lowering.Sim.diagramV4`; `Assoc`, `assoc_iff`, `of_assocV3`, `of_checked`, `of_constructor`, `Assoc.captureAligned`, `Assoc.storageTyped`, `loop_iff`, `initial_matching`, `frame_matching`, `checked_associated`, `constructor_associated` in namespace `Solidity.Correctness.Lowering.Sim.DiagramV4` (except `diagramV4`) |
 | `Examples/Lowering/Sim/DiagramV4.lean` | Old, checked-loop and constructor production controls; exact site identities for loop `1a8107d954d39b5b24579564671bf3ff51b3f636` and constructor `579bd4adf3adb933283f91637ce81a192e7f2c16` |
 
-The immutable declaration identity is the fully qualified name paired with the
-Git commit containing this module. Consumers must pin that commit when reviewing
-or retargeting. The two imported producer modules are read-only:
-`Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4` and
-`Solidity.Correctness.Lowering.Sim.Match.ConstructorV4` (their public namespaces
-omit `Match`).
+Consumers must pin the declaration's containing commit. Imported producer
+modules `Match.CheckedOverflowV4` and `Match.ConstructorV4` are read-only;
+their public namespaces omit `Match`.
 
 Only `Assoc` changes from `diagramV3`. Fuel, value/global relations and the
 transactional `FrameRel` definition remain V3's. The exact constructor witness
@@ -25,20 +22,16 @@ and `checked = true`. `ProductionV2`, `Accepted` and `SameInput` are unchanged.
 
 ## Handoff boundary
 
-This interface establishes association and total initial/frame matching, not
-execution simulation or universal coverage. Remaining obligations include both
-forward and backward `SimulatesV2`, universal accepted-input `TotalV2` (including
-all loop/callee/recursive arguments and existing `hk` uses), `CallerBound`, and
-`SessionLift`. Producer success is conditional: the checked producer still needs
-canonical decoding and inference success; constructors need the exact resolver
-binding witness. The parent tasks retain their accepted-input proofs, reviews
-and full validation. `ls3b-coverage-v3` waits on both parents and this diagram.
+Association and total initial/frame matching do not prove execution or universal
+coverage. Both `SimulatesV2` directions, accepted-input `TotalV2` for every
+loop/callee/recursive argument with existing `hk` uses, `CallerBound` and
+`SessionLift` remain open. Checked reconstruction needs decoding/inference;
+constructors need actual resolver binding. Parents retain accepted-input proofs,
+reviews and validation; `ls3b-coverage-v3` waits on them and this diagram.
 
-Owner and coverage-consumer semantic review are required before any consumer is
-retargeted. No consumer is retargeted here; frozen V3 remains unchanged. This
-module does not authorize assuming the registered goal, producer success,
-simulation, or coverage. Historical site evidence not available locally is
-UNVERIFIABLE and does not replace current kernel checks.
+Owner and coverage-consumer semantic reviews are required before retargeting;
+none occurs here. Frozen V3 is unchanged. Producer success, simulation, coverage
+and the goal cannot be assumed. Unavailable historical evidence is UNVERIFIABLE.
 
 The existing `Solidity.Examples.Lowering.Sim.CheckedOverflowV4.narrow_caller_gap`
 retains `ProductionV2` and `Accepted` while the fixed checked producer returns
@@ -89,11 +82,9 @@ The original `narrow_caller_gap` and `diagramV4.loop_iff` remain true for
 the original producer and diagram; this successor supplies an additional
 branch for that accepted input, without excluding it.
 
-Consumers must pin this successor's containing commit and obtain substantive
-owner and coverage-consumer semantic review before retargeting. No consumer
-is retargeted here. Width success for this control does not prove success for
-all accepted inputs, either execution-simulation direction, universal
-coverage or the registered goal. All remaining obligations above persist.
+Exact-commit owner/consumer review remains required before retargeting.
+The width control proves neither universal producer success nor execution,
+coverage or the registered goal; all preceding obligations persist.
 
 ## Ordinary-callee additive successor
 
@@ -136,3 +127,13 @@ review at its published containing commit before any consumer retargeting.
 No consumer is retargeted here; all original arguments and `hk` uses remain.
 All previously listed universal coverage, forward/backward simulation,
 CallerBound and SessionLift obligations remain open.
+
+
+`DiagramV4.mixed_width_arithmetic_associated` consumes the reviewed
+`CheckedOverflowV4.MixedWidthArithmeticHeadInput` structural family, derives
+width-producer success internally and injects its receipt into `diagramV4Ordinary`.
+It retains actual loop `ProductionV2`, `Accepted` and all `SameInput` fields.
+The example `mixed_width_arithmetic_initial` additionally retains association
+and initial matching for every Source state. This sufficient family allows
+mixed scalar tails and repeated names; it does not prove nonempty public
+elaboration, runtime execution, universal coverage or width7 representation.
