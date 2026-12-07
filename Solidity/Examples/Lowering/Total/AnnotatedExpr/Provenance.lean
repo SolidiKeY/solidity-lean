@@ -1169,5 +1169,21 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     sc st (context, st.2 + 3) (context, st.2 + 3) memo
     {memo with starts := ("child", st.2) :: memo.starts}
     {memo with starts := ("child", st.2) :: memo.starts} [] [] rfl rfl rfl
+/-- Actual child failure stops before narrowing and every possible continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw msg} ambient
+        next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (folded := rfl)]
+  rfl
+/-- A continuation may itself fail after the real child state changes and literal narrowing. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (next := fun _ _ => (throw msg : ElabM Nat)) (folded := rfl)]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
