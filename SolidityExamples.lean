@@ -369,6 +369,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
+import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
 import Solidity.Examples.ExactUpdates
@@ -497,6 +498,8 @@ import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2
+import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

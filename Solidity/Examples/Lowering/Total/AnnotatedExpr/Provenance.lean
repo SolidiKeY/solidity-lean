@@ -595,6 +595,33 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Sourc
         (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state) =
       (.ok (.val (.bool true)), (.cons (Source.intWrap Source.IntTy.u256 13)
         (.cons (.bool true) (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state)) := rfl
+private def shadowCalldataCtx : Source.Ctx :=
+  {writeCtx with locals := [("fresh", .int Source.IntTy.u256), ("src", calldataBools), ("src", .bool)] ++ writeCtx.locals}
+/-- The selected new calldata local retains refusal and timeout, not the old scalar's successful read. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (value : Source.Val writeCtx.env.layout calldataBools)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ∃ after : Expr writeCtx.env shadowCalldataCtx.tys calldataBools,
+      (Registered.inferSyntax T [readEntry] shadowCalldataCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨calldataBools, after⟩ : Σ ty, Expr writeCtx.env shadowCalldataCtx.tys ty) ∧
+      (after.eval G F 1 none false).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error (.stuck "unsupported calldata observation"),
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) ∧
+      (after.eval G F 0 none true).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error .timeout,
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) := by
+  obtain ⟨after, inferred, transport⟩ := Registered.infer_local_shadow_prefix_eval
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := calldataBools) (n := n) [("fresh", .int Source.IntTy.u256)] [("src", .bool)]
+    rfl rfl (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  refine ⟨after, inferred, ?_, ?_⟩
+  · exact transport G F 1 none false (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
+  · exact transport G F 0 none true (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
@@ -1100,5 +1127,47 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree 
     (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
       (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
   rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+/-- A real folded result reaches a state-changing continuation with the actual raw output and scope. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C rc ambient
+      (fun scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × Bool × ElabScope))) sc st memo =
+      .ok (((.num 2, ambient, sc), (st.1, st.2 + 1)), memo) := by
+  simpa only [Tree.checked_fromRaw, rootMode] using Tree.hoistSyntax_bind_ok (out := .num 2) t C rc ambient
+    (fun _ out scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache))
+    sc st st memo memo [] (by
+      rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+      rfl)
+/-- Actual fractional-fold refusal prevents an arbitrary post-hoist continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (next : SProg C → (Σ out, Tree (.binop .div (.num 1) (.num 2)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "a non-integral rational constant" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+private def advancingRec (C : Contract) (rc : ElabRec C) (context : ECtx) : ElabRec C :=
+  {rc with
+    hoist := fun raw _ st memo =>
+      .ok ((([], raw), (context, st.2 + 3)), {memo with starts := ("child", st.2) :: memo.starts})}
+/-- The actual negative-fold callback changes context, counter and memo before continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.unop .neg (.num 2), sc, st.2 + 3), (context, (st.2 + 3) + 1)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  exact Tree.hoistSyntax_neg_bind_ok (k := 2) (a := .num 2) (out := .unop .neg (.num 2))
+    t C (advancingRec C rc context) ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache))
+    sc st (context, st.2 + 3) (context, st.2 + 3) memo
+    {memo with starts := ("child", st.2) :: memo.starts}
+    {memo with starts := ("child", st.2) :: memo.starts} [] [] rfl rfl rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
