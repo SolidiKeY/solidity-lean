@@ -115,6 +115,33 @@ example {Γ Δ : Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
     (e.lift m).run (outer, s) = (.error halt, (e.writeback outer inner, s')) :=
   e.lift_result m outer s s' (.error halt) inner h
 
+/-- Legacy conversion preserves the value, and cannot fail due to widening. -/
+example (E : Solidity.Source.Env) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val E.layout (.int t)) :
+    Solidity.Source.convVal (.int (Integer.ofSource t).carrier) v =
+      .ok (legacyInteger v) ∧ (legacyInteger v).key = v.key :=
+  ⟨legacyInteger_conv v, legacyInteger_key v⟩
+
+/-- Widening a failed computation preserves its replacement post-state. -/
+example (E : Solidity.Source.Env) (s s' : Solidity.Source.St E)
+    (halt : Solidity.Source.Halt) :
+    (widenAction (t := Solidity.Source.IntTy.u8) (do
+      Solidity.Source.EM.setSt s'
+      Solidity.Source.EM.halt halt)).run (Solidity.Source.Locals.nil, s) =
+      (.error halt, (Solidity.Source.Locals.nil, s')) := by
+  rw [widenAction_run]
+  rfl
+
+/-- The legacy adapter adds no timeout horizon or evaluation step. -/
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {t : Solidity.Source.IntTy}
+    (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (e : Solidity.Source.RExpr E Γ (.int t))
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    (evalSourceInteger G F 0 e).run initial = (.error .timeout, initial) := by
+  rw [evalSourceInteger_run]
+  rfl
+
+#print axioms legacyInteger_conv
+#print axioms widenAction_run
 #print axioms Embedding.lift_result
 #print axioms Embedding.writeback_skipped
 #print axioms cannot_relabel_seven_as_eight
