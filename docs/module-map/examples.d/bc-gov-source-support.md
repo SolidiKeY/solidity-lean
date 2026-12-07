@@ -346,9 +346,10 @@ state, resource-prefix and both-direction pass/specification transport.
 Neither proposal below authorizes a duplicate event/log carrier or restates
 these existing laws for individual contracts.
 
-The remaining design choice is how to carry the additional required observation
-proofs beside the unchanged roadmap interfaces. Both alternatives below are
-unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
+H8206 selects A below as the detailed-design target beside the unchanged
+roadmap interfaces. B is retained for comparison, not as a pending selection
+or a disproved approach. The concrete semantic laws and signatures still require
+owner review through cards 2036/2045; these descriptions are not Lean exports.
 
 | Proposal | Producer/consumer shape and required laws |
 | --- | --- |
@@ -374,12 +375,36 @@ drafting route alone neither approves its eventual semantic laws nor binds
 
 #### Additive v2 review draft: actual-execution obligations
 
-Assumed for this proposal: develop A using the existing YQ6 observation carrier
-because it retains event/log ordering and has ordered rollback laws. R11
-(H314, narrowed H1392) permits considering additive v2 beside unchanged v1;
-it neither selects A nor approves these proposed interfaces or semantic laws.
-B remains an alternative, not a rejected specification. This working presentation
-changes no lease, signature, semantics or goal statement.
+Selected design target under H8206: develop A using the existing YQ6
+observation carrier for mixed event/log ordering and its ordered rollback laws.
+R11 (H314, narrowed H1392) supplies the additive-v2 permission; H8206 supplies
+the representation selection. Neither supplies the missing semantic-law proofs,
+interface approval, implementation lease or exact-theorem adoption. Every v1
+body and statement remains unchanged; B is retained only as design history.
+
+The proposed consumer unit is one rich observation of one actual execution at
+one observation point, not separate existential event, log and state witnesses.
+The following describes its required contents, not a frozen structure definition:
+
+| Part of the single observation | Required relationship inside the value |
+| --- | --- |
+| Execution and observation-point identity | Retained artifact identities, environment, resource horizon and call/frame occurrence identify the same producer execution for every component. Source and target identities are related by actual pass endpoints, not assumed equal across languages. |
+| Ordered interaction/log view | One mixed `Yul.World.Observation` sequence retains the order needed by the observer at that point. Event and committed-log lists are derived views, never independent data whose equality is used to reconstruct interleaving. |
+| State and frame facts | Storage/heap/aliasing, account/credit, code and journal facts refer to cuts of that same execution and its actual frame boundaries. Their association with the ordered view must be proved; recording a state snapshot alongside a trace does not prove it. |
+| Visibility and rollback witness | Distinguish pending frame journal entries from committed receipt observations. An enclosing failure removes the appropriate logs from the receipt view while preserving already observed interactions and surviving caller effects. The mutable journal is not declared to be a monotone frozen `Prefix.events` list. |
+| Outcome and resource facts | Preserve returns, raw failures and endpoint-specific outcome distinctions, plus the Source horizon/refusal/unresolved distinctions above. No success-only restriction or termination decision is obtained from carrying these fields. |
+
+A full refinement must relate these contents together at corresponding actual
+observation points, using the required state/return relations and ordered trace
+laws. Its v1 compatibility projection must recover the same execution's frozen
+observation and satisfy the existing prefix/terminal laws. Deriving that
+projection alone is insufficient: original-clause consumers use the full rich
+relation and the actual specification-compilation output. Ordered observation
+values from YQ6 supply a reusable component, not the state association, resource
+consistency or original emit encoding proofs. Concrete visibility choices and
+relations remain owner-reviewed obligations, not premises silently accepted by
+this outline. The existing candidate producer/consumer paths and all required
+forward/backward obligations remain unchanged.
 
 Each row below is a required producer conclusion for the corresponding consumer,
 not an assumed predicate that makes a chosen pair of outputs agree. The candidate
