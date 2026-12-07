@@ -276,6 +276,8 @@ correctness.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | Kernel controls for the helper's explicit two-capture sequence. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | Actual unchecked power capture execution and simulation transport, retaining enlarged signed contexts. |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | Kernel controls for wrapping, signed readback, aliases, zero exponents and exact capture-prefix failures. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Signed256.lean` | Full-word signed power through the explicit cast prefix. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Signed256.lean` | Kernel execution controls for the explicit signed256 cast prefix. |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | Retained kernel controls for lazy Boolean assignment: exact Source and target outcomes, operand aliasing, skipped writes, small-horizon timeout, concrete relations and forward simulation through an extra caller binder. |
 | `Syntax/Elab/UncheckedEntryV2.lean` | Versioned unchecked caller entry: the prepass selected by the caller flag, then the unchanged v1 producer. Laws: checked identity, per-node wrapping operator, `wordOp`/`wrappingValue` helper facts, elaboration order, explicit regions as written; typed wrapping-update helpers. Compound updates stay checked and the entry does not yet preserve v1's whole admitted domain. |
 | `Goals/LoweringUncheckedEntryV2.lean` | Draft, unfrozen consumer contract under review: production, frame matching, simulation, coverage and composition through the v2 entry. Not a registered goal. |
