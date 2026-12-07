@@ -1,10 +1,11 @@
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Semantics.RunFuel
 import Solidity.Source.Observe
 
-/-! Candidate unsigned public-route controls, including every supported width
-and a divisor/destination alias. These do not approve the interface or replace
-signed production and general runtime preservation laws. -/
+/-! Candidate public-route controls for unsigned quotient/remainder and signed
+remainder, including every supported width and a divisor/destination alias.
+These do not approve the interface or replace signed division and general
+runtime preservation laws. -/
 namespace Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 open Solidity.UncheckedQuotRemProducerV2
 
@@ -313,7 +314,93 @@ theorem public_alias_success (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 
 #guard_msgs (whitespace := lax) in
 #print axioms public_alias_success
 
--- Signed, signed-minimum and nested-mode controls remain unfinished.
+private def intAliasLocals (n : Nat) : ECtx :=
+  [("a", .val .int n), ("b", .val .int n)]
+-- Intrinsic contexts erase width; this is also (intAliasLocals n).toNCtx for every n.
+private def intAliasΓ : NCtx := (intAliasLocals 8).toNCtx
+private def intAliasRaw : RawStmt :=
+  .assign (.name "b") (.binop .mod (.name "a") (.name "b"))
+private def intAliasValue : Val C0 intAliasΓ.ctx .int :=
+  .binop .mod rfl rfl
+    (.simple (.local .here)) (.simple (.local (.there .here)))
+private def intAliasOutput : SProg C0 :=
+  guardProg C0 [SStmt.of intAliasΓ (.assignLocal (.there .here) (intAliasValue))]
+private def intAliasProgram : Blk C0 intAliasΓ.ctx :=
+  ⟨intAliasΓ.ctx, .cons
+    (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local (.there .here)))
+      (.simple (.lit 0 (by decide)))))
+    (.cons (.assignLocal (.there .here) (intAliasValue)) .nil)⟩
+
+/-- Signed remainder at any supported width, assigning to the divisor:
+the receipt is obtained from the actual public route, not a quoted emitter. -/
+theorem public_signed_rem_receipt (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (k : Nat) (memo : CallMemo) :
+    Receipt C0 intAliasΓ.names intAliasΓ.ctx [intAliasRaw] {funs := [], unchecked := true}
+      (intAliasLocals n, k) (intAliasLocals n, k) memo memo (intAliasOutput) (intAliasProgram) := by
+  exact receipt_int_rem C0 (intAliasLocals n) "b" "a" "b" n k valid
+    rfl rfl rfl (.there .here) .here (.there .here)
+    rfl rfl rfl rfl rfl rfl _ rfl memo
+
+private def intAliasInitial (a b : PrimTy.int.Denote) : State C0 intAliasΓ.ctx :=
+  ((State.init C0).push (t := .val .int) b).push (t := .val .int) a
+
+/-- Exact zero panic payload before the aliased divisor is written, for signed remainder. -/
+theorem public_signed_rem_zero (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 intAliasΓ.names intAliasΓ.ctx [intAliasRaw] {funs := [], unchecked := true}
+      (intAliasLocals n, k) (intAliasLocals n, k) memo memo (intAliasOutput) (intAliasProgram) ∧
+    (intAliasProgram).2.runF fuel (intAliasInitial ⟨17, by decide⟩ ⟨0, by decide⟩) =
+      .error (THalt.ofData (Source.panicData .divZero)) :=
+  ⟨public_signed_rem_receipt n valid k memo, by rfl⟩
+
+/-- Complete successful state at17%3, including the overwritten divisor. -/
+theorem public_signed_rem_success (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 intAliasΓ.names intAliasΓ.ctx [intAliasRaw] {funs := [], unchecked := true}
+      (intAliasLocals n, k) (intAliasLocals n, k) memo memo (intAliasOutput) (intAliasProgram) ∧
+    (intAliasProgram).2.runF fuel (intAliasInitial ⟨17, by decide⟩ ⟨3, by decide⟩) =
+      .ok ⟨(intAliasInitial ⟨17, by decide⟩ ⟨3, by decide⟩).setLocal (.there .here)
+        ⟨2, by decide⟩, List.prefix_refl _⟩ :=
+  ⟨public_signed_rem_receipt n valid k memo, by rfl⟩
+
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_receipt' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_signed_rem_receipt
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_signed_rem_zero
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_signed_rem_success
+
+
+/-- Complete actual-route remainder result at the signed width-8 minimum and -1. -/
+theorem public_signed_rem_min8 (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 intAliasΓ.names intAliasΓ.ctx [intAliasRaw] {funs := [], unchecked := true}
+      (intAliasLocals 8, k) (intAliasLocals 8, k) memo memo intAliasOutput intAliasProgram ∧
+    intAliasProgram.2.runF fuel (intAliasInitial ⟨-128, by decide⟩ ⟨-1, by decide⟩) =
+      .ok ⟨(intAliasInitial ⟨-128, by decide⟩ ⟨-1, by decide⟩).setLocal (.there .here)
+        ⟨0, by decide⟩, List.prefix_refl _⟩ :=
+  ⟨public_signed_rem_receipt 8 (by decide) k memo, by rfl⟩
+
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min8' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_signed_rem_min8
+
+/-- Complete actual-route remainder result at the signed width-256 minimum and -1. -/
+theorem public_signed_rem_min256 (k : Nat) (memo : CallMemo) (fuel : Nat) :
+    Receipt C0 intAliasΓ.names intAliasΓ.ctx [intAliasRaw] {funs := [], unchecked := true}
+      (intAliasLocals 256, k) (intAliasLocals 256, k) memo memo intAliasOutput intAliasProgram ∧
+    intAliasProgram.2.runF fuel (intAliasInitial ⟨-57896044618658097711785492504343953926634992332820282019728792003956564819968, by decide⟩ ⟨-1, by decide⟩) =
+      .ok ⟨(intAliasInitial ⟨-57896044618658097711785492504343953926634992332820282019728792003956564819968, by decide⟩ ⟨-1, by decide⟩).setLocal (.there .here)
+        ⟨0, by decide⟩, List.prefix_refl _⟩ :=
+  ⟨public_signed_rem_receipt 256 (by decide) k memo, by rfl⟩
+
+/-- info: 'Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min256' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms public_signed_rem_min256
+
+-- Signed division/minimum-quotient and nested-mode controls remain unfinished.
 
 
 end Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2

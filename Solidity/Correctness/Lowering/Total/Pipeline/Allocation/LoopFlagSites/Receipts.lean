@@ -1381,4 +1381,86 @@ theorem do_condition_reserved [FreshNames] (rs : Option (List String)) (spec : R
     rw [run_bind_ok _ _ flags next sc (st.1, st.2 + 1) (st.1, n) m m _ guardRun] at run
     exact run
 
+/-- Actual list success derives the tail world before its guarded suffix.
+Guard reachability is concluded from the production branch conditions, never assumed at the root. -/
+theorem list_success_guard_reserved [FreshNames] (rs : Option (List String))
+    (s : RawStmt) (ss out : List RawStmt) (ab : List Abrupt)
+    (fl final : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerList rs (s :: ss)).run fl).run sc).run before).run memo =
+      .ok ((((out, ab), final), after), memo')) :
+    ∃ head ah mid st m,
+      ((((lowerStmt rs s).run fl).run sc).run before).run memo =
+        .ok ((((head, ah), mid), st), m) ∧
+      st.1 = before.1 ∧ m = memo ∧ before.2 ≤ st.2 ∧
+      ValuesV2.nextIndex names start ≤ st.2 ∧
+      (ah.isEmpty = false → s.isJump = false →
+        ∃ tail other next st2 m2,
+          ((((lowerList rs ss).run mid).run sc).run st).run m =
+            .ok ((((tail, other), next), st2), m2) ∧
+          st2.1 = before.1 ∧ m2 = memo ∧ st.2 ≤ st2.2 ∧
+          ValuesV2.nextIndex names start ≤ st2.2 ∧
+          (tail.isEmpty = false →
+            let (xs, flags, n) := orderedNames ah next st2.2
+            let guard := match (xs.map fun x => RawExpr.unop .not (.name x)).reverse with
+              | g :: rest => RawExpr.andAll rest.reverse g
+              | [] => RawExpr.bool true
+            ((((notAny ah).run next).run sc).run st2).run m2 =
+              .ok (((guard, flags), (st2.1, n)), m2) ∧
+            out = [head, RawStmt.ite guard tail []] ∧ ab = Abrupt.union ah other ∧
+            final = flags ∧ after = (st2.1, n) ∧ memo' = m2 ∧
+            ValuesV2.nextIndex names start ≤ n ∧
+            (∀ x ∈ xs, ReservedOrigin next st2.2 names x) ∧
+            ∀ k x, selected k flags = some x → ReservedOrigin next st2.2 names x)) := by
+  obtain ⟨head, ah, mid, st, m, headRun, ctx, cache, grow, floor, ctxRoot, cacheRoot, tailCall⟩ :=
+    list_success_prefixes_reserved rs s ss out ab fl final sc before after memo memo'
+      names start reserved run
+  refine ⟨head, ah, mid, st, m, headRun, ctx, cache, grow, floor, ?_⟩
+  intro abrupt notJump
+  obtain ⟨tail, other, next, st2, m2, tailRun, ctx2, cache2, grow2, floor2⟩ :=
+    tailCall (Or.inr notJump)
+  refine ⟨tail, other, next, st2, m2, tailRun, ctx2, cache2, grow2, floor2, ?_⟩
+  intro nonempty
+  have actual := list_guard_reserved rs s head ss tail ah other fl mid next sc before st st2
+    memo m m2 names start reserved headRun tailRun abrupt notJump nonempty
+  rcases order : orderedNames ah next st2.2 with ⟨xs, flags, n⟩
+  simp only [order] at actual ⊢
+  have guardRun := notAny_ordered_bare ah next sc st2.1 st2.2 m2
+  simp only [order] at guardRun
+  have worlds := congrArg (fun p => (p.1.1.1.1, p.1.1.1.2, p.1.1.2, p.1.2, p.2))
+    (Except.ok.inj (run.symm.trans actual.1))
+  simp only [Prod.mk.injEq] at worlds
+  exact ⟨guardRun, worlds.1, worlds.2.1, worlds.2.2.1, worlds.2.2.2.1,
+    worlds.2.2.2.2, actual.2.2.2⟩
+
+/-- The actual reserved entry lowers its body from empty flags at the computed floor.
+This extracts the child run; it does not assert that every typed callee uses this entry. -/
+theorem reserved_entry_receipt [FreshNames] (extra : List String) (rs : Option (List String))
+    (input output : List RawStmt) (sc : ElabScope) (locals : ECtx) (start : Nat)
+    (memo memo' : CallMemo) (after : ECtx × Nat)
+    (run : (((LoopFlags.lowerWithReservedFlags extra rs input).run sc).run
+      (locals, start)).run memo = .ok ((output, after), memo')) :
+    ∃ kinds flags,
+      ((((lowerList rs input).run {}).run sc).run
+        (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .ok ((((output, kinds), flags), after), memo') ∧
+      after.1 = locals ∧
+      ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start ≤ after.2 ∧
+      memo' = memo := by
+  rw [LoopFlags.lowerWithReservedFlags_run, lowerLoops_empty] at run
+  simp only [StateT.run', Functor.map, bind, StateT.bind, StateT.map, ReaderT.bind,
+    StateT.run, ReaderT.run, Except.bind] at run
+  cases child : lowerList rs input {} sc
+    (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start) memo with
+  | error why =>
+    rw [child] at run
+    cases run
+  | ok receipt =>
+    rcases receipt with ⟨⟨⟨⟨body, kinds⟩, flags⟩, state⟩, cache⟩
+    rw [child] at run
+    cases run
+    exact ⟨kinds, flags, child,
+      LoopCounter.lowerList_preserves_flags rs input body kinds {} flags sc _ state memo cache child⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

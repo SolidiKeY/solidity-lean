@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Sim.Expr.Scope
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 
 /-! Scoped overflow composition. Ambient flags alone do not install the typed
 overflow guard; explicit regions do. These receipts retain the existing kernel
@@ -621,6 +622,176 @@ example : read (V2.Fixed.RawModes.request true none
 end Scopes
 
 
+
+namespace Expressions
+
+/-- Original syntax coordinates, including the supplementary typed-send root.
+These are not positions in an unchecked rewrite: constant folding can change
+that tree. Scope reading does not supply the local frame at a nested body. -/
+structure Site where
+  body : List (Nat × V2.BodyEdge)
+  statement : Nat
+  root : ExpressionRoots.Root
+  operands : List Nat
+
+/-- Pair the selected original expression with its actual lexical policy.
+No Source inference, operand evaluation or rewrite is performed here. Loop
+specification roots are included; their lexical context does not imply that
+production rewrites them or installs guards on them. -/
+def read (r : Request) (site : Site) : Option (RawExpr × Scopes.Context) := do
+  let (raw, scope) ← Scopes.read r site.body
+  let statement ← raw[site.statement]?
+  let root ← ExpressionRoots.rootAt statement site.root
+  let expression ← ExpressionRoots.lookup root site.operands
+  pure (expression, scope)
+
+/-- Exact success, including every intermediate original carrier. In particular,
+a failed body, statement, root or operand lookup cannot be replaced by data
+from a different input. This is a reader law, not a Request admission premise. -/
+theorem read_eq_some (r : Request) (site : Site) (expression : RawExpr)
+    (scope : Scopes.Context) :
+    read r site = some (expression, scope) ↔
+      ∃ raw statement root, Scopes.read r site.body = some (raw, scope) ∧
+        raw[site.statement]? = some statement ∧
+        ExpressionRoots.rootAt statement site.root = some root ∧
+        ExpressionRoots.lookup root site.operands = some expression := by
+  simp only [read, Option.bind_eq_bind, Option.bind_eq_some_iff,
+    Option.pure_def, Option.some.injEq, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨raw, context⟩, hb, statement, hs, root, hr, value, hv, he, hc⟩
+    subst value
+    change context = scope at hc
+    subst context
+    exact ⟨raw, statement, root, hb, hs, hr, hv⟩
+  · rintro ⟨raw, statement, root, hb, hs, hr, hv⟩
+    exact ⟨(raw, scope), hb, statement, hs, root, hr, expression, hv, rfl, rfl⟩
+
+/-- Every structural occurrence of every direct field of a selected statement
+has a reading. The premise identifies a body whose policy fold succeeded; this
+is syntactic coverage, not full successful-Request or Source coverage. -/
+theorem occurrence_coverage (r : Request) (path : List (Nat × V2.BodyEdge))
+    (raw : List RawStmt) (scope : Scopes.Context) (index : Nat)
+    (statement : RawStmt) (expression : RawExpr)
+    (hb : Scopes.read r path = some (raw, scope))
+    (hs : raw[index]? = some statement)
+    (he : ∃ root ∈ ExpressionRoots.direct statement,
+      ExpressionRoots.Occurs expression root) :
+    ∃ root operands, read r ⟨path, index, root, operands⟩ = some (expression, scope) := by
+  obtain ⟨root, _, carrier, hr, operands, _, hp⟩ :=
+    (ExpressionRoots.direct_occurrence_coverage statement expression).mp he
+  exact ⟨root, operands, (read_eq_some _ _ _ _).mpr
+    ⟨raw, statement, carrier, hb, hs, hr, hp⟩⟩
+
+/-- A typed-send destination uses its own coordinate, without shifting the
+legacy receiver/value indices. -/
+example (r : Request) (raw : List RawStmt) (scope : Scopes.Context)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat) (t : RawTy)
+    (destination receiver amount : RawExpr) (full : Bool)
+    (hb : Scopes.read r path = some (raw, scope))
+    (hs : raw[index]? = some (.send (some t) destination receiver amount full)) :
+    read r ⟨path, index, .typedSendDestination, []⟩ = some (destination, scope) :=
+  (read_eq_some _ _ _ _).mpr ⟨raw, _, destination, hb, hs, rfl, rfl⟩
+
+/-- Structural coverage reaches the original add below a loop and an explicit
+ignoring region, retaining installation provenance without evaluating the add. -/
+example : ∃ root operands,
+    read (V2.Fixed.RawModes.request false none
+      [.whileLoop {} (.bool true) [.checked .ignoring [V2.Fixed.RawModes.bump]]])
+      ⟨[(0, .whileBody), (0, .checked .ignoring)], 0, root, operands⟩ =
+        some (RawAddKernel.expression, ⟨false, some .ignoring, some .ignoring, false, false⟩) := by
+  apply occurrence_coverage _ _ [V2.Fixed.RawModes.bump] _ 0
+    V2.Fixed.RawModes.bump RawAddKernel.expression rfl rfl
+  exact ⟨RawAddKernel.expression, List.mem_cons_of_mem _ (List.mem_cons_self ..), .here⟩
+
+end Expressions
+
+namespace MetadataExpressions
+
+/-- Read original retained metadata, including recorded-contract owners. This
+is syntax provenance only: no executing frame or overflow policy is inferred. -/
+def expression (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (operands : List Nat) : Option RawExpr :=
+  (V2.Metadata.expression r owner).bind (fun root => ExpressionRoots.lookup root operands)
+
+/-- Nested declaration/modifier bodies retain their positional owner. A recorded
+contract body is not identified with the frame's intrinsic thunk by this lookup. -/
+def bodyExpression (r : Request) (owner : V2.Metadata.BodyOwner)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (root : ExpressionRoots.Root) (operands : List Nat) : Option RawExpr := do
+  let raw ← V2.Metadata.body r owner
+  let nested ← V2.bodyAt raw path
+  let statement ← nested[index]?
+  let carrier ← ExpressionRoots.rootAt statement root
+  ExpressionRoots.lookup carrier operands
+
+theorem expression_eq_some (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (operands : List Nat) (out : RawExpr) :
+    expression r owner operands = some out ↔ ∃ root,
+      V2.Metadata.expression r owner = some root ∧
+      ExpressionRoots.lookup root operands = some out := Option.bind_eq_some_iff
+
+theorem bodyExpression_eq_some (r : Request) (owner : V2.Metadata.BodyOwner)
+    (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (root : ExpressionRoots.Root) (operands : List Nat) (out : RawExpr) :
+    bodyExpression r owner path index root operands = some out ↔
+      ∃ raw nested statement carrier, V2.Metadata.body r owner = some raw ∧
+        V2.bodyAt raw path = some nested ∧ nested[index]? = some statement ∧
+        ExpressionRoots.rootAt statement root = some carrier ∧
+        ExpressionRoots.lookup carrier operands = some out := by
+  simp only [bodyExpression, Option.bind_eq_bind, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨raw, hr, nested, hn, statement, hs, carrier, hc, ho⟩
+    exact ⟨raw, nested, statement, carrier, hr, hn, hs, hc, ho⟩
+  · rintro ⟨raw, nested, statement, carrier, hr, hn, hs, hc, ho⟩
+    exact ⟨raw, hr, nested, hn, statement, hs, carrier, hc, ho⟩
+
+/-- Exact structural coverage for every retained expression owner, without a
+producer-success premise or a selection among different Source readings. -/
+theorem expression_occurs (r : Request) (owner : V2.Metadata.ExpressionOwner)
+    (out : RawExpr) :
+    (∃ root, V2.Metadata.expression r owner = some root ∧
+      ExpressionRoots.Occurs out root) ↔ ∃ operands, expression r owner operands = some out := by
+  constructor
+  · rintro ⟨root, hr, ho⟩
+    obtain ⟨operands, hp⟩ := (ExpressionRoots.occurs_iff_lookup out root).mp ho
+    exact ⟨operands, (expression_eq_some _ _ _ _).mpr ⟨root, hr, hp⟩⟩
+  · rintro ⟨operands, hp⟩
+    obtain ⟨root, hr, ho⟩ := (expression_eq_some _ _ _ _).mp hp
+    exact ⟨root, hr, (ExpressionRoots.occurs_iff_lookup out root).mpr ⟨operands, ho⟩⟩
+
+/-- This covers direct fields and their operands in each selected original body;
+it does not establish Source association or semantic coverage of recursive calls. -/
+theorem body_occurs (r : Request) (owner : V2.Metadata.BodyOwner)
+    (raw nested : List RawStmt) (path : List (Nat × V2.BodyEdge)) (index : Nat)
+    (statement : RawStmt) (out : RawExpr)
+    (hr : V2.Metadata.body r owner = some raw) (hn : V2.bodyAt raw path = some nested)
+    (hs : nested[index]? = some statement)
+    (ho : ∃ carrier ∈ ExpressionRoots.direct statement, ExpressionRoots.Occurs out carrier) :
+    ∃ root operands, bodyExpression r owner path index root operands = some out := by
+  obtain ⟨root, _, carrier, hc, operands, _, hp⟩ :=
+    (ExpressionRoots.direct_occurrence_coverage statement out).mp ho
+  exact ⟨root, operands, (bodyExpression_eq_some _ _ _ _ _ _ _).mpr
+    ⟨raw, nested, statement, carrier, hr, hn, hs, hc, hp⟩⟩
+
+/-- An initializer's nested call operand is read under its retained owner. -/
+example (r : Request) (owner : V2.Metadata.ExpressionOwner) (callee : String) (argument : RawExpr)
+    (h : V2.Metadata.expression r owner = some (.call callee [argument])) :
+    ∃ operands, expression r owner operands = some argument := by
+  apply (expression_occurs r owner argument).mp
+  exact ⟨_, h, .part (by simp [RawExpr.parts]) .here⟩
+
+/-- Nested metadata loops include typed-send destinations omitted by exprs. -/
+example (r : Request) (owner : V2.Metadata.BodyOwner) (t : RawTy)
+    (destination receiver amount : RawExpr) (full : Bool)
+    (h : V2.Metadata.body r owner = some
+      [.whileLoop {} (.bool true) [.send (some t) destination receiver amount full]]) :
+    ∃ root operands, bodyExpression r owner [(0, .whileBody)] 0 root operands =
+      some destination := by
+  apply body_occurs _ _ _ _ _ _ _ _ h rfl rfl
+  exact ⟨destination, by simp [ExpressionRoots.direct], .here⟩
+
+end MetadataExpressions
+
 namespace UncheckedControl
 
 /-- The actual raw rewrite is separate from changing the ambient reader flag. -/
@@ -819,5 +990,280 @@ example (hk : Solidity.Goals.elabKernelTotal) :
   cases h
 
 end UncheckedControl
+
+namespace FrozenFrames
+
+open SuccessfulExpr.Capture
+
+private theorem scalar (original : LocalTy) (ty : Source.STy)
+    (decoded : Decode.localTy original = some ty) : ScalarBinding original ty := by
+  unfold Decode.localTy at decoded
+  split at decoded
+  next p =>
+    cases decoded
+    cases p with
+    | bool => exact .ofKind .boolean [] rfl
+    | uint => exact .ofKind (.integer Source.IntTy.u256) [] rfl
+    | int => exact .ofKind (.integer { Source.IntTy.u256 with signed := true }) [] rfl
+  next => cases decoded
+
+/-- Frozen primitive-frame successes construct the retained correspondence;
+it is not an extra input premise. This asserts nothing about new marker branches. -/
+theorem retained (original : ECtx) (L : List (String × Source.STy))
+    (decoded : Decode.locals original = some L) : RetainedContext original L := by
+  induction original generalizing L with
+  | nil => cases decoded; exact .nil
+  | cons entry rest ih =>
+    rcases entry with ⟨name, ty⟩
+    simp only [Decode.locals, Option.bind_eq_bind, Option.bind_eq_some_iff,
+      Option.pure_def, Option.some.injEq] at decoded
+    obtain ⟨source, hs, tail, ht, out⟩ := decoded
+    cases out
+    exact .cons name (.existing (.scalar (scalar ty source hs))) (ih tail ht)
+
+/-- The actual selected table and its preserved located reading share the
+constructed correspondence, including order and shadowing. No Source choice
+is made beyond the already frozen successful reading. -/
+theorem located (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String)
+    (i : V2.ReferenceLocation.Packet.Input) (owner : V2.LocalOwner)
+    (original : ECtx) (L : List (String × Source.STy))
+    (table : V2.localTable i.base.request owner = some original)
+    (decoded : Decode.locals original = some L) :
+    V2.LocatedFrames.locals refs E scope i owner = some L ∧ RetainedContext original L := by
+  refine ⟨V2.LocatedFrames.locals_frozen refs E scope i owner L ?_, retained original L decoded⟩
+  exact V2.MarkedFrames.locals_frozen refs E scope i.base owner L
+    (V2.FrameReading.locals_frozen refs E scope i.base owner original L table decoded)
+
+/-- Repeated names keep both original slots; correspondence does not collapse them. -/
+example (refs : FunctionTypeDecode.Refs) (E : Source.Env) (scope : Option String)
+    (i : V2.ReferenceLocation.Packet.Input) (owner : V2.LocalOwner)
+    (table : V2.localTable i.base.request owner =
+      some [("x", .val .bool), ("x", .val .uint)]) :
+    V2.LocatedFrames.locals refs E scope i owner =
+      some [("x", .bool), ("x", .int Source.IntTy.u256)] ∧
+    RetainedContext [("x", .val .bool), ("x", .val .uint)]
+      [("x", .bool), ("x", .int Source.IntTy.u256)] :=
+  located refs E scope i owner _ _ table rfl
+
+end FrozenFrames
+
+namespace OriginalTypeProjection
+
+open FunctionTypeDecode V2
+
+mutual
+/-- Project the independent original tree into the existing mutability packet.
+Only explicit internal-keyword spelling is discarded; this is not a Source choice. -/
+def project : Part Ann → Part V2.Mutability
+  | .elem e => .elem e
+  | .named n => .named n
+  | .located b l => .located b l
+  | .fn ext a ps rs => .fn ext a.mutability (projectParts ps) (projectParts rs)
+def projectParts : Parts Ann → Parts V2.Mutability
+  | .nil => .nil
+  | .cons t ts => .cons (project t) (projectParts ts)
+end
+
+mutual
+theorem erase (t : Part Ann) : (project t).erase = t.erase := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, Part.erase, eraseParts ps, eraseParts rs]
+theorem eraseParts (ts : Parts Ann) : (projectParts ts).erase = ts.erase := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, Parts.erase, erase t, eraseParts ts]
+end
+
+mutual
+theorem stream (t : Part Ann) :
+    partAnnotations (project t) = (partAnnotations t).map Ann.mutability := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, partAnnotations, streamParts ps, streamParts rs]
+theorem streamParts (ts : Parts Ann) :
+    partsAnnotations (projectParts ts) = (partsAnnotations ts).map Ann.mutability := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, partsAnnotations, stream t, streamParts ts]
+end
+
+mutual
+/-- All nested original semantic types survive projection and canonical spelling. -/
+theorem sty (ρ : RefTys) (t : Part Ann) :
+    (TypeReading.annotate (project t)).sty ρ = t.sty ρ := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs => simp [project, TypeReading.annotate, Part.sty, stys ρ ps, stys ρ rs]
+theorem stys (ρ : RefTys) (ts : Parts Ann) :
+    (TypeReading.annotateParts (projectParts ts)).stys ρ = ts.stys ρ := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [projectParts, TypeReading.annotateParts, Parts.stys, sty ρ t, stys ρ ts]
+end
+
+theorem location (t : Part Ann) :
+    (TypeReading.annotate (project t)).loc = t.loc := by cases t <;> rfl
+
+/-- Exact recovery from an independently projected stream and the actual retained
+marker. The parsing equation is a component law, not a Request admission filter. -/
+theorem readAnnotated_iff (text : String) (original : Part Ann) :
+    readAnnotated text ((partAnnotations original).map Ann.mutability) = some (project original) ↔
+      readSig text = some original.erase := by
+  rw [readAnnotated_eq_some, erase, stream]
+  simp
+
+/-- Independent type-tree attachment at an actual Request occurrence. No decoder
+output occurs in this relation; whole-program association and coverage remain open. -/
+def Projected (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) : Prop := ∃ e,
+  i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+  WithMetadata.marker i.request site = some e.retainedText ∧
+  readSig e.retainedText = some original.erase ∧
+  e.annotations = (partAnnotations original).map Ann.mutability
+
+theorem readAt_iff (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence)
+    (original : Part Ann) :
+    WithMetadata.readAt i site = some (project original) ↔ Projected i site original := by
+  constructor
+  · intro h
+    obtain ⟨e, he, hm, hs, ha⟩ := (WithMetadata.readAt_eq_some i site _).mp h
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+  · rintro ⟨e, he, hm, hs, ha⟩
+    apply (WithMetadata.readAt_eq_some i site _).mpr
+    exact ⟨e, he, hm, by simpa only [erase] using hs, by simpa only [stream] using ha.symm⟩
+
+/-- The selected packet spelling denotes the independently supplied original type.
+Reference typing/spelling hypotheses are the existing component interfaces; this
+neither manufactures a Source program nor asserts full successful-domain coverage. -/
+theorem read_original_type {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (original : Part Ann) (spelling : Source.Syn .typeName)
+    (τ : Source.STy) (hp : Projected i site original)
+    (hs : (TypeReading.annotate (project original)).typeName refs = some spelling)
+    (ht : original.sty ρ = some τ) :
+    TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope (original.loc.getD .memory) = some [τ] := by
+  have hr := (TypeReading.read_eq_some refs i site (project original) spelling).mpr
+    ⟨(readAt_iff i site original).mpr hp, hs⟩
+  refine ⟨hr, ?_⟩
+  simpa only [location] using TypeReading.read_tys typed i site (project original) spelling τ hr
+    (by simpa only [sty] using ht)
+
+/-- Semantic preservation does not assert recovery of explicit keyword spelling. -/
+example : TypeReading.annotate (project (.fn false ⟨some .pure, true⟩ .nil .nil)) ≠
+    Part.fn false ⟨some .pure, true⟩ .nil .nil := by decide
+
+private def independentNested : Part Ann :=
+  .fn false ⟨some .view, true⟩ (.cons (.fn true ⟨some .pure, false⟩ .nil .nil) .nil)
+    (.cons (.fn false ⟨some .payable, true⟩ .nil .nil) .nil)
+
+private def independentRequest : Request :=
+  { FunctionMutability.request .pure with
+    contract := { vars := [], widths := [("#" ++ independentNested.spell, 0)] } }
+
+/-- Actual metadata packet extraction retains different nested parameter/return
+mutabilities on a successful empty Request. This checks a type component, not
+whole-Source association or frontend provenance of the supplied original tree. -/
+example {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) :
+    let original := independentNested
+    let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+    let i : Input WithMetadata.Occurrence := ⟨independentRequest,
+      [⟨site, original.spell, (partAnnotations original).map Ann.mutability⟩]⟩
+    i.request.Succeeds ∧ ∃ spelling,
+      TypeReading.read refs i site = some (project original, spelling) ∧
+      spelling.tys E scope .memory = some
+        [.fn false [.fn true [] [] (some .pure)] [.fn false [] [] (some .payable)]
+          (some .view)] := by
+  dsimp only
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline independentRequest rfl rfl⟩, ?_⟩
+  have recovered := (readAnnotated_iff independentNested.spell independentNested).mpr
+    (FunctionTypeRoundTrip.readSig_roundtrip (by decide : independentNested.Canon))
+  let site : WithMetadata.Occurrence := .inr (.widths (.contract .root) 0 "")
+  let entry : Entry WithMetadata.Occurrence :=
+    ⟨site, independentNested.spell, (partAnnotations independentNested).map Ann.mutability⟩
+  let i : Input WithMetadata.Occurrence := ⟨independentRequest, [entry]⟩
+  have attached := (attachment_exact entry (project independentNested)).mp recovered
+  have hp : Projected i site independentNested := (readAt_iff i site _).mp
+    ((WithMetadata.readAt_eq_some i site _).mpr ⟨entry, ?_, ?_, attached⟩)
+  · exact ⟨_, read_original_type typed i site independentNested _ _ hp rfl rfl⟩
+  · simp [i, entry, site]
+  · simp only [i, entry, site, WithMetadata.marker, Metadata.marker, Metadata.widths,
+      Metadata.contract, independentRequest, Option.bind_eq_bind, Option.bind_some,
+      Option.map_some, List.getElem?_cons_zero]
+    exact FunctionTypeRoundTrip.fnRow?_marker ""
+      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+
+end OriginalTypeProjection
+
+namespace SourceLocationProjection
+open V2 ReferenceLocation
+
+/-- Location annotations come from the independent Source frame, preserving indices
+across primitive slots with no location. This does not assert frame association. -/
+def locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : List Packet.Entry :=
+  a.before.zipIdx.filterMap fun (ty, index) =>
+    ty.loc?.map fun loc => ⟨FrameReading.owner base.request, index, loc⟩
+
+def input (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) : Packet.Input := ⟨base, locations base a⟩
+
+/-- Exact independent Source-slot provenance for arbitrary frame lengths. -/
+theorem mem_locations (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (e : Packet.Entry) :
+    e ∈ locations base a ↔ e.owner = FrameReading.owner base.request ∧
+      ∃ ty, a.before[e.index]? = some ty ∧ ty.loc? = some e.location := by
+  constructor
+  · intro h
+    obtain ⟨⟨ty, index⟩, hi, he⟩ := List.mem_filterMap.mp h
+    obtain ⟨loc, hl, he⟩ := Option.map_eq_some_iff.mp he
+    cases he
+    exact ⟨rfl, ty, List.mk_mem_zipIdx_iff_getElem?.mp hi, hl⟩
+  · rintro ⟨ho, ty, hi, hl⟩
+    apply List.mem_filterMap.mpr
+    refine ⟨(ty, e.index), List.mk_mem_zipIdx_iff_getElem?.mpr hi, ?_⟩
+    simp only [hl, Option.map_some, Option.some.injEq]
+    cases e
+    cases ho
+    rfl
+
+/-- A consumed location came from this Source frame, not decoder output. -/
+theorem read_source (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) (owner : LocalOwner)
+    (index : Nat) (loc : Source.DataLoc)
+    (h : Packet.read (input base a) owner index = some loc) :
+    ∃ ty, a.before[index]? = some ty ∧ ty.loc? = some loc := by
+  obtain ⟨L, name, original, e, ht, hi, hs, hf, he⟩ :=
+    (Packet.read_eq_some _ _ _ _).mp h
+  have hm : e ∈ Packet.selected (input base a) owner index := by rw [hs]; simp
+  have source := (mem_locations base a e).mp (List.mem_filter.mp hm).1
+  obtain ⟨ho, hx⟩ := Packet.selected_site _ _ _ _ hs
+  obtain ⟨ty, hi, hl⟩ := source.2
+  exact ⟨ty, hx ▸ hi, he ▸ hl⟩
+
+theorem project_request (base : V2.Input WithMetadata.Occurrence)
+    (a : LoopExhaustionReference.Program) :
+    Packet.project (input base a) = base.request := rfl
+
+/-- The same successful Request admits the independently selected calldata frame;
+this control does not assert whole-program association or reader completeness. -/
+example (E : Source.Env) :
+    let i := input (ReferenceLocation.input .memory) (ReferenceLocation.annotated E .calldata)
+    (Packet.project i).Succeeds ∧ Packet.read i .caller 0 = some .calldata ∧
+      ∃ ty, (ReferenceLocation.annotated E .calldata).before[0]? = some ty ∧
+        ty.loc? = some .calldata := by
+  refine ⟨?_, rfl, read_source (ReferenceLocation.input .memory) _ .caller 0 .calldata rfl⟩
+  rw [project_request]
+  exact ReferenceLocation.succeeds .memory
+
+end SourceLocationProjection
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow

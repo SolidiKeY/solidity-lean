@@ -224,4 +224,24 @@ example {b u m} (h : diagramV4Ordinary.Assoc b u m) :
     Sim.DiagramV4.AssocWidths b u m ∨ Nonempty (Sim.OrdinaryCalleeV4.Witness b u m) :=
   (Sim.DiagramV4.assocOrdinary_iff).mp h
 
+/-- Every Source state of the structurally derived mixed-tail witness has an
+initial match; actual production and acceptance are retained, not inferred. -/
+theorem mixed_width_arithmetic_initial (b : Body) (u : Emitted)
+    (loop : b.site = .loop)
+    (family : Sim.CheckedOverflowV4.MixedWidthArithmeticHeadInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m : ContextMap b'.ctx u.Γ,
+        diagramV4Ordinary.Assoc b' u m ∧
+        ∀ src : Source.EMState b'.E b'.ctx, ∃ tgt : State u.C u.Γ,
+          m.Related (fun τ v => diagramV4Ordinary.valRel τ v) src.1 tgt.env ∧
+            diagramV4Ordinary.globRel src.2 tgt := by
+  obtain ⟨b', same, receipt, accepted, m, assoc⟩ :=
+    Sim.DiagramV4.mixed_width_arithmetic_associated b u loop family production accepted
+  exact ⟨b', same, receipt, accepted, m, assoc,
+    Sim.DiagramV4.initial_matchingOrdinary assoc⟩
+
+#print axioms Sim.DiagramV4.mixed_width_arithmetic_associated
+#print axioms mixed_width_arithmetic_initial
+
 end Solidity.Examples.Lowering.Sim.DiagramV4

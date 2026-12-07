@@ -29,6 +29,30 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min256": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min8": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_receipt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_success": [
   "Classical.choice",
   "Quot.sound",

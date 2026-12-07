@@ -76,3 +76,90 @@ run_cmd withoutModifyingEnv do
   let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
     String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+
+-- Preserve the old traversal bodies and their complete returned state, not just digest values.
+run_cmd withoutModifyingEnv do
+  let privateIdent (suffix : Name) : CommandElabM (TSyntax `ident) := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins suffix
+    unless (← getEnv).contains name do throwError "missing private traversal helper {name}"
+    pure (mkIdent name)
+  let collectCertified ← privateIdent `Solidity.GoalPins.collectCertified
+  let queryState ← privateIdent `Solidity.GoalPins.QueryState
+  let queryTrees ← privateIdent `Solidity.GoalPins.QueryState.trees
+  let queryTypes ← privateIdent `Solidity.GoalPins.QueryState.types
+  let queryTypeCount ← privateIdent `Solidity.GoalPins.QueryState.typeCount
+  let queryMk ← privateIdent `Solidity.GoalPins.QueryState.mk
+  let queryStep ← privateIdent `Solidity.GoalPins.queryStep
+  let deriveQueries ← privateIdent `Solidity.GoalPins.deriveQueries
+  let deriveCached ← privateIdent `Solidity.GoalPins.deriveCached
+  let oldMemo := mkIdent `Solidity.GoalPins.FullStateFixture.oldMemo
+  let oldQueries := mkIdent `Solidity.GoalPins.FullStateFixture.oldQueries
+  let memoStateEq := mkIdent `Solidity.GoalPins.FullStateFixture.memo_state_eq
+  let queriesStateEq := mkIdent `Solidity.GoalPins.FullStateFixture.queries_state_eq
+  elabCommand (← `(private def $oldMemo:ident (env : Lean.Environment) :
+      (fuel : Nat) → (task : Solidity.Goals.GoalPinSpecV2.Task) →
+      StateM (Solidity.GoalPins.Cache env) (Solidity.GoalPins.Certified env fuel task)
+    | 0, task => pure ⟨.error .resource, rfl⟩
+    | fuel + 1, task => do
+      let cache ← get
+      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task cache then
+        return value
+      let value ← match h : Solidity.Goals.GoalPinSpecV2.step env fuel task with
+        | .error err =>
+          pure ⟨.error err, by rw [Solidity.GoalPins.derive, h]; rfl⟩
+        | .ok (lab, tasks) => do
+          let output ← ($collectCertified:ident) env fuel (($oldMemo:ident) env fuel) tasks
+          let result := output.val.map (fun trees => Solidity.Goals.GoalPinSpecV2.Tree.node lab trees)
+          pure ⟨result, by
+            rw [Solidity.GoalPins.derive, h]
+            exact congrArg (Except.map (Solidity.Goals.GoalPinSpecV2.Tree.node lab)) output.property⟩
+      modify (Solidity.GoalPins.save env (fuel + 1) task value)
+      return value))
+  elabCommand (← `(private def $oldQueries:ident (env : Lean.Environment) :
+      (fuel : Nat) → (task : Solidity.Goals.GoalPinSpecV2.Task) →
+      StateM (($queryState:ident) env) (Solidity.GoalPins.Certified env fuel task)
+    | 0, task => pure ⟨.error .resource, rfl⟩
+    | fuel + 1, task => do
+      let cache ← get
+      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task (($queryTrees:ident) cache) then
+        return value
+      let next ← ($queryStep:ident) env fuel task
+      let value ← match h : next.val with
+        | .error err =>
+          pure ⟨.error err, by
+            have hs := next.property.trans h
+            rw [Solidity.GoalPins.derive, hs]; rfl⟩
+        | .ok (lab, tasks) => do
+          have hs := next.property.trans h
+          let output ← ($collectCertified:ident) env fuel (($oldQueries:ident) env fuel) tasks
+          let result := output.val.map (fun trees => Solidity.Goals.GoalPinSpecV2.Tree.node lab trees)
+          pure ⟨result, by
+            rw [Solidity.GoalPins.derive, hs]
+            exact congrArg (Except.map (Solidity.Goals.GoalPinSpecV2.Tree.node lab)) output.property⟩
+      modify fun state => ($queryMk:ident)
+        (Solidity.GoalPins.save env (fuel + 1) task value (($queryTrees:ident) state))
+        (($queryTypes:ident) state) (($queryTypeCount:ident) state)
+      return value))
+  elabCommand (← `(private theorem $memoStateEq:ident (env : Lean.Environment)
+      (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : Solidity.GoalPins.Cache env) :
+      (($oldMemo:ident) env fuel task).run state =
+        (Solidity.GoalPins.deriveMemo env fuel task).run state := by
+    induction fuel generalizing task state with
+    | zero => rfl
+    | succ fuel ih =>
+      have visits : ($oldMemo:ident) env fuel = Solidity.GoalPins.deriveMemo env fuel := by
+        funext task state
+        exact ih task state
+      simp only [$oldMemo:ident, Solidity.GoalPins.deriveMemo, $deriveCached:ident] at *
+      simp_all <;> rfl))
+  elabCommand (← `(private theorem $queriesStateEq:ident (env : Lean.Environment)
+      (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : ($queryState:ident) env) :
+      (($oldQueries:ident) env fuel task).run state = (($deriveQueries:ident) env fuel task).run state := by
+    induction fuel generalizing task state with
+    | zero => rfl
+    | succ fuel ih =>
+      have visits : ($oldQueries:ident) env fuel = ($deriveQueries:ident) env fuel := by
+        funext task state
+        exact ih task state
+      simp only [$oldQueries:ident, $deriveQueries:ident, $deriveCached:ident] at *
+      simp_all <;> rfl))
