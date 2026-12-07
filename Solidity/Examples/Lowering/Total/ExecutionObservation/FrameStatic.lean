@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Transient
@@ -130,5 +131,171 @@ theorem ordinary_inherited_static_incompatible
   obtain ⟨out, success⟩ := legacy_static_self_success
   rw [ordinary, success] at refuses
   cases refuses
+
+/-- Storage roots for `bool[]` copy controls, including a missing nested slot. -/
+private def copyContract : Contract :=
+  { vars := [("xs", .array (.prim .bool)), ("xss", .array (.array (.prim .bool)))] }
+
+/-- `xs = unsetMemory` fails while evaluating the actual memory source. -/
+theorem copy_memory_source_failure (σ : State copyContract []) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) none
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    p.mvalT st = .error .revert ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copyMem p) st = .error .revert :=
+  ⟨rfl, (FrameExecution.assign_copyMem_static _ _ _).trans rfl⟩
+
+/-- `xs = unsetAlias` preserves failure of actual storage source resolution. -/
+theorem copy_storage_source_failure (σ : State copyContract []) :
+    let st := σ.push (t := .alias (.array (.prim .bool))) none
+    let p : SPath copyContract [.alias (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .alias .here
+    p.resolveT st = .error .revert ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copy p rfl) st = .error .revert :=
+  ⟨rfl, (FrameExecution.assign_copy_static _ _ _ _).trans rfl⟩
+
+/-- An alias to the absent `xss[0]` resolves, but its actual storage read fails. -/
+theorem copy_storage_missing_value :
+    let ref := (SRef.ofRoot (C := copyContract) "xss" rfl).index (.arr .dyn) (uintOfNat 0)
+    let st := (State.init copyContract).push (t := .alias (.array (.prim .bool))) (some ref)
+    let p : SPath copyContract [.alias (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .alias .here
+    p.resolveT st = .ok ref ∧ st.storage.find ref = none ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copy p rfl) st = .error .revert := by
+  have missing : (State.init copyContract).storage.find
+      ((SRef.ofRoot "xss" rfl).index (.arr .dyn) (uintOfNat 0)) = none := by
+    apply Option.isNone_iff_eq_none.mp
+    decide +kernel
+  refine ⟨rfl, missing, ?_⟩
+  apply FrameExecution.assign_static_rhs_error _ _ _ .revert
+  change TRes.ofOpt ((State.init copyContract).storage.find
+    ((SRef.ofRoot "xss" rfl).index (.arr .dyn) (uintOfNat 0))) = .error .revert
+  rw [missing]
+  rfl
+
+/-- `unsetAlias[0] = xs` evaluates the storage source before destination failure. -/
+theorem copy_storage_destination_failure (σ : State copyContract []) :
+    let st := σ.push (t := .alias (.array (.array (.prim .bool)))) none
+    let l : Loc copyContract [.alias (.array (.array (.prim .bool)))] (.array (.prim .bool)) :=
+      .index (.arr .dyn) (.alias .here) (.simple (.lit 0 rfl))
+    let r : Src copyContract [.alias (.array (.array (.prim .bool)))] (.array (.prim .bool)) :=
+      .copy (.loc (.root "xs" rfl)) rfl
+    r.valueT st = .ok (σ.storage.get (f := "xs") rfl) ∧
+      l.resolveT st = .error .revert ∧
+      FrameExecution.assign .static l r st = .error .revert :=
+  ⟨rfl, rfl, FrameExecution.assign_static_location_error _ _ _ _ .revert rfl rfl⟩
+
+/-- Literal native `xs = xs` reaches static refusal, even for an unchanged value.
+This does not resolve the separately retained Source static self-copy obstruction. -/
+theorem copy_storage_reached_refusal (σ : State copyContract []) :
+    FrameExecution.assign .static (.root "xs" rfl)
+      (.copy (.loc (.root "xs" rfl)) rfl) σ = .error .revert :=
+  FrameExecution.assign_static_reached _ _ σ _ _ rfl rfl
+
+/-- A real memory reference evaluates successfully before the static refusal. -/
+theorem copy_memory_reached_refusal (σ : State copyContract [])
+    (ref : HRef σ.H (.array (.prim .bool))) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) (some ref)
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    (Src.copyMem p).valueT st = .ok (MVal.copyMToSt σ.heap ref) ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copyMem p) st = .error .revert :=
+  ⟨rfl, FrameExecution.assign_static_reached _ _ _ _ _ rfl rfl⟩
+
+/-- Ordinary `xs = memoryLocal` retains the complete native memory-copy result. -/
+theorem copy_memory_ordinary_complete (σ : State copyContract [])
+    (ref : Option (HRef σ.H (.array (.prim .bool)))) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) ref
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    FrameExecution.assign .call (.root "xs" rfl) (.copyMem p) st =
+      TRun.assignFromMem (.root "xs" rfl) p st :=
+  congrFun (FrameExecution.assign_copyMem_call _ _) _
+
+open FrameSemanticAdapterV2.Proposal
+
+/-- `if (false) { flag = true; }` completes in the selected coarse rich Source policy. -/
+theorem proposal_source_static_rich :
+    (sourceRich (LoopExhaustionReference.Program.ofSource source)).observe input 12
+      (LoopExhaustionReference.execute (LoopExhaustionReference.Program.ofSource source) input) =
+      ⟨[], some (.completed (.success []))⟩ := by
+  rw [sourceRich_reference]
+  rfl
+
+/-- The same actual static execution completes in the ordinary coarse policy. -/
+theorem proposal_source_static_ordinary :
+    (sourceOrdinary (LoopExhaustionReference.Program.ofSource source)).observe input 12
+      (LoopExhaustionReference.execute (LoopExhaustionReference.Program.ofSource source) input) =
+      ⟨[], some (.success [])⟩ := by
+  rw [sourceOrdinary_reference]
+  rfl
+
+/-- A fixed compatible specification preserves this actual static success and its
+silent legacy observation; this control supplies no specification instance. -/
+theorem compatible_static_source_observation (spec : AnnotationInputProposal.Specification)
+    (h : SourceCompatibility spec) :
+    let a := LoopExhaustionReference.Program.ofSource source
+    let run := LoopExhaustionReference.execute a input
+    ((spec.source a).observe input 12 run).final ≠ some .exhausted ∧
+    ((spec.source a).observe input 12 run).events = [] ∧
+    (spec.ordinary a).observe input 12 run = (Observe.source source).observe input 12 input.result ∧
+    SemanticAdapter.DraftV3.forget ((spec.source a).observe input 12 run) =
+      (spec.ordinary a).observe input 12 run := by
+  refine ⟨?_, compatibility_silent h (LoopExhaustionReference.Program.ofSource source) input 12,
+    compatibility_silentLegacyComparison h source input 12, compatibility_projection h (LoopExhaustionReference.Program.ofSource source) input 12⟩
+  intro refused
+  obtain ⟨receipt, hr⟩ := (compatibility_exhaustion h (LoopExhaustionReference.Program.ofSource source) input 12).mp refused
+  cases hr
+
+/-- The unselected static write retains the complete successful raw Source snapshot. -/
+theorem proposal_snapshot_static_success :
+    Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource source) input 12) =
+      (.ok (.normal .nil), input.initial) := by
+  rw [LoopExhaustionReference.execute_ofSource, source_static_success,
+    Snapshot.sourceSnapshot_success]
+
+/-- The selected static write retains the actual revert and its complete Source state. -/
+theorem proposal_snapshot_static_failure :
+    Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource flagSource) (flagInput true) 12) =
+      (.error (.source (.revert [])), (flagInput true).initial) := by
+  rw [LoopExhaustionReference.execute_ofSource, flag_static_result,
+    Snapshot.sourceSnapshot_failure]
+
+/-- Equality to the static success endpoint retains exactly the public raw snapshot,
+without claiming equality of fuel-bearing receipts. -/
+theorem proposal_snapshot_static_fidelity
+    (r : LoopExhaustionReference.Result source.env source.before source.after) :
+    Snapshot.sourceSnapshot r = (.ok (.normal .nil), input.initial) ↔
+      LoopExhaustionReference.snapshot r = (.ok (.normal .nil), input.initial) := by
+  have h := Snapshot.sourceSnapshot_eq_iff r (LoopExhaustionReference.execute
+    (LoopExhaustionReference.Program.ofSource source) input 12)
+  rw [proposal_snapshot_static_success] at h
+  exact h
+
+/-- The actual static success keeps complete outer state/events, is not an intrinsic
+halt, and has a state-preserving nonrefusal view. No target execution is asserted. -/
+theorem proposal_snapshot_static_fields :
+    let r := LoopExhaustionReference.execute (LoopExhaustionReference.Program.ofSource source) input 12
+    (Snapshot.sourceSnapshot r).2 = input.initial ∧
+    (Snapshot.sourceSnapshot r).2.2.events = input.initial.2.events ∧
+    (∀ halt, (Snapshot.sourceSnapshot r).1 ≠ .error (.intrinsic halt)) ∧
+    ∃ v, Snapshot.nonrefusalView (Snapshot.sourceSnapshot r) = some v ∧
+      v.2 = input.initial ∧ Snapshot.nonrefusalView (Snapshot.sourceSnapshot r) ≠ none := by
+  dsimp only
+  have hs := Snapshot.sourceSnapshot_state (LoopExhaustionReference.execute
+    (LoopExhaustionReference.Program.ofSource source) input 12)
+  have hv : Snapshot.nonrefusalView (Snapshot.sourceSnapshot (LoopExhaustionReference.execute
+      (LoopExhaustionReference.Program.ofSource source) input 12)) =
+      some (.ok (.normal .nil), input.initial) := by
+    rw [proposal_snapshot_static_success]
+    rfl
+  refine ⟨hs, Snapshot.sourceSnapshot_events _, fun halt => Snapshot.sourceSnapshot_not_intrinsic _ halt,
+    _, hv, (Snapshot.nonrefusalView_state _ _ hv).trans hs, ?_⟩
+  intro absent
+  obtain ⟨q, hq⟩ := (Snapshot.nonrefusalView_none_iff _).mp absent
+  rw [proposal_snapshot_static_success] at hq
+  cases hq
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic

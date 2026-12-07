@@ -3,6 +3,9 @@ import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Dispatch
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
 
 /-! Child-to-parent propagation from selected evaluator edges and exact child refusal. -/
 namespace Solidity.Source.AssumptionV2.Traversal
@@ -609,3 +612,94 @@ theorem observed_refusal_iff_indexed_leaf {s : SourceProgram} {e : SourceExecuti
     exact refused transport path leaf
 
 end Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
+
+namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+
+open Source Source.AssumptionV2 Source.AssumptionV2.Traversal
+open RecursiveRefusal.EdgeClosure
+
+/-- Each actual aggregate edge exports the identical child refusal through its
+Source evaluator. No extra transport or parent-result premise is required. -/
+theorem aggregate_transport {E : Env} {G : Glob E} {program : Program G.prog}
+    {plan : FailureExecution.RuntimePlan} : SingleEdgeTransport G program plan := by
+  intro parent child receipt edge refused
+  cases edge with
+  | expression selected => exact ExpressionRefusal.propagates selected refused
+  | pair selected => exact pair_refusal_propagates selected refused
+  | args selected => exact args_refusal_propagates selected refused
+  | converted selected => exact converted_refusal_propagates selected refused
+  | reversed selected => exact reversed_refusal_propagates selected refused
+  | location selected => exact location_refusal_propagates selected refused
+  | builtin selected => exact builtin_refusal_propagates selected refused
+  | pay selected => exact payment_refusal_propagates selected refused
+  | statement selected => exact statement_refusal_propagates G program plan selected receipt refused
+  | items selected => exact items_refusal_propagates selected refused
+  | loop selected => exact loop_refusal_propagates selected refused
+  | modifiers selected => exact modifier_refusal_propagates selected refused
+  | internal selected => exact internal_refusal_propagates selected refused
+  | library selected => exact library_refusal_propagates selected refused
+  | address selected => exact address_refusal_propagates selected refused
+  | entry selected => exact entry_refusal_propagates selected refused
+  | environment selected => exact RecursiveRefusal.Environment.refused selected refused
+  | dispatch selected => exact dispatch_refusal_propagates selected refused
+
+/-- Derive root refusal from selected edges and the exact creating leaf alone. -/
+theorem SelectedPath.refused {E : Env} {G : Glob E} {program : Program G.prog}
+    {plan : FailureExecution.RuntimePlan} {root terminal : Config E} {receipt : Refusal E}
+    (selected : SelectedPath G program plan root terminal)
+    (leaf : Leaf G program plan terminal receipt) : root.Refused G program plan receipt := by
+  obtain ⟨_, path⟩ := selected.toIndexed
+  exact RecursiveRefusal.EdgeClosure.refused aggregate_transport path leaf
+
+/-- Actual recursive refusal is equivalent to selected edges reaching its exact
+creating leaf at the original horizon, without an abstract transport premise. -/
+theorem recursive_observed_refusal_iff_indexed_leaf {s : SourceProgram} {e : SourceExecution s}
+    (d : LoopExhaustionReference.Recursive.Decoration s e) (horizon : Nat) (receipt : Refusal s.env) :
+    (LoopExhaustionReference.Recursive.execute d horizon).1 = .error (.refused receipt) ↔
+      ∃ (count : Nat) (terminal : Config s.env),
+        RecursiveRefusal.EdgeClosure.Path (AggregateEdge e.glob d.program e.plan) count
+          (LoopExhaustionReference.Recursive.root d horizon) terminal ∧
+        Leaf e.glob d.program e.plan terminal receipt ∧
+        count < horizon ∧ count + terminal.fuel = horizon :=
+  observed_refusal_iff_indexed_leaf d horizon receipt aggregate_transport
+
+/-- The selected creation leaf gives actual refusal at this horizon and the
+established first-refusal observation law, without assuming any root result. -/
+theorem selected_leaf_refusal_first {s : SourceProgram} {e : SourceExecution s}
+    (d : LoopExhaustionReference.Recursive.Decoration s e) (horizon : Nat)
+    {terminal : Config s.env} {receipt : Refusal s.env}
+    (selected : SelectedPath e.glob d.program e.plan
+      (LoopExhaustionReference.Recursive.root d horizon) terminal)
+    (leaf : Leaf e.glob d.program e.plan terminal receipt) :
+    (LoopExhaustionReference.Recursive.execute d horizon).1 = .error (.refused receipt) ∧
+      ∃ first, 0 < first ∧ first ≤ horizon ∧
+        (∀ k, k < first → LoopExhaustionReference.Recursive.TimedOut d k) ∧
+        (∀ m, first ≤ m → LoopExhaustionReference.Recursive.execute d m =
+          LoopExhaustionReference.Recursive.execute d horizon) := by
+  have actual := selected.refused leaf
+  exact ⟨actual, RecursiveReceipt.execute_refusal_first d horizon receipt actual⟩
+
+/-- A noncreating recursive root leaves through its own real evaluator family.
+The operational trace is derived from these same indexed edges and leaf first. -/
+theorem indexed_leaf_descend {E : Env} {G : Glob E} {program : Program G.prog}
+    {plan : FailureExecution.RuntimePlan} {root terminal : Config E} {receipt : Refusal E}
+    {count : Nat} (path : RecursiveRefusal.EdgeClosure.Path (AggregateEdge G program plan) count root terminal)
+    (leaf : Leaf G program plan terminal receipt)
+    (recursive : RecursiveReceipt.origin root ≠ .item ∧ RecursiveReceipt.origin root ≠ .statement) :
+    ∃ child rest, count = rest + 1 ∧ AggregateEdge G program plan root child ∧
+      child.fuel + 1 = root.fuel ∧ child.Refused G program plan receipt ∧
+      RecursiveRefusal.EdgeClosure.Path (AggregateEdge G program plan) rest child terminal ∧
+      (RecursiveReceipt.origin root = .loopIteration →
+        LoopEdge G program plan root child ∨ StatementEdge G program plan root child) ∧
+      (RecursiveReceipt.origin root = .modifier → ModifierEdge G program plan root child) ∧
+      (RecursiveReceipt.origin root = .dispatchChild → DispatchEdge G program root child) ∧
+      (RecursiveReceipt.origin root = .enteredCall → InternalEdge G program plan root child ∨
+        LibraryEdge G program plan root child ∨ AddressEdge G program plan root child ∨
+        EntryEdge G program plan root child ∨ EnvironmentEdge G program plan root child) := by
+  have observed := refusal_path_of_indexed aggregate_transport path leaf.refused
+  obtain ⟨child, rest, countEq, edge, fuel, refused, later⟩ :=
+    RecursiveReceipt.descend observed leaf recursive
+  exact ⟨child, rest, countEq, edge, fuel, refused, indexed_of_refusal_path later,
+    RecursiveReceipt.recursive_edge edge⟩
+
+end Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation

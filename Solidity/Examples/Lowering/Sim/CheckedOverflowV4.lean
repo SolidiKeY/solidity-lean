@@ -1,0 +1,363 @@
+import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
+import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
+import Solidity.Syntax.Elab.Panic
+
+namespace Solidity.Examples.Lowering.Sim.CheckedOverflowV4
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
+local instance : FreshNames := productionNames
+
+private def scope : ElabScope := { funs := [], overflow := some .checking }
+private def C : Contract := { vars := [] }
+private def sourceContext : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Total.Decode.contractName, locals := [] }
+
+def emptyBody : Body :=
+  { Coverage.body with input := { Coverage.body.input with scope := scope } }
+def emptyEmitted : Emitted :=
+  { Coverage.uncheckedEmitted with output :=
+    { Coverage.uncheckedEmitted.output with elabScope := scope } }
+private def emptySource : Total.SourceProgram :=
+  ⟨sourceContext.env, [], false, .body, [], [], .nil⟩
+
+/-- H7535: the accepted empty loop retains `some .checking` in actual production. -/
+theorem empty_production : @ProductionV2 productionNames emptyBody emptyEmitted := by
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · simp only [emptyBody, Coverage.body, emptyEmitted, Coverage.uncheckedEmitted,
+      lowerAt, lowerLoops, lowerList]
+    rfl
+  · change (((elabStmtsP emptyEmitted.C []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- The emitted empty body `{}` remains accepted. -/
+theorem empty_accepted : Accepted emptyEmitted := .nil
+
+/-- The empty body `{}` is spelled under the retained checked scope. -/
+theorem empty_produced : produce (request emptyBody emptyEmitted) = some emptySource := by
+  exact produce_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext, [], .nil, [], .nil,
+    rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Actual producer success repairs the empty association without clearing scope. -/
+theorem empty_associated : ∃ b' : Body, b'.SameInput emptyBody ∧
+    @ProductionV2 productionNames b' emptyEmitted ∧ Accepted emptyEmitted ∧
+    ∃ m, AssocV4 b' emptyEmitted m :=
+  associated emptyBody emptyEmitted rfl empty_production.1
+    empty_production.2.1 empty_production.2.2 empty_accepted emptySource empty_produced
+
+example : Total.Decode.plain (request emptyBody emptyEmitted) = false := rfl
+example (b' : Body) (same : b'.SameInput emptyBody) :
+    b'.input.scope.overflow = some .checking := congrArg ElabScope.overflow same.2.2.2.1
+
+/-- Ignoring overflow and unchecked scopes remain explicit producer gaps. -/
+theorem ignoring_gap (r : Total.Request) (h : r.input.scope.overflow = some .ignoring) :
+    produce r = none := by simp [produce, Policy, h]
+/-- An `unchecked { … }` caller is a gap for this checked producer. -/
+theorem unchecked_gap (r : Total.Request) (h : r.input.scope.unchecked = true) :
+    produce r = none := by simp [produce, Policy, h]
+
+private def locals : ECtx := [("x", .val .uint)]
+private def raw : List RawStmt := [.assign (.name "x") (.binop .add (.name "x") (.name "x"))]
+private def caller : NCtx := ECtx.toNCtx locals
+private def arithmeticStmt : Stmt C caller.ctx caller.ctx :=
+  .assignLocal .here (.binop .add rfl rfl (.simple (.local .here)) (.simple (.local .here)))
+private def arithmeticBody : Body :=
+  { emptyBody with input := { emptyBody.input with raw := raw, before := ⟨(locals, 7), {}⟩ } }
+private def arithmeticEmitted : Emitted :=
+  { C := C, Γ := caller.ctx, output :=
+    { raw := raw, afterLower := ⟨(locals, 7), {}⟩, elabScope := scope,
+      beforeElab := ⟨(locals, 7), {}⟩, afterElab := ⟨(locals, 7), {}⟩,
+      elaborated := [.of caller arithmeticStmt], names := caller.names,
+      program := ⟨_, .cons arithmeticStmt .nil⟩ } }
+private def arithmeticSyntax : Source.Syn (.list (.item .body)) :=
+  .cons (.stmtItem (.simpleStmt (.exprStmt (.assign .assign (.ident "x")
+    (.addSub .add (.ident "x") (.ident "x")))))) .nil
+private def L : List (String × Source.STy) := [("x", .int .u256)]
+private def arithmeticDerivation : Source.ItemsD sourceContext L arithmeticSyntax L := by
+  have x : Source.Typed (sourceContext.at L) (.ident "x") (.int .u256) := .loc rfl rfl
+  exact .stmt (.expr
+    (.assign (.loc rfl rfl) (.arith rfl x x rfl rfl rfl) rfl rfl) rfl) .nil
+private def arithmeticSource : Total.SourceProgram :=
+  ⟨sourceContext.env, [], false, .body, Source.tysOf L, Source.tysOf L, arithmeticDerivation.toR⟩
+
+/-- `x = x + x;` is spelled from the original raw input in checked scope. -/
+theorem arithmetic_produced : produce (request arithmeticBody arithmeticEmitted) =
+    some arithmeticSource := by
+  exact produce_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext, L, arithmeticSyntax,
+    L, arithmeticDerivation, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The exact production lowering equation for `x = x + x;`. -/
+theorem arithmetic_lowered : Lowered arithmeticBody arithmeticEmitted :=
+  ⟨rfl, Coverage.lowerAt_of_lowersTo ⟨4, rfl⟩⟩
+
+/-- The expected target for `x = x + x;` remains accepted. -/
+theorem arithmetic_accepted : Accepted arithmeticEmitted :=
+  .cons (.assignLocal _ (.binop .add rfl rfl (.local _) (.local _))) .nil
+
+/-- At the actual uint8 overflow boundary, checked policy emits an assertion.
+This kernel producer-substep equation does not assert Source/target simulation. -/
+theorem checked_narrowing : (narrowCheck C .uint 8 (.num 256)).runFrom scope ([], 0) =
+    .ok ([.of [] (.assert (Solidity.Checked.cmpU .le rfl rfl
+      (Solidity.Checked.litU 256 (by decide)) (Solidity.Checked.litU 255 (by decide))))], ([], 0)) := by
+  simp [narrowCheck_source, scope, inTyCond, checkIn, check, checkVia, synth,
+    RawExpr.constRat?, RawExpr.isLit, litAt]
+  rfl
+
+private def exactAdd {Γ Δ : Ctx} : Stmt C Γ Δ → Bool
+  | .assignLocal (p := .uint) .here
+      (.binop .add _ _ (.simple (.local .here)) (.simple (.local .here))) => true
+  | _ => false
+private def emptyMemo (memo : CallMemo) : Bool := memo.starts.isEmpty && memo.bodies.isEmpty
+
+-- Run the actual chained production result, including a full-width overflow.
+-- These are executable model controls, not a Source/target simulation proof.
+private def arithmeticRuns {Δ : Ctx} (code : Prog C caller.ctx Δ) : Bool :=
+  let state (x : Nat) : State C caller.ctx :=
+    (State.init C).push (t := .val .uint) (uintOfNat x)
+  (code.runF 0 (state 1)).halt? == none &&
+    (code.runF 0 (state (2 ^ 255))).halt? == some .revert
+
+-- Executable check of the full exact public loop-production equation. Public
+-- elabStmtP is partial: this is external evaluation, never a kernel receipt.
+private def arithmeticReceiptControl : Bool := Id.run do
+  let b := arithmeticBody
+  let u := arithmeticEmitted
+  match (((lowerAt none b.input.raw).run b.input.scope).run b.input.before.locals).run
+      b.input.before.memo with
+  | .error _ => return false
+  | .ok ((lowered, after), memo) =>
+    if reprStr lowered != reprStr u.output.raw || reprStr after != reprStr u.output.afterLower.locals ||
+        !emptyMemo memo then return false
+    match (((elabStmtsP C lowered).run u.output.elabScope).run after).run memo with
+    | .error _ => return false
+    | .ok ((parts, afterElab), memo') =>
+      if reprStr afterElab != reprStr u.output.afterElab.locals || !emptyMemo memo' then return false
+      match parts with
+      | [s] =>
+        if s.Γ.ctx != caller.ctx || s.Γ.names != caller.names || s.Γ' != caller.ctx ||
+            !exactAdd s.s then return false
+        match SProg.chain u.output.names u.Γ parts with
+        | .error _ => return false
+        | .ok ⟨_, code@(.cons stmt .nil)⟩ => return exactAdd stmt && arithmeticRuns code
+        | _ => return false
+      | _ => return false
+
+/-- info: true -/
+#guard_msgs in
+#eval arithmeticReceiptControl
+
+/-- A checked caller retains every other ambient scope field. -/
+def callerScope (sc : ElabScope) : ElabScope :=
+  { sc with unchecked := false, overflow := some .checking }
+
+/-- The empty actual input carries arbitrary caller locals, counter and memo. -/
+def callerBody (Γ : ECtx) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Body :=
+  { emptyBody with input :=
+    { emptyBody.input with scope := callerScope sc, before := ⟨(Γ, next), memo⟩ } }
+
+/-- Correct caller placement with the full state retained at both stages. -/
+def callerEmitted (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) : Emitted :=
+  { C := contract, Γ := (ECtx.toNCtx Γ).ctx, output :=
+    { raw := [], afterLower := ⟨(Γ, next), memo⟩, elabScope := callerScope sc,
+      beforeElab := ⟨(Γ, next), memo⟩, afterElab := ⟨(Γ, next), memo⟩,
+      elaborated := [], names := (ECtx.toNCtx Γ).names,
+      program := ⟨_, .nil⟩ } }
+
+/-- A kernel receipt for every empty caller, including callers outside the
+canonical decoder's primitive family. No elaboration oracle is assumed. -/
+theorem caller_production (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    @ProductionV2 productionNames (callerBody Γ next memo sc)
+      (callerEmitted contract Γ next memo sc) := by
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · simp only [callerBody, emptyBody, Coverage.body, callerEmitted,
+      lowerAt, lowerLoops, lowerList]
+    rfl
+  · change (((elabStmtsP contract []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- Every parameterized empty target is accepted, including decoder gaps. -/
+theorem caller_accepted (contract : Contract) (Γ : ECtx) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    Accepted (callerEmitted contract Γ next memo sc) := .nil
+
+/-- This covers arbitrary primitive caller names (including shadowing), all
+three primitive types, and every initial counter, memo and ambient scope. -/
+theorem primitive_caller_associated (ps : List (String × PrimTy)) (next : Nat)
+    (memo : CallMemo) (sc : ElabScope) :
+    let Γ := ps.map (fun (x, p) => (x, .val p 256 []))
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    ∃ b' : Body, b'.SameInput b ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m, AssocV4 b' u m := by
+  dsimp only
+  apply EmptyPrimitiveInput.associated rfl ?_
+    (caller_production _ _ _ _ _) (caller_accepted _ _ _ _ _)
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, ps, rfl⟩
+
+/-- Accepted empty checked production with a narrow local remains a genuine
+gap. This is not an exclusion from universal same-input coverage. -/
+theorem narrow_caller_gap (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      produce (request b u) = none := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, ?_⟩
+  simp [produce, Policy, request, siteCallee, callerBody, emptyBody, Coverage.body,
+    callerEmitted, callerScope, Total.Decode.locals, Total.Decode.localTy]
+
+/-- A nonempty nested Boolean sequence uses the already-owned grammar. -/
+def booleanSequence : List RawStmt :=
+  [.assign (.name "b") (.bool true),
+   .whileLoop {} (.name "b")
+     [.ite (.name "b") [.assign (.name "b") (.bool false), .cont] [.brk]],
+   .block []]
+
+private def mixedPrimitives : List (String × PrimTy) :=
+  [("b", .bool), ("x", .uint), ("b", .int)]
+
+/-- The first `b` is Boolean; a later signed binding does not replace it.
+The counter, memo and other ambient scope fields remain arbitrary. -/
+def booleanRequest (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, booleanSequence, callerScope sc,
+    ⟨(mixedPrimitives.map (fun (x, p) => (x, .val p 256 [])), next), memo⟩⟩, none⟩
+
+/-- Structural membership uses actual first-binding lookup, not an inference
+or producer-success assumption. -/
+theorem boolean_sequence_input (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    BooleanSequenceInput (booleanRequest next memo sc) := by
+  refine ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    mixedPrimitives, ["b"], rfl, ?_, ?_⟩
+  · exact .cons (.assign (by simp) (.bool true))
+      (.cons (.whileLoop (.name (by simp))
+        (.cons (.ite (.name (by simp))
+          (.cons (.assign (by simp) (.bool false)) (.cons .cont .nil))
+          (.cons .brk .nil)) .nil)) (.cons (.block .nil) .nil))
+  · intro x hx
+    have eq : x = "b" := by simpa using hx
+    subst x
+    rfl
+
+/-- Nonempty fixed-producer success is kernel-proved. It is not a claim that
+public partial elaboration supplies an unconditional production receipt. -/
+theorem boolean_sequence_produced (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (booleanRequest next memo sc) = some s :=
+  (boolean_sequence_input next memo sc).produced
+
+/-- The regression really exercises nonempty raw input. -/
+theorem boolean_sequence_nonempty (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    (booleanRequest next memo sc).input.raw ≠ [] := by
+  intro h
+  cases h
+
+/-- Parameterized arithmetic callers preserve counter, memo and ambient scope.
+The checked scope is constructed here, not claimed equal to another policy. -/
+def arithmeticHeadRequest (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, [.assign (.name x) (.binop op (.name x) (.name x))],
+    callerScope sc, ⟨(((x, p) :: ps).map (fun (y, q) => (y, .val q 256 [])), next), memo⟩⟩,
+    none⟩
+
+/-- Every supported numeric/operator choice belongs to the structural family,
+including arbitrary names, mixed primitive tails and shadowed later names. -/
+theorem arithmetic_head_input (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ArithmeticHeadInput (arithmeticHeadRequest x p ps op next memo sc) :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    x, p, ps, op, hp, hop, rfl, rfl⟩
+
+/-- Kernel producer success is distinct from public partial-elaboration receipts. -/
+theorem arithmetic_head_produced (x : String) (p : PrimTy) (ps : List (String × PrimTy))
+    (op : BinOp) (next : Nat) (memo : CallMemo) (sc : ElabScope)
+    (hp : p = .uint ∨ p = .int) (hop : op = .add ∨ op = .sub ∨ op = .mul) :
+    ∃ s, produce (arithmeticHeadRequest x p ps op next memo sc) = some s :=
+  (arithmetic_head_input x p ps op next memo sc hp hop).produced
+
+/-- A signed multiply sees the first signed binding despite a later Boolean. -/
+theorem signed_mul_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (arithmeticHeadRequest "x" .int [("x", .bool), ("y", .uint)]
+      .mul next memo sc) = some s :=
+  arithmetic_head_produced _ _ _ _ next memo sc (Or.inr rfl) (Or.inr (Or.inr rfl))
+
+/-- Unsigned subtraction exercises a different operator/type combination. -/
+theorem unsigned_sub_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produce (arithmeticHeadRequest "x" .uint [("x", .int)] .sub next memo sc) = some s :=
+  arithmetic_head_produced _ _ _ _ next memo sc (Or.inl rfl) (Or.inr (Or.inl rfl))
+
+/-- The retained overflow control is a member of the new family. Its existing
+external pipeline evaluation is still not a kernel production receipt. -/
+theorem retained_arithmetic_input : ArithmeticHeadInput (request arithmeticBody arithmeticEmitted) :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, ⟨[], rfl⟩,
+    "x", .uint, [], .add, Or.inl rfl, Or.inl rfl, rfl, rfl⟩
+
+/-- Actual accepted empty checked production admits width-preserving local
+alignment even though the retained full-width producer still has its gap. -/
+theorem narrow_caller_alignment (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := callerBody Γ next memo sc
+    let u := callerEmitted C Γ next memo sc
+    @ProductionV2 productionNames b u ∧ Accepted u ∧
+      Total.Decode.tablesW.locals Γ = some [("x", .int Source.IntTy.u8)] ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap [.int Source.IntTy.u8] u.Γ,
+        Aligned m := by
+  refine ⟨caller_production _ _ _ _ _, caller_accepted _ _ _ _ _, rfl, ?_⟩
+  exact width_locals_aligned (Γ := [("x", .val .uint 8 [])])
+    (L := [("x", .int Source.IntTy.u8)]) rfl
+
+/-- Signed width is retained, independently of names and later bindings. -/
+theorem signed_narrow_alignment :
+    let Γ : ECtx := [("x", .val .int 8 []), ("x", .val .bool 256 [])]
+    let L : List (String × Source.STy) :=
+      [("x", .int { Source.IntTy.u8 with signed := true }), ("x", .bool)]
+    Total.Decode.tablesW.locals Γ = some L ∧
+      ∃ m : Solidity.Lowering.V07.ContextMap (Source.tysOf L) (ECtx.toNCtx Γ).ctx,
+        Aligned m := ⟨rfl, width_locals_aligned rfl⟩
+
+#print axioms width_local_liftable
+#print axioms width_locals_aligned
+#print axioms narrow_caller_alignment
+#print axioms signed_narrow_alignment
+
+#print axioms ArithmeticHeadInput.produced
+#print axioms ArithmeticHeadInput.associated
+#print axioms arithmetic_head_input
+#print axioms arithmetic_head_produced
+#print axioms signed_mul_shadowed
+#print axioms unsigned_sub_shadowed
+#print axioms retained_arithmetic_input
+
+#print axioms EmptyPrimitiveInput.booleanSequence
+#print axioms BooleanSequenceInput.produced
+#print axioms BooleanSequenceInput.associated
+#print axioms boolean_sequence_input
+#print axioms boolean_sequence_produced
+#print axioms boolean_sequence_nonempty
+
+#print axioms EmptyPrimitiveInput.produced
+#print axioms EmptyPrimitiveInput.associated
+#print axioms caller_production
+#print axioms primitive_caller_associated
+#print axioms narrow_caller_gap
+
+#print axioms produce_spelling
+#print axioms produce_eq_some_iff
+#print axioms Spelling.aligned
+#print axioms Spelling.storageTyped
+#print axioms associated
+#print axioms empty_production
+#print axioms empty_produced
+#print axioms empty_associated
+#print axioms arithmetic_produced
+#print axioms arithmetic_lowered
+#print axioms arithmetic_accepted
+#print axioms checked_narrowing
+end Solidity.Examples.Lowering.Sim.CheckedOverflowV4
