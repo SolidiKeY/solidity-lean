@@ -215,7 +215,7 @@ test('exact candidates exercise public discovery, selection and binding boundari
   for (const [name, inventory] of Object.entries(operations)) {
     if (name === 'Simple') continue; // sibling owns its positive binding.
     for (const operation of inventory) {
-      await t.test(name + '.' + operation, () => {
+      await t.test(name + '.' + operation, t => {
         const original = baseline.inputs.find(entry => entry.input === prefix + name + '.lean');
         const contract = name === 'StructMapping' ? 'C' : name === 'OverflowSpec' ? 'Overflow' : name;
         const operationName = operation.slice(0, operation.indexOf('('));
@@ -282,12 +282,15 @@ test('exact candidates exercise public discovery, selection and binding boundari
         assert.throws(() => W.discoverWorkloads(root, localPerf), /undeclared import/);
         row.sources = sources;
         publish();
+        let refusal;
         if (!types.length) {
+          refusal = {code: 'ERR_ASSERTION', missing: 'scenarioParameter: no original operand exists'};
           assert.throws(() => W.discoverWorkloads(root, localPerf), /original operation link fields/);
         } else {
           const discovery = W.discoverWorkloads(root, localPerf);
           const selection = W.selectWorkloads(discovery, original.input)[0];
           assert.throws(() => W.bindWorkload(selection, index), error => {
+            refusal = {code: error.code, message: error.message, missing: error.missing};
             assert.equal(error.code, 'UNMET_FUNCTIONAL_PREREQUISITES');
             if (storageReference) {
               assert.equal(error.message, 'unsupported source type');
@@ -328,6 +331,9 @@ test('exact candidates exercise public discovery, selection and binding boundari
           assert.throws(() => W.bindWorkload(restored, index), error =>
             error.code === 'UNMET_FUNCTIONAL_PREREQUISITES');
         }
+        t.diagnostic(JSON.stringify({input: row.input, operation, compiler: compiled.compiler,
+          baseline: row.baseline, sources: row.sources, definition: link.definition,
+          call: link.call, refusal}));
       });
     }
   }
