@@ -187,7 +187,16 @@ Effects are closed data constructors, never `EM` actions or write/equivalence
 callbacks. Local effects retain invocation identity and typed local index. Storage
 effects retain `frame.this`, persistent/transient selection from `E.transientRoot`,
 the exact `SPath`, declared type, wide value and undo information for the previous
-account/transient view. Memory effects retain heap address, field/element index,
+account/transient view. Preserve raw `Storage.cell p : Option (Val _ _)`, not just
+`Storage.read p`: the latter supplies `Val.default` for an absent cell, including
+zero for integers. Absence and explicitly stored zero have different raw states.
+`ExecState.apply` journals the complete prior account for a persistent write and
+the complete prior address-specific storage for a transient write. Disjoint cell
+read effects do not imply independent journal histories. Reuse `Storage.set_restore`
+and `ExecState.undo_apply` for exact restoration; an observed old operand is not
+undo data. The conditional read-failure control assumes `Storage.read p = none`,
+not merely `Storage.cell p = none`, and is not a numeric missing-cell counterexample.
+Memory effects retain heap address, field/element index,
 actual aggregate shape and the changed aggregate view. Capture effects retain the
 separate typed synthetic slot and owner frame. Source checkpoints and overlay undo
 positions must be linked by a proved journal correspondence; merely saving a wide
