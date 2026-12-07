@@ -283,19 +283,26 @@ The constructor producer's success domain is separate from the consumer's univer
 `CaptureAligned` embeds all header slots with the existing `ContextMap.wk`/`Thin` API and retains target-only captures in the full frame. Its total-local-matching theorem fills the additional typed slots without a premise restricting the Source state. `Witness.slots` additionally ties the map to the real renamed parameter locations, rejecting shadowed/misplaced slots; the consumer must construct this evidence. This is structural matching, not execution agreement for arbitrary captured values.
 # Ordinary explicit-callee association contract
 
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | Explicit ordinary reconstruction, actual resolution/frame/body certificates, additive association and initial/frame matching through existing binding APIs. |
+| `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Exact same-input empty-function-table association, missing-metadata refusal and typed parameter/return capture-renaming controls. |
+
+
 Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
-prerequisite. This is the proposed interface for owner/consumer review, not a
-frozen interface or a claim that the registered goal is proved. Implementation
+prerequisite. H8211 approves implementation of this contract, subject to substantive review
+by both named owners before adoption. It is not a frozen interface or a claim
+that the registered goal is proved. Implementation
 belongs only in the two assigned new OrdinaryCalleeV4 modules. DiagramV4
 composition and universal accepted same-input coverage remain with their owners.
 
 ## Producer and declaration identity
 
-Proposed namespace: `Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4`.
+Namespace: `Solidity.Correctness.Lowering.Sim.OrdinaryCalleeV4`.
 Reuse `ConstructorV4.Site` (tables, registry, settings, scope). No second
 resolution, frame binding, capture alignment or renamed-slot implementation.
 
-The exact proposed producer is:
+The exact producer is:
 
 ```lean
 abbrev Site := ConstructorV4.Site
@@ -317,7 +324,7 @@ ambient entries retain their order. No original-table membership premise is
 introduced. The existing constructor/state prefix retains `C.ctor`, state and
 initializers; this is not the constructor producer's replacement of `C.ctor`.
 
-Proposed `produce_bound` exports, for each successful output `s`, witnesses
+`produce_bound` exports, for each successful output `s`, witnesses
 `parts` and `unit` with all of these equations:
 
 - `Constructor.declarationParts site.tables site.registry C = some parts`;
@@ -332,8 +339,8 @@ Proposed `produce_bound` exports, for each successful output `s`, witnesses
 - `s.source.prog.body s.declaration = some s.body`;
 - `(Source.elabBody s.source.res.env s.declaration).map Subtype.val = some s.body`.
 
-Proposed `produce_function` reuses `CalleeBinding.fromFunctions_frame` for
-frame correspondence and exposes `fromMetadata_header` /
+`produce_function` reuses `CalleeBinding.fromFunctions_frame` for
+frame correspondence; `produce_header` exposes `fromMetadata_header` /
 `functionDecl_faithful` certificates for node/modifier identity: retain the original source metadata and exact function
 node, signature, ordered modifier spelling and original body spelling;
 `s.frame.names = d.params.map (fun p => some p.1)` and the corresponding return
@@ -344,7 +351,7 @@ signature decoder's refusal behavior. No empty-body or zero-slot restriction.
 
 ## Association inputs and exports
 
-Proposed `Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)` fields:
+`Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)` fields:
 
 ```lean
 site : Site
@@ -360,10 +367,10 @@ slots : ConstructorV4.RenamedSlots m callee binding.frame
 typed : StorageTyped b.E u.C
 ```
 
-Proposed `AssocV4 b u m := ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)`.
+`AssocV4 b u m := ConstructorV4.AssocV4 b u m ∨ Nonempty (Witness b u m)`.
 This preserves the published constructor and older association branches
 verbatim. No shared DiagramV4 definition is edited or automatically retargeted.
-Proposed exports: `of_constructor`, exact `loop_iff`, `Witness.lowered`,
+Exports: `of_constructor`, exact `loop_iff`, `Witness.lowered`,
 `Witness.checked`, `Witness.placement`, alignment/storage projections,
 `initial_matching` and `frame_matching`. The ordinary lowering export retains
 `b.input.raw = callee.declaration.body` and the existing
@@ -447,7 +454,7 @@ source metadata). They do not prove universal coverage or EVM execution.
 
 Before interface adoption, obtain substantive review of this exact contract
 from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
-Then implement and prove the exports and controls within 500 net Lean lines;
+The helper implements these exports and controls within 500 net Lean lines;
 run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
 standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
 generated roots and combined maps are regenerated and committed when needed;
