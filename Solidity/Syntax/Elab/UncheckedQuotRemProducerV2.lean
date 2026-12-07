@@ -1,4 +1,6 @@
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-!
@@ -26,7 +28,8 @@ obligation, with no exclusion. Fallback proves neither acceptance nor coverage.
 and actual SProg.chain/final context. `receipt_uint_quotrem` derives unsigned
 existence and exact chaining from actual raw/intrinsic lookups at every supported
 common width, permitting coincident slots. Their Source/placement correspondence
-remains open. Signed production must derive captures and assignment without assumed emission,
+remains open. `receipt_int_rem` similarly derives signed remainder production.
+Signed division must still derive captures and assignment without assumed emission,
 Source success, nonzero divisors, distinct destinations, producer agreement or
 knot stability. Mapping preserves full elaboration results relative to the closed
 action, not execution correctness. Signed captures require actual embeddings,
@@ -39,7 +42,7 @@ withPanics. Prove exact zero payloads, successes, signed minimum divided by -1 i
 operand order, aliases and complete states/results, separating both memo fields
 from execution state. Unsigned public controls cover both operators at every
 supported width, including zero and destination/divisor aliases, on fixed initial
-frames. General runtime laws, signed/minimum controls and nesting remain unfinished,
+frames. General runtime laws, signed division/minimum-quotient controls and nesting remain unfinished,
 as do renewed owner review, unconditional preservation, unchanged gates and H71.
 Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
 quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
@@ -788,6 +791,365 @@ theorem receipt_uint_quotrem (Γ : ECtx) (d a b : String) (n k : Nat) (rem : Boo
       id ia ib htd hid hta hia htb hib _ sc memo
   · exact uint_quotrem_chain C Γ.toNCtx rem id ia ib
 
+/-- Actual signed remainder assignment, preserving the complete elaboration tuple. -/
+theorem int_rem_assignment (Γ : ECtx) (d a b : String) (n k : Nat)
+    (rd ra rb : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int n rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n rb))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d)
+      (.binop .mod (.name a) (.name b))) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop .mod rfl
+          rfl (.simple (.local ia)) (.simple (.local ib))))],
+        (Γ, k)), memo) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ, k) memo =
+        (do let ((v, st), m) ← x sc (Γ, k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ, k) memo =
+      .ok (((Γ, k), (Γ, k)), memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ, k) memo = .ok ((x, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_int_rem C Γ d a b n k rd ra rb hd ha hb sc memo
+  have hs := name_synth C Γ.toNCtx d .int id htd hid
+  have hq := int_quotrem_check C Γ.toNCtx true a b ia ib hta hia htb hib
+  simp only [ite_true] at hq
+  unfold elabStmt1With
+  simp only [run_bind, post, bind_ok]
+  simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs,
+    lift_ok, hp, checkIn, hq]
+  rfl
+
+/-- Real signed remainder preprocessing; the internal hoist factor is discharged below. -/
+theorem preprocess_int_rem (rc : ElabRec C) (Γ : ECtx) (d a b : String)
+    (n k : Nat)  (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (hh : rc.hoistStmt (.assign (.name d)
+      (.binop .mod (.name a) (.name b))) sc (Γ, k) memo =
+      .ok ((([], .assign (.name d)
+        (.binop .mod (.name a) (.name b))), (Γ, k)), memo)) :
+    elabStmtPWith C rc (.assign (.name d)
+      (.binop .mod (.name a) (.name b))) sc (Γ, k) memo =
+      rc.elabStmt1 (.assign (.name d)
+        (.binop .mod (.name a) (.name b))) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop .mod (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) (op : BinOp) :
+      RawExpr.orderNamed fs (.binop op (.name a) (.name b)) =
+        .ok (.binop op (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop op (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? C Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt C Γ raw = .ok raw := by
+    simp [bytesStmt, raw, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?]; rfl
+  have narrowed (unc : Bool) : raw.mapExprsM (narrowPure C unc Γ) = .ok raw := by
+    have hn := narrow_int_quotrem C unc true Γ a b n ha hb
+    simp only [ite_true, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at hn
+    simp only [raw, RawStmt.mapExprsM, narrowPure_other, hn, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val .int n)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have ctx_value : ctx sc (Γ, k) memo = .ok ((Γ, (Γ, k)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = rc.elabStmt1 raw sc (Γ, k) memo
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  simp only [run_bind, hh, bind_ok]
+  simp only [ctx_value, bind_ok, wd, Bool.false_eq_true, ↓reduceIte,
+    List.nil_append, bind_pure]
+
+/-- Signed remainder reaches its actual assignment without a callback-agreement premise. -/
+theorem closed_int_rem (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat)  (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id) :
+    closedStmtPWith C stmt (.assign (.name d)
+      (.binop .mod (.name a) (.name b))) sc (Γ, k) memo =
+      (callbackRecord C (hoist C stmt) stmt).elabStmt1 (.assign (.name d)
+        (.binop .mod (.name a) (.name b))) sc (Γ, k) memo := by
+  rw [closedStmtPWith_eq]
+  exact preprocess_int_rem C _ Γ d a b n k sc memo hd ha hb
+    (hoistStmt_quotrem C stmt Γ d a b true .int id htd hid sc k memo)
+
+/-- Actual signed divisor guard followed by assignment, including coincident slots. -/
+theorem int_rem_chain (Γ : NCtx)  (id ia ib : Idx Γ.ctx (.val .int)) :
+    SProg.chain Γ.names Γ.ctx (guardProg C [SStmt.of Γ (.assignLocal id
+      (.binop .mod rfl
+        rfl (.simple (.local ia)) (.simple (.local ib))))]) =
+      .ok ⟨Γ.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop .mod
+          rfl rfl
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have ng (g : Val C Γ.ctx .bool) : (panicStmt 0x12 g).outNames Γ.names = Γ.names := rfl
+  have chain (v : Val C Γ.ctx .int) (g : Val C Γ.ctx .bool) :
+      SProg.chain Γ.names Γ.ctx
+        [SStmt.of Γ (panicStmt 0x12 g), SStmt.of Γ (.assignLocal id v)] =
+        .ok ⟨Γ.ctx, .cons (panicStmt 0x12 g) (.cons (.assignLocal id v) .nil)⟩ := by
+    simp [SProg.chain, SStmt.place, ng]
+    rfl
+  exact chain _ _
+
+/-- Supported-width signed remainder public production and chaining. Raw and intrinsic
+lookup facts remain separate from Source/context correspondence. -/
+theorem receipt_int_rem (Γ : ECtx) (d a b : String) (n k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (hu : sc.unchecked = true) (memo : CallMemo) :
+    Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+      [.assign (.name d) (.binop .mod (.name a) (.name b))]
+      sc (Γ, k) (Γ, k) memo memo
+      (guardProg C [SStmt.of Γ.toNCtx (.assignLocal id
+        (.binop .mod rfl
+          rfl (.simple (.local ia)) (.simple (.local ib))))])
+      ⟨Γ.toNCtx.ctx, .cons
+        (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local ib)) (.simple (.lit 0 (by decide)))))
+        (.cons (.assignLocal id (.binop .mod
+          rfl rfl
+          (.simple (.local ia)) (.simple (.local ib)))) .nil)⟩ := by
+  have sel : selected sc Γ (.assign (.name d)
+      (.binop .mod (.name a) (.name b))) = true := by
+    simp [selected, integerLocal, hd, ha, hb, valid, hu]
+  constructor
+  · apply (public_single_selected C _ sc (Γ, k) (Γ, k) memo memo _ sel).2
+    refine ⟨[SStmt.of Γ.toNCtx (.assignLocal id
+      (.binop .mod rfl
+        rfl (.simple (.local ia)) (.simple (.local ib))))], ?_, rfl⟩
+    rw [closed_int_rem C _ Γ d a b n k sc memo hd ha hb id htd hid]
+    simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, elabStmt1ClosedWith]
+    exact int_rem_assignment C Γ d a b n k [] [] [] hd ha hb
+      id ia ib htd hid hta hia htb hib _ sc memo
+  · exact int_rem_chain C Γ.toNCtx id ia ib
+
+
+private def narrowChars (l : List Char) : Option (PrimTy × Nat) :=
+  let (p, ds) := if l.take 4 = "uint".data then (PrimTy.uint, l.drop 4)
+    else if l.take 3 = "int".data then (PrimTy.int, l.drop 3) else (PrimTy.bool, [])
+  match Correctness.Lowering.Total.FunctionTypeRoundTrip.natL ds with
+  | some n => if p != .bool && 8 ≤ n && n < 256 && n % 8 == 0 &&
+      toString n == String.mk ds then some (p, n) else none
+  | none => none
+
+/-- Local parser factorization uses only the string laws, avoiding the full
+function-decoding dependency. -/
+private theorem narrow_chars (l : List Char) : narrowTy? ⟨l⟩ = narrowChars l := by
+  have u : "uint".length = 4 := rfl
+  have i : "int".length = 3 := rfl
+  have e : ("" : String) = ⟨[]⟩ := rfl
+  unfold narrowTy? narrowChars
+  simp only [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit, u, i,
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk]
+  by_cases h4 : l.take 4 = "uint".data
+  · simp only [h4, decide_true, if_true,
+      Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
+    rfl
+  · by_cases h3 : l.take 3 = "int".data
+    · simp only [h4, h3, decide_true, decide_false, if_true,
+        Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk,
+        Bool.false_eq_true, if_false]
+      rfl
+    · simp only [h4, h3, decide_false, Bool.false_eq_true, if_false, e,
+        Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
+      rfl
+
+/-- Finite enumeration of the unchanged supported-width predicate. -/
+private theorem supported_width_cases (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) :
+      n = 8 ∨ n = 16 ∨ n = 24 ∨ n = 32 ∨ n = 40 ∨ n = 48 ∨ n = 56 ∨ n = 64 ∨
+      n = 72 ∨ n = 80 ∨ n = 88 ∨ n = 96 ∨ n = 104 ∨ n = 112 ∨ n = 120 ∨ n = 128 ∨
+      n = 136 ∨ n = 144 ∨ n = 152 ∨ n = 160 ∨ n = 168 ∨ n = 176 ∨ n = 184 ∨ n = 192 ∨
+      n = 200 ∨ n = 208 ∨ n = 216 ∨ n = 224 ∨ n = 232 ∨ n = 240 ∨ n = 248 ∨ n = 256 := by
+  by_cases h : n ≤ 128
+  · by_cases h' : n ≤ 64 <;> omega
+  · by_cases h' : n ≤ 192 <;> omega
+
+private theorem signed_spelling (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (e : RawExpr) :
+    ElabAgree.Conversion.dedicated (tyName .int n) [e] = false ∧
+    (RawExpr.call (tyName .int n) [e]).bytesLit?.isSome = false ∧
+    ElabAgree.Conversion.earlierBuiltin (tyName .int n) = false ∧
+    ((tyName .int n) == "address") = false ∧
+    castTy? (tyName .int n) = some (.int, n) := by
+  rcases supported_width_cases n valid with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+  all_goals
+    unfold tyName
+    try simp only [↓reduceIte]
+    unfold castTy?
+    rw [narrow_chars]
+    decide +kernel
+
+/-- Every generated supported signed type spelling has its actual cast type. -/
+theorem signed_cast_type (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) :
+    castTy? (tyName .int n) = some (.int, n) :=
+  (signed_spelling n valid (.num 0)).2.2.2.2
+
+/-- Actual generated signed conversion selection, retaining enum precedence.
+No absence-of-enum or desired-selector premise is imposed. -/
+theorem select_signed_width (sc : ElabScope) (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc (tyName .int n) [e] =
+      match Semantics.lookupBy (tyName .int n) C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast := by
+  obtain ⟨hd, hb, he, ha, hc⟩ := signed_spelling n valid e
+  unfold ElabAgree.Conversion.select
+  cases h : Semantics.lookupBy (tyName .int n) C.enums <;>
+    simp only [hd, hb, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
+      he, ha, Bool.and_false, h, hc, Option.isSome_some] <;> rfl
+
+/-- The generated widening spelling follows the same enum-before-cast rule. -/
+theorem select_int (sc : ElabScope) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc "int" [e] =
+      match Semantics.lookupBy "int" C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast :=
+  select_signed_width C sc 256 (by decide) e
+
+/-- The full-width word conversion also retains the existing enum priority. -/
+theorem select_uint (sc : ElabScope) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc "uint" [e] =
+      match Semantics.lookupBy "uint" C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast := by
+  have hd : ElabAgree.Conversion.dedicated "uint" [e] = false := rfl
+  have hb : (RawExpr.call "uint" [e]).bytesLit?.isSome = false := rfl
+  have he : ElabAgree.Conversion.earlierBuiltin "uint" = false := rfl
+  have ha : ("uint" == "address") = false := rfl
+  have hc : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy?
+    rw [narrow_chars]
+    decide +kernel
+  unfold ElabAgree.Conversion.select
+  cases h : Semantics.lookupBy "uint" C.enums <;>
+    simp only [hd, hb, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
+      he, ha, Bool.and_false, h, hc, Option.isSome_some] <;> rfl
+
+/-- Complete actual cast-capture transition. Earlier rewrite/check failures
+precede freshness refusal; success declares in the original intrinsic context,
+extends raw locals, increments the counter once and preserves the full memo. -/
+theorem castCapture_run (f : String) (e : RawExpr) (sc : ElabScope)
+    (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    castCapture C f e sc (Γ, k) memo = (do
+      let some (p, n) := castTy? f | throw s!"{f} is not a type"
+      let word (q : PrimTy) (e : RawExpr) : RawExpr :=
+        if q == .int then .unop .toUint e else e
+      let r ← match intTyOf C Γ e, e.litVal? with
+        | _, some _ => do fitCheck C Γ p n e; pure e
+        | some (q, m), none =>
+          if q == p && m ≤ n then pure e
+          else if p == .int then pure (signedAt n (word q e))
+          else pure (lowBits n (word q e))
+        | none, none =>
+          if 256 ≤ n then pure e
+          else if p == .int then
+            throw s!"{f}({e.toStr}): a cast of arithmetic on literals alone to a narrow int; write the literal"
+          else pure (.binop .mod e (.num (2 ^ n)))
+      let v ← check C Γ.toNCtx p r
+      let x := Var.fresh "se" k
+      checkFresh C Γ (toString x)
+      pure ((([SStmt.of Γ.toNCtx (.declLocal p x (some v))], .name (toString x)),
+        ((toString x, .val p n) :: Γ, k + 1)), memo)) := by
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  have capture_bind {α : Type} (p : PrimTy) (n : Nat) (g : Var → ElabM α) :
+      (captureAs C "se" (.val p n) >>= g) sc (Γ, k) memo =
+        (checkFresh C Γ (toString (Var.fresh "se" k)) >>= fun _ =>
+          g (.fresh "se" k) sc (((toString (Var.fresh "se" k), .val p n) :: Γ), k + 1) memo) := by
+    cases hf : checkFresh C Γ (toString (Var.fresh "se" k)) <;>
+      simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM,
+        ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure,
+        StateT.pure, StateT.lift, Except.bind, Except.pure, getThe,
+        MonadStateOf.get, monadLift, MonadLift.monadLift, hf]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType) (· == ``Solidity.castCapture)
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  cases hc : castTy? f with
+  | none => rfl
+  | some pn =>
+    rcases pn with ⟨p, n⟩
+    simp only [ctx, nctx, checkIn, bind_assoc, pure_bind, get_bind, lift_bind, capture_bind]
+    cases hi : intTyOf C Γ e <;> cases hl : e.litVal?
+    all_goals simp only [hi, hl, bind_assoc, pure_bind, get_bind, lift_bind, capture_bind]
+    all_goals repeat' first
+      | rfl
+      | (split <;> try simp_all only [bind_assoc, pure_bind, get_bind, lift_bind, capture_bind])
+
+/-- The existing cast action reads no scope field. This local equation does
+not assert anything about enclosing checked-region instrumentation. -/
+theorem castCapture_scope (f : String) (e : RawExpr) (sc sc' : ElabScope)
+    (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    castCapture C f e sc (Γ, k) memo = castCapture C f e sc' (Γ, k) memo := by
+  rw [castCapture_run, castCapture_run]
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
@@ -860,3 +1222,47 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_rem_assignment' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_rem_assignment
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_int_rem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.preprocess_int_rem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.closed_int_rem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.closed_int_rem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_rem_chain' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.int_rem_chain
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_int_rem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.receipt_int_rem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.signed_cast_type' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.signed_cast_type
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_signed_width' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_signed_width
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_int' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_int
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_uint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_uint
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_scope' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.castCapture_scope
