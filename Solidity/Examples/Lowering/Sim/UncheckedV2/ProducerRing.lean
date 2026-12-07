@@ -70,6 +70,7 @@ theorem signed_mul_capture_shape : signedMul =
 #print axioms signed_ring_eval
 #print axioms signedCaptures_run
 #print axioms signedCaptures_matching
+#print axioms signedCaptures_simulates
 #print axioms signed_add_capture_shape
 #print axioms signed_mul_capture_shape
 #print axioms unsigned_add_alias
