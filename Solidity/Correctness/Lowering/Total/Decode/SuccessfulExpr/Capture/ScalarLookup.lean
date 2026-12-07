@@ -164,6 +164,49 @@ def ScalarLookupConversion (k : ScalarKind) (S : Source.Ctx)
     ∃ d, Source.Typed.infer (S.at ((toString y, k.ty) :: L)) (.ident (toString y)) =
       some ⟨k.ty, d⟩)
 
+/-- Raw scalar lookup and normalized primitive alignment suffice for conversion typing.
+Aliases may select different slots; no equality of runtime values is asserted. -/
+theorem capture_scalar_raw_lookup_conversion (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × Source.STy)) (T : Tables) (R : CallSpellExt.Registry)
+    (locals : ECtx) (x : String) (rows : List (String × Nat))
+    (context : Context locals L)
+    (raw : Semantics.lookupBy x locals = some (.val k.prim k.bits rows))
+    (selected : locals.toNCtx.lookupTy (Var.ofName x) = some (.val k.prim))
+    (markers : k.markers rows)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (locals' : ECtx) (next' : Nat) (memo' : CallMemo)
+    (run : captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    ∃ σ, Binding (.val k.prim k.bits rows) σ ∧ Semantics.lookupBy x L = some σ ∧
+      ScalarLookupConversion C k S L x σ locals next out locals' next' memo memo' := by
+  obtain ⟨⟨v, synthesis⟩, width, marks, σ, binding, lookup, d, child⟩ :=
+    scalar_lookup_child C S locals L context x k rows raw selected markers
+  refine ⟨σ, binding, lookup, ?_⟩
+  obtain ⟨hm, outcome, shape⟩ := captureExpr_success C (.name x) sc locals next memo
+    out locals' next' memo' run
+  refine ⟨hm, outcome, shape, ?_⟩
+  cases conversion : σ.implicit S.isBase S.mapFree k.ty with
+  | true =>
+    have result := scalar_conversion_context_outcome C k S L
+      (T := T) (R := R) ⟨.name x, child⟩ conversion synthesis rfl width marks context outcome
+    rcases result with ⟨kept, same⟩ | ⟨y, output, spelling, bindings, ctx, decl, ident⟩
+    · exact Or.inl ⟨kept, same, d, child⟩
+    · exact Or.inr ⟨y, output, spelling, bindings, ctx, Or.inl ⟨rfl, decl⟩, ident⟩
+  | false =>
+    rcases outcome.scalar_shape C synthesis rfl width with ⟨kept, same⟩ |
+      ⟨y, output, spelling, bindings⟩
+    · exact Or.inl ⟨kept, same, d, child⟩
+    · subst locals'
+      have location : Source.locOK k.ty none true = true := by
+        cases k with
+        | address payable => cases payable <;> rfl
+        | _ => rfl
+      exact Or.inr ⟨y, output, spelling, rfl,
+        .cons _ (.scalar (.ofKind k _ (k.markers_of_child C marks))) context,
+        Or.inr ⟨rfl, infer_declInit_conversion_refused S L (toString y)
+          rfl location child conversion⟩,
+        infer_capture S L (toString y) k.ty (Source.Syn.ident (toString y)).nodes.length⟩
+
 /-- Extend the head theorem to the first matching binding after any compatible prefix.
 The prefix obligation is about normalized names, not canonical raw spellings. The suffix
 may contain shadowed duplicate names. Branch selection remains the parent's actual-run obligation. -/
@@ -189,35 +232,13 @@ theorem capture_scalar_lookup_conversion (k : ScalarKind) (S : Source.Ctx)
       exact capture_scalar_head_conversion C k S _ T R x rows suffix _ binding context
         markers sc next memo out locals' next' memo' run
   | cons entry pre =>
-    let locals := (entry :: pre) ++ (x, .val k.prim k.bits rows) :: suffix
-    obtain ⟨raw, v, synthesis⟩ := scalar_prefix_child C (entry :: pre) suffix x k rows miss
-    obtain ⟨σ, binding, lookup, d, child⟩ := context.infer_lookup S x raw
-    refine ⟨σ, binding, lookup, ?_⟩
-    obtain ⟨hm, outcome, shape⟩ := captureExpr_success C (.name x) sc locals next memo
-      out locals' next' memo' run
-    have width := scalar_lookup_width C locals x k.prim k.bits rows raw
-    have marks := k.childMarkers_lookup C locals x rows raw markers
-    refine ⟨hm, outcome, shape, ?_⟩
-    cases conversion : σ.implicit S.isBase S.mapFree k.ty with
-    | true =>
-      have result := scalar_conversion_context_outcome C k S L
-        (T := T) (R := R) ⟨.name x, child⟩ conversion synthesis rfl width marks context outcome
-      rcases result with ⟨kept, same⟩ | ⟨y, output, spelling, bindings, ctx, decl, ident⟩
-      · exact Or.inl ⟨kept, same, d, child⟩
-      · exact Or.inr ⟨y, output, spelling, bindings, ctx, Or.inl ⟨rfl, decl⟩, ident⟩
-    | false =>
-      rcases outcome.scalar_shape C synthesis rfl width with ⟨kept, same⟩ |
-        ⟨y, output, spelling, bindings⟩
-      · exact Or.inl ⟨kept, same, d, child⟩
-      · subst locals'
-        have location : Source.locOK k.ty none true = true := by
-          cases k with
-          | address payable => cases payable <;> rfl
-          | _ => rfl
-        exact Or.inr ⟨y, output, spelling, rfl,
-          .cons _ (.scalar (.ofKind k _ (k.markers_of_child C marks))) context,
-          Or.inr ⟨rfl, infer_declInit_conversion_refused S L (toString y)
-            rfl location child conversion⟩,
-          infer_capture S L (toString y) k.ty (Source.Syn.ident (toString y)).nodes.length⟩
+    let locals : ECtx := (entry :: pre) ++ (x, .val k.prim k.bits rows) :: suffix
+    have raw := (scalar_prefix_child C (entry :: pre) suffix x k rows miss).1
+    have selected : locals.toNCtx.lookupTy (Var.ofName x) = some (.val k.prim) := by
+      dsimp only [locals]
+      rw [lookupTy_skip_prefix x (entry :: pre) _ miss]
+      simp only [ECtx.toNCtx, List.map_cons, NCtx.lookupTy, ↓reduceIte, LocalTy.toLTy]
+    exact capture_scalar_raw_lookup_conversion C k S L T R locals x rows context raw
+      selected markers sc next memo out locals' next' memo' run
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

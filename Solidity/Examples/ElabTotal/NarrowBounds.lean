@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.NarrowBounds
+import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 
 /-! Producer checks for signed and unsigned narrow preprocessing and its height bounds. -/
 namespace Solidity.Examples.ElabTotal.NarrowBounds
@@ -217,5 +218,33 @@ example (outs : List RawExpr)
   (.unop .neg wrapped)
 #guard (shown (narrowPure C0 false (ctx .uint 8) (.unop .neg refusing))).startsWith
   "error: 256 does not fit"
+
+-- Compose the delivered compatibility interface with the same arbitrary-name
+-- producer runs checked above. These are height bounds, not output invariance
+-- or bounds on the number of nodes in the rewritten expression.
+/-- A successful wrapper and traversal retain both public bound interfaces. -/
+example (C : Contract) (unc : Bool) (Γ : ECtx) (e wrapped out : RawExpr)
+    (hw : narrowWrapNode C unc Γ e = .ok wrapped)
+    (hp : narrowPure C unc Γ e = .ok out) :
+    height wrapped ≤ height e + wrapOverhead ∧
+    height wrapped ≤ height e + 10 ∧
+    height out ≤ (wrapOverhead + 1) * height e ∧
+    height out ≤ 11 * height e ∧ height out ≤ 22 * e.nodes := by
+  exact ⟨narrowWrapNode_height_le C unc Γ e wrapped hw,
+    ElabNarrowCompat.narrowWrapNode_height_any C unc Γ e wrapped hw,
+    narrowPure_height_le C unc Γ e out hp,
+    ElabNarrowCompat.narrowPure_height_any C unc Γ e out hp,
+    ElabNarrowCompat.narrowPure_nodes_height_any C unc Γ e out hp⟩
+
+/-- The compatibility list export agrees with the helper's maximum-height bound. -/
+example (C : Contract) (unc : Bool) (Γ : ECtx) (es outs : List RawExpr)
+    (h : es.mapM (narrowPure C unc Γ) = .ok outs) :
+    heights outs ≤ (wrapOverhead + 1) * heights es ∧
+    heights outs ≤ 11 * heights es := by
+  exact ⟨narrowPure_heights_le C unc Γ es outs h,
+    ElabNarrowCompat.narrowPure_heights_any C unc Γ es outs h⟩
+
+/-- The delivered constant connects the two public presentations exactly. -/
+example : wrapOverhead = 10 := ElabNarrowCompat.wrapOverhead_eq
 
 end Solidity.Examples.ElabTotal.NarrowBounds

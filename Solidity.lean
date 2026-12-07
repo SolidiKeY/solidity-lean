@@ -2378,9 +2378,12 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
@@ -2443,6 +2446,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceAssignment
+import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceIndex
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.BodyPaths
@@ -4421,6 +4425,7 @@ import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
@@ -4440,6 +4445,7 @@ import Solidity.Syntax.StringLaws
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
+import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Assignable
 import Solidity.Theory.Mutability.Closer
 import Solidity.Theory.Mutability.Payable
