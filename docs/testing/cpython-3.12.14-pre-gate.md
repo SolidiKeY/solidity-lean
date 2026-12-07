@@ -2260,11 +2260,10 @@ and processes again, rollback may remove only the new package-supplement root,
 including its venv, wheel downloads and Hypothesis state. Keep the original
 archive, retained source/build, installed prefix and earlier evidence separately.
 
-Unresolved optional/platform/debug/memory coverage, a successful complete suite,
-all prior failures, signer limitations, H7503/H7505 exact-command positive and
-negative controls, workflow equivalence, the original tested handoff and factory
-host rollout/16 GiB enforcement remain open. No runtime PASS or Lean proof is
-claimed; parent budgets, `budget_root`, `recut_kept` and refusals are preserved.
+All refusals remain unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 source debugger supplement
 
@@ -2349,11 +2348,9 @@ checking ownership/processes again, rollback removes only the new debugger
 supplement root. Retain the original archive, source/build, installed prefix,
 other supplements and their evidence separately.
 
-All earlier failures, optional/platform/debug/memory coverage gaps, successful
-complete-suite validation, signer limitations, original tested handoff,
-H7503/H7505 exact-command positive/negative controls and workflow equivalence,
-and factory host rollout/resource obligations remain open. No runtime PASS,
-Lean proof, budget change or modification to `budget_root`/`recut_kept` is claimed.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 installed-prefix locale supplement
 
@@ -2445,11 +2442,10 @@ removed. After retaining evidence and rechecking ownership/processes, rollback
 may remove only the new locale-supplement root. Its environment settings are
 command-local; original archives, source/build, prefixes and other evidence stay.
 
-The six locale skips, all earlier failures and other optional/platform/debug/
-memory gaps, successful complete suite, original tested handoff, signer limits,
-H7503/H7505 exact-command positive/negative controls and workflow equivalence,
-and factory host rollout/16 GiB enforcement remain open. No runtime PASS or
-Lean proof is claimed; parent budgets, `budget_root` and `recut_kept` are unchanged.
+The six locale skips remain unresolved.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 terminal and UUID discovery supplement
 
@@ -2535,11 +2531,9 @@ command-local PATH/TERM/TMPDIR need no system rollback. Retain the original
 archive, source/build, installed prefix, other supplements and their evidence.
 
 These passes do not replace full-suite failures or close other optional,
-platform, debug or memory gaps. Successful complete-suite validation, original
-tested handoff, artifact/signer limits, H7503/H7505 exact-command positive and
-negative controls/environment, workflow equivalence and factory host rollout/
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed;
-parent budgets, `budget_root`, `recut_kept` and all prior ledgers are preserved.
+platform, debug or memory gaps. All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 optional tools and environment flags
 
@@ -2641,12 +2635,9 @@ checking ownership/processes again, rollback removes only the new supplement
 root. Reused display files, original archives, source/build, installed prefix
 and earlier evidence remain separate; no system configuration needs reverting.
 
-Successful complete-suite validation, earlier regression/timezone failures,
-remaining optional/platform/debug/memory coverage, original tested handoff,
-artifact/signer limits, H7503/H7505 exact-command positive/negative controls and
-resolution environment, workflow equivalence and factory host rollout/16 GiB
-enforcement remain open. No runtime PASS or Lean proof is claimed; parent
-budgets, `budget_root`, `recut_kept` and predecessor ledgers are preserved.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 pinned fixture regression coverage
 
@@ -2745,13 +2736,9 @@ investigation. After retaining private evidence, the new supplement root can be
 removed independently; the original archive, source/build, installed prefix and
 prior evidence remain retained. No system configuration was changed.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-remaining optional/platform/debug/memory coverage, original tested handoff,
-artifact/signer limitations, H7503/H7505 exact-command positive/negative controls
-and resolution environment, workflow equivalence, and factory host rollout and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
-Parent budgets, `budget_root`, `recut_kept` and all predecessor ledgers remain
-unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 descriptor-limit coverage
 
@@ -2816,13 +2803,9 @@ cleanup. Rollback removes only this new supplement root after checking ownership
 and live processes; child limits end with their processes. The original archive,
 source/build, installed prefix and earlier evidence remain retained.
 
-Successful complete-suite validation, earlier full-suite and timezone failures,
-remaining optional/platform/debug/memory coverage, original tested handoff,
-artifact-integrity/signer limits, H7503/H7505 exact-command positive/negative
-controls and resolution environment, workflow equivalence, and factory host
-rollout/validation and 16 GiB enforcement remain open. No runtime PASS or Lean
-proof is claimed; parent budgets, `budget_root`, `recut_kept` and predecessor
-ledgers are unchanged.
+All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
 
 ## Retained-r1207 full-size length and optional-module cases
 
@@ -3392,6 +3375,37 @@ Archive raw results, commands, identity/preservation, source-review and accounti
 receipts before removing only this supplement root and empty temporary path.
 Retain all prior inputs. Replay archived `reconcile.py` and `validate.py` against
 those paths. All open obligations and ledger/budget safeguards in
+**Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
+no runtime PASS or Lean proof is claimed.
+
+## Retained-r1207 full-size checksum admission
+
+Unchanged binascii/zlib `ChecksumBigBufferTestCase.test_big_buffer` each allocates
+one `4 GiB + 4` bytes buffer. MD5's additional large copy was not attempted;
+Tcl's interruption was not retried. Both use unchanged 3.12.14 binary/stdlib/assertions:
+
+```sh
+TMPDIR="$tmp" "$prefix/bin/python3.12" -E -Wd -m test -j1 -v -u all -M 4.1G \
+ --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
+ --junit-xml="$root/evidence/$module.xml" \
+ --match "test.test_$module.ChecksumBigBufferTestCase.test_big_buffer" "test_$module"
+```
+
+`-M 4.1G` admits the fixed size; exact `4G` would skip. An added per-launch check
+required 17,716,740,100 available bytes (12 GiB + buffer + 512 MiB overhead),
+retaining the existing sampled stop, serial policy and deadlines.
+Zlib observed 17,713,655,808 bytes: admission refused, exit 1, 2.218 s,
+no test started or XML; no retry. Binascii observed 17,734,447,104 bytes and
+passed one full-size method, zero failures/errors/skips/environment changes,
+exit 0; test 9.131 s, wrapper 11.093 s, minimum available 13,407,940,608 bytes.
+No timeout/surviving process; preservation checks passed. No hard 16 GiB claim.
+
+Reconciliation: 22 runs/47 hashed inputs, one new case link:
+199 later passes, six failures, four skips, 95 parent-only, ten descendant,
+1,194 unmatched. All 1,508 originals and the skipped-group map remain unchanged;
+zlib remains unexecuted. Archive admission/raw/identity/accounting receipts
+before removing only this root and its empty binascii temporary path. Retain
+prior inputs; replay archived `reconcile.py`/`validate.py`. All safeguards in
 **Retained-r1207 cross-supplement skip reconciliation** apply unchanged;
 no runtime PASS or Lean proof is claimed.
 
