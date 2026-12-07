@@ -277,6 +277,12 @@ The constructor producer's success domain is separate from the consumer's univer
 `CaptureAligned` embeds all header slots with the existing `ContextMap.wk`/`Thin` API and retains target-only captures in the full frame. Its total-local-matching theorem fills the additional typed slots without a premise restricting the Source state. `Witness.slots` additionally ties the map to the real renamed parameter locations, rejecting shadowed/misplaced slots; the consumer must construct this evidence. This is structural matching, not execution agreement for arbitrary captured values.
 # Ordinary explicit-callee association contract
 
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | Explicit ordinary reconstruction, actual resolution/frame/body certificates and refusal preservation through existing binding APIs. |
+| `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Empty-function-table producer control, missing-metadata refusal and typed parameter/return capture-renaming controls. |
+
+
 Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
 prerequisite. This is the proposed interface for owner/consumer review, not a
 frozen interface or a claim that the registered goal is proved. Implementation

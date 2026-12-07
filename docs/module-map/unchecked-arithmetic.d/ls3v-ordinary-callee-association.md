@@ -1,5 +1,11 @@
 # Ordinary explicit-callee association contract
 
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | Explicit ordinary reconstruction, actual resolution/frame/body certificates and refusal preservation through existing binding APIs. |
+| `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Empty-function-table producer control, missing-metadata refusal and typed parameter/return capture-renaming controls. |
+
+
 Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
 prerequisite. This is the proposed interface for owner/consumer review, not a
 frozen interface or a claim that the registered goal is proved. Implementation
