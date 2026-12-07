@@ -252,6 +252,11 @@ private theorem rowObservation_array_rebase (k : String) (rows : List (String ×
   unfold rowObservation
   simp only [fnRow_array_rebase, List.map_cons, List.map_nil, String.append_assoc, look]
 
+/-- Public prefix transport preserves every selected canonical observation. -/
+theorem rowObservation_array_rebase_eq (k : String) (rows : List (String × Nat)) :
+    rowObservation (rows.map fun (s,n) => ("[]" ++ s,n)) ("[]" ++ k) =
+      rowObservation rows k := rowObservation_array_rebase k rows
+
 private theorem metadata_array_key (model : Ty) (key : String)
     (member : key ∈ metadataPositions model) : key = "" ∨ ArrayRowKey key := by
   have pref (a : String) : ArrayRowKey ("[]" ++ a) := ⟨'[', ']' :: a.data, rfl, Or.inl rfl⟩

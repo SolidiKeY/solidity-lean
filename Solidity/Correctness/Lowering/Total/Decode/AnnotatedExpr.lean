@@ -983,6 +983,25 @@ theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q
   apply link.eval_replace m G F n p known
   intro frame k fuel
   cases k <;> cases known <;> rfl
+/-- A local-variable read also discharges its complete equation independently of node flags.
+The real indexed lookup, state, timeout and outer calldata guard remain unchanged. -/
+theorem ChildLink.eval_replace_local {Γ τ σ} {root : Expr E Γ τ} {i : Source.Idx Γ σ} {mode : Mode}
+    (link : ChildLink root (Expr.mk (.local i) mode)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace link.path m)).eval G F n p known := by
+  apply link.eval_replace m G F n p known
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- Adding a local shifts the actual index while retaining the complete read result and state.
+This relates two intrinsic contexts; it does not assert general expression weakening. -/
+theorem Expr.eval_local_cons {Γ σ τ} (i : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (extra : Source.Val E.layout σ) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.local (.there i)) m).eval G F n p known).run (.cons extra locals, state) =
+      let result := ((Expr.mk (.local i) m).eval G F n p known).run (locals, state)
+      (result.1, (.cons extra result.2.1, result.2.2)) := by
+  cases n <;> cases known <;> cases h : τ.containsCalldata <;>
+    simp only [Expr.eval, Expr.erase, evalE, Source.evalE, withLibraryCalldata, h] <;> rfl
 /-- Agreement on original argument expression occurrences preserves the converted helper action.
 The real conversion and value extraction still run under the unchanged caller frame. -/
 theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
