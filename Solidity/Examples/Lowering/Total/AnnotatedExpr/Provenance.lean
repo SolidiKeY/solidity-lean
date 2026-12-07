@@ -390,6 +390,56 @@ example {E : Source.Env} {Δ : Source.RCtx} (i : Source.Idx Δ (.int Source.IntT
     root.eval G F n p known = (Expr.mk root.term (root.mode.replace [0] fresh)).eval G F n p known := by
   dsimp only
   exact (⟨[0], rfl⟩ : ChildLink _ (Expr.mk (.local i) old)).eval_replace_local fresh G F n p known
+private def writeCtx : Source.Ctx :=
+  { env := (Source.Syn.unit .nil).env, scope := none,
+    locals := [("dst", .int Source.IntTy.u256), ("src", .int Source.IntTy.u8)] }
+private def writeEntry : CallSpelling :=
+  ⟨"#copyLocal", fun _ => some (.assign .assign (.ident "dst") (.ident "src"))⟩
+private def writeInferred (T : Decode.Tables) :=
+  (Registered.inferSyntax T [writeEntry] writeCtx "#copyLocal" [] 4 true).get (by rfl)
+private def writeRoot (T : Decode.Tables) : Expr writeCtx.env writeCtx.tys (.int Source.IntTy.u256) :=
+  (writeInferred T).2.val.annotate (fun _ => true)
+private def writeLocal (T : Decode.Tables) :
+    ChildLink (writeRoot T) (Expr.mk (.local (.there .here)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := rfl
+/-- Actual registered inference inserts the widening conversion before the generated local RHS. -/
+example (T : Decode.Tables) :
+    (writeRoot T).term =
+      .assign (.local .here) (.conv (.local (.there .here)) (.inl rfl)) := rfl
+/-- The selected registry spelling generated this child; the empty raw argument list has no slot zero. -/
+example (T : Decode.Tables) :
+    (writeInferred T).2.val.provenance.at [0] = none ∧
+      (writeRoot T).at [1, 0] =
+        some ⟨.int Source.IntTy.u8, Expr.mk (.local (.there .here)) (fun _ => true)⟩ := by
+  constructor
+  · rw [(writeInferred T).2.property.2]
+    rfl
+  · exact (writeLocal T).occurrence
+/-- The actual generated child supplies the local-read equation, preserving the full assignment action. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (writeRoot T).eval G F n p known =
+      (Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F n p known :=
+  (writeLocal T).eval_replace_local fresh G F n p known
+/-- Reannotating the actual local RHS retains conversion, destination write, source local and all state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 4).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 7) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := by
+  have same := (writeLocal T).eval_replace_local fresh G F 4 none true
+  dsimp only [writeLocal] at same
+  rw [← same]
+  rfl
+/-- Zero fuel still times out without changing either local or the machine state. -/
+example (T : Decode.Tables) (fresh : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ((Expr.mk (writeRoot T).term ((writeRoot T).mode.replace [1, 0] fresh)).eval G F 0).run
+      (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state) =
+      (.error .timeout,
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil), state)) := rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)

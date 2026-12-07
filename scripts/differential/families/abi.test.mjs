@@ -7,8 +7,8 @@ import {referenceCompiler} from '../../test-compiler.mjs';
 
 test('ABI family is deterministic, bounded, and covers its operation/shape matrix',()=>{
   const left=seeded(1204), right=seeded(1204), operations=new Set(), shapes=new Set();
-  const seen=new Set();
-  for(let i=0;i<2000;i++) {
+  const seen=new Set(), returnedTypes=new Set();
+  for(let i=0;i<4000;i++) {
     const a=generate(left,3), b=generate(right,3);
     assert.deepEqual(a,b); assert.deepEqual(render(a),a);
     assert.equal(a.family,'abi'); assert.equal(a.function,'run()'); assert.deepEqual(a.args,[]);
@@ -20,9 +20,23 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
       assert.match(a.program,/require\(tag != 0, "event argument"\)/);
       assert.match(a.program,/function run\(\) external returns/);
     }
+    if(a.kind === 'self' && [0,9,10,12].includes(a.shape)) {
+      const type=a.statements.at(-1).split(' v = ')[0];
+      assert.ok(a.declarations.includes(`function echo(${type} x) external pure returns (${type}) { return x; }`));
+      assert.equal(a.expression,'keccak256(abi.encode(this.echo(v)))');
+      returnedTypes.add(type.replace(/\d+/g,''));
+    }
+    if(a.kind === 'self' && a.shape === 11) {
+      const type='function(uint8) external pure returns (uint8)';
+      assert.ok(a.declarations.includes(`function echo(${type} x) external pure returns (${type}) { return x; }`));
+      assert.ok(a.statements.includes(`try this.echo(v) returns (${type} returned) { digest = keccak256(abi.encode(returned)); } catch { revert(); }`));
+      assert.equal(a.expression,'digest');
+      returnedTypes.add('function');
+    }
     operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
   }
   assert.deepEqual([...operations].sort(),[...kinds].sort());
+  assert.deepEqual([...returnedTypes].sort(),['E','Generated','U','address','bool','bytes','function','int','uint']);
   assert.equal(shapes.size,13); assert.ok(seen.size>1200);
   for(const size of [0,-1,33,1.5,NaN]) assert.throws(()=>generate(seeded(0),size),/size/);
 });
