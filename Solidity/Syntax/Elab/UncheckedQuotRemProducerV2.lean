@@ -1,4 +1,6 @@
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-!
@@ -984,6 +986,109 @@ theorem receipt_int_rem (Γ : ECtx) (d a b : String) (n k : Nat)
   · exact int_rem_chain C Γ.toNCtx id ia ib
 
 
+private def narrowChars (l : List Char) : Option (PrimTy × Nat) :=
+  let (p, ds) := if l.take 4 = "uint".data then (PrimTy.uint, l.drop 4)
+    else if l.take 3 = "int".data then (PrimTy.int, l.drop 3) else (PrimTy.bool, [])
+  match Correctness.Lowering.Total.FunctionTypeRoundTrip.natL ds with
+  | some n => if p != .bool && 8 ≤ n && n < 256 && n % 8 == 0 &&
+      toString n == String.mk ds then some (p, n) else none
+  | none => none
+
+/-- Local parser factorization uses only the string laws, avoiding the full
+function-decoding dependency. -/
+private theorem narrow_chars (l : List Char) : narrowTy? ⟨l⟩ = narrowChars l := by
+  have u : "uint".length = 4 := rfl
+  have i : "int".length = 3 := rfl
+  have e : ("" : String) = ⟨[]⟩ := rfl
+  unfold narrowTy? narrowChars
+  simp only [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit, u, i,
+    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk]
+  by_cases h4 : l.take 4 = "uint".data
+  · simp only [h4, decide_true, if_true,
+      Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
+    rfl
+  · by_cases h3 : l.take 3 = "int".data
+    · simp only [h4, h3, decide_true, decide_false, if_true,
+        Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk,
+        Bool.false_eq_true, if_false]
+      rfl
+    · simp only [h4, h3, decide_false, Bool.false_eq_true, if_false, e,
+        Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
+      rfl
+
+/-- Finite enumeration of the unchanged supported-width predicate. -/
+private theorem supported_width_cases (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) :
+      n = 8 ∨ n = 16 ∨ n = 24 ∨ n = 32 ∨ n = 40 ∨ n = 48 ∨ n = 56 ∨ n = 64 ∨
+      n = 72 ∨ n = 80 ∨ n = 88 ∨ n = 96 ∨ n = 104 ∨ n = 112 ∨ n = 120 ∨ n = 128 ∨
+      n = 136 ∨ n = 144 ∨ n = 152 ∨ n = 160 ∨ n = 168 ∨ n = 176 ∨ n = 184 ∨ n = 192 ∨
+      n = 200 ∨ n = 208 ∨ n = 216 ∨ n = 224 ∨ n = 232 ∨ n = 240 ∨ n = 248 ∨ n = 256 := by
+  by_cases h : n ≤ 128
+  · by_cases h' : n ≤ 64 <;> omega
+  · by_cases h' : n ≤ 192 <;> omega
+
+private theorem signed_spelling (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (e : RawExpr) :
+    ElabAgree.Conversion.dedicated (tyName .int n) [e] = false ∧
+    (RawExpr.call (tyName .int n) [e]).bytesLit?.isSome = false ∧
+    ElabAgree.Conversion.earlierBuiltin (tyName .int n) = false ∧
+    ((tyName .int n) == "address") = false ∧
+    castTy? (tyName .int n) = some (.int, n) := by
+  rcases supported_width_cases n valid with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+  all_goals
+    unfold tyName
+    try simp only [↓reduceIte]
+    unfold castTy?
+    rw [narrow_chars]
+    decide +kernel
+
+/-- Every generated supported signed type spelling has its actual cast type. -/
+theorem signed_cast_type (n : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) :
+    castTy? (tyName .int n) = some (.int, n) :=
+  (signed_spelling n valid (.num 0)).2.2.2.2
+
+/-- Actual generated signed conversion selection, retaining enum precedence.
+No absence-of-enum or desired-selector premise is imposed. -/
+theorem select_signed_width (sc : ElabScope) (n : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc (tyName .int n) [e] =
+      match Semantics.lookupBy (tyName .int n) C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast := by
+  obtain ⟨hd, hb, he, ha, hc⟩ := signed_spelling n valid e
+  unfold ElabAgree.Conversion.select
+  cases h : Semantics.lookupBy (tyName .int n) C.enums <;>
+    simp only [hd, hb, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
+      he, ha, Bool.and_false, h, hc, Option.isSome_some] <;> rfl
+
+/-- The generated widening spelling follows the same enum-before-cast rule. -/
+theorem select_int (sc : ElabScope) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc "int" [e] =
+      match Semantics.lookupBy "int" C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast :=
+  select_signed_width C sc 256 (by decide) e
+
+/-- The full-width word conversion also retains the existing enum priority. -/
+theorem select_uint (sc : ElabScope) (e : RawExpr) :
+    ElabAgree.Conversion.select C sc "uint" [e] =
+      match Semantics.lookupBy "uint" C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast := by
+  have hd : ElabAgree.Conversion.dedicated "uint" [e] = false := rfl
+  have hb : (RawExpr.call "uint" [e]).bytesLit?.isSome = false := rfl
+  have he : ElabAgree.Conversion.earlierBuiltin "uint" = false := rfl
+  have ha : ("uint" == "address") = false := rfl
+  have hc : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy?
+    rw [narrow_chars]
+    decide +kernel
+  unfold ElabAgree.Conversion.select
+  cases h : Semantics.lookupBy "uint" C.enums <;>
+    simp only [hd, hb, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
+      he, ha, Bool.and_false, h, hc, Option.isSome_some] <;> rfl
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call' depends on axioms: [propext, Quot.sound] -/
@@ -1076,3 +1181,19 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_int_rem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.receipt_int_rem
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.signed_cast_type' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.signed_cast_type
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_signed_width' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_signed_width
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_int' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_int
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.select_uint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.select_uint
