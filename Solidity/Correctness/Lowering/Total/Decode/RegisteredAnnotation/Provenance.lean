@@ -568,6 +568,31 @@ theorem Tree.hoistSyntax_neg_bind_ok_iff {e α k} (t : Tree e) (C : Contract) [F
     | ok result =>
       rcases result with ⟨⟨⟨Q, out⟩, ⟨ctx₂, n₂⟩⟩, memo₂⟩
       simp [bind, Except.bind, and_assoc, capture]
+/-- A negative-fold failure comes from the child, narrowing, or the continuation,
+with actual success receipts preceding each later failure and no invented error post-state. -/
+theorem Tree.hoistSyntax_neg_bind_error_iff {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool) (next : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String)
+    (folded : e.foldConst = .ok (.unop .neg (.num k))) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      rc.hoist (.num k) sc st memo = .error msg ∨
+      ∃ P a st₁ memo₁,
+        rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) ∧
+        (narrowCapture C (.unop .neg a) sc st₁ memo₁ = .error msg ∨
+          ∃ Q out st₂ memo₂,
+            narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) ∧
+            next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ = .error msg) := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded]
+  cases child : rc.hoist (.num k) sc st memo with
+  | error err => simp [bind, Except.bind]
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, ⟨ctx₁, n₁⟩⟩, memo₁⟩
+    simp only [bind, Except.bind]
+    cases capture : narrowCapture C (.unop .neg a) sc (ctx₁, n₁) memo₁ with
+    | error err => simp [bind, Except.bind, and_assoc, capture]
+    | ok result =>
+      rcases result with ⟨⟨⟨Q, out⟩, ⟨ctx₂, n₂⟩⟩, memo₂⟩
+      simp [bind, Except.bind, and_assoc, capture]
 /-- Actual narrowing failure after a successful child prevents the continuation.
 The failure is checked at the child's returned states, without inventing returned error states. -/
 theorem Tree.hoistSyntax_neg_bind_capture_error {e α k a msg} (t : Tree e) (C : Contract) [FreshNames]
