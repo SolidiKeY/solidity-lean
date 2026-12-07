@@ -217,6 +217,130 @@ theorem second_fresh (C : Contract) (Γ : ECtx) (sc : ElabScope) (d a : String) 
   have old := checkFresh_reserved C Γ sc d a k _ (Nat.le_succ _)
   simpa only [checkFresh, Semantics.lookupBy, different, ↓reduceIte] using old
 
+open UncheckedQuotRemProducerV2 in
+/-- The raw signed cast checks to the existing typed `signedWord`, so its
+execution can reuse NegationCastTransport. This is checker computation only. -/
+theorem signedAt_check (C : Contract) (Γ : NCtx) (n : Nat)
+    (w : RawExpr) (v : Val C Γ.ctx .uint)
+    (nonlit : w.isLit = false) (nonconst : w.constRat? = none)
+    (ws : synth C Γ w = .ok (.val .uint v))
+    (wc : check C Γ .uint w = .ok v) :
+    check C Γ .int (signedAt n w) = .ok (UncheckedEntryV2.signedWord n v) := by
+  by_cases narrow : n < 256
+  · have halfRange := PrimTy.inRange_uint_of_lt
+      (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : n-1 < 256))
+    have modRange := PrimTy.inRange_uint_of_lt
+      (Nat.pow_lt_pow_right (by decide : 1 < 2) narrow)
+    have ps := synth_uint_literal_op C Γ .addW w _ (2^(n-1)) halfRange
+      rfl (Or.inl rfl) nonlit nonconst ws wc
+    have pc := check_binary_value C Γ .uint .addW w (.num (2^(n-1))) _ nonlit nonconst ps
+    let plus : RawExpr := .binop .addW w (.num (2^(n-1)))
+    have plusConst : plus.constRat? = none := by simp [plus, RawExpr.constRat?, nonconst]
+    have ms := synth_uint_literal_op C Γ .mod plus _ (2^n) modRange
+      rfl (Or.inr (Or.inl rfl)) rfl plusConst ps pc
+    have mc := check_binary_value C Γ .uint .mod plus (.num (2^n)) _ rfl plusConst ms
+    let cut : RawExpr := .binop .mod plus (.num (2^n))
+    have cutConst : cut.constRat? = none := by simp [cut, RawExpr.constRat?, plusConst]
+    have ss := synth_uint_literal_op C Γ .subW cut _ (2^(n-1)) halfRange
+      rfl (Or.inr (Or.inr rfl)) rfl cutConst ms mc
+    have out := synth_unary C Γ .toInt .uint (.binop .subW cut (.num (2^(n-1)))) _
+      (by decide) rfl ss
+    have final := check_unary_value C Γ .int .toInt _ _ (by decide) out
+    simpa only [signedAt, UncheckedEntryV2.signedWord, UncheckedEntryV2.lowWord,
+      narrow, show ¬256 ≤ n by omega, ↓reduceIte, ↓reduceDIte, plus, cut] using final
+  · have out := synth_unary C Γ .toInt .uint w v (by decide) rfl ws
+    have final := check_unary_value C Γ .int .toInt w _ (by decide) out
+    simpa only [signedAt, UncheckedEntryV2.signedWord, narrow,
+      show 256 ≤ n by omega, ↓reduceIte, ↓reduceDIte] using final
+
+open UncheckedQuotRemProducerV2 in
+/-- The actual literal-left word subtraction reads the unsigned capture once.
+Both synthesis and checking return the expression used by the retained transport. -/
+theorem neg_word_checks (C : Contract) (Γ : NCtx) (u : String)
+    (i : Idx Γ.ctx (.val .uint))
+    (ht : Γ.lookupTy (Var.ofName u) = some (.val .uint))
+    (hi : Γ.idx (Var.ofName u) (.val .uint) = .ok i) :
+    let v : Val C Γ.ctx .uint := .binop .subW rfl rfl
+      (.simple (.lit 0 (by decide))) (.simple (.local i))
+    synth C Γ (.binop .subW (.num 0) (.name u)) = .ok (.val .uint v) ∧
+      check C Γ .uint (.binop .subW (.num 0) (.name u)) = .ok v := by
+  have ns := name_synth C Γ u .uint i ht hi
+  have nc := name_check C Γ u .uint i ht hi
+  have zero := literal_check C Γ .uint 0 (by decide)
+  have word : synth C Γ (.binop .subW (.num 0) (.name u)) =
+      .ok (.val .uint (.binop .subW rfl rfl
+        (.simple (.lit 0 (by decide))) (.simple (.local i)))) := by
+    rw [synth]
+    simp [RawExpr.constRat?, RawExpr.isLit, ns, nc, zero,
+      bind, Option.bind, Except.bind, TExpr.toVal?, pure, Except.pure,
+      BinOp.accepts, BinOp.ret, BinOp.isArith,
+      show (PrimTy.uint == PrimTy.uint) = true from rfl]
+    all_goals first | rfl | (intro h; cases h)
+  refine ⟨word, ?_⟩
+  rw [check]
+  simp [RawExpr.constRat?, RawExpr.isLit, checkVia, word,
+    bind, Option.bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+
+/-- The raw word subtraction keeps the generated unsigned binding's width. -/
+theorem neg_word_type (C : Contract) (Γ : ECtx) (u : String)
+    (hu : Semantics.lookupBy u Γ = some (.val .uint 256)) :
+    intTyOf C Γ (.binop .subW (.num 0) (.name u)) = some (.uint, 256) := by
+  change joinIT none (intTyOf C Γ (.name u)) = _
+  rw [UncheckedQuotRemProducerV2.raw_name_type C Γ u .uint 256 [] hu]
+  rfl
+
+open UncheckedQuotRemProducerV2 in
+/-- The actual second cast emits the retained signed-word expression. Its
+freshness check remains in execution order after type and expression checking. -/
+theorem int_capture (C : Contract) (Γ : ECtx) (u : String) (n k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (hu : Semantics.lookupBy u Γ = some (.val .uint 256))
+    (iu : Idx Γ.toNCtx.ctx (.val .uint))
+    (htu : Γ.toNCtx.lookupTy (Var.ofName u) = some (.val .uint))
+    (hiu : Γ.toNCtx.idx (Var.ofName u) (.val .uint) = .ok iu)
+    (sc : ElabScope) (memo : CallMemo) :
+    let word : Val C Γ.toNCtx.ctx .uint := .binop .subW rfl rfl
+      (.simple (.lit 0 (by decide))) (.simple (.local iu))
+    castCapture C (tyName .int n) (.binop .subW (.num 0) (.name u)) sc (Γ, k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+        (some (UncheckedEntryV2.signedWord n word)))],
+        .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k), .val .int n) :: Γ, k + 1)), memo)) := by
+  dsimp only
+  have ht := neg_word_type C Γ u hu
+  obtain ⟨ws, wc⟩ := neg_word_checks C Γ.toNCtx u iu htu hiu
+  have checked := signedAt_check C Γ.toNCtx n (.binop .subW (.num 0) (.name u)) _
+    rfl rfl ws wc
+  rw [castCapture_run]
+  simp only [signed_cast_type n valid, ht, RawExpr.litVal?,
+    show (PrimTy.uint == PrimTy.int) = false from rfl,
+    show (PrimTy.int == PrimTy.int) = true from rfl,
+    Bool.false_and, Bool.false_eq_true, ↓reduceIte, checked,
+    bind, Except.bind, pure, Except.pure]
+
+open UncheckedQuotRemProducerV2 in
+/-- In the actual first-capture context the second cast reads that head and
+passes freshness without additional caller assumptions. -/
+theorem int_capture_after_uint (C : Contract) (Γ : ECtx) (sc : ElabScope)
+    (d a : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let x := toString (Var.fresh "se" j)
+    let after : ECtx := (x, LocalTy.val .uint 256) :: Γ
+    let word : Val C after.toNCtx.ctx .uint := .binop .subW rfl rfl
+      (.simple (.lit 0 (by decide))) (.simple (.local .here))
+    castCapture C (tyName .int n) (.binop .subW (.num 0) (.name x)) sc (after, j+1) memo =
+      .ok ((([SStmt.of after.toNCtx (.declLocal .int (.fresh "se" (j+1))
+        (some (UncheckedEntryV2.signedWord n word)))],
+        .name (toString (Var.fresh "se" (j+1)))),
+        ((toString (Var.fresh "se" (j+1)), .val .int n) :: after, j+1+1)), memo) := by
+  dsimp only
+  rw [int_capture C ((toString (Var.fresh "se" (start C Γ sc d a k)), .val .uint 256)::Γ) _ n _ valid (by simp [Semantics.lookupBy]) .here
+    (by rw [scalar_capture_lookup]; simp only [↓reduceIte])
+    (scalar_capture_idx_same _ _ _ _ _ rfl), second_fresh]
+  rfl
+
 /-- Nonaliasing capture heads preserve every existing typed lookup, including
 its original error. This is the slot operation needed for destination writeback. -/
 theorem idx_under_capture (Γ : NCtx) (x capture : Var) (t u : LTy)
@@ -263,6 +387,8 @@ theorem uncheckedScope_run {α : Type} (action : ElabM α) (sc : ElabScope)
         action { sc with unchecked := true, top := false } (Γ, k) memo
       pure ((result, (Γ, finalCounter)), finalMemo)) := rfl
 
+#print axioms signedAt_check
+#print axioms neg_word_checks
 #print axioms uint_capture
 #print axioms uint_capture_reserved
 #print axioms second_fresh
@@ -276,3 +402,7 @@ theorem uncheckedScope_run {α : Type} (action : ElabM α) (sc : ElabScope)
 #print axioms uncheckedScope_run
 
 end Solidity.UncheckedNegationProducerV2
+
+#print axioms Solidity.UncheckedNegationProducerV2.int_capture
+
+#print axioms Solidity.UncheckedNegationProducerV2.int_capture_after_uint
