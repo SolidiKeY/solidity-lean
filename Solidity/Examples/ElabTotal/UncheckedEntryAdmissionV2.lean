@@ -122,4 +122,39 @@ private theorem invariant_callback_congr (C : Contract) [FreshNames]
   | imp a b => simp only [loopQWith, h]
   | all p x body ih => simp only [loopQWith, ih]
 
+/-- The actual Solidity loop arm routes only its condition to a replacement callback.
+Specifications retain their callbacks, but consume the replacement's returned state. -/
+private theorem local_loop_condition_route (C : Contract) [FreshNames]
+    (rc : ElabRec C)
+    (replacement : (Γ : NCtx) → (p : PrimTy) → RawExpr → String → ElabM (Val C Γ.ctx p))
+    (annotation : RawLoopSpec) (condition : RawExpr) (body : List RawStmt) :
+    elabStmt1With C
+      { rc with loopExpr := fun Γ p e label =>
+          if label = "condition" then replacement Γ p e label else rc.loopExpr Γ p e label }
+      (.loop annotation condition body) = (do
+        let Γ ← nctx
+        let c ← replacement Γ .bool condition "condition"
+        let a := if annotation.inv.isEmpty && !annotation.qinv.isEmpty then
+            { annotation with inv := [.bool true] } else annotation
+        let a : LoopAnn C Γ.ctx ← match a.inv, a.unwind with
+          | [], u => do
+            if a.dec.isSome then throw "a loop's `decreases` clause without an `invariant`"
+            pure (u.map LoopAnn.unwind |>.getD LoopAnn.auto)
+          | i :: is, none => do
+            let I ← rc.loopExpr Γ .bool
+              (RawExpr.andAll (i :: is).dropLast ((i :: is).getLast?.getD i)) "invariant"
+            let qs ← a.qinv.mapM (rc.loopQ Γ)
+            match a.dec with
+            | some (.tuple (first :: second :: rest)) =>
+              let first ← rc.loopExpr Γ .uint first "variant component"
+              let second ← rc.loopExpr Γ .uint second "variant component"
+              let rest ← rest.mapM fun d => rc.loopExpr Γ .uint d "variant component"
+              pure (.invLex I (.cons first (.cons second (.ofList rest))) a.brk qs)
+            | some (.tuple _) => throw "a loop's lexicographic variant needs at least two components"
+            | dec => pure (.inv I
+                (← dec.mapM fun d => rc.loopExpr Γ .uint d "variant") a.brk qs)
+          | _ :: _, some _ => throw "a loop has an `invariant` or an `unwind` clause, not both"
+        pure [.of Γ (.loop a c (← rc.elabScope Γ body).2)]) := by
+  rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
