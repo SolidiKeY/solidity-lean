@@ -470,11 +470,11 @@ def sameLevel : (a b : Level) → Option (PLift (a = b))
   | .max a b, .max c d => do
     let ⟨h⟩ ← sameLevel a c
     let ⟨k⟩ ← sameLevel b d
-    pure ⟨(congrArg (fun x => Level.max x b) h).trans (congrArg (Level.max c) k)⟩
+    pure ⟨congr (congrArg Level.max h) k⟩
   | .imax a b, .imax c d => do
     let ⟨h⟩ ← sameLevel a c
     let ⟨k⟩ ← sameLevel b d
-    pure ⟨(congrArg (fun x => Level.imax x b) h).trans (congrArg (Level.imax c) k)⟩
+    pure ⟨congr (congrArg Level.imax h) k⟩
   | .param a, .param b => if h : a = b then some ⟨congrArg Level.param h⟩ else none
   | _, _ => none
 def sameLevels : (a b : List Level) → Option (PLift (a = b))
@@ -482,7 +482,7 @@ def sameLevels : (a b : List Level) → Option (PLift (a = b))
   | a :: as, b :: bs => do
     let ⟨h⟩ ← sameLevel a b
     let ⟨k⟩ ← sameLevels as bs
-    pure ⟨(congrArg (fun x => x :: as) h).trans (congrArg (List.cons b) k)⟩
+    pure ⟨congr (congrArg List.cons h) k⟩
   | _, _ => none
 def sameBinder (a b : BinderInfo) : Option (PLift (a = b)) := by
   cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none
