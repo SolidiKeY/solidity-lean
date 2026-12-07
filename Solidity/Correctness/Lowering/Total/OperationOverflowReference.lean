@@ -187,7 +187,16 @@ Effects are closed data constructors, never `EM` actions or write/equivalence
 callbacks. Local effects retain invocation identity and typed local index. Storage
 effects retain `frame.this`, persistent/transient selection from `E.transientRoot`,
 the exact `SPath`, declared type, wide value and undo information for the previous
-account/transient view. Memory effects retain heap address, field/element index,
+account/transient view. Preserve raw `Storage.cell p : Option (Val _ _)`, not just
+`Storage.read p`: the latter supplies `Val.default` for an absent cell, including
+zero for integers. Absence and explicitly stored zero have different raw states.
+`ExecState.apply` journals the complete prior account for a persistent write and
+the complete prior address-specific storage for a transient write. Disjoint cell
+read effects do not imply independent journal histories. Reuse `Storage.set_restore`
+and `ExecState.undo_apply` for exact restoration; an observed old operand is not
+undo data. The conditional read-failure control assumes `Storage.read p = none`,
+not merely `Storage.cell p = none`, and is not a numeric missing-cell counterexample.
+Memory effects retain heap address, field/element index,
 actual aggregate shape and the changed aggregate view. Capture effects retain the
 separate typed synthetic slot and owner frame. Source checkpoints and overlay undo
 positions must be linked by a proved journal correspondence; merely saving a wide
@@ -198,7 +207,16 @@ their prior contents. Storage path alone is insufficient without address and sto
 kind; local index alone is insufficient across recursive invocations. Aggregate
 reads/copies must observe affected descendants, not bypass the overlay through an
 unmodified parent aggregate. Heap restoration/address reuse and frame exit must not
-leave stale entries. Any Source helper used while entries are live needs an exact
+leave stale entries. Memory keys also retain an execution-derived heap-space identity:
+`callInternal` enters using the existing heap space, including aliases into caller memory;
+`callLibrary` installs `Heap.empty` and later restores the saved heap. A temporary
+heap address must not alias the same address in the suspended heap. Fresh-space
+installation (not ordinary allocation or writes) changes this identity, while restoration reinstates the saved identity
+and its pending entries. Invocation identity alone cannot express both behaviors.
+Successful `evalLoc` is not proof of a valid memory object: fixed-array `lengthOf`
+can return its declared length without `heapObj`. Preserve the later read/write
+failures; do not validate or cache aggregate shape prematurely at location resolution.
+Any Source helper used while entries are live needs an exact
 observation law; no arbitrary fallback may silently read the underlying state.
 
 The state relation must preserve `ex.world`, `ex.transient`, the effective journal,
