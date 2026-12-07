@@ -119,6 +119,47 @@ theorem candidate_not_final (fuel : Nat) :
   have impossible : (5 : Int) = 0 := Option.some.inj dest.2
   omega
 
+private def aliasLocals : List (String × Source.STy) :=
+  [("se01", .int .u256), ("se1", .int .u256), ("a", .int .u256)]
+private def aliasItems : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "se01") (.addSub .sub
+      (.assign .assign (.ident "se1") (.ident "a")) (.ident "se1")))))) .nil))) .nil
+
+/-- `unchecked { se01 = (se1 = a) - se1; }` accepts both distinct raw
+identifiers at the same primitive type, without a new name restriction. -/
+private def aliasTyped : Source.ItemsD sourceContext aliasLocals aliasItems aliasLocals := by
+  have a : Source.Typed (sourceContext.at aliasLocals) (.ident "a") (.int .u256) :=
+    .loc (i := 2) rfl rfl
+  have i : Source.Typed (sourceContext.at aliasLocals) (.ident "se1") (.int .u256) :=
+    .loc (i := 1) rfl rfl
+  have write : Source.Typed (sourceContext.at aliasLocals)
+      (.assign .assign (.ident "se1") (.ident "a")) (.int .u256) :=
+    .assign (.loc (i := 1) rfl rfl) a rfl rfl
+  exact .unchecked (.stmt (.expr (.assign (.loc (i := 0) rfl rfl)
+    (.arith rfl write i rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+/-- The accepted alias-spelling block resolves to the same Source computation:
+its complete Source result is destination5 and operand7. This theorem does not
+assert an end-to-end production receipt. -/
+theorem alias_source_block :
+    (Source.execS (G0 .legacy) F0 12 0 none
+      (.block aliasTyped.toR) source.1).run (.nil, source.2) =
+      (.ok (.normal ((source.1.set (.there .here) (.int 7 (by decide))).set
+        .here (.int 5 (by decide)))), (.nil, source.2)) := source_block
+
+/-- The primitive intrinsic lookup still aliases distinct Source spellings.
+This kernel check reports existing lookup behavior; it implements no repair. -/
+theorem alias_selected :
+    synth contract (ECtx.toNCtx [("se01", .val .uint), ("se1", .val .uint), ("a", .val .uint)])
+      (.name "se1") = .ok (.val .uint (.simple (.local .here))) := by
+  rw [synth]
+  rfl
+
+#print axioms aliasTyped
+#print axioms alias_source_block
+#print axioms alias_selected
+
 #print axioms initial_related
 #print axioms initial_globals
 #print axioms initial_frame
