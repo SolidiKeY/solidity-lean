@@ -1,4 +1,6 @@
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
+import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Semantics.RunFrame
 
 /-!
 Proposed Source observation obligations for the additive frame adapter.
@@ -151,3 +153,31 @@ theorem sourceSnapshot_failure {E : Source.Env} {S T : Source.RCtx}
       (.error (.source halt), st) := rfl
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Missing state-authority obligation for `lowerLoopsCorrect`: the actual
+production/elaboration receipt and its exact execution observation admit a
+true Boolean local. This is a choice of runtime input, not an inserted program
+operation or a claim that a particular emitted read reaches this prestate.
+Thus this witness does not refute synchronization under a separately proved
+initialization/reachability invariant, nor discharge the five parent subjects. -/
+theorem pipeline_allows_true_local {r : Request} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} (hp : r.pipeline o after parts p)
+    (s : State r.contract r.context.ctx) (i : Idx r.context.ctx (.val .bool)) :
+    ∃ st : State r.contract r.context.ctx,
+      PipelineObservation r o after parts p st (execute p.2 st) ∧
+      (Simple.local i).evalT st = true ∧
+      (Val.simple (Simple.local i)).evalT st ≠ .ok false := by
+  refine ⟨s.setLocal i true, pipelineObservation_execute hp _, ?_, ?_⟩
+  · change TEnv.get i (TEnv.set i true s.env) = true
+    exact TEnv.get_set i true s.env
+  · change Except.ok (TEnv.get i (TEnv.set i true s.env)) ≠ Except.ok false
+    rw [TEnv.get_set]
+    intro h
+    cases h
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
