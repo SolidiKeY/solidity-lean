@@ -4393,6 +4393,7 @@ import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
+import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.KnotV2
 import Solidity.Syntax.Elab.Lower
