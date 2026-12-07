@@ -666,6 +666,23 @@ control data preserving actual body lookup and staged locals. Original `Source.P
 contains original locals and cannot silently stand in for them; no function field
 is added to `StateCore` to hide that remaining evaluator obligation.
 
+A staged continuation must retain the actual original body/signature, decorated
+remaining modifier arguments, structural paths and call stack, with staged
+`orig` locals distinct from current staged `fnLocals`. At a placeholder, preserve
+Source's context-equality check before either resume path. The legacy pipeline
+uses current function locals; viaIR zeroes the return slots of retained continuation
+locals `orig`, captured after that modifier's argument evaluation, not necessarily
+function-entry locals or `originalSnapshot`. Neither path may substitute the other or project pending
+locals to obtain an original `Ph`. At zero horizon, timeout precedes this check.
+For `runMods`, preserve argument evaluation before dispatched modifier-body lookup,
+then the parameter-context check,
+saving the outer function locals, installing the reached argument-evaluation
+locals, attempted execution, reading returned function locals, restoring the saved
+ones, then propagating the outcome or checking the returned context. Derive these
+ordered equations for the closed evaluator, including failure states and the
+separately reviewed refusal/assertion cleanup. A stored resume callback or a
+caller-supplied continuation/frame certificate cannot replace those equations.
+
 `stable` embeds an arbitrary original state: `originalSnapshot` retains that exact
 state at its own context, `backing` is its global state, and active/staged function
 locals embed its actual locals. Override/undo/history tables and captures are

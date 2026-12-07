@@ -66,4 +66,31 @@ theorem sub_attempt_rollback_keeps_returned_heap {E : Env} {Γ Δ : RCtx} {α : 
     MonetaryExecution.rollback_run]
   rfl
 
+/-- The actual placeholder evaluator rejects a mismatched retained function-local
+context before zeroing return slots or resuming a modifier. This primitive control
+preserves the complete input state; it adds no Request admission condition. -/
+theorem placeholder_frame_mismatch {E : Env} {Γ : RCtx} {R : List STy} {k : SCtx}
+    (G : Glob E) (F : Fr) (n nps : Nat) (ph : Ph E)
+    (locals : Locals E.layout Γ) (x : EMState E [])
+    (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (mismatch : x.2.fnLocals.1 ≠ ph.body.locals) :
+    (execS G F (n + 1) nps (some ph) (R := R) (M := true) (k := k)
+      (.placeholder rfl) locals plan known).run x =
+      (.error (.stuck "placeholder frame"), x) := by
+  simp only [execS, Hoare.run_bind, EM.st]
+  change ((if h : x.2.fnLocals.1 = ph.body.locals then _ else _) :
+    EM E [] (Out E.layout Γ Γ)).run x = _
+  rw [dif_neg mismatch]
+  rfl
+
+/-- Zero recursion fuel times out before placeholder lookup or frame validation.
+In particular, a mismatched frame at this horizon does not produce the stuck
+payload of `placeholder_frame_mismatch`. -/
+theorem placeholder_zero_fuel_timeout {E : Env} {Γ : RCtx} {R : List STy} {k : SCtx}
+    (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
+    (locals : Locals E.layout Γ) (x : EMState E [])
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (execS G F 0 nps ph (R := R) (M := true) (k := k)
+      (.placeholder rfl) locals plan known).run x = (.error .timeout, x) := rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
