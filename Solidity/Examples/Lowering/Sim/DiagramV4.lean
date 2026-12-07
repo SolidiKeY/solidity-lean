@@ -141,4 +141,38 @@ example {b u m} (w : Sim.ConstructorV4.Witness b u m) :
     Sim.ConstructorV4.CaptureAligned m :=
   (Sim.DiagramV4.of_assocV4 (Sim.DiagramV4.of_constructor (Or.inr ⟨w⟩))).captureAligned
 
+
+/-- Width receipts cannot replace the constructor's exact capture witness. -/
+theorem widths_constructor_branch {b : Body}
+    (same : b.SameInput ConstructorV4.constructorBody)
+    {m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ}
+    (h : diagramV4Widths.Assoc b ConstructorV4.constructorEmitted m) :
+    Nonempty (Sim.ConstructorV4.Witness b ConstructorV4.constructorEmitted m) := by
+  rcases Sim.DiagramV4.assocWidths_iff.mp h with checked | ctor | width
+  · exact constructor_branch same (Or.inl checked)
+  · exact constructor_branch same (Or.inr ctor)
+  · have loop := width.1
+    rw [same.1] at loop
+    cases loop
+
+/-- Actual loop associations eliminate to exactly the two checked interfaces. -/
+example {b : Body} (same : b.SameInput CheckedOverflowV4.emptyBody)
+    {m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ}
+    (h : diagramV4Widths.Assoc b CheckedOverflowV4.emptyEmitted m) :
+    Sim.CheckedOverflowV4.AssocV4 b CheckedOverflowV4.emptyEmitted m ∨
+      Sim.DiagramV4.WidthAssoc b CheckedOverflowV4.emptyEmitted m :=
+  (Sim.DiagramV4.loopWidths_iff same.1).mp h
+
+/-- Every Source state of the actual narrow caller has initial matching. -/
+theorem widths_narrow_initial (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    let Γ : ECtx := [("x", .val .uint 8 [])]
+    let b := CheckedOverflowV4.callerBody Γ next memo sc
+    let u := CheckedOverflowV4.callerEmitted { vars := [] } Γ next memo sc
+    ∃ b' : Body, b'.SameInput b ∧ ∃ m : ContextMap b'.ctx u.Γ,
+      ∀ src : Source.EMState b'.E b'.ctx, ∃ tgt : State u.C u.Γ,
+        m.Related (fun τ v => diagramV4Widths.valRel τ v) src.1 tgt.env ∧
+          diagramV4Widths.globRel src.2 tgt := by
+  obtain ⟨b, same, _, _, m, assoc⟩ := widths_narrow_control next memo sc
+  exact ⟨b, same, m, Sim.DiagramV4.initial_matchingWidths b _ m assoc⟩
+
 end Solidity.Examples.Lowering.Sim.DiagramV4
