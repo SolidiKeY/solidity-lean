@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Syntax.Splice
 import Solidity.Semantics.Run
 
@@ -43,6 +44,9 @@ theorem signed_mul_alias :
     ((Prog.run (State.init C) signedMul).toOption.map fun out =>
       (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there (.there .here)))) out.st.env).val) = some (-128) := by decide +kernel
 
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.uncheck_assignment
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.lower_assignment
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.chain_assignment
 #print axioms unsigned_add_alias
 #print axioms signed_add_alias
 #print axioms unsigned_sub_alias
