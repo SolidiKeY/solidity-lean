@@ -196,4 +196,12 @@ example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
     detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected])⟩
 
 
+/-- A missing for condition still allocates the real continue flag and restores the caller. -/
+example [FreshNames] (sc : ElabScope) (locals : ECtx) (n : Nat) (memo : CallMemo) :
+    ∃ out, ((((lowerLoop none (.forLoop {} [] none [] [.cont])).run {}).run sc).run
+      (locals, n)).run memo = .ok ((((out, []), ({} : LoopFlags)), (locals, n + 1)), memo) := by
+  rw [for_default_condition]
+  rw [← Solidity.Correctness.Lowering.Total.derive_loop_eq_lowerLoop _ none _ (Nat.lt_succ_self _)]
+  exact ⟨_, rfl⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples

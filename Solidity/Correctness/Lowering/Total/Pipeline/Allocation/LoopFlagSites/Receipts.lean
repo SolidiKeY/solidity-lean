@@ -1245,4 +1245,13 @@ theorem for_update_guards_reserved [FreshNames] (rs : Option (List String)) (spe
   exact finish
 
 
+/-- Omitting a for condition is the same actual lowering action as supplying true. -/
+theorem for_default_condition [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec)
+    (init upd source : List RawStmt) :
+    lowerLoop rs (.forLoop spec init none upd source) =
+      lowerLoop rs (.forLoop spec init (some (.bool true)) upd source) := by
+  rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs _ rfl,
+    LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs _ rfl]
+  rfl
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
