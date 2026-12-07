@@ -27,3 +27,57 @@ test('storage shrinker can delete operations without changing declarations', asy
   assert.equal(reduced.complete,true);
   assert.ok(reduced.record.program.includes('mapping(uint256 => mapping'));
 });
+
+// Force each operation independently so overlapping source substrings cannot
+// silently hide a dropped delete or array mutation variant.
+test('every storage operation remains an independently reducible block', () => {
+  const expected = [
+    'a = uint8(0);', 'b = uint8(0);', 'map[uint256(0)] = uint8(0);',
+    'nested[uint256(0)][uint256(0)] = uint8(0);',
+    'pair.x = uint8(0); pair.y = uint8(0);',
+    'fixedValues[uint256(0)] = uint8(0);', 'values.push(uint8(0));',
+    'values.push(uint8(0)); values.pop();',
+    'values.push(uint8(0)); values[values.length - 1] = uint8(0);',
+    'delete a;', 'delete map[uint256(0)];',
+    'delete nested[uint256(0)][uint256(0)];', 'delete pair;',
+    'delete fixedValues;', 'delete values;',
+    'values.push(uint8(0)); delete values[values.length - 1];',
+    'pair.x = map[uint256(0)]; b = pair.x;',
+    'map[uint256(0)] = uint8(0); nested[uint256(0)][uint256(0)] = map[uint256(0)];'
+  ];
+  for (const [operation, statement] of expected.entries()) {
+    const rng = {int: n => n === 18 ? operation : 0, uint32: () => 0};
+    const record = generate(rng, 1);
+    assert.deepEqual(record.statements, [`{ ${statement} }`]);
+    assert.equal(render({...record, statements: []}).statements.length, 0);
+  }
+});
+
+test('render observes touched mapping paths, sentinels, and packed neighbours', () => {
+  const record = render({family:'storage', type:'uint16', width:16, statements:[
+    '{ map[uint256(3)] = uint16(257); }',
+    '{ nested[uint256(2)][uint256(1)] = map[uint256(3)]; }'
+  ]});
+  for (const expression of ['a','b','pair.x','pair.y','values.length',
+    ...Array.from({length:4}, (_, i) => `fixedValues[${i}]`),
+    'map[uint256(0)]','nested[uint256(0)][uint256(0)]',
+    'map[uint256(3)]','nested[uint256(2)][uint256(1)]']) {
+    assert.equal(record.program.split(`^ uint256(${expression});`).length - 1, 1, expression);
+  }
+  assert.ok(record.program.includes('i < values.length'));
+  assert.ok(record.program.includes('uint256(values[i])'));
+});
+
+test('compatibility CLI rejects evidence symlinks into the checkout', async () => {
+  const {mkdtempSync, symlinkSync, rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {resolve} = await import('node:path');
+  const {main} = await import('./storage.mjs');
+  const dir = mkdtempSync(resolve(tmpdir(), 'storage-output-'));
+  try {
+    symlinkSync(resolve(import.meta.dirname, '../../..'), resolve(dir, 'checkout'));
+    await assert.rejects(main(['--fuzz','1','1','--family','storage',
+      '--compiler','unused','--out',resolve(dir,'checkout','must-not-create')]),
+      /output must be outside checkout/);
+  } finally { rmSync(dir, {recursive:true, force:true}); }
+});
