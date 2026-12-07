@@ -148,7 +148,7 @@ theorem widths_constructor_branch {b : Body}
     {m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ}
     (h : diagramV4Widths.Assoc b ConstructorV4.constructorEmitted m) :
     Nonempty (Sim.ConstructorV4.Witness b ConstructorV4.constructorEmitted m) := by
-  rcases Sim.DiagramV4.assocWidths_iff.mp h with checked | ctor | width
+  rcases (Sim.DiagramV4.assocWidths_iff).mp h with checked | ctor | width
   · exact constructor_branch same (Or.inl checked)
   · exact constructor_branch same (Or.inr ctor)
   · have loop := width.1
