@@ -593,6 +593,230 @@ theorem preprocess_int_div_fullwidth (rc : ElabRec C) (Γ : ECtx) (d a b : Strin
     read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
   rfl
 
+/-- The actual freshness action excludes an existing raw binding at that spelling. -/
+theorem checkFresh_lookup_none (Γ : ECtx) (x : String)
+    (fresh : checkFresh C Γ x = .ok ()) : Semantics.lookupBy x Γ = none := by
+  cases found : Semantics.lookupBy x Γ with
+  | none => rfl
+  | some t => simp [checkFresh, found] at fresh
+/-- Successful freshness preserves every existing raw lookup after adding the capture.
+This is exact-string preservation, not a parsed-name separation claim. -/
+theorem lookup_after_fresh (Γ : ECtx) (x d : String) (capture old : LocalTy)
+    (hd : Semantics.lookupBy d Γ = some old) (fresh : checkFresh C Γ x = .ok ()) :
+    Semantics.lookupBy d ((x, capture) :: Γ) = some old := by
+  have absent := checkFresh_lookup_none C Γ x fresh
+  have ne : d ≠ x := by
+    intro same
+    subst d
+    rw [hd] at absent
+    contradiction
+  simp [Semantics.lookupBy, ne, hd]
+
+/-- At full raw width the named postlude is empty even when primitive signs differ. -/
+theorem narrowPost_name_fullwidth (Γ : ECtx) (d r : String) (p q : PrimTy) (k : Nat)
+    (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val p 256 rd))
+    (hr : Semantics.lookupBy r Γ = some (.val q 256 rr)) (sc : ElabScope) (memo : CallMemo) :
+    narrowPost C (.name d) (.name r) sc (Γ,k) memo = .ok (([],(Γ,k)),memo) := by
+  have tr := raw_name_type C Γ r q 256 rr hr
+  have fit : fitCheck C Γ p 256 (.name r) = .ok () := by
+    simp [fitCheck]
+    rfl
+  have cn : checkedNarrow? C Γ (.name r) = none := rfl
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  unfold narrowPost
+  simp only [hc,raw_name_type C Γ d p 256 rd hd,fit,cn,tr]
+  rfl
+
+/-- Actual named full-width assignment retains the RHS checker and all its errors.
+Raw primitive metadata and the selected intrinsic destination type remain separate. -/
+theorem name_assignment_fullwidth_run (Γ : ECtx) (d r : String)
+    (pd pr p : PrimTy) (k : Nat) (rd rr : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val pd 256 rd))
+    (hr : Semantics.lookupBy r Γ = some (.val pr 256 rr))
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val p) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name d) (.name r)) sc (Γ,k) memo = (do
+      let v ← check C Γ.toNCtx p (.name r)
+      pure (([SStmt.of Γ.toNCtx (.assignLocal id v)],(Γ,k)),memo)) := by
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← x sc (Γ,k) memo; f v sc st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) sc (Γ,k) memo = .ok (((Γ,k),(Γ,k)),memo) := rfl
+  have hp {α : Type} (x : α) :
+      (pure x : ElabM α) sc (Γ,k) memo = .ok ((x,(Γ,k)),memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := narrowPost_name_fullwidth C Γ d r pd pr k rd rr hd hr sc memo
+  have hs := name_synth C Γ.toNCtx d p id htd hid
+  unfold elabStmt1With
+  simp only [run_bind,post,bind_ok]
+  simp only [synthM,nctx,pure_bind,run_bind,hg,bind_ok,hs,lift_ok,hp,checkIn]
+  cases check C Γ.toNCtx p (.name r) <;> rfl
+
+/-- A new scalar head is the actual typed index for any parsed-equal spelling. -/
+theorem scalar_capture_idx_same (Γ : ECtx) (x d : String) (p : PrimTy) (n : Nat)
+    (same : Var.ofName x = Var.ofName d) :
+    (ECtx.toNCtx ((x,LocalTy.val p n)::Γ)).idx (Var.ofName d) (.val p) = .ok .here := by
+  change NCtx.idx ((Var.ofName x,.val p)::Γ.toNCtx) (Var.ofName d) (.val p) = _
+  rw [same]
+  simp [NCtx.idx,NCtx.find]
+  rfl
+
+/-- A nonmatching scalar head preserves the previous query, including any error. -/
+theorem scalar_capture_idx_ne (Γ : ECtx) (x d : String) (p q : PrimTy) (n : Nat)
+    (different : Var.ofName x ≠ Var.ofName d) :
+    (ECtx.toNCtx ((x,LocalTy.val p n)::Γ)).idx (Var.ofName d) (.val q) =
+      (Γ.toNCtx.idx (Var.ofName d) (.val q)).map Idx.there := by
+  change NCtx.idx ((Var.ofName x,.val p)::Γ.toNCtx) (Var.ofName d) (.val q) = _
+  simp only [NCtx.idx,NCtx.find,different,↓reduceDIte]
+  cases Γ.toNCtx.find (Var.ofName d) (.val q) <;> rfl
+
+/-- Checking a named scalar at a different primitive type preserves the real refusal. -/
+theorem name_check_other (Γ : NCtx) (x : String) (p q : PrimTy)
+    (i : Idx Γ.ctx (.val q))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val q))
+    (hi : Γ.idx (Var.ofName x) (.val q) = .ok i) (different : q ≠ p) :
+    check C Γ p (.name x) = .error s!"a {q.toStr} where a {p.toStr} is expected" := by
+  rw [check,checkVia,name_synth C Γ x q i ht hi]
+  simp only [bind,Except.bind,TExpr.toVal?,different,↓reduceDIte]
+  rfl
+  all_goals intros; contradiction
+
+/-- Raw widths do not affect the actual newest parsed-name type lookup. -/
+theorem scalar_capture_lookup (Γ : ECtx) (x d : String) (p : PrimTy) (n : Nat) :
+    (ECtx.toNCtx ((x,LocalTy.val p n)::Γ)).lookupTy (Var.ofName d) =
+      if Var.ofName x = Var.ofName d then some (.val p) else Γ.toNCtx.lookupTy (Var.ofName d) := rfl
+
+/-- The actual final assignment after uint and scalar captures retains all destination
+collision branches and the checker at the type of the selected destination. -/
+theorem assignment_after_uint_scalar (Γ : ECtx) (d x y : String) (p : PrimTy) (k : Nat)
+    (rows : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256 rows))
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x,.val .uint 256)::Γ) y = .ok ())
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (y,.val p 256)::(x,.val .uint 256)::Γ
+    elabStmt1With C rc (.assign (.name d) (.name y)) sc (after,k) memo =
+      (if Var.ofName y = Var.ofName d then
+        .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],(after,k)),memo)
+      else if Var.ofName x = Var.ofName d then do
+        let v ← check C after.toNCtx .uint (.name y)
+        pure (([SStmt.of after.toNCtx (.assignLocal (.there .here) v)],(after,k)),memo)
+      else do
+        let v ← check C after.toNCtx .int (.name y)
+        pure (([SStmt.of after.toNCtx (.assignLocal (.there (.there id)) v)],(after,k)),memo)) := by
+  dsimp only
+  let after : ECtx := (y,.val p 256)::(x,.val .uint 256)::Γ
+  have hd' : Semantics.lookupBy d after = some (.val .int 256 rows) :=
+    lookup_after_fresh C _ y d _ _ (lookup_after_fresh C Γ x d _ _ hd fx) fy
+  have hyraw : Semantics.lookupBy y after = some (.val p 256) := by simp [after,Semantics.lookupBy]
+  have hty : after.toNCtx.lookupTy (Var.ofName y) = some (.val p) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hiy : after.toNCtx.idx (Var.ofName y) (.val p) = .ok .here :=
+    scalar_capture_idx_same _ y y p 256 rfl
+  have run (q : PrimTy) (i : Idx after.toNCtx.ctx (.val q))
+      (ht : after.toNCtx.lookupTy (Var.ofName d) = some (.val q))
+      (hi : after.toNCtx.idx (Var.ofName d) (.val q) = .ok i) :=
+    name_assignment_fullwidth_run C after d y .int p q k rows [] hd' hyraw i ht hi rc sc memo
+  by_cases hy : Var.ofName y = Var.ofName d
+  · simp only [hy,↓reduceIte]
+    rw [run p .here (by simp only [after,scalar_capture_lookup,hy,↓reduceIte])
+      (scalar_capture_idx_same _ y d p 256 hy), name_check C after.toNCtx y p .here hty hiy]
+    rfl
+  · simp only [hy,↓reduceIte]
+    by_cases hx : Var.ofName x = Var.ofName d
+    · simp only [hx,↓reduceIte]
+      apply run .uint (.there .here)
+      · simp only [after,scalar_capture_lookup,hy,hx,↓reduceIte]
+      · rw [scalar_capture_idx_ne _ y d p .uint 256 hy,
+          scalar_capture_idx_same Γ x d .uint 256 hx]
+        rfl
+    · simp only [hx,↓reduceIte]
+      apply run .int (.there (.there id))
+      · simp only [after,scalar_capture_lookup,hy,hx,htd,↓reduceIte]
+      · rw [scalar_capture_idx_ne _ y d p .int 256 hy,
+          scalar_capture_idx_ne Γ x d .uint .int 256 hx,hid]
+        rfl
+
+/-- Primitive signed-result assignment succeeds at a signed selected destination and
+retains the exact type refusal when the older uint capture shadows it. -/
+theorem assignment_after_uint_int (Γ : ECtx) (d x y : String) (k : Nat)
+    (rows : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256 rows))
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x,.val .uint 256)::Γ) y = .ok ())
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (y,.val .int 256)::(x,.val .uint 256)::Γ
+    elabStmt1With C rc (.assign (.name d) (.name y)) sc (after,k) memo =
+      (if Var.ofName y = Var.ofName d then
+        .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],(after,k)),memo)
+      else if Var.ofName x = Var.ofName d then .error "a int where a uint is expected"
+      else .ok (([SStmt.of after.toNCtx (.assignLocal (.there (.there id))
+        (.simple (.local .here)))],(after,k)),memo)) := by
+  dsimp only
+  let after : ECtx := (y,.val .int 256)::(x,.val .uint 256)::Γ
+  have ht : after.toNCtx.lookupTy (Var.ofName y) = some (.val .int) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hi : after.toNCtx.idx (Var.ofName y) (.val .int) = .ok .here :=
+    scalar_capture_idx_same _ y y .int 256 rfl
+  rw [assignment_after_uint_scalar C Γ d x y .int k rows hd fx fy id htd hid rc sc memo]
+  by_cases hy : Var.ofName y = Var.ofName d
+  · simp only [hy,↓reduceIte]
+  · simp only [hy,↓reduceIte]
+    by_cases hx : Var.ofName x = Var.ofName d
+    · simp only [hx,↓reduceIte]
+      rw [name_check_other C after.toNCtx y .uint .int .here ht hi (by decide)]
+      rfl
+    · simp only [hx,↓reduceIte]
+      rw [name_check C after.toNCtx y .int .here ht hi]
+      rfl
+
+/-- Outer-enum uint-result assignment follows actual destination shadowing; without
+such a uint destination it preserves the exact uint-to-int checker refusal. -/
+theorem assignment_after_two_uint (Γ : ECtx) (d x y : String) (k : Nat)
+    (rows : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256 rows))
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x,.val .uint 256)::Γ) y = .ok ())
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (y,.val .uint 256)::(x,.val .uint 256)::Γ
+    elabStmt1With C rc (.assign (.name d) (.name y)) sc (after,k) memo =
+      (if Var.ofName y = Var.ofName d then
+        .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],(after,k)),memo)
+      else if Var.ofName x = Var.ofName d then
+        .ok (([SStmt.of after.toNCtx (.assignLocal (.there .here) (.simple (.local .here)))],(after,k)),memo)
+      else .error "a uint where a int is expected") := by
+  dsimp only
+  let after : ECtx := (y,.val .uint 256)::(x,.val .uint 256)::Γ
+  have ht : after.toNCtx.lookupTy (Var.ofName y) = some (.val .uint) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hi : after.toNCtx.idx (Var.ofName y) (.val .uint) = .ok .here :=
+    scalar_capture_idx_same _ y y .uint 256 rfl
+  rw [assignment_after_uint_scalar C Γ d x y .uint k rows hd fx fy id htd hid rc sc memo]
+  by_cases hy : Var.ofName y = Var.ofName d
+  · simp only [hy,↓reduceIte]
+  · simp only [hy,↓reduceIte]
+    by_cases hx : Var.ofName x = Var.ofName d
+    · simp only [hx,↓reduceIte]
+      rw [name_check C after.toNCtx y .uint .here ht hi]
+      rfl
+    · simp only [hx,↓reduceIte]
+      rw [name_check_other C after.toNCtx y .int .uint .here ht hi (by decide)]
+      rfl
+
 end Solidity.UncheckedQuotRemProducerV2
 
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.castCapture_int_name' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -718,3 +942,47 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_fullwidth' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_fullwidth
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.checkFresh_lookup_none' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.checkFresh_lookup_none
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.lookup_after_fresh' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.lookup_after_fresh
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrowPost_name_fullwidth' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.narrowPost_name_fullwidth
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.name_assignment_fullwidth_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.name_assignment_fullwidth_run
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.scalar_capture_idx_same' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.scalar_capture_idx_same
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.scalar_capture_idx_ne' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.scalar_capture_idx_ne
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.name_check_other' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.name_check_other
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.scalar_capture_lookup' does not depend on any axioms -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.scalar_capture_lookup
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.assignment_after_uint_scalar' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.assignment_after_uint_scalar
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.assignment_after_uint_int' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.assignment_after_uint_int
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.assignment_after_two_uint' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.assignment_after_two_uint
