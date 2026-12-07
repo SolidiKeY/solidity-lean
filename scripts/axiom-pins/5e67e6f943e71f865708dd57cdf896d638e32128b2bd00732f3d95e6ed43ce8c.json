@@ -1,0 +1,66 @@
+{
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.closed_to_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.hoist_top": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:_private.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.0.Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.preprocessed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_receipt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_alias_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_receipt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min256": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_min8": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_receipt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_signed_rem_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/UncheckedQuotRemProducerV2.lean:Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2.public_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -38,3 +38,12 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSelection.lean` | Actual scalar child synthesis and Source inference retain the distinct-spelling alias branch. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameSynthesis.lean` | Arbitrary-depth intrinsic name selection discharges scalar child synthesis without spelling injectivity. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/FreshName.lean` | Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceContext.lean` | Selected reference-name capture preserves context and derives raw Source lookup outcomes. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceName.lean` | Selected memory-reference names retain the actual fresh bypass and mapping-refusal guards. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ReferenceName.lean` | Arbitrary-depth reference names preserve actual rows, parsed aliases and mapping-refusal guards. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | Elementary scalar declarations retain the actual initializer-conversion outcome. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarLookup.lean` | Arbitrary-depth raw scalar lookup determines actual capture metadata without parsed-name injectivity. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRecapture.lean` | Actual scalar name recapture retains primitive mismatches and Source conversion refusal. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarRetained.lean` | Arbitrary retained scalar rows preserve their Source interpretation through actual aligned name capture. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRecapture.lean` | Deep address recapture preserves first-match metadata and actual Source conversion refusal. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarRetained.lean` | Deep bool and uint8 captures retain nonempty, noncanonical rows without scalar marker admission. |

@@ -396,6 +396,12 @@ private theorem prefix_first_ne (s p : String)
   intro h _ _
   exact ⟨h.symm ▸ hp, fun he => False.elim (hne he)⟩
 
+/-- Public adapter for call assembly, preserving the original private proof. -/
+theorem prefix_first_ne_export (s p : String)
+    (hp : 0 < p.endPos.byteIdx) (hne : s.get 0 ≠ p.get 0) :
+    s.startsWith p = false :=
+  prefix_first_ne s p hp hne
+
 /-- Outer packed, string and byte concatenation select precisely this continuation. -/
 theorem packed_entry_run (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)

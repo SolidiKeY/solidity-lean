@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotRepeated
 
-/-! A saved primitive copy and a subsequent computed update of its original
-slot, using fixed existing Source/model code rather than a chosen new literal. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Actual Source execution retains the old copy while the original slot takes
-its newly computed inverse. The operational lookup is derived by the client. -/
 theorem bool_saved_toggle_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -43,8 +39,6 @@ theorem bool_saved_toggle_source (pre tail : List PrimTy) (b : Bool)
   exact source_cons_normal_run G F (n+5) nps ph d (.stmt s .nil)
     ls mid last st st st firstRun tailRun
 
-/-- The actual model RHS reads the original slot under the saved binding;
-that saved head retains its old value, independently of the new write. -/
 theorem bool_saved_toggle_model (pre tail : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Prog.runC
@@ -56,8 +50,6 @@ theorem bool_saved_toggle_model (pre tail : List PrimTy) (name : Var)
         (TEnv.get (modelBoolSlot tail pre) model.env), List.prefix_refl _⟩ := by
   rfl
 
-/-- Both sequence premises are supplied by concrete producers on the actual
-intermediate context; no desired operand or reached state is a premise. -/
 theorem bool_saved_toggle_agree (pre tail : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalLocalsObligation (C := C) (R := R) (M := M) (k := k)

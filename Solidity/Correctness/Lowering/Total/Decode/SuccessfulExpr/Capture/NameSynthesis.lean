@@ -57,4 +57,39 @@ theorem capture_name_selected_scalar (locals : ECtx) (x : String) (p : PrimTy)
     exact .inr ⟨v, rfl, rfl, rfl, fresh⟩
   | storage R path child fresh => cases Except.ok.inj (child.symm.trans synthesis)
   | memory R path child fresh => cases Except.ok.inj (child.symm.trans synthesis)
+/-- The selected intrinsic alias supplies its actual storage-reference synthesis child. -/
+theorem synth_name_selected_alias (locals : ECtx) (x : String) (R : RefTy)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.alias R)) :
+    ∃ sp, synth C locals.toNCtx (.name x) = .ok (.path (.ref R) sp) := by
+  obtain ⟨⟨idx, named⟩, success⟩ := selected_find locals.toNCtx (Var.ofName x) (.alias R) found
+  refine ⟨.alias idx, ?_⟩
+  rw [synth]
+  simp only [found, NCtx.idx, success, Except.map, bind, Except.bind]
+  rfl
+
+/-- A map-free selected memory slot supplies its actual reference synthesis child. -/
+theorem synth_name_selected_mem (locals : ECtx) (x : String) (R : RefTy)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.mem R))
+    (hm : (Ty.ref R).mapFree = true) :
+    ∃ mp, synth C locals.toNCtx (.name x) = .ok (.mpath (.ref R) mp) := by
+  obtain ⟨⟨idx, named⟩, success⟩ := selected_find locals.toNCtx (Var.ofName x) (.mem R) found
+  refine ⟨.var idx hm, ?_⟩
+  rw [synth]
+  simp only [found, NCtx.idx, success, Except.map, bind, Except.bind]
+  split
+  · rfl
+  · rename_i h; simp_all
+
+/-- Mapping-bearing selected memory slots refuse before attempting their intrinsic index. -/
+theorem synth_name_selected_mem_refused (locals : ECtx) (x : String) (R : RefTy)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.mem R))
+    (hm : (Ty.ref R).mapFree = false) :
+    synth C locals.toNCtx (.name x) =
+      .error s!"{x} is a memory local of a type that holds a mapping" := by
+  rw [synth]
+  simp only [found]
+  split
+  · rename_i h; simp_all
+  · rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

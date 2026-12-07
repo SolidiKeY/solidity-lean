@@ -102,3 +102,4 @@ registries").
 | Label execution | [label-execution.md](module-map/label-execution.md) |
 | Executable bytecode selection | [bytecode-selection.md](module-map/bytecode-selection.md) |
 | ABI packet consumers | [abi-world.md](module-map/abi-world.md) |
+| Capture correspondence | [capture.md](module-map/capture.md) |

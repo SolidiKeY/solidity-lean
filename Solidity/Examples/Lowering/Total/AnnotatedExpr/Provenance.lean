@@ -486,6 +486,142 @@ example (T : Decode.Tables) (G : Source.Glob writeCtx.env) (F : Source.Fr)
       (.ok (.val (.bool true)), (.cons (.bool true)
         (.cons (Source.intWrap Source.IntTy.u256 99)
           (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := rfl
+private def twiceCtx : Source.Ctx := (writeCtx.push "fresh" .bool).push "count" (.int Source.IntTy.u256)
+private def twiceRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] twiceCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- Actual name inference crosses both new bindings in their source-context order. -/
+example (T : Decode.Tables) :
+    (twiceRead T).2.val.typed.toR = .local (.there (.there (.there .here))) := rfl
+/-- The actual registered read transports arbitrary old locals beneath the heterogeneous prefix. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (counter : Source.Val writeCtx.env.layout (.int Source.IntTy.u256))
+    (flag : Source.Val writeCtx.env.layout .bool)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F n p known).run (.cons counter (.cons flag locals), state) =
+      let result := (((readOriginal T).2.val.annotate m).eval G F n p known).run (locals, state)
+      (result.1, (.cons counter (.cons flag result.2.1), result.2.2)) :=
+  Expr.eval_local_prefix (.there .here) m G F n p known (.cons counter (.cons flag .nil)) locals state
+/-- A one-tick read still selects the old uint8, not either added value, and preserves every slot. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    (((twiceRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+          (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state)) := rfl
+private def repeatedPrefix : List (String × Source.STy) :=
+  [("fresh", .int Source.IntTy.u256), ("fresh", .bool)]
+private def repeatedCtx : Source.Ctx := {writeCtx with locals := repeatedPrefix ++ writeCtx.locals}
+/-- Prefix names may repeat: only shadowing the queried name would prevent this transport. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx repeatedCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] repeatedCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, ⟨.local idx, m⟩⟩ : Σ ty, Expr repeatedCtx.env repeatedCtx.tys ty) ∧
+      idx = .there (.there (.there .here)) := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := n) repeatedPrefix rfl rfl rfl rfl
+    (by intro binding member; simp [repeatedPrefix] at member; rcases member with rfl | rfl <;> decide) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+/-- The empty prefix constructs the original chosen local without any index shift. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx writeCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, ⟨.local idx, m⟩⟩ : Σ ty, Expr writeCtx.env writeCtx.tys ty) ∧
+      idx = .there .here := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := n) [] rfl rfl rfl rfl (by simp) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+private def repeatedValues {E : Source.Env} : Source.Locals E.layout (repeatedPrefix.map Prod.snd) :=
+  .cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true) .nil)
+/-- The actual named-context cast preserves the heterogeneous prefix's order and every old local. -/
+example (locals : Source.Locals writeCtx.env.layout writeCtx.tys) :
+    namedPrefixLocals writeCtx repeatedPrefix repeatedValues locals =
+      .cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true) locals) := rfl
+/-- Consume the joined constructor's chosen inference and runtime relation for repeated prefix names. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ∃ after : Expr writeCtx.env repeatedCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] repeatedCtx "#readLocal" [raw] 1 true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, after⟩ : Σ ty, Expr writeCtx.env repeatedCtx.tys ty) ∧
+      (after.eval G F 1).run (namedPrefixLocals writeCtx repeatedPrefix repeatedValues
+          (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+        (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+          (namedPrefixLocals writeCtx repeatedPrefix repeatedValues
+            (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := by
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_prefix_eval
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := 0) repeatedPrefix rfl rfl rfl rfl
+    (by intro binding member; simp [repeatedPrefix] at member; rcases member with rfl | rfl <;> decide) true m
+  refine ⟨after, ha, ?_⟩
+  have chosen : (some (⟨.int Source.IntTy.u8, Expr.mk (.local (.there .here)) m⟩ :
+      Σ ty, Expr writeCtx.env writeCtx.tys ty)) = some ⟨.int Source.IntTy.u8, before⟩ := hb
+  have term : before = Expr.mk (.local (.there .here)) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj chosen)).2).symm
+  rw [transport, term]
+  rfl
+/-- An empty named prefix is the actual identity on stores, including reference-valued locals. -/
+example (Γ : Source.Ctx) (locals : Source.Locals Γ.env.layout Γ.tys) :
+    namedPrefixLocals Γ [] .nil locals = locals := rfl
+private def shadowPrefix : List (String × Source.STy) :=
+  [("fresh", .int Source.IntTy.u256), ("src", .bool), ("src", .int Source.IntTy.u256)]
+private def shadowPrefixCtx : Source.Ctx := {writeCtx with locals := shadowPrefix ++ writeCtx.locals}
+/-- The generic first-match construction skips fresh bindings and ignores later same-name types. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx shadowPrefixCtx.tys .bool,
+      (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.bool, ⟨.local idx, m⟩⟩ : Σ ty, Expr writeCtx.env shadowPrefixCtx.tys ty) ∧
+      idx = .there .here := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_shadow_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := .bool) (n := n) [("fresh", .int Source.IntTy.u256)]
+    [("src", .int Source.IntTy.u256)] rfl rfl
+    (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+private def shadowPrefixRead (T : Decode.Tables) :=
+  (Registered.inferSyntax T [readEntry] shadowPrefixCtx "#readLocal" [raw] 1 true).get (by rfl)
+/-- The actual registered computation reads the first added src and preserves both shadowed values. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    (((shadowPrefixRead T).2.val.annotate m).eval G F 1).run
+      (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
+        (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state) =
+      (.ok (.val (.bool true)), (.cons (Source.intWrap Source.IntTy.u256 13)
+        (.cons (.bool true) (.cons (Source.intWrap Source.IntTy.u256 42) locals)), state)) := rfl
+private def shadowCalldataCtx : Source.Ctx :=
+  {writeCtx with locals := [("fresh", .int Source.IntTy.u256), ("src", calldataBools), ("src", .bool)] ++ writeCtx.locals}
+/-- The selected new calldata local retains refusal and timeout, not the old scalar's successful read. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (value : Source.Val writeCtx.env.layout calldataBools)
+    (locals : Source.Locals writeCtx.env.layout writeCtx.tys) (state : Source.St writeCtx.env) :
+    ∃ after : Expr writeCtx.env shadowCalldataCtx.tys calldataBools,
+      (Registered.inferSyntax T [readEntry] shadowCalldataCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨calldataBools, after⟩ : Σ ty, Expr writeCtx.env shadowCalldataCtx.tys ty) ∧
+      (after.eval G F 1 none false).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error (.stuck "unsupported calldata observation"),
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) ∧
+      (after.eval G F 0 none true).run
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state) =
+        (.error .timeout,
+          (.cons (Source.intWrap Source.IntTy.u256 13) (.cons value (.cons (.bool true) locals)), state)) := by
+  obtain ⟨after, inferred, transport⟩ := Registered.infer_local_shadow_prefix_eval
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (τ := calldataBools) (n := n) [("fresh", .int Source.IntTy.u256)] [("src", .bool)]
+    rfl rfl (by intro binding member; simp only [List.mem_singleton] at member; subst binding; decide) true m
+  refine ⟨after, inferred, ?_, ?_⟩
+  · exact transport G F 1 none false (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
+  · exact transport G F 0 none true (.cons (Source.intWrap Source.IntTy.u256 13) .nil)
+      value (.cons (.bool true) locals) state
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
@@ -991,5 +1127,361 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree 
     (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
       (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
   rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+/-- A real folded result reaches a state-changing continuation with the actual raw output and scope. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C rc ambient
+      (fun scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × Bool × ElabScope))) sc st memo =
+      .ok (((.num 2, ambient, sc), (st.1, st.2 + 1)), memo) := by
+  simpa only [Tree.checked_fromRaw, rootMode] using Tree.hoistSyntax_bind_ok (out := .num 2) t C rc ambient
+    (fun _ out scope state cache => .ok (((out.1, out.2.2.checked, scope), (state.1, state.2 + 1)), cache))
+    sc st st memo memo [] (by
+      rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+      rfl)
+/-- Actual fractional-fold refusal prevents an arbitrary post-hoist continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (next : SProg C → (Σ out, Tree (.binop .div (.num 1) (.num 2)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "a non-integral rational constant" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+private def advancingRec (C : Contract) (rc : ElabRec C) (context : ECtx) : ElabRec C :=
+  {rc with
+    hoist := fun raw _ st memo =>
+      .ok ((([], raw), (context, st.2 + 3)), {memo with starts := ("child", st.2) :: memo.starts})}
+/-- The actual negative-fold callback changes context, counter and memo before continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.unop .neg (.num 2), sc, st.2 + 3), (context, (st.2 + 3) + 1)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  exact Tree.hoistSyntax_neg_bind_ok (k := 2) (a := .num 2) (out := .unop .neg (.num 2))
+    t C (advancingRec C rc context) ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), (state.1, state.2 + 1)), cache))
+    sc st (context, st.2 + 3) (context, st.2 + 3) memo
+    {memo with starts := ("child", st.2) :: memo.starts}
+    {memo with starts := ("child", st.2) :: memo.starts} [] [] rfl rfl rfl
+/-- Actual child failure stops before narrowing and every possible continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw msg} ambient
+        next program out) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (folded := rfl)]
+  rfl
+/-- A continuation may itself fail after the real child state changes and literal narrowing. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx) (msg : String)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_neg_bind_run (k := 2) (next := fun _ _ => (throw msg : ElabM Nat)) (folded := rfl)]
+  rfl
+private def uncapturedUpdateRec (C : Contract) (rc : ElabRec C) (context : ECtx) : ElabRec C :=
+  {rc with hoist := fun _ =>
+    (advancingRec C rc (("x", .val .int 8) :: context)).hoist (.incDec .preInc (.name "x"))}
+private theorem uncapturedUpdate_check (C : Contract) [FreshNames] (Γ : NCtx) :
+    check C Γ .int (.unop .neg (.incDec .preInc (.name "x"))) =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  rw [check, checkVia, synth, synth] <;> first | rfl | simp
+private theorem uncapturedUpdate_narrow (C : Contract) [FreshNames] (sc : ElabScope)
+    (context : ECtx) (k : Nat) (memo : CallMemo) :
+    narrowCapture C (.unop .neg (.incDec .preInc (.name "x"))) sc (("x", .val .int 8) :: context, k) memo =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  have width : checkedNarrow? C (("x", .val .int 8) :: context)
+      (.unop .neg (.incDec .preInc (.name "x"))) = some (.int, 8) := rfl
+  simp only [narrowCapture, bind, ReaderT.bind, StateT.bind, ctx, nctx, checkIn,
+    pure, ReaderT.pure, StateT.pure, get, getThe, MonadStateOf.get, StateT.get,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift, Except.bind, Except.pure, width]
+  rw [uncapturedUpdate_check C (ECtx.toNCtx (("x", .val .int 8) :: context))]
+  rfl
+/-- The returned update is narrow, but the unchanged value checker refuses the unhoisted update. -/
+example (C : Contract) [FreshNames] (sc : ElabScope) (context : ECtx) (k : Nat) (memo : CallMemo) :
+    checkedNarrow? C (("x", .val .int 8) :: context) (.unop .neg (.incDec .preInc (.name "x"))) =
+        some (.int, 8) ∧
+      narrowCapture C (.unop .neg (.incDec .preInc (.name "x"))) sc (("x", .val .int 8) :: context, k) memo =
+        .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" :=
+  ⟨rfl, uncapturedUpdate_narrow C sc context k memo⟩
+/-- A real child state change is followed by narrowing refusal, before any arbitrary continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo =
+      .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  exact Tree.hoistSyntax_neg_bind_capture_error (k := 2) (a := .incDec .preInc (.name "x"))
+    t C (uncapturedUpdateRec C rc context) ambient next sc st (("x", .val .int 8) :: context, st.2 + 3) memo
+    {memo with starts := ("child", st.2) :: memo.starts} [] rfl rfl
+    (uncapturedUpdate_narrow C sc context (st.2 + 3) _)
+/-- Real named selection pads the missing zipped value before a state-changing callback.
+The output order is declaration order, while original provenance remains the named input. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do
+      let (_, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+      (fun scope state cache => .ok (((out.1, scope, state.2), state), cache) :
+        ElabM (RawExpr × ElabScope × Nat))) sc st memo =
+      .ok (((.call "Pair" [.num 0, .num 2], sc, st.2 + 3), (context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+  rw [Tree.hoistSyntax_named_bind_run C (advancingRec C rc context) "Pair" ["b", "a"] [.num 2] t ambient
+    (fun _ out scope state cache => .ok (((out.1, scope, state.2), state), cache))
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  rw [fields]
+  rfl
+private def extraEffect : RawExpr := .incDec .preInc (.name "unused")
+/-- The trailing effect is omitted by zipped selection but remains in the original effect scan. -/
+example : (namedSelections ["b", "a"] [.num 2, .num 1, extraEffect] ["a", "b"]).map Prod.snd =
+    [.num 1, .num 2] ∧ [.num 2, .num 1, extraEffect].any (·.hasIncDec) = true := by
+  constructor
+  · rfl
+  · simp [extraEffect, RawExpr.hasIncDec, RawExpr.any]
+/-- Reordered names reject the omitted effect before any callback or continuation can run. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error "Pair({…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_named_effect_error
+  · rw [fields]; rfl
+  · rw [fields]; rfl
+  · simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any]
+/-- In declaration order the same extra effect does not trigger reordering refusal; callback runs. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["a", "b"] [.num 1, .num 2, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["a", "b"] [.num 1, .num 2, extraEffect]) × Tree out) → ElabM Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback reached"} ambient
+        next program out) sc st memo = .error "callback reached" := by
+  rw [Tree.hoistSyntax_named_bind_run C _ _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by simp [fields])]
+  rfl
+/-- Actual whole-fold success fixes both trees and the complete unchanged producer receipt. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t original : Tree foldRaw)
+    (output : Tree (.num 2)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .ok ((([], ⟨.num 2, (original, output)⟩), st), memo) ↔
+      original = t ∧ output = Tree.fromRaw ambient (.num 2) := by
+  rw [Tree.hoistSyntax_ok_iff, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  exact ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩
+/-- A forged output check cannot be reported as a successful annotation of the folded literal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc true sc st memo ≠
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw false (.num 2))⟩), st), memo) := by
+  intro success
+  have trees := (Tree.hoistSyntax_ok_iff t t (Tree.fromRaw false (.num 2)) C rc true []
+    sc st st memo memo).mp success
+  have checks := congrArg Tree.checked trees.2.2
+  simp only [Tree.checked_fromRaw, rootMode] at checks
+  cases checks
+/-- An annotated refusal recovers the exact original refusal message, without a post-state. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg ↔ msg = "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_error_iff, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  change Except.error "a non-integral rational constant" = Except.error msg ↔ _
+  simp [eq_comm]
+/-- Actual negative-fold callback states, not the initial ones, characterize continuation success. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        next program out) sc st memo = .ok ((value, final), finalMemo) ↔
+      next [] ⟨.unop .neg (.num 2), (t, Tree.fromRaw ambient (.unop .neg (.num 2)))⟩
+        sc (context, st.2 + 3) {memo with starts := ("child", st.2) :: memo.starts} =
+          .ok ((value, final), finalMemo) := by
+  have receipt : hoistWith C (advancingRec C rc context) (.binop .sub (.num 1) (.num 3)) sc st memo =
+      .ok ((([], .unop .neg (.num 2)), (context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := by
+    rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C _ (k := 2) rfl]
+    rfl
+  rw [Tree.hoistSyntax_bind_ok_iff, receipt]
+  simp [and_assoc]
+/-- After callback-free folding, the recovered failure must belong to the continuation. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (next : SProg C → (Σ out, Tree foldRaw × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      next [] ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩ sc st memo = .error msg := by
+  have receipt : hoistWith C rc foldRaw sc st memo = .ok ((([], .num 2), st), memo) := by
+    rw [Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+    rfl
+  rw [Tree.hoistSyntax_bind_error_iff, receipt]
+  simp [and_assoc]
+private def selectedRec (C : Contract) (rc : ElabRec C) (context : ECtx) (selected : RawExpr → Bool) : ElabRec C :=
+  {rc with hoist := fun raw =>
+    if selected raw then (advancingRec C rc context).hoist raw else throw "unselected callback"}
+/-- Callbacks disagree off the reached input: no global callback equivalence is available. -/
+example (C : Contract) (rc : ElabRec C) (context : ECtx)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (selectedRec C rc context (fun | .num 2 => true | _ => false)).hoist (.num 3) sc st memo = .error "unselected callback" ∧
+      (advancingRec C rc context).hoist (.num 3) sc st memo =
+        .ok ((([], .num 3), (context, st.2 + 3)), {memo with starts := ("child", st.2) :: memo.starts}) :=
+  ⟨rfl, rfl⟩
+/-- Agreement at the actual negative-fold child preserves every subsequent action and failure. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C (selectedRec C rc context (fun | .num 2 => true | _ => false)) ambient
+        next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+          next program out) sc st memo := by
+  exact Tree.hoistSyntax_neg_callback_congr t C _ _ ambient next sc st memo (k := 2) rfl rfl
+/-- Named selection agreement is checked on the actual padded call, not the original argument list. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C (selectedRec C rc context (fun | .call "Pair" [.num 0, .num 2] => true | _ => false)) ambient
+        next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+          next program out) sc st memo := by
+  apply Tree.hoistSyntax_named_callback_congr
+  · rw [fields]; rfl
+  · rw [fields]; rfl
+  · simp [fields, RawExpr.hasIncDec, RawExpr.any]
+  · rw [fields]; rfl
+/-- Whole (1/2)*4 folding bypasses even callbacks that abort or mutate every state.
+No child-fold receipt is required for the fractional subexpression. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree foldRaw) (next : SProg C → (Σ out, Tree foldRaw × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback forbidden"} ambient
+        next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+          next program out) sc st memo := by
+  rw [Tree.hoistSyntax_num_bind (k := 2) (folded := rfl),
+    Tree.hoistSyntax_num_bind (k := 2) (folded := rfl)]
+/-- The fractional subexpression itself refuses, before either callback or a state-changing continuation. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (fun _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache) : ElabM Nat)) sc st memo =
+      .error "a non-integral rational constant" := by
+  exact Tree.hoistSyntax_fold_error_bind t C (advancingRec C rc context) ambient
+    (fun _ _ _ state cache => .ok ((state.2, (state.1, state.2 + 1)), cache)) sc st memo rfl
+/-- Recovered intermediate receipts rule out success after the actual narrowing refusal,
+even when the child already changed context, counter and memo and the continuation is arbitrary. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo ≠ .ok ((value, final), finalMemo) := by
+  intro success
+  obtain ⟨P, a, st₁, memo₁, Q, out, st₂, memo₂, child, capture, _⟩ :=
+    (Tree.hoistSyntax_neg_bind_ok_iff t C (uncapturedUpdateRec C rc context) ambient next
+      sc st final memo finalMemo value (k := 2) rfl).mp success
+  change Except.ok ((([], .incDec .preInc (.name "x")), (("x", .val .int 8) :: context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) = .ok (((P, a), st₁), memo₁) at child
+  cases child
+  rw [uncapturedUpdate_narrow] at capture
+  cases capture
+/-- Actual narrowing refusal fixes the error message, regardless of the later continuation. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+        next program out) sc st memo = .error msg ↔
+      msg = "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
+  rw [Tree.hoistSyntax_neg_bind_error_iff (k := 2) (folded := rfl)]
+  have child : (uncapturedUpdateRec C rc context).hoist (.num 2) sc st memo =
+      .ok ((([], .incDec .preInc (.name "x")), (("x", .val .int 8) :: context, st.2 + 3)),
+        {memo with starts := ("child", st.2) :: memo.starts}) := rfl
+  rw [child]
+  simp [and_assoc, uncapturedUpdate_narrow, eq_comm]
+/-- A later failure is admitted by actual successful child and narrowing receipts,
+including the child's changed context, counter and memo. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_neg_bind_error_iff t C (advancingRec C rc context) ambient
+    (fun _ _ => (throw msg : ElabM Nat)) sc st memo msg (k := 2) rfl).mpr
+  refine Or.inr ⟨[], .num 2, (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, Or.inr ?_⟩
+  exact ⟨[], .unop .neg (.num 2), (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, rfl, rfl⟩
+/-- A padded named call succeeds exactly when its continuation succeeds at the callback's
+changed context, counter and memo; no equality of argument and name lengths is needed. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        next program out) sc st memo = .ok ((value, final), finalMemo) ↔
+      next [] ⟨.call "Pair" [.num 0, .num 2],
+        (t, Tree.fromRaw ambient (.call "Pair" [.num 0, .num 2]))⟩ sc (context, st.2 + 3)
+        {memo with starts := ("child", st.2) :: memo.starts} = .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_named_bind_ok_iff]
+  simp [fields, namedSelections, namedOrigin, advancingRec, RawExpr.hasIncDec, RawExpr.any, and_assoc]
+  rfl
+/-- Success would recover the original effect guard, including the omitted extra argument. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2, .num 1, extraEffect]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo ≠
+      .ok ((value, final), finalMemo) := by
+  intro success
+  have effects := (Tree.hoistSyntax_named_bind_ok_iff C rc _ _ _ t ambient next
+    sc st final memo finalMemo value).mp success |>.2.2.1
+  simp [fields, extraEffect, RawExpr.hasIncDec, RawExpr.any] at effects
+/-- A padded selection's callback refusal fixes the error before any continuation runs. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C {rc with hoist := fun _ => throw "callback"} ambient
+        next program out) sc st memo = .error msg ↔ msg = "callback" := by
+  rw [Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient next
+    (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any])]
+  change ((Except.error "callback" : Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo)) = _ ∨ _) ↔ _
+  constructor
+  · rintro (failure | ⟨program, out, middle, middleMemo, impossible, _⟩)
+    · exact (Except.error.inj failure).symm
+    · change Except.error "callback" = Except.ok _ at impossible
+      cases impossible
+  · intro failure
+    subst msg
+    exact Or.inl rfl
+/-- A later named-call failure requires the real changed callback states, including padding. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2])) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (_, _) ← t.hoistSyntax C (advancingRec C rc context) ambient
+        (throw msg : ElabM Nat)) sc st memo = .error msg := by
+  apply (Tree.hoistSyntax_named_bind_error_iff C _ _ _ _ t ambient
+    (fun _ _ => (throw msg : ElabM Nat)) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp [fields, RawExpr.hasIncDec, RawExpr.any]) sc st memo msg).mpr
+  refine Or.inr ⟨[], .call "Pair" [.num 0, .num 2], (context, st.2 + 3),
+    {memo with starts := ("child", st.2) :: memo.starts}, ?_, rfl⟩
+  rw [fields]; rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

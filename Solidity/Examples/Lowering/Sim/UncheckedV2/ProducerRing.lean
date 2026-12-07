@@ -44,12 +44,102 @@ theorem signed_mul_alias :
     ((Prog.run (State.init C) signedMul).toOption.map fun out =>
       (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there (.there .here)))) out.st.env).val) = some (-128) := by decide +kernel
 
+open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
+
+/-- The actual quotation emits the retained-capture shape used by the adapter. -/
+theorem signed_add_capture_shape : signedAdd =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 127 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 1 (by decide)))))
+        (signedCaptures 8 .add (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          (.there .here) (.there .here) .here)) := by rfl
+
+/-- Multiplication uses the same capture order even when its result overflows. -/
+theorem signed_mul_capture_shape : signedMul =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 64 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 2 (by decide)))))
+        (signedCaptures 8 .mul (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          (.there .here) (.there .here) .here)) := by rfl
+
+private def CLeft : Contract := { C with evalOrder := .viaIR }
+private def signedSubLeft := sol[CLeft]{
+  int8 x = 0; int8 y = 1; unchecked { y = x - y; };
+}
+
+/-- The alternate schedule captures left first without reversing subtraction. -/
+theorem signed_sub_left_capture_shape : signedSubLeft =
+    .cons (.declLocal .int (.user "x") (some (.simple (.lit 0 (by decide)))))
+      (.cons (.declLocal .int (.user "y") (some (.simple (.lit 1 (by decide)))))
+        (signedCapturesLTR 8 .sub (.fresh "se" 1) (.fresh "se" 2) (.fresh "se" 3)
+          .here (.there .here) .here)) := by rfl
+
+/-- Destination/right-operand aliasing retains the original right operand. -/
+theorem signed_sub_left_alias :
+    ((Prog.run (State.init CLeft) signedSubLeft).toOption.map fun out =>
+      (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there .here))) out.st.env).val) = some (-1) := by decide +kernel
+
+#print axioms signedCapturesLTR_run
+#print axioms signedCapturesLTR_simulates
+#print axioms signed_sub_left_capture_shape
+#print axioms signed_sub_left_alias
+
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.uncheck_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.lower_assignment
 #print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.chain_assignment
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_run
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAtValue_eq_cast
+#print axioms Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing.signedAt_assignment_eq
+#print axioms signedAtValue_congr
+#print axioms signed_ring_eval
+#print axioms signedCaptures_run
+#print axioms signedCaptures_matching
+#print axioms signedCaptures_simulates
+#print axioms signed_add_capture_shape
+#print axioms signed_mul_capture_shape
 #print axioms unsigned_add_alias
 #print axioms signed_add_alias
 #print axioms unsigned_sub_alias
 #print axioms signed_mul_alias
+
+private def sourceContext : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Solidity.Correctness.Lowering.Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Solidity.Correctness.Lowering.Total.Decode.contractName, locals := [] }
+
+/-- Source resolution covers all widths/signs with all three names aliased. -/
+private def aliasMember (t : Source.IntTy) :
+    LocalRing sourceContext [("x", .int t)] t "x" "x" "x" :=
+  ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- All three names may alias at every supported integer type and ring operator. -/
+theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :
+    Source.RStmt.block ((aliasMember t).derivation op).toR =
+      Solidity.Correctness.Lowering.Sim.UncheckedV2.convertedArithmeticBlock
+        (R := []) (M := false) t op .here .here .here (.inl (integer_implicit sourceContext t)) :=
+  (aliasMember t).resolved op
+
+#print axioms width_context_matching
+#print axioms integer_context_matching
+#print axioms source_provenance
+#print axioms LocalRing.resolved
+#print axioms LocalRing.resolved_run
+#print axioms source_alias_resolved
+
+local instance : FreshNames := Solidity.Goals.Shrink.Lowering.productionNames
+
+/-- Actual scalar synthesis selects the newest parsed name, skipping an
+unrelated primitive and retaining an older shadowed binding in the context. -/
+theorem name_shadow_selection :
+    synth C [(Var.ofName "pad", .val .bool), (Var.ofName "x", .val .int),
+      (Var.ofName "x", .val .uint)] (.name "x") =
+      .ok (.val .int (.simple (.local (.there .here)))) := by
+  rw [synth]
+  rfl
+
+#print axioms chain_scopedCaptures
+#print axioms selected_name_position
+#print axioms selected_name_mapped
+#print axioms selected_local_mapped
+#print axioms LocalRing.spells_request
+#print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing

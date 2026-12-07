@@ -61,6 +61,121 @@ private def trace (p : PrimTy) (bits : Nat) : Except String (String × Nat × Na
 #guard_msgs in
 #eval trace .int 256
 
+/-- All three names may resolve to the same unsigned slot; resolution still
+preserves the typed exponent and the two conversions. -/
+example :
+    let t := UnsignedNarrowing.ty 8 (by decide)
+    let h : ProducerPower.Locals source (L t) t 8 (by decide) "z" "z" "z" :=
+      ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    Source.RStmt.block (ProducerPower.Locals.derivation h).toR =
+      convertedPowerBlock t 8 (by decide) .here .here .here (.inr rfl) := by
+  exact ProducerPower.Locals.resolved _
+
+/-- Actual unchecked respelling preserves the all-aliased assignment order. -/
+example : uncheckStmts [.assign (.name "z") (.binop .pow (.name "z") (.name "z"))] =
+    .ok [.assign (.name "z") (.binop .powW (.name "z") (.name "z"))] :=
+  ProducerPower.uncheck_assignment "z" "z" "z"
+
+/-- Actual chaining keeps both signed capture slots when the destination
+aliases the base. This is placement of candidate parts, not an elab receipt. -/
+example :
+    SProg.chain [.user "a", .user "b"] [.val .int, .val .uint]
+      (ProducerPower.captureParts (K := C) [(.user "a", .val .int), (.user "b", .val .uint)]
+        ⟨true, 8, by decide⟩ (.user "se7") (.user "se8") .here .here (.there .here)) =
+      .ok ⟨[.val .int, .val .uint, .val .int, .val .uint],
+        PowerCaptureTransport.signedPrefix 8 (.user "se7") (.user "se8") .here
+          (.simple (.local .here)) (.simple (.local (.there (.there .here))))⟩ :=
+  ProducerPower.capture_chain (K := C) [(.user "a", .val .int), (.user "b", .val .uint)]
+    ⟨true, 8, by decide⟩ (.user "se7") (.user "se8") .here .here (.there .here)
+
+#print axioms ProducerPower.capture_chain
+#print axioms ProducerPower.Locals.capture_simulates
+#print axioms ProducerPower.uncheck_assignment
 #print axioms ProducerPower.lowered
 #print axioms ProducerPower.Locals.resolved
+
+/-- Kernel controls for actual preprocessing; these are not public-entry receipts. -/
+example : narrowPure C true [("a", .val .uint 8)]
+    (.binop .powW (.name "a") (.name "a")) =
+      .ok (.binop .mod (.binop .powW (.name "a") (.name "a")) (.num 256)) :=
+  ProducerPower.narrow_unsigned_local_power C _ "a" "a" 8 rfl
+
+example : narrowPure C true [("a", .val .uint 256), ("b", .val .uint 8)]
+    (.binop .powW (.name "a") (.name "b")) =
+      .ok (.binop .powW (.name "a") (.name "b")) :=
+  ProducerPower.narrow_unsigned_local_power C _ "a" "b" 256 rfl
+
+example : narrowPure C true [("a", .val .int 8), ("b", .val .uint 8)]
+    (.binop .powW (.name "a") (.name "b")) =
+      .ok (.call "int8" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) :=
+  ProducerPower.narrow_signed_local_power C _ "a" "b" 8 rfl
+
+private def collisionEC : ECtx :=
+  [("z", .val .uint 8), ("se01", .val .uint 8),
+    ("se1", .val .uint 8), ("b", .val .uint 8)]
+private def u8 := UnsignedNarrowing.ty 8 (by decide)
+private def collisionSL : List (String × Source.STy) :=
+  [("z", .int u8), ("se01", .int u8), ("se1", .int u8), ("b", .int u8)]
+private def collisionTyped : ProducerPower.Locals source collisionSL u8 8 (by decide)
+    "z" "se1" "b" := ⟨0, 2, 3, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Source selects the third local, while intrinsic name parsing aliases it
+with the second local. Both have the same supported uint8 type. -/
+theorem collision_selection :
+    (source.at collisionSL).resolve "se1" = some (.loc 2) ∧
+    Var.ofName "se01" = Var.ofName "se1" := ⟨rfl, rfl⟩
+
+theorem collision_synth : synth C collisionEC.toNCtx (.name "se1") =
+    .ok (.val .uint (.simple (.local (.there .here)))) := by
+  rw [synth]
+  rfl
+
+private def collisionSource (st : Source.St source.env) :
+    Source.EMState source.env (Source.tysOf collisionSL) :=
+  (.cons (.int 0 (by decide)) (.cons (.int 2 (by decide))
+    (.cons (.int 3 (by decide)) (.cons (.int 2 (by decide)) .nil))), st)
+
+/-- The actual typed Source spelling writes 9 and preserves all other locals
+and the complete global state, for either pipeline. -/
+theorem collision_source (G : Source.Glob source.env) (F : Source.Fr)
+    (st : Source.St source.env) :
+    (Source.execS G F 20 0 none (.block collisionTyped.derivation.toR)
+      (collisionSource st).1).run (.nil, st) =
+      (.ok (.normal (.cons (.int 9 (by decide)) (.cons (.int 2 (by decide))
+        (.cons (.int 3 (by decide)) (.cons (.int 2 (by decide)) .nil))))),
+        (.nil, st)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+/-- Execute the actual public pipeline. A block restores the caller context
+so the observation reads its destination rather than any temporary. -/
+private def collisionProbe : Except String (String × List Int × Nat × Nat) := do
+  let sc : ElabScope := { funs := [] }
+  let ((lowered, st), memo) ← lowerLoops none (ProducerPower.raw "z" "se1" "b")
+    sc (collisionEC, 7) {}
+  let ((parts, st'), _) ← elabStmtsP C lowered sc st memo
+  let names := collisionEC.toNCtx
+  let ⟨_, code⟩ ← SProg.chain names.names names.ctx parts
+  let target : State C names.ctx :=
+    ((((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push
+      (t := .val .uint) ⟨3, by decide⟩).push (t := .val .uint) ⟨2, by decide⟩).push
+        (t := .val .uint) ⟨0, by decide⟩
+  match (Prog.cons (.block code) .nil).runF 0 target with
+  | .error _ => throw "target halted"
+  | .ok result => pure (code.toStr [.user "z", .user "earlier", .user "base", .user "exponent"],
+      [(TEnv.get .here result.st.env).val,
+       (TEnv.get (.there .here) result.st.env).val,
+       (TEnv.get (.there (.there .here)) result.st.env).val,
+       (TEnv.get (.there (.there (.there .here))) result.st.env).val], st.2, st'.2)
+
+-- Executable public-producer evidence, distinct from the kernel Source and lookup controls.
+/-- info: Except.ok ("z = (earlier **% exponent) % 256;", [4, 2, 3, 2], 7, 7) -/
+#guard_msgs in
+#eval collisionProbe
+#print axioms ProducerPower.local_power_type
+#print axioms ProducerPower.narrow_signed_local_power
+#print axioms ProducerPower.narrow_unsigned_local_power
+#print axioms collision_selection
+#print axioms collision_synth
+#print axioms collision_source
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

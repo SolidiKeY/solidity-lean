@@ -4,6 +4,15 @@ import Solidity.Goals.GoalPinsSpec
 namespace Solidity.GoalPins.ActiveMembership
 open Lean Solidity.Goals.GoalPinSpecV2
 
+theorem erase_idem (e : Expr) : erase (erase e) = erase e := by
+  induction e <;> simp only [erase, *]
+theorem step_erase (env : Environment) (fuel : Nat) (t : Task) :
+    step env fuel { t with expression := erase t.expression } = step env fuel t := by
+  cases t
+  simp only [step, inferred, label, folded, argumentTasks, child, template,
+    erase_idem]
+  rfl
+
 def TaskRel (a b : Task) : Prop :=
   a.params = b.params ∧ a.locals = b.locals ∧
   a.expression = b.expression ∧ ∀ n, a.active.contains n = b.active.contains n
@@ -414,3 +423,142 @@ theorem step_simulation (env : Environment) (fuel : Nat) {a b : Task}
           | recInfo d => simpa only [bind_pure] using folded_simulation h (.recInfo d) (task_arguments h (erase b.expression))
 
 end Solidity.GoalPins.ActiveMembership
+
+namespace Solidity.GoalPins.Erasure
+open Lean Solidity.Goals.GoalPinSpecV2
+
+private def eraseShared : Expr → Expr
+  | e@(.app f a) => e.updateApp! (eraseShared f) (eraseShared a)
+  | e@(.lam .anonymous t b bi) => e.updateLambda! bi (eraseShared t) (eraseShared b)
+  | .lam _ t b bi => .lam .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.forallE .anonymous t b bi) => e.updateForall! bi (eraseShared t) (eraseShared b)
+  | .forallE _ t b bi => .forallE .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.letE .anonymous t v b nd) => e.updateLet! (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .letE _ t v b nd => .letE .anonymous (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .mdata _ e => eraseShared e
+  | e@(.proj _ _ b) => e.updateProj! (eraseShared b)
+  | e => e
+
+private theorem eraseShared_eq (e : Expr) : eraseShared e = erase e := by
+  induction e <;>
+    simp_all only [eraseShared, erase, Expr.updateApp!, Expr.updateProj!, mkApp, mkProj]
+  all_goals cases ‹Lean.Name› <;>
+    simp_all only [eraseShared, Expr.updateLambda!, Expr.updateForall!,
+      Expr.updateLet!, mkLambda, mkForall]
+
+@[csimp] private theorem erase_eq_shared : erase = eraseShared :=
+  funext (fun e => (eraseShared_eq e).symm)
+
+end Solidity.GoalPins.Erasure
+
+namespace Solidity.GoalPins.Streaming
+universe u
+open Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
+
+/-- Fold the canonical encoding without constructing concatenated term byte lists. -/
+@[specialize] def foldTerm {σ : Type u} (push : σ → Nat → σ) (depth : Nat) : Canonical → σ → Option σ
+  | .bvar i, s => if i < depth then some ((Encoding.number i).foldl push (push s 1)) else none
+  | .sort u, s => (Encoding.level u).map (fun bs => bs.foldl push (push s 2))
+  | .const n us, s => (Encoding.levels us).map
+      (fun bs => bs.foldl push ((Encoding.name n).foldl push (push s 3)))
+  | .app f a, s => do foldTerm push depth a (← foldTerm push depth f (push s 4))
+  | .lam t b bi, s => do
+      foldTerm push (depth + 1) b (← foldTerm push depth t (push (push s 5) (Encoding.binder bi)))
+  | .forallE t b bi, s => do
+      foldTerm push (depth + 1) b (← foldTerm push depth t (push (push s 6) (Encoding.binder bi)))
+  | .letE t v b nd, s => do
+      let a ← foldTerm push depth t (push (push s 7) (if nd then 1 else 0))
+      foldTerm push (depth + 1) b (← foldTerm push depth v a)
+  | .natLit n, s => some ((Encoding.number n).foldl push (push s 8))
+  | .strLit str, s => some ((Encoding.bytes str).foldl push (push s 9))
+  | .proj n i e, s => foldTerm push depth e
+      ((Encoding.number i).foldl push ((Encoding.name n).foldl push (push s 10)))
+  | .unfolded e spine b, s => do
+      let a ← foldTerm push depth e (push s 11)
+      foldTerm push depth b (← foldTerm push depth spine a)
+
+theorem foldTerm_eq {σ : Type u} (push : σ → Nat → σ) (e : Canonical) (depth : Nat) (s : σ) :
+    foldTerm push depth e s = (Encoding.term depth e).map (fun bs => bs.foldl push s) := by
+  induction e generalizing depth s
+  case bvar =>
+    simp only [foldTerm, Encoding.term]
+    split <;> simp_all only [Option.map_some, Option.map_none,
+      List.foldl_append, List.foldl_cons, List.foldl_nil]
+  all_goals
+    simp only [foldTerm, Encoding.term, *, Option.bind_eq_bind, Option.pure_def,
+      Option.map_eq_bind, Option.bind_assoc, Function.comp_def, Option.bind_some,
+      List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+/-- Each framed element is measured before its exact bytes are streamed. -/
+@[specialize] def foldFramed {σ : Type u} (size : A → Option Nat) (stream : A → σ → Option σ)
+    (push : σ → Nat → σ) : List A → σ → Option σ
+  | [], s => some (push s 0)
+  | a :: rest, s => (size a).bind fun n =>
+      (stream a ((Encoding.number n).foldl push (push s 1))).bind fun next =>
+        foldFramed size stream push rest next
+
+theorem foldFramed_eq {σ : Type u} (encode : A → Option (List Nat)) (size : A → Option Nat)
+    (stream : A → σ → Option σ) (push : σ → Nat → σ)
+    (size_eq : ∀ a, size a = (encode a).map List.length)
+    (stream_eq : ∀ a s, stream a s = (encode a).map (fun bs => bs.foldl push s))
+    (xs : List A) (s : σ) : foldFramed size stream push xs s =
+      (EncodingV2.listOf encode xs).map (fun bs => bs.foldl push s) := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons a rest ih =>
+    simp only [foldFramed, size_eq, stream_eq, ih, EncodingV2.listOf]
+    cases encode a <;> cases EncodingV2.listOf encode rest <;>
+      simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_none, Option.bind_some,
+        Option.map_none, Option.map_some, List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+@[specialize] def foldLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ := do
+  let names ← foldFramed (fun n => some (Encoding.name n).length)
+    (fun n s => some ((Encoding.name n).foldl push s)) push lab.names
+    ((Encoding.number lab.tag).foldl push s)
+  let numbers ← foldFramed (fun n => some (Encoding.number n).length)
+    (fun n s => some ((Encoding.number n).foldl push s)) push lab.numbers names
+  foldFramed (termSize ((lab.numbers[1]?).getD 0))
+    (foldTerm push ((lab.numbers[1]?).getD 0)) push lab.rawSyntax numbers
+
+theorem foldLabel_eq {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (correct : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) :
+    foldLabel termSize push lab s = (EncodingV2.labelBytes lab).map (fun bs => bs.foldl push s) := by
+  have names := foldFramed_eq (fun n => some (Encoding.name n))
+    (fun n => some (Encoding.name n).length) (fun n s => some ((Encoding.name n).foldl push s))
+    push (by intro n; rfl) (by intro n s; rfl) lab.names
+  have numbers := foldFramed_eq (fun n => some (Encoding.number n))
+    (fun n => some (Encoding.number n).length) (fun n s => some ((Encoding.number n).foldl push s))
+    push (by intro n; rfl) (by intro n s; rfl) lab.numbers
+  have terms := foldFramed_eq (Encoding.term ((lab.numbers[1]?).getD 0))
+    (termSize ((lab.numbers[1]?).getD 0)) (foldTerm push ((lab.numbers[1]?).getD 0))
+    push (correct _) (fun e s => foldTerm_eq push e _ s) lab.rawSyntax
+  simp only [foldLabel, names, numbers, terms, EncodingV2.labelBytes,
+    Option.bind_eq_bind, Option.pure_def, Option.map_eq_bind, Option.bind_assoc,
+    Function.comp_def, Option.bind_some, List.foldl_append]
+
+/-- Proof-facing specification; the compiler substitutes the certified streaming implementation. -/
+def framedLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (_termCorrect : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (labelSize : Label → Option Nat)
+    (_labelCorrect : ∀ lab, labelSize lab = (EncodingV2.labelBytes lab).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ :=
+  (EncodingV2.labelBytes lab).map (fun bs => (Encoding.number bs.length ++ bs).foldl push s)
+
+@[specialize] def framedLabelFast {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (_termCorrect : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (labelSize : Label → Option Nat)
+    (_labelCorrect : ∀ lab, labelSize lab = (EncodingV2.labelBytes lab).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ :=
+  (labelSize lab).bind fun n =>
+    foldLabel termSize push lab ((Encoding.number n).foldl push s)
+
+@[csimp] theorem framedLabel_eq_fast : @framedLabel.{u} = @framedLabelFast.{u} := by
+  funext σ termSize termCorrect labelSize labelCorrect push lab s
+  simp only [framedLabel, framedLabelFast, labelCorrect, foldLabel_eq termSize termCorrect]
+  cases EncodingV2.labelBytes lab <;>
+    simp only [Option.bind_none, Option.bind_some,
+      Option.map_none, Option.map_some, List.foldl_append]
+
+end Solidity.GoalPins.Streaming

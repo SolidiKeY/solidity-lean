@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 
 /-! Typed local-power spelling for `Solidity.Goals.loweringBySimulationV3`.
@@ -72,5 +72,167 @@ theorem Locals.resolved (h : Locals C L t bits valid destination base exponent) 
         (Source.Idx.ofGet? _ h.destIndex h.destType)
         (Source.Idx.ofGet? _ h.baseIndex h.baseType)
         (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) (.inr rfl) := rfl
+
+/-- Actual unchecked respelling selects wrapping power for arbitrary local
+names, including every compatible alias. -/
+theorem uncheck_assignment (destination base exponent : String) :
+    uncheckStmts [.assign (.name destination) (.binop .pow (.name base) (.name exponent))] =
+      .ok [.assign (.name destination) (.binop .powW (.name base) (.name exponent))] := by
+  have fuel (e : RawExpr) : RawExpr.mapMSlack + e.fuel =
+      (4294967294 + e.fuel) + 2 := by
+    simp only [RawExpr.mapMSlack]
+    omega
+  simp only [uncheckStmts, RawStmt.mapExprsM, RawExpr.uncheck, RawExpr.mapM, fuel]
+  rfl
+
+/-- The resolved, typed Source block agrees with the published intrinsic
+capture program. This does not assert that public elaboration emits that
+program: deriving its operand slots, names, counter and memo remains separate. -/
+theorem Locals.capture_simulates (h : Locals C L t bits valid destination base exponent)
+    {K : Contract} {Γ : Ctx} (G : Source.Glob C.env) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph C.env))
+    (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ)
+    (m : ContextMap (Source.tysOf L) Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt)
+    (frame : Solidity.Goals.Shrink.Lowering.FrameRel G F tgt)
+    (out input : Idx Γ (.val (integerPrim t))) (exponentSlot : Idx Γ (.val .uint))
+    (destMap : m.slot (Source.Idx.ofGet? _ h.destIndex h.destType) =
+      ⟨.val (integerPrim t), out⟩)
+    (baseMap : m.slot (Source.Idx.ofGet? _ h.baseIndex h.baseType) =
+      ⟨.val (integerPrim t), input⟩)
+    (exponentMap : m.slot (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) =
+      ⟨.val .uint, exponentSlot⟩)
+    (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get (Source.Idx.ofGet? _ h.baseIndex h.baseType) = .int x hx)
+    (readB : src.1.get (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) = .int y hy)
+    (baseName resultName : Var) :
+    let run := fun n => (Source.execS G F n nps ph
+      (Source.RStmt.block (Locals.derivation h).toR) src.1).run (.nil, src.2)
+    let program := PowerCaptureTransport.captureProgram t baseName resultName out input exponentSlot
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m (PowerCaptureTransport.captureEmb t Γ)
+        (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge → ∃ j,
+      diagramV3.Final m (PowerCaptureTransport.captureEmb t Γ) (run j) (program.runF n tgt)) ∧
+    (∀ n, ∃ post, program.runF n tgt = .ok post ∧
+      Solidity.Goals.Shrink.Lowering.FrameRel G F post.st) := by
+  rw [Locals.resolved]
+  have result := PowerCaptureTransport.simulates (R := C.rets) (M := C.inModifier)
+    G F nps ph src tgt m related glob frame t bits valid
+    (Source.Idx.ofGet? _ h.destIndex h.destType)
+    (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+    (Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+    out input exponentSlot destMap baseMap exponentMap (.inr rfl)
+    x y hx hy readA readB baseName resultName
+  refine ⟨result.1, result.2.1, result.2.2, ?_⟩
+  have ha := (integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => Source.Idx.ofGet? _ h.baseIndex h.baseType)
+    (fun _ => input) (fun _ => baseMap)).read () x hx readA
+  have hb := (integerFamily m src.1 tgt.env related (UnsignedNarrowing.ty bits valid)
+    (fun _ : Unit => Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+    (fun _ => exponentSlot) (fun _ => exponentMap)).read () y hy readB
+  intro n
+  obtain ⟨sign, width, widthValid⟩ := t
+  cases sign with
+  | true =>
+    have ran := PowerCaptureTransport.signedPrefix_power_run G F src.2 tgt width widthValid
+      bits valid baseName resultName out input exponentSlot x y hx hy ha hb
+    exact ⟨_, ran, frame⟩
+  | false =>
+    have value := (TypedPower.transport G F 0 src tgt ⟨false, width, widthValid⟩ bits valid
+      (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+      (Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+      input exponentSlot x y hx hy readA readB ha hb).2.1
+    let tv := integerValue ⟨false, width, widthValid⟩
+      ((Source.IntTy.mk false width widthValid).wrap (x^y.toNat))
+      ((Source.IntTy.mk false width widthValid).wrap_mem (x^y.toNat))
+    have assigned : (Stmt.assignLocal out (TypedPower.value ⟨false, width, widthValid⟩
+        (.simple (.local input)) (.simple (.local exponentSlot)))).run tgt =
+        .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out K tgt.H Γ) := by
+      change (do let v ← (TypedPower.value _ _ _).evalT tgt
+                 pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out K tgt.H Γ)) = _
+      rw [value]
+      rfl
+    refine ⟨⟨tgt.setLocal out tv, List.prefix_refl _⟩, ?_, frame⟩
+    change (Prog.cons (.assignLocal out (TypedPower.value ⟨false, width, widthValid⟩
+      (.simple (.local input)) (.simple (.local exponentSlot)))) .nil).run tgt = _
+    rw [Prog.run_cons_ok assigned, Prog.run_nil]
+    rfl
+
+/-- Candidate scoped statements for the published capture program. This
+constructs their named input contexts; it is not an elaboration receipt. -/
+def captureParts {K : Contract} (names : NCtx) (t : Source.IntTy)
+    (baseName resultName : Var) (out input : Idx names.ctx (.val (integerPrim t)))
+    (exponentSlot : Idx names.ctx (.val .uint)) : SProg K :=
+  match t with
+  | ⟨false, width, valid⟩ =>
+    [.of names (.assignLocal out (TypedPower.value ⟨false, width, valid⟩
+      (.simple (.local input)) (.simple (.local exponentSlot))))]
+  | ⟨true, width, _⟩ =>
+    [.of names (.declLocal .uint baseName (some
+      (.unop .toUint rfl rfl (.simple (.local input))))),
+     .of ((baseName, .val .uint) :: names) (.declLocal .int resultName (some
+      (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+        (.simple (.local .here)) (.simple (.local (.there exponentSlot))))))),
+     .of ((resultName, .val .int) :: (baseName, .val .uint) :: names)
+       (.assignLocal (.there (.there out)) (.simple (.local .here)))]
+
+/-- Actual chaining derives the order and final context of the candidate
+parts, even with compatible aliases. Public selection of these parts is still
+separate; no emitted-program or chaining equality is assumed here. -/
+theorem capture_chain [FreshNames] {K : Contract} (names : NCtx) (t : Source.IntTy)
+    (baseName resultName : Var) (out input : Idx names.ctx (.val (integerPrim t)))
+    (exponentSlot : Idx names.ctx (.val .uint)) :
+    SProg.chain names.names names.ctx
+      (captureParts (K := K) names t baseName resultName out input exponentSlot) =
+      .ok ⟨PowerCaptureTransport.captureCtx t names.ctx,
+        PowerCaptureTransport.captureProgram t baseName resultName out input exponentSlot⟩ := by
+  have named {Δ : Ctx} (ns : List Var) (p : PrimTy) (x : Var)
+      (v : Option (Val K Δ p)) : (Stmt.declLocal p x v).outNames ns = x :: ns := rfl
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign <;> simp only [captureParts, PowerCaptureTransport.captureProgram,
+    SProg.chain, SStmt.place, SStmt.of, NCtx.ctx, NCtx.names, List.map_cons,
+    named, and_self, dite_true, bind, Except.bind, pure, Except.pure]
+  all_goals rfl
+
+/-- Production obtains a local power's width and sign from its base lookup.
+The exponent name is unrestricted, retaining all compatible aliases. -/
+theorem local_power_type (K : Contract) (names : ECtx) (a b : String)
+    (p : PrimTy) (width : Nat)
+    (baseType : Semantics.lookupBy a names = some (.val p width)) :
+    intTyOf K names (.binop .powW (.name a) (.name b)) = some (p, width) := by
+  change (match Semantics.lookupBy a names with
+    | some (.val p n _) => some (p, n)
+    | some _ => some (.uint, 256)
+    | none => match K.rootType a with
+      | some (.prim p) => some (p, (Semantics.lookupBy a K.widths).getD 256)
+      | _ => some (.uint, 256)) = _
+  rw [baseType]
+
+/-- The actual signed preprocessing inserts the base word cast and signed
+result cast, without changing either operand name or imposing distinctness. -/
+theorem narrow_signed_local_power (K : Contract) (names : ECtx) (a b : String)
+    (width : Nat) (baseType : Semantics.lookupBy a names = some (.val .int width)) :
+    narrowPure K true names (.binop .powW (.name a) (.name b)) =
+      .ok (.call (tyName .int width)
+        [.binop .powW (.call "uint" [.name a]) (.name b)]) := by
+  have typed := local_power_type K names a b .int width baseType
+  simp [narrowPure, narrowWrapNode, typed, RawExpr.litVal?,
+    pure, Except.pure, bind, Except.bind]
+
+/-- The actual unsigned preprocessing retains the operand order and selects
+its modulus from the local base width, including the native-width case. -/
+theorem narrow_unsigned_local_power (K : Contract) (names : ECtx) (a b : String)
+    (width : Nat) (baseType : Semantics.lookupBy a names = some (.val .uint width)) :
+    narrowPure K true names (.binop .powW (.name a) (.name b)) =
+      .ok (if 256 ≤ width then .binop .powW (.name a) (.name b)
+        else .binop .mod (.binop .powW (.name a) (.name b)) (.num (2 ^ width))) := by
+  have typed := local_power_type K names a b .uint width baseType
+  by_cases wide : 256 ≤ width <;>
+    simp [narrowPure, narrowWrapNode, typed, wide,
+      pure, Except.pure, bind, Except.bind]
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

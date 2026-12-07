@@ -1002,6 +1002,29 @@ theorem Expr.eval_local_cons {Γ σ τ} (i : Source.Idx Γ τ) (m : Mode)
       (result.1, (.cons extra result.2.1, result.2.2)) := by
   cases n <;> cases known <;> cases h : τ.containsCalldata <;>
     simp only [Expr.eval, Expr.erase, evalE, Source.evalE, withLibraryCalldata, h] <;> rfl
+/-- Shift an intrinsic local index by the entire ordered type prefix. -/
+def prefixIndex {Γ τ} : (types : Source.RCtx) → Source.Idx Γ τ → Source.Idx (types ++ Γ) τ
+  | [], i => i
+  | _ :: rest, i => .there (prefixIndex rest i)
+/-- Retain every value of an added typed prefix, in its actual context order. -/
+def prefixLocals {Γ} : {types : Source.RCtx} → Source.Locals E.layout types →
+    Source.Locals E.layout Γ → Source.Locals E.layout (types ++ Γ)
+  | _, .nil, locals => locals
+  | _, .cons extra rest, locals => .cons extra (prefixLocals rest locals)
+/-- Repeated local extension transports complete reads at all horizons, including refusal.
+No name lookup or callback-generated context relation is assumed to follow from this index map. -/
+theorem Expr.eval_local_prefix {Γ types τ} (i : Source.Idx Γ τ) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (added : Source.Locals E.layout types) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.local (prefixIndex types i)) m).eval G F n p known).run
+        (prefixLocals added locals, state) =
+      let result := ((Expr.mk (.local i) m).eval G F n p known).run (locals, state)
+      (result.1, (prefixLocals added result.2.1, result.2.2)) := by
+  induction added with
+  | nil => rfl
+  | cons extra rest ih =>
+    simp only [prefixIndex, prefixLocals]
+    rw [Expr.eval_local_cons (prefixIndex _ i) m G F n p known extra (prefixLocals rest locals) state, ih]
 /-- An actual implicit integer conversion transports its indexed local operand across one binding.
 The real conversion node and predecessor fuel are retained, rather than erased as a read. -/
 theorem Expr.eval_convert_int_local_cons {Γ ρ} (σ τ : Source.IntTy) (i : Source.Idx Γ (.int σ))

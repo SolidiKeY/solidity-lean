@@ -286,6 +286,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/abi-world.md](module-map/abi-world.md)
 - [docs/module-map/bytecode-selection.md](module-map/bytecode-selection.md)
 - [docs/module-map/calculus.md](module-map/calculus.md)
+- [docs/module-map/capture.md](module-map/capture.md)
 - [docs/module-map/compiler-transport.md](module-map/compiler-transport.md)
 - [docs/module-map/corpus.md](module-map/corpus.md)
 - [docs/module-map/evm-compiler.md](module-map/evm-compiler.md)

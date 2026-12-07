@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 
 /-! Hoist cut controls retain complete stores and distinguish reached callbacks
 from refusals. These check elaboration, not execution of emitted EVM code. -/
@@ -720,5 +720,158 @@ example (f : String) (args : List RawExpr) (scope : ElabScope)
     (shadowed : scope.funs.all (·.1 != f) = false) :
     ¬ EncodingEntryBelow rank 1 k f args scope st memo := by
   simp only [EncodingEntryBelow, shadowed, Bool.false_eq_true, if_false, not_false_eq_true]
+
+/-- The suffix inequalities refer only to actual successful prefix results. -/
+private theorem hashContinuationAdmitted (input : ElabM (SProg C × RawExpr))
+    (ty member : String) : HashContinuationBelow rank 1 k input ty member sc st memo := by
+  constructor <;> intros <;> exact Nat.zero_lt_succ 0
+
+/-- The unified hash entry covers every kind and arity for arbitrary callback
+behavior, including failed operands and generated declarations. -/
+example (kind : HashKind) (args : List RawExpr) :
+    run (cut k) (.call kind.toStr args) = run k (.call kind.toStr args) := by
+  apply hash_entry_cut_run rank 1 k kind args sc st memo rfl
+  unfold HashEntryBelow
+  split
+  · intro a b c d same
+    exact ⟨Nat.zero_lt_succ 0, hashContinuationAdmitted k _ _ _⟩
+  · intro a same
+    exact ⟨fun _ _ => Nat.zero_lt_succ 0, hashContinuationAdmitted k _ _ _⟩
+
+/-- Empty calls refuse before any hash callback at the empty cut. -/
+example (kind : HashKind) :
+    run (ElabV2.cut rank 0 k) (.call kind.toStr []) = run k (.call kind.toStr []) := by
+  apply hash_entry_cut_run rank 0 k kind [] sc st memo rfl
+  unfold HashEntryBelow
+  split
+  · intro a b c d impossible; cases impossible
+  · intro a impossible; cases impossible
+
+/-- The result callback must observe the context/counter/memo returned by
+byte capture and use the exact member and width selected by the hash kind. -/
+private def hashResultHook (kind : HashKind) : DecodeKnot C := fun i => match i with
+  | .stmt (.decl (.named ty) "se12" (some (.field (.name "mv7") member))) => do
+    unless ty == (if kind == .ripemd160 then "bytes20" else "bytes32") &&
+        member == hashMember kind && (← get).2 == 13 &&
+        (← getThe CallMemo).starts == [("allocated", 8), ("seed", 3)] do
+      throw "wrong reached hash result"
+    modifyThe CallMemo fun m => { m with starts := ("hashed", 13) :: m.starts }
+    pure []
+  | other => hook other
+
+private def hashEntryObservation (kind : HashKind) (level : Nat) : Bool :=
+  match run (ElabV2.cut rank level (hashResultHook kind)) (.call kind.toStr [.num 9]) with
+  | .ok ((([], .name "se12"), (Γ, 13)), m) =>
+    Γ == [("mv7", .mem (.array (.prim .uint)))] &&
+      m.starts == [("hashed", 13), ("allocated", 8), ("seed", 3)]
+  | _ => false
+
+#guard hashEntryObservation .keccak 1
+#guard hashEntryObservation .sha256 1
+#guard hashEntryObservation .ripemd160 1
+#guard !hashEntryObservation .keccak 0
+
+-- Admitting byte capture alone cannot hide the reached result declaration.
+private def hashResultRank (entry : ElabV2.Call) (_ : ElabScope) : Nat :=
+  match entry with | .stmt (.decl ..) => 1 | _ => 0
+#guard match run (ElabV2.cut hashResultRank 1 (hashResultHook .sha256))
+    (.call "sha256" [.num 9]) with
+  | .error "" => true
+  | _ => false
+
+attribute [local irreducible] EncodingEntryBelow
+
+/-- Generic dispatch selects each hash's own actual-site contract, without
+requiring encoding or ordinary-call obligations for the same argument list. -/
+example (kind : HashKind) (args : List RawExpr)
+    (below : HashEntryBelow rank 1 k kind args sc st memo) :
+    run (cut k) (.call kind.toStr args) = run k (.call kind.toStr args) := by
+  cases kind
+  all_goals apply genericCall_entry_cut_run rank 1 k _ args sc st memo rfl rfl
+  all_goals exact below
+
+section EncodingRouting
+attribute [local irreducible] GenericCallBelow
+
+/-- Encoding selection excludes hash, decode and function-tail footprints. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨
+      f = "abi.encodeCall" ∨ f = "abi.encode" ∨ f = "abi.encodePacked" ∨
+      f = "string.concat" ∨ f = "bytes.concat")
+    (below : EncodingEntryBelow rank 1 k f args sc st memo) :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  have generic : Conversion.dedicated f args = false := by
+    rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  have bytes : (RawExpr.call f args).bytesLit? = none := by
+    rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  exact genericCall_entry_cut_run rank 1 k f args sc st memo generic bytes
+    (encodingBelow_generic rank 1 k f args sc st memo route rfl below)
+
+end EncodingRouting
+
+/-- Both decoder names reach the same producer at the original complete state. -/
+example (f : String) (args : List RawExpr) (route : f = "abi.decode" ∨ f = abiDecodeName)
+    (below : ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
+      rank site.entry site.scope < 1) :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  rcases route with rfl | rfl
+  all_goals apply genericCall_entry_cut_run rank 1 k _ args sc st memo rfl rfl
+  all_goals exact below
+
+/-- A shadowed builtin selects only the ordinary tail, even when its spelling
+would otherwise select hashing, encoding or a decoder. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (shadowed : scope.funs.all (·.1 != f) = false)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (below : CallTailBelow rank 1 k f args scope store memo) :
+    knotF C (cut k) (.hoist (.call f args)) scope store memo =
+      knotF C k (.hoist (.call f args)) scope store memo := by
+  apply genericCall_entry_cut_run rank 1 k f args scope store memo generic bytes
+  simpa only [GenericCallBelow, shadowed, Bool.false_eq_true, if_false] using below
+
+/-- The complete dispatcher keeps an array type refusal under a zero cut,
+without a decrease premise for its never-reached generated block. -/
+example (args : List RawExpr) (err : String)
+    (refused : inlineArrayTy C st.1 args = .error err) :
+    run (ElabV2.cut rank 0 k) (.call "#array" args) = run k (.call "#array" args) := by
+  apply hoist_cut_agreement rank k
+  change ∀ T, inlineArrayTy C st.1 args = .ok T → _
+  intro T typed
+  rw [refused] at typed
+  cases typed
+
+/-- The whole-entry theorem consumes the reached array callback decreases. -/
+example : run (cut k) (.call "#array" [.num 7, .num 8]) =
+    run k (.call "#array" [.num 7, .num 8]) := by
+  apply hoist_entry_cut_run rank 1 k
+  change ∀ T, inlineArrayTy C st.1 [.num 7, .num 8] = .ok T → _
+  intro T typed s next store reached
+  exact Nat.zero_lt_one
+
+/-- Literal materialization is selected by the full dispatcher with the actual
+allocation counter and memo, not a generic-call or unrelated slice obligation. -/
+example : run (cut k) (.call "#bytes" [.num 0, .num 255]) =
+    run k (.call "#bytes" [.num 0, .num 255]) := by
+  apply hoist_entry_cut_run rank 1 k
+  change ∀ s next store, HoistArrayStmtReached C k sc
+    (bytesLiteralBody [0, 255] (toString (Var.fresh "mv" st.2)))
+    (st.1, st.2 + 1) memo s next store → _
+  intro s next store reached
+  exact Nat.zero_lt_one
+
+/-- A malformed special-name arity falls through; the whole-entry theorem
+requires its selected generic footprint, not the valid slice-copy footprint. -/
+example (below : GenericCallBelow rank 1 k "#sliceCopy" [] sc st memo) :
+    run (cut k) (.call "#sliceCopy" []) = run k (.call "#sliceCopy" []) := by
+  exact hoist_entry_cut_run rank 1 k _ sc st memo below
+
+/-- Non-call expressions retain only their actual structural callback sites. -/
+example (x : String) (rhs : RawExpr)
+    (below : ∀ site, DecodeReached k
+      (fun K => (callBodyRec C K).hoist (.assign (.name x) rhs)) sc st memo site →
+      rank site.entry site.scope < 1) :
+    run (cut k) (.assign (.name x) rhs) = run k (.assign (.name x) rhs) :=
+  hoist_entry_cut_run rank 1 k _ sc st memo below
 
 end Solidity.Examples.ElabTotal.HoistConditional
