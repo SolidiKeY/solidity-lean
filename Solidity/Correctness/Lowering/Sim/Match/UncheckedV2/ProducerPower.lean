@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 
 /-! Typed local-power spelling for `Solidity.Goals.loweringBySimulationV3`.
@@ -72,5 +72,94 @@ theorem Locals.resolved (h : Locals C L t bits valid destination base exponent) 
         (Source.Idx.ofGet? _ h.destIndex h.destType)
         (Source.Idx.ofGet? _ h.baseIndex h.baseType)
         (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) (.inr rfl) := rfl
+
+/-- Actual unchecked respelling selects wrapping power for arbitrary local
+names, including every compatible alias. -/
+theorem uncheck_assignment (destination base exponent : String) :
+    uncheckStmts [.assign (.name destination) (.binop .pow (.name base) (.name exponent))] =
+      .ok [.assign (.name destination) (.binop .powW (.name base) (.name exponent))] := by
+  have fuel (e : RawExpr) : RawExpr.mapMSlack + e.fuel =
+      (4294967294 + e.fuel) + 2 := by
+    simp only [RawExpr.mapMSlack]
+    omega
+  simp only [uncheckStmts, RawStmt.mapExprsM, RawExpr.uncheck, RawExpr.mapM, fuel]
+  rfl
+
+/-- The resolved, typed Source block agrees with the published intrinsic
+capture program. This does not assert that public elaboration emits that
+program: deriving its operand slots, names, counter and memo remains separate. -/
+theorem Locals.capture_simulates (h : Locals C L t bits valid destination base exponent)
+    {K : Contract} {Γ : Ctx} (G : Source.Glob C.env) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph C.env))
+    (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ)
+    (m : ContextMap (Source.tysOf L) Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt)
+    (frame : Solidity.Goals.Shrink.Lowering.FrameRel G F tgt)
+    (out input : Idx Γ (.val (integerPrim t))) (exponentSlot : Idx Γ (.val .uint))
+    (destMap : m.slot (Source.Idx.ofGet? _ h.destIndex h.destType) =
+      ⟨.val (integerPrim t), out⟩)
+    (baseMap : m.slot (Source.Idx.ofGet? _ h.baseIndex h.baseType) =
+      ⟨.val (integerPrim t), input⟩)
+    (exponentMap : m.slot (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) =
+      ⟨.val .uint, exponentSlot⟩)
+    (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get (Source.Idx.ofGet? _ h.baseIndex h.baseType) = .int x hx)
+    (readB : src.1.get (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) = .int y hy)
+    (baseName resultName : Var) :
+    let run := fun n => (Source.execS G F n nps ph
+      (Source.RStmt.block (Locals.derivation h).toR) src.1).run (.nil, src.2)
+    let program := PowerCaptureTransport.captureProgram t baseName resultName out input exponentSlot
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m (PowerCaptureTransport.captureEmb t Γ)
+        (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge → ∃ j,
+      diagramV3.Final m (PowerCaptureTransport.captureEmb t Γ) (run j) (program.runF n tgt)) ∧
+    (∀ n, ∃ post, program.runF n tgt = .ok post ∧
+      Solidity.Goals.Shrink.Lowering.FrameRel G F post.st) := by
+  rw [Locals.resolved]
+  have result := PowerCaptureTransport.simulates (R := C.rets) (M := C.inModifier)
+    G F nps ph src tgt m related glob frame t bits valid
+    (Source.Idx.ofGet? _ h.destIndex h.destType)
+    (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+    (Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+    out input exponentSlot destMap baseMap exponentMap (.inr rfl)
+    x y hx hy readA readB baseName resultName
+  refine ⟨result.1, result.2.1, result.2.2, ?_⟩
+  have ha := (integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => Source.Idx.ofGet? _ h.baseIndex h.baseType)
+    (fun _ => input) (fun _ => baseMap)).read () x hx readA
+  have hb := (integerFamily m src.1 tgt.env related (UnsignedNarrowing.ty bits valid)
+    (fun _ : Unit => Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+    (fun _ => exponentSlot) (fun _ => exponentMap)).read () y hy readB
+  intro n
+  obtain ⟨sign, width, widthValid⟩ := t
+  cases sign with
+  | true =>
+    have ran := PowerCaptureTransport.signedPrefix_power_run G F src.2 tgt width widthValid
+      bits valid baseName resultName out input exponentSlot x y hx hy ha hb
+    exact ⟨_, ran, frame⟩
+  | false =>
+    have value := (TypedPower.transport G F 0 src tgt ⟨false, width, widthValid⟩ bits valid
+      (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+      (Source.Idx.ofGet? _ h.exponentIndex h.exponentType)
+      input exponentSlot x y hx hy readA readB ha hb).2.1
+    let tv := integerValue ⟨false, width, widthValid⟩
+      ((Source.IntTy.mk false width widthValid).wrap (x^y.toNat))
+      ((Source.IntTy.mk false width widthValid).wrap_mem (x^y.toNat))
+    have assigned : (Stmt.assignLocal out (TypedPower.value ⟨false, width, widthValid⟩
+        (.simple (.local input)) (.simple (.local exponentSlot)))).run tgt =
+        .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out K tgt.H Γ) := by
+      change (do let v ← (TypedPower.value _ _ _).evalT tgt
+                 pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out K tgt.H Γ)) = _
+      rw [value]
+      rfl
+    refine ⟨⟨tgt.setLocal out tv, List.prefix_refl _⟩, ?_, frame⟩
+    change (Prog.cons (.assignLocal out (TypedPower.value ⟨false, width, widthValid⟩
+      (.simple (.local input)) (.simple (.local exponentSlot)))) .nil).run tgt = _
+    rw [Prog.run_cons_ok assigned, Prog.run_nil]
+    rfl
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
