@@ -511,6 +511,32 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Sourc
       (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
         (.cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true)
           (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil))), state)) := rfl
+private def repeatedPrefix : List (String × Source.STy) :=
+  [("fresh", .int Source.IntTy.u256), ("fresh", .bool)]
+private def repeatedCtx : Source.Ctx := {writeCtx with locals := repeatedPrefix ++ writeCtx.locals}
+/-- Prefix names may repeat: only shadowing the queried name would prevent this transport. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx repeatedCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] repeatedCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, ⟨.local idx, m⟩⟩ : Σ ty, Expr repeatedCtx.env repeatedCtx.tys ty) ∧
+      idx = .there (.there (.there .here)) := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := n) repeatedPrefix rfl rfl rfl rfl
+    (by intro binding member; simp [repeatedPrefix] at member; rcases member with rfl | rfl <;> decide) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
+/-- The empty prefix constructs the original chosen local without any index shift. -/
+example (T : Decode.Tables) (n : Nat) (m : Mode) :
+    ∃ idx : Source.Idx writeCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] writeCtx "#readLocal" [raw] (n + 1) true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, ⟨.local idx, m⟩⟩ : Σ ty, Expr writeCtx.env writeCtx.tys ty) ∧
+      idx = .there .here := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := n) [] rfl rfl rfl rfl (by simp) true m
+  exact ⟨idx, inferred, eq_of_heq aligned⟩
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
