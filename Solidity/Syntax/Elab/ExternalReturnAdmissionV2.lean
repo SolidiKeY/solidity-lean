@@ -4,7 +4,7 @@ import Solidity.Tools.Upstream
 # External return admission V2: limited transport contract
 
 This post-producer boundary supplies provenance and execution-witness helpers
-under H8467's reviewed direct-program route. It is not a replacement frontend
+under the reviewed direct-program route. It is not a replacement frontend
 or an all-input admission proof. No production entry calls this module.
 The source-return-to-ABI semantic relation remains unfinished; these helpers
 must not be treated as its proof or as either PassCorrect direction.
@@ -48,7 +48,7 @@ no such refactor is authorized by this new-file lease.
   availability does not establish that its result is accepted or executable.
 * Existing `Solidity.EntryReturn` laws include `call_returns`,
   `call_serializes`, argument/body failure, capture identity, caller preservation
-  and heap-extension laws. H8467 instead selects a direct relation to the actual
+  and heap-extension laws. The reviewed route selects a direct relation to the actual
   produced typed program; it does not require a source/encoder decomposition.
   The helpers below transport non-divergent bounded witnesses to that program's
   unbounded run and actual byte reads. Relating source return values to those
@@ -89,7 +89,7 @@ theorem returnType_fallbackV2 (d : FunDecl) (n : String)
 
 The equation below is proved from the production body, with no emitted-output
 agreement premise. The fallback is not a recursive aggregate reconstruction
-law. H8467 selects a direct semantic relation to the actual produced typed program,
+law. The reviewed route selects a direct relation to the actual produced typed program,
 without a source/encoder decomposition interface. Reviewer-specified transport
 must bind the successful result of Tools.Upstream.ABI.program to execution of
 that same intrinsically typed program, retaining the complete state, heap
