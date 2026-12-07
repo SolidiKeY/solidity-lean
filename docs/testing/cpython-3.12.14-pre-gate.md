@@ -3170,6 +3170,90 @@ environment, workflow equivalence, and factory host rollout/validation and
 Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
 unchanged.
 
+## Retained-r1207 command-local locale prerequisites
+
+A fresh `/workspace/scratch/cpython-r1207-locale-flags` supplement exercised the
+two remaining unmatched locale cases on unchanged installed executable
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+Before and after the run, all 1,248 files in the retained task-owned compiled
+locale tree matched its existing final manifest. The historical locale
+expansion mapping-ledger gap remains UNVERIFIABLE; these checks do not
+reconstruct that missing record or change the prior provenance limitations.
+
+The wrapper removes inherited `PYTHON*` variable names from its child environment
+(none were present here), then adds only these settings:
+
+```sh
+LOCPATH=/workspace/scratch/cpython-r1207-locales/compiled:/usr/lib/locale
+LC_ALL=fr_FR.utf8
+PYTHONUTF8=1
+```
+
+A probe using the same installed executable and child environment observed
+`LC_CTYPE=fr_FR.utf8`, filesystem encoding `utf-8`, preferred encoding `utf-8`,
+`FS_NONASCII='æ'` and UTF-8 mode 1. This satisfies the unchanged tests'
+prerequisites: a locale outside C and the coercion targets, plus a non-ASCII
+filesystem character with matching encodings. These are command-local diagnostic
+settings, not the unavailable workflow environment or system locale changes.
+
+With `py` set to the absolute executable above and `out` to the fresh supplement
+root, the supervised inner command was:
+
+```sh
+"$py" -Wd -m test -j1 -v --timeout=1200 --randseed=4189813857 \
+  --tempdir="$out/tmp" --junit-xml="$out/evidence/locale-flags.xml" \
+  --matchfile="$out/evidence/locale-flags.selectors" test_c_locale_coercion test_sys
+```
+
+The command deliberately omits `-E` so the explicit Python environment setting
+is available to the test process and its children. The match file contains
+exactly `test.test_c_locale_coercion.LocaleCoercionTests.test_PYTHONCOERCECLOCALE_set_to_one`
+and `test.test_sys.SysModuleTest.test_ioencoding_nonascii`. Both passed with
+zero skips, failures or errors in 3.264 supervised seconds. No optional test
+resources were enabled. No helper, assertion, locale data or interpreter source
+changed. These are two selected case passes, not complete-group validation.
+
+The launch retained the writer lock, serial execution, 12 GiB available-memory
+and free-disk admission, 0.5-second memory polling, disabled core dumps,
+1,800-second outer deadline and bounded owned-process-group cleanup. Minimum
+sampled available memory was 17,738,330,112 bytes; no timeout, interruption,
+guard stop or live group survivor occurred. This is not hard 16 GiB enforcement.
+Final checks also matched all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. The empty
+temporary directory was removed, and a separate process scan found no live
+owned interpreter/rehearsal process.
+
+A fresh reconciliation adds only these two observations, leaving preceding
+checkpoints and every original row intact. The new 1,508-record partition is
+**197 later case passes, six failures, four skips, 95 parent-only links, nine
+descendant links and 1,197 unmatched records**. The two unmatched locale reason
+labels are removed; all other label counts remain unchanged. Nineteen
+supplemental runs now supply the cross-reference, with 41 hashed inputs.
+Two replays produced identical output hashes, all inputs stayed unchanged,
+and the separate skipped-group map remained byte-identical. The earlier locale
+subtest observations and six persistent skipped parameter combinations remain
+separate; these two passes do not close them or waive any original outcome.
+
+Retain the private commands, probe, XML, logs, locale manifest, preservation
+receipts and fresh reconciliation before cleanup. Replay accounting with
+`python3 /workspace/scratch/cpython-r1207-locale-flags/reconcile.py` and its checks
+with `python3 /workspace/scratch/cpython-r1207-locale-flags/validate.py` against
+retained inputs. Rollback removes only this new root after ownership/process
+checks; child environment settings end with their processes. Original archives,
+source/build, installed prefix, compiled locales, prior reconciliations and
+earlier evidence remain retained.
+
+Successful complete-suite validation, earlier full-suite and timezone failures,
+all prior skips/interruption ledgers, unresolved optional/platform/debug/memory
+and external-service coverage, original tested handoff, artifact-integrity/signer
+limits, H7503/H7505 exact-command positive/negative controls and resolution
+environment, workflow equivalence, and factory host rollout/validation and
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
+Parent budgets, `budget_root`, `recut_kept` and predecessor obligations remain
+unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
