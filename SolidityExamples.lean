@@ -328,6 +328,7 @@ import Solidity.Examples.ElabTotal.HoistDecodeConditional
 import Solidity.Examples.ElabTotal.HoistERC7201Conditional
 import Solidity.Examples.ElabTotal.HoistEncodeConditional
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
+import Solidity.Examples.ElabTotal.HoistEncodeFlatConditional
 import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
@@ -473,6 +474,7 @@ import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
+import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
@@ -497,6 +499,7 @@ import Solidity.Examples.Lowering.Sim.Session.Target
 import Solidity.Examples.Lowering.Sim.State
 import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
+import Solidity.Examples.Lowering.Sim.UncheckedConditional
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2

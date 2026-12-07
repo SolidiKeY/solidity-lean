@@ -2272,6 +2272,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
@@ -2360,6 +2361,7 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Occurrence
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
@@ -2398,6 +2400,7 @@ import Solidity.Correctness.Lowering.Sim.Stmt.Frame
 import Solidity.Correctness.Lowering.Sim.Stmt.Framed
 import Solidity.Correctness.Lowering.Sim.Stmt.Jump
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
+import Solidity.Correctness.Lowering.Sim.UncheckedConditional
 import Solidity.Correctness.Lowering.Total.ArgumentInference
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Raw
 import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar
