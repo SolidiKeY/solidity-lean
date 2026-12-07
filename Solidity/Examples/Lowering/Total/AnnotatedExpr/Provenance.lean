@@ -469,6 +469,35 @@ example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
       (.error (.stuck "unsupported calldata observation"), (.cons extra (.cons value .nil), state)) := by
   rw [Expr.eval_local_cons]
   rfl
+/-- The shifted assignment updates the old destination, not the newly added local. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval G F 2).run
+      (.cons extra (.cons (Source.intWrap Source.IntTy.u8 99)
+        (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+        (.cons extra (.cons (Source.intWrap Source.IntTy.u8 7)
+          (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Insufficient child fuel preserves the entire store before either read or write. -/
+example {E : Source.Env} {Γ σ τ} (dst src : Source.Idx Γ τ) (m : Mode)
+    (G : Source.Glob E) (F : Source.Fr) (extra : Source.Val E.layout σ)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there dst)) (.local (.there src))) m).eval G F 1).run
+      (.cons extra locals, state) = (.error .timeout, (.cons extra locals, state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
+/-- Reference-valued locals retain the outer calldata refusal before a destination update. -/
+example {E : Source.Env} (m : Mode) (G : Source.Glob E) (F : Source.Fr)
+    (extra : Source.Val E.layout .bool) (a b : Source.Val E.layout calldataBools)
+    (state : Source.St E) :
+    ((Expr.mk (.assign (.local (.there .here)) (.local (.there (.there .here)))) m).eval
+      G F 2 none false).run (.cons extra (.cons a (.cons b .nil)), state) =
+      (.error (.stuck "unsupported calldata observation"),
+        (.cons extra (.cons a (.cons b .nil)), state)) := by
+  rw [Expr.eval_assign_locals_cons]
+  rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
