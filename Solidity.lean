@@ -4271,6 +4271,8 @@ import Solidity.Source.LibrarySemantics
 import Solidity.Source.LibraryTyping
 import Solidity.Source.Machine
 import Solidity.Source.MemoryLocalDelete
+import Solidity.Source.ModelWidthV2
+import Solidity.Source.ModelWidthV2.Typing
 import Solidity.Source.Monetary
 import Solidity.Source.MonetaryAuthority
 import Solidity.Source.MonetaryAuthoritySource
