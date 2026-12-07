@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 
 /-! Capture-preserving adapters for the unchecked signed-negation producer.
 These equations retain both producer temporaries and the complete target state.
@@ -41,6 +42,50 @@ theorem captures_run (unsignedName signedName : Var) (out : Idx Γ (.val .int))
     | error err => rfl
     | ok v => rfl
 
+
+open Solidity.Lowering.V07 in
+/-- The reviewed arithmetic transport with arbitrary capture names and both
+scratch bindings retained. This is typed-index execution, not producer name
+selection: the canonical read must still come from representation linkage. -/
+theorem captures_wrapped_run (unsignedName signedName : Var) (out : Idx Γ (.val .int))
+    (target : State C Γ) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (operand : Val C Γ .int) (x : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : operand.evalT target = .ok (integerValue
+      (SignedWidthCasts.ty bits valid) x hx)) (fuel : Nat) :
+    let u := integerValue .u256 (Source.IntTy.u256.wrap x)
+      (Source.IntTy.u256.wrap_mem x)
+    let t := SignedWidthCasts.ty bits valid
+    let v := integerValue t (t.wrap (-x)) (t.wrap_mem (-x))
+    (captures unsignedName signedName out (.unop .toUint rfl rfl operand)
+      (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
+        (.simple (.lit 0 (by decide))) (.simple (.local .here))))).runF fuel target =
+      .ok (⟨((target.setLocal out v).push (t := .val .uint) u).push (t := .val .int) v,
+        List.prefix_refl _⟩ : Out C target.H (.val .int :: .val .uint :: Γ)) := by
+  dsimp only
+  have first := WordCasts.to_uint_run target operand x
+    (SignedWidthCasts.word_range bits valid x hx) read
+  have restored := NegationCastTransport.wrapped_run target bits valid out operand x hx read fuel
+  rw [NegationCastTransport.program_run, first] at restored
+  rw [captures_run, first]
+  dsimp only [bind, Except.bind, pure, Except.pure] at restored ⊢
+  cases second : (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
+      (.simple (.lit 0 (by decide))) (.simple (.local .here)))).evalT
+      (target.push (t := .val .uint) (integerValue .u256
+        (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x))) with
+  | error e =>
+    simp only [second, bind, Except.bind] at restored
+    cases restored
+  | ok z =>
+    simp only [second, bind, Except.bind, pure, Except.pure] at restored ⊢
+    have value := congrArg (fun o : Out C target.H Γ => (TEnv.get out o.st.env).val)
+      (Except.ok.inj restored)
+    simp only [State.setLocal, State.withEnv, TEnv.get_set] at value
+    have same := Subtype.ext value
+    rw [same]
+
+#print axioms captures_wrapped_run
 
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
