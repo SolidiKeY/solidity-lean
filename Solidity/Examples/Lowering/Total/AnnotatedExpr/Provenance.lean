@@ -537,6 +537,38 @@ example (T : Decode.Tables) (n : Nat) (m : Mode) :
     (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
     (x := "src") (i := 1) (n := n) [] rfl rfl rfl rfl (by simp) true m
   exact ⟨idx, inferred, eq_of_heq aligned⟩
+private def repeatedValues {E : Source.Env} : Source.Locals E.layout (repeatedPrefix.map Prod.snd) :=
+  .cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true) .nil)
+/-- The actual named-context cast preserves the heterogeneous prefix's order and every old local. -/
+example (locals : Source.Locals writeCtx.env.layout writeCtx.tys) :
+    namedPrefixLocals writeCtx repeatedPrefix repeatedValues locals =
+      .cons (Source.intWrap Source.IntTy.u256 13) (.cons (.bool true) locals) := rfl
+/-- Consume the joined constructor's chosen inference and runtime relation for repeated prefix names. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob writeCtx.env) (F : Source.Fr)
+    (state : Source.St writeCtx.env) :
+    ∃ after : Expr writeCtx.env repeatedCtx.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [readEntry] repeatedCtx "#readLocal" [raw] 1 true).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨.int Source.IntTy.u8, after⟩ : Σ ty, Expr writeCtx.env repeatedCtx.tys ty) ∧
+      (after.eval G F 1).run (namedPrefixLocals writeCtx repeatedPrefix repeatedValues
+          (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state) =
+        (.ok (.val (Source.intWrap Source.IntTy.u8 7)),
+          (namedPrefixLocals writeCtx repeatedPrefix repeatedValues
+            (.cons (Source.intWrap Source.IntTy.u256 99) (.cons (Source.intWrap Source.IntTy.u8 7) .nil)), state)) := by
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_prefix_eval
+    (T := T) (Γ := writeCtx) (R := [readEntry]) (f := "#readLocal") (raw := [raw])
+    (x := "src") (i := 1) (n := 0) repeatedPrefix rfl rfl rfl rfl
+    (by intro binding member; simp [repeatedPrefix] at member; rcases member with rfl | rfl <;> decide) true m
+  refine ⟨after, ha, ?_⟩
+  have chosen : (some (⟨.int Source.IntTy.u8, Expr.mk (.local (.there .here)) m⟩ :
+      Σ ty, Expr writeCtx.env writeCtx.tys ty)) = some ⟨.int Source.IntTy.u8, before⟩ := hb
+  have term : before = Expr.mk (.local (.there .here)) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj chosen)).2).symm
+  rw [transport, term]
+  rfl
+/-- An empty named prefix is the actual identity on stores, including reference-valued locals. -/
+example (Γ : Source.Ctx) (locals : Source.Locals Γ.env.layout Γ.tys) :
+    namedPrefixLocals Γ [] .nil locals = locals := rfl
 private def calldataReadCtx : Source.Ctx :=
   { writeCtx with locals := [("src", calldataBools)] }
 /-- The joined constructor supplies actual inferred terms even when their runtime observation refuses. -/
