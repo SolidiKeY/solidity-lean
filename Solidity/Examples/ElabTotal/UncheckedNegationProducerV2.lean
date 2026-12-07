@@ -14,7 +14,8 @@ index, so neither of the two cast captures can shadow the destination. -/
 theorem collision_reservation : start C locals { funs := [] } "se01" "se01" 0 = 2 := by decide
 
 /-- An already sufficient caller counter is preserved. -/
-theorem high_counter : start C locals { funs := [] } "se01" "se01" 17 = 17 := by decide
+theorem high_counter : start C locals { funs := [] } "se01" "se01" 17 = 17 :=
+  Nat.le_antisymm (by decide) (counter_le_start C locals { funs := [] } "se01" "se01" 17)
 
 /-- The historical collision remains real; no caller interpretation changed. -/
 theorem old_collision : Var.ofName "se01" = Var.ofName "se1" := rfl
