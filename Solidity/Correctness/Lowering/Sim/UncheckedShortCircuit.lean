@@ -138,4 +138,22 @@ theorem simulates {E : Source.Env} {R : List Source.STy} {M : Bool} {k : Source.
   change diagramV3.Final m _ (run n) _
   rw [same]
   exact final _
+
+/- The completion and timeout exports retain the CI axiom audit's inventory. -/
+/--
+info: 'Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit.simulates' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms simulates
+
+/--
+info: 'Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit.source_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms source_small
+
 end Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit
