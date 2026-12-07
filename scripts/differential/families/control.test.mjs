@@ -14,6 +14,7 @@ test('control generation is deterministic, bounded and covers control forms', ()
   }
   for (const form of ['if (', 'for (', 'while (', 'do {', 'continue;', 'break;', 'helper(', 'require(', ', Control(a));', 'revert();', 'assert(', 'revert(', 'revert Control(', 'return a + ticks;', 'try this.probe'])
     assert.ok(seen.some(s => s.includes(form)), form);
+  assert.ok(seen.some(s => /^require\([^,;]+\);$/.test(s)), 'bare require');
   for (const size of [0,33,1.5,NaN]) assert.throws(() => generate(a,size));
 });
 test('control renderer retains helpers and modifier under statement deletion', async () => {
@@ -75,7 +76,7 @@ test('scoped loop bounds remain shrinkable while a loop is retained', async () =
 // Opt in to the real, pinned compiler + typed interpreter + EVM route after
 // building Solidity.Tools.Upstream. These checks are executable evidence only.
 test('real control outcomes cover branches, loops, modifiers and halt/catch payloads',
-  {skip: !process.env.CONTROL_SOLC, timeout: 300000}, async () => {
+  {skip: !process.env.CONTROL_SOLC, timeout: 300000}, async t => {
     const {compiler} = await import('../../evm-reference/generated.mjs');
     const {mkdtempSync, rmSync} = await import('node:fs');
     const {tmpdir} = await import('node:os');
@@ -119,12 +120,15 @@ test('real control outcomes cover branches, loops, modifiers and halt/catch payl
     const work = mkdtempSync(join(tmpdir(), 'control-real-'));
     try {
       const results = await evaluateBatch(records, compiler(process.env.CONTROL_SOLC), work);
+      assert.equal(results.length, cases.length, 'complete bilateral batch');
       for (const [i, actual] of results.entries()) {
         const [name, , expected] = cases[i];
-        assert.equal(actual.status, 'agree', name + ': ' + JSON.stringify(actual));
-        const failed = typeof expected === 'string';
-        assert.deepEqual(actual.lean, {status: 'observed', failed,
-          returnData: failed ? expected : '0x' + word(expected)}, name);
+        await t.test(name, () => {
+          assert.equal(actual.status, 'agree', JSON.stringify(actual));
+          const failed = typeof expected === 'string';
+          assert.deepEqual(actual.lean, {status: 'observed', failed,
+            returnData: failed ? expected : '0x' + word(expected)});
+        });
       }
     } finally { rmSync(work, {recursive: true, force: true}); }
   });
