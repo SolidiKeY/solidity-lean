@@ -2372,6 +2372,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.PassList
