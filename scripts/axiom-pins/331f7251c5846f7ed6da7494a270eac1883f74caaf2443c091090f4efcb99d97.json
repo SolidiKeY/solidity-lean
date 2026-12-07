@@ -1,0 +1,16 @@
+{
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistAssign_widening_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistStmt_widening_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_int_div_widening": [
+  "Quot.sound",
+  "propext"
+ ]
+}
