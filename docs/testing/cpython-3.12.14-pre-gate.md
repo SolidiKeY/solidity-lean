@@ -2541,6 +2541,113 @@ negative controls/environment, workflow equivalence and factory host rollout/
 16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed;
 parent budgets, `budget_root`, `recut_kept` and all prior ledgers are preserved.
 
+## Retained-r1207 optional tools and environment flags
+
+A fresh `/workspace/scratch/cpython-r1207-optional-tools` root exercised three
+remaining optional-tool cases and a separate environment-flag selection with
+`cpython-r1207-run/prefix/bin/python3.12`. The retained executable reports
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+These are separate observations on this installation, not replacements for
+predecessor/full-run ledgers or a unique aggregate coverage count.
+
+Native APT with the retained owned configuration downloaded `tcsh=6.24.13-2`,
+`libgle3=3.1.2-1+b2`, `libgle3-dev=3.1.2-1+b2` and `tix=8.4.3-14`.
+All versions, sizes and SHA256 values matched authenticated package metadata
+before extraction into the new root's `overlay`. No installation scripts or
+system changes ran. The genuine development-package GLE links were retained;
+all three packaged symlink targets were subsequently compared with their
+archive entries. The separate owned Tix loader uses the previously documented
+`package ifneeded` form with this root's absolute `libTix8.4.3.so.1` path;
+the original package index remains unchanged.
+
+The retained Xvfb/font archives and all 419 extracted regular files matched
+before reuse. A newly launched Xvfb used dynamic display allocation, a fresh
+mode-0600 authority file and `-nolisten tcp`. No prior live display was reused.
+A separate loader probe recorded the actual tcsh path and loaded GLE, Tix,
+Tcl/Tk and system GL library paths/hashes; that probe is not a regression case.
+With `extra` naming the new root, the normal runner's inner selection was:
+
+```sh
+py=/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12
+PATH="$extra/overlay/usr/bin:$PATH" \
+LD_LIBRARY_PATH="$extra/overlay/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+TCLLIBPATH="$extra/tix-loader" \
+TIX_LIBRARY="$extra/overlay/usr/share/tcltk/tcl8.6/Tix8.4.3" \
+"$py" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-tools \
+  --junit-xml="$extra/evidence/selection.xml" \
+  --match '*BasicTest.test_special_chars_csh' \
+  --match '*Test_OpenGL_libs.test_gle' --match '*TestTix.test_tix_available' \
+  test_venv test_ctypes test_tix
+```
+
+Retrieve the archived `prepare.py`, `verify-gui.py`, `run-selection.py`, loader
+probe and supervisor before reproduction. The inner command omits the fresh
+DISPLAY/XAUTHORITY/TMPDIR and display cleanup supplied by the wrapper. Refuse
+an existing supplement root or output/temporary path. The guarded outer launch
+is:
+
+```sh
+flock "$writer_lock" python3 "$extra/supervise.py" selection "$extra" 1800 \
+  python3 "$extra/run-selection.py"
+```
+
+All three groups completed with **three passes, zero skips/failures/errors**.
+The supervised operation, including display setup and the separate loader probe,
+exited 0 in **3.100 seconds**. tcsh exercises activation quoting in a temporary
+venv; GLE discovers/loads the library and resolves `gleGetJoinStyle` without
+calling it or rendering; Tix checks initialization, not all widgets. The loader
+probe's upstream Tix deprecation warning remains in the transcript. Owned Xvfb
+exited 0, the authority file was removed, and display cleanup reported no error.
+
+A separate `run-flags.py` uses a fresh `/workspace/scratch/cp1207-flags` path
+and the same serial supervisor. It removes inherited `PYTHON*` environment
+entries before adding its explicit flag (none were present in this run), and
+records those removed names. Its inner command intentionally omits `-E`:
+
+```sh
+TZ=EST5EDT PYTHONWARNDEFAULTENCODING=1 "$py" -Wd -X warn_default_encoding \
+  -m test -j1 -v -u all --timeout=1200 --randseed=4189813857 \
+  --tempdir=/workspace/scratch/cp1207-flags --junit-xml="$extra/evidence/flags.xml" \
+  --match '*TestBreakpoint.test_envar_*' \
+  --match '*TestSSLDebug.test_keylog_env' \
+  --match '*BasicSocketTests.test_cert_time_to_seconds_timezone' \
+  --match '*StrptimeTests.test_bad_timezone' --match '*TestPath.test_encoding_warnings' \
+  test_builtin test_ssl test_strptime test_zipfile
+```
+
+The inherited warning flag enables the worker's ZIP warning condition; the
+parent `-X` flag alone would not supply that condition. All four selected groups
+completed: **ten passes, zero skips/failures/errors**, exit 0 in **2.183 seconds**.
+The count includes six breakpoint methods, two SSL cases and one each for
+strptime and ZIP encoding warnings. The SSL cases perform local context/timestamp
+work without an external connection. Encoding warnings remain in the transcript.
+Some cases overlap earlier successful observations; neither run rewrites an
+original failure or skip. These command-local settings are not the unavailable
+pre-gate workflow environment or its acceptance controls.
+
+Both launches retained the existing 12 GiB available-memory/free-disk admission,
+0.5-second memory polling, 1,800-second outer deadline and bounded owned-process
+cleanup. Minimum sampled available memory across preparation and both selections
+was 17,743,110,144 bytes; no timeout, interruption, guard stop or live group survivor
+occurred. This is not hard 16 GiB enforcement. Final checks matched 241 tool
+files, the packaged symlinks, 419 reused GUI files, eight loaded-library files,
+all 4,577 archive source files, 1,801 installed source files, both original
+interpreter hashes and thirteen extension hashes. Scans included temporary-venv,
+interpreter, tool and Xvfb executable/cwd paths and found no live owned match.
+Both empty temporary directories were removed. After retaining evidence and
+checking ownership/processes again, rollback removes only the new supplement
+root. Reused display files, original archives, source/build, installed prefix
+and earlier evidence remain separate; no system configuration needs reverting.
+
+Successful complete-suite validation, earlier regression/timezone failures,
+remaining optional/platform/debug/memory coverage, original tested handoff,
+artifact/signer limits, H7503/H7505 exact-command positive/negative controls and
+resolution environment, workflow equivalence and factory host rollout/16 GiB
+enforcement remain open. No runtime PASS or Lean proof is claimed; parent
+budgets, `budget_root`, `recut_kept` and predecessor ledgers are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
