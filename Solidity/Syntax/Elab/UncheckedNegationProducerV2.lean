@@ -10,8 +10,8 @@ select this helper. The consumer owns receipt binding and Source simulation.
 The allocator reserves semantic variable indices, including noncanonical
 spellings such as `se01`; it does not reject or rename caller bindings.
 
-This first stage proves reservation and exposes the full computation. The
-cast/declaration/assignment binding and execution inventory is not yet complete;
+The helper computation and placement retain both actual captures and writeback.
+Production-hook selection and the execution inventory are not yet complete;
 this interface is not frozen or approved for adoption.
 -/
 namespace Solidity.UncheckedNegationProducerV2
@@ -420,6 +420,193 @@ theorem destination_idx (C : Contract) (Γ : ECtx) (sc : ElabScope)
   rw [idx_under_capture _ _ _ _ _ second, idx_under_capture _ _ _ _ _ first]
   cases Γ.toNCtx.idx (Var.ofName d) (.val .int) <;> rfl
 
+open UncheckedQuotRemProducerV2 in
+/-- The selected captures preserve the caller destination and supply the newest
+signed RHS. The actual width refusal is retained, with no width-order premise. -/
+theorem assignment_after_captures (C : Contract) (Γ : ECtx) (sc : ElabScope)
+    (d a : String) (m n k : Nat) (rows : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rows))
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (rc : ElabRec C) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let x := toString (Var.fresh "se" j)
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(x,.val .uint 256)::Γ
+    elabStmt1With C rc (.assign (.name d) (.name y)) sc (after,j+2) memo = (do
+      fitCheck C after .int m (.name y)
+      pure (([SStmt.of after.toNCtx
+        (.assignLocal (.there (.there id)) (.simple (.local .here)))],
+        (after,j+2)),memo)) := by
+  dsimp only
+  let j := start C Γ sc d a k
+  let x := toString (Var.fresh "se" j)
+  let y := toString (Var.fresh "se" (j+1))
+  let after : ECtx := (y,.val .int n)::(x,.val .uint 256)::Γ
+  have fx : checkFresh C Γ x = .ok () := checkFresh_reserved C Γ sc d a k j (Nat.le_refl _)
+  have fy : checkFresh C ((x,.val .uint 256)::Γ) y = .ok () := second_fresh C Γ sc d a k
+  have member : d ∈ occupied C Γ sc d a := by simp [occupied]
+  have hx : Var.ofName x ≠ Var.ofName d := by
+    simpa only [x,se_identity] using allocation_ne C Γ sc d a d "se" k j member (Nat.le_refl _)
+  have hy : Var.ofName y ≠ Var.ofName d := by
+    simpa only [y,se_identity] using allocation_ne C Γ sc d a d "se" k (j+1) member (Nat.le_succ _)
+  have hd' : Semantics.lookupBy d after = some (.val .int m rows) :=
+    lookup_after_fresh C _ y d _ _ (lookup_after_fresh C Γ x d _ _ hd fx) fy
+  have hr : Semantics.lookupBy y after = some (.val .int n) := by simp [after,Semantics.lookupBy]
+  have ht : after.toNCtx.lookupTy (Var.ofName d) = some (.val .int) := by
+    simp only [after,scalar_capture_lookup,hy,hx,htd,↓reduceIte]
+  have hi : after.toNCtx.idx (Var.ofName d) (.val .int) = .ok (.there (.there id)) := by
+    rw [scalar_capture_idx_ne _ y d .int .int n hy,
+      scalar_capture_idx_ne Γ x d .uint .int 256 hx,hid]
+    rfl
+  have hty : after.toNCtx.lookupTy (Var.ofName y) = some (.val .int) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hiy : after.toNCtx.idx (Var.ofName y) (.val .int) = .ok .here :=
+    scalar_capture_idx_same _ y y .int n rfl
+  rw [name_assignment_run C after d y .int .int .int m n (j+2) rows [] hd' hr
+    (.there (.there id)) ht hi rc sc memo, name_check C after.toNCtx y .int .here hty hiy]
+  rfl
+
+/-- The statement list identified by `produce_named_run`, including each
+statement's actual input context. This is data for the computation contract. -/
+def emitted (C : Contract) (Γ : ECtx) (n j : Nat)
+    (ia id : Idx Γ.toNCtx.ctx (.val .int)) : SProg C :=
+  let Γ₁ : ECtx := (toString (Var.fresh "se" j),.val .uint 256)::Γ
+  let Γ₂ : ECtx := (toString (Var.fresh "se" (j+1)),.val .int n)::Γ₁
+  let word : Val C Γ₁.toNCtx.ctx .uint := .binop .subW rfl rfl
+    (.simple (.lit 0 (by decide))) (.simple (.local .here))
+  [SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" j)
+      (some (.unop .toUint rfl rfl (.simple (.local ia))))),
+    SStmt.of Γ₁.toNCtx (.declLocal .int (.fresh "se" (j+1))
+      (some (UncheckedEntryV2.signedWord n word))),
+    SStmt.of Γ₂.toNCtx (.assignLocal (.there (.there id)) (.simple (.local .here)))]
+
+/-- Exact output of the repaired computation: both actual declarations and the
+caller writeback, with complete local metadata, counter and memo. Operand width
+controls negation; destination-width failure remains an executed check. -/
+theorem produce_named_run (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (d a : String) (n m k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let x := toString (Var.fresh "se" j)
+    let y := toString (Var.fresh "se" (j+1))
+    let Γ₁ : ECtx := (x,.val .uint 256)::Γ
+    let Γ₂ : ECtx := (y,.val .int n)::Γ₁
+    produce C rc n d a sc (Γ,k) memo = (do
+      fitCheck C Γ₂ .int m (.name y)
+      pure ((emitted C Γ n j ia id,(Γ₂,j+2)),memo)) := by
+  dsimp only [emitted]
+  rw [produce_run, uint_capture C Γ a n _ ra ha ia hta hia,
+    checkFresh_reserved C Γ sc d a k _ (Nat.le_refl _)]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [int_capture_after_uint C Γ sc d a n k valid memo]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [assignment_after_captures C Γ sc d a m n k rd hd id htd hid rc memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1)))) <;> rfl
+
+open UncheckedQuotRemProducerV2 in
+/-- Chaining the three computed statements retains both declarations and the
+original destination index beneath them. No capture is projected away. -/
+theorem chain_captures (C : Contract) (Γ : NCtx) (u v : Var)
+    (first : Val C Γ.ctx .uint) (second : Val C (.val .uint::Γ.ctx) .int)
+    (id : Idx Γ.ctx (.val .int)) :
+    let Γ₁ : NCtx := (u,.val .uint)::Γ
+    let Γ₂ : NCtx := (v,.val .int)::Γ₁
+    SProg.chain Γ.names Γ.ctx [
+      SStmt.of Γ (.declLocal .uint u (some first)),
+      SStmt.of Γ₁ (.declLocal .int v (some second)),
+      SStmt.of Γ₂ (.assignLocal (.there (.there id)) (.simple (.local .here)))] =
+      .ok ⟨.val .int::.val .uint::Γ.ctx,
+        .cons (.declLocal .uint u (some first))
+          (.cons (.declLocal .int v (some second))
+            (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩ := by
+  dsimp only
+  have h2 := chain_decl_prefix C ((u,.val .uint)::Γ) .int v second
+    [SStmt.of ((v,.val .int)::(u,.val .uint)::Γ)
+      (.assignLocal (.there (.there id)) (.simple (.local .here)))]
+  dsimp only [NCtx.names,NCtx.ctx,List.map_cons] at h2
+  rw [chain_decl_prefix]
+  erw [h2]
+  simp only [SProg.chain,SStmt.place,SStmt.of,NCtx.ctx,NCtx.names,List.map_cons]
+  rfl
+
+open UncheckedQuotRemProducerV2 in
+/-- The exact emitted list chains to the capture-preserving program. Combined
+with `produce_named_run`, this binds placement to the actual helper computation. -/
+theorem chain_emitted (C : Contract) (Γ : ECtx) (n j : Nat)
+    (ia id : Idx Γ.toNCtx.ctx (.val .int)) :
+    SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (emitted C Γ n j ia id) =
+      .ok ⟨.val .int::.val .uint::Γ.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" j)
+          (some (.unop .toUint rfl rfl (.simple (.local ia)))))
+          (.cons (.declLocal .int (.fresh "se" (j+1))
+            (some (UncheckedEntryV2.signedWord n (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))))
+            (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩ := by
+  unfold emitted
+  simp only [ECtx.toNCtx,List.map_cons,LocalTy.toLTy]
+  erw [se_identity j,se_identity (j+1)]
+  exact chain_captures C Γ.toNCtx (.fresh "se" j) (.fresh "se" (j+1)) _ _ id
+
+/-- Execute the actual helper and place its returned statements. Keep the
+complete elaboration state and memo alongside the typed program. -/
+def placed (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    Except String ((Blk C Γ.toNCtx.ctx × (ECtx × Nat)) × CallMemo) := do
+  let ((ss,st),memo') ← produce C rc n d a sc (Γ,k) memo
+  let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss
+  pure ((program,st),memo')
+
+/-- Placement is bound to the actual repaired producer, not an independently
+constructed program. Both temporary slots and all elaboration outputs remain. -/
+theorem placed_named_run (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (d a : String) (n m k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::
+      (toString (Var.fresh "se" j),.val .uint 256)::Γ
+    placed C rc n d a sc Γ k memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((⟨.val .int::.val .uint::Γ.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" j)
+          (some (.unop .toUint rfl rfl (.simple (.local ia)))))
+          (.cons (.declLocal .int (.fresh "se" (j+1))
+            (some (UncheckedEntryV2.signedWord n (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))))
+            (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩,
+        (after,j+2)),memo)) := by
+  dsimp only
+  rw [placed,produce_named_run C rc Γ d a n m k valid ra rd ha hd ia id hta hia htd hid sc memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1))))
+  all_goals simp only [bind,Except.bind,pure,Except.pure]
+  rw [chain_emitted]
+
 /-- Scope exit follows the existing unchecked-branch protocol: restore the
 caller locals, retain the final counter, and pass the complete memo through. -/
 def uncheckedScope {α : Type} (action : ElabM α) : ElabM α := do
@@ -459,3 +646,5 @@ end Solidity.UncheckedNegationProducerV2
 #print axioms Solidity.UncheckedNegationProducerV2.int_capture_after_uint
 
 #print axioms Solidity.UncheckedNegationProducerV2.name_assignment_run
+
+#print axioms Solidity.UncheckedNegationProducerV2.placed_named_run
