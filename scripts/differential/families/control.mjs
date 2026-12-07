@@ -19,8 +19,11 @@ export function generate(rng, size) {
       `{ uint256 bound = uint256(${limit}); uint256 i = 0; do { i++; ${loopBody} } while (i < bound); }`,
       `a = helper(a, uint256(${x}));`,
       `require(${condition}, "control require");`,
+      `require(${condition});`,
+      `require(${condition}, Control(a));`,
       `assert(${condition});`,
       `if (${condition}) revert("control revert");`,
+      `if (${condition}) revert();`,
       `if (${condition}) revert Control(a);`,
       `if (${condition}) return a + ticks;`,
       `try this.probe(a, uint256(${x})) returns (uint256 value) { a = value; } catch Error(string memory) { a = uint256(${y}); } catch Panic(uint256) { b = a; } catch (bytes memory) { a = b; }`

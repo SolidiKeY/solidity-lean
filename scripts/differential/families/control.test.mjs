@@ -12,7 +12,7 @@ test('control generation is deterministic, bounded and covers control forms', ()
     assert.equal(record.function, 'run()');
     seen.push(...record.statements);
   }
-  for (const form of ['if (', 'for (', 'while (', 'do {', 'continue;', 'break;', 'helper(', 'require(', 'assert(', 'revert(', 'revert Control(', 'return a + ticks;', 'try this.probe'])
+  for (const form of ['if (', 'for (', 'while (', 'do {', 'continue;', 'break;', 'helper(', 'require(', ', Control(a));', 'revert();', 'assert(', 'revert(', 'revert Control(', 'return a + ticks;', 'try this.probe'])
     assert.ok(seen.some(s => s.includes(form)), form);
   for (const size of [0,33,1.5,NaN]) assert.throws(() => generate(a,size));
 });
@@ -98,6 +98,11 @@ test('real control outcomes cover branches, loops, modifiers and halt/catch payl
       ['modifier continuation', 'a++;', 3, 2],
       ['modifier early return', 'return ticks;', 2, 2],
       ['require success', 'require(a == 0, "control require");', 0],
+      ['bare require success', 'require(a == 0);', 0],
+      ['bare require failure', 'require(a != 0);', '0x'],
+      ['custom require success', 'require(a == 0, Control(a));', 0],
+      ['custom require failure', 'require(a != 0, Control(a));', '0x0a196c64' + word(0)],
+      ['bare revert', 'revert();', '0x'],
       ['require failure', 'require(a != 0, "control require");', errorString('control require')],
       ['revert message', 'revert("control revert");', errorString('control revert')],
       ['custom revert payload', 'revert Control(7);', '0x0a196c64' + word(7)],
