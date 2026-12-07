@@ -2451,6 +2451,96 @@ H7503/H7505 exact-command positive/negative controls and workflow equivalence,
 and factory host rollout/16 GiB enforcement remain open. No runtime PASS or
 Lean proof is claimed; parent budgets, `budget_root` and `recut_kept` are unchanged.
 
+## Retained-r1207 terminal and UUID discovery supplement
+
+A separate owned `/workspace/scratch/cpython-r1207-terminal` rehearsal used the
+unchanged installed executable `cpython-r1207-run/prefix/bin/python3.12`:
+`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
+`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+It supplements this build's terminal/interface-discovery coverage without
+rewriting predecessor or full-run ledgers or claiming a unique aggregate count.
+
+The existing owned PTY harness was copied into the fresh supplement root and
+adapted only for fresh output paths and this selection. The normal runner uses
+`--single-process`, with no JUnit capture, so stdin/stdout/stderr remain attached
+to the controlling terminal. As established in the earlier frozen-v2 comparison,
+JUnit capture would change the stream type for several of these tests.
+The inner command is:
+
+```sh
+py=/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12
+"$py" -E -Wd -m test --single-process -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-terminal \
+  --match '*PtyTests.test_input_tty*' \
+  --match '*OtherFileTests.testStdin' \
+  --match '*DeviceEncodingTests.test_device_encoding' \
+  --match '*TermsizeTests.test_does_not_crash' \
+  --match '*TermsizeTests.test_stty_match' \
+  --match '*TestGetTerminalSize.test_stty_match' \
+  --match '*UTF8ModeTests.test_device_encoding' \
+  test_builtin test_file test_os test_shutil test_utf8_mode
+```
+
+Retrieve the archived `pty-run.py` and supervisor before reproduction; the inner
+command alone does not allocate or supervise a PTY. Refuse an existing root,
+receipt or temporary path. The wrapper creates the short owned temporary path,
+uses `TERM=xterm-256color`, sets 24 rows by 80 columns, and drains the terminal
+continuously into the private transcript. The child reports PID/group/session
+and terminal attachment before exec; the parent validates that report. A
+300-second inner deadline and 10-second SIGINT grace precede SIGKILL and bounded
+reaping, within the outer supervisor's 600-second deadline and 30-second grace:
+
+```sh
+extra=/workspace/scratch/cpython-r1207-terminal
+flock "$writer_lock" python3 "$extra/supervise.py" terminal "$extra" 600 \
+  python3 "$extra/pty-run.py"
+```
+
+All five groups completed: **ten cases passed, zero skips/failures/errors**,
+exit 0 in **2.060 seconds** of outer-supervisor time. Cases comprise three builtin
+input, two file stdin, one OS encoding, two OS terminal-size, one shutil terminal-
+size and one UTF-8 device-encoding case. The upstream `pty.py` warning about
+`forkpty()` in a multithreaded process is retained in the transcript, not
+suppressed; the observed run did not deadlock or time out.
+
+The same root holds an owned extraction of `net-tools=2.10-1.3`. Its 245,436-byte
+archive matched authenticated APT metadata and the earlier pinned SHA256
+`e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139`.
+No package scripts, system installation or interface configuration ran.
+The wrapper `run-uuid.py` records and launches this separate normal selection:
+
+```sh
+PATH="$extra/overlay/usr/sbin:$PATH" TMPDIR=/workspace/scratch/cp1207-uuid \
+"$py" -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --randseed=4189813857 --tempdir=/workspace/scratch/cp1207-uuid \
+  --junit-xml="$extra/evidence/uuid.xml" --match '*test_ifconfig_getnode' test_uuid
+```
+
+Launch it through the same supervisor/writer lock with distinct `uuid` receipts
+and a fresh temporary path. Both extension-enabled and extension-disabled cases
+passed: **two cases, zero skips/failures/errors**, exit 0 in **1.049 seconds**.
+Upstream `ifconfig` invocations only read listings; discovered interface details
+remain private. Neither selection had an interrupted or unexecuted group.
+
+Both used the existing 12 GiB available-memory/free-disk admission and memory
+polling, with no guard stop, timeout or live group survivor. Minimum sampled
+available memory across tool preparation and both selections was
+17,857,798,144 bytes; this is not hard 16 GiB enforcement. Final checks matched
+53 extracted tool files, all 4,577 archive source files, 1,801 installed source
+files, both original interpreter hashes and thirteen extension hashes. PTY
+cleanup reported no error; final owned-process scans were empty. Both empty
+temporary directories were removed. After preserving evidence and checking
+ownership/processes again, rollback removes only this new supplement root;
+command-local PATH/TERM/TMPDIR need no system rollback. Retain the original
+archive, source/build, installed prefix, other supplements and their evidence.
+
+These passes do not replace full-suite failures or close other optional,
+platform, debug or memory gaps. Successful complete-suite validation, original
+tested handoff, artifact/signer limits, H7503/H7505 exact-command positive and
+negative controls/environment, workflow equivalence and factory host rollout/
+16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed;
+parent budgets, `budget_root`, `recut_kept` and all prior ledgers are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
