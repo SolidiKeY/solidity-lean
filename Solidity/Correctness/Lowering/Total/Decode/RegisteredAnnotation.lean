@@ -655,6 +655,38 @@ theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String
         throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
       rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
   simp only [namedSelections_values]; rfl
+/-- Named-struct selection invokes its real callback at the original state, then passes
+that callback's complete output and returned states to the annotated continuation. -/
+theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo >>= fun (((program, out), st'), memo') =>
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  rw [Tree.hoistSyntax_bind_run, named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- The original argument effect guard refuses before selection's callback or continuation.
+Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
+theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+  rfl
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
