@@ -84,13 +84,15 @@ test('real control outcomes cover branches, loops, modifiers and halt/catch payl
     const word = n => BigInt(n).toString(16).padStart(64, '0');
     const errorString = text => '0x08c379a0' + word(32) + word(Buffer.byteLength(text)) +
       Buffer.from(text).toString('hex').padEnd(64, '0');
+    // Use the generator's evaluated local bounds: the importer deliberately
+    // refuses unannotated literal-bounded loops as symbolic proof obligations.
     const cases = [
       ['if true', 'if (a == 0) { a = 3; } else { a = 7; }', 3],
       ['if false', 'if (a != 0) { a = 3; } else { a = 7; }', 7],
-      ['for continue and break', 'for (uint256 i = 0; i < 5; i++) { if (i == 1) continue; if (i == 4) break; a += i; }', 5],
-      ['while continue and break', 'uint256 i = 0; while (i < 5) { i++; if (i == 1) continue; if (i == 4) break; a += i; }', 5],
-      ['do executes once', 'do { a++; } while (a < 0);', 1],
-      ['do continue and break', 'uint256 i = 0; do { i++; if (i == 1) continue; if (i == 4) break; a += i; } while (i < 5);', 5],
+      ['for continue and break', 'uint256 bound = uint256(5); for (uint256 i = 0; i < bound; i++) { if (i == 1) continue; if (i == 4) break; a += i; }', 5],
+      ['while continue and break', 'uint256 bound = uint256(5); uint256 i = 0; while (i < bound) { i++; if (i == 1) continue; if (i == 4) break; a += i; }', 5],
+      ['do executes once', 'uint256 bound = uint256(0); do { a++; } while (a < bound);', 1],
+      ['do continue and break', 'uint256 bound = uint256(5); uint256 i = 0; do { i++; if (i == 1) continue; if (i == 4) break; a += i; } while (i < bound);', 5],
       ['internal early return', 'a = helper(a, 9);', 9],
       ['internal fallthrough', 'a = helper(9, a);', 9],
       ['early return skips tail', 'return 7; a = 99;', 7],

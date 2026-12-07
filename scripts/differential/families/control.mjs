@@ -108,8 +108,11 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
     const rows=JSON.parse(readFileSync(output,'utf8'));
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete control Lean batch');
     lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
-      {status:'blocked',reason:'Lean deployment context was not confirmed'});
-  } catch(error) {lean=prepared.map(()=>({status:'blocked',reason:String(error)}));}
+      {status:'blocked',reason:'Lean deployment context was not confirmed',diagnostic:row});
+  } catch(error) {
+    const reason=[String(error),error.stdout,error.stderr].filter(Boolean).join('\n').slice(0,8192);
+    lean=prepared.map(()=>({status:'blocked',reason}));
+  }
   finally {rmSync(dir,{recursive:true,force:true});}
   for(const [i,p] of prepared.entries()) {
     let reference;
