@@ -349,4 +349,9 @@ theorem derive_loop_preserves [FreshNames] (depth : Nat) (rs : Option (List Stri
   (keep_derive depth).2.2 rs input flags scope before memo
     (output, abrupt) flags' after memo' run
 
+-- Kernel trust audits for the three public finite-derivation interfaces.
+#print axioms derive_list_preserves
+#print axioms derive_stmt_preserves
+#print axioms derive_loop_preserves
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
