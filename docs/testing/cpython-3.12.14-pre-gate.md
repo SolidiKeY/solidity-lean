@@ -3389,7 +3389,7 @@ Candidates: `test.test_bigmem.{BytesTest,StrTest}.test_{find,index,rfind,rindex}
 Unchanged `size=2**31, memuse=2` cases have approximately `4 GiB + 24` live
 payload bytes during join construction; a 512 MiB allowance is not a peak bound.
 The archived `/workspace/scratch/cpython-r1207-bigmem-search/run-search.py`
-selects these eight IDs for the retained interpreter's `-j1 -M 4G` runner,
+selects these eight IDs for the retained interpreter's `-j1 -M 4G` runner.
 Existing limits apply.
 
 One admission observed 17,698,639,872 available bytes, below the required
