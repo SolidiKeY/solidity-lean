@@ -103,7 +103,10 @@ def render(paths):
     return '\n'.join(lines)
 
 
-def visible_markdown(text):
+INLINE_LINK_OPEN = r'\[(?:`+[^`\n]*`+|\\.|[^\]\\\n])*\]\('
+
+
+def visible_markdown(text, keep_link_labels=False):
     """Ignore examples/comments that do not provide clickable navigation."""
     text = re.sub(r'<!--.*?-->|<!--.*\Z', '', text, flags=re.DOTALL)
     lines = []
@@ -122,13 +125,38 @@ def visible_markdown(text):
             continue
         lines.append(line)
     # Delimiter runs must match exactly; a longer run is not a closing span.
-    return re.sub(r'(?<!`)(`+)(?!`)(.*?)\1(?!`)', '', ''.join(lines),
-                  flags=re.DOTALL)
+    code = r'(?<!`)(`+)(?!`)(.*?)\1(?!`)'
+    if keep_link_labels:
+        # Match an enclosing code span first, but retain code inside a link label.
+        return re.sub(code + '|' + INLINE_LINK_OPEN + r'[^\)\n]+\)',
+                      lambda match: '' if match.group(1) else match.group(0),
+                      ''.join(lines), flags=re.DOTALL)
+    return re.sub(code, '', ''.join(lines), flags=re.DOTALL)
 
 
 def source_links(text):
     """Inline clickable links, excluding examples and code-like syntax."""
-    return re.findall(r'\[[^\]\n]*\]\([^\)\n]+\)', visible_markdown(text))
+    text = visible_markdown(text, keep_link_labels=True)
+    result = []
+    for match in re.finditer(INLINE_LINK_OPEN, text):
+        depth, escaped = 1, False
+        for index in range(match.end(), len(text)):
+            char = text[index]
+            if char == '\n':
+                break
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+            elif char == '(':
+                depth += 1
+            elif char == ')':
+                depth -= 1
+                if depth == 0:
+                    result.append(text[match.start():index + 1])
+                    break
+    return result
 
 
 def links(path, text, paths):

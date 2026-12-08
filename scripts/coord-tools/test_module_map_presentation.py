@@ -97,6 +97,21 @@ class Presentation(unittest.TestCase):
         self.assertNotIn('(example.md)', projected)
         self.assertEqual(projected.count('(../../KeySort.lean)'), 1)
 
+    def test_code_source_labels_remain_clickable(self):
+        path = self.directory + '/a.md'
+        source = '[`tests/source.json`](../../tests/source(nested).json)'
+        Path(path).write_text('Read ' + source + '. ` [example](fake.md) `\n')
+        self.assertEqual(self.run_generator().returncode, 0)
+        projected = Path(self.output).read_text()
+        self.assertIn(source, projected)
+        self.assertNotIn('(fake.md)', projected)
+        self.assertNotIn('[](../../tests/source.json)', projected)
+
+    def test_brackets_inside_code_link_labels(self):
+        for source in ('[`arr[]`](real.md)', '[`[example](fake.md)`](real.md)'):
+            self.assertEqual(navigation.source_links(source), [source])
+            self.assertEqual(navigation.source_links('``' + source + '``'), [])
+
     def test_determinism_idempotence_and_stale_check(self):
         self.assertEqual(self.run_generator('--check').returncode, 1)
         self.assertEqual(self.run_generator().returncode, 0)

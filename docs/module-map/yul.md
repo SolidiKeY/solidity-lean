@@ -190,7 +190,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/World/ReturndataByteLoad.lean`, `Yul/World/ReturndataByteLoadControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
 | `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
 | `Yul/World/LoadV2Port.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
-| `Yul/Composition/SourceCatchBinding.lean` | [vy5-composition.md](yul.d/vy5-composition.md) | [](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) |
+| `Yul/Composition/SourceCatchBinding.lean` | [vy5-composition.md](yul.d/vy5-composition.md) | [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) |
 | `Yul/Composition/MonetaryLifecycleControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
 | `Yul/DirtyReadback.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
 | `Yul/Checks/DirtyReadbackControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
