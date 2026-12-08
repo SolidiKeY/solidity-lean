@@ -286,7 +286,19 @@ function verifyBoundarySuppliers() {
 function transientSnapshot(evm) {
   const store = evm.transientStorage;
   captureCheck(Object.getPrototypeOf(store) === TransientStorage.prototype, 'unsupported transient implementation');
-  ownData(store, ['_storage','_changeJournal','_indices'], 'transient store');
+  const fields = ownData(store, ['_storage','_changeJournal','_indices'], 'transient store');
+  // Validate before toJSON: its plain-object assignments otherwise lose keys
+  // such as __proto__ or coerce different Map keys to the same property.
+  for (const [address, cells] of activeMap([fields._storage])) {
+    captureCheck(typeof address === 'string' && /^0x[0-9a-f]{40}$/.test(address),
+      'malformed transient address');
+    for (const [key, value] of activeMap([cells])) {
+      captureCheck(typeof key === 'string' && /^0x[0-9a-f]{64}$/.test(key),
+        'malformed transient key');
+      captureBytes(value);
+      captureCheck(value.length <= 32, 'malformed transient value');
+    }
+  }
   // Pinned toJSON copies all current transient cells, including explicit zeros.
   // This is the current store, not a claim to encode its rollback journal.
   return parseCanonicalWireV2(canonicalWireV2(store.toJSON()));
@@ -297,14 +309,17 @@ function transientSnapshot(evm) {
  * identities and cross-engine relations remain mandatory separate components.
  * Observation failures retain the prefix and never interrupt the real call.
  * Engine exceptions remain distinct and retain the original exception object.
- * Calls on one wrapper must be serial; no extra cleanup/checkpoint is performed. */
+ * Calls on one wrapper must be serial; no extra cleanup/checkpoint is performed.
+ * An interrupted engine cannot be reused: its unfinished checkpoints and writes
+ * remain untouched, and the returned prefix retains the actual interruption. */
 export async function referenceBoundaryMachineV2(...machineArgs) {
   verifyBoundarySuppliers();
   const actual = await referenceMachine(...machineArgs), evm = actual.evm;
   captureCheck(Object.getPrototypeOf(evm) === EVM.prototype, 'unsupported EVM implementation');
-  let busy = false;
+  let busy = false, interrupted = false;
   return {evm, async call(options) {
     captureCheck(!busy, 'concurrent reference boundary call');
+    captureCheck(!interrupted, 'reference machine interrupted; continuation unavailable');
     busy = true;
     const frames = [], stack = [], errors = [];
     const capture = (label, action) => {
@@ -348,6 +363,7 @@ export async function referenceBoundaryMachineV2(...machineArgs) {
       try { execution = {status:'returned', value:await actual.call(options)}; }
       catch (error) { execution = {status:'threw', error}; }
       after = snapshot('after-call');
+      interrupted = execution.status === 'threw' || stack.length !== 0;
     } finally {
       evm.events.removeListener('beforeMessage', onBefore);
       evm.events.removeListener('afterMessage', onAfter);

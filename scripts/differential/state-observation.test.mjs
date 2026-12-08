@@ -251,6 +251,9 @@ test('host interruption preserves unfinished prefix and restores observer hooks'
   assert.deepEqual(result.boundaries.frames[0].cleanups, []);
   assert.equal(vm.evm.postMessageCleanup, original);
   assert.equal(vm.evm.events.listenerCount('beforeMessage'), 0);
+  const interruptedWorld = canonicalWireV2(captureReferenceWorldV2(vm.evm.stateManager));
+  await assert.rejects(vm.call({to:address(777n), data:new Uint8Array()}), /continuation unavailable/);
+  assert.equal(canonicalWireV2(captureReferenceWorldV2(vm.evm.stateManager)), interruptedWorld);
 });
 
 test('capture failure is recorded without replacing actual reference execution', async () => {
@@ -284,4 +287,17 @@ test('no-code paths retain absent cleanup and concurrent calls cannot interleave
   assert.deepEqual(vm.evm.events.listeners('beforeMessage'), [existing]);
   await vm.call({to:address(779n), data:new Uint8Array()});
   assert.equal(originalEvents, 2);
+});
+
+
+test('malformed transient keys cannot disappear through toJSON coercion', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const a = address(666n).toString();
+  vm.evm.transientStorage._storage.set(a, new Map([['__proto__', Uint8Array.of(7)]]));
+  const observed = await vm.call({to:address(777n), data:new Uint8Array()});
+  assert.equal(observed.execution.status, 'returned');
+  assert.equal(observed.execution.value.result.execResult.exceptionError, undefined);
+  assert.equal(observed.boundaries.before, null);
+  assert.ok(observed.boundaries.errors.some(error => /malformed transient key/.test(error.message)));
+  assert.equal(vm.evm.transientStorage._storage.get(a).has('__proto__'), true);
 });
