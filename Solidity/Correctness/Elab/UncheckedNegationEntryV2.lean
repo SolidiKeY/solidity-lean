@@ -671,6 +671,71 @@ theorem functional_opAssign_output_potential (w : ElabV3.ExprWeights) (C : Contr
   simp only [ElabV3.exprPotential]
   omega
 
+/-- A successful allocation hoist returns an actual captured name, even when
+its size callback has no output-shape invariant. All original refusals remain. -/
+theorem functional_newArr_output_name (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.newArr T n)))
+      (fun out => ∃ x, out.2 = .name x) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.newArr T n).foldConst : ElabM RawExpr) =
+      pure (.newArr T n) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [fold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; exact ⟨_, rfl⟩)
+    | exact ElabControlProof.obs_throw
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Increment/decrement captures a name on success; callback outputs and
+numeric-type refusals require no extra premise. -/
+theorem functional_incDec_output_name (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : IncDec) (e : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.incDec op e)))
+      (fun out => ∃ x, out.2 = .name x) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.incDec op e).foldConst : ElabM RawExpr) =
+      pure (.incDec op e) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [fold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; exact ⟨_, rfl⟩)
+    | exact ElabControlProof.obs_throw
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Allocation output has exactly the atom potential for arbitrary weights. -/
+theorem functional_newArr_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.newArr T n)))
+      (fun out => ElabV3.exprPotential w out.2 = w.atom) := by
+  intro sc st memo out st' memo' run
+  obtain ⟨name, shape⟩ := functional_newArr_output_name C k T n sc st memo out st' memo' run
+  rw [shape]
+  rfl
+
+/-- Increment/decrement output has exactly the atom potential for arbitrary weights. -/
+theorem functional_incDec_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : IncDec) (e : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.incDec op e)))
+      (fun out => ElabV3.exprPotential w out.2 = w.atom) := by
+  intro sc st memo out st' memo' run
+  obtain ⟨name, shape⟩ := functional_incDec_output_name C k op e sc st memo out st' memo' run
+  rw [shape]
+  rfl
+
+#print axioms functional_newArr_output_name
+#print axioms functional_incDec_output_name
+#print axioms functional_newArr_output_potential
+#print axioms functional_incDec_output_potential
+
 #print axioms functional_opAssign
 #print axioms functional_opAssign_output
 #print axioms functional_opAssign_output_potential
