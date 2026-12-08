@@ -792,4 +792,135 @@ theorem evalGuard_local_model {E : Source.Env} {C : Solidity.Contract}
     generalize h : Solidity.TEnv.get i.model model.env = b
     cases b <;> rfl
 
+/-- The actual model operator corresponding to each typed comparison family. -/
+def Comparison.toModel : Comparison → Solidity.BinOp
+  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eqB | .ne => .neB
+
+theorem Comparison.model_accepts (op : Comparison) (t : Integer) :
+    op.toModel.accepts t.prim = true := by
+  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
+
+theorem Comparison.model_result (op : Comparison) (t : Integer) :
+    op.toModel.ret t.prim = .bool := by cases op <;> rfl
+
+/-- Actual model operation, with its intrinsic Boolean result transported. -/
+def Comparison.evalModel (op : Comparison) (t : Integer) (a b : t.prim.Denote) : Option Bool :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
+    (op.toModel.evalT (op.model_accepts t) a b)
+
+/-- Both actual endpoints return exactly the same Boolean for every carrier
+value. Metadata widths impose no operand-range or spelling premise. -/
+theorem comparison_agrees {D : Source.Layout} (op : Comparison) (t : Integer)
+    (a b : Value D (.integer t)) :
+    ∃ value : Bool, Source.cmpVal op.toSource a b = .ok value ∧
+      op.evalModel t (toModel t a) (toModel t b) = some value := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      cases t with
+      | mk signed bits =>
+        cases signed <;> cases op <;> refine ⟨_, rfl, ?_⟩ <;>
+          first | rfl | exact congrArg some (decide_not (p := x = y)).symm
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Complete comparison evaluation: the real pair evaluator determines order,
+fuel and child effects; errors retain its entire post-state. -/
+theorem evalCarrier_compare_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : Comparison) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F (n + 1) (.compare op a b) plan known).run initial =
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (.error why, post)
+      | .ok (.val x, .val y) =>
+        ((Source.cmpVal op.toSource x y).map (fun v => Source.RVal.val (.bool v)), post) := by
+  cases known <;>
+    simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+      Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+  all_goals
+    rw [Source.Hoare.run_bind]
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan _) (fun k => evalCarrier G F k b plan _)).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hv, _⟩ := comparison_agrees op t x y
+          simp only [Source.Hoare.run_bind]
+          have readRun (z : Value E.layout (.integer t)) :
+              (Source.getV (.val z) : Source.EM E (eraseCtx Γ) _).run post = (.ok z, post) := rfl
+          simp only [readRun]
+          have compareRun :
+              (Source.EM.lift (Source.cmpVal op.toSource x y) :
+                Source.EM E (eraseCtx Γ) Bool).run post = (.ok v, post) := by rw [hv]; rfl
+          rw [compareRun, hv]
+          rfl
+
+/-- Complete actual expression-to-model-operator bridge. Child failures and
+post-states are retained; successful comparison is derived, never assumed. -/
+theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : Comparison) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why =>
+        (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ value : Bool, op.evalModel t (toModel t x) (toModel t y) = some value ∧
+          (evalCarrier G F fuel (.compare op a b) plan known).run initial =
+            (.ok (.val (.bool value)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    dsimp only
+    have run := evalCarrier_compare_run op G F n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
+          exact ⟨v, hm, by simpa only [hv] using run⟩
+
+/-- The comparison family also constructs an actual intrinsically typed model expression. -/
+def Comparison.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim) : Solidity.Val C Γ .bool :=
+  .binop op.toModel (op.model_accepts t) (op.model_result t) a b
+
+/-- Actual model expression evaluation, including either operand's error.
+This does not assert correspondence of arbitrary Source/model operand effects. -/
+theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
+    (state : Solidity.State C Γ) :
+    (op.modelExpr t a b).evalT state = (do
+      let x ← a.evalT state
+      let y ← b.evalT state
+      Solidity.TRes.ofOpt (op.evalModel t x y)) := by
+  cases op <;> rfl
+
 end Solidity.Source.ModelWidthV2
