@@ -264,6 +264,202 @@ theorem bool_index_refused :
 #print axioms bool_index_refused
 end ParsedNames
 
+namespace Suppressed
+/-! F5/F6 are raw-model diagnostics. The empty no-placeholder modifier is
+admitted by the raw model but rejected by the frontend placeholder check
+(`Syntax/Contract.lean`, `expandModifier`); no frontend provenance is claimed.
+The original production Body retains the existing fixture's empty Source
+fields and resolved nil block. This does not claim that its changed raw
+assignment resolves to nil. Source inference below is a separate computation.
+No semantic reconstruction interface or constructive association is adopted. -/
+local instance : FreshNames := productionNames
+
+def raw : List RawStmt := [.assign (.name "x") (.bool true)]
+def stop : ModApp := { name := "stop", params := [], args := [], body := [] }
+def declaration : FunDecl := { constructorDeclaration with body := raw, mods := [stop] }
+def body (Γf : ECtx) : Body :=
+  { callerBody Γf with
+    input := { (callerBody Γf).input with raw := raw }
+    site := .callee declaration [] true false Γf [] 0 }
+
+/-- Actual declaration metadata and original raw body are preserved. -/
+theorem original_fields (Γf : ECtx) :
+    declaration.sourceDecl = constructorDeclaration.sourceDecl ∧
+    (body Γf).input.raw = raw ∧ (body Γf).input.resolved = .block .nil ∧
+    stop.body = [] := ⟨rfl, rfl, rfl, rfl⟩
+
+theorem renamed : renameStmts [] raw = pure raw := by
+  rw [raw, renameStmts_leaf [] [] (.assign (.name "x") (.bool true)) (by rfl), renameStmts_nil]
+  rfl
+
+theorem loops : lowerLoops (some []) raw = pure raw := by
+  unfold lowerLoops raw
+  rw [lowerList, lowerStmt.eq_def]
+  rw [show lowerList (some []) [] = pure ([], []) from by rw [lowerList]]
+  rfl
+
+theorem returns : lowerReturns [] raw = .ok raw := by
+  rw [raw, lowerReturns_leaf _ _ _ (by rfl), lowerReturns_nil]
+  rfl
+
+theorem wrapped (C : Contract) (inner : List RawStmt) :
+    wrapMod C none stop inner = pure [] := by
+  unfold wrapMod stop
+  simp only [renameStmts_nil, pure_bind]
+  rfl
+
+theorem lowered (Γf : ECtx) :
+    calleeBody (callerEmitted Γf).C declaration [] true false Γf = pure [] := by
+  have liftRaw : ElabM.lift (Except.ok raw) = pure raw := rfl
+  have fresh (avoid live : List String) :
+      ElabM.lift (freshenBlocks avoid live []) = pure [] := by
+    rw [freshenBlocks_nil]
+    rfl
+  simp only [calleeBody, declaration, constructorDeclaration, renamed, pure_bind,
+    List.map_nil, List.map_cons, loops, returns, liftRaw, callerEmitted,
+    Bool.false_eq_true, ↓reduceIte, wrapMods_cons, wrapMods_nil]
+  rw [show wrapMod ({vars := []} : Contract) none
+    { stop with args := stop.args.map (RawExpr.rename []) } raw = pure [] from wrapped _ raw]
+  simp only [pure_bind, List.nil_append, fresh]
+  rfl
+
+theorem production (Γf : ECtx) : ProductionV2 (body Γf) (callerEmitted Γf) := by
+  refine ⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+  · change (((calleeBody (callerEmitted Γf).C declaration
+      [] true false Γf).run _).run _).run _ = _
+    rw [lowered]; rfl
+  · change (((elabStmtsP (callerEmitted Γf).C []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]; rfl
+
+/-- Both empty and Boolean caller contexts inhabit exact accepted production. -/
+theorem receipt (Γf : ECtx) :
+    ProductionV2 (body Γf) (callerEmitted Γf) ∧ Accepted (callerEmitted Γf) :=
+  ⟨production Γf, caller_accepted Γf⟩
+
+open Solidity.Correctness.Lowering.Total.Decode
+
+def spelled : Source.Syn (.list (.item Source.SCtx.body)) :=
+  .cons (.stmtItem (.simpleStmt (.exprStmt
+    (.assign .assign (.ident "x") (.lit (.bool true)))))) .nil
+
+theorem spelling : tablesS.items .body raw = some spelled := rfl
+
+/-- The actual existing decoder context, not a fabricated empty environment. -/
+def context : Source.Ctx :=
+  (tablesS.context (request (body []) (callerEmitted []))).get (by rfl)
+
+theorem context_present :
+    tablesS.context (request (body []) (callerEmitted [])) = some context := rfl
+
+theorem inference_refused : Source.ItemsD.infer context [] spelled = none := rfl
+
+/-- F5: production and spelling succeed, but inference of the unchanged raw
+assignment fails in the actual existing decoder context. This is not a
+refusal theorem for every future faithful reconstruction. -/
+theorem inference_boundary :
+    ProductionV2 (body []) (callerEmitted []) ∧ Accepted (callerEmitted []) ∧
+    tablesS.items .body (body []).input.raw = some spelled ∧
+    tablesS.context (request (body []) (callerEmitted [])) = some context ∧
+    Source.ItemsD.infer context [] spelled = none :=
+  ⟨production [], caller_accepted [], spelling, context_present, inference_refused⟩
+
+def caller : ECtx := [("x", .val .bool)]
+def names : List (String × Source.STy) := (tablesS.locals caller).get (by rfl)
+theorem locals_decoded : tablesS.locals caller = some names := rfl
+
+theorem caller_context :
+    tablesS.context (request (body caller) (callerEmitted caller)) = some context := rfl
+
+def inferred := (Source.ItemsD.infer context names spelled).get (by rfl)
+theorem inference_present : Source.ItemsD.infer context names spelled = some inferred := rfl
+
+def resolved : Source.RStmt context.env [] false .body [.bool] [.bool] :=
+  .block inferred.2.toR
+
+/-- F6's fixture-only candidate uses the actual inference result (including
+its conversions), decoded caller locals and decoder environment. The execution
+laws below diagnose its inadequacy; it is not an approved reconstruction. -/
+def candidate : Body where
+  E := context.env
+  returns := context.rets
+  modifier := context.inModifier
+  control := .body
+  ctx := Source.tysOf names
+  input :=
+    { raw := (body caller).input.raw, resolved := resolved,
+      returnSlots := (body caller).input.returnSlots,
+      scope := (body caller).input.scope, before := (body caller).input.before }
+  site := (body caller).site
+
+theorem candidate_sameInput : candidate.SameInput (body caller) := ⟨rfl, rfl, rfl, rfl, rfl⟩
+theorem candidate_production : ProductionV2 candidate (callerEmitted caller) := by
+  change ProductionV2 (body caller) (callerEmitted caller)
+  exact production caller
+
+theorem candidate_accepted : Accepted (callerEmitted caller) := caller_accepted caller
+
+/-- The complete Source outcome, retaining all global state and frame inputs. -/
+theorem source_assignment (G : Source.Glob context.env) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph context.env)) (s : Source.St context.env) :
+    sourceRun candidate G F 8 nps ph (⟨.cons (.bool false) .nil, s⟩) =
+      (.ok (.normal (.cons (.bool true) .nil)), (.nil, s)) := by
+  rfl
+
+/-- The exact emitted program preserves the entire target state at every fuel. -/
+theorem target_nil (n : Nat)
+    (t : State (callerEmitted caller).C (callerEmitted caller).Γ) :
+    (callerEmitted caller).output.program.2.runF n t = .ok ⟨t, List.prefix_refl _⟩ := by
+  rfl
+
+/-- Given a map and an initially false target local, initial locals relate but
+the computed final locals do not. No map, global/frame matching witness,
+unconditional simulation failure or parent counterexample is constructed. -/
+theorem local_mismatch
+    (m : Solidity.Lowering.V07.ContextMap [.bool] (callerEmitted caller).Γ)
+    (t : State (callerEmitted caller).C (callerEmitted caller).Γ)
+    (initialFalse : TEnv.get (.here : Idx (callerEmitted caller).Γ (.val .bool)) t.env = false) :
+    m.Related valRel (show Source.Locals context.env.layout [.bool] from .cons (.bool false) .nil) t.env ∧
+    ¬ m.Related valRel (show Source.Locals context.env.layout [.bool] from .cons (.bool true) .nil) t.env := by
+  have selected : m.slot (Source.Idx.here : Source.Idx [.bool] .bool) =
+      ⟨.val .bool, .here⟩ := by
+    rcases h : m.slot (Source.Idx.here : Source.Idx [.bool] .bool) with ⟨u, i⟩
+    cases i with
+    | here => rfl
+    | there i => cases i
+  constructor
+  · intro τ i
+    cases i with
+    | here =>
+      rw [selected]
+      change Source.Val.bool false = Source.Val.bool (TEnv.get .here t.env)
+      rw [initialFalse]
+    | there i => cases i
+  · intro related
+    have h := related (Source.Idx.here : Source.Idx [.bool] .bool)
+    rw [selected] at h
+    change Source.Val.bool true = Source.Val.bool (TEnv.get .here t.env) at h
+    rw [initialFalse] at h
+    cases h
+
+#print axioms original_fields
+#print axioms receipt
+#print axioms inference_boundary
+#print axioms candidate_accepted
+#print axioms lowered
+#print axioms candidate_sameInput
+#print axioms candidate_production
+#print axioms local_mismatch
+#print axioms locals_decoded
+#print axioms caller_context
+#print axioms inference_present
+#print axioms source_assignment
+#print axioms target_nil
+#print axioms spelling
+#print axioms context_present
+#print axioms inference_refused
+#print axioms production
+end Suppressed
+
 end Diagnostics
 
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
