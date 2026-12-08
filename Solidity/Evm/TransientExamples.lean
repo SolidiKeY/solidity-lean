@@ -104,6 +104,39 @@ example : ((TState.start.begin.begin.tstore (rootSlot C "t") 7).commit.rollback.
 example : (TState.start.begin.begin.tstore (rootSlot C "t") 7).commit.rollback = TState.start :=
   TState.Frame.rollback_begin (.commit (.refl _) (.tstore _ _ (.refl _)))
 
+/-- Word bounds and the other single-bank laws, on this contract. -/
+example (b : TBank) : (b.tstore (rootSlot C "t") 7).tload (rootSlot C "t") = 7 :=
+  TBank.tload_tstore_same_of_lt _ _ (by decide)
+
+example (b : TBank) : b.tload (rootSlot C "t") < W := TBank.tload_lt _ _
+
+example : TBank.empty.tload (rootSlot C "t") = 0 := TBank.tload_empty _
+
+/-- A write then the reset is the empty bank, key by key. -/
+example (b : TBank) : (b.tstore (rootSlot C "t") 7).reset = TBank.empty :=
+  TBank.ext fun s => TBank.tload_reset _ s
+
+/-- An `SSTORE` of persistent slot `0` writes that slot and keeps the transient
+representation of `t`. -/
+example (b : Banks) : (b.sstore (.root 0) 1).persistent (.root 0) = 1 := by
+  rw [Banks.sstore_persistent, WordStore.write_same]; decide
+
+example (b : Banks) (stor : Storage C) (h : ReprTransient C 1 b.transient stor) :
+    ReprTransient C 2 (b.sstore (.root 0) 1).transient stor :=
+  (h.sstore _ _).mono (by decide)
+
+/-- The representation reads only the transient roots: `t` itself here. -/
+example (b : TBank) (stor : Storage C) (h : ReprTransient C 1 b stor) :
+    ReprTransient C 1 b (stor.set hT (stor.get hT)) :=
+  h.congr fun r T hr ht => by
+    obtain rfl : r = "t" := List.mem_singleton.1 ht
+    obtain rfl : T = .prim .uint := Option.some.inj (hr.symm.trans hT)
+    exact SFields.get_set_same _ _ _
+
+/-- A write inside a frame keeps the snapshots. -/
+example : (TState.start.tstore (rootSlot C "t") 7).snaps = TState.start.snaps :=
+  TState.tstore_snaps _ _ _
+
 -- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
