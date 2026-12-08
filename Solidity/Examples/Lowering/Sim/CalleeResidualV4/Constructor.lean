@@ -539,4 +539,7 @@ example (hk : Solidity.Goals.elabKernelTotal) :
 #print axioms CalleeResidualV4.Constructor.nil_program_of_production
 #print axioms CalleeResidualV4.Constructor.nil_program_of_productionV2
 
+#print axioms CalleeResidualV4.Constructor.production_iff
+#print axioms CalleeResidualV4.Constructor.productionV2_iff
+
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor

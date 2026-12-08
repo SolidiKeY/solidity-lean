@@ -188,4 +188,16 @@ theorem nil_program_of_productionV2 [FreshNames] {b : Body} {u : Emitted}
     u.output.program = ⟨u.Γ, .nil⟩ :=
   nil_program_of_production ⟨produced.1, produced.2.1, produced.2.2.1⟩ empty
 
+/-- All five frozen input components suffice for structural receipt transport;
+Source adequacy is a separate obligation. The emitted output is unchanged. -/
+theorem production_iff [FreshNames] {b' b : Body} {u : Emitted}
+    (same : b'.SameInput b) : Production b' u ↔ Production b u := by
+  rcases same with ⟨site, raw, returns, scope, before⟩
+  simp only [Production, Lowered, Threaded, site, raw, returns, scope, before]
+
+theorem productionV2_iff [FreshNames] {b' b : Body} {u : Emitted}
+    (same : b'.SameInput b) : ProductionV2 b' u ↔ ProductionV2 b u := by
+  rcases same with ⟨site, raw, returns, scope, before⟩
+  simp only [ProductionV2, Lowered, ThreadedV2, Threaded, site, raw, returns, scope, before]
+
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
