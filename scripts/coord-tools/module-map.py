@@ -33,7 +33,10 @@ def stem(path):
 def named(text):
     """The module stems, globs and directory prefixes a file's rows name."""
     out = set()
-    for code in re.findall(r'`([^`]+)`', text):
+    # Match whole delimiter runs; a double-backtick label must not shift
+    # subsequent single-backtick names. Module labels cannot span lines, so
+    # malformed prose cannot consume a later row or a different fragment.
+    for _, code in re.findall(r'(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)', text):
         code = code.replace('Solidity/', '', 1) if code.startswith('Solidity/') else code
         m = re.fullmatch(r'([\w/.*]*)\{([\w,/.*]+)\}([\w/.*]*)', code)
         names = [m.group(1) + x + m.group(3) for x in m.group(2).split(',')] if m else [code]

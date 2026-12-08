@@ -11,7 +11,8 @@ per-lane fragments (`docs/parallelism.md`, "Shared registries"):
   TERRA-TODO.md                   TERRA-TODO.d/*.md
   scripts/g07-axiom-pins.json     seeded legacy fragments + neutral scripts/axiom-pins/<sha256>.json
 
-A Markdown file is a marker line plus its fragments concatenated, ordered by
+Area maps project module labels and source links into indexes of canonical
+fragments. Other Markdown files concatenate their fragments, ordered by
 path component (bytewise: `00-base.md` first, lane names next, `~tail.md`
 last; a subdirectory is a slot sorted by its name).  The pins inventory is the
 union of its fragments, one per Lean file (the file's pins, its keys
@@ -32,7 +33,8 @@ prints it; JSON has no comments, so it carries no marker.
 Exit 0 = up to date (or rewritten / resolved), 1 = stale, refused or
 conflicts left, 2 = invalid input or another error.
 """
-import difflib, json, os, pathlib, re, subprocess, sys
+import difflib, importlib.util, json, os, pathlib, posixpath, re, subprocess, sys
+from urllib.parse import quote
 
 FIXED = [("docs/module-map.md", "docs/module-map.d", "md"),
          ("docs/README.md", "docs/README.d", "md"),
@@ -48,6 +50,13 @@ JS = r"""let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s
 const {dicts,compact}=JSON.parse(s),o={};for(const [p,d] of Object.entries(dicts)){
 o[p]=JSON.stringify(Object.fromEntries(Object.entries(d).sort(([a],[b])=>a.localeCompare(b))),null,compact?undefined:1)+"\n";}
 process.stdout.write(JSON.stringify(o));});"""
+
+
+# Share the navigation checker's definition of clickable (rather than example) links.
+_navigation_spec = importlib.util.spec_from_file_location(
+    "doc_navigation", pathlib.Path(__file__).resolve().parents[1] / "check-doc-navigation.py")
+_navigation = importlib.util.module_from_spec(_navigation_spec)
+_navigation_spec.loader.exec_module(_navigation)
 
 
 class Error(Exception): pass
@@ -160,14 +169,47 @@ def json_parts(t, d, errors):
     except Error as e: errors.append(str(e)); return {}
 
 
-def generate(t, c, d, kind, errors):
+AREA_INDEX = "Canonical descriptions and source links are in the linked fragments.\n"
+
+
+def area_directory(d):
+    return d.startswith(AREAS + "/") and d.count("/") == 2 and d.endswith(".d")
+
+
+def area_index(c, fragments):
+    """Project only row labels; canonical prose stays in the linked input files."""
+    title = pathlib.PurePosixPath(c).stem.replace("-", " ")
+    out = [f"# {title} module index\n\n", AREA_INDEX,
+           "\n| Modules | Canonical fragment | Sources |\n|---|---|---|\n"]
+    for path, text in fragments:
+        target = quote(posixpath.relpath(path, posixpath.dirname(c)), safe="/")
+        label = pathlib.PurePosixPath(path).name
+        labels = []
+        sources = _navigation.source_links(text)
+        for line in text.splitlines():
+            cell = line.split("|", 2)[1].strip() if line.startswith("|") else ""
+            if "`" in cell:
+                labels.append(cell)
+                # Linked module labels already preserve their own source URLs.
+                for link in _navigation.source_links(cell):
+                    if link in sources:
+                        sources.remove(link)
+        # Canonical URLs historically resolve relative to the aggregate. Keep
+        # them here with the same base, without copying their surrounding prose.
+        for index, cell in enumerate(labels or ["—"]):
+            links = " ".join(sources) if index == 0 else ""
+            out.append(f"| {cell} | [{label}]({target}) | {links} |\n")
+    return "".join(out)
+
+
+def generate(t, c, d, kind, errors, project=True):
     if kind == "md":
         fs = ordered(t, d, "md", errors); t.prefetch(fs); parts = []
         for f in fs:
             s = t.read(f)
             if s and not s.endswith("\n"): errors.append(f"{f}: does not end with a newline")
             parts.append(s)
-        return marker(d) + "".join(parts)
+        return marker(d) + (area_index(c, zip(fs, parts)) if project and area_directory(d) else "".join(parts))
     merged = {}
     for obj in json_parts(t, d, errors).values(): merged.update(obj)
     return canon({"x": merged}, compact=True)["x"]
@@ -211,10 +253,14 @@ def write_mode(check, force):
             continue
         if have_text is not None and not force and head is not None and any(head.has_dir(prefix) for prefix in (PIN_FRAGMENT_ROOTS if kind == "json" else (d,))):
             hgen = generate(head, c, d, kind, [])
+            if area_directory(d):
+                hgen += generate(head, c, d, kind, [], project=False)
             if kind == "md":
                 # stale output: lines the fragments produced when c was last written are not direct edits
                 for rev in git("log", "-n", "3", "--format=%H", "HEAD", "--", c, check=False).decode().split():
                     hgen += generate(Tree(rev), c, d, kind, [])
+                    if area_directory(d):
+                        hgen += generate(Tree(rev), c, d, kind, [], project=False)
                 extra = direct_md(unmark(have_text, d), unmark(want, d), unmark(hgen, d))
             else:
                 try: extra = direct_json(unique_json(have_text), unique_json(want), unique_json(hgen))
@@ -294,14 +340,27 @@ def resolve(lane, ours_lane):
             if comb is None: continue
             own = any(t.has_dir(prefix) for prefix in (PIN_FRAGMENT_ROOTS if kind == "json" else (d,)))
             side_errors = []
-            if own: gen = generate(t, c, d, kind, side_errors)
+            if own: gen = generate(t, c, d, kind, side_errors, project=not (area_directory(d) and AREA_INDEX not in comb))
             elif any(tb.has_dir(prefix) for prefix in (PIN_FRAGMENT_ROOTS if kind == "json" else (d,))):
-                gen = generate(tb, c, d, kind, side_errors)
+                gen = generate(tb, c, d, kind, side_errors, project=not (area_directory(d) and AREA_INDEX not in comb))
             else: gen = tb.read(c) or ("{}\n" if kind == "json" else "")
             if side_errors:
                 notes.extend(side_errors); ok = False; break
             w = Tree()
-            ok &= (apply_md if kind == "md" else apply_json)(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own)
+            if kind == "md":
+                known = set()
+                if own and area_directory(d):
+                    # Projection rows are derived lines, not new canonical prose.
+                    # A side may have committed stale output before the merge.
+                    revisions = [t.rev] + git("log", "-n", "3", "--format=%H", t.rev,
+                                               "--", c, check=False).decode().split()
+                    for rev in revisions:
+                        prior = Tree(rev)
+                        for project in (False, True):
+                            known.update(lines(generate(prior, c, d, kind, [], project=project)))
+                ok &= apply_md(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own, known)
+            else:
+                ok &= apply_json(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own)
         if not ok: left.add(c); continue
         errors = []; w = Tree(); text = generate(w, c, d, kind, errors)
         if errors: notes += errors; left.add(c); continue
@@ -334,7 +393,7 @@ def frag_lines(w, d):
     return [(f, lines(w.read(f))) for f in ordered(w, d, "md", [])]
 
 
-def apply_md(w, c, d, gen, comb, name, notes, own):
+def apply_md(w, c, d, gen, comb, name, notes, own, known=()):
     """Move the lines `comb` adds to or drops from `gen` into the working fragments.
 
     For a side with its own fragments (`own`), its fragments are the truth: its combined
@@ -345,7 +404,7 @@ def apply_md(w, c, d, gen, comb, name, notes, own):
     """
     a, b = lines(gen), lines(comb)
     frags = frag_lines(w, d); flat = [(f, i, l) for f, ls in frags for i, l in enumerate(ls)]
-    present = {l for _, _, l in flat}
+    present = {l for _, _, l in flat} | set(known)
     dels, repl, adds = set(), {}, []
     def unique(l):
         hits = [(f, i) for f, i, x in flat if x == l]
