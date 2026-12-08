@@ -682,6 +682,32 @@ theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ
     before after plan known false agree
   exact modes.trans (evaluated G F fuel plan known)
 
+/-- Actual inferred folding preserves routed evaluation even when fallback modes
+change away from unresolved operational origins. Original raw provenance is retained;
+raw fold success alone is not substituted for the required actual Source inference. -/
+theorem foldInput_routed_eval {T R Γ e out s τ} {d : Typed Γ s τ}
+    (C : Contract) (n : Nat) (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode)
+    (agree : ∀ path {σ} (child : Source.RExpr Γ.env Γ.tys σ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr child) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  refine ⟨t, folded, carrier, inferred, ?_⟩
+  intro G F fuel plan known
+  have modes := raw.eval_routeMode_fallback (.expr d.toR) origins before after agree
+    G F fuel plan known false
+  exact modes.trans (evaluated (raw.routeMode origins after) G F fuel plan known)
+
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
