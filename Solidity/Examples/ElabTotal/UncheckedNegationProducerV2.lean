@@ -508,6 +508,7 @@ theorem endpoint_checked_fallback (rc : ElabRec C) (k : Nat) (memo : CallMemo) :
   rw [statementRaw_dispatch]
   rfl
 
+/-- The captured int16 value cannot be implicitly assigned to int8. -/
 private theorem captured_width_refusal (Γ : ECtx) (y : String)
     (hy : Semantics.lookupBy y Γ = some (.val .int 16)) :
     fitCheck C Γ .int 8 (.name y) =
