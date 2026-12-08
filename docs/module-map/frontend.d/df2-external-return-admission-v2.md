@@ -37,8 +37,9 @@ Retained exports include `returnType_functionV2`, `returnType_fallbackV2`,
 `echo(function(uint8) external pure returns(uint8))` controls still record
 `incompatibleABItype` refusals. Refusal is never admission.
 
-These laws describe existing ABI construction only. ER3 remains unresolved;
-H8607 is separate producer-planning intake. Source-return-to-ABI correspondence,
+These laws describe existing ABI construction only. The source-return semantic
+contract remains unresolved. Separate producer planning does not approve that
+contract or authorize producer-interface changes. Source-return-to-ABI correspondence,
 authenticated public-entry linkage, declaration correctness, both PassCorrect
 directions, all required aggregate/function/tuple/width admission and coverage,
 native ABI/compiler/assembled-byte/external-EVM validation and parent acceptance
