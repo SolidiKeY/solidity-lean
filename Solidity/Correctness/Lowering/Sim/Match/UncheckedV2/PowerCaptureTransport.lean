@@ -413,8 +413,8 @@ theorem captures_fresh {srcΓ : Source.RCtx} {Γ : Ctx} {τ : Source.STy}
 /-! ### Joint composition
 
 The unsigned and narrow-signed child exports are consumed as landed. The
-signed256 child imports this module, so its route is covered here by the
-width-uniform laws above; the control module checks agreement with it. -/
+signed256 child imports this module and cannot be imported here; its route
+is covered by the width-uniform laws above. -/
 
 /-- Complete outcome of the common program: the destination write and, on the
 signed route, both retained captures. `x` is the base and `n` the exponent. -/
@@ -433,8 +433,10 @@ def captureOut {C : Contract} {Γ : Ctx} (t : Source.IntTy) (s : State C Γ)
 
 /-- Joint transport for every admitted result/base and exponent width: the
 three simulation clauses of `simulates`, exact execution to the complete
-returned state at every fuel, the frame contract, every mapped Source local
-after the destination write (aliases included) and the global relation. `G` is
+returned state at every fuel, and the frame contract of that state. The last
+two conjuncts relate that state to the named Source locals `src.1.set dest _`
+(aliases included) and to the unchanged Source globals; that the Source run
+returns them is carried by the `Final` clauses, not restated here. `G` is
 arbitrary, so both pipeline orders are covered; no premise is added. -/
 theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
     {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
@@ -560,6 +562,22 @@ theorem captureCode_base_error {C : Contract} {Γ : Ctx} (s : State C Γ) (t : S
   cases sign with
   | false => exact Unsigned.base_error s width out base exponent e failed
   | true => exact signedPrefix_base_error s width baseName resultName out base exponent e failed
+
+/-- A failing first read, including a failing signed cast capture of a base
+that itself evaluated, is the program's halt. -/
+theorem captureCode_capture_error {C : Contract} {Γ : Ctx} (s : State C Γ) (t : Source.IntTy)
+    (baseName resultName : Var) (out : Idx Γ (.val (integerPrim t)))
+    (base : Val C Γ (integerPrim t)) (exponent : Val C (operandCtx t Γ) .uint) (e : THalt)
+    (failed : (capturedBase t base).evalT s = .error e) :
+    (captureCode t baseName resultName out base exponent).run s = .error e := by
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign with
+  | false => exact Unsigned.base_error s width out base exponent e failed
+  | true =>
+    change (signedPrefix width baseName resultName out base exponent).run s = _
+    rw [signedPrefix_run,
+      show (Val.unop .toUint rfl rfl base).evalT s = .error e from failed]
+    rfl
 
 /-- After the base is read, a failing exponent is the program's halt, before
 the power, the readback and the destination write. -/
