@@ -26,8 +26,12 @@ the source is popped and no deep `DUP` is needed.
   memory invariant has to be extended.
 
 For the parent step: `pushCodeLegal` is `pushCode` with the tail swapped
-(`pushCode_copy` names the old tail inside `pushCode`); the three code
-definitions need `Evm/Layout.lean` only and can move below `Compile.lean`.
+(`pushCode_copy` names the old tail inside `pushCode`); nothing is wired into
+`compileProg` here.  The tail definitions (`oldPushTail`, `loadLeavesUnder`,
+`schedPushTail`, `legalPushTail`) need `Evm/Layout.lean` only, so they can
+move there for `Compile.lean` to use.  The tails differ in length, so the
+equality is of runs from the tail's start (`run`, no jump pending:
+`run_append_legalPushTail`); a jump into the tail's middle has no counterpart.
 -/
 
 namespace Solidity

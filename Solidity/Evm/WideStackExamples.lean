@@ -6,10 +6,14 @@ import Solidity.Evm.Examples
 
 The witness of `Examples/RedTeam/Evm/Dup17.lean`, `rows.push(one);` with
 `uint[16] one; uint[16][] rows;`, compiled with `pushCodeLegal`
-(`Evm/WideStack.lean`): every `DUP`/`SWAP` is an opcode, the run is the old
-code's run on every machine, and the kernel computes the same storage.  A
-narrow control, `uint[3]`, keeps today's code word for word.  The checks run
-in the kernel (`decide +kernel`).
+(`Evm/WideStack.lean`): every `DUP`/`SWAP` is an opcode, the push runs as the
+old push on every machine (`pushWide_run`), and for a program that first sets
+`one[3]` the kernel computes the same storage on a fresh machine
+(`pushWide_runs`).  A narrow control, `uint[3]`, keeps today's tail as a term
+and prints the same code.  The contract is the witness's, restated: this
+module is in the core library and the witness is not.  Instruction lists are
+compared as printed (`Instr` has no decidable equality); the tails are compared
+as terms.  The checks run in the kernel (`decide +kernel`).
 -/
 
 namespace Solidity.Evm.WideStackExamples
@@ -22,7 +26,7 @@ def legalProg (b : Nat) {C : Contract} {Γ Γ' : Ctx} : Solidity.Prog C Γ Γ' �
   | .cons (.push q v _) P => pushCodeLegal b v q ++ legalProg b P
   | .cons s P => compileStmt b s ++ legalProg b P
 
-/-- The first `DUP`/`SWAP` indices beyond the EVM's sixteen, printed. -/
+/-- The top-level `DUP`/`SWAP`s beyond the EVM's sixteen, printed. -/
 def beyond16 (c : List Instr) : List String :=
   (c.filter fun | .dup n | .swap n => decide (16 < n) | _ => false).map toString
 
@@ -59,10 +63,17 @@ theorem pushWide_legal : legalCode (legalProg 0 pushWide) = true ∧
     beyond16 (legalProg 0 pushWide) = [] := by decide +kernel
 
 /-- The wide tail is the schedule, not the old tail: sixteen leaves. -/
-theorem pushWide_tail : (leaves (.ref (.fixed (.prim .uint) 16))).length = 16 ∧
-    (legalPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16).map toString =
-      (schedPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16).map toString := by
-  decide +kernel
+theorem pushWide_tail : legalPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16 =
+    schedPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16 :=
+  legalPushTail_wide (by decide +kernel) 16
+
+/-- The general theorem at the witness's type: an index of its tail is an
+opcode's. -/
+theorem pushWide_index (n : Nat)
+    (h : Instr.dup n ∈ legalPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16 ∨
+      Instr.swap n ∈ legalPushTail (leaves (.ref (.fixed (.prim .uint) 16))) 16) :
+    1 ≤ n ∧ n ≤ 16 :=
+  legalPushTail_index _ _ n h
 
 /-- **The same storage result**, computed: `rows.length` is `1`, the new
 element's fourth word is the `7` of `one[3]`, in the legal code as in the old. -/
@@ -99,7 +110,8 @@ local instance : InContract := ⟨Narrow⟩
 
 def pushNarrow := (sol{ one[2] = 7; rows.push(one); } : Prog Narrow [] _)
 
-/-- **The new sequence is the old one**: the same instructions, already legal. -/
+/-- **The new sequence is the old one**: the same code as printed, already
+legal (`pushNarrow_tail` is the equality of the tails as terms). -/
 theorem pushNarrow_same :
     (legalProg 0 pushNarrow).map toString = (compileProg 0 pushNarrow).map toString ∧
     legalCode (compileProg 0 pushNarrow) = true := by decide +kernel
