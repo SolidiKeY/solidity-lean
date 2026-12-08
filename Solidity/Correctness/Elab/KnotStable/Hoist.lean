@@ -910,4 +910,67 @@ theorem namedRefusal_dispatch {C : Contract} [FreshNames]
       simpa only [structural_entry] using agree
     | _ => simp only [folded_to] at selected
 
+/-- A single tuple argument reaches the ordinary hash pipeline, but its production
+hoister refuses before bytes capture or result declaration. Thus no callback
+rank obligation is introduced, even for effectful expressions inside the tuple. -/
+theorem hashTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) =>
+        sc.funs.all (·.1 != f) = true ∧ isHashName f = true ∧
+          f ≠ "ecrecover" ∧ ∃ ts, args = [.tuple ts]
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, hash, unary, ts, rfl⟩ := selected
+      have original : RawExpr.call f [.tuple ts] = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f [.tuple ts]) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      cases kind_eq : HashKind.ofName? f with
+      | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
+      | some kind =>
+        have name_eq : kind.toStr = f := by
+          unfold HashKind.ofName? at kind_eq
+          split at kind_eq <;> cases kind_eq <;> rfl
+        subst f
+        let cutoff := μ (.hoist (.call kind.toStr [.tuple ts])) sc
+        let k := knotWith μ C
+        let cut := ElabV2.cut μ cutoff k
+        have child : ElabAgree.Agree sc
+            ((ElabAgree.callBodyRec C cut).hoist (.tuple ts))
+            ((ElabAgree.callBodyRec C k).hoist (.tuple ts)) := by
+          intro st memo
+          simp only [structural_entry]
+          exact leaf_cut_run μ cutoff k (.tuple ts) (.tuple ts) sc st memo rfl trivial
+        have refused (out : SProg C × RawExpr) :
+            ¬ ElabAgree.Out sc ((ElabAgree.callBodyRec C cut).hoist (.tuple ts)) out := by
+          rintro ⟨st, memo, st', memo', success⟩
+          rw [structural_entry] at success
+          change hoistWith C (ElabAgree.callBodyRec C cut) (.tuple ts) sc st memo = _ at success
+          unfold hoistWith at success
+          change Except.error _ = Except.ok _ at success
+          cases success
+        funext st memo
+        change knotF C cut (.hoist (.call kind.toStr [.tuple ts])) sc st memo =
+          knotF C k (.hoist (.call kind.toStr [.tuple ts])) sc st memo
+        rw [hash_entry_run _ _ _ _ _ _ builtin, hash_entry_run _ _ _ _ _ _ builtin]
+        exact ElabAgree.hoistHashWith_single_agree C
+          (ElabAgree.callBodyRec C cut).hoist (ElabAgree.callBodyRec C k).hoist
+          (ElabAgree.callBodyRec C cut).abiMemBytes (ElabAgree.callBodyRec C k).abiMemBytes
+          (ElabAgree.callBodyRec C cut).elabStmtsP (ElabAgree.callBodyRec C k).elabStmtsP
+          sc kind.toStr (.tuple ts) unary child
+          (fun out success => (refused out success).elim)
+          (fun out _ _ success _ _ => (refused out success).elim) st memo
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
