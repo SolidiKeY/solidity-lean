@@ -212,4 +212,6 @@ theorem collision_checked_value :
 
 #print axioms collision_checked
 #print axioms collision_checked_value
+#print axioms ProducerPower.lowered_receipt
+#print axioms ProducerPower.source_spelling
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
