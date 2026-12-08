@@ -664,4 +664,79 @@ example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} (bits 
 #print axioms unsignedWrapping_agrees
 #print axioms evalCarrier_unsignedWrapping_model
 
+/-- Sign conversion is full-carrier two's complement at every metadata width. -/
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩
+      ⟨((2^256 - 1 : Nat) : Int), by decide⟩)).key = some (-1) := by
+  rw [carrierSignValue_key]
+  change some ((Integer.carrier ⟨true, 0⟩).wrap ((2^256 - 1 : Nat) : Int)) = some (-1)
+  decide
+
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (carrierSignValue false (ofModel (D := D) ⟨true, bits⟩
+      ⟨-1, by decide⟩)).key = some ((2^256 - 1 : Nat) : Int) := by
+  rw [carrierSignValue_key]
+  change some ((Integer.carrier ⟨false, 0⟩).wrap (-1)) = some ((2^256 - 1 : Nat) : Int)
+  decide
+
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩
+      ⟨((2^255 : Nat) : Int), by decide⟩)).key = some (-((2^255 : Nat) : Int)) := by
+  rw [carrierSignValue_key]
+  change some ((Integer.carrier ⟨true, 0⟩).wrap ((2^255 : Nat) : Int)) = some (-((2^255 : Nat) : Int))
+  decide
+
+/-- A failing cast child is evaluated once; its earlier writes survive failure. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 11 (.carrierSign true (nativeOrder E))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 11 (.carrierSign true (nativeOrder E))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} {t : Integer}
+    (signed : Bool) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a : Solidity.Source.ModelWidthV2.Expr E Γ (.integer t)) (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G F fuel (.carrierSign signed a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G F n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) => (.ok (.val (carrierSignValue signed v)), post) :=
+  evalCarrier_sign_run signed G F fuel a plan known initial
+
+example {D : Solidity.Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (bits : Nat) (a : Solidity.Val C Γ .uint) (state : Solidity.State C Γ) :
+    (Solidity.Val.unop .toInt rfl rfl a).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok v => .ok (toModel ⟨true, bits⟩
+          (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ v))) :=
+  carrierSign_toInt_modelRun (D := D) bits a state
+
+example {D : Solidity.Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (bits : Nat) (a : Solidity.Val C Γ .int) (state : Solidity.State C Γ) :
+    (Solidity.Val.unop .toUint rfl rfl a).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok v => .ok (toModel ⟨false, bits⟩
+          (carrierSignValue false (ofModel (D := D) ⟨true, bits⟩ v))) :=
+  carrierSign_toUint_modelRun (D := D) bits a state
+
+#print axioms carrierSignValue_explicit
+#print axioms carrierSign_toInt
+#print axioms carrierSign_toUint
+#print axioms evalCarrier_sign_run
+#print axioms carrierSign_toInt_modelRun
+#print axioms carrierSign_toUint_modelRun
+
 end Solidity.Examples.Source.ModelWidthV2

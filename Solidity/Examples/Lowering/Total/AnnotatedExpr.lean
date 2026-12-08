@@ -1340,4 +1340,54 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (amb
       (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl _ _ (pairPlacement Γ ambient)
   exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
 
+private def castOneSource : Source.Syn .expr :=
+  .call (.elemType Decode.uintElem (by decide)) (.positional (.cons (Decode.num 1) .nil))
+private def castOneTyped (Γ : Source.Ctx) : Source.Typed Γ castOneSource (.int Source.IntTy.u256) :=
+  ((Source.Typed.inferN 2 Γ castOneSource).get (by rfl)).2
+private def castOneMode : Mode
+  | [] => true
+  | 0 :: _ => true
+  | _ => false
+private def castOneChild (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 1)) :=
+  ⟨.const (Source.Q.ofInt 1), fun _ => true⟩
+private def castOnePlacement (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.unop .toUint (.num 1)))
+      (Expr.mk (castOneTyped Γ).toR (fun _ => true)) (castOneChild Γ) where
+  path := [0]
+  occurrence := rfl
+  rawPath := [0]
+  original := .num 1
+  tree := Tree.fromRaw true (.num 1)
+  origin := Tree.fromRaw_at_child true (i := 0) rfl []
+  checked := (Tree.checked_fromRaw true (.num 1)).symm
+private theorem castOneModes (Γ : Source.Ctx) :
+    (Decode.AnnotatedExpr.Term.expr (castOneTyped Γ).toR).ModesAgree (fun _ => true) castOneMode := by
+  intro path τ term found
+  cases path with
+  | nil => rfl
+  | cons i rest =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      change (Decode.AnnotatedExpr.Term.expr
+        (.convExplicit (.const (Source.Q.ofInt 1)) (by rfl) :
+          Source.RExpr Γ.env Γ.tys (.int Source.IntTy.u256))).at ((i + 1) :: rest) = _ at found
+      simp [Decode.AnnotatedExpr.Term.at, Decode.AnnotatedExpr.Term.parts] at found
+/-- The placed constant retains every suffix flag while a nonexistent sibling flag
+changes. Actual cast inference and unchanged folding preserve the complete computation. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
+    castOneMode [1] = false ∧
+    ∃ t, ∃ folded : Source.Typed Γ t (.int Source.IntTy.u256),
+      Nonempty (Placement (Tree.fromRaw true (.unop .toUint (.num 1)))
+        (Expr.mk folded.toR castOneMode) (castOneChild Γ)) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (castOneTyped Γ).toR (fun _ => true)).eval G F fuel plan known =
+          (Expr.mk folded.toR castOneMode).eval G F fuel plan known := by
+  obtain ⟨t, folded, _, _, moved, _, _, _, evaluated⟩ :=
+    Placement.foldInput_reannotate (T := T) (R := R) (d := castOneTyped Γ)
+      (out := .unop .toUint (.num 1)) C 1 (.existing (.toUint (.num 1))) rfl rfl
+      _ _ castOneMode (castOnePlacement Γ) (by funext rest; rfl) (castOneModes Γ)
+  exact ⟨rfl, t, folded, ⟨moved⟩, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

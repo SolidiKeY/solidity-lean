@@ -526,6 +526,35 @@ theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
   obtain ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, _⟩ :=
     Placement.foldInput_eval C n input inference run raw mode link
   exact ⟨t, folded, carrier, inferred, moved, path, rawPath, origin⟩
+/-- Reannotation through a successful fold separates operational flag agreement from
+preservation of the placed child's COMPLETE suffix mode. These are local obligations,
+not a claim that arbitrary raw production constructs coherent resolved annotations. -/
+theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (before after : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR before) child)
+    (suffix : after.at link.path = child.mode)
+    (agree : (AnnotatedExpr.Term.expr d.toR).ModesAgree before after) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR after) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
+        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          (AnnotatedExpr.Expr.mk d.toR before).eval G F fuel plan known =
+            (AnnotatedExpr.Expr.mk folded.toR after).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, evaluated⟩ :=
+    Placement.foldInput_eval C n input inference run raw after (link.reannotate after suffix)
+  refine ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, ?_⟩
+  intro G F fuel plan known
+  have modes := AnnotatedExpr.Term.eval_congr_modes fuel (.expr d.toR) G F
+    before after plan known false agree
+  exact modes.trans (evaluated G F fuel plan known)
+
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
