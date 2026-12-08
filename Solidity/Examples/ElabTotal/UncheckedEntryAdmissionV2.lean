@@ -552,4 +552,22 @@ private theorem original_signed_condition_hoist [FreshNames]
   unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
   exact structural_condition_hoist _ _ _ counter memo
 
+/-- The original Solidity condition probe reaches checking with the identical full snapshot.
+This closed-arm equation does not establish a public entry or prepared-family receipt. -/
+private theorem original_signed_condition_probe [FreshNames] {α : Type}
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (Γ : NCtx) (next : Val probeContract Γ.ctx .bool → ElabM α)
+    (counter : Nat) (memo : CallMemo) :
+    (loopExprWith probeContract (hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet)
+      Γ .bool (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) "condition" >>= next)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+      match comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) with
+      | .error err => .error err
+      | .ok value => next value { funs := [], unchecked := true }
+          ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  rw [comparison_probe_then_complete, original_signed_condition_hoist]
+  simp only [List.isEmpty_nil, if_true]
+  cases comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) <;> rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
