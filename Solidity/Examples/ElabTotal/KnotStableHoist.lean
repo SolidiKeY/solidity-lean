@@ -801,4 +801,37 @@ theorem selectorPayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (
   apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
   exact ⟨rfl, rfl⟩
 
+/-- `abi.encodeWithSignature("f()", ())` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- `abi.encodeWithSignature("f()", (0,))` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- `abi.encodeWithSignature("f()", (x++,), y++)` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
