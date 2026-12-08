@@ -214,4 +214,53 @@ theorem collision_checked_value :
 #print axioms collision_checked_value
 #print axioms ProducerPower.lowered_receipt
 #print axioms ProducerPower.source_spelling
+
+/-- Every derivation of the destination/base alias retains both conversions,
+for every supported base sign and width, even with an arbitrary output context. -/
+example (t : Source.IntTy) {L' : List (String × Source.STy)}
+    (D : Source.ItemsD source (L t) (ProducerPower.sourceSyntax "z" "z" "b") L') :
+    L' = L t ∧ Source.RStmt.block D.toR =
+      convertedPowerBlock t 8 (by decide) .here .here
+        (.there (.there .here)) (.inr rfl) :=
+  (aliased t).resolved_of_derivation D
+
+/-- All three names may coincide at any supported unsigned width. The output
+context and resolved slots are derived for any typing derivation. -/
+example (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    {L' : List (String × Source.STy)}
+    (D : Source.ItemsD source [("x", .int (UnsignedNarrowing.ty bits valid))]
+      (ProducerPower.sourceSyntax "x" "x" "x") L') :
+    L' = [("x", .int (UnsignedNarrowing.ty bits valid))] ∧
+      Source.RStmt.block D.toR =
+        convertedPowerBlock (UnsignedNarrowing.ty bits valid) bits valid
+          .here .here .here (.inr rfl) := by
+  let h : ProducerPower.Locals source [("x", .int (UnsignedNarrowing.ty bits valid))]
+      (UnsignedNarrowing.ty bits valid) bits valid "x" "x" "x" :=
+    ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact h.resolved_of_derivation D
+
+#print axioms ProducerPower.Locals.resolved_of_derivation
+#print axioms ProducerPower.Locals.resolved_run
+#print axioms ProducerPower.Locals.spells_request
+#print axioms ProducerPower.Locals.request_source
+/-- The collision counterexample needs no hoisting restriction: the actual
+public hoister preserves even this context and an arbitrary memo. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoist C (.binop .powW (.name "se1") (.name "b")) scope (collisionEC, 7) memo =
+      .ok ((([], .binop .powW (.name "se1") (.name "b")), (collisionEC, 7)), memo) :=
+  ProducerPower.hoist_wrapping_local_power C collisionEC "se1" "b" scope 7 memo
+
+#print axioms ProducerPower.hoist_wrapping_local_power
+
+/-- The other operand schedule also retains a base/exponent alias and arbitrary
+memo contents after unsigned truncation, at every width. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
+    hoist { C with evalOrder := .viaIR }
+        (lowBits width (.binop .powW (.name "se1") (.name "se1")))
+        scope (collisionEC, counter) memo =
+      .ok ((([], lowBits width (.binop .powW (.name "se1") (.name "se1"))),
+        (collisionEC, counter)), memo) :=
+  ProducerPower.hoist_unsigned_local_power _ collisionEC "se1" "se1" width scope counter memo
+
+#print axioms ProducerPower.hoist_unsigned_local_power
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
