@@ -267,6 +267,29 @@ theorem signed_capture_collision (sc : ElabScope) (memo : CallMemo) :
 #print axioms signed_capture_alias
 #print axioms signed_capture_collision
 
+/-- Operand capture uses the signed local at its declared width and emits a word. -/
+theorem signed_operand_capture (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "uint" (.name "x") sc ([("x", .val .int 8)], 7) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("x", .val .int 8)])
+        (.declLocal .uint (.fresh "se" 7) (some
+          (.unop .toUint rfl rfl (.simple (.local .here)))))], .name "se7"),
+        ([("se7", .val .uint 256), ("x", .val .int 8)], 8)), memo) := by
+  exact castCapture_signed_operand C [("x", .val .int 8)] "x" 8 7
+    rfl .here rfl rfl sc memo
+
+/-- Operand capture refuses the exact generated-name collision. -/
+theorem signed_operand_collision (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "uint" (.name "x") sc
+      ([("se7", .val .uint 256), ("x", .val .int 256)], 7) memo =
+      .error "se7 is already declared, or names a state variable" := by
+  exact castCapture_signed_operand C
+    [("se7", .val .uint 256), ("x", .val .int 256)] "x" 256 7
+    rfl (.there .here) rfl rfl sc memo
+
+#print axioms castCapture_signed_operand
+#print axioms signed_operand_capture
+#print axioms signed_operand_collision
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
