@@ -812,24 +812,6 @@ theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
           obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
           exact ⟨v, hm, by simpa only [hv] using run⟩
 
-/-- Metadata range test on an existing full carrier, with Nat subtraction at
-signed width zero. This never narrows or replaces the input value. -/
-def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
-  cases v with
-  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-/-- Unsigned callers already have the lower bound intrinsically; the metadata
-check is exactly the upper-bound comparison, without a new input premise. -/
-theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
-    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
-    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
-      decide (n ≤ Source.bitsHi false bits) := by
-  have lower : (0 : Int) ≤ n := range.1
-  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
-
 /-- Existing byte-aligned Source values fit their retained metadata after the
 proved widening. This is derived from their constructors, not a caller restriction. -/
 theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
@@ -1465,5 +1447,48 @@ theorem evalCarrier_signedComplement_model {E : Source.Env} {Γ : Ctx} (bits : N
         obtain ⟨w, hm, hs⟩ := signedComplement_agrees bits F.checked v
         refine ⟨w, hm, ?_⟩
         simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Actual model unsigned bitwise operations after actual Source child execution:
+all fuel, both pipeline orders, exact failures and complete post-state. Ambient
+checkedness is preserved; raw-mode and translated-child correspondence are separate. -/
+theorem evalCarrier_unsignedBitwise_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (op : Bitwise) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G F fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run op.toInteger G F
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedBitwise_agrees op bits F.checked x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [hs] using run
 
 end Solidity.Source.ModelWidthV2

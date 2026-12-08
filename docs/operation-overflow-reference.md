@@ -805,6 +805,18 @@ order. These are proposed read-helper obligations, not implemented exports or
 proofs of allocation freshness, active heap ownership, journaling, rollback,
 complete state projection or recursive execution.
 
+The experimental `ReadViews` companion now implements `CellPatch`, `lookupPatch`,
+`StoreView.cell/read`, `HeapObject`, `lookupObject` and `HeapView.get/at`.
+Its checked original-read laws are `cell_original`, `read_original` and
+`heap_original`; first-match, unequal-head and clearing laws are `lookupPatch_head`,
+`lookupPatch_other`, `cell_head`, `read_cleared`, `heap_head` and
+`lookupObject_other`. Its pure `HeapView.at` retains the exact Source error order.
+The integer controls quantify over paths with the required derived `E.cellTy`;
+they are helper laws, not independently assembled `Request.Succeeds` witnesses.
+`HeapView.next` is retained without a freshness/boundedness assertion. None of
+these definitions implements mutation, active heap ownership, cleanup, full-state
+projection, a recursive evaluator or the frozen parent observation bridge.
+
 Closed mutation inputs are `setPersistentCell address path optionalValue`,
 `setTransientCell address path optionalValue`, and `setBalance address balance`.
 Their fields are values, not `Source.Op.account`'s arbitrary update function.
@@ -840,6 +852,20 @@ so aggregate reads and copies see staged descendants. Preserve object-kind,
 bounds, element/field-type and heap-type checks in their actual order. Where the original helper allocates a copy, it copies the effective source object;
 aliasing and storage-copy paths retain their original behavior. No copy helper may
 bypass applicable patches via backing heap.
+
+The experimental `HeapUpdates` companion implements heap-local `HeapView.ofHeap`,
+`ty`, `alloc` and `put`. A failed `put` returns the exact error and unchanged heap;
+a successful one retains the backing heap and allocation counter. `put_ty`
+preserves every effective object type. `alloc_original_get`, `ty_original` and
+`put_original_get` give pointwise compatibility with original heap operations;
+they do not equate the different heap representations or prove whole-state execution.
+`HeapReachable` is the inductive closure of original heaps under these local
+allocation and write functions, including failed writes. `reachable_bounded` and
+`reachable_alloc_fresh` derive bounds and freshness for that closure. The later
+closed evaluator must prove its heaps belong to this closure; no external
+reachability certificate or parent admission premise is introduced. Active-space
+identity, call ownership, snapshots, rollback and recursive execution are still
+unimplemented here. This helper does not establish the observation bridge.
 
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved

@@ -682,6 +682,35 @@ theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ
     before after plan known false agree
   exact modes.trans (evaluated G F fuel plan known)
 
+/-- Routed inferred folding keeps one chosen folded derivation for both full
+placement preservation and evaluator equality. Whole child suffix agreement and
+operational agreement are separately derived from their actual failed raw queries. -/
+theorem Placement.foldInput_routed {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)) child)
+    (suffix : ∀ tail, (origins (link.path ++ tail)).bind raw.at = none →
+      before (link.path ++ tail) = after (link.path ++ tail))
+    (agree : ∀ path {ρ} (term : Source.RExpr Γ.env Γ.tys ρ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr term) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
+        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+            (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known :=
+  Placement.foldInput_reannotate C n input inference run raw _ _ link
+    ((raw.routeMode_fallback_at origins before after link.path suffix).symm.trans
+      (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
+    (raw.routeMode_fallback_agree (.expr d.toR) origins before after agree)
+
 /-- Actual inferred folding preserves routed evaluation even when fallback modes
 change away from unresolved operational origins. Original raw provenance is retained;
 raw fold success alone is not substituted for the required actual Source inference. -/

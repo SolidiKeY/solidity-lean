@@ -611,4 +611,74 @@ private theorem original_signed_condition_probe_success [FreshNames]
   intro α next
   rw [original_signed_condition_probe, checked]
 
+/-- The prepared fixture's wrapping spelling and subsequent signed conversion syntax.
+These are preprocessing equations, not a prepared entry outcome. -/
+private theorem prepared_signed_condition_syntax [FreshNames] :
+    UncheckedEntryV2.prepareExpr
+        (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) =
+      .binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0) ∧
+    narrowPure probeContract true [("a", .val .int), ("b", .val .int)]
+        (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) =
+      .ok (.binop .lt
+        (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])])
+        (.num 0)) := by
+  constructor
+  · rfl
+  · let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
+      change (match lookupBy "a" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "a" with
+          | some (.prim p) => some (p, (lookupBy "a" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
+      change (match lookupBy "b" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "b" with
+          | some (.prim p) => some (p, (lookupBy "b" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have ts : intTyOf probeContract Γ (.binop .addW (.name "a") (.name "b")) =
+        some (.int, 256) := by
+      change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
+      rw [ta, tb]; rfl
+    have hn : narrowWrapNode probeContract true Γ (.binop .addW (.name "a") (.name "b")) =
+        .ok (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) := by
+      simp only [narrowWrapNode, ts]
+      rfl
+    have outer (l : RawExpr) : narrowWrapNode probeContract true Γ (.binop .lt l (.num 0)) =
+        .ok (.binop .lt l (.num 0)) := by
+      have ty : intTyOf probeContract Γ (.binop .lt l (.num 0)) = some (.bool, 256) := by
+        change (if !BinOp.lt.isArith then some (PrimTy.bool, 256) else _) = _
+        rfl
+      simp only [narrowWrapNode, ty]
+      rfl
+    change narrowPure probeContract true Γ _ = _
+    simp only [narrowPure, pure_bind, hn, outer]
+    rfl
+
+/-- Entry preparation preserves this loop's specification and recursively prepares its body. -/
+private theorem prepared_signed_loop_entry (annotation : RawLoopSpec) (body : List RawStmt) :
+    UncheckedEntryV2.prepareEntry true
+      [.loop annotation (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body] =
+    [.loop annotation (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0))
+      (UncheckedEntryV2.prepareList body)] := by
+  simp only [UncheckedEntryV2.prepareEntry, if_true, UncheckedEntryV2.prepareList,
+    UncheckedEntryV2.prepareStmt]
+  rfl
+
+/-- The generated signed conversion reaches the supplied fallback unchanged.
+This equation retains its complete action; it does not assert refusal or success. -/
+private theorem prepared_signed_conversion_fallback [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract) :
+    hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet
+      (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) =
+    fallback (.call "int"
+      [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) := by
+  rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
