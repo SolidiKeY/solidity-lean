@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/FullDomain/MetadataOwnerLaws.lean` | Duplicate-free owner-key projections for all six retained metadata enumerations; accessor success iff one positional selection with its exact payload. No Source identity, production completeness, provenance, execution/resource correspondence, refinement or parent-correctness claim. |
+| `Examples/Lowering/Total/FullDomain/MetadataOwnerLaws.lean` | Kernel controls for repeated names and equal payloads at distinct positions, empty containers, optional constructors and invalid owners. |

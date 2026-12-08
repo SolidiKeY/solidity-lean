@@ -2263,6 +2263,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
@@ -2278,6 +2279,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
+import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -2464,6 +2467,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocatedFrameLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwnerLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
@@ -2564,12 +2568,18 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StatePrimitives
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values

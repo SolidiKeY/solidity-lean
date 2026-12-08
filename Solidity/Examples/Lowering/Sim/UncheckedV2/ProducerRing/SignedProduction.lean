@@ -123,4 +123,86 @@ theorem produced_signed_component_overflow (ltr : Bool) (sc : ElabScope) (memo :
 #print axioms signed_component_chain
 #print axioms produced_signed_component_overflow
 
+section
+open Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
+
+private def unsignedHoistedAliasProduced (bits : Nat) (op : RingOp)
+    (sc : ElabScope) (memo : CallMemo) :
+    Except String (((Σ Γ', Prog C [.val .uint] Γ') × (ECtx × Nat)) × CallMemo) :=
+  (narrowPure C true [("x", .val .uint bits)]
+      (.binop (rawOp op) (.name "x") (.name "x")) >>= fun r =>
+    (do let (P, s) ← hoistStmt C (.assign (.name "x") r)
+        let Q ← elabStmt1 C s
+        pure (P ++ Q)) sc ([("x", .val .uint bits)], 7) memo) >>=
+      fun out => do
+        let program ← SProg.chain (ECtx.toNCtx [("x", .val .uint bits)]).names
+          [.val .uint] out.1.1
+        pure ((program, out.1.2), out.2)
+
+private theorem unsignedHoistedAliasProduced_eq (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (sc : ElabScope) (memo : CallMemo) :
+    unsignedHoistedAliasProduced bits op sc memo =
+      .ok ((⟨[.val .uint], .cons (.assignLocal .here
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local .here)) (.simple (.local .here)))) .nil⟩,
+        ([("x", .val .uint bits)], 7)), memo) := by
+  exact preprocess_hoist_unsigned_assignment_chain C [("x", .val .uint bits)]
+    "x" "x" "x" bits 7 valid op rfl rfl rfl .here .here .here
+    rfl rfl rfl rfl rfl rfl sc memo
+
+/-- The actual preprocessing, public hoisting, assignment and chain output executes with all names aliased. -/
+theorem produced_hoisted_unsigned_add_overflow (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedHoistedAliasProduced 8 .add sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 8)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨128, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 8 (by decide)) .add
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedHoistedAliasProduced_eq 8 (by decide) .add sc memo
+  · decide +kernel
+
+/-- The actual preprocessing, public hoisting, assignment and chain output executes with all names aliased. -/
+theorem produced_hoisted_unsigned_mul_overflow (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedHoistedAliasProduced 16 .mul sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 16)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨256, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 16 (by decide)) .mul
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedHoistedAliasProduced_eq 16 (by decide) .mul sc memo
+  · decide +kernel
+
+/-- The actual preprocessing, public hoisting, assignment and chain output executes with all names aliased. -/
+theorem produced_hoisted_unsigned_word_sub_alias (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedHoistedAliasProduced 256 .sub sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 256)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨7, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 256 (by decide)) .sub
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedHoistedAliasProduced_eq 256 (by decide) .sub sc memo
+  · decide +kernel
+
+#print axioms LocalRing.request_pipeline
+#print axioms LocalRing.unchecked_pipeline_associated
+#print axioms LocalRing.request_production
+#print axioms LocalRing.unchecked_request_association
+#print axioms hoistBinop_ring_names
+#print axioms hoist_ring_names
+#print axioms hoistTop_ring_modulus
+#print axioms hoistStmt_unsigned_ring
+#print axioms preprocess_hoist_unsigned_assignment_chain
+#print axioms LocalRing.unsigned_hoisted_component_simulates
+#print axioms produced_hoisted_unsigned_add_overflow
+#print axioms produced_hoisted_unsigned_mul_overflow
+#print axioms produced_hoisted_unsigned_word_sub_alias
+end
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
