@@ -201,6 +201,12 @@ theorem checked_fallback (fallback : RawStmt → ElabM (SProg C × RawStmt))
 theorem preserved_continuation (rc : ElabRec C) (origin : RawStmt) :
     (withHook C rc origin).elabStmt1 = rc.elabStmt1 := withHook_final C rc origin
 
+/-- A non-negating assignment retains the entire existing statement body,
+including arbitrary callback effects and errors. -/
+theorem ordinary_hook_fallback (rc : ElabRec C) :
+    statementHook C rc (.assign (.name "z") (.num 1)) =
+      elabStmtPWith C rc (.assign (.name "z") (.num 1)) := rfl
+
 private def callerAliases : ECtx :=
   [("z",.val .int 256),("se1",.val .int 256),("se01",.val .int 256)]
 private def aliasState : State C [.val .int,.val .int,.val .int] :=
