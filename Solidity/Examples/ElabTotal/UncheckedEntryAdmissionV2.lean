@@ -570,4 +570,45 @@ private theorem original_signed_condition_probe [FreshNames] {α : Type}
   simp only [List.isEmpty_nil, if_true]
   cases comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) <;> rfl
 
+/-- Checking succeeds in the intrinsic context computed from the fixture's raw locals. -/
+private theorem original_signed_condition_checks [FreshNames] :
+    ∃ value, comparison_value probeContract
+      (ECtx.toNCtx [("a", .val .int), ("b", .val .int)])
+      (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value := by
+  by_cases h : Var.ofName "a" = Var.ofName "b"
+  all_goals
+    simp [comparison_value, synth, check, checkVia, ECtx.toNCtx,
+      List.map_cons, List.map_nil, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find,
+      h, if_pos, if_neg, dite_true, dite_false, RawExpr.isLit, RawExpr.constRat?,
+      Bool.false_eq_true, Bool.false_and, if_false, pure_bind, bind, Except.bind,
+      Except.map, pure, Except.pure, TExpr.toVal?] 
+    all_goals
+      generalize ha : Var.ofName "a" = va at *
+      generalize hb : Var.ofName "b" = vb at *
+      first | (cases h; exact ⟨_, rfl⟩) | exact ⟨_, rfl⟩
+
+/-- The actual-context original probe reaches every continuation with its checked value.
+This fixture supplies no prepared/public receipt or distinct-name semantic claim. -/
+private theorem original_signed_condition_probe_success [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (counter : Nat) (memo : CallMemo) :
+    ∃ value : Val probeContract
+        (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]).ctx .bool,
+      comparison_value probeContract (ECtx.toNCtx [("a", .val .int), ("b", .val .int)])
+        (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      ∀ {α : Type} (next : Val probeContract
+          (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]).ctx .bool → ElabM α),
+        (loopExprWith probeContract
+          (hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet)
+          (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]) .bool
+          (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) "condition" >>= next)
+          { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        next value { funs := [], unchecked := true }
+          ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  obtain ⟨value, checked⟩ := original_signed_condition_checks
+  refine ⟨value, checked, ?_⟩
+  intro α next
+  rw [original_signed_condition_probe, checked]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
