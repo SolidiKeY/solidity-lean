@@ -311,4 +311,29 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
       (by intro path ρ term found absent; exact castOneModes Γ path term found)
   exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
 
+/-- The earlier child-preserving reannotation changes a failed query at the actual
+parent root, so it cannot satisfy operational mode agreement. -/
+example (Γ : Source.Ctx) :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    ¬ (Term.expr (castOneTyped Γ).toR).ModesAgree
+      (raw.routeMode castRouteOrigins (fun _ => true))
+      (raw.routeMode castRouteOrigins castRouteAfter) := by
+  dsimp only
+  intro agree
+  have failed := (Tree.routeMode_fallback_agree_iff _ _ _ _ _).mp agree
+  have impossible := failed [] (castOneTyped Γ).toR rfl (by rfl)
+  cases impossible
+
+/-- A failed root query also distinguishes the entire routed mode functions;
+retaining a proper child does not retain the root's complete suffix mode. -/
+example :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    (raw.routeMode castRouteOrigins (fun _ => true)).at [] ≠
+      (raw.routeMode castRouteOrigins castRouteAfter).at [] := by
+  dsimp only
+  intro same
+  have failed := (Tree.routeMode_fallback_at_iff _ _ _ _ []).mp same
+  have impossible := failed [] (by rfl)
+  cases impossible
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
