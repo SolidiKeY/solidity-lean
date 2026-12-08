@@ -485,4 +485,44 @@ example (op : Comparison) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) 
 #print axioms evalCarrier_compare_model
 #print axioms Comparison.modelExpr_run
 
+/-- Width zero uses the model's Nat-subtraction bounds, with no carrier restriction. -/
+example (D : Solidity.Source.Layout) :
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 1 (by decide)) = false ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-1) (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-2) (by decide)) = false := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The guard is after this explicit write: rejection retains the written 200. -/
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard policy G F 3
+      (.assign .here (.integer (.int 200 (by decide))) :
+        Solidity.Source.ModelWidthV2.Expr E [uint7] uint7) none true).run
+      (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- No guard is emitted at full width or above, even with zero expression fuel.
+This says nothing about omitting the operation preceding the guard phase. -/
+example (bits : Nat) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (state : Solidity.Source.St E) :
+    (evalWidthGuard (Γ := []) .assume G F 0
+      (.integer (.int 200 (by change (0 : Int) ≤ 200 ∧ 200 ≤ ((2^256 - 1 : Nat) : Int); decide)) :
+        Solidity.Source.ModelWidthV2.Expr E [] (.integer ⟨false, 256 + bits⟩)) none true).run
+      (.nil, state) = (.ok (), (.nil, state)) := by
+  rw [evalWidthGuard_run, if_pos (Nat.le_add_right 256 bits)]
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard .assume G F 0 (nativeDivZero E) none true).run
+      (.cons v .nil, state) = (.error (.source .timeout), (.cons v .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val D (.int t)) :
+    (Integer.ofSource t).fits (legacyInteger v) = true := legacyInteger_fits v
+
+#print axioms Integer.fits_unsigned
+#print axioms legacyInteger_fits
+#print axioms evalWidthGuard_run
+
 end Solidity.Examples.Source.ModelWidthV2
