@@ -4233,6 +4233,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.EventApproximation.Successor
+import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
@@ -4518,6 +4519,7 @@ import Solidity.Tools.CompleteVerification
 import Solidity.Tools.Counterexample
 import Solidity.Tools.CreationTryReplay
 import Solidity.Tools.DiffTest
+import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.DirectArithmetic
 import Solidity.Tools.DirectRuntime
 import Solidity.Tools.Elementary
