@@ -285,4 +285,53 @@ example {D : Layout} (q : Q) (b : Bool) :
       (.cons (.const q) (.cons (.val (.bool b)) .nil)))) =
     .ok (.cons (.const q) (.cons (.val (embed (.bool b))) .nil)) := untuple_embedR _
 
+/- Literal conversion at every helper horizon preserves the complete state.
+These are not expression-evaluation fuel laws or general conversion proofs. -/
+example {D : Source.Layout} (q : Source.Q) :
+    implicitRational (D := D) q (.rational q) = .ok (.const q) := by
+  simp only [implicitRational, dite_true]
+
+example {D : Source.Layout} (q : Source.Q) :
+    explicitRational (D := D) q (.rational q) =
+      .error (.stuck "constant at a non-numeric type") := rfl
+
+/-- Out-of-range explicit literals retain the exact error and unchanged state. -/
+theorem literal_explicit_range_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.int Source.IntTy.u8)
+      (.const (Source.Q.ofInt 256))).run s
+    (r.map embedR, s') = (.error (.stuck "constant explicit integer"), s) :=
+  explicitRational_source F n (Source.Q.ofInt 256) (.int Source.IntTy.u8) s
+
+/-- Fractional integer conversion preserves its exact error and unchanged state. -/
+theorem literal_fractional_error_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convRV F n (.int Source.IntTy.u8)
+      (.const ⟨1, 2, by decide⟩)).run s
+    (r.map embedR, s') = (.error (.stuck "fractional constant at an integer type"), s) :=
+  implicitRational_source F n ⟨1, 2, by decide⟩ (.int Source.IntTy.u8) s
+
+/-- Implicit hex identity retains both literal value and source length. -/
+theorem literal_hex_identity_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (q : Source.Q) (len : Nat) (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convRV F n (.hexConst q len) (.hex q len)).run s
+    (r.map embedR, s') = (.ok (.hex q len), s) := by
+  simpa only [implicitHex, dif_pos rfl] using implicitHex_source F n q len (.hexConst q len) s
+
+/-- Explicit hex conversion uses the target byte width and preserves complete state. -/
+theorem literal_hex_bytes_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (q : Source.Q) (len k : Nat) (hk : 1 ≤ k ∧ k ≤ 32)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.fixedBytes k hk) (.hex q len)).run s
+    (r.map embedR, s') = (.ok (.val (embed (Source.mkBytes (n := k) (h := hk)
+      (Source.natBytes k q.toInt.toNat)))), s) := explicitHex_source F n q len _ s
+
+/-- Negative enum conversion retains the exact encoded enum panic and unchanged state. -/
+theorem literal_enum_panic_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (d : Source.DeclName) (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.enum d)
+      (.const (Source.Q.ofInt (-1)))).run s
+    (r.map embedR, s') = (.error (.revert (Source.panicData .enumConv)), s) :=
+  explicitRational_source F n (Source.Q.ofInt (-1)) (.enum d) s
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
