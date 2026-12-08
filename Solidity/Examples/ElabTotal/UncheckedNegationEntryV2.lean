@@ -25,6 +25,9 @@ variable [FreshNames] (C : Contract)
 #check functional_call
 #check recursiveCallbacks_final
 #check recursiveCallbacks_prepare
+#check functional_twice_unchecked_neg
+#check placedFunctional_twice_neg
+#check functional_twice_neg_run
 
 /-- A preprocessing error propagates through the entire closed statement. -/
 example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt)
@@ -58,5 +61,25 @@ example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss body : List RawStm
     pure ((p,(Γ,finalCounter)),finalMemo)) = _
   rw [ran]
   rfl
+
+/-- Distinct raw slots remain distinct even when their printed indices alias. -/
+example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (tail : ECtx)
+    (n m counter : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat)) (sc : ElabScope) (memo : CallMemo) :
+    let Γ : ECtx := ("se01",.val .int m rd)::("se1",.val .int n ra)::tail
+    let scope := {sc with unchecked := true, top := false}
+    let j := UncheckedNegationProducerV2.start C Γ scope "se01" "se1" counter
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    functional C (functional C k)
+      (.stmt (.unchecked [.assign (.name "se01") (.unop .neg (.name "se1"))]))
+      sc (Γ,counter) memo = (do
+        fitCheck C after .int m (.name y)
+        pure ((UncheckedNegationProducerV2.emitted C Γ n j (.there .here) .here,
+          (Γ,j+2)),memo)) := by
+  dsimp only
+  exact functional_twice_neg_run C k (("se01",.val .int m rd)::("se1",.val .int n ra)::tail)
+    "se01" "se1" n m counter valid ra rd
+    (.there .here) .here (by rfl) (by rfl) sc memo
 
 end Solidity.UncheckedNegationEntryV2.Controls
