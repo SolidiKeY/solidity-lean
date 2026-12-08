@@ -2,7 +2,7 @@
 
 H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
 and unfrozen**. The experimental companion modules have local carrier, projection, extraction,
-scope, return and literal-conversion laws; the operation evaluator and required universal correspondence remain
+scope, return and literal-conversion laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
@@ -184,8 +184,10 @@ These are required equations of an as-yet undefined evaluator, not proved export
 
 ## Evaluated-value boundary: proposed type shapes
 
-These are review signatures, not Lean declarations or assumed laws. The arithmetic
-leaf receives values, never syntax evaluators or target/producer results:
+The Operations and Writes companion modules under Candidate implement the following
+evaluated-operation and policy carriers. They remain unfrozen. `Operation.source` is
+only the original-value compatibility leaf; no `StageOperation` evaluator is implemented.
+The arithmetic leaf receives values, never syntax evaluators or target/producer results:
 
 ```lean
 inductive Operation (D : Source.Layout) : Source.STy → Type where
@@ -292,7 +294,11 @@ inductive WriteResult (E : Source.Env) (Γ : Source.RCtx)
       (isReference : τ.byRef = true)
 ```
 
-These remain review shapes, not checked declarations. `PreparedValue.value`
+The Writes companion module under Candidate implements these data declarations, without their still-missing
+closed transitions or correspondence proofs. `WriteResult.storedValue` extracts the stored result;
+`selectedStage` returns metadata only for `numericSelected`. Neither accessor runs `checkWritten`,
+normalizes a pending value, or asserts agreement among the separate result/receipt fields.
+`PreparedValue.value`
 retains the actual typed result of the reached evaluation/extraction/conversion;
 Boolean and reference values need no numeric fields. An original reference is
 retained in `.original`, while reads/copies follow its effective overlay contents.
@@ -1123,3 +1129,10 @@ axioms and budgets remain unchanged. No completion or adoption follows from this
 proposal, erasure alone, or a partial checkpoint.
 
 The checked experimental helper modules are [Values](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Values.lean), [Locals](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Locals.lean), [Returns](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Returns.lean) and [Literals](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Literals.lean). Their public `Candidate` names and statements are unchanged by this decomposition. They are not approved decoder exports.
+
+The experimental [operation leaf](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Operations.lean)
+retains exact original helper dispatch and proves operand embedding/projection and complete-state
+pure lifting, including errors. Its projection is diagnostic only, never staged execution.
+The [write receipt carriers](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Writes.lean)
+keep ordinary, selected numeric and reference-copy results separate. Constructor/accessor equations
+prove neither that a write happened nor that numeric metadata agrees with its result.
