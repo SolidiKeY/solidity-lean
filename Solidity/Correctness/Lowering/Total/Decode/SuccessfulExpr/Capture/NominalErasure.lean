@@ -53,6 +53,40 @@ theorem udvt_source_iff (B : Source.DeclName → Source.DeclName → Bool)
   | _ => exact ⟨⟨fun h => Bool.noConfusion (show false = true from h), fun h => nomatch h⟩,
       ⟨fun h => Bool.noConfusion (show (false || false) = true from h), fun h => nomatch h⟩⟩
 
+/-- Source inference never unwraps: an elementary conversion of a UDVT value is refused at
+every fuel, whatever its underlying type. -/
+theorem udvt_conversion_refusedN (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (d : Source.DeclName) (el : Source.Elem) (h : el ≠ .addressPayable) (n : Nat) :
+    Typed.inferN n (S.at ((x, .udvt d) :: L))
+      (.call (.elemType el h) (.positional (.cons (.ident x) .nil))) = none := by
+  cases n with
+  | zero => simp only [Typed.inferN]
+  | succ n =>
+    rw [Typed.inferN]
+    cases n with
+    | zero =>
+      simp only [Typed.inferN]
+      rfl
+    | succ n =>
+      obtain ⟨dx, child⟩ := infer_capture S L x (.udvt d) n
+      have no : (STy.udvt d).explicit (S.at ((x, .udvt d) :: L)).isBase (S.at ((x, .udvt d) :: L)).mapFree
+          (el.ty (STy.udvt d).convLoc) = false :=
+        Bool.eq_false_iff.2 fun yes => by
+          have same := (udvt_source_iff _ _ d _).2.1 yes
+          cases el with
+          | fixed signed dims => cases dims <;> cases same
+          | _ => cases same
+      show ((Source.tryConst _ _).orElse fun _ => (Typed.inferN (n + 1) _ (.ident x) >>= _)) = none
+      rw [child, show Source.tryConst (S.at ((x, .udvt d) :: L))
+        (.call (.elemType el h) (.positional (.cons (.ident x) .nil))) = none from rfl]
+      simp only [bind, Option.bind, Option.orElse, no, Bool.false_eq_true, ↓reduceDIte]
+
+theorem udvt_conversion_refused (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (d : Source.DeclName) (el : Source.Elem) (h : el ≠ .addressPayable) :
+    Typed.infer (S.at ((x, .udvt d) :: L))
+      (.call (.elemType el h) (.positional (.cons (.ident x) .nil))) = none :=
+  udvt_conversion_refusedN S L x d el h _
+
 /-- A contract or interface target accepts exactly contract values it is a base of. -/
 theorem contract_target_iff (B : Source.DeclName → Source.DeclName → Bool)
     (M : Source.DeclName → Bool) (σ : STy) (d : Source.DeclName) :
@@ -69,6 +103,16 @@ theorem DeclOutcome.udvt_iff {S L stx y a σ d} (h : DeclOutcome S L stx y a σ 
   rcases h with ⟨refused, none⟩ | ⟨accepted, some⟩
   · simp [refused, none]
   · simp [accepted, some]
+
+/-- Canonical scalar rows stay aligned beside the explicit width they already record. -/
+theorem RetainedRows.scalar_self (p : PrimTy) (bits : Nat) (rows : List (String × Nat))
+    (width : (Semantics.lookupBy "" rows).getD 256 = bits) :
+    RetainedRows (.prim p) rows (("", bits) :: rows) := by
+  intro position found
+  have root : position = "" := by simpa [metadataPositions] using found
+  subst position
+  have empty : "".startsWith "#function(" = false := by decide
+  simp [rowObservation, Semantics.lookupBy, fnRow?, List.findSome?, width, empty]
 
 variable (C : Contract) [FreshNames]
 
