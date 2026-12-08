@@ -80,4 +80,29 @@ theorem other_read {C : Contract} {Γ : Ctx} {u : LTy} (s : State C Γ)
         (t := .val .int) value).env = TEnv.get i s.env :=
   TEnv.get_set_ne dest i value s.env other
 
+/-- Writing the signed result preserves every mapped Source binding behind
+both captures. The original position certificate handles destination aliases. -/
+theorem related_after_assignment {D : Source.Layout} {C : Contract} {Γ : Ctx}
+    {srcΓ : Source.RCtx} (m : ContextMap srcΓ Γ) (ls : Source.Locals D srcΓ)
+    (s : State C Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) ls s.env)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty width valid)))
+    (out : Idx Γ (.val .int)) (mapped : m.slot dest = ⟨.val .int, out⟩)
+    (x : Int) (word : PrimTy.uint.Denote) :
+    let t := SignedWidthCasts.ty width valid
+    let value := integerValue t (t.wrap x) (t.wrap_mem x)
+    (m.wk (.drop (.drop .refl))).Related (fun τ u => diagramV3.valRel τ u)
+      (ls.set dest (Source.intWrap t x))
+      (((s.setLocal out value).push (t := .val .uint) word).push
+        (t := .val .int) value).env := by
+  let t := SignedWidthCasts.ty width valid
+  let value := integerValue t (t.wrap x) (t.wrap_mem x)
+  have written := m.related_write (fun τ u => diagramV3.valRel τ u) ls s.env
+    related dest out mapped (Source.intWrap t x) value
+    ⟨rfl, integer_related t (t.wrap x) (t.wrap_mem x)⟩
+  intro τ i
+  exact selected_read m (ls.set dest (Source.intWrap t x)) (s.setLocal out value)
+    written i word value
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
