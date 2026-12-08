@@ -357,4 +357,38 @@ example (ambient : Bool) (origins : List Nat → Option (List Nat)) (fallback : 
   exact named_selected_routeMode ambient "f" ["x"] [.binop .addW (.num 1) (.num 2)]
     ["x", "x", "missing"] 2 "missing" rfl origins fallback
 
+/-- Actual zero inference retains the entire routed child while a repeated selection
+moves its raw origin from original slot zero to declaration slot one. -/
+example (Γ : Source.Ctx) (fallback : Mode) :
+    let original := Tree.fromRaw true (.named "f" ["x"] [.num 0])
+    let selected := Tree.fromRaw true (.call "f" [.num 0, .num 0])
+    Nonempty (Placement selected
+      (Expr.mk (defaultZeroExpr Γ).term (selected.routeMode (fun _ => some [1]) fallback))
+      (Expr.mk (defaultZeroExpr Γ).term
+        ((original.routeMode (fun _ => some [0]) fallback).at []))) := by
+  dsimp only
+  let link : ChildLink (defaultZeroExpr Γ) (defaultZeroExpr Γ) := ⟨[], rfl⟩
+  let inner := Placement.ofRouted link (Tree.fromRaw true (.named "f" ["x"] [.num 0]))
+    (Tree.fromRaw true (.num 0)) (fun _ => some [0]) fallback [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  exact ⟨Placement.namedSelectedRouted (ps := ["x", "x"]) (j := 1) (key := "x")
+    (suffix := []) (defaultZeroExpr Γ).term (fun _ => some []) fallback rfl rfl inner rfl⟩
+
+/-- Missing zipped data uses actual inferred zero and a separate zero placement;
+selected routing retains all child flags for an arbitrary fallback. -/
+example (Γ : Source.Ctx) (fallback : Mode) :
+    let zero := Tree.fromRaw true (.num 0)
+    let selected := Tree.fromRaw true (.call "f" [.num 0])
+    Nonempty (Placement selected
+      (Expr.mk (defaultZeroExpr Γ).term (selected.routeMode (fun _ => some [0]) fallback))
+      (Expr.mk (defaultZeroExpr Γ).term
+        ((zero.routeMode (fun _ => some []) fallback).at []))) := by
+  dsimp only
+  let link : ChildLink (defaultZeroExpr Γ) (defaultZeroExpr Γ) := ⟨[], rfl⟩
+  let inner := Placement.ofRouted link (Tree.fromRaw true (.num 0))
+    (Tree.fromRaw true (.num 0)) (fun _ => some []) fallback [] rfl rfl
+  exact ⟨Placement.namedDefaultRouted (f := "f") (ns := ["x"]) (args := [])
+    (ps := ["x"]) (j := 0) (key := "x") (defaultZeroExpr Γ).term
+    (fun _ => some []) fallback rfl rfl inner⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
