@@ -283,6 +283,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/DiagramV4.lean` | [ls3v-additive-diagram-association.md](unchecked-arithmetic.d/ls3v-additive-diagram-association.md) |  |
 | `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
 | `Examples/Lowering/Sim/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
+| `Correctness/Lowering/Sim/Match/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
+| `Examples/Lowering/Sim/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Examples/Lowering/Sim/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |

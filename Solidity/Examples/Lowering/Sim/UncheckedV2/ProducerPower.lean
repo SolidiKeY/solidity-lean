@@ -371,4 +371,230 @@ example (scope : ElabScope) (memo : CallMemo) :
 #print axioms ProducerPower.capture_signed_after_word
 #print axioms ProducerPower.capture_pair_run
 #print axioms ProducerPower.capture_pair_chain
+/-- Narrow writeback reaches the original destination with both captures retained. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("z", .val .int 8)]
+    elabStmt1With C rc (.assign (.name "z") (.name "se8")) scope (after, 9) memo =
+      .ok (([SStmt.of after.toNCtx (.assignLocal (.there (.there .here))
+        (.simple (.local .here)))], (after, 9)), memo) := by
+  dsimp only
+  rw [ProducerPower.writeback_after_signed_captures C [("z", .val .int 8)]
+    "z" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- A raw-distinct destination can select the latest signed capture. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("se08", .val .int 8)]
+    elabStmt1With C rc (.assign (.name "se08") (.name "se8")) scope (after, 9) memo =
+      .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],
+        (after, 9)), memo) := by
+  dsimp only
+  rw [ProducerPower.writeback_after_signed_captures C [("se08", .val .int 8)]
+    "se08" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- A parsed collision with the first capture retains the exact type refusal. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
+      ([("se8", .val .int 8), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.writeback_after_signed_captures C [("se07", .val .int 8)]
+    "se07" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- Width refusal precedes the parsed unsigned-destination collision. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
+      ([("se8", .val .int 16), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  rw [ProducerPower.writeback_after_signed_captures C [("se07", .val .int 8)]
+    "se07" "se7" "se8" 8 16 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.writeback_after_signed_captures
+/-- Successful composed captures and writeback retain three statements and complete state. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, ([("se8", .val .int 8), ("se7", .val .uint 256),
+        ("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 9)), memo) := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "z" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- Second-allocation failure propagates through the full composition. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "se8"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)], 7) memo =
+      .error "se8 is already declared, or names a state variable" := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)]
+    "z" "a" "se8" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- The composed action retains narrow writeback refusal after both captures. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 16)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 16), ("b", .val .uint 8)], 7) memo =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 16), ("b", .val .uint 8)]
+    "z" "a" "b" 16 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- The composed action retains parsed destination collision refusal. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "se07") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.capture_writeback_run C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_run
+/-- A raw-distinct destination selecting the latest capture retains three statements and complete elaboration state. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "se08") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, ([("se8", .val .int 8), ("se7", .val .uint 256),
+        ("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 9)), memo) := by
+  rw [ProducerPower.capture_writeback_run C [("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se08" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_chain
+private def wordEnum : Contract := { vars := [], enums := [("uint", ["A"])] }
+private def resultEnum : Contract := { vars := [], enums := [("int8", ["A"])] }
+
+/-- The actual transparent arm refuses a signed operand when an enum shadows
+uint. This is not a trace of the opaque public ordinary-call fallback. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("a", .val .int 8)]
+    "a" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Enum refusal precedes the fresh-name refusal that the integer cast would
+otherwise produce for se7 at counter7. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "se7"])
+      scope ([("se7", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("se7", .val .int 8)]
+    "se7" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Without an enum collision, the selected arm derives one declaration and
+its complete state for arbitrary raw signed widths. -/
+example (width : Nat) (scope : ElabScope) (memo : CallMemo) :
+    hoistWith C (elabRecCore C ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int width)], 7) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("a", .val .int width)])
+        (.declLocal .uint (.fresh "se" 7)
+          (some (.unop .toUint rfl rfl (.simple (.local .here)))))], .name "se7"),
+        ([("se7", .val .uint 256), ("a", .val .int width)], 8)), memo) := by
+  rw [ProducerPower.base_conversion_arm_run C [("a", .val .int width)]
+    "a" width 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- An enum named int8 selects the enum capture of the actual wrapping power,
+including the operand alias, rather than the signed integer capture. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith resultEnum (elabRecCore resultEnum ())
+      (.call (tyName .int 8) [.binop .powW (.name "a") (.name "a")])
+      scope ([("a", .val .uint 8)], 7) memo =
+    enumCapture resultEnum 1 (.binop .powW (.name "a") (.name "a"))
+      scope ([("a", .val .uint 8)], 7) memo := by
+  rw [ProducerPower.hoist_signed_power_arm resultEnum 8 (by decide)]
+  rfl
+
+/-- Every originally supported signed width retains the integer capture when
+there is no enum collision; arbitrary names, locals, counter and memo remain. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (base exponent : String) (scope : ElabScope) (names : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    hoistWith C (elabRecCore C ())
+      (.call (tyName .int width) [.binop .powW (.name base) (.name exponent)])
+      scope (names, counter) memo =
+    castCapture C (tyName .int width) (.binop .powW (.name base) (.name exponent))
+      scope (names, counter) memo := by
+  rw [ProducerPower.hoist_signed_power_arm C width valid]
+  rfl
+
+#print axioms ProducerPower.hoist_uint_name_arm
+#print axioms ProducerPower.hoist_signed_conversion_arm
+#print axioms ProducerPower.base_conversion_arm_run
+#print axioms ProducerPower.hoist_signed_power_arm
+/-- A refusing observation callback identifies the exact narrow generated
+syntax passed by actual preprocessing; it does not assert public acceptance. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rd ra rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "z") (.call "int8" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed signed power syntax"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "z") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed signed power syntax" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)]
+    "z" "a" "b" 8 8 8 rd ra rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+/-- The full-width spelling and destination/base alias survive preprocessing
+with arbitrary metadata and all other scope fields. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rows rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "a") (.call "int" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed aliased full-width power"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "a") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("a", .val .int 256 rows), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed aliased full-width power" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("a", .val .int 256 rows), ("b", .val .uint 8 rb)]
+    "a" "a" "b" 256 256 8 rows rows rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.preprocess_signed_power
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

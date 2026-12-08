@@ -1390,4 +1390,85 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
       _ _ castOneMode (castOnePlacement Γ) (by funext rest; rfl) (castOneModes Γ)
   exact ⟨rfl, t, folded, ⟨moved⟩, evaluated⟩
 
+private def wrapOrigins (path : List Nat) : Option (List Nat) :=
+  if path = [1, 0] then some [0] else none
+private def routedWrapMode : Mode :=
+  (Tree.fromRaw true (.call "#wrap" wrapArgs)).routeMode wrapOrigins (fun _ => true)
+private theorem routedWrapMode_eq : routedWrapMode = fun path => path != [1, 0] := by
+  funext path
+  by_cases same : path = [1, 0]
+  · subst path
+    change (Tree.fromRaw true (.call "#wrap" wrapArgs)).routeMode wrapOrigins (fun _ => true) [1, 0] = false
+    rw [Tree.routeMode_found (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [1, 0] [0] rfl
+      (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])]
+    exact Tree.checked_fromRaw true wrapArgs[0]
+  · simp [routedWrapMode, wrapOrigins, Tree.routeMode, same]
+/-- Routing through the conversion prefix preserves the whole suffix function,
+including the generated conversion root and every unmapped descendant. -/
+example : routedWrapMode.at [1] =
+    (Tree.fromRaw true wrapArgs[0]).routeMode
+      (fun suffix => if suffix = [0] then some [] else none) (fun _ => true) := by
+  apply Tree.routeMode_at _ _ wrapOrigins _ (fun _ => true) [1] [0]
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  intro suffix
+  simp [wrapOrigins]
+/-- The actual registered wrapping node is routed across the inserted conversion:
+raw [0] supplies resolved [1,0], while the generated outer addition uses fallback true. -/
+example : routedWrapMode [] = true ∧ routedWrapMode [1, 0] = false ∧
+    routedWrapMode [1, 0, 0] = true := by rw [routedWrapMode_eq]; decide
+private theorem routed_runtime_legacy {E Δ} (G : Source.Glob E) (F : Source.Fr)
+    (pipeline : G.pipeline = .legacy) :
+    (Expr.mk (runtime : Source.RExpr E Δ (.int Source.IntTy.u8)) (fun path => path != [1, 0])).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u8 1)) := by cases G; cases pipeline; rfl
+private theorem routed_runtime_ir {E Δ} (G : Source.Glob E) (F : Source.Fr)
+    (pipeline : G.pipeline = .viaIR) :
+    (Expr.mk (runtime : Source.RExpr E Δ (.int Source.IntTy.u8)) (fun path => path != [1, 0])).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u8 1)) := by cases G; cases pipeline; rfl
+/-- The inferred registered computation uses the routed raw flag, under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((active T Γ).2.val.annotate routedWrapMode).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u8 1)) := by
+  rw [Decode.AnnotatedExpr.Expr.eval, Registered.erase_annotate, active_term, routedWrapMode_eq]
+  cases pipeline : G.pipeline with
+  | legacy => exact routed_runtime_legacy G F pipeline
+  | viaIR => exact routed_runtime_ir G F pipeline
+/-- A supplied origin can be absent; its path-specific fallback is still retained. -/
+example (fallback : Mode) :
+    (Tree.fromRaw true (.num 1)).routeMode (fun _ => some [7]) fallback [2] = fallback [2] :=
+  Tree.routeMode_fallback _ _ _ _ (by simp [Tree.at, children, RawExpr.parts])
+
+private def routedWrapLink (T : Decode.Tables) (Γ : Source.Ctx) :
+    Decode.AnnotatedExpr.ChildLink ((active T Γ).2.val.annotate (fun _ => true))
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := by
+    change (Expr.mk (active T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+    rw [active_term]
+    rfl
+/-- Actual registered inference, raw lookup and routing construct the wrapped child's
+placement with its complete suffix mode; checkedness is derived rather than assumed. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (routedWrapMode.at [1, 0]))) := by
+  exact ⟨Placement.ofRouted (routedWrapLink T Γ) (Tree.fromRaw true (.call "#wrap" wrapArgs))
+    (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])⟩
+
+/-- The wrapped child mode is constructed from its local map, not supplied as an
+arbitrary suffix equality. Every unmapped descendant keeps the checked fallback. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false))
+        ((Tree.fromRaw true wrapArgs[0]).routeMode
+          (fun suffix => if suffix = [] then some [] else none) (fun _ => true)))) := by
+  refine ⟨Placement.ofRoutedSubtree (routedWrapLink T Γ)
+    (Tree.fromRaw true (.call "#wrap" wrapArgs)) (Tree.fromRaw true wrapArgs[0])
+    wrapOrigins (fun suffix => if suffix = [] then some [] else none) (fun _ => true) [0]
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl []) rfl ?_⟩
+  intro suffix
+  simp [routedWrapLink, wrapOrigins]
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
