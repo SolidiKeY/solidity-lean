@@ -1,14 +1,9 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
 
-/-! Cached loop-flag provenance for the standalone raw loop lowerer.
-
-Every successful production run of `lowerList`, `lowerStmt` and `lowerLoop`
-keeps each cached abrupt flag a canonical spelling of its own base whose index
-lies between the reservation floor and the current counter. The invariant is
-carried through every constructor, nested loop entry, return sharing, flag
-restoration and `try` isolation by the finite lowerer induction, and is
-established at the two real allocation sites (`LoopFlags.flag` and the
-first-iteration capture). Names inside emitted syntax are not traced here. -/
+/-! Cached loop-flag provenance for the standalone raw loop lowerer: the finite
+lowerer induction carries the cache bound through every constructor, nested loop
+entry, return sharing, restoration and `try` isolation, from the two real sites
+(`LoopFlags.flag`, the `first` capture). Emitted syntax names are not traced. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 
 open Solidity.LowerKernel
@@ -98,14 +93,8 @@ private theorem tr_flag [FreshNames] {floor lo : Nat} (k : Abrupt) :
   have cached := (flag_cache_between floor counter k fl final scope locals locals' memo cache
     value stop held run).1
   rcases fl with ⟨b, c, r, inside⟩
-  cases k
-  · cases b <;> cases run <;> exact ⟨rfl, rfl, by first | exact Nat.le_refl _ | exact Nat.le_succ _, cached⟩
-  · cases c <;> cases run <;> exact ⟨rfl, rfl, by first | exact Nat.le_refl _ | exact Nat.le_succ _, cached⟩
-  · cases r <;> cases run <;> exact ⟨rfl, rfl, by first | exact Nat.le_refl _ | exact Nat.le_succ _, cached⟩
-
-private theorem tr_flag_bind [FreshNames] {floor lo : Nat} {α : Type} (k : Abrupt)
-    (f : String → LowerM α) (hf : ∀ x, Tr floor lo (f x)) :
-    Tr floor lo (LoopFlags.flag k >>= f) := tr_bind (tr_flag k) hf
+  cases k <;> cases b <;> cases c <;> cases r <;> cases run <;>
+    exact ⟨rfl, rfl, by first | exact Nat.le_refl _ | exact Nat.le_succ _, cached⟩
 
 private theorem tr_flags [FreshNames] {floor lo : Nat} (kinds : List Abrupt) :
     Tr floor lo (kinds.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))) := by
@@ -163,7 +152,7 @@ scoped macro "cache_step" : tactic => `(tactic|
     | (with_reducible apply tr_get_bind; intro outer)
     | with_reducible apply tr_capture_bind
     | with_reducible apply tr_lift_bind
-    | with_reducible apply tr_flag_bind
+    | with_reducible apply tr_bind (tr_flag _)
     | with_reducible apply tr_guard_bind
     | with_reducible apply tr_outside
     | with_reducible apply hL
@@ -284,52 +273,41 @@ private theorem tr_derive [FreshNames] (floor : Nat) (depth : Nat) :
       · simpa only [bind_pure] using loopCalls lo rs (loopRewrite s)
       · exact tr_loopFinish floor spec c init upd isDo (fun lo' => listCalls lo' rs body) lo
 
-/-- A successful production list run from any bounded cache keeps locals and memo,
-never lowers the counter and leaves every cached flag a canonical spelling of its
-own base with index in `[floor, final counter)`. All raw constructors, nested
-loops and return paths are covered; no input, flag-shape or success premise on
-children is added. -/
+/-- From any cache bounded by `[floor, counter)`, a successful run keeps locals and
+memo, never lowers the counter and leaves every cached flag a canonical spelling
+of its own base with index in `[floor, final counter)`. -/
+def Keeps [FreshNames] (floor : Nat) {α : Type} (x : LowerM α) : Prop :=
+  ∀ fl scope locals counter memo value final after cache, CacheBetween floor counter fl →
+    ((((x.run fl).run scope).run (locals, counter)).run memo) = .ok (((value, final), after), cache) →
+    after.1 = locals ∧ cache = memo ∧ counter ≤ after.2 ∧ CacheBetween floor after.2 final
+
+/-- Actual list lowering keeps cache provenance for all raw constructors, nested
+loops and return paths; no input, flag-shape or child-success premise is added. -/
 theorem lowerList_cache_between [FreshNames] (floor : Nat) (rs : Option (List String))
-    (input output : List RawStmt) (ab : List Abrupt) (initial final : LoopFlags)
-    (scope : ElabScope) (locals : ECtx) (counter : Nat) (after : ECtx × Nat)
-    (memo cache : CallMemo) (held : CacheBetween floor counter initial)
-    (run : ((((lowerList rs input).run initial).run scope).run (locals, counter)).run memo =
-      .ok ((((output, ab), final), after), cache)) :
-    after.1 = locals ∧ cache = memo ∧ counter ≤ after.2 ∧ CacheBetween floor after.2 final := by
+    (input : List RawStmt) : Keeps floor (lowerList rs input) := by
+  intro fl scope locals counter memo value final after cache held run
   have proof := (tr_derive floor (listMeasure input + 1)).1 counter rs input
   unfold Tr at proof
-  apply proof initial scope locals counter memo (output, ab) final after cache (Nat.le_refl _) held
-  rw [derive_list_eq_lowerList _ rs input (Nat.lt_succ_self _)]
-  exact run
+  rw [derive_list_eq_lowerList _ rs input (Nat.lt_succ_self _)] at proof
+  exact proof fl scope locals counter memo value final after cache (Nat.le_refl _) held run
 
 /-- The same cache provenance for actual statement lowering. -/
 theorem lowerStmt_cache_between [FreshNames] (floor : Nat) (rs : Option (List String))
-    (input output : RawStmt) (ab : List Abrupt) (initial final : LoopFlags)
-    (scope : ElabScope) (locals : ECtx) (counter : Nat) (after : ECtx × Nat)
-    (memo cache : CallMemo) (held : CacheBetween floor counter initial)
-    (run : ((((lowerStmt rs input).run initial).run scope).run (locals, counter)).run memo =
-      .ok ((((output, ab), final), after), cache)) :
-    after.1 = locals ∧ cache = memo ∧ counter ≤ after.2 ∧ CacheBetween floor after.2 final := by
+    (input : RawStmt) : Keeps floor (lowerStmt rs input) := by
+  intro fl scope locals counter memo value final after cache held run
   have proof := (tr_derive floor (stmtMeasure input + 1)).2.1 counter rs input
   unfold Tr at proof
-  apply proof initial scope locals counter memo (output, ab) final after cache (Nat.le_refl _) held
-  rw [derive_stmt_eq_lowerStmt _ rs input (Nat.lt_succ_self _)]
-  exact run
+  rw [derive_stmt_eq_lowerStmt _ rs input (Nat.lt_succ_self _)] at proof
+  exact proof fl scope locals counter memo value final after cache (Nat.le_refl _) held run
 
-/-- The same cache provenance for actual loop lowering, through entry reset,
-nested return sharing and restoration. -/
+/-- The same for actual loop lowering: entry reset, nested return sharing, restoration. -/
 theorem lowerLoop_cache_between [FreshNames] (floor : Nat) (rs : Option (List String))
-    (input output : RawStmt) (ab : List Abrupt) (initial final : LoopFlags)
-    (scope : ElabScope) (locals : ECtx) (counter : Nat) (after : ECtx × Nat)
-    (memo cache : CallMemo) (held : CacheBetween floor counter initial)
-    (run : ((((lowerLoop rs input).run initial).run scope).run (locals, counter)).run memo =
-      .ok ((((output, ab), final), after), cache)) :
-    after.1 = locals ∧ cache = memo ∧ counter ≤ after.2 ∧ CacheBetween floor after.2 final := by
+    (input : RawStmt) : Keeps floor (lowerLoop rs input) := by
+  intro fl scope locals counter memo value final after cache held run
   have proof := (tr_derive floor (loopMeasure input + 1)).2.2 counter rs input
   unfold Tr at proof
-  apply proof initial scope locals counter memo (output, ab) final after cache (Nat.le_refl _) held
-  rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)]
-  exact run
+  rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)] at proof
+  exact proof fl scope locals counter memo value final after cache (Nat.le_refl _) held run
 
 /-- A generated loop-flag identity of any supported base in the interval. -/
 def Separated [FreshNames] (names : List String) (base : String) (i : Nat) : Prop :=
@@ -377,11 +355,9 @@ theorem flag_site_separated [FreshNames] (names : List String) (start floor coun
   refine ⟨cached, i, above, below, ?_, fresh_disjoint k names start i (Nat.le_trans reserved above)⟩
   cases k <;> exact spelled
 
-/-- The alias-safe entry point: a successful reserved run is the actual empty-cache
-`lowerList` run at the reserved floor. Caller locals and memo are retained, the
-counter interval starts at the floor, every surviving cached flag is a separated
-canonical identity inside the interval, and every supported loop-flag identity in
-the interval is separated from all protected spellings and parsed aliases. -/
+/-- A successful reserved run is the actual empty-cache `lowerList` run at the
+reserved floor: caller locals and memo are retained, every surviving cached flag
+and every supported identity of the counter interval is separated. -/
 theorem reserved_run_provenance [FreshNames] (extra : List String) (rs : Option (List String))
     (input output : List RawStmt) (scope : ElabScope) (locals : ECtx) (start : Nat)
     (memo memo' : CallMemo) (after : ECtx × Nat)
@@ -400,17 +376,15 @@ theorem reserved_run_provenance [FreshNames] (extra : List String) (rs : Option 
   intro names floor
   obtain ⟨kinds, flags, body, _, _, _⟩ := reserved_entry_receipt extra rs input output scope
     locals start memo memo' after run
-  obtain ⟨keptLocals, keptMemo, grows, cached⟩ := lowerList_cache_between floor rs input output
-    kinds {} flags scope locals floor after memo memo' ⟨Nat.le_refl _, trivial, trivial, trivial⟩ body
+  obtain ⟨keptLocals, keptMemo, grows, cached⟩ := lowerList_cache_between floor rs input {} scope
+    locals floor memo (output, kinds) flags after memo' ⟨Nat.le_refl _, trivial, trivial, trivial⟩ body
   exact ⟨kinds, flags, body, keptLocals, keptMemo, grows, cached,
     fun k x slot => cache_separated names start floor after.2 flags (Nat.le_refl _) cached k x slot,
     fun base supported i above _ =>
       interval_separated names start floor i base (Nat.le_refl _) above supported⟩
 
-#print axioms lowerList_cache_between
 #print axioms lowerStmt_cache_between
 #print axioms lowerLoop_cache_between
-#print axioms flag_site_separated
 #print axioms reserved_run_provenance
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
