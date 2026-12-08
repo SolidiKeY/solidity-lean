@@ -834,4 +834,99 @@ example (D : Solidity.Source.Layout) (bits : Nat) (v : Value D (.integer ⟨true
 #print axioms evalCarrier_unary_run
 #print axioms evalCarrier_checkedSignedNegation_model
 
+#print axioms checkedUnsignedNegation_agrees
+/-- Native word negation keeps unrestricted metadata, including zero and wide widths. -/
+example : uncheckedNegationModel ⟨false, 7⟩ ⟨1, by decide⟩ =
+    some ⟨((2^256 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : uncheckedNegationModel ⟨true, 0⟩ ⟨-200, by decide⟩ = some ⟨200, by decide⟩ := rfl
+
+example : uncheckedNegationModel ⟨true, 257⟩ ⟨-((2^255 : Nat) : Int), by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+/-- The child write remains after successful unsigned word negation. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := false } 8
+      (.unary .neg (.assign .here (.integer (.int 1 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 1 : Nat) : Int) (by decide))),
+        (.cons (.int 1 (by decide)) .nil, state)) := rfl
+
+/-- Unary evaluation does not change the child's pipeline-dependent failure effects. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } { F with checked := false } 20
+      (.unary .neg (nativeOrder E))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } { F with checked := false } 20
+      (.unary .neg (nativeOrder E))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+example {D : Solidity.Source.Layout} (t : Integer) (v : Value D (.integer t)) :
+    ∃ w : t.prim.Denote, uncheckedNegationModel t (toModel t v) = some w ∧
+      Solidity.Source.unaryVal false .neg v = .ok (ofModel t w) := uncheckedNegation_agrees t v
+
+#print axioms uncheckedNegation_agrees
+#print axioms evalCarrier_uncheckedNegation_model
+
+/-- Checked negation retains the successful RHS write on arithmetic failure. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Negating zero succeeds and retains the actual RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 0 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 0 (by decide)) .nil, state)) := rfl
+
+#print axioms evalCarrier_checkedUnsignedNegation_model
+
+/-- Bit-not uses the full carrier even for uint7 metadata and retains the RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 201 : Nat) : Int) (by decide))),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- The model complement bridge permits width zero and every intrinsic caller value. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (v : Value D (.integer ⟨false, 0⟩)) :
+    ∃ w : Solidity.PrimTy.uint.Denote,
+      Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, 0⟩ v) = some w ∧
+      Solidity.Source.unaryVal checked .bitNot v = .ok (ofModel ⟨false, 0⟩ w) :=
+  unsignedComplement_agrees 0 checked v
+
+#print axioms unsignedComplement_agrees
+#print axioms evalCarrier_unsignedComplement_model
+
+/-- Actual model signed complement maps the carrier minimum to its maximum. -/
+example : signedComplementModel ⟨-((2^255 : Nat) : Int), by decide⟩ =
+    some ⟨((2^255-1 : Nat) : Int), by decide⟩ := rfl
+
+/-- Signed metadata zero does not exclude an initial carrier outside [-1,0]. -/
+example {D : Solidity.Source.Layout} (checked : Bool) :
+    Solidity.Source.unaryVal checked .bitNot
+      (.int (-200) (by decide) : Value D (.integer ⟨true, 0⟩)) =
+      .ok (.int 199 (by decide)) := rfl
+
+/-- Signed bit-not retains the actual RHS write under either ambient checkedness. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int (-201) (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms signedComplement_agrees
+#print axioms evalCarrier_signedComplement_model
+
 end Solidity.Examples.Source.ModelWidthV2
