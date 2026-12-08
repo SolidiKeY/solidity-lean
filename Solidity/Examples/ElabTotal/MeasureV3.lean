@@ -1452,4 +1452,20 @@ example : ∃ w : ElabV3.ExprWeights,
     rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide, ?_, by decide, by decide, ?_⟩ <;>
     intro _ <;> dsimp <;> decide
 
+/-- The generated tuple ternary branch decreases for arbitrary targets;
+no bound on target size or potential is imposed. -/
+example (loopCost : Nat) (w : ElabV3.ExprWeights) (h : 0 < w.ternary)
+    (C : Contract) (sc : ElabScope) (ts : List (Option RawExpr)) (c a b : RawExpr) :
+    WellFoundedRelation.rel
+      (ElabV3.tupleBudgetRank loopCost w C sc (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))
+      (ElabV3.tupleBudgetRank loopCost w C sc (.tupleAssign ts (.ternary c a b))) :=
+  ElabV3.tupleBudgetRank_ternary loopCost w h C sc ts c a b
+
+/-- The same component keeps every block child, with no positivity assumption. -/
+example (loopCost : Nat) (w : ElabV3.ExprWeights) (C : Contract) (sc : ElabScope)
+    (s child : RawStmt) (b : List RawStmt) (hb : b ∈ s.blocks) (hc : child ∈ b) :
+    WellFoundedRelation.rel (ElabV3.tupleBudgetRank loopCost w C sc child)
+      (ElabV3.tupleBudgetRank loopCost w C sc s) :=
+  ElabV3.tupleBudgetRank_child loopCost w C (.inl rfl) hb hc
+
 end Solidity.Examples.ElabTotalMeasureV3
