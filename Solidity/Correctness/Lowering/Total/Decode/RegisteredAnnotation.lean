@@ -178,6 +178,28 @@ def namedCallMode (ambient : Bool) (f : String) (ns : List String) (args : List 
     | none => ambient
     | some key => namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient)
         ambient (namedOrigin key ns args) suffix
+/-- Actual declaration-position origins extended to every suffix. The generated call
+root, synthetic zero arguments and absent declaration positions have no original path. -/
+def namedOrigins (ns : List String) (args : List RawExpr) (ps : List String) :
+    List Nat → Option (List Nat)
+  | [] => none
+  | j :: suffix => (ps[j]?).bind fun key => (namedOrigin key ns args).map (· :: suffix)
+/-- The selected mode is routed from actual first-match origins, with ambient fallback
+for generated/default/absent paths. No uniqueness or raw argument typing is required. -/
+theorem namedCallMode_route (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    namedCallMode ambient f ns args ps =
+      (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) := by
+  funext path
+  cases path with
+  | nil => rfl
+  | cons j suffix =>
+    cases position : ps[j]? with
+    | none => simp [namedCallMode, namedOrigins, Tree.routeMode, position]
+    | some key =>
+      cases origin : namedOrigin key ns args <;>
+        simp [namedCallMode, namedOrigins, Tree.routeMode, position, origin,
+          namedMode, Tree.mode, AnnotatedExpr.Mode.child]
 /-- The constructed mode is exactly the complete pre-recursion selected-call mode,
 including nonexistent paths. No callback or resolved expression is substituted. -/
 theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
@@ -199,6 +221,13 @@ theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args 
         intro h
         simp [h] at position
       simp [namedCallMode, Tree.mode, Tree.at, children, RawExpr.parts, namedSelections, bound]
+/-- Complete routed original modes equal the actual selected raw call's modes,
+including repeated first matches and missing zipped values; callbacks have not run. -/
+theorem namedOrigins_selected_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
+  rw [← namedCallMode_route, namedCallMode_eq]
 /-- The whole selected raw provenance tree is constructed from original named modes,
 retaining repeated origins and synthetic zeros before any recursive callback. -/
 theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
