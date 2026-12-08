@@ -2269,8 +2269,7 @@ All refusals remain unchanged.
 The five GDB groups skipped by the installed-prefix full run were selected
 separately against the retained source-tree executable at
 `/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`.
-It still reports `3.12.14` (build above), SHA256
-`R1207_SHA256`.
+It still reports `3.12.14`, SHA256 `R1207_SHA256`.
 These observations supplement this build's installed-layout skips; they do not
 replace the earlier frozen-v2 debugger ledger or either full-run result.
 
@@ -2350,8 +2349,7 @@ other supplements and their evidence separately.
 ## Retained-r1207 installed-prefix locale supplement
 
 A fresh `/workspace/scratch/cpython-r1207-locales` root supplies locale data to
-the unchanged `cpython-r1207-run/prefix/bin/python3.12` executable: version
-`3.12.14` (build above), SHA256
+the unchanged `cpython-r1207-run/prefix/bin/python3.12` executable: identity
 `R1207_SHA256`.
 This separately exercises installed-prefix coverage; it does not replace the
 frozen-v2 locale observations or any full-run ledger.
@@ -2444,8 +2442,7 @@ The six locale skips remain unresolved.
 
 A separate owned `/workspace/scratch/cpython-r1207-terminal` rehearsal used the
 unchanged installed executable `cpython-r1207-run/prefix/bin/python3.12`:
-`3.12.14` (build above), SHA256
-`R1207_SHA256`.
+`3.12.14`, SHA256 `R1207_SHA256`.
 It supplements this build's terminal/interface-discovery coverage without
 rewriting predecessor or full-run ledgers or claiming a unique aggregate count.
 
@@ -2531,8 +2528,7 @@ platform, debug or memory gaps.
 A fresh `/workspace/scratch/cpython-r1207-optional-tools` root exercised three
 remaining optional-tool cases and a separate environment-flag selection with
 `cpython-r1207-run/prefix/bin/python3.12`. The retained executable reports
-`3.12.14` (build above), SHA256
-`R1207_SHA256`.
+`3.12.14`, SHA256 `R1207_SHA256`.
 These are separate observations on this installation, not replacements for
 predecessor/full-run ledgers or a unique aggregate coverage count.
 
@@ -2630,9 +2626,9 @@ and earlier evidence remain separate; no system configuration needs reverting.
 
 An isolated `/workspace/scratch/cpython-r1207-fixtures` supplement ran 52 exact
 cases from the original r1207 skip ledger using the unchanged installed
-`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`:
-`3.12.14` (build above), SHA256
-`R1207_SHA256`.
+`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`
+(`r1207_py` denotes this absolute executable path below):
+`3.12.14`, SHA256 `R1207_SHA256`.
 This extends cached-data coverage on that executable; it does not replace the
 original full-suite failure or establish availability of the original HTTP URLs.
 
@@ -2727,8 +2723,7 @@ prior evidence remain retained. No system configuration was changed.
 
 A fresh `/workspace/scratch/cpython-r1207-descriptors` supplement exercised the
 four original r1207 descriptor-related skips on the unchanged installed
-`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14` (build above), SHA256
+`$r1207_py`, identity
 `R1207_SHA256`.
 The earlier frozen-v2 observations supplied a reproducible procedure, not
 coverage credit for this executable.
@@ -2790,8 +2785,7 @@ source/build, installed prefix and earlier evidence remain retained.
 
 A fresh `/workspace/scratch/cpython-r1207-length` supplement ran seven original
 r1207 skipped cases using unchanged installed executable
-`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14` (build above), SHA256
+`$r1207_py`, identity
 `R1207_SHA256`.
 The earlier frozen-v2 procedure supplied an approach, not coverage credit for
 this executable. The existing `dry_run=False` decorators and assertions were
@@ -2863,9 +2857,8 @@ retained. No system configuration, source or assertion changed.
 ## Retained-r1207 bounded full-size bigmem coverage
 
 A fresh `/workspace/scratch/cpython-r1207-bigmem` supplement used unchanged
-installed executable `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`,
-version `3.12.14` (build above), SHA256
-`R1207_SHA256`.
+installed executable `$r1207_py`,
+identity `R1207_SHA256`.
 The original r1207 full command had no `-M`: its 165 passing `test_bigmem` cases
 used default dry-run sizes, not full-size coverage. The earlier frozen-v2
 procedure is a reproduction reference, not evidence for this executable.
@@ -3051,8 +3044,7 @@ ledgers and all predecessor acceptance obligations remain unchanged.
 A fresh `/workspace/scratch/cpython-r1207-translations` supplement exercised the
 three translation cases identified by the preceding reconciliation. It used the
 retained source-build executable
-`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, version
-`3.12.14` (build above), SHA256
+`/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, identity
 `R1207_SHA256`.
 This is the original source-build layout, not a modification of the installed
 prefix. The original installed-layout skips remain in their ledger.
@@ -3114,8 +3106,7 @@ configuration changed.
 
 A fresh `/workspace/scratch/cpython-r1207-locale-flags` supplement exercised the
 two remaining unmatched locale cases on unchanged installed executable
-`/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14` (build above), SHA256
+`$r1207_py`, identity
 `R1207_SHA256`.
 Before and after the run, all 1,248 files in the retained task-owned compiled
 locale tree matched its existing final manifest. The historical locale
@@ -3388,35 +3379,55 @@ prior inputs and all canonical safeguards.
 
 ## Retained-r1207 Decimal and Lord Howe selections
 
-The unchanged retained 3.12.14 interpreter and normal `-E -Wd -m test -j1 -v`
-runner used timeout 1200, seed 4189813857, owned temp/XML paths and exact-ID
-matchfiles. Existing supervisor limits and cleanup applied; no system changes.
-Private evidence commits: Decimal `be6a97592d2fa400d5671aeeecb25678de2fe04f`;
-Lord Howe `018846763bac0c9f099b3bb09378f8a8a6b7ee36`.
+Executed inner commands, factored with identical arguments and exact selectors.
+Use existing supervisor limits and fresh owned output/temp directories; never
+overwrite receipts. No optional resources were enabled.
 
-For `test_decimal`, command-local `LOCPATH` selected the retained compiled
-locales. `CFormatTest.test_wide_char_separator_decimal_point` and
-`PyFormatTest.test_wide_char_separator_decimal_point` both passed once: zero skips/errors/failures or
-environment changes, 230 ms runner, 2.849 s supervised. All 1,248 locale files
-matched; ps_AF supplied U+066B/U+066C. The initial identity probe overwrote one
-module-name key; the retained correction used explicit native/Python labels
-post-run, without a test retry.
+```sh
+base=/workspace/scratch
+py="$base/cpython-r1207-run/prefix/bin/python3.12"
+for selection in decimal lord-howe; do
+  if [ "$selection" = decimal ]; then
+    out="$base/cpython-r1207-decimal-locale"
+    tmp="$base/cp1207-decimal-locale"
+    group=test_decimal
+    prerequisite="LOCPATH=$base/cpython-r1207-locales/compiled:/usr/lib/locale"
+    for cls in CFormatTest PyFormatTest; do
+      printf 'test.test_decimal.%s.test_wide_char_separator_decimal_point\n' "$cls"
+    done > "$out/evidence/decimal.selectors"
+  else
+    out="$base/cpython-r1207-lord-howe"
+    tmp="$base/cp1207-lord-howe"
+    group=test_datetime
+    prerequisite="TZDIR=$base/cpython-r1207-packages/venv/lib/python3.12/site-packages/tzdata/zoneinfo"
+    for cls in Pure Fast; do
+      for method in fromtimestamp timestamp; do
+        printf 'test.datetimetester.TestLocalTimeDisambiguation_%s.test_%s_lord_howe\n' "$cls" "$method"
+      done
+    done > "$out/evidence/lord-howe.selectors"
+  fi
+  (cd "$out" && env "$prerequisite" TMPDIR="$tmp" "$py" -E -Wd -m test -j1 -v \
+    --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
+    --junit-xml="$out/evidence/$selection.xml" \
+    --matchfile="$out/evidence/$selection.selectors" "$group")
+done
+```
 
-For `test_datetime`, command-local `TZDIR` selected retained tzdata 2026.6.
-Both `TestLocalTimeDisambiguation_Pure` and `_Fast` methods
-`test_fromtimestamp_lord_howe` and `test_timestamp_lord_howe` skipped once:
-**four skips, no pass credit**, 232 ms runner, 2.702 s supervised. At timestamp
-1400000000, the probe returned `+1030+1030`; the unchanged guard requires
-`LHST+1030`. All 627 timezone files matched the pinned wheel. Post-run identity
-verification is not a reconstructed pre-run receipt.
+Interpreter: `R1207_SHA256`. Decimal:2passes,0skips/errors/failures/envchanges;
+230ms runner/2.849s supervised.1,248locale files matched; ps_AF supplied
+U+066B/U+066C. Colliding probe keys were corrected post-run to native/Python
+labels; original receipts retained, no retry. Evidence: `be6a97592d2fa400d5671aeeecb25678de2fe04f`.
 
-Neither run timed out or left owned group survivors; tempdirs were empty.
-Source/build/installed preservation passed. Reconciliation preserves all 1,508
-original rows and the group map: 24 runs/51 hashed inputs, 201 later passes,
-6 failures, 8 skip/partial, 95 parent-only, 10 descendant, 1,188 unmatched.
-Archive commands, selectors and receipts before removing only these supplement
-roots/tempdirs; retain shared inputs. Environment additions are child-local.
-All canonical obligations above remain open; these are selected-case results.
+Lord Howe:**4skips,0passes**,232ms runner/2.702s supervised.627tzdata2026.6
+files matched the wheel. At1400000000,`+1030+1030` failed the unchanged
+`LHST+1030` guard. Identity verified post-run, not reconstructed pre-run.
+Evidence: `018846763bac0c9f099b3bb09378f8a8a6b7ee36`.
+
+No timeouts/owned-group survivors; empty tempdirs; source/build/installed
+preservation passed.1,508original rows/group map preserved:24runs/51inputs,
+201later passes,6failures,8skip/partial,95parent-only,10descendant,1,188unmatched.
+Retain receipts/shared inputs; remove only owned supplement roots/tempdirs.
+Environment is child-local; all canonical obligations remain open.
 
 ## Exact local resolution and actual-patch negative control
 
