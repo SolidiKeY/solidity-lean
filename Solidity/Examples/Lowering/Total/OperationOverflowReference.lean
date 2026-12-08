@@ -334,4 +334,60 @@ theorem literal_enum_panic_preserves_state {E : Source.Env} {Γ : Source.RCtx} (
     (r.map embedR, s') = (.error (.revert (Source.panicData .enumConv)), s) :=
   explicitRational_source F n (Source.Q.ofInt (-1)) (.enum d) s
 
+/-- Implicit reference identity returns the same address without consulting the heap. -/
+theorem memory_identity_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    (convRV F n (.bytes .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) := rfl
+
+/-- Both helper routes transport a memory reference without allocating or reading it.
+This helper equation does not establish a successful Request for this cast. -/
+theorem memory_transport_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    (convRV F n (.string .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) ∧
+    (convExplicitRV F n (.string .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) := by
+  constructor <;> rfl
+
+/-- Fixed-byte conversion reads the heap and preserves the exact dangling-reference error.
+The empty-heap fixture is a helper control, not a reached-Request counterexample. -/
+theorem memory_bytes_missing_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    let y : EMState E Γ := (x.1, { x.2 with heap := .empty })
+    (convExplicitRV F n (.fixedBytes 1 (by decide))
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run y =
+      (.error (.stuck "dangling memory reference"), y) := rfl
+
+/-- A fixed-byte cast reads the allocated bytes using the target width, without state changes. -/
+theorem memory_bytes_read_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (bs : List UInt8) (x : EMState E Γ) :
+    let h : Heap E.layout := (Heap.empty.alloc ⟨.bytes .memory, .bytes bs⟩).1
+    let y : EMState E Γ := (x.1, { x.2 with heap := h })
+    (convExplicitRV F n (.fixedBytes k hk)
+      (.val (Val.memRef (τ := .bytes .memory) rfl 0))).run y =
+      (.ok (.val (mkBytes (n := k) (h := hk) bs)), y) := rfl
+
+/-- Storage transport preserves the path and complete state without a storage read.
+These are helper equations, not Request-admission witnesses for the cast. -/
+theorem storage_transport_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (p : SPath) (x : EMState E Γ) :
+    (convRV F n (.string .storage)
+      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.ok (.val (.storRef rfl p)), x) ∧
+    (convExplicitRV F n (.string .storage)
+      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.ok (.val (.storRef rfl p)), x) := by
+  constructor <;> rfl
+
+/-- Calldata fixed-byte conversion uses exactly the recorded slice and target width. -/
+theorem calldata_bytes_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n off len k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (x : EMState E Γ) :
+    (convExplicitRV F n (.fixedBytes k hk)
+      (.val (Val.cdRef (τ := .bytes .calldata) rfl off len))).run x =
+      (.ok (.val (mkBytes (n := k) (h := hk) ((F.cd.drop off).take len))), x) := rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
