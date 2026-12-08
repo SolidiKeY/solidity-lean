@@ -1,0 +1,2 @@
+| `Site/PlaygroundDraft.lean` | Draft (unbound, awaiting review) statement for the web playground goal: `statement`, every verdict `DirectRuntime.checkWithGoals` shows as proved/wrong (`shownOf`, the page's mapping) is true of its captured obligation (`Sound`) and every decided row is answered by such a capture (`Covered`). |
+| `Examples/Site/PlaygroundDraft.lean` | Controls for the draft: the status mapping, backed proved/wrong verdicts, refused mismatched verdicts and an uncovered row, and one actual runtime run on the playground's `Identity` example. |
