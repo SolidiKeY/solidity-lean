@@ -2564,6 +2564,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals

@@ -542,7 +542,7 @@ views separate from the immutable entry snapshot. `core_rollback_original`
 compares the complete initialized rollback result while explicitly retaining the
 entry snapshot, and a control checks the actual Source helper. Setters alone do
 not prove reachability or coherence; no heap projection or backing fallback is
-introduced. History, outcome, execution and observation signatures remain
+introduced. Outcome, execution and observation signatures remain
 unimplemented, and none of these are approved consumer exports.
 
 ```lean
@@ -730,6 +730,15 @@ not pair an old core with the current later history. The newest-entry equation
 returns the stored core and the whole current `History.step`; older-entry lookup
 recurses into its predecessor. Thus every recovered snapshot retains all preceding
 overlay versions without a recursive record containing itself.
+
+The experimental `History` companion implements the proposed original-node,
+visit, cut, check-input and history-data carriers, finite `History`, `StageState`
+and `SomeSnapshot`. `snapshot_last` returns the complete current prefix;
+`snapshot_old` recurses into the predecessor, and `snapshot_length` is exactly
+index plus one. `StageState.record` appends the current core without modifying it;
+`record_snapshot` retrieves that inclusive snapshot. Controls distinguish older
+and newer entries at different local contexts. These operations do not execute
+payloads, validate dependency/provenance or establish fuel correspondence.
 
 The interpreter alone computes visits, payloads, references and snapshot cuts.
 Bounds on references establish only existence of an earlier entry, not that it is

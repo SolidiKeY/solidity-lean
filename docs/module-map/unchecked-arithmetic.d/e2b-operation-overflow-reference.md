@@ -23,6 +23,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Typed slot shifting, invocation retention and pending capture projection controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/StateCore.lean` | Experimental complete core fields, journal/heap adapters and immutable-entry-snapshot rollback law; no full evaluator/observation claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/StateCore.lean` | Exact adapter roundtrips, actual Source rollback compatibility and pending-capture/resource retention controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/History.lean` | Experimental finite typed history and inclusive-prefix snapshots; backward bounds alone prove no provenance or execution. |
+| `Examples/Lowering/Total/OperationOverflowReference/History.lean` | Newest/older prefix, exact history length, unchanged current core and heterogeneous-context snapshot controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
