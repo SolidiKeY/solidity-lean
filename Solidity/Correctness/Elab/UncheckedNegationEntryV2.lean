@@ -734,8 +734,8 @@ theorem functional_incDec_output_potential (w : ElabV3.ExprWeights) (C : Contrac
 section WeightedHoist
 open Semantics ElabControlProof ElabV3
 
-/-- Actual argument preparation preserves the input maximum, including capture
-and both evaluation schedules. Callback bounds remain explicit obligations. -/
+/-- Actual argument preparation preserves the input maximum, including captures.
+Callback bounds remain explicit obligations for the supplied argument list. -/
 theorem args_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract)
     (H : RawExpr → ElabM (SProg C × RawExpr)) (args : List RawExpr)
     (hh : ∀ a, a ∈ args → Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
