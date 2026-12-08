@@ -2,6 +2,7 @@ import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.HoistPowerCongruence
+import Solidity.Correctness.Elab.HoistArrayCongruence
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
@@ -1187,5 +1188,62 @@ example : (ElabV3.statementCallBudgetRank 0
     C0 sc0 (.block [.eval [.unop .not (.bool true)], .call (.name "f") []])).2.1 = 20 := by
   simp [ElabV3.statementCallBudgetRank, RawStmt.flatMapDeep, ElabV3.statementCallExprs,
     RawStmt.exprs, ElabV3.exprPotentials, ElabV3.exprPotential]
+
+/-- The actual array arm selects only statements below its input potential;
+type checking and fresh-name selection retain their production behavior. -/
+theorem array_callBudget_agree [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (reserve : w.unary + w.atom < w.call "#array")
+    (rc rd : ElabRec C) (sc : ElabScope) (args : List RawExpr)
+    (hbody : ∀ T x,
+      (∀ s ∈ ElabAgree.inlineArrayBody T args x,
+        (ElabV3.statementCallBudgetRank loopCost w C sc s).2.1 <
+          ElabV3.exprPotential w (.call "#array" args)) →
+      ElabAgree.Agree sc (rc.elabStmtsP (ElabAgree.inlineArrayBody T args x))
+        (rd.elabStmtsP (ElabAgree.inlineArrayBody T args x))) :
+    ElabAgree.Agree sc (hoistWith C rc (.call "#array" args))
+      (hoistWith C rd (.call "#array" args)) := by
+  apply ElabAgree.hoistWith_array_agree
+  intro Γ T x hΓ hT hx
+  apply hbody
+  intro s hs
+  exact ElabV3.arrayWritten_callBudget_lt loopCost w reserve C sc T args _ s hs
+
+/-- Successful bytes recognition exposes precisely the bounded allocation and
+writes; this does not assert agreement for unrecognized calls. -/
+theorem bytes_callBudget_agree [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights) (f : String)
+    (reserve : w.unary + w.atom < w.call f)
+    (rc rd : ElabRec C) (sc : ElabScope) (args : List RawExpr) (bs : List Nat)
+    (hb : (RawExpr.call f args).bytesLit? = some bs)
+    (hbody : ∀ x,
+      (∀ s ∈ ElabAgree.bytesLiteralBody bs x,
+        (ElabV3.statementCallBudgetRank loopCost w C sc s).2.1 <
+          ElabV3.exprPotential w (.call f args)) →
+      ElabAgree.Agree sc (rc.elabStmtsP (ElabAgree.bytesLiteralBody bs x))
+        (rd.elabStmtsP (ElabAgree.bytesLiteralBody bs x))) :
+    ElabAgree.Agree sc (hoistWith C rc (.call f args))
+      (hoistWith C rd (.call f args)) := by
+  apply ElabAgree.hoistWith_bytesLiteral_agree C rc rd sc f args bs hb
+  intro x hx
+  apply hbody
+  intro s hs
+  exact ElabV3.bytesWritten_callBudget_lt loopCost w f reserve C sc args bs _ s hs
+
+/-- Literal reserves coexist with the retained power and slice-copy reserves.
+This witness covers these body budgets only, not the unfinished all-call rank. -/
+example : ∃ w : ElabV3.ExprWeights,
+    w.atom = 0 ∧ w.unary = 0 ∧ w.binary .sub = 0 ∧ w.binary .lt = 0 ∧
+    w.binary .add = 0 ∧ w.ternary = 1 ∧
+    2 + ElabV3.powerBodyPotentialBudget w < w.binary .pow ∧
+    2 * 2 < w.call "#sliceCopy" ∧
+    w.unary + w.atom < w.call "#array" ∧
+    w.unary + w.atom < w.call bytesLitName := by
+  refine ⟨{
+    atom := 0, unary := 0,
+    binary := fun op => if op == .pow then 6 else 0,
+    ternary := 1, assignment := 1, compound := fun _ => 0,
+    call := fun f => if f == "#sliceCopy" then 5 else 1, named := 0, tuple := 0 }, ?_⟩
+  decide
 
 end Solidity.Examples.ElabTotalMeasureV3

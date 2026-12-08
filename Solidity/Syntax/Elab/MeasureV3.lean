@@ -941,4 +941,44 @@ theorem statementCallBudgetRank_child (loopCost : Nat) (w : ExprWeights)
       exact Prod.Lex.right _ (Nat.lt_of_le_of_lt hm.2.2 hb'.2.2)
   · exact Prod.Lex.left _ _ hs
 
+/-- Every actual array-literal allocation or indexed write fits below the
+source call's potential when its reserve pays for the introduced index target.
+No positivity is imposed on the other weights or on the loop cost. -/
+theorem arrayWritten_callBudget_lt (loopCost : Nat) (w : ExprWeights)
+    (reserve : w.unary + w.atom < w.call "#array") (C : Contract)
+    (sc : ElabScope) (T : RawTy) (args : List RawExpr) (x : String)
+    (s : RawStmt)
+    (hs : s ∈ .declMemory (.fixed T args.length) x none ::
+      args.zipIdx.map (fun (a, i) => RawStmt.assign (.index (.name x) (.num i)) a)) :
+    (statementCallBudgetRank loopCost w C sc s).2.1 <
+      exprPotential w (.call "#array" args) := by
+  simp only [List.mem_cons, List.mem_map] at hs
+  rcases hs with rfl | ⟨⟨a, i⟩, hi, rfl⟩
+  · simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials,
+      exprPotential] <;> omega
+  · have ha := argument_le w (List.fst_mem_of_mem_zipIdx hi)
+    change exprPotential w a ≤ exprPotentials w args at ha
+    simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials,
+      exprPotential] <;> omega
+
+/-- The dynamic bytes allocation and every literal write have the same fixed
+unary budget, including the first callback for an empty recognized literal.
+Recognition is supplied by the actual-arm consumer, not assumed for other calls. -/
+theorem bytesWritten_callBudget_lt (loopCost : Nat) (w : ExprWeights)
+    (f : String) (reserve : w.unary + w.atom < w.call f) (C : Contract)
+    (sc : ElabScope) (args : List RawExpr) (bs : List Nat) (x : String)
+    (s : RawStmt)
+    (hs : s ∈ .declMemory (.named "bytes") x
+        (some (.newArr (.named "bytes") (.num bs.length))) ::
+      bs.zipIdx.map (fun (b, i) => RawStmt.assign (.index (.name x) (.num i)) (.num b))) :
+    (statementCallBudgetRank loopCost w C sc s).2.1 <
+      exprPotential w (.call f args) := by
+  simp only [List.mem_cons, List.mem_map] at hs
+  rcases hs with rfl | ⟨⟨b, i⟩, _, rfl⟩ <;>
+    simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials,
+      exprPotential] <;> omega
+
 end Solidity.ElabV3
