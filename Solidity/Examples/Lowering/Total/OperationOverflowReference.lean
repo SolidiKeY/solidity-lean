@@ -233,4 +233,43 @@ example {D : Layout} : SLocals.restore
       (.cons (embed (.bool true)) .nil)) [.bool] =
     .ok (.cons (embed (.bool true)) .nil) := rfl
 
+
+open Correctness.Lowering.Total.OperationOverflowReference
+
+/-- Empty returns use the empty tuple and empty return spine. -/
+example {D : Layout} : Candidate.mkRet (D := D) [] .nil = .tuple .nil := rfl
+example {D : Layout} : Candidate.unRet (D := D) [] (.tuple .nil) = .ok .nil := rfl
+
+/-- A singleton literal is returned directly, with no tuple wrapper or conversion. -/
+example {D : Layout} : Candidate.mkRet [.rational (Q.ofInt 3)]
+    (embedRs (RVals.cons (D := D) (.const (Q.ofInt 3)) .nil)) =
+    .const (Q.ofInt 3) := mkRet_embedRs _ _
+
+/-- Unpacking retains the hex literal's exact value and length. -/
+example {D : Layout} : Candidate.unRet [.hexConst (Q.ofInt 256) 2]
+    (embedR (RVal.hex (D := D) (Q.ofInt 256) 2)) =
+    .ok (.cons (.hex (Q.ofInt 256) 2) .nil) := unRet_embedR _ _
+
+/-- A single result whose own type is a tuple stays a single tuple-valued result. -/
+example {D : Layout} (vs : SRVals D τs) :
+    Candidate.unRet [.tuple τs] (Candidate.mkRet [.tuple τs] (.cons (.tuple vs) .nil)) =
+      .ok (.cons (.tuple vs) .nil) := Candidate.unRet_mkRet _ _
+
+/-- Multiple heterogeneous results retain their order and pending value. -/
+example {D : Layout} :
+    let vs : SRVals D [.bool, .int IntTy.u8] :=
+      .cons (.val (embed (.bool true)))
+        (.cons (.val (.wideInt false (intWrap IntTy.u256 256))) .nil)
+    Candidate.unRet [.bool, .int IntTy.u8] (Candidate.mkRet [.bool, .int IntTy.u8] vs) = .ok vs :=
+  Candidate.unRet_mkRet _ _
+
+/-- Return packaging does not use scalar projectability as an admission check. -/
+example {D : Layout} :
+    let v : SRVal D (.int IntTy.u8) := .val (.wideInt false (intWrap IntTy.u256 256))
+    projectR v = none ∧
+      Candidate.unRet [.int IntTy.u8] (Candidate.mkRet [.int IntTy.u8] (.cons v .nil)) = .ok (.cons v .nil) := by
+  constructor
+  · rfl
+  · exact Candidate.unRet_mkRet _ _
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference

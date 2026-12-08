@@ -1,4 +1,4 @@
-import Solidity.Source.Machine
+import Solidity.Source.Eval
 
 /-!
 # Operation overflow reference: contract under review
@@ -681,8 +681,18 @@ Canonical legacy-result injection instead applies `stable` to the returned state
 so that wrapper's snapshot is the original result state, not the execution entry.
 Do not infer initial-state association from it: that association still comes from
 the actual original execution and its independently associated annotation.
-Current locals and function locals are exclusively
-`active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
+Within `SM E Γ`, installed locals and function locals are exclusively
+`active.values` and staged `fnLocals`. Statement execution additionally threads
+explicit staged locals and returns their successor in `StageOut`; these are not
+competing authoritative state fields. At an `SM E []` statement boundary,
+`StageOut.normal` owns the resulting Δ locals while `active.values` retains the
+restored outer empty-context environment. The closed statement and `sub`
+transitions must establish this ownership without consulting backing locals.
+Staged `sub` must return inner final locals on success and restore outer locals
+on both success and failure, retaining the resulting global state as Source does.
+Capture ownership and retention across this boundary remain a separate required
+protocol: restoring an entire `LocalFrame` is not yet a justified cleanup law.
+`backing.fnLocals` and `backing.heap` are
 backing data while their staged representations are active; no helper may choose
 between the two representations according to projectability. Events, logs and
 resource cursor use the authoritative fields in `backing`, with no independently
@@ -731,8 +741,8 @@ or that a reachable assertion has the actual checking/panic-data interpretation.
 Original halts retain their exact payload; no capacity halt, timeout conversion
 or synthetic Source state is introduced by this representation.
 
-`sub` must restore the saved outer `LocalFrame` on success and failure while
-retaining inner global/overlay changes. Declaration context extension remains
+`sub` must restore the saved outer staged locals on success and failure while
+retaining inner global/overlay changes; capture ownership requires its own protocol. Declaration context extension remains
 in `StageOut.normal`, as in Source, not in a silently changed outer monad context.
 Rollback changes the specified journal/log prefixes only; it does not restore
 locals, captures or heap. Staged modifier/placeholder continuations must be closed
@@ -829,7 +839,7 @@ Ordinary allocation/write changes no space ID. Actual call entry changes local
 invocation ownership/capture scope and retains the active space; it does not assert heap
 immutability during zeroVals/body evaluation. Generic local `sub` is not itself a new invocation: lexical scopes follow their
 actual typed extension/restoration, while call entry allocates invocation identity.
-`sub` restores the saved outer local frame on both success and failure and returns
+`sub` restores the saved outer locals on both success and failure and returns
 the child's reached typed locals where the original operation returns them,
 retaining reached global effective state.
 Capture allocation prepends one typed value: fresh `.here`, old indices `.there`.
@@ -1379,5 +1389,42 @@ theorem get_set (l : SLocals D Γ) (i : Source.Idx Γ τ) (v : SVal D τ) :
   induction i with
   | here => cases l; rfl
   | there i ih => cases l with | cons x l => exact ih l v
+
+/- Return packaging preserves raw forms without projection or conversion. -/
+
+def mkRet : (rs : List Source.STy) → SRVals D rs → SRVal D (Source.STy.ret rs)
+  | [_], .cons v .nil => v
+  | [], vs => .tuple vs
+  | _ :: _ :: _, vs => .tuple vs
+
+def unRet : (rs : List Source.STy) → SRVal D (Source.STy.ret rs) → Source.R (SRVals D rs)
+  | [_], v => .ok (.cons v .nil)
+  | [], _ => .ok .nil
+  | _ :: _ :: _, .tuple vs => .ok vs
+  | _ :: _ :: _, _ => Source.stuck "return tuple"
+
+theorem mkRet_embedRs (rs : List Source.STy) (vs : Source.RVals D rs) :
+    mkRet rs (embedRs vs) = embedR (Source.mkRet rs vs) := by
+  cases rs with
+  | nil => cases vs; rfl
+  | cons τ rs => cases rs with
+    | nil => cases vs with | cons v vs => cases vs; rfl
+    | cons σ rs => rfl
+
+theorem unRet_embedR (rs : List Source.STy) (v : Source.RVal D (Source.STy.ret rs)) :
+    unRet rs (embedR v) = (Source.unRet rs v).map embedRs := by
+  cases rs with
+  | nil => rfl
+  | cons τ rs => cases rs with
+    | nil => rfl
+    | cons σ rs => cases v <;> rfl
+
+theorem unRet_mkRet (rs : List Source.STy) (vs : SRVals D rs) :
+    unRet rs (mkRet rs vs) = .ok vs := by
+  cases rs with
+  | nil => cases vs; rfl
+  | cons τ rs => cases rs with
+    | nil => cases vs with | cons v vs => cases vs; rfl
+    | cons σ rs => rfl
 
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
