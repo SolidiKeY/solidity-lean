@@ -178,3 +178,110 @@ test('real machine successive calls retain updates and rollback writes without r
   assert.equal(cellAt(three, deployed, zero), '0x03');
   assert.equal(canonicalWireV2(one), savedOne);
 });
+
+
+import {referenceBoundaryMachineV2} from './state-observation.mjs';
+const creationCode = runtime => hexToBytes('0x60' + (runtime.length / 2).toString(16).padStart(2, '0') +
+  '600c60003960' + (runtime.length / 2).toString(16).padStart(2, '0') + '6000f3' + runtime);
+async function boundaryDeploy(vm, runtime) {
+  const call = await vm.call({data:creationCode(runtime)});
+  assert.equal(call.execution.status, 'returned');
+  assert.equal(call.execution.value.result.execResult.exceptionError, undefined);
+  assert.deepEqual(call.boundaries.errors, []);
+  return call.execution.value.result.createdAddress;
+}
+
+test('actual boundary hooks distinguish nonce entry, pre-cleanup transient and committed worlds', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '600054600101600055600760005d00');
+  const caller = address(BigInt('0x' + '12'.repeat(20))), zero = '0x' + '0'.repeat(64);
+  const cleanup = vm.evm.postMessageCleanup;
+  const priorListeners = vm.evm.events.listenerCount('beforeMessage');
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'returned');
+  const b = result.boundaries, f = b.frames[0];
+  assert.deepEqual(b.errors, []);
+  assert.deepEqual(b.unfinishedFrames, []);
+  assert.equal(b.frames.length, 1);
+  assert.equal(f.parent, null); assert.equal(f.depth, '0');
+  assert.equal(BigInt(accountAt(f.entered.world, caller).nonce), BigInt(accountAt(b.before.world, caller).nonce) + 1n);
+  assert.equal(f.cleanups.length, 1);
+  assert.equal(f.cleanups[0].transient[deployed.toString()][zero], '0x07');
+  assert.deepEqual(Object.keys(f.committed.transient), []);
+  assert.equal(cellAt(f.committed.world, deployed, zero), '0x01');
+  assert.deepEqual(f.committed, b.after);
+  assert.equal(vm.evm.postMessageCleanup, cleanup);
+  assert.equal(Object.hasOwn(vm.evm, 'postMessageCleanup'), false);
+  assert.equal(vm.evm.events.listenerCount('beforeMessage'), priorListeners);
+  const saved = canonicalWireV2(b);
+  const next = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(cellAt(next.boundaries.after.world, deployed, zero), '0x02');
+  assert.equal(canonicalWireV2(b), saved);
+});
+
+test('actual mutating child rollback retains nested frame pairing and parent commit', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const child = await boundaryDeploy(vm, '6063600055600760005d60aa60005360016000fd');
+  const parent = await boundaryDeploy(vm, '60076001556000600060006000600073' +
+    child.toString().slice(2) + '61fffff15000');
+  const result = await vm.call({to:parent, data:new Uint8Array()});
+  assert.equal(result.execution.value.result.execResult.exceptionError, undefined);
+  const b = result.boundaries;
+  assert.deepEqual(b.errors, []); assert.deepEqual(b.unfinishedFrames, []);
+  assert.equal(b.frames.length, 2);
+  assert.equal(b.frames[1].parent, '0'); assert.equal(b.frames[1].depth, '1');
+  assert.deepEqual(b.frames[1].terminal, {exception:'revert', returnData:'0xaa'});
+  assert.deepEqual(b.frames[1].committed.world.storage, b.frames[1].entered.world.storage);
+  assert.equal(b.frames[1].cleanups.length, 0); // nested frames do not run top-level cleanup
+  assert.equal(b.frames[0].cleanups.length, 1);
+  assert.equal(cellAt(b.after.world, parent, '0x' + '0'.repeat(63) + '1'), '0x07');
+  assert.equal(b.after.world.storage.some(row => row.key.startsWith(child.toString() + '_')), false);
+});
+
+test('host interruption preserves unfinished prefix and restores observer hooks', async () => {
+  const vm = await referenceBoundaryMachineV2(20);
+  const deployed = await boundaryDeploy(vm, '5b600056');
+  const original = vm.evm.postMessageCleanup;
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'threw');
+  assert.match(String(result.execution.error), /budget exhausted/);
+  assert.equal(result.boundaries.frames.length, 1);
+  assert.deepEqual(result.boundaries.unfinishedFrames, ['0']);
+  assert.equal(result.boundaries.frames[0].committed, null);
+  assert.deepEqual(result.boundaries.frames[0].cleanups, []);
+  assert.equal(vm.evm.postMessageCleanup, original);
+  assert.equal(vm.evm.events.listenerCount('beforeMessage'), 0);
+});
+
+test('capture failure is recorded without replacing actual reference execution', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '600160005500');
+  vm.evm.stateManager.extraUnauditedField = true;
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'returned');
+  assert.equal(result.execution.value.result.execResult.exceptionError, undefined);
+  assert.equal(result.boundaries.before, null);
+  assert.ok(result.boundaries.errors.length >= 4);
+  delete vm.evm.stateManager.extraUnauditedField;
+  assert.equal(cellAt(captureReferenceWorldV2(vm.evm.stateManager), deployed, '0x' + '0'.repeat(64)), '0x01');
+});
+
+
+test('no-code paths retain absent cleanup and concurrent calls cannot interleave observers', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  let originalEvents = 0;
+  const existing = () => { originalEvents++; };
+  vm.evm.events.on('beforeMessage', existing);
+  const first = vm.call({to:address(777n), data:new Uint8Array()});
+  await assert.rejects(vm.call({to:address(778n), data:new Uint8Array()}), /concurrent reference boundary call/);
+  const observed = await first;
+  assert.equal(observed.execution.status, 'returned');
+  assert.deepEqual(observed.boundaries.errors, []);
+  assert.deepEqual(observed.boundaries.frames[0].cleanups, []);
+  assert.ok(observed.boundaries.frames[0].committed);
+  assert.deepEqual(observed.boundaries.frames[0].terminal, {exception:null, returnData:'0x'});
+  assert.equal(originalEvents, 1);
+  assert.deepEqual(vm.evm.events.listeners('beforeMessage'), [existing]);
+  await vm.call({to:address(779n), data:new Uint8Array()});
+  assert.equal(originalEvents, 2);
+});
