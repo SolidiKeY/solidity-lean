@@ -570,4 +570,37 @@ theorem encodeCall_ignoredIncrement (μ : ElabV2.Call → ElabScope → α) (sc 
   apply ElabKnotLaws.Hoist.selectorCallBadArity_dispatch
   exact ⟨rfl, rfl, by decide⟩
 
+/-- The actual `abi.encodeCall(0, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_numericCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.num 0, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- The actual `abi.encodeCall(true, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_booleanCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.bool true, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- The actual `abi.encodeCall(x++, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_effectfulCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.incDec .postInc (.name "x"), .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

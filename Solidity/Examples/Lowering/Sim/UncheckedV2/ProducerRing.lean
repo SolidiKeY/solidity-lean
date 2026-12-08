@@ -290,6 +290,103 @@ theorem signed_operand_collision (sc : ElabScope) (memo : CallMemo) :
 #print axioms signed_operand_capture
 #print axioms signed_operand_collision
 
+/-- The actual public assignment helper emits a same-width signed writeback. -/
+theorem named_signed_writeback (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 C (.assign (.name "x") (.name "y")) sc
+      ([("y", .val .int 8), ("x", .val .int 8)], 9) memo =
+      .ok (([SStmt.of (ECtx.toNCtx [("y", .val .int 8), ("x", .val .int 8)])
+        (.assignLocal (.there .here) (.simple (.local .here)))],
+        ([("y", .val .int 8), ("x", .val .int 8)], 9)), memo) := by
+  exact elabStmt1_named_assign C [("y", .val .int 8), ("x", .val .int 8)]
+    "x" "y" .int 8 9 rfl rfl (.there .here) .here rfl rfl rfl rfl sc memo
+
+/-- Destination/source aliasing remains admitted at native unsigned width. -/
+theorem named_unsigned_alias_writeback (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 C (.assign (.name "x") (.name "x")) sc
+      ([("x", .val .uint 256)], 4) memo =
+      .ok (([SStmt.of (ECtx.toNCtx [("x", .val .uint 256)])
+        (.assignLocal .here (.simple (.local .here)))],
+        ([("x", .val .uint 256)], 4)), memo) := by
+  exact elabStmt1_named_assign C [("x", .val .uint 256)]
+    "x" "x" .uint 256 4 rfl rfl .here .here rfl rfl rfl rfl sc memo
+
+#print axioms elabStmt1_named_assign
+#print axioms named_signed_writeback
+#print axioms named_unsigned_alias_writeback
+
+section
+open Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
+
+private def unsignedAliasProduced (bits : Nat) (op : RingOp)
+    (sc : ElabScope) (memo : CallMemo) :
+    Except String (((Σ Γ', Prog C [.val .uint] Γ') × (ECtx × Nat)) × CallMemo) :=
+  (narrowPure C true [("x", .val .uint bits)]
+      (.binop (rawOp op) (.name "x") (.name "x")) >>= fun r =>
+    elabStmt1 C (.assign (.name "x") r) sc ([("x", .val .uint bits)], 7) memo) >>=
+      fun out => do
+        let program ← SProg.chain (ECtx.toNCtx [("x", .val .uint bits)]).names
+          [.val .uint] out.1.1
+        pure ((program, out.1.2), out.2)
+
+private theorem unsignedAliasProduced_eq (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (sc : ElabScope) (memo : CallMemo) :
+    unsignedAliasProduced bits op sc memo =
+      .ok ((⟨[.val .uint], .cons (.assignLocal .here
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local .here)) (.simple (.local .here)))) .nil⟩,
+        ([("x", .val .uint bits)], 7)), memo) := by
+  exact preprocess_unsigned_assignment_chain C [("x", .val .uint bits)]
+    "x" "x" "x" bits 7 valid op rfl rfl rfl .here .here .here
+    rfl rfl rfl rfl rfl rfl sc memo
+
+/-- The actual preprocessing, assignment and chain output executes with all names aliased. -/
+theorem produced_unsigned_add_overflow (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedAliasProduced 8 .add sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 8)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨128, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 8 (by decide)) .add
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedAliasProduced_eq 8 (by decide) .add sc memo
+  · decide +kernel
+
+/-- The actual preprocessing, assignment and chain output executes with all names aliased. -/
+theorem produced_unsigned_mul_overflow (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedAliasProduced 16 .mul sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 16)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨256, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 16 (by decide)) .mul
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedAliasProduced_eq 16 (by decide) .mul sc memo
+  · decide +kernel
+
+/-- The actual preprocessing, assignment and chain output executes with all names aliased. -/
+theorem produced_unsigned_word_sub_alias (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint] [.val .uint],
+      unsignedAliasProduced 256 .sub sc memo =
+        .ok ((⟨[.val .uint], program⟩, ([("x", .val .uint 256)], 7)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .uint) ⟨7, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .uint] (.val .uint) from .here) out.st.env).val) = some 0 := by
+  refine ⟨.cons (.assignLocal .here
+    (wrappingValue (UnsignedNarrowing.ty 256 (by decide)) .sub
+      (.simple (.local .here)) (.simple (.local .here)))) .nil, ?_, ?_⟩
+  · exact unsignedAliasProduced_eq 256 (by decide) .sub sc memo
+  · decide +kernel
+
+#print axioms LocalRing.unsigned_component_simulates
+#print axioms preprocess_unsigned_assignment
+#print axioms preprocess_unsigned_assignment_chain
+#print axioms produced_unsigned_add_overflow
+#print axioms produced_unsigned_mul_overflow
+#print axioms produced_unsigned_word_sub_alias
+end
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
