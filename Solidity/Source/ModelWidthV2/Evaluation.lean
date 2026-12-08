@@ -600,4 +600,196 @@ theorem evalScalarCarrier_fromSource {E : Source.Env} {C : Solidity.Contract}
       (result, (scalarToModel (C := C) (H := H) rows post, state')) := by
   simp only [evalScalarCarrier, scalarOfModel_toModel]
 
+/-- Explicit guard behavior, not an inferred raw-region or arithmetic mode.
+Consumer dispatch must derive the policy at each actual check phase. -/
+inductive GuardPolicy where
+  | require | assert | panicData | assume
+
+/-- Ordinary Source failures remain intact. Assumption rejection is neither
+Source timeout nor revert, and does not fabricate a legacy refusal receipt. -/
+inductive GuardFailure where
+  | source (why : Source.Halt)
+  | rejected (policy : GuardPolicy)
+
+abbrev GuardM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT GuardFailure (StateM (Source.Locals E.layout Γ × Source.St E))
+
+/-- Transport an existing computation; this is not an expression admission rule. -/
+def liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) : GuardM E Γ α :=
+  ExceptT.mk fun initial =>
+    let (result, post) := action.run initial
+    (result.mapError GuardFailure.source, post)
+
+/-- An operational check: evaluate once and keep every success/failure post-state. -/
+def checkGuard {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool) : GuardM E Γ Unit :=
+  ExceptT.mk fun initial =>
+    let (result, post) := condition.run initial
+    (match result with
+      | .error why => .error (.source why)
+      | .ok true => .ok ()
+      | .ok false => .error (.rejected policy), post)
+
+/-- Extract the intrinsically Boolean value; there is no numeric truthiness cast. -/
+def guardBool {D : Source.Layout} (v : Source.Val D .bool) : Bool := by
+  cases v with
+  | bool b => exact b
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual intrinsic condition evaluation, with no administrative fuel tick. -/
+def evalGuard {E : Source.Env} {Γ : Ctx} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.source .bool))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit :=
+  checkGuard policy do
+    let v ← Source.getV (← evalCarrier G F fuel e plan known)
+    pure (guardBool v)
+
+/-- Exact full run, without success, range or termination assumptions. -/
+theorem checkGuard_run {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (checkGuard policy condition).run initial =
+      let (result, post) := condition.run initial
+      (match result with
+        | .error why => .error (.source why)
+        | .ok true => .ok ()
+        | .ok false => .error (.rejected policy), post) := rfl
+
+/-- Explicit observation only for guard rejection. Ordinary Source stuck/timeout
+are not silently mapped into target exhaustion or divergence. -/
+def GuardPolicy.rejection : GuardPolicy → Solidity.THalt
+  | .require => .revert
+  | .assert => .panic
+  | .panicData => .ofData (Solidity.Semantics.encodePanic 0x11)
+  | .assume => .exhausted
+
+/-- Actual intrinsic model statements; raw elaborator dispatch is downstream. -/
+def GuardPolicy.target {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool) : Solidity.Stmt C Γ Γ :=
+  match policy with
+  | .require => .require condition
+  | .assert => .assert condition
+  | .panicData => .ite condition .nil
+      (.cons (.revertData [.bytes (Solidity.Semantics.encodePanic 0x11)]) .nil)
+  | .assume => .ite condition .nil (.cons .assumeFalse .nil)
+
+/-- Total behavior of the actual model guard, including condition errors.
+No observation premise is added to an accepted-request contract. -/
+theorem GuardPolicy.target_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (policy.target condition).runR state =
+      match condition.evalT state with
+      | .error why => .error why
+      | .ok true => .ok ⟨state, List.prefix_refl _⟩
+      | .ok false => .error policy.rejection := by
+  rw [Solidity.Stmt.runR_eq]
+  cases policy <;>
+    simp only [GuardPolicy.target, Solidity.Stmt.runC, Solidity.TRun.require,
+      Solidity.TRun.assert, Solidity.TRun.ite, Solidity.Prog.runC,
+      Solidity.TRun.nil, Solidity.TRun.seq, Solidity.TRun.revertData]
+  all_goals
+    generalize h : condition.evalT state = result
+    cases result with
+    | error why => rfl
+    | ok b => cases b <;> rfl
+
+/-- Total two-level observation: ordinary Source errors remain outside the
+model guard outcome instead of being assigned an invented target halt. -/
+def observeGuard : Except GuardFailure Unit → Source.R (Solidity.TRes Unit)
+  | .ok () => .ok (.ok ())
+  | .error (.source why) => .error why
+  | .error (.rejected policy) => .ok (.error policy.rejection)
+
+theorem observeGuard_checkGuard {E : Source.Env} {Γ : Source.RCtx}
+    (policy : GuardPolicy) (condition : Source.EM E Γ Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    observeGuard ((checkGuard policy condition).run initial).1 =
+      match (condition.run initial).1 with
+      | .error why => .error why
+      | .ok b => .ok (if b then .ok () else .error policy.rejection) := by
+  rw [checkGuard_run]
+  generalize h : condition.run initial = result
+  rcases result with ⟨result, post⟩
+  cases result with
+  | error why => rfl
+  | ok b => cases b <;> rfl
+
+/-- The arithmetic payload is exactly the existing Source panic payload. -/
+theorem guard_arithmetic_bytes :
+    Source.panicData .arithmetic = Solidity.Semantics.encodePanic 0x11 := by decide
+
+/-- Retraction is defined only for injected Source runs, not guard rejection. -/
+def forgetGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (result : Except GuardFailure α × (Source.Locals E.layout Γ × Source.St E)) :
+    Option (Source.R α × (Source.Locals E.layout Γ × Source.St E)) :=
+  match result with
+  | (.ok value, post) => some (.ok value, post)
+  | (.error (.source why), post) => some (.error why, post)
+  | (.error (.rejected _), _) => none
+
+theorem forgetGuard_liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    forgetGuard ((liftGuard action).run initial) = some (action.run initial) := by
+  change forgetGuard (let (result, post) := action.run initial;
+    (result.mapError GuardFailure.source, post)) = some (action.run initial)
+  generalize h : action.run initial = result
+  rcases result with ⟨result, post⟩
+  cases result <;> rfl
+
+/-- Reverse positional lookup uses the actual model environment. -/
+theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
+    (scalarOfModel (D := D) rows vs).get i.source.erase =
+      r.ofModel (Solidity.TEnv.get i.model vs) := by
+  induction i with
+  | here => rfl
+  | there i ih => exact ih vs.2
+
+/-- A local guard retains the complete Source state in every policy outcome. -/
+theorem evalGuard_local_run {E : Source.Env} {Γ : Ctx}
+    (i : Idx Γ (.source .bool)) (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalGuard policy G F (n + 1) (.local i) plan known).run initial =
+      (match guardBool (initial.1.get i.erase) with
+        | true => .ok ()
+        | false => .error (.rejected policy), initial) := by
+  have localRun : (evalCarrier G F (n + 1) (.local i) plan known).run initial =
+      (.ok (.val (initial.1.get i.erase)), initial) := by
+    cases known <;> rfl
+  unfold evalGuard
+  rw [checkGuard_run]
+  simp only [Source.Hoare.run_bind, localRun]
+  change ((match (Except.ok (guardBool (initial.1.get i.erase)) : Source.R Bool) with
+    | .error why => .error (.source why)
+    | .ok true => .ok ()
+    | .ok false => .error (.rejected policy) : Except GuardFailure Unit), initial) = _
+  cases guardBool (initial.1.get i.erase) <;> rfl
+
+/-- Actual Boolean-local condition correspondence, for every fuel and policy.
+Only locals are transported here; no global model/Source state equivalence is claimed. -/
+theorem evalGuard_local_model {E : Source.Env} {C : Solidity.Contract}
+    {rows : List ScalarRow} {name : String} {bits : Nat} {shape : List (String × Nat)}
+    (i : ScalarIdx rows ⟨name, .bool, bits, shape⟩)
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (model : Solidity.State C (scalarModelCtx rows)) (state : Source.St E) :
+    observeGuard ((evalGuard policy G F fuel (.local i.source) plan known).run
+      (scalarOfModel rows model.env, state)).1 =
+      match fuel with
+      | 0 => .error .timeout
+      | _ + 1 => .ok (((policy.target (.simple (.local i.model))).runR model).map (fun _ => ())) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    rw [evalGuard_local_run, scalarOfModel_get, GuardPolicy.target_run]
+    simp only [Solidity.Val.evalT, Solidity.Simple.evalT]
+    generalize h : Solidity.TEnv.get i.model model.env = b
+    cases b <;> rfl
+
 end Solidity.Source.ModelWidthV2
