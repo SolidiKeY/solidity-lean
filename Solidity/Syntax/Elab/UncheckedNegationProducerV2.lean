@@ -1199,6 +1199,33 @@ theorem statementRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
   simp only [ha,hd,unc,↓reduceIte]
   exact withRawHook_run C rc Γ d a m n k rd ra sc memo unc hd ha
 
+/-- Complete selected endpoint contract from raw caller lookups alone.
+The physical slots are derived, not admission premises. The existing width
+refusal is executed, and the complete final context, counter and memo remain
+observable. This composes the actual preprocessing and helper computations;
+it does not install the endpoint in the public elaborator. -/
+theorem statementRaw_lookup_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    ∃ (ia id : Idx Γ.toNCtx.ctx (.val .int)),
+      rawFind Γ a = some ⟨.val .int n ra,ia⟩ ∧
+      rawFind Γ d = some ⟨.val .int m rd,id⟩ ∧
+      (let j := start C Γ sc d a k
+       let y := toString (Var.fresh "se" (j+1))
+       let after : ECtx := (y,.val .int n)::
+         (toString (Var.fresh "se" j),.val .uint 256)::Γ
+       statementRaw C rc (.assign (.name d) (.unop .neg (.name a))) sc (Γ,k) memo = (do
+         fitCheck C after .int m (.name y)
+         pure ((emitted C Γ n j ia id,(after,j+2)),memo))) := by
+  obtain ⟨ia, foundA⟩ := rawFind_exists Γ a (.val .int n ra) ha
+  obtain ⟨id, foundD⟩ := rawFind_exists Γ d (.val .int m rd) hd
+  refine ⟨ia,id,foundA,foundD,?_⟩
+  rw [statementRaw_run C rc Γ d a m n k rd ra sc memo unc hd ha]
+  exact produceRaw_run C rc Γ d a n m k valid ra rd ia id foundA foundD sc memo
+
 /-- Total dispatch contract, preserving the original statement action on all
 unmatched forms or contexts, with their complete effects and errors. -/
 theorem statementRaw_dispatch (C : Contract) (rc : ElabRec C) (origin : RawStmt)
