@@ -525,4 +525,44 @@ example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
 #print axioms legacyInteger_fits
 #print axioms evalWidthGuard_run
 
+/-- A post-write guard rejects without undoing the intrinsic-slot write. -/
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [uint7]) policy G F 3 1 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Insufficient guard fuel also retains the already completed assignment. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [uint7]) .assume G F 3 0 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.error (.source .timeout), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- RHS failure stops before the outer write and retains earlier child effects. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard .assume { G with pipeline := .viaIR } F 11 1 .here
+      (nativeOrder E) none true).run (.cons v .nil, state) =
+      (.error (.source (.revert (Solidity.Source.panicData .divZero))),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard .assume { G with pipeline := .legacy } F 11 1 .here
+      (nativeOrder E) none true).run (.cons v .nil, state) =
+      (.error (.source (.revert (Solidity.Source.panicData .divZero))),
+        (.cons v .nil, state)) := rfl
+
+/-- Full-width bypass skips only the guard, not the actual assignment. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨false, 256⟩)) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [.integer ⟨false, 256⟩]) .assume G F 3 0 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.ok (), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms evalWidthGuard_local_run
+#print axioms evalAssignGuard_sequence_run
+#print axioms evalAssignGuard_run
+
 end Solidity.Examples.Source.ModelWidthV2
