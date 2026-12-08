@@ -176,6 +176,28 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Construct a placement from actual raw and resolved occurrences under an explicit
+origin map. The complete routed suffix is installed on the child, and root agreement
+is derived from lookup. This is structural construction, not semantic correspondence. -/
+def Placement.ofRouted {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ τ}
+    {child : AnnotatedExpr.Expr E Δ σ} (link : AnnotatedExpr.ChildLink root child)
+    (raw : Tree e) (subtree : Tree original) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) (rawPath : List Nat)
+    (mapped : origins link.path = some rawPath)
+    (found : raw.at rawPath = some ⟨original, subtree⟩) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (raw.routeMode origins fallback))
+      (AnnotatedExpr.Expr.mk child.term ((raw.routeMode origins fallback).at link.path)) where
+  path := link.path
+  occurrence := AnnotatedExpr.Expr.at_reannotate link.occurrence _
+  rawPath := rawPath
+  original := original
+  tree := subtree
+  origin := found
+  checked := by
+    change raw.routeMode origins fallback (link.path ++ []) = subtree.checked
+    rw [List.append_nil]
+    exact Tree.routeMode_found raw subtree origins fallback link.path rawPath mapped found
+
 /-- Preserve exact raw provenance when a resolved reannotation keeps this child's whole mode.
 No agreement outside the selected child or whole-parent evaluator equality is asserted. -/
 def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
