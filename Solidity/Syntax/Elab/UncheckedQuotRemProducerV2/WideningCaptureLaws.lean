@@ -437,3 +437,94 @@ theorem outer_conversion_after_pair (Γ : ECtx) (k n : Nat) (reverse : Bool)
 #guard_msgs in
 #print axioms outer_conversion_after_pair
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+
+/-- Complete generated widening-tree hoisting with all actual refusals retained. -/
+theorem hoist_widening_tree_run (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    hoist C stmt (.call (tyName .int n)
+      [.binop .div (.call "int" [.name a]) (.call "int" [.name b])]) sc (Γ, k) memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ x
+        checkFresh C after1 y
+        match Semantics.lookupBy (tyName .int n) C.enums with
+        | some _ => .error "a int where a uint is expected"
+        | none => do
+          checkFresh C after2 z
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value))],
+            .name z), ((z, .val .int n) :: after2, k + 3)), memo)) := by
+  dsimp only
+  rw [hoist_outer_quotient C stmt n valid a b sc (Γ, k) memo]
+  simp only [bind, pure, ReaderT.bind, StateT.bind]
+  rw [hoistDepth_int_quotient_run C stmt 4 Γ a b n k valid.2.2 ha hb ia ib hta hia htb hib sc memo]
+  rw [hoistBinop_int_quotient_run C stmt 4 Γ a b n k valid.2.2 ha hb ia ib hta hia htb hib sc memo]
+  cases enums : Semantics.lookupBy "int" C.enums with
+  | some members => rfl
+  | none =>
+    cases fresh1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err => rfl
+    | ok unit1 =>
+      cases unit1
+      simp only [bind, pure, Except.bind, Except.pure]
+      cases fresh2 : checkFresh C ((toString (Var.fresh "se" k), .val .int 256) :: Γ)
+          (toString (Var.fresh "se" (k + 1))) with
+      | error err => rfl
+      | ok unit2 =>
+        cases unit2
+        dsimp only
+        have conversion := outer_conversion_after_pair C Γ k n
+          (!C.evalOrder.binaryLeftToRight) valid narrow sc memo
+        cases order : C.evalOrder.binaryLeftToRight <;>
+          simp only [order, Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at conversion ⊢
+        all_goals
+          cases outer : Semantics.lookupBy (tyName .int n) C.enums <;>
+            simp only [outer] at conversion ⊢
+          all_goals
+            simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure]
+            rw [conversion]
+          all_goals
+            cases fresh3 : checkFresh C
+              ((toString (Var.fresh "se" (k + 1)), .val .int 256) ::
+                (toString (Var.fresh "se" k), .val .int 256) :: Γ)
+              (toString (Var.fresh "se" (k + 2))) <;> rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms hoist_widening_tree_run
+end Solidity.UncheckedQuotRemProducerV2
