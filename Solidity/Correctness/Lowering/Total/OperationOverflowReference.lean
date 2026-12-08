@@ -1,8 +1,12 @@
+import Solidity.Source.Eval
+
 /-!
 # Operation overflow reference: contract under review
 
-H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **unimplemented,
-unproved and unfrozen**. Proposed names belong to
+H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
+and unfrozen**. The experimental value and local carriers at the end have local
+projection, extraction and scope laws; the operation evaluator and required universal correspondence remain
+unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
 is insufficient and must not be adopted. Recursive coverage is required.
@@ -51,8 +55,10 @@ annotation exhaustion and does not by itself establish external divergence.
 
 ## Recursive staged values: revised carrier contract
 
-The successor's substantive review is REVISE, not approval. This section specifies
-carrier and integer cases; it does not claim the still-missing closed state,
+The live consumer approved the precise generic-write, literal/value-dispatch,
+saved-RHS and heterogeneous-copy corrections as contract requirements. That
+approval neither freezes this interface nor certifies its implementation. This
+section specifies carrier and integer cases; it does not claim the still-missing closed state,
 conversion coverage, observation adapter or universal laws are implemented.
 
 ```lean
@@ -447,8 +453,9 @@ original Source state is stable.
 ### Closed overlay tables and transition contract
 
 The proposed representation is original typed backing state plus finite typed
-views, not a widened Source environment. The following shapes and equations close
-the heap/table mechanics for review; they are not implemented declarations.
+views, not a widened Source environment. The local/parameter spines have an experimental implementation in `Candidate`
+below. The complete heap/table machinery and transitions remain review shapes,
+not implemented declarations.
 
 ```lean
 inductive SVals (D : Source.Layout) : List Source.STy → Type where
@@ -674,8 +681,18 @@ Canonical legacy-result injection instead applies `stable` to the returned state
 so that wrapper's snapshot is the original result state, not the execution entry.
 Do not infer initial-state association from it: that association still comes from
 the actual original execution and its independently associated annotation.
-Current locals and function locals are exclusively
-`active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
+Within `SM E Γ`, installed locals and function locals are exclusively
+`active.values` and staged `fnLocals`. Statement execution additionally threads
+explicit staged locals and returns their successor in `StageOut`; these are not
+competing authoritative state fields. At an `SM E []` statement boundary,
+`StageOut.normal` owns the resulting Δ locals while `active.values` retains the
+restored outer empty-context environment. The closed statement and `sub`
+transitions must establish this ownership without consulting backing locals.
+Staged `sub` must return inner final locals on success and restore outer locals
+on both success and failure, retaining the resulting global state as Source does.
+Capture ownership and retention across this boundary remain a separate required
+protocol: restoring an entire `LocalFrame` is not yet a justified cleanup law.
+`backing.fnLocals` and `backing.heap` are
 backing data while their staged representations are active; no helper may choose
 between the two representations according to projectability. Events, logs and
 resource cursor use the authoritative fields in `backing`, with no independently
@@ -724,8 +741,8 @@ or that a reachable assertion has the actual checking/panic-data interpretation.
 Original halts retain their exact payload; no capacity halt, timeout conversion
 or synthetic Source state is introduced by this representation.
 
-`sub` must restore the saved outer `LocalFrame` on success and failure while
-retaining inner global/overlay changes. Declaration context extension remains
+`sub` must restore the saved outer staged locals on success and failure while
+retaining inner global/overlay changes; capture ownership requires its own protocol. Declaration context extension remains
 in `StageOut.normal`, as in Source, not in a silently changed outer monad context.
 Rollback changes the specified journal/log prefixes only; it does not restore
 locals, captures or heap. Staged modifier/placeholder continuations must be closed
@@ -822,7 +839,7 @@ Ordinary allocation/write changes no space ID. Actual call entry changes local
 invocation ownership/capture scope and retains the active space; it does not assert heap
 immutability during zeroVals/body evaluation. Generic local `sub` is not itself a new invocation: lexical scopes follow their
 actual typed extension/restoration, while call entry allocates invocation identity.
-`sub` restores the saved outer local frame on both success and failure and returns
+`sub` restores the saved outer locals on both success and failure and returns
 the child's reached typed locals where the original operation returns them,
 retaining reached global effective state.
 Capture allocation prepends one typed value: fresh `.here`, old indices `.there`.
@@ -1134,3 +1151,289 @@ frame coherence, recorded-thunk correspondence, all parent obligations, exclusio
 axioms and budgets remain unchanged. No completion or adoption follows from this
 proposal, erasure alone, or a partial checkpoint.
 -/
+
+/-! Experimental value representations from the proposal under review. These local
+laws neither approve the interface nor project a complete pending state. -/
+namespace Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
+
+def native256 (signed : Bool) : Source.IntTy := ⟨signed, 256, by decide⟩
+
+inductive SVal (D : Source.Layout) : Source.STy → Type where
+  | original {τ} : Source.Val D τ → SVal D τ
+  | wideInt {declared : Source.IntTy} (signed : Bool) :
+      Source.Val D (.int (native256 signed)) → SVal D (.int declared)
+  | udvt {d} : SVal D (D.underlying d) → SVal D (.udvt d)
+
+def embed (v : Source.Val D τ) : SVal D τ := .original v
+
+def project : {τ : Source.STy} → SVal D τ → Option (Source.Val D τ)
+  | _, .original v => some v
+  | .int t, .wideInt _ (.int z _) =>
+      if h : t.lo ≤ z ∧ z ≤ t.hi then some (.int z h) else none
+  | .udvt _, .udvt v => (project v).map Source.Val.udvt
+
+/-- Original values round-trip without inspecting or changing their contents. -/
+theorem project_embed (v : Source.Val D τ) : project (embed v) = some v := by
+  cases τ <;> rfl
+
+/-- Projection preserves the mathematical integer when its declared bounds hold. -/
+theorem project_wide_in_range (t : Source.IntTy) (signed : Bool) (z : Int)
+    (native : (native256 signed).lo ≤ z ∧ z ≤ (native256 signed).hi)
+    (declared : t.lo ≤ z ∧ z ≤ t.hi) :
+    project (.wideInt (declared := t) signed (.int (D := D) z native)) =
+      some (.int z declared) := by
+  simp only [project, dif_pos declared]
+
+/-- Failure to project is not annotation refusal, timeout or an input exclusion. -/
+theorem project_wide_out_of_range (t : Source.IntTy) (signed : Bool) (z : Int)
+    (native : (native256 signed).lo ≤ z ∧ z ≤ (native256 signed).hi)
+    (outside : ¬ (t.lo ≤ z ∧ z ≤ t.hi)) :
+    project (.wideInt (declared := t) signed (.int (D := D) z native)) = none := by
+  simp only [project, dif_neg outside]
+
+/- Raw values preserve literal forms and indexed tuple spines separately from scalars. -/
+mutual
+inductive SRVal (D : Source.Layout) : Source.STy → Type where
+  | val {τ} : SVal D τ → SRVal D τ
+  | const (q : Source.Q) : SRVal D (.rational q)
+  | strLit (bs : List UInt8) : SRVal D (.stringLit bs)
+  | hex (q : Source.Q) (len : Nat) : SRVal D (.hexConst q len)
+  | tuple {τs} : SRVals D τs → SRVal D (.tuple τs)
+inductive SRVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SRVals D []
+  | cons {τ τs} : SRVal D τ → SRVals D τs → SRVals D (τ :: τs)
+end
+mutual
+def embedR : Source.RVal D τ → SRVal D τ
+  | .val v => .val (embed v)
+  | .const q => .const q
+  | .strLit bs => .strLit bs
+  | .hex q len => .hex q len
+  | .tuple vs => .tuple (embedRs vs)
+def embedRs : Source.RVals D τs → SRVals D τs
+  | .nil => .nil
+  | .cons v vs => .cons (embedR v) (embedRs vs)
+end
+mutual
+def projectR : SRVal D τ → Option (Source.RVal D τ)
+  | .val v => (project v).map Source.RVal.val
+  | .const q => some (.const q)
+  | .strLit bs => some (.strLit bs)
+  | .hex q len => some (.hex q len)
+  | .tuple vs => (projectRs vs).map Source.RVal.tuple
+def projectRs : SRVals D τs → Option (Source.RVals D τs)
+  | .nil => some .nil
+  | .cons v vs => do
+      let v ← projectR v
+      let vs ← projectRs vs
+      pure (.cons v vs)
+end
+mutual
+theorem projectR_embedR (v : Source.RVal D τ) :
+    projectR (embedR v) = some v := by
+  cases v with
+  | val v => simp only [embedR, projectR, project_embed, Option.map_some]
+  | const q => rfl
+  | strLit bs => rfl
+  | hex q len => rfl
+  | tuple vs => simp only [embedR, projectR, projectRs_embedRs vs, Option.map_some]
+theorem projectRs_embedRs (vs : Source.RVals D τs) :
+    projectRs (embedRs vs) = some vs := by
+  cases vs with
+  | nil => rfl
+  | cons v vs => simp only [embedRs, projectRs, projectR_embedR v, projectRs_embedRs vs,
+      bind, Option.bind, pure, Pure.pure]
+end
+
+def get : SRVal D τ → Source.R (SVal D τ)
+  | .val v => .ok v
+  | _ => Source.stuck "not a plain value"
+
+def amount : SRVal D τ → Source.R Nat
+  | .val (.original v) => Source.RVal.amount (.val v)
+  | .val (.wideInt _ (.int z _)) => .ok z.toNat
+  | .const q | .hex q _ => .ok q.toInt.toNat
+  | _ => Source.stuck "not an amount"
+
+theorem get_embedR (v : Source.RVal D τ) :
+    get (embedR v) = v.get.map embed := by
+  cases v <;> rfl
+
+theorem amount_embedR (v : Source.RVal D τ) :
+    amount (embedR v) = v.amount := by
+  cases v with
+  | val v => cases τ <;> rfl
+  | const q => rfl
+  | strLit bs => rfl
+  | hex q len => rfl
+  | tuple vs => rfl
+
+
+/- Typed local and parameter spines retain pending values without projecting them. -/
+inductive SLocals (D : Source.Layout) : Source.RCtx → Type where
+  | nil : SLocals D []
+  | cons {τ Γ} : SVal D τ → SLocals D Γ → SLocals D (τ :: Γ)
+
+inductive SVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SVals D []
+  | cons {τ τs} : SVal D τ → SVals D τs → SVals D (τ :: τs)
+
+def embedLocals : Source.Locals D Γ → SLocals D Γ
+  | .nil => .nil
+  | .cons v l => .cons (embed v) (embedLocals l)
+
+def projectLocals : SLocals D Γ → Option (Source.Locals D Γ)
+  | .nil => some .nil
+  | .cons v l => do
+      let v ← project v
+      let l ← projectLocals l
+      pure (.cons v l)
+
+def embedVals : Source.Vals D τs → SVals D τs
+  | .nil => .nil
+  | .cons v vs => .cons (embed v) (embedVals vs)
+
+def projectVals : SVals D τs → Option (Source.Vals D τs)
+  | .nil => some .nil
+  | .cons v vs => do
+      let v ← project v
+      let vs ← projectVals vs
+      pure (.cons v vs)
+
+namespace SLocals
+def get : {Γ : Source.RCtx} → {τ : Source.STy} →
+    SLocals D Γ → Source.Idx Γ τ → SVal D τ
+  | _, _, .cons v _, .here => v
+  | _, _, .cons _ l, .there i => get l i
+
+def set : {Γ : Source.RCtx} → {τ : Source.STy} →
+    SLocals D Γ → Source.Idx Γ τ → SVal D τ → SLocals D Γ
+  | _, _, .cons _ l, .here, v => .cons v l
+  | _, _, .cons x l, .there i, v => .cons x (set l i v)
+
+def drop : (k : Nat) → {Γ : Source.RCtx} → SLocals D Γ → SLocals D (Γ.drop k)
+  | 0, _, l => l
+  | _ + 1, _, .nil => .nil
+  | k + 1, _, .cons _ l => drop k l
+
+def restore {Γ' : Source.RCtx} (l : SLocals D Γ') (Γ : Source.RCtx) :
+    Source.R (SLocals D Γ) :=
+  if h : Γ'.drop (Γ'.length - Γ.length) = Γ then
+    .ok (h ▸ drop (Γ'.length - Γ.length) l)
+  else Source.stuck "scope"
+end SLocals
+
+def SVals.onto : {τs : List Source.STy} → SVals D τs → {Γ : Source.RCtx} →
+    SLocals D Γ → SLocals D (τs.reverseAux Γ)
+  | _, .nil, _, l => l
+  | _, .cons v vs, _, l => vs.onto (.cons v l)
+
+theorem projectLocals_embedLocals (l : Source.Locals D Γ) :
+    projectLocals (embedLocals l) = some l := by
+  induction l with
+  | nil => rfl
+  | cons v l ih => simp only [embedLocals, projectLocals, project_embed, ih,
+      bind, Option.bind, pure, Pure.pure]
+
+theorem projectVals_embedVals (vs : Source.Vals D τs) :
+    projectVals (embedVals vs) = some vs := by
+  induction vs with
+  | nil => rfl
+  | cons v vs ih => simp only [embedVals, projectVals, project_embed, ih,
+      bind, Option.bind, pure, Pure.pure]
+
+theorem get_embedLocals (l : Source.Locals D Γ) (i : Source.Idx Γ τ) :
+    SLocals.get (embedLocals l) i = embed (l.get i) := by
+  induction i with
+  | here => cases l; rfl
+  | there i ih => cases l with | cons v l => exact ih l
+
+theorem set_embedLocals (l : Source.Locals D Γ) (i : Source.Idx Γ τ)
+    (v : Source.Val D τ) :
+    SLocals.set (embedLocals l) i (embed v) = embedLocals (l.set i v) := by
+  induction i with
+  | here => cases l; rfl
+  | there i ih => cases l with
+    | cons x l => exact congrArg (SLocals.cons (embed x)) (ih l v)
+
+theorem drop_embedLocals (k : Nat) (l : Source.Locals D Γ) :
+    SLocals.drop k (embedLocals l) = embedLocals (l.drop k) := by
+  induction k generalizing Γ with
+  | zero => rfl
+  | succ k ih => cases l with
+    | nil => rfl
+    | cons v l => exact ih l
+
+theorem embedLocals_cast {Γ Δ : Source.RCtx} (h : Γ = Δ) (l : Source.Locals D Γ) :
+    embedLocals (h ▸ l) = h ▸ embedLocals l := by
+  cases h
+  rfl
+
+theorem restore_embedLocals (l : Source.Locals D Γ') (Γ : Source.RCtx) :
+    SLocals.restore (embedLocals l) Γ = (l.restore Γ).map embedLocals := by
+  unfold SLocals.restore Source.Locals.restore
+  split
+  · rename_i h
+    rw [drop_embedLocals]
+    exact congrArg Except.ok (embedLocals_cast h (l.drop _)).symm
+  · rfl
+
+theorem onto_embedVals (vs : Source.Vals D τs) (l : Source.Locals D Γ) :
+    (embedVals vs).onto (embedLocals l) = embedLocals (vs.onto l) := by
+  induction vs generalizing Γ with
+  | nil => rfl
+  | cons v vs ih => exact ih (.cons v l)
+
+theorem get_set (l : SLocals D Γ) (i : Source.Idx Γ τ) (v : SVal D τ) :
+    SLocals.get (SLocals.set l i v) i = v := by
+  induction i with
+  | here => cases l; rfl
+  | there i ih => cases l with | cons x l => exact ih l v
+
+/- Return packaging preserves raw forms without projection or conversion. -/
+
+def mkRet : (rs : List Source.STy) → SRVals D rs → SRVal D (Source.STy.ret rs)
+  | [_], .cons v .nil => v
+  | [], vs => .tuple vs
+  | _ :: _ :: _, vs => .tuple vs
+
+def unRet : (rs : List Source.STy) → SRVal D (Source.STy.ret rs) → Source.R (SRVals D rs)
+  | [_], v => .ok (.cons v .nil)
+  | [], _ => .ok .nil
+  | _ :: _ :: _, .tuple vs => .ok vs
+  | _ :: _ :: _, _ => Source.stuck "return tuple"
+
+theorem mkRet_embedRs (rs : List Source.STy) (vs : Source.RVals D rs) :
+    mkRet rs (embedRs vs) = embedR (Source.mkRet rs vs) := by
+  cases rs with
+  | nil => cases vs; rfl
+  | cons τ rs => cases rs with
+    | nil => cases vs with | cons v vs => cases vs; rfl
+    | cons σ rs => rfl
+
+theorem unRet_embedR (rs : List Source.STy) (v : Source.RVal D (Source.STy.ret rs)) :
+    unRet rs (embedR v) = (Source.unRet rs v).map embedRs := by
+  cases rs with
+  | nil => rfl
+  | cons τ rs => cases rs with
+    | nil => rfl
+    | cons σ rs => cases v <;> rfl
+
+theorem unRet_mkRet (rs : List Source.STy) (vs : SRVals D rs) :
+    unRet rs (mkRet rs vs) = .ok vs := by
+  cases rs with
+  | nil => cases vs; rfl
+  | cons τ rs => cases rs with
+    | nil => cases vs with | cons v vs => cases vs; rfl
+    | cons σ rs => rfl
+
+/-- Extract a raw tuple without inspecting or converting its components. -/
+def SRVal.untuple : SRVal D (.tuple τs) → Source.R (SRVals D τs)
+  | .tuple vs => .ok vs
+  | _ => Source.stuck "not a tuple"
+
+theorem untuple_embedR (v : Source.RVal D (.tuple τs)) :
+    SRVal.untuple (embedR v) = (Source.RVal.untuple v).map embedRs := by
+  cases v <;> rfl
+
+end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

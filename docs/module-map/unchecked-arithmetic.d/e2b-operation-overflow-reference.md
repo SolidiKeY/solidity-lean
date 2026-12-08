@@ -2,10 +2,11 @@
 
 | Module | Status |
 | --- | --- |
-| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Generic write results, literal/value conversion dispatch, staged state/outcome carriers and finite-prefix snapshot history and exact RHS-bookkeeping draft equations are proposed alongside the H8465 typed overlay. Closed transitions, recursive erasure/execution/fuel obligations and required controls remain under review. |
-| `Examples/Lowering/Total/OperationOverflowReference.lean` | Existing Source primitive control: a read returning `none` fails unchanged while a type-correct nonstatic write succeeds with its complete journaled state. Source helper controls also preserve a failing callee's complete global state while restoring outer locals, and distinguish journal/log rollback from heap restoration. Placeholder controls retain the exact mismatched-frame error and unchanged state, with zero-horizon timeout preceding that check. These are conditional helper laws, not complete call-boundary, numeric missing-cell or overlay/Request correspondence claims. |
+| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unfrozen proposal with experimental value/local carriers and local embedding, projection, extraction, scope, tuple-extraction and return-shape laws; no approved decoder exports. Generic writes, conversions, state/outcomes, snapshot history and RHS bookkeeping remain proposed. Closed evaluator/transitions and universal erasure/execution/observation/fuel laws remain unimplemented and unproved. |
+| `Examples/Lowering/Total/OperationOverflowReference.lean` | Checked controls preserve complete Source storage/subcall/rollback results, placeholder frame errors and zero-horizon timeout. They distinguish literal rejection from evaluated-integer wrapping. Carrier controls cover numeric bounds, literal/tuple structure, extraction errors, amounts, UDVT rejection, typed local writes, reversed argument installation, exact scope errors, return packaging, tuple extraction, and projection after discarding a pending prefix. These are local/helper laws, not complete overlay/Request correspondence or numeric missing-cell counterexamples. |
 
-The full proposal is preserved in that module. Consumer REVISE remains binding;
+The full proposal is preserved in that module. Consumer approval covers precise
+contract corrections only; implementation and semantic-owner approval remain outstanding;
 H8465 selects the typed overlay; its detailed relations and assertion/catch model
 still require review and proof. This
 documentation checkpoint does not close `Solidity.Goals.lowerLoopsCorrect`.
