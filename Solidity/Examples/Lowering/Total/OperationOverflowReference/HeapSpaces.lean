@@ -145,4 +145,55 @@ example (E : Env) (s t : HeapSpaces E) (x : HeapObject E) (a : Nat)
     t.active = s.active ∧ t.next = s.next ∧ t.Bounded ∧
       ∀ id, id ≠ s.active → t.get id = s.get id := putActive_state s t x a r hb hr
 
+example (E : Env) (heap : Heap E.layout) : SpaceWellFormed (HeapSpaces.ofHeap heap) [] :=
+  space_original_wf heap
+
+example (E : Env) (s : HeapSpaces E) (stack : List Nat) (h : SpaceWellFormed s stack)
+    (heap : HeapView E) (hh : HeapReachable heap) :
+    SpaceWellFormed (s.replaceActive heap) stack := space_replace_wf h heap hh
+
+example (E : Env) (s : HeapSpaces E) (stack : List Nat) (h : SpaceWellFormed s stack) :
+    SpaceWellFormed (s.installEmpty).1 (s.active :: stack) := space_enter_wf h
+
+example (E : Env) (s : HeapSpaces E) (saved : Nat) (stack : List Nat)
+    (h : SpaceWellFormed s (saved :: stack)) :
+    SpaceWellFormed (s.restoreSpace saved) stack := space_leave_wf h
+
+example (E : Env) (s : HeapSpaces E) (stack : List Nat) (h : HeapSpaceReachable s stack) :
+    SpaceWellFormed s stack := space_reachable_wf h
+
+example (E : Env) (s : HeapSpaces E) (stack : List Nat) (h : HeapSpaceReachable s stack) :
+    ∃ heap, s.get s.active = some heap ∧ HeapReachable heap ∧ heap.Bounded :=
+  space_reachable_active h
+
+example (E : Env) (s : HeapSpaces E) (stack : List Nat) (h : HeapSpaceReachable s stack)
+    (a : Nat) (x : HeapObject E) : s.allocActive x ≠ none ∧ s.putActive a x ≠ none :=
+  space_reachable_operations h a x
+
+/-- Allocation, a failed child write and two matching returns retain pending parent data. -/
+example (E : Env) :
+    let initial := HeapSpaces.ofHeap (E := E) Heap.empty
+    let parent := initial.replaceActive (pendingHeap E)
+    let child := (parent.installEmpty).1
+    let reached := child.replaceActive (pendingHeap E)
+    let nested := (reached.installEmpty).1
+    let restored := (nested.restoreSpace reached.active).restoreSpace parent.active
+    HeapSpaceReachable restored [] ∧ restored.get 0 = some (pendingHeap E) ∧
+      restored.active = 0 ∧ restored.next = 3 := by
+  let initial := HeapSpaces.ofHeap (E := E) Heap.empty
+  let parent := initial.replaceActive (pendingHeap E)
+  let child := (parent.installEmpty).1
+  let reached := child.replaceActive (pendingHeap E)
+  let x : HeapObject E := ⟨.int u8, .val (.wideInt false (.int 256 (by decide)))⟩
+  have hp : HeapSpaceReachable parent [] :=
+    .alloc (.original Heap.empty) x (by rfl)
+  have hc : HeapSpaceReachable child [parent.active] := .enter hp
+  have hr : HeapSpaceReachable reached [parent.active] := .alloc hc x (by rfl)
+  have hf : HeapSpaceReachable reached [parent.active] :=
+    .put (a := 0) (r := .error (.stuck "memory write type")) hr
+      ⟨.bool, .val (.original (.bool false))⟩ (by rfl)
+  have hn : HeapSpaceReachable (reached.installEmpty).1 [reached.active, parent.active] :=
+    .enter hf
+  exact ⟨.leave (.leave hn), rfl, rfl, rfl⟩
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
