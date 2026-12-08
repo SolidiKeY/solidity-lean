@@ -615,4 +615,53 @@ example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} {t : I
 #print axioms evalCarrier_binary_run
 #print axioms evalCarrier_checkedArithmetic_model
 
+/-- Native wrapping is at256, not the metadata width: uint7 underflow is
+represented by the full carrier while narrow wrapping remains downstream. -/
+example : WrappingArithmetic.sub.evalModel ⟨0, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨((2^256 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.mul.evalModel
+    ⟨((2^256 - 1 : Nat) : Int), by decide⟩ ⟨2, by decide⟩ =
+    some ⟨((2^256 - 2 : Nat) : Int), by decide⟩ := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) (τ := uint7) { G with pipeline := .viaIR }
+      { F with checked := false } 3
+      (.binary .sub (.integer (.int 0 (by decide))) (.integer (.int 1 (by decide))))).run
+      (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 1 : Nat) : Int) (by decide))), (.cons v .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨false, bits⟩)) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      op.evalModel (toModel ⟨false, bits⟩ a) (toModel ⟨false, bits⟩ b) = some v ∧
+      Solidity.Source.binVal false op.toInteger.toSource a b =
+        .ok (ofModel ⟨false, bits⟩ v) := unsignedWrapping_agrees op bits a b
+
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} (bits : Nat)
+    (op : WrappingArithmetic) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a b : Solidity.Source.ModelWidthV2.Expr E Γ (.integer ⟨false, bits⟩)) (plan : Solidity.Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G { F with checked := false } k a plan known)
+        (fun k => evalCarrier G { F with checked := false } k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) :=
+  evalCarrier_unsignedWrapping_model bits op G F fuel a b plan known initial
+
+#print axioms intRes_unsigned_wrapping
+#print axioms unsignedWrapping_agrees
+#print axioms evalCarrier_unsignedWrapping_model
+
 end Solidity.Examples.Source.ModelWidthV2
