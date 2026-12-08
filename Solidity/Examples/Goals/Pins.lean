@@ -163,3 +163,62 @@ run_cmd withoutModifyingEnv do
         exact ih task state
       simp only [$oldQueries:ident, $deriveQueries:ident, $deriveCached:ident] at *
       simp_all <;> rfl))
+
+/-! Reusing a normalized query preserves the complete certified lookup result. -/
+open Lean Elab Command Solidity.Goals.GoalPinSpecV2 Solidity.GoalPins
+namespace Solidity.Examples.Goals.Pins.PreparedLookupFixture
+run_cmd withoutModifyingEnv do
+  let entryName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Entry
+  unless (← getEnv).contains entryName do throwError "missing private helper {entryName}"
+  let entry := mkIdent entryName
+  let countedName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Counted
+  unless (← getEnv).contains countedName do throwError "missing private helper {countedName}"
+  let counted := mkIdent countedName
+  let sameName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.sameTaskModulo
+  unless (← getEnv).contains sameName do throwError "missing private helper {sameName}"
+  let same := mkIdent sameName
+  let forgetName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.forgetTask
+  unless (← getEnv).contains forgetName do throwError "missing private helper {forgetName}"
+  let forget := mkIdent forgetName
+  let transportName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.count_eq_of_active_membership
+  unless (← getEnv).contains transportName do throwError "missing private helper {transportName}"
+  let transport := mkIdent transportName
+  let monoName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.countSpec_mono
+  unless (← getEnv).contains monoName do throwError "missing private helper {monoName}"
+  let mono := mkIdent monoName
+  let currentName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.find
+  unless (← getEnv).contains currentName do throwError "missing private helper {currentName}"
+  let current := mkIdent currentName
+  elabCommand (← `(
+    def findBefore (env : Environment) (fuel : Nat) (task : Task) :
+        List (($entry:ident) env) → Option (($counted:ident) env fuel task)
+      | [] => none
+      | entry :: rest =>
+        if hf : fuel = entry.fuel then
+          match ($same:ident) (($forget:ident) task) (($forget:ident) entry.task) entry.selfSupport with
+          | none => findBefore env fuel task rest
+          | some ⟨ht⟩ => some ⟨entry.result, by
+              cases hf
+              exact (($transport:ident) env entry.fuel task entry.task ht).trans entry.proof⟩
+        else if hle : entry.fuel ≤ fuel then
+          match hr : entry.result with
+          | .ok (some n) =>
+            match ($same:ident) (($forget:ident) task) (($forget:ident) entry.task) entry.selfSupport with
+            | none => findBefore env fuel task rest
+            | some ⟨ht⟩ => some ⟨.ok (some n), by
+                have hs := ($mono:ident) env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
+                exact (($transport:ident) env fuel task entry.task ht).trans hs⟩
+          | _ => findBefore env fuel task rest
+        else findBefore env fuel task rest
+  ))
+  elabCommand (← `(
+    theorem find_exact (env : Environment) (fuel : Nat) (task : Task)
+        (prepared : { t // t = ($forget:ident) task }) (entries : List (($entry:ident) env)) :
+        ($current:ident) env fuel task prepared entries = findBefore env fuel task entries := by
+      rcases prepared with ⟨normalized, he⟩
+      cases he
+      induction entries with
+      | nil => rfl
+      | cons entry rest ih =>
+        simpa only [$current:ident, findBefore, ih]))
+end Solidity.Examples.Goals.Pins.PreparedLookupFixture
