@@ -382,6 +382,15 @@ theorem hoistBinop_ring_names (K : Contract) (op : RingOp) (a b : String)
       List.nil_append, bind_assoc, Bool.false_or, ite_self]
     rfl
 
+private theorem ring_checkedNarrow_none (K : Contract) (Γ : ECtx)
+    (op : RingOp) (a b : String) :
+    checkedNarrow? K Γ (.binop (rawOp op) (.name a) (.name b)) = none := by
+  cases typed : intTyOf K Γ (.binop (rawOp op) (.name a) (.name b)) with
+  | none => cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
+  | some ty =>
+    rcases ty with ⟨p, n⟩
+    cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
+
 /-- The actual public structural hoister preserves the wrapping local ring.
 This equation needs no recursive statement or call-producer identification. -/
 theorem hoist_ring_names (K : Contract) (op : RingOp) (a b : String)
@@ -389,12 +398,7 @@ theorem hoist_ring_names (K : Contract) (op : RingOp) (a b : String)
     hoist K (.binop (rawOp op) (.name a) (.name b)) sc (Γ, k) memo =
       .ok ((([], .binop (rawOp op) (.name a) (.name b)), (Γ, k)), memo) := by
   have pair := hoistBinop_ring_names K op a b sc Γ k memo
-  have hn (Γ : ECtx) : checkedNarrow? K Γ (.binop (rawOp op) (.name a) (.name b)) = none := by
-    cases typed : intTyOf K Γ (.binop (rawOp op) (.name a) (.name b)) with
-    | none => cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
-    | some ty =>
-      rcases ty with ⟨p, n⟩
-      cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
+  have hn := fun Γ => ring_checkedNarrow_none K Γ op a b
   rw [ElabHoist.hoist_structural_eq K _ rfl]
   have hf : (liftM (RawExpr.binop (rawOp op) (.name a) (.name b)).foldConst :
       ElabM RawExpr) = pure (.binop (rawOp op) (.name a) (.name b)) := by cases op <;> rfl
@@ -434,12 +438,7 @@ theorem hoistTop_ring_modulus (K : Contract) (op : RingOp) (a b : String) (modul
     extract_lets
     rw [hf]
     simp -zeta only [pure_bind]
-  have hn (Γ : ECtx) : checkedNarrow? K Γ (.binop (rawOp op) (.name a) (.name b)) = none := by
-    cases typed : intTyOf K Γ (.binop (rawOp op) (.name a) (.name b)) with
-    | none => cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
-    | some ty =>
-      rcases ty with ⟨p, n⟩
-      cases op <;> simp only [rawOp] at typed ⊢ <;> simp [checkedNarrow?, typed]
+  have hn := fun Γ => ring_checkedNarrow_none K Γ op a b
   have narrow (Γ : ECtx) : hasNarrow K Γ (.binop (rawOp op) (.name a) (.name b)) = false := by
     simp only [hasNarrow, RawExpr.any]
     rw [hn]
