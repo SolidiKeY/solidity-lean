@@ -8,8 +8,9 @@ approves this statement (plan step `pg-playground-statement-draft`).
 The playground (`site/`, `site/runtime.txt`) sends the solc AST of the edited
 source to the browser build of `Solidity.Tools.DirectRuntime.checkString`, which
 runs `DirectRuntime.check`, and shows each returned row as `proved`, `wrong` or
-`unknown` (`resultHtml` in `site/playground.mjs`: status `"proved"` is proved,
-`"refuted"` is wrong, every other status is unknown). The compiler, the worker
+`unknown` (`resultHtml` in `site/app.js`, re-exported by `site/playground.mjs`:
+status `"proved"` is proved, `"refuted"` is wrong, every other status is
+unknown). The compiler, the worker
 and the page are JS that Lean cannot see, so the statement is about the Lean
 run the page displays: for every request, `DirectRuntime.checkWithGoals` (which
 returns exactly the rows of `check`, `checkWithGoals_forget`) retains each
@@ -20,6 +21,12 @@ obligation it decided, and
   nothing);
 * `Covered`: each row the page shows as proved or wrong is backed by a captured
   goal of the same function and source identity with the same verdict.
+
+Caveat: when the first evaluation is `pending` and the function has an
+annotated loop, the shown row comes from the runtime's retry, whose captured
+obligation is built from the body with loop annotations removed
+(`unrollLoops`); this draft judges that verdict against the retry obligation,
+not the annotated one.
 
 The recorded Lean example pages (`site/examples.json` projects, recorded by
 `scripts/site/export.mjs` from the language server) are not part of this draft:
