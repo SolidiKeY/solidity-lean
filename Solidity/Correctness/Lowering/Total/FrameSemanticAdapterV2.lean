@@ -212,9 +212,9 @@ reachability or read obligations; synchronization remains UNPROVED.
 /-!
 ## Contract preparation after Q3 (publication7527; NOT an adopted interface)
 
-Q3 assigns preparation only. The following is a reviewable candidate and its
-proof obligations, not Lean declarations, a semantic selection, or a proof.
-In particular the numeric projection below requires a new project decision.
+Q3 assigned preparation only. H9129 selects candidate J for further exact
+specification, including the numeric projection below and empty initial net.
+This remains specification work, not adoption of changed runtime semantics.
 No existing runtime, Source definition, literal operand or interface changes.
 
 Candidate J separates a lossless authority record from a native view. At a
@@ -352,13 +352,13 @@ It is not J and is not authorized by Q3. No new file or core change is requested
 as if already approved. If common-header synchronization refuses, preserve the
 pending native journal and stop dependent work under H1613/H1925.
 
-Decision requested: authorize implementation/review of candidate J's explicit
-lossless journal plus quotient/remainder representation and all commutation
-obligations, OR continue preparation of the alternative native-journal design
-before any implementation. Neither option grants proof acceptance, exclusions,
-modulo adoption in existing semantics, or completion. No recommendation follows
-from the raw-balance witness: it refutes direct exact raw selfBalance equality,
-not every richer relation and not complete compiler-result equivalence.
+H9129 selects J for further exact specification; the alternative executor is
+not selected. Retain all original raw observations and prove each commutation
+obligation, preserving counterexamples on failure. Selection gives no proof
+acceptance, input exclusion or change to existing operations. The exact
+balance component and its funding boundary below are specification controls,
+not a replacement executor or a frozen shared interface. The direct raw-balance
+witness does not establish complete compiler-result inequivalence.
 -/
 
 namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
@@ -731,5 +731,124 @@ example (kernel : Goals.elabKernelTotal) (e : SourceExecution source)
  Quot.sound] -/
 #guard_msgs in
 #print axioms raw_balance_authority_obstruction
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- H9129 candidate-only balance specification. Raw authority remains exact;
+the high part is retained alongside the existing native uint view. This
+private carrier installs no runtime interface or new operation semantics. -/
+private structure CandidateJBalance where
+  raw : Nat
+  low : PrimTy.uint.Denote
+  high : Nat
+  reconstruct : raw = low.1.toNat + Source.Monetary.wordLimit * high
+
+private def candidateJBalance (raw : Nat) : CandidateJBalance where
+  raw := raw
+  low := Simulation.wordDenote (Source.Monetary.wordView raw)
+  high := raw / Source.Monetary.wordLimit
+  reconstruct := by
+    change raw = raw % Source.Monetary.wordLimit +
+      Source.Monetary.wordLimit * (raw / Source.Monetary.wordLimit)
+    exact (Nat.mod_add_div raw Source.Monetary.wordLimit).symm
+
+/-- The selected representation retains every raw balance, without Fits. -/
+private theorem candidateJBalance_exact (raw : Nat) :
+    (candidateJBalance raw).raw = raw ∧
+    raw = (candidateJBalance raw).low.1.toNat +
+      Source.Monetary.wordLimit * (candidateJBalance raw).high :=
+  ⟨rfl, (candidateJBalance raw).reconstruct⟩
+
+/-- Equal low/high pairs recover equal raw authorities; the low part alone
+has no such claim. This is data fidelity, not operation commutation. -/
+private theorem candidateJBalance_injective {a b : Nat}
+    (low : (candidateJBalance a).low = (candidateJBalance b).low)
+    (high : (candidateJBalance a).high = (candidateJBalance b).high) : a = b := by
+  have ha := (candidateJBalance_exact a).2
+  have hb := (candidateJBalance_exact b).2
+  rw [low, high] at ha
+  exact ha.trans hb.symm
+
+/-- A concrete failed funding obligation for the selected candidate: the
+actual Source monetary debit accepts one unit from raw 2^256, whereas the
+unchanged native funding test refuses with its selected low selfBalance.
+The high part is retained but canPay does not consult it. This is not a
+reached compiler-call witness or a five-subject synchronization proof. -/
+theorem candidateJ_funding_obstruction {C : Contract} {G : Ctx}
+    (base : State C G) (addr : PrimTy.uint.Denote) :
+    ∃ (low : PrimTy.uint.Denote) (high : Nat),
+      Source.Monetary.wide = low.1.toNat + Source.Monetary.wordLimit * high ∧
+      high = 1 ∧ low.1 = 0 ∧
+      Source.Monetary.debit? Source.Monetary.wide ⟨1, by decide⟩ =
+        some (2 ^ 256 - 1) ∧
+      ({ base with selfBalance := low, net := [] } : State C G).canPay addr
+        (Simulation.wordDenote ⟨1, by decide⟩) = false := by
+  refine ⟨(candidateJBalance Source.Monetary.wide).low,
+    (candidateJBalance Source.Monetary.wide).high,
+    (candidateJBalance_exact _).2, ?_, ?_, Source.Monetary.wide_debit, ?_⟩
+  · decide
+  · decide
+  · simp [State.canPay, candidateJBalance, Simulation.wordDenote,
+      Source.Monetary.wordView, Source.Monetary.wide, Source.Monetary.wordLimit]
+
+/-- The lossless pair discriminates zero from the wide raw amount even though
+both native views are zero; retaining it does not repair the funding test. -/
+example : (candidateJBalance 0).low = (candidateJBalance Source.Monetary.wide).low ∧
+    (candidateJBalance 0).high ≠ (candidateJBalance Source.Monetary.wide).high := by
+  refine ⟨by decide, ?_⟩
+  intro high
+  have bad := candidateJBalance_injective (a := 0) (b := Source.Monetary.wide)
+    (by decide) high
+  have nonzero : Source.Monetary.wide ≠ 0 := by decide
+  exact nonzero bad.symm
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- The selected balance view coexists with the actual emitted caller read.
+Local read agreement does not discharge the failed funding obligation. This
+control does not assert that the emitted empty branch performs a payment. -/
+example (kernel : Goals.elabKernelTotal) (base : State contract [])
+    (e : SourceExecution source) :
+    let wide := wideSource e
+    ∃ (st : State contract [.val .bool]) (high : Nat) (b : Bool),
+      PipelineObservation request output before parts program st (execute program.2 st) ∧
+      (wide.initial.2.ex.world.accounts wide.frame.this).balance = st.selfBalance.1.toNat + Source.Monetary.wordLimit * high ∧
+      high = 1 ∧ st.net = [] ∧ condition.evalT st = .ok b ∧
+      (Source.evalE wide.glob wide.frame 1 (.local (.here : Source.Idx [.bool] .bool))
+        (plan := wide.plan) (calldataKnown := wide.calldataKnown)).run wide.initial =
+          (.ok (.val (.bool b)), wide.initial) ∧
+      Source.Monetary.debit? (wide.initial.2.ex.world.accounts wide.frame.this).balance
+        ⟨1, by decide⟩ = some (2 ^ 256 - 1) ∧
+      st.canPay (PrimTy.dflt .uint) (Simulation.wordDenote ⟨1, by decide⟩) = false := by
+  dsimp only
+  obtain ⟨_, _, _, _, _, _, _, _, _, raw, _⟩ := raw_balance_authority_obstruction kernel e
+  obtain ⟨low, high, reconstructed, hi, _, debit, funding⟩ :=
+    candidateJ_funding_obstruction base (PrimTy.dflt .uint)
+  obtain ⟨_, _, initial⟩ := decoded_entry_read decoded (pipeline kernel)
+  obtain ⟨st, globals, _, observation, reads⟩ :=
+    initial { base with selfBalance := low, net := [] } (wideSource e)
+  obtain ⟨j, b, _, _, read, _, value⟩ := reads .here 0
+  cases j with
+  | here =>
+    have balance := congrArg (fun s : State contract [] => s.selfBalance) globals
+    have net := congrArg (fun s : State contract [] => s.net) globals
+    refine ⟨st, high, b, observation, ?_, hi, net, value, read, ?_, ?_⟩
+    · rw [raw]
+      change st.selfBalance = low at balance
+      rw [balance]
+      exact reconstructed
+    · rw [raw]
+      exact debit
+    · change st.glob.canPay (PrimTy.dflt .uint) _ = false
+      rw [globals]
+      exact funding
+  | there j => cases j
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition

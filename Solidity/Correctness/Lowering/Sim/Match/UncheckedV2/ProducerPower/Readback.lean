@@ -221,4 +221,137 @@ theorem capture_writeback_execute [FreshNames] (K : Contract) (names : ECtx)
                   (if Var.ofName (toString (Var.fresh "se" counter)) = Var.ofName exponent then
                     .here else .there power))))).evalT (state.push (t := .val .uint) word) <;> rfl
 
+open UncheckedQuotRemProducerV2 in
+/-- Runtime signed readback of the actual converted base, retaining the parsed
+exponent choice. This consumes checked readback, not a Source-slot equality. -/
+private theorem captured_signed_power_run [FreshNames] {E : Source.Env}
+    (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (K : Contract) (names : ECtx) (exponent : String) (counter width bits : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (exponentValid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (state : State K names.toNCtx.ctx) (x y : Int)
+    (hx : (SignedWidthCasts.ty width valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty width valid).hi)
+    (hy : (UnsignedNarrowing.ty bits exponentValid).lo ≤ y ∧
+      y ≤ (UnsignedNarrowing.ty bits exponentValid).hi)
+    (readBase : TEnv.get input state.env = integerValue (SignedWidthCasts.ty width valid) x hx)
+    (readExponent : TEnv.get power state.env =
+      integerValue (UnsignedNarrowing.ty bits exponentValid) y hy) :
+    let name := toString (Var.fresh "se" counter)
+    let first : ECtx := (name, .val .uint 256) :: names
+    let selected : Idx first.toNCtx.ctx (.val .uint) :=
+      if Var.ofName name = Var.ofName exponent then .here else .there power
+    let word := integerValue .u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x)
+    let n := if Var.ofName name = Var.ofName exponent then Source.IntTy.u256.wrap x else y
+    (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local selected)))).evalT
+        (state.push (t := .val .uint) word) =
+      .ok (integerValue (SignedWidthCasts.ty width valid)
+        ((SignedWidthCasts.ty width valid).wrap (x^n.toNat))
+        ((SignedWidthCasts.ty width valid).wrap_mem (x^n.toNat))) := by
+  dsimp only
+  let name := toString (Var.fresh "se" counter)
+  let first : ECtx := (name, .val .uint 256) :: names
+  have baseType : first.toNCtx.lookupTy (Var.ofName name) = some (.val .uint) := by
+    rw [scalar_capture_lookup]
+    simp only [↓reduceIte]
+  have exponentType' : first.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint) := by
+    rw [scalar_capture_lookup, exponentType]
+    split <;> rfl
+  have exponentIndex' : first.toNCtx.idx (Var.ofName exponent) (.val .uint) =
+      .ok (if Var.ofName name = Var.ofName exponent then .here else .there power) := by
+    by_cases same : Var.ofName name = Var.ofName exponent
+    · rw [if_pos same]
+      exact scalar_capture_idx_same names name exponent .uint 256 same
+    · rw [if_neg same, scalar_capture_idx_ne names name exponent .uint .uint 256 same,
+        exponentIndex]
+      rfl
+  have spelling := signed_power_check K first.toNCtx name exponent width .here
+    (if Var.ofName name = Var.ofName exponent then .here else .there power)
+    baseType (scalar_capture_idx_same names name name .uint 256 rfl)
+    exponentType' exponentIndex'
+  have checked := signed_conversion_readback G F st K names exponent counter width bits valid
+    exponentValid input power exponentType exponentIndex state x y hx hy readBase readExponent
+  dsimp only at checked
+  rw [WordCasts.to_uint_run state (.simple (.local input)) x
+    (SignedWidthCasts.word_range width valid x hx) (congrArg Except.ok readBase), spelling] at checked
+  exact Except.ok.inj (Except.ok.inj checked)
+
+/-- Actual operand reads determine the complete primitive capture/writeback
+result at every supported signed width. Freshness and fit refusals still run;
+parsed aliases select the converted exponent and destination exactly as emitted. -/
+theorem capture_writeback_result [FreshNames] {E : Source.Env}
+    (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth counter : Nat)
+    (baseRows destinationRows : List (String × Nat))
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rawBase : Semantics.lookupBy base names = some (.val .int width baseRows))
+    (rawDestination : Semantics.lookupBy destination names = some (.val .int destinationWidth destinationRows))
+    (input out : Idx names.toNCtx.ctx (.val .int))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .int))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .int) = .ok input)
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .int) = .ok out)
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo)
+    (state : State K names.toNCtx.ctx) (bits : Nat)
+    (exponentValid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (u v : Int)
+    (hu : (SignedWidthCasts.ty width valid).lo ≤ u ∧ u ≤ (SignedWidthCasts.ty width valid).hi)
+    (hv : (UnsignedNarrowing.ty bits exponentValid).lo ≤ v ∧
+      v ≤ (UnsignedNarrowing.ty bits exponentValid).hi)
+    (readBase : TEnv.get input state.env = integerValue (SignedWidthCasts.ty width valid) u hu)
+    (readExponent : TEnv.get power state.env =
+      integerValue (UnsignedNarrowing.ty bits exponentValid) v hv) :
+    let x := toString (Var.fresh "se" counter)
+    let y := toString (Var.fresh "se" (counter + 1))
+    let first : ECtx := (x, .val .uint 256) :: names
+    let after : ECtx := (y, .val .int width) :: first
+    let selected := if Var.ofName x = Var.ofName exponent then Source.IntTy.u256.wrap u else v
+    let word := integerValue .u256 (Source.IntTy.u256.wrap u) (Source.IntTy.u256.wrap_mem u)
+    let value := integerValue (SignedWidthCasts.ty width valid)
+      ((SignedWidthCasts.ty width valid).wrap (u^selected.toNat))
+      ((SignedWidthCasts.ty width valid).wrap_mem (u^selected.toNat))
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture K "uint" (.name base)
+        let (Q, result) ← castCapture K (tyName .int width)
+          (.binop .powW word (.name exponent))
+        pure (P ++ Q, result) : ElabM (SProg K × RawExpr))
+      let writeback ← elabStmt1With K rc (.assign (.name destination) result)
+      pure (captures ++ writeback) : ElabM (SProg K)) scope (names, counter) memo).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = (do
+      checkFresh K names x
+      checkFresh K first y
+      fitCheck K after .int destinationWidth (.name y)
+      if Var.ofName y ≠ Var.ofName destination ∧ Var.ofName x = Var.ofName destination then
+        .error "a int where a uint is expected"
+      else
+        let final := if Var.ofName y = Var.ofName destination then
+            (state.push (t := .val .uint) word).push (t := .val .int) value
+          else ((state.setLocal out value).push (t := .val .uint) word).push
+            (t := .val .int) value
+        pure (.ok (.ok (⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+          ⟨final, by dsimp only [final]; split <;> exact List.prefix_refl _⟩⟩ : Sigma (Out K state.H))),
+          (after, counter + 1 + 1), memo)) := by
+  dsimp only
+  rw [capture_writeback_execute K names destination base exponent width destinationWidth counter
+    baseRows destinationRows valid rawBase rawDestination input out baseType baseIndex
+    destinationType destinationIndex power exponentType exponentIndex rc scope memo state]
+  have conversion := WordCasts.to_uint_run state (.simple (.local input)) u
+    (SignedWidthCasts.word_range width valid u hu) (congrArg Except.ok readBase)
+  have readback := captured_signed_power_run G F st K names exponent counter width bits valid
+    exponentValid input power exponentType exponentIndex state u v hu hv readBase readExponent
+  dsimp only at readback
+  simp only [conversion, bind, Except.bind, pure, Except.pure, readback]
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
