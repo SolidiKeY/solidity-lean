@@ -113,6 +113,25 @@ theorem Tree.routeMode_at {e child} (t : Tree e) (subtree : Tree child)
   simp only [AnnotatedExpr.Mode.at, Tree.routeMode, routing]
   cases childOrigins suffix <;> simp [Tree.at_append, found]
 
+/-- Complete suffix equality requires fallback agreement at every failed query,
+including helper and nonexistent expression paths, not just operational occurrences. -/
+theorem Tree.routeMode_fallback_at {raw} (tree : Tree raw)
+    (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode) (path : List Nat)
+    (agree : ∀ suffix, (origins (path ++ suffix)).bind tree.at = none →
+      before (path ++ suffix) = after (path ++ suffix)) :
+    (tree.routeMode origins before).at path = (tree.routeMode origins after).at path := by
+  funext suffix
+  cases mapped : origins (path ++ suffix) with
+  | none =>
+    have same := agree suffix (by simp [mapped])
+    simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, same]
+  | some origin =>
+    cases queried : tree.at origin with
+    | none =>
+      have same := agree suffix (by simp [mapped, queried])
+      simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, queried, same]
+    | some child => simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, queried]
+
 /-- Fallback flags matter only at actual expression occurrences whose raw query fails.
 Successful origins fix their own flag; no injectivity or raw-child typing is needed. -/
 theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
@@ -132,6 +151,38 @@ theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
       have same := agree path e found (by simp [mapped, queried])
       simp [Tree.routeMode, mapped, queried, same]
     | some child => simp [Tree.routeMode, mapped, queried]
+/-- The failed-query suffix condition is also necessary: successful origins erase
+fallback differences, but every failed query exposes its fallback flag verbatim. -/
+theorem Tree.routeMode_fallback_at_iff {raw} (tree : Tree raw)
+    (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode) (path : List Nat) :
+    (tree.routeMode origins before).at path = (tree.routeMode origins after).at path ↔
+      ∀ suffix, (origins (path ++ suffix)).bind tree.at = none →
+        before (path ++ suffix) = after (path ++ suffix) := by
+  constructor
+  · intro same suffix absent
+    have atSuffix := congrFun same suffix
+    change tree.routeMode origins before (path ++ suffix) =
+      tree.routeMode origins after (path ++ suffix) at atSuffix
+    simpa only [tree.routeMode_fallback origins before _ absent,
+      tree.routeMode_fallback origins after _ absent] using atSuffix
+  · exact tree.routeMode_fallback_at origins before after path
+
+/-- Operational mode agreement is equivalent to fallback agreement precisely at
+failed queries of actual expression occurrences. This is not an equivalence with
+runtime equality, which can hold even when unused checked flags differ. -/
+theorem Tree.routeMode_fallback_agree_iff {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode) :
+    root.ModesAgree (tree.routeMode origins before) (tree.routeMode origins after) ↔
+      ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+        (origins path).bind tree.at = none → before path = after path := by
+  constructor
+  · intro same path τ e found absent
+    have atPath := same path e found
+    simpa only [tree.routeMode_fallback origins before _ absent,
+      tree.routeMode_fallback origins after _ absent] using atPath
+  · exact tree.routeMode_fallback_agree root origins before after
+
 /-- Routed fallback locality preserves the complete computation for expressions and
 all helper kinds, at every horizon, plan, calldata flag and argument direction. -/
 theorem Tree.eval_routeMode_fallback {raw E Γ} (tree : Tree raw)
@@ -262,6 +313,19 @@ def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
   tree := link.tree
   origin := link.origin
   checked := link.checked
+/-- Reannotate a routed parent while preserving the child's entire annotation and
+raw provenance. Successful origins supply their flags; failed suffix queries require
+local fallback agreement. No whole-parent evaluation claim is made. -/
+def Placement.reannotateRouted {e E Δ τ σ} (raw : Tree e)
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw (AnnotatedExpr.Expr.mk root (raw.routeMode origins before)) child)
+    (agree : ∀ suffix, (origins (link.path ++ suffix)).bind raw.at = none →
+      before (link.path ++ suffix) = after (link.path ++ suffix)) :
+    Placement raw (AnnotatedExpr.Expr.mk root (raw.routeMode origins after)) child :=
+  link.reannotate _ ((raw.routeMode_fallback_at origins before after link.path agree).symm.trans
+    (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
+
 /-- Installing on a divergent branch preserves an established placement in full.
 The explicit path split proves disjointness; no whole-parent evaluation equality is claimed. -/
 def Placement.replaceElsewhere {e E Δ τ σ} {raw : Tree e}

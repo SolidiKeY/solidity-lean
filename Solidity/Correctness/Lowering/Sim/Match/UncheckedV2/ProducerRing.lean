@@ -455,6 +455,80 @@ theorem castCapture_signed_operand (K : Contract) (Γ : ECtx)
   rfl
 
 
+/-- The second signed operand retains its original slot after a word capture.
+Parsed-name noncollision is explicit: raw-name freshness alone does not state
+this representation property. The next freshness error and full states remain exact. -/
+theorem castCapture_signed_operand_after_word (K : Contract) (Γ : ECtx)
+    (capture a : String) (bits k : Nat)
+    (separate : Var.ofName capture ≠ Var.ofName a)
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, .val .uint 256) :: Γ
+    castCapture K "uint" (.name a) sc (after, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh K after (toString x)
+          pure ((([SStmt.of after.toNCtx (.declLocal .uint x (some
+            (.unop .toUint rfl rfl (.simple (.local (.there ia))))))],
+            .name (toString x)),
+            ((toString x, .val .uint 256) :: after, k + 1)), memo)) := by
+  have different : a ≠ capture := fun h => separate (congrArg Var.ofName h.symm)
+  have raw : Semantics.lookupBy a ((capture, .val .uint 256) :: Γ) =
+      some (.val .int bits) := by simp [Semantics.lookupBy, different, ha]
+  have typed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).lookupTy
+      (Var.ofName a) = some (.val .int) := by
+    change (if Var.ofName capture = Var.ofName a then _ else _) = _
+    simp only [separate, ↓reduceIte]
+    exact hta
+  have indexed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).idx
+      (Var.ofName a) (.val .int) = .ok (.there ia) := by
+    change NCtx.idx ((Var.ofName capture, .val .uint) :: Γ.toNCtx)
+      (Var.ofName a) (.val .int) = _
+    simp only [NCtx.idx, NCtx.find, separate, ↓reduceDIte, ↓reduceIte] at hia ⊢
+    cases h : Γ.toNCtx.find (Var.ofName a) (.val .int) <;> simp_all [Except.map]
+  exact castCapture_signed_operand K ((capture, .val .uint 256) :: Γ)
+    a bits k raw (.there ia) typed indexed sc memo
+
+/-- The outer signed capture reads the two actual generated word slots. Their
+lookup and index equations are derived from production-name round trips, for
+both operand schedules and every supported signed width. Original locals may
+alias; the next generated-name refusal is retained rather than assumed away. -/
+theorem castCapture_signed_ring_after_words (K : Contract) (Γ : ECtx)
+    (bits k : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (op : RingOp) (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let after : ECtx := (y, .val .uint 256) :: (x, .val .uint 256) :: Γ
+    castCapture K (tyName .int bits)
+      (.binop (rawOp op) (.name (if ltr then x else y))
+        (.name (if ltr then y else x))) sc (after, k + 2) memo =
+      (do let z := Var.fresh "se" (k + 2)
+          checkFresh K after (toString z)
+          pure ((([SStmt.of after.toNCtx (.declLocal .int z (some
+            (signedAtValue bits (wrappingValue .u256 op
+              (.simple (.local (if ltr then .there .here else .here)))
+              (.simple (.local (if ltr then .here else .there .here)))))))],
+            .name (toString z)),
+            ((toString z, .val .int bits) :: after, k + 2 + 1)), memo)) := by
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  have distinct : toString (Var.fresh "se" k) ≠ toString (Var.fresh "se" (k + 1)) := by
+    intro eq
+    have := congrArg Var.ofName eq
+    rw [parse k, parse (k + 1)] at this
+    cases this
+  dsimp only
+  cases ltr <;>
+    apply castCapture_signed_ring K _ _ _ _ bits (k + 2) op
+      (signed_ring_cast_type bits valid)
+  all_goals
+    simp [Semantics.lookupBy, distinct, Ne.symm distinct, ECtx.toNCtx,
+      LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, parse, Except.map]
+
 /-- Actual final writeback between same-width primitive locals. This includes
 name aliasing and preserves the complete elaborator state and memo. No emitted
 assignment or intermediate checking result is a premise. -/
