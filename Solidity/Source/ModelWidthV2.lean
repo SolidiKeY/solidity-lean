@@ -719,4 +719,150 @@ theorem uncheckedNegation_agrees {D : Source.Layout} (t : Integer)
       | storRef h _ => cases h
       | cdRef h _ _ => cases h
 
+/-- Actual model word complement agrees with native Source bit-not at every
+metadata width and checkedness, without requiring the operand to fit metadata. -/
+theorem unsignedComplement_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (v : Value D (.integer ⟨false, bits⟩)) :
+    ∃ w : Solidity.PrimTy.uint.Denote,
+      Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, bits⟩ v) = some w ∧
+      Source.unaryVal checked .bitNot v = .ok (ofModel ⟨false, bits⟩ w) := by
+  cases v with
+  | int x hx =>
+    have wrap : (Integer.carrier ⟨false, bits⟩).wrap (Source.Int.bitNot x) =
+        Solidity.Semantics.uintBound - 1 - x := by
+      change 0 ≤ x ∧ x ≤ ((2^256-1 : Nat) : Int) at hx
+      change (-x-1) % Solidity.Semantics.uintBound = _
+      rw [← Int.add_emod_left Solidity.Semantics.uintBound (-x-1)]
+      have h : Solidity.Semantics.uintBound + (-x-1) =
+          Solidity.Semantics.uintBound-1-x := by omega
+      rw [h]
+      apply Int.emod_eq_of_lt <;> unfold Solidity.Semantics.uintBound <;> omega
+    let value : Value D (.integer ⟨false, bits⟩) :=
+      Source.intWrap (Integer.carrier ⟨false, bits⟩) (Source.Int.bitNot x)
+    refine ⟨toModel ⟨false, bits⟩ value, ?_, ?_⟩
+    · have range := (carrier_range_iff ⟨false, bits⟩ _).mpr
+        ((Integer.carrier ⟨false, bits⟩).wrap_mem (Source.Int.bitNot x))
+      rw [wrap] at range
+      change Solidity.PrimTy.uint.ofInt? (Solidity.Semantics.uintBound-1-x) = _
+      rw [show Solidity.PrimTy.uint.ofInt? (Solidity.Semantics.uintBound-1-x) =
+        some ⟨_, range⟩ from dif_pos range]
+      congr 1
+      exact Subtype.ext wrap.symm
+    · rw [ofModel_toModel]
+      rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual model signed word complement through the unsigned word operations. -/
+def signedComplementModel (a : Solidity.PrimTy.int.Denote) :
+    Option Solidity.PrimTy.int.Denote := do
+  let x ← Solidity.UnOp.evalT .toUint rfl a
+  let y ← Solidity.UnOp.evalT .bnot rfl x
+  Solidity.UnOp.evalT .toInt rfl y
+
+/-- Unsigned reduction before complement preserves the resulting signed word. -/
+theorem signedComplement_word (bits : Nat) (x : Int) :
+    (Integer.carrier ⟨true, bits⟩).wrap
+      ((Integer.carrier ⟨false, bits⟩).wrap
+        (Source.Int.bitNot ((Integer.carrier ⟨false, bits⟩).wrap x))) =
+      (Integer.carrier ⟨true, bits⟩).wrap (Source.Int.bitNot x) := by
+  have modEq : Source.Int.bitNot (x % Solidity.Semantics.uintBound) %
+      Solidity.Semantics.uintBound = Source.Int.bitNot x % Solidity.Semantics.uintBound := by
+    have h := Int.sub_emod (-1) (x % Solidity.Semantics.uintBound) Solidity.Semantics.uintBound
+    rw [Int.emod_emod] at h
+    rw [← Int.sub_emod] at h
+    simpa only [Source.Int.bitNot, show ∀ y : Int, -y - 1 = -1 - y by omega] using h
+  simp only [Integer.carrier, Source.IntTy.wrap, Source.wrapBits, Source.bitsHi,
+    Bool.false_eq_true, false_and, if_false, true_and, if_true, Int.emod_emod]
+  unfold Solidity.Semantics.uintBound at modEq
+  rw [modEq]
+
+/-- Signed complement uses actual casts and model bit-not and agrees with
+native Source for all metadata widths, signed carrier values and checkedness. -/
+theorem signedComplement_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨true, bits⟩)) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      signedComplementModel (toModel ⟨true, bits⟩ a) = some v ∧
+      Source.unaryVal checked .bitNot a = .ok (ofModel ⟨true, bits⟩ v) := by
+  obtain ⟨w, hw, hs⟩ := unsignedComplement_agrees bits checked (carrierSignValue false a)
+  refine ⟨toModel ⟨true, bits⟩ (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ w)), ?_, ?_⟩
+  · unfold signedComplementModel
+    rw [carrierSign_toUint bits a]
+    change (Solidity.UnOp.evalT .bnot rfl _).bind _ = _
+    rw [hw]
+    change Solidity.UnOp.evalT .toInt rfl w = _
+    have h := carrierSign_toInt (D := D) bits (ofModel ⟨false, bits⟩ w)
+    rw [toModel_ofModel] at h
+    exact h
+  · rw [ofModel_toModel]
+    cases a with
+    | int x hx =>
+      change Except.ok (Source.intWrap (Integer.carrier ⟨false, bits⟩)
+        (Source.Int.bitNot ((Integer.carrier ⟨false, bits⟩).wrap x))) =
+          Except.ok (ofModel ⟨false, bits⟩ w) at hs
+      have value := Except.ok.inj hs
+      rw [← value]
+      change Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩) (Source.Int.bitNot x)) =
+        Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩)
+          ((Integer.carrier ⟨false, bits⟩).wrap
+            (Source.Int.bitNot ((Integer.carrier ⟨false, bits⟩).wrap x))))
+      simp only [Source.intWrap, signedComplement_word]
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+
+/-- The actual model operator corresponding to each typed comparison family. -/
+def Comparison.toModel : Comparison → Solidity.BinOp
+  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eqB | .ne => .neB
+
+theorem Comparison.model_accepts (op : Comparison) (t : Integer) :
+    op.toModel.accepts t.prim = true := by
+  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
+
+theorem Comparison.model_result (op : Comparison) (t : Integer) :
+    op.toModel.ret t.prim = .bool := by cases op <;> rfl
+
+/-- Actual model operation, with its intrinsic Boolean result transported. -/
+def Comparison.evalModel (op : Comparison) (t : Integer) (a b : t.prim.Denote) : Option Bool :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
+    (op.toModel.evalT (op.model_accepts t) a b)
+
+/-- Both actual endpoints return exactly the same Boolean for every carrier
+value. Metadata widths impose no operand-range or spelling premise. -/
+theorem comparison_agrees {D : Source.Layout} (op : Comparison) (t : Integer)
+    (a b : Value D (.integer t)) :
+    ∃ value : Bool, Source.cmpVal op.toSource a b = .ok value ∧
+      op.evalModel t (toModel t a) (toModel t b) = some value := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      cases t with
+      | mk signed bits =>
+        cases signed <;> cases op <;> refine ⟨_, rfl, ?_⟩ <;>
+          first | rfl | exact congrArg some (decide_not (p := x = y)).symm
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- The comparison family also constructs an actual intrinsically typed model expression. -/
+def Comparison.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim) : Solidity.Val C Γ .bool :=
+  .binop op.toModel (op.model_accepts t) (op.model_result t) a b
+
+/-- Actual model expression evaluation, including either operand's error.
+This does not assert correspondence of arbitrary Source/model operand effects. -/
+theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
+    (state : Solidity.State C Γ) :
+    (op.modelExpr t a b).evalT state = (do
+      let x ← a.evalT state
+      let y ← b.evalT state
+      Solidity.TRes.ofOpt (op.evalModel t x y)) := by
+  cases op <;> rfl
+
 end Solidity.Source.ModelWidthV2

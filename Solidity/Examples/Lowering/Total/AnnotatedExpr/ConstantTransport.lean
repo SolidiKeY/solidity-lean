@@ -190,4 +190,19 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
       (by intro path σ child found absent; simp [Tree.at] at absent)
   exact ⟨t, folded, inferred, evaluated⟩
 
+/-- Every routed suffix uses a present raw root, so even arbitrary fallback changes
+preserve the complete placed child annotation, including its nonoperational paths. -/
+example {E : Source.Env} {Γ : Source.RCtx} (before after : Mode) :
+    let raw := Tree.fromRaw true (.num 1)
+    let term : Source.RExpr E Γ (.rational (Source.Q.ofInt 1)) := .const (Source.Q.ofInt 1)
+    Nonempty (Placement raw (Expr.mk term (raw.routeMode (fun _ => some []) after))
+      (Expr.mk term ((raw.routeMode (fun _ => some []) before).at []))) := by
+  dsimp only
+  let root : Expr E Γ (.rational (Source.Q.ofInt 1)) := ⟨.const (Source.Q.ofInt 1), fun _ => true⟩
+  let link : Decode.AnnotatedExpr.ChildLink root root := ⟨[], rfl⟩
+  have placed := Placement.ofRouted link (Tree.fromRaw true (.num 1)) (Tree.fromRaw true (.num 1))
+    (fun _ => some []) before [] rfl rfl
+  exact ⟨Placement.reannotateRouted _ _ _ before after placed
+    (by intro suffix absent; simp [Tree.at] at absent)⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
