@@ -739,4 +739,32 @@ example {D : Solidity.Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
 #print axioms carrierSign_toInt_modelRun
 #print axioms carrierSign_toUint_modelRun
 
+/-- Negative callers use the full signed carrier, irrespective of metadata. -/
+example : WrappingArithmetic.add.evalSigned ⟨-1, by decide⟩ ⟨2, by decide⟩ =
+    some ⟨1, by decide⟩ := rfl
+
+example : WrappingArithmetic.sub.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨((2^255 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.add.evalSigned
+    ⟨((2^255 - 1 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.mul.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨-1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example (D : Solidity.Source.Layout) (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨true, bits⟩)) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      op.evalSigned (toModel ⟨true, bits⟩ a) (toModel ⟨true, bits⟩ b) = some v ∧
+      Solidity.Source.binVal false op.toInteger.toSource a b =
+        .ok (ofModel ⟨true, bits⟩ v) := signedWrapping_agrees op bits a b
+
+#print axioms signedWrappingComposition_agrees
+#print axioms signedWrapping_source
+#print axioms signedWrapping_agrees
+#print axioms evalCarrier_signedWrapping_model
+
 end Solidity.Examples.Source.ModelWidthV2
