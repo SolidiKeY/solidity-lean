@@ -229,4 +229,86 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (bef
       (by intro path ρ term found absent; simp [Tree.at] at absent)
   exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
 
+private def castRouteOrigins : List Nat → Option (List Nat)
+  | [0] => some [0]
+  | _ => some [7]
+private def castRouteAfter : Mode
+  | [] | [0] => false
+  | _ => true
+
+/-- A missing raw query really uses fallback, while the mapped child root uses its
+stored checked flag even when the new fallback disagrees there. -/
+example :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    (castRouteOrigins [0, 1]).bind raw.at = none ∧
+    raw.routeMode castRouteOrigins (fun _ => true) [] = true ∧
+    raw.routeMode castRouteOrigins castRouteAfter [] = false ∧
+    castRouteAfter [0] = false ∧
+    raw.routeMode castRouteOrigins castRouteAfter [0] = true ∧
+    raw.routeMode castRouteOrigins castRouteAfter [0, 1] = true := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, rfl⟩
+  rw [Tree.routeMode_found (Tree.fromRaw true (.unop .toUint (.num 1)))
+    (Tree.fromRaw true (.num 1)) castRouteOrigins castRouteAfter [0] [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])]
+  exact Tree.checked_fromRaw true (.num 1)
+
+/-- Actual cast inference supplies the child query. Its entire routed suffix mode
+survives fallback changes at the parent and mapped root, including failed queries
+below the child; this statement asserts no parent evaluator correspondence. -/
+example (Γ : Source.Ctx) :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    Nonempty (Placement raw
+      (Expr.mk (castOneTyped Γ).toR (raw.routeMode castRouteOrigins castRouteAfter))
+      (Expr.mk (castOneChild Γ).term
+        ((raw.routeMode castRouteOrigins (fun _ => true)).at [0]))) := by
+  dsimp only
+  let placed := Placement.ofRouted (castOnePlacement Γ).toChildLink
+    (Tree.fromRaw true (.unop .toUint (.num 1))) (Tree.fromRaw true (.num 1))
+    castRouteOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  refine ⟨Placement.reannotateRouted _ _ _ (fun _ => true) castRouteAfter placed ?_⟩
+  intro suffix absent
+  change (castRouteOrigins ([0] ++ suffix)).bind
+    (Tree.fromRaw true (.unop .toUint (.num 1))).at = none at absent
+  change true = castRouteAfter ([0] ++ suffix)
+  cases suffix with
+  | nil =>
+    change (Tree.fromRaw true (.unop .toUint (.num 1))).at [0] = none at absent
+    rw [Tree.fromRaw_at_child true (i := 0) rfl []] at absent
+    contradiction
+  | cons i rest => rfl
+
+/-- Missing raw origins at the actual cast root and below its constant child use
+fallback. Changing only nonexistent sibling flags still joins exact child placement
+with full evaluator transport for the same actually inferred folded witness. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    let before := raw.routeMode castRouteOrigins (fun _ => true)
+    let after := raw.routeMode castRouteOrigins castOneMode
+    (castRouteOrigins []).bind raw.at = none ∧
+    (castRouteOrigins [0, 1]).bind raw.at = none ∧
+    before [1] = true ∧ after [1] = false ∧
+    ∃ t, ∃ folded : Source.Typed Γ t (.int Source.IntTy.u256),
+      Source.Typed.inferN 2 Γ t = some ⟨.int Source.IntTy.u256, folded⟩ ∧
+      Nonempty (Placement raw (Expr.mk folded.toR after)
+        (Expr.mk (castOneChild Γ).term (before.at [0]))) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (castOneTyped Γ).toR before).eval G F fuel plan known =
+          (Expr.mk folded.toR after).eval G F fuel plan known := by
+  dsimp only
+  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+  let placed := Placement.ofRouted (castOnePlacement Γ).toChildLink
+    (Tree.fromRaw true (.unop .toUint (.num 1))) (Tree.fromRaw true (.num 1))
+    castRouteOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  obtain ⟨t, folded, _, inferred, moved, _, _, _, evaluated⟩ :=
+    Placement.foldInput_routed (T := T) (R := R) (d := castOneTyped Γ)
+      (out := .unop .toUint (.num 1)) C 1 (.existing (.toUint (.num 1))) rfl rfl
+      (Tree.fromRaw true (.unop .toUint (.num 1))) castRouteOrigins
+      (fun _ => true) castOneMode placed
+      (by intro tail absent; rfl)
+      (by intro path ρ term found absent; exact castOneModes Γ path term found)
+  exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -669,4 +669,37 @@ theorem erc7201_effectfulWrongArity (μ : ElabV2.Call → ElabScope → α) (sc 
   apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
   exact ⟨rfl, rfl, by decide⟩
 
+/-- `abi.encodePacked(())` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem packed_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodePacked" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inl rfl⟩
+
+/-- `string.concat((0,))` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem concat_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "string.concat" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inr (Or.inl rfl)⟩
+
+/-- `bytes.concat((x++,))` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem concat_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "bytes.concat" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inr (Or.inr rfl)⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
