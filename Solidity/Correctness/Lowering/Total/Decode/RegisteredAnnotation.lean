@@ -206,6 +206,77 @@ theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
         have same := named_selected_subtrees ambient f ns args ps j key keyAt
         simp only [selected] at same
         exact same suffix
+/-- Route an entire selected argument subtree through its actual first-match origin,
+or through synthetic zero when no zipped value exists. Arbitrary child routing and
+fallback flags survive, including missing descendants. This is pre-recursion only. -/
+theorem named_selected_routeMode (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode) :
+    let selected := Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))
+    match namedOrigin key ns args with
+    | some i => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.named f ns args)).routeMode
+          (fun path => (origins path).map (i :: ·)) fallback
+    | none => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  dsimp only
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | none =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+  | some i =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+
+/-- Re-express an established original placement using the selected subtree's routed
+mode. The entire typed child and raw subtree survive; first-match selection supplies
+the mode equality rather than an independently assumed descendant-mode equation. -/
+def Placement.namedSelectedRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i)
+    (inner : Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.named f ns args)).routeMode
+        (fun path => (origins path).map (i :: ·)) fallback)) child)
+    (pathEq : inner.rawPath = i :: suffix) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [selected] at modes
+  rw [modes]
+  exact inner.namedSelected keyAt selected pathEq
+
+/-- A synthetic-zero placement likewise retains its complete typed child when routed
+through the selected call. No original named occurrence is invented for the default. -/
+def Placement.namedDefaultRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none)
+    (inner : Placement (Tree.fromRaw ambient (.num 0))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.num 0)).routeMode origins fallback)) child) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [missing] at modes
+  rw [modes]
+  exact inner.namedDefault keyAt missing
+
 /-- Construct an original named placement from an actual typed child and a selected
 raw lookup. The original lookup is derived from first-match selection, not assumed. -/
 def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
@@ -452,6 +523,32 @@ theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshName
   apply agree program out middle middleMemo
   rw [named_struct_eq] at run
   simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
+/-- Replace both the selected callback and its continuation using only the actual
+selected run and its successful returned states. Unselected callback behavior and
+unreached continuation states need not agree; original named guards remain intact. -/
+theorem Tree.hoistSyntax_named_bind_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next' program out) sc st memo :=
+  (Tree.hoistSyntax_named_continuation_congr C rc f ns args t ambient next next'
+    nonempty names effects sc st memo agree).trans
+    (Tree.hoistSyntax_named_callback_congr C rc rc' f ns args t ambient next'
+      nonempty names effects sc st memo callback)
+
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)

@@ -85,6 +85,19 @@ constructs a mode, not a proof that the supplied map relates semantic occurrence
 def Tree.routeMode {e} (t : Tree e) (origins : List Nat → Option (List Nat))
     (fallback : AnnotatedExpr.Mode) : AnnotatedExpr.Mode := fun path =>
   ((origins path).bind fun origin => (t.at origin).map fun child => child.2.checked).getD (fallback path)
+/-- Equal complete routed subtree queries give equal modes under the same fallback,
+even across distinct raw roots and path spaces. This transports supplied query facts;
+it does not establish that either occurrence map describes semantic production. -/
+theorem Tree.routeMode_congr_queries {a b} (left : Tree a) (right : Tree b)
+    (leftOrigins rightOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (same : ∀ path, (leftOrigins path).bind left.at = (rightOrigins path).bind right.at) :
+    left.routeMode leftOrigins fallback = right.routeMode rightOrigins fallback := by
+  funext path
+  have flags := congrArg (fun query : Option (Σ raw, Tree raw) =>
+    (query.map fun child => child.2.checked).getD (fallback path)) (same path)
+  cases leftOrigins path <;> cases rightOrigins path <;>
+    simpa [Tree.routeMode] using flags
+
 /-- A mapped, actually present raw occurrence supplies its own checked flag. -/
 theorem Tree.routeMode_found {e child} (t : Tree e) (subtree : Tree child)
     (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
@@ -151,6 +164,38 @@ theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
       have same := agree path e found (by simp [mapped, queried])
       simp [Tree.routeMode, mapped, queried, same]
     | some child => simp [Tree.routeMode, mapped, queried]
+/-- The failed-query suffix condition is also necessary: successful origins erase
+fallback differences, but every failed query exposes its fallback flag verbatim. -/
+theorem Tree.routeMode_fallback_at_iff {raw} (tree : Tree raw)
+    (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode) (path : List Nat) :
+    (tree.routeMode origins before).at path = (tree.routeMode origins after).at path ↔
+      ∀ suffix, (origins (path ++ suffix)).bind tree.at = none →
+        before (path ++ suffix) = after (path ++ suffix) := by
+  constructor
+  · intro same suffix absent
+    have atSuffix := congrFun same suffix
+    change tree.routeMode origins before (path ++ suffix) =
+      tree.routeMode origins after (path ++ suffix) at atSuffix
+    simpa only [tree.routeMode_fallback origins before _ absent,
+      tree.routeMode_fallback origins after _ absent] using atSuffix
+  · exact tree.routeMode_fallback_at origins before after path
+
+/-- Operational mode agreement is equivalent to fallback agreement precisely at
+failed queries of actual expression occurrences. This is not an equivalence with
+runtime equality, which can hold even when unused checked flags differ. -/
+theorem Tree.routeMode_fallback_agree_iff {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode) :
+    root.ModesAgree (tree.routeMode origins before) (tree.routeMode origins after) ↔
+      ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+        (origins path).bind tree.at = none → before path = after path := by
+  constructor
+  · intro same path τ e found absent
+    have atPath := same path e found
+    simpa only [tree.routeMode_fallback origins before _ absent,
+      tree.routeMode_fallback origins after _ absent] using atPath
+  · exact tree.routeMode_fallback_agree root origins before after
+
 /-- Routed fallback locality preserves the complete computation for expressions and
 all helper kinds, at every horizon, plan, calldata flag and argument direction. -/
 theorem Tree.eval_routeMode_fallback {raw E Γ} (tree : Tree raw)
@@ -712,6 +757,34 @@ theorem Tree.hoistSyntax_neg_callback_congr {e α k} (t : Tree e) (C : Contract)
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
     Tree.hoistSyntax_neg_bind_run t C rc' ambient next sc st memo folded, callback]
+/-- A negative-fold continuation need agree only after both actual successful child
+and narrowing runs, at the latter's returned states. Either earlier refusal is
+preserved without any continuation agreement or success assumption. -/
+theorem Tree.hoistSyntax_neg_continuation_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (agree : ∀ P a st₁ memo₁ Q out st₂ memo₂,
+      rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) →
+      narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) →
+      next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ =
+        next' (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
+    Tree.hoistSyntax_neg_bind_run t C rc ambient next' sc st memo folded]
+  cases child : rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    simp only [bind, Except.bind]
+    cases capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ with
+    | error msg => rfl
+    | ok result =>
+      rcases result with ⟨⟨⟨Q, out⟩, st₂⟩, memo₂⟩
+      exact agree P a st₁ memo₁ Q out st₂ memo₂ child capture
+
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]
