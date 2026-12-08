@@ -280,6 +280,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerPower/Readback.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerQuotRem.lean` | [ls3u-unchecked-quotrem-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-quotrem-producer-binding.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | [ls3u-unchecked-spelling.md](unchecked-arithmetic.d/ls3u-unchecked-spelling.md) |  |
