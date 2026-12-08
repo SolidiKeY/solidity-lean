@@ -1137,4 +1137,136 @@ theorem hoist_signed_power_arm [FreshNames] (K : Contract) (width : Nat)
     exact run_leaf _ (enumCapture K members.length) _
       (hoist_wrapping_local_power K names base exponent scope counter memo)
 
+private theorem narrow_signed_power_metadata [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (width : Nat) (rows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .int width rows)) :
+    narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (.call (tyName .int width)
+        [.binop .powW (.call "uint" [.name base]) (.name exponent)]) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.int, width) :=
+    UncheckedQuotRemProducerV2.raw_name_type K names base .int width rows rawBase
+  simp [narrowPure, narrowWrapNode, typed, RawExpr.litVal?,
+    pure, Except.pure, bind, Except.bind]
+
+private theorem bytes_power_names [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) :
+    bytesStmt K names (.assign (.name destination) (.binop .powW (.name base) (.name exponent))) =
+      .ok (.assign (.name destination) (.binop .powW (.name base) (.name exponent))) := by
+  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+  change (do
+    let r ← toBytesAt? K names (bytesOf? K names (.name destination))
+      (.binop .powW (.name base) (.name exponent)) (.binop .powW (.name base) (.name exponent))
+    pure (RawStmt.assign (.name destination) r)) = _
+  cases bytesOf? K names (.name destination) <;> rfl
+
+/-- The actual transparent statement body preprocesses local signed wrapping
+power to its generated two-conversion tree, retaining the entire post-hoist
+continuation. No hoist result, shape success or emitted program is assumed. -/
+theorem preprocess_signed_power [FreshNames] (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a b : String) (m n bits : Nat)
+    (rd ra rb : List (String × Nat))
+    (k : Nat) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits rb)) :
+    elabStmtPWith C rc (.assign (.name d) (.binop .powW (.name a) (.name b))) sc (Γ, k) memo =
+      (do
+        let (P, s) ← rc.hoistStmt (.assign (.name d)
+          (.call (tyName .int n) [.binop .powW (.call "uint" [.name a]) (.name b)]))
+        let Γ' ← ctx
+        match s with
+        | .declStorage T _ (some e) | .declMemory T _ (some e) =>
+          ElabM.lift (shapeCheck C Γ' (← ElabM.lift (elabTyW C T)).2 e)
+        | .assign l r =>
+          if (widthPath? C Γ' l).any (fun (entry : List (String × Nat) × String × Ty) =>
+              match entry with | (_,_,t) => t matches .ref _) then
+            match synth C Γ'.toNCtx l with
+            | .ok (.path (.ref _) (.loc _)) => ElabM.lift (storageCopyShape C Γ' (placeShape C Γ' l) r)
+            | _ => ElabM.lift (shapeCheck C Γ' (placeShape C Γ' l) r)
+        | _ => pure ()
+        let P ← pure (P ++ (← rc.elabStmt1 s))
+        match s with
+        | .declStorage T x _ | .declMemory T x _ | .declStoragePush T x _ =>
+          declareShape x (← ElabM.lift (elabTyW C T)).2
+        | _ => pure ()
+        pure P) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop .powW (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ou (fs : List (Name × FunDecl)) :
+      RawExpr.orderNamed fs (.binop .powW (.name a) (.name b)) = .ok (.binop .powW (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q,hq⟩ := fuel (.binop .powW (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ou]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bytes : bytesStmt C Γ raw = .ok raw := bytes_power_names C Γ d a b
+  let rewritten := RawStmt.assign (.name d)
+    (.call (tyName .int n) [.binop .powW (.call "uint" [.name a]) (.name b)])
+  have narrowed : raw.mapExprsM (narrowPure C sc.unchecked Γ) = .ok rewritten := by
+    simp only [raw,rewritten,RawStmt.mapExprsM,unc,narrowPure_other,
+      narrow_signed_power_metadata C Γ a b n ra ha,pure_bind]
+    rfl
+  have wp (x : String) (v : Nat) (rs : List (String × Nat))
+      (hx : Semantics.lookupBy x Γ = some (.val .int v rs)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d m rd hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a n ra ha]
+  have wb : widthPath? C Γ (.name b) = none := by simp [widthPath?, hb]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  apply congrArg (fun action : ElabM (SProg C) => action sc (Γ,k) memo)
+  apply congrArg (fun f => rc.hoistStmt rewritten >>= f)
+  funext out
+  rcases out with ⟨P,s⟩
+  apply congrArg (fun f => ctx >>= f)
+  funext next
+  cases s <;> try rfl
+  case assign l r =>
+    dsimp only
+    cases h : widthPath? C next l with
+    | none => rfl
+    | some row =>
+      rcases row with ⟨rows,key,t⟩
+      cases t <;> try rfl
+      case ref R =>
+        cases hs : synth C next.toNCtx l with
+        | error e => rfl
+        | ok e =>
+          cases e <;> try rfl
+          case path t path =>
+            cases t <;> try rfl
+            case ref R => cases path <;> rfl
+  case declStorage T x init => cases init <;> rfl
+  case declMemory T x init => cases init <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

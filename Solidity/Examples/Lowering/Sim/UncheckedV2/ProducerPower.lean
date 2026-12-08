@@ -560,4 +560,41 @@ example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
 #print axioms ProducerPower.hoist_signed_conversion_arm
 #print axioms ProducerPower.base_conversion_arm_run
 #print axioms ProducerPower.hoist_signed_power_arm
+/-- A refusing observation callback identifies the exact narrow generated
+syntax passed by actual preprocessing; it does not assert public acceptance. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rd ra rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "z") (.call "int8" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed signed power syntax"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "z") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed signed power syntax" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)]
+    "z" "a" "b" 8 8 8 rd ra rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+/-- The full-width spelling and destination/base alias survive preprocessing
+with arbitrary metadata and all other scope fields. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rows rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "a") (.call "int" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed aliased full-width power"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "a") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("a", .val .int 256 rows), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed aliased full-width power" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("a", .val .int 256 rows), ("b", .val .uint 8 rb)]
+    "a" "a" "b" 256 256 8 rows rows rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.preprocess_signed_power
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
