@@ -1,6 +1,7 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.MeasureV3.Foundation
+import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 
@@ -495,6 +496,51 @@ theorem functional_twice_neg_run (C : Contract)
   generalize UncheckedNegationProducerV2.start C Γ {sc with unchecked := true, top := false} d a counter = j
   cases fitCheck C ((toString (Var.fresh "se" (j+1)),.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ)
     .int m (.name (toString (Var.fresh "se" (j+1)))) <;> rfl
+
+omit [FreshNames] in
+/-- The original compound-statement child is strictly smaller than its
+compound expression, for all operators and operands. -/
+theorem opAssign_rank (C : Contract) (sc : ElabScope)
+    (op : BinOp) (l r : RawExpr) :
+    WellFoundedRelation.rel
+      (ElabV2.rank C (.stmt (.opAssign op l r)) sc)
+      (ElabV2.rank C (.hoist (.opAssign op l r)) sc) := by
+  apply ElabV2.rank_written C sc (.inl rfl) rfl
+  simp only [ElabV2.stmtHeight, RawStmt.exprs,
+    ElabCallHeight.heights, ElabCallHeight.height, Nat.max_zero]
+  omega
+
+/-- Actual compound-assignment hoisting preserves its complete result when
+callbacks are restricted by the proved child decrease. This local equation
+includes effectful-target refusals; it does not install a global cut. -/
+theorem functional_opAssign_rank_agree (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (op : BinOp) (l r : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    functional C k (.hoist (.opAssign op l r)) sc st memo =
+      functional C
+        (ElabV2.cut (ElabV2.rank C)
+          (ElabV2.rank C (.hoist (.opAssign op l r)) sc) k)
+        (.hoist (.opAssign op l r)) sc st memo := by
+  rw [functional_hoist, functional_hoist]
+  apply ElabAgree.hoistWith_opAssign_agree C _ _ sc op l r ?_ st memo
+  intro _
+  change ElabAgree.Agree sc
+    (elabStmtsPWith C (fun s => k (.stmt s)) [.opAssign op l r])
+    (elabStmtsPWith C
+      (fun s => ElabV2.cut (ElabV2.rank C)
+        (ElabV2.rank C (.hoist (.opAssign op l r)) sc) k (.stmt s))
+      [.opAssign op l r])
+  apply ElabAgree.elabStmtsPWith_agree C
+  intro s member state store
+  have same : s = .opAssign op l r := by
+    simpa only [List.mem_singleton] using member
+  subst s
+  simp only [ElabV2.cut,
+    if_pos (opAssign_rank C sc op l r), ReaderT.run]
+
+#print axioms opAssign_rank
+#print axioms functional_opAssign_rank_agree
 
 #print axioms functional_unchecked_rank_agree
 #print axioms unchecked_child_rank
