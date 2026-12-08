@@ -178,4 +178,41 @@ example (E : Env) (s : StageState E Γ) (F G : Fr) (p q : Source.SPath)
   rw [sm_bind_run, sm_setCell_run]
   rfl
 
+example (E : Env) (s : StateCore E Γ) (op : StorageOp E) :
+    (s.setJournal (s.journal.apply op)).rollback
+      (s.journal.journalLength, s.backing.logs.length) = s := core_rollback_apply s op
+
+example (E : Env) (s : StageState E Γ) (F : Fr) (op : StorageOp E) :
+    (SM.applyStorage { F with static := false } op >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      (.ok (), s) := sm_applyStorage_rollback _ op s rfl
+
+/-- The exact initial raw pending values, captures, heap, resource cursor and history return. -/
+example (E : Env) (s : StageState E Γ) (F : Fr) (p : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) :
+    (SM.setCell { F with static := false } p v >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      (.ok (), s) := sm_setCell_rollback _ p v s rfl
+
+example (E : Env) (s : StageState E Γ) (F : Fr) (op : StorageOp E) :
+    (SM.applyStorage F op >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      if F.static then (.error (.source (.revert [])), s) else (.ok (), s) :=
+  sm_applyStorage_rollback_run F op s
+
+/-- The later halt follows an explicitly executed rollback; this is not automatic cleanup. -/
+example (E : Env) (s : StageState E Γ) (F : Fr) (op : StorageOp E) (h : StageHalt E) :
+    ((SM.applyStorage { F with static := false } op >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)) >>=
+      fun _ => (SM.halt h : SM E Γ Unit)).run s = (.error h, s) := by
+  rw [sm_bind_run, sm_applyStorage_rollback _ op s rfl]
+  rfl
+
+/-- Static failure skips rollback even at an arbitrary earlier mark. -/
+example (E : Env) (s : StageState E Γ) (F : Fr) (op : StorageOp E) (mark : Nat × Nat) :
+    (SM.applyStorage { F with static := true } op >>= fun _ => SM.rollback mark).run s =
+      (.error (.source (.revert [])), s) := by
+  rw [sm_bind_run, sm_applyStorage_run]
+  rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimitives

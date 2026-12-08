@@ -156,4 +156,37 @@ theorem sm_setCell_read_other_address (F G : Source.Fr) (p q : Source.SPath)
   rw [storageAt_other_address s.core.journal F G p q v h]
   cases (s.core.journal.storageAt G q).read q <;> rfl
 
+/-- Explicit rollback to the actual predecessor mark undoes precisely this one journal operation. -/
+theorem core_rollback_apply (s : StateCore E Γ) (op : StorageOp E) :
+    (s.setJournal (s.journal.apply op)).rollback
+      (s.journal.journalLength, s.backing.logs.length) = s := by
+  have hj : (s.journal.apply op).rollback s.journal.journalLength = s.journal :=
+    rollback_run s.journal [op]
+  rw [core_rollback_exact, core_journal_set, hj]
+  simp only [StateCore.setJournal, Nat.sub_self, List.drop_zero]
+  rfl
+
+theorem sm_applyStorage_rollback (F : Source.Fr) (op : StorageOp E) (s : StageState E Γ)
+    (hs : F.static = false) :
+    (SM.applyStorage F op >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      (.ok (), s) := by
+  rw [sm_bind_run, sm_applyStorage_run, hs]
+  simp only [Bool.false_eq_true, ite_false, sm_rollback_run, core_rollback_apply]
+
+/-- The state equality includes the complete raw pending state and the unchanged history. -/
+theorem sm_setCell_rollback (F : Source.Fr) (p : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (s : StageState E Γ) (hs : F.static = false) :
+    (SM.setCell F p v >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      (.ok (), s) := sm_applyStorage_rollback F (.cell F p v) s hs
+
+theorem sm_applyStorage_rollback_run (F : Source.Fr) (op : StorageOp E) (s : StageState E Γ) :
+    (SM.applyStorage F op >>= fun _ =>
+      SM.rollback (s.core.journal.journalLength, s.core.backing.logs.length)).run s =
+      if F.static then (.error (.source (.revert [])), s) else (.ok (), s) := by
+  cases hs : F.static with
+  | false => rw [sm_applyStorage_rollback F op s hs]; rfl
+  | true => rw [sm_bind_run, sm_applyStorage_run, hs]; rfl
+
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

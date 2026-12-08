@@ -771,6 +771,14 @@ successful write on both subsequent read success and failure; static rejection
 skips the read. These are single-cell laws, not a disjointness claim for recursive
 copy operations or an independently established Source association.
 
+An explicitly executed rollback after one successful `applyStorage`/`setCell`,
+using that operation's actual predecessor journal/log lengths, returns the exact
+predecessor `StageState`. No reachability premise or projectability test is needed.
+The static branch skips rollback and returns its unchanged empty-revert state.
+These primitives do not record history, so this equation cannot erase entries
+recorded by later evaluator sequencing. It does not roll back earlier operand
+effects, restore heaps at call boundaries or select automatic cleanup for halts.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.
