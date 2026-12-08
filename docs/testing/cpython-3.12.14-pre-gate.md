@@ -1905,6 +1905,7 @@ This is import availability, not complete functional coverage.
 The build and installed executable both report
 `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
 `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`R1207_SHA256` below denotes this exact digest, never a different executable.
 Durations here are supervisor wall times. The installation ran from
 `$root/Python-3.12.14`, with the destination still absent:
 
@@ -2069,7 +2070,7 @@ rollout and factory resource enforcement remain open. No parent budget,
 
 These runs supplement the installed full run without rewriting its failures or
 skip ledger. The retained source-tree executable and installed executable still
-have SHA256 `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+have SHA256 `R1207_SHA256`.
 Their resolution probes distinguish source `Lib/test/` with
 `sysconfig.is_python_build() == True` from installed `prefix/lib/python3.12/test/`
 with that predicate false. No source assertion or predicate was changed.
@@ -2165,8 +2166,8 @@ parent budgets, `budget_root`, `recut_kept` and refusals are unchanged.
 A separate fresh, copied, no-pip venv at
 `/workspace/scratch/cpython-r1207-packages/venv` exercises package-dependent
 cases against the retained `cpython-r1207-run/prefix` installation. Its executable
-has the same `b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`
-SHA256 and reports `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`.
+has the same `R1207_SHA256`
+SHA256 and reports `3.12.14` (build above).
 The standard library and thirteen extensions resolve to that installed prefix;
 this is separate coverage from the predecessor source-layout venv.
 
@@ -2261,15 +2262,15 @@ including its venv, wheel downloads and Hypothesis state. Keep the original
 archive, retained source/build, installed prefix and earlier evidence separately.
 
 All refusals remain unchanged.
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
+
 
 ## Retained-r1207 source debugger supplement
 
 The five GDB groups skipped by the installed-prefix full run were selected
 separately against the retained source-tree executable at
 `/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`.
-It still reports `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+It still reports `3.12.14` (build above), SHA256
+`R1207_SHA256`.
 These observations supplement this build's installed-layout skips; they do not
 replace the earlier frozen-v2 debugger ledger or either full-run result.
 
@@ -2346,14 +2347,12 @@ checking ownership/processes again, rollback removes only the new debugger
 supplement root. Retain the original archive, source/build, installed prefix,
 other supplements and their evidence separately.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 installed-prefix locale supplement
 
 A fresh `/workspace/scratch/cpython-r1207-locales` root supplies locale data to
 the unchanged `cpython-r1207-run/prefix/bin/python3.12` executable: version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 This separately exercises installed-prefix coverage; it does not replace the
 frozen-v2 locale observations or any full-run ledger.
 
@@ -2439,14 +2438,14 @@ may remove only the new locale-supplement root. Its environment settings are
 command-local; original archives, source/build, prefixes and other evidence stay.
 
 The six locale skips remain unresolved.
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
+
 
 ## Retained-r1207 terminal and UUID discovery supplement
 
 A separate owned `/workspace/scratch/cpython-r1207-terminal` rehearsal used the
 unchanged installed executable `cpython-r1207-run/prefix/bin/python3.12`:
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 It supplements this build's terminal/interface-discovery coverage without
 rewriting predecessor or full-run ledgers or claiming a unique aggregate count.
 
@@ -2525,15 +2524,15 @@ command-local PATH/TERM/TMPDIR need no system rollback. Retain the original
 archive, source/build, installed prefix, other supplements and their evidence.
 
 These passes do not replace full-suite failures or close other optional,
-platform, debug or memory gaps. All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
+platform, debug or memory gaps.
 
 ## Retained-r1207 optional tools and environment flags
 
 A fresh `/workspace/scratch/cpython-r1207-optional-tools` root exercised three
 remaining optional-tool cases and a separate environment-flag selection with
 `cpython-r1207-run/prefix/bin/python3.12`. The retained executable reports
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 These are separate observations on this installation, not replacements for
 predecessor/full-run ledgers or a unique aggregate coverage count.
 
@@ -2627,15 +2626,13 @@ checking ownership/processes again, rollback removes only the new supplement
 root. Reused display files, original archives, source/build, installed prefix
 and earlier evidence remain separate; no system configuration needs reverting.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 pinned fixture regression coverage
 
 An isolated `/workspace/scratch/cpython-r1207-fixtures` supplement ran 52 exact
 cases from the original r1207 skip ledger using the unchanged installed
 `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`:
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 This extends cached-data coverage on that executable; it does not replace the
 original full-suite failure or establish availability of the original HTTP URLs.
 
@@ -2726,15 +2723,13 @@ investigation. After retaining private evidence, the new supplement root can be
 removed independently; the original archive, source/build, installed prefix and
 prior evidence remain retained. No system configuration was changed.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 descriptor-limit coverage
 
 A fresh `/workspace/scratch/cpython-r1207-descriptors` supplement exercised the
 four original r1207 descriptor-related skips on the unchanged installed
 `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 The earlier frozen-v2 observations supplied a reproducible procedure, not
 coverage credit for this executable.
 
@@ -2791,15 +2786,13 @@ cleanup. Rollback removes only this new supplement root after checking ownership
 and live processes; child limits end with their processes. The original archive,
 source/build, installed prefix and earlier evidence remain retained.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 full-size length and optional-module cases
 
 A fresh `/workspace/scratch/cpython-r1207-length` supplement ran seven original
 r1207 skipped cases using unchanged installed executable
 `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 The earlier frozen-v2 procedure supplied an approach, not coverage credit for
 this executable. The existing `dry_run=False` decorators and assertions were
 preserved. `-M` permits full-size tests; it is not an allocation limit or memory
@@ -2867,14 +2860,12 @@ only this new supplement root after checking ownership and live processes;
 the original archive, source/build, installed prefix and earlier evidence remain
 retained. No system configuration, source or assertion changed.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 bounded full-size bigmem coverage
 
 A fresh `/workspace/scratch/cpython-r1207-bigmem` supplement used unchanged
 installed executable `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`,
-version `3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+version `3.12.14` (build above), SHA256
+`R1207_SHA256`.
 The original r1207 full command had no `-M`: its 165 passing `test_bigmem` cases
 used default dry-run sizes, not full-size coverage. The earlier frozen-v2
 procedure is a reproduction reference, not evidence for this executable.
@@ -2943,9 +2934,10 @@ Rollback removes only this supplement root after ownership/process checks;
 original archives, source/build, installed prefix and earlier evidence remain
 retained. No system configuration changed.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 cross-supplement skip reconciliation
+
+The safeguards in this section apply unchanged to every retained-r1207 supplement,
+including the Decimal and Lord Howe summaries below.
 
 A private, read-only reconciliation in
 `/workspace/scratch/cpython-r1207-reconcile` links the original 1,508 skip
@@ -3060,8 +3052,8 @@ A fresh `/workspace/scratch/cpython-r1207-translations` supplement exercised the
 three translation cases identified by the preceding reconciliation. It used the
 retained source-build executable
 `/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`, version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 This is the original source-build layout, not a modification of the installed
 prefix. The original installed-layout skips remain in their ledger.
 
@@ -3118,15 +3110,13 @@ ownership and live processes; original archives, source/build, installed prefix,
 prior reconciliation and earlier evidence remain retained. No system
 configuration changed.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 command-local locale prerequisites
 
 A fresh `/workspace/scratch/cpython-r1207-locale-flags` supplement exercised the
 two remaining unmatched locale cases on unchanged installed executable
 `/workspace/scratch/cpython-r1207-run/prefix/bin/python3.12`, version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]`, SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`.
+`3.12.14` (build above), SHA256
+`R1207_SHA256`.
 Before and after the run, all 1,248 files in the retained task-owned compiled
 locale tree matched its existing final manifest. The historical locale
 expansion mapping-ledger gap remains UNVERIFIABLE; these checks do not
@@ -3195,15 +3185,13 @@ checks; child environment settings end with their processes. Original archives,
 source/build, installed prefix, compiled locales, prior reconciliations and
 earlier evidence remain retained.
 
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
-
 ## Retained-r1207 optional ZIP complexity attempt
 
 A fresh `/workspace/scratch/cpython-r1207-zip-complexity` venv copied the unchanged
 installed r1207 executable using `-I -m venv --copies --without-pip`. Its
 `venv/bin/python` retained version
-`3.12.14 (main, Dec  7 2026, 05:58:13) [GCC 14.2.0]` and SHA256
-`b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da`,
+`3.12.14` (build above) and SHA256
+`R1207_SHA256`,
 with standard library `/workspace/scratch/cpython-r1207-run/prefix/lib/python3.12`.
 This is a new optional-dependency environment on the retained build; it does
 not replace the earlier frozen-v2 attempt or its failure.
@@ -3287,7 +3275,7 @@ prior reconciliations and predecessor artifacts remain separate.
 
 The changed-environment result, predecessor complexity failure, original
 full-suite/timezone failures and all skip/interruption ledgers remain recorded.
-All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
+
 
 ## Historical timezone-data diagnostic
 
@@ -3350,7 +3338,7 @@ unwaived; their wrappers deliberately set the skipping conditions.
 Archive raw results, commands, identity/preservation, source-review and accounting
 receipts before removing only this supplement root and empty temporary path.
 Retain all prior inputs. Replay archived `reconcile.py` and `validate.py` against
-those paths. All [canonical safeguards](#retained-r1207-cross-supplement-skip-reconciliation) apply unchanged.
+those paths.
 
 ## Retained-r1207 full-size checksum admission
 
@@ -3397,6 +3385,38 @@ One admission observed 17,698,639,872 available bytes, below the required
 exit 1, 2.366 s, no XML/temp path or completed cases; no retry. All eight remain
 unexecuted at full size. Prior 29 full-size passes/136 remainder and skip reconciliation are unchanged. Archive receipts before removing only this new root; retain
 prior inputs and all canonical safeguards.
+
+## Retained-r1207 Decimal and Lord Howe selections
+
+The unchanged retained 3.12.14 interpreter and normal `-E -Wd -m test -j1 -v`
+runner used timeout 1200, seed 4189813857, owned temp/XML paths and exact-ID
+matchfiles. Existing supervisor limits and cleanup applied; no system changes.
+Private evidence commits: Decimal `be6a97592d2fa400d5671aeeecb25678de2fe04f`;
+Lord Howe `018846763bac0c9f099b3bb09378f8a8a6b7ee36`.
+
+For `test_decimal`, command-local `LOCPATH` selected the retained compiled
+locales. `CFormatTest.test_wide_char_separator_decimal_point` and
+`PyFormatTest.test_wide_char_separator_decimal_point` both passed once: zero skips/errors/failures or
+environment changes, 230 ms runner, 2.849 s supervised. All 1,248 locale files
+matched; ps_AF supplied U+066B/U+066C. The initial identity probe overwrote one
+module-name key; the retained correction used explicit native/Python labels
+post-run, without a test retry.
+
+For `test_datetime`, command-local `TZDIR` selected retained tzdata 2026.6.
+Both `TestLocalTimeDisambiguation_Pure` and `_Fast` methods
+`test_fromtimestamp_lord_howe` and `test_timestamp_lord_howe` skipped once:
+**four skips, no pass credit**, 232 ms runner, 2.702 s supervised. At timestamp
+1400000000, the probe returned `+1030+1030`; the unchanged guard requires
+`LHST+1030`. All 627 timezone files matched the pinned wheel. Post-run identity
+verification is not a reconstructed pre-run receipt.
+
+Neither run timed out or left owned group survivors; tempdirs were empty.
+Source/build/installed preservation passed. Reconciliation preserves all 1,508
+original rows and the group map: 24 runs/51 hashed inputs, 201 later passes,
+6 failures, 8 skip/partial, 95 parent-only, 10 descendant, 1,188 unmatched.
+Archive commands, selectors and receipts before removing only these supplement
+roots/tempdirs; retain shared inputs. Environment additions are child-local.
+All canonical obligations above remain open; these are selected-case results.
 
 ## Exact local resolution and actual-patch negative control
 
