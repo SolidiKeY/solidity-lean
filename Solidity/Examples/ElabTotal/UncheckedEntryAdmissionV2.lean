@@ -8,8 +8,11 @@ import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 /-!
 Kernel controls for existing guard and loop-probe outcomes in unchecked-entry reconciliation.
-These laws describe panic-guard continuations and complete loop-probe results.
-They do not define a repaired entry or select an admission/error policy.
+These laws describe panic-guard continuations, complete loop-probe results, and private
+result-selection controls. The controls select prepared success first, retry the original
+action on prepared failure, and retain the prepared error on joint failure. The list-entry
+instance pairs the original entry with the unapproved quotient/remainder producer candidate.
+These private controls do not establish semantic repair or adopt a public entry interface.
 -/
 namespace Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 open Semantics
@@ -1171,15 +1174,6 @@ private theorem prepared_public_hoist [FreshNames] (counter : Nat) (memo : CallM
     (panicProducerWithCallbacks probeContract (Solidity.elabStmtP probeContract)
       (@Solidity.elabCallRet probeContract _)) counter memo
 
-/-- H8916 result selection retains exact success union and the prepared error on joint failure. -/
-private theorem prepared_priority_policy {α : Type} (O P : Except String α) :
-    let F : Except String α := match P with
-      | .ok x => .ok x
-      | .error ep => match O with | .ok x => .ok x | .error _ => .error ep
-    ((∃ x, F = .ok x) ↔ (∃ x, O = .ok x) ∨ (∃ x, P = .ok x)) ∧
-      (∀ eo ep, O = .error eo → P = .error ep → F = .error ep) := by
-  cases O <;> cases P <;> simp_all
-
 /-- A private elaboration control retries the original action from the identical input snapshot. -/
 private def prepared_first {α : Type} (original prepared : ElabM α) : ElabM α :=
   fun sc st memo => match prepared sc st memo with
@@ -1236,11 +1230,14 @@ private theorem prepared_first_error_iff {α : Type} (original prepared : ElabM 
   unfold prepared_first
   cases original sc st memo <;> cases prepared sc st memo <;> simp_all
 
-/-- Private selection of actual list-entry results; this is not a semantic repair. -/
+/-- Private selection between `Solidity.elabStmtsP` and the unapproved
+`UncheckedQuotRemProducerV2.elabStmtsP` candidate, which performs its own preparation
+and quotient/remainder production. The candidate is not the plain `UncheckedEntryV2.elabStmtsP`
+entry. This control does not establish semantic repair or public interface adoption. -/
 private def entry_choice (C : Contract) [FreshNames] (ss : List RawStmt) : ElabM (SProg C) :=
   prepared_first (Solidity.elabStmtsP C ss) (UncheckedQuotRemProducerV2.elabStmtsP C ss)
 
-/-- Actual endpoint result union and prepared-error priority, without a termination claim. -/
+/-- Original/candidate result union and candidate-error priority, without a termination claim. -/
 private theorem entry_choice_policy (C : Contract) [FreshNames] (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     ((∃ out, entry_choice C ss sc st memo = .ok out) ↔
@@ -1251,7 +1248,7 @@ private theorem entry_choice_policy (C : Contract) [FreshNames] (ss : List RawSt
       entry_choice C ss sc st memo = .error ep) := by
   exact prepared_first_policy _ _ _ _ _
 
-/-- Exact selected program and complete snapshot originate at the selected actual endpoint. -/
+/-- The selected original or quotient/remainder candidate supplies the exact program and snapshot. -/
 private theorem entry_choice_success (C : Contract) [FreshNames] (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (out : (SProg C × (ECtx × Nat)) × CallMemo) :
@@ -1261,7 +1258,7 @@ private theorem entry_choice_success (C : Contract) [FreshNames] (ss : List RawS
           Solidity.elabStmtsP C ss sc st memo = .ok out) := by
   exact prepared_first_success_iff _ _ _ _ _ _
 
-/-- Actual selected list output feeds the continuation; its failure never retries the other entry. -/
+/-- Selected original/candidate output feeds the continuation; its failure never retries the other entry. -/
 private theorem entry_choice_then (C : Contract) [FreshNames] (ss : List RawStmt)
     {α : Type} (next : SProg C → ElabM α)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
