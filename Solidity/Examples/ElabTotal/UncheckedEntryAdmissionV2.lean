@@ -1004,4 +1004,35 @@ private theorem prepared_depth_probe [FreshNames] {α : Type}
     (panicProducerWithCallbacks probeContract stmt (@Solidity.elabCallRet probeContract _))
     Γ next counter memo
 
+/-- The actual closed Solidity callback for an unannotated loop reads context, then its condition. -/
+private theorem callback_empty_loop (C : Contract) [FreshNames]
+    (hoist : RawExpr → ElabM (SProg C × RawExpr)) (stmt : RawStmt → ElabM (SProg C))
+    (condition : RawExpr) (body : List RawStmt) :
+    (UncheckedQuotRemProducerV2.callbackRecord C hoist stmt).elabStmt1 (.loop {} condition body) = (do
+      let Γ ← nctx
+      let c ← loopExprWith C hoist Γ .bool condition "condition"
+      pure [.of Γ (.loop .auto c
+        (← elabScopeWith C (elabBranchWith C stmt) Γ body).2)]) := by
+  rfl
+
+/-- The actual successor-depth closed loop callback preserves conversion errors, else refuses.
+No body callback executes; this is not yet a public prepared-entry equation. -/
+private theorem prepared_depth_loop_callback [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (n : Nat) (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    (UncheckedQuotRemProducerV2.callbackRecord probeContract
+      (UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1)) stmt).elabStmt1
+      (.loop {} (.binop .lt preparedConversion (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    match UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1) preparedConversion
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+    | .error err => .error err
+    | .ok _ => .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+          a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  rw [callback_empty_loop]
+  let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+  exact prepared_depth_probe (α := SProg probeContract) stmt n Γ (fun c => do
+    pure [.of Γ (.loop .auto c
+      (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)]) counter memo
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
