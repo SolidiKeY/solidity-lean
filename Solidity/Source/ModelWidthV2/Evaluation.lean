@@ -1366,4 +1366,76 @@ theorem Logical.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : 
       | error why => rfl
       | ok value => cases value <;> rfl
 
+/-- Unary carrier evaluation runs its child once at the predecessor fuel,
+then the actual frozen Source operator, preserving all errors and full state. -/
+theorem evalCarrier_unary_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : IntegerUnary) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F fuel (.unary op a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G F n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) => ((Source.unaryVal F.checked op.toSource v).map Source.RVal.val, post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    cases known <;>
+      simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+        Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+    all_goals
+      rw [Source.Hoare.run_bind]
+      generalize h : (evalCarrier G F n a plan _).run initial = result
+      rcases result with ⟨result, post⟩
+      cases result with
+      | error why => rfl
+      | ok value => cases value with
+        | val v =>
+          simp only [Source.Hoare.run_bind]
+          have readRun : (Source.getV (.val v) : Source.EM E (eraseCtx Γ) _).run post =
+              (.ok v, post) := rfl
+          simp only [readRun]
+          have liftRun : (Source.EM.lift (Source.unaryVal F.checked op.toSource v) :
+              Source.EM E (eraseCtx Γ) _).run post =
+              (Source.unaryVal F.checked op.toSource v, post) := by
+            cases Source.unaryVal F.checked op.toSource v <;> rfl
+          rw [liftRun]
+          cases Source.unaryVal F.checked op.toSource v <;> rfl
+
+/-- Checked signed negation uses the actual model operator after the actual
+Source child. This is not a raw-mode derivation or a translated-child simulation. -/
+theorem evalCarrier_checkedSignedNegation_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.unary .neg a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G { F with checked := true } n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) =>
+          (match Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) with
+            | some w => .ok (.val (ofModel ⟨true, bits⟩ w))
+            | none => .error (.revert (Source.panicData .arithmetic)), post) := by
+  rw [evalCarrier_unary_run]
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only
+    generalize h : (evalCarrier G { F with checked := true } n a plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val v =>
+        simp only [IntegerUnary.toSource]
+        rw [checkedSignedNegation_agrees bits v]
+        cases Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) <;> rfl
+
 end Solidity.Source.ModelWidthV2

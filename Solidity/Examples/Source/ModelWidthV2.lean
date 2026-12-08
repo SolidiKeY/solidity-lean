@@ -808,4 +808,30 @@ example {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
 #print axioms evalCarrier_logical_run
 #print axioms Logical.modelExpr_run
 
+example : Solidity.UnOp.evalT .neg (p := .int) rfl (⟨-200, by decide⟩ : Solidity.PrimTy.int.Denote) =
+    some ⟨200, by decide⟩ := rfl
+
+example : Solidity.UnOp.evalT .neg (p := .int) rfl
+    (⟨-((2^255 : Nat) : Int), by decide⟩ : Solidity.PrimTy.int.Denote) = none := rfl
+
+/-- The arithmetic error retains the actual child's write of the signed minimum. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int (-((2^255 : Nat) : Int)) (by decide)))))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int (-((2^255 : Nat) : Int)) (by decide)) .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (bits : Nat) (v : Value D (.integer ⟨true, bits⟩)) :
+    Solidity.Source.unaryVal true .neg v =
+      match Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) with
+      | some w => .ok (ofModel ⟨true, bits⟩ w)
+      | none => .error (.revert (Solidity.Source.panicData .arithmetic)) :=
+  checkedSignedNegation_agrees bits v
+
+#print axioms checkedSignedNegation_agrees
+#print axioms evalCarrier_unary_run
+#print axioms evalCarrier_checkedSignedNegation_model
+
 end Solidity.Examples.Source.ModelWidthV2

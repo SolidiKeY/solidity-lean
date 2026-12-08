@@ -554,4 +554,41 @@ theorem signedWrapping_agrees {D : Source.Layout} (op : WrappingArithmetic) (bit
   rw [← signedWrapping_source]
   exact signedWrappingComposition_agrees op bits a b
 
+/-- Actual model signed negation corresponds to checked Source negation,
+including the arithmetic panic at the signed minimum. Metadata is unrestricted. -/
+theorem checkedSignedNegation_agrees {D : Source.Layout} (bits : Nat)
+    (v : Value D (.integer ⟨true, bits⟩)) :
+    Source.unaryVal true .neg v =
+      match Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) with
+      | some w => .ok (ofModel ⟨true, bits⟩ w)
+      | none => .error (.revert (Source.panicData .arithmetic)) := by
+  cases v with
+  | int x hx =>
+    have key := toModel_observe ⟨true, bits⟩ (.int x hx : Value D (.integer ⟨true, bits⟩))
+    have num : (toModel ⟨true, bits⟩ (.int x hx : Value D (.integer ⟨true, bits⟩))).val = x :=
+      Option.some.inj key
+    change Source.intRes (Integer.carrier ⟨true, bits⟩) true (-x) = _
+    have model : Solidity.UnOp.evalT .neg rfl
+        (toModel ⟨true, bits⟩ (.int x hx : Value D (.integer ⟨true, bits⟩))) =
+        Solidity.PrimTy.int.ofInt? (-x) := by
+      change Solidity.PrimTy.int.ofInt?
+        (-(toModel ⟨true, bits⟩ (.int x hx : Value D (.integer ⟨true, bits⟩))).val) = _
+      rw [num]
+    rw [model]
+    by_cases range : (Integer.carrier ⟨true, bits⟩).lo ≤ -x ∧
+        -x ≤ (Integer.carrier ⟨true, bits⟩).hi
+    · have hm : Solidity.PrimTy.int.inRange (-x) = true :=
+        (carrier_range_iff ⟨true, bits⟩ (-x)).mpr range
+      rw [show Solidity.PrimTy.int.ofInt? (-x) = some ⟨-x, hm⟩ from dif_pos hm]
+      simp only [Source.intRes, dif_pos range]
+      rfl
+    · have hm : ¬ Solidity.PrimTy.int.inRange (-x) = true :=
+        fun h => range ((carrier_range_iff ⟨true, bits⟩ (-x)).mp h)
+      rw [show Solidity.PrimTy.int.ofInt? (-x) = none from dif_neg hm]
+      simp only [Source.intRes, dif_neg range, if_true]
+      rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
