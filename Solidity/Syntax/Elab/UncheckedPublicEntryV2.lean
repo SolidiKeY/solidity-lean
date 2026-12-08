@@ -237,4 +237,62 @@ theorem scope_run (C : Contract) (k : Callbacks C) (ss : List RawStmt)
   rcases result with ⟨⟨out, st⟩, m⟩
   cases SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out <;> rfl
 
+/-- A real unchecked negation child reaches the guarded producer through one
+application of the callback functional. No supplied callback result is assumed;
+closing the unrestricted recursive triple remains a separate obligation. -/
+theorem unchecked_negation (C : Contract) (k : Callbacks C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    statementWith C (step C k) (.unchecked [.assign (.name d) (.unop .neg (.name a))])
+      sc (Γ,counter) memo =
+    UncheckedNegationProducerV2.uncheckedScope
+      (UncheckedNegationProducerV2.produceRaw C (callbacks C k) n d a)
+      sc (Γ,counter) memo := by
+  rw [statementWith_unchecked, unchecked_run]
+  have prep : uncheckStmts [.assign (.name d) (.unop .neg (.name a))] =
+      .ok [.assign (.name d) (.unop .neg (.name a))] := by
+    simp only [uncheckStmts, RawStmt.mapExprsM, RawExpr.uncheck,
+      RawExpr.mapM, RawExpr.fuel, RawExpr.mapMSlack]
+    rw [show 4294967296 + (1 + strFuel d) = (4294967296 + strFuel d) + 1 by omega,
+      show 4294967296 + (2 + (1 + strFuel a)) =
+        ((4294967296 + strFuel a) + 1) + 1 + 1 by omega]
+    simp [RawExpr.mapMFuel, RawExpr.foldConst, RawExpr.constRat?]
+    rfl
+  rw [prep, UncheckedNegationProducerV2.uncheckedScope_run]
+  have child : (step C k).statement (.assign (.name d) (.unop .neg (.name a)))
+      {sc with unchecked := true, top := false} (Γ,counter) memo =
+      UncheckedNegationProducerV2.produceRaw C (callbacks C k) n d a
+        {sc with unchecked := true, top := false} (Γ,counter) memo := by
+    dsimp only [step]
+    rw [statementWith, UncheckedNegationProducerV2.statementRaw_run C _ Γ d a m n counter
+      rd ra _ memo rfl hd ha, produce_self_update]
+  have singleton (s : RawStmt) :
+      elabStmtsPWith C (step C k).statement [s] = (step C k).statement s := by
+    simp [elabStmtsPWith]
+  simp only [bind, Except.bind, pure, Except.pure]
+  rw [singleton, child]
+
+/-- Actual scope placement of the unchecked child is the published raw
+producer placement with branch context restoration. This is a finite functional
+receipt, not an assertion that the unrestricted public knot is closed. -/
+theorem unchecked_negation_placed (C : Contract) (k : Callbacks C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    (callbacks C (step C (step C k))).elabScope Γ.toNCtx
+      [.unchecked [.assign (.name d) (.unop .neg (.name a))]] sc (Γ,counter) memo = (do
+      let ((program, st), mm) ← UncheckedNegationProducerV2.placedRaw C (callbacks C k)
+        n d a {sc with unchecked := true, top := false} Γ counter memo
+      pure ((program, (Γ,st.2)),mm)) := by
+  rw [scope_run]
+  have singleton (s : RawStmt) :
+      elabStmtsPWith C (step C (step C k)).statement [s] = statementWith C (step C k) s := by
+    simp [elabStmtsPWith, step]
+  rw [singleton, unchecked_negation C k Γ d a m n counter rd ra _ memo hd ha,
+    UncheckedNegationProducerV2.uncheckedScope_run]
+  simp only [UncheckedNegationProducerV2.placedRaw, bind_assoc, pure_bind]
+
 end Solidity.UncheckedPublicEntryV2

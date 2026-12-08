@@ -142,4 +142,42 @@ theorem panic_call_error (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo
   rw [(panic_routes C inputs).1]
   rfl
 
+open UncheckedNegationProducerV2 in
+/-- Every supported width and arbitrary metadata: actual explicit unchecked
+execution retains the caller context, final counter, memo and exact fit errors. -/
+theorem negation_complete_state [FreshNames] (D : Contract) (k : Callbacks D)
+    (Γ : ECtx) (d a : String) (m n counter : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (rd ra : List (String × Nat))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let mode := {sc with unchecked := true, top := false}
+    let j := start D Γ mode d a counter
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    statementWith D (step D k) (.unchecked [.assign (.name d) (.unop .neg (.name a))])
+      sc (Γ,counter) memo = (do
+        fitCheck D after .int m (.name y)
+        pure ((emitted D Γ n j ia id,(Γ,j+2)),memo)) := by
+  have la := rawFind_type Γ a
+  have ld := rawFind_type Γ d
+  rw [ha] at la
+  rw [hd] at ld
+  dsimp only
+  rw [unchecked_negation D k Γ d a m n counter rd ra sc memo ld.symm la.symm,
+    uncheckedScope_run, produceRaw_run D (callbacks D k) Γ d a n m counter valid ra rd ia id ha hd]
+  simp only [bind_assoc, pure_bind]
+
+/-- Canonically aliased spellings traverse real unchecked placement, keeping
+raw source resolution and arbitrary initial memo rather than a callback premise. -/
+theorem alias_unchecked_placement (k : Callbacks C) (counter : Nat) (memo : CallMemo) :
+    let Γ : ECtx := [("se01",.val .int 8),("se1",.val .int 8)]
+    (callbacks C (step C (step C k))).elabScope Γ.toNCtx
+      [.unchecked [.assign (.name "se01") (.unop .neg (.name "se1"))]]
+      {funs := [], top := true} (Γ,counter) memo = (do
+        let ((program, st), mm) ← UncheckedNegationProducerV2.placedRaw C (callbacks C k)
+          8 "se01" "se1" {funs := [], unchecked := true, top := false} Γ counter memo
+        pure ((program,(Γ,st.2)),mm)) := by
+  exact unchecked_negation_placed C k _ "se01" "se1" 8 8 counter [] [] _ memo rfl rfl
+
 end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
