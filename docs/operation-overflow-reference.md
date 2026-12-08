@@ -496,6 +496,17 @@ inductive OverlayUndo (E : Source.Env) where
   | transients : Solidity.Roadmap.Address → Transients E → OverlayUndo E
 ```
 
+The experimental `LocalFrames` companion implements the proposed `CaptureFrame`
+and `LocalFrame` carriers with pure `push`, `capture`, current-local `set`, and
+context-changing `withValues`. Their exact laws retain invocation and reached
+capture contents, expose new/shifted capture slots intrinsically, and preserve
+pending values without projection. `frame_original` concerns current-local
+projection only; it is not whole-frame Source association. A failed projection
+of a pending capture neither rejects its insertion nor selects backing data.
+`withValues` is a typed replacement operation, not a `sub` or call cleanup policy.
+Capture lifetime, correct invocation ownership and complete frame transitions
+remain obligations of the closed evaluator.
+
 All tables are newest-first. The staged aggregate indices and length witnesses
 match `Source.Data`. The candidate `Aggregates` companion implements these carriers,
 scalar extraction (`SData.asVal`) and indexed field lookup/update
@@ -522,7 +533,17 @@ locals in the staged spine. Do not invent a narrow default for a new local.
 
 The following replaces the mandatory `base : Source.EMState E Γ` proposal.
 It preserves the previously specified overlay-undo/inherited-journal model.
-These are review signatures, not implemented definitions or approved exports.
+The experimental `StateCore` companion now implements the core record below
+(using the explicit locals/state pair underlying `Source.EMState`), `ofSource`,
+journal/heap-space adapters and journal/log rollback. Original initialization
+embeds function locals at their own existential context and uses fresh ID zero
+with next counters one. Exact roundtrip/commutation laws keep current effective
+views separate from the immutable entry snapshot. `core_rollback_original`
+compares the complete initialized rollback result while explicitly retaining the
+entry snapshot, and a control checks the actual Source helper. Setters alone do
+not prove reachability or coherence; no heap projection or backing fallback is
+introduced. Execution and observation transitions remain
+unimplemented, and none of these are approved consumer exports.
 
 ```lean
 structure StateCore (E : Source.Env) (Γ : Source.RCtx) where
@@ -605,7 +626,16 @@ abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
   ExceptT (StageHalt E) (StateM (StageState E Γ))
 ```
 
-### RHS bookkeeping: proposed closed value operations
+The experimental `Outcomes` companion implements these `CheckFailure`,
+`StageHalt`, `StageOut` and `SM` carriers. Constructor-disjointness laws keep
+Source timeout distinct from refusal and assertion; no exhaustion outcome is
+added. Pure/halt/lift/bind run laws retain the complete reached state and exact
+Source error payload. `SM.liftSource` injects only an already computed pure
+Source result, not an arbitrary Source state computation. Generic bind algebra
+is not the closed evaluator: actual transitions must compute their inputs.
+No `attempt`, catch behavior, assertion policy or cleanup is implemented here.
+
+### RHS bookkeeping: candidate saved-value operations
 
 The following draft records the current post-RHS state without appending history,
 extracting a scalar or inspecting later destination records. `RememberedRhs` is
@@ -653,6 +683,16 @@ theorem prepareWrite_run (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout
              arithmetic := saved.arithmetic }, st) := rfl
 ```
 
+The experimental `RememberedRhs` companion implements this carrier and both
+bookkeeping functions. Its additional `prepareSaved` helper extracts directly
+from `saved.value` using `Candidate.get`, then calls `prepareWrite` with that
+actual scalar, or propagates the exact Source extraction error. It returns the
+later current state unchanged on both paths; it neither restores the saved
+snapshot nor inspects current history. `prepareWrite` alone remains a metadata
+constructor whose scalar argument has no established connection to the saved
+raw value. Pending scalar extraction does not project or narrow it, and literal
+extraction preserves the existing error instead of inventing a conversion.
+
 These equations specify bookkeeping only; they do not prove the actual evaluator
 calls these helpers at the required cut. The recursive assignment equation must
 supply the origin/frame/syntax and arithmetic provenance of the just-completed
@@ -693,6 +733,21 @@ mutable duplicates. The original execution journal remains in `backing.ex`;
 world/transient backing is fixed while its overlay undo stack is active. Original
 no-overlay helpers may not mutate it behind a pending effective view.
 
+The experimental `StatePrimitives` companion provides closed `SM.locals`,
+`setLocals`, `getLocal`, `setLocal` and explicit `rollback` operations. The local
+operations use only installed `active.values`; setters retain invocation,
+captures, function locals, suspended frames, global fields, original snapshot
+and current history. `setLocal` accepts an already evaluated staged value and
+resolved typed index without conversion, projection or re-evaluation. Its
+write-then-read law retains pending values, and its write-then-halt law retains
+the actual update for every halt constructor. Original-value compatibility
+retains the entry snapshot while comparing the actual Source local branches.
+`rollback` changes only the effective journal and logs through `StateCore.rollback`;
+it is explicitly invoked, not automatically selected by any error tag. These
+primitive operations do not record history cuts or define statement-successor
+locals, scope/call cleanup, capture lifetime, guard policy or general location
+dispatch. The closed evaluator must supply that sequencing and provenance.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.
@@ -709,6 +764,15 @@ not pair an old core with the current later history. The newest-entry equation
 returns the stored core and the whole current `History.step`; older-entry lookup
 recurses into its predecessor. Thus every recovered snapshot retains all preceding
 overlay versions without a recursive record containing itself.
+
+The experimental `History` companion implements the proposed original-node,
+visit, cut, check-input and history-data carriers, finite `History`, `StageState`
+and `SomeSnapshot`. `snapshot_last` returns the complete current prefix;
+`snapshot_old` recurses into the predecessor, and `snapshot_length` is exactly
+index plus one. `StageState.record` appends the current core without modifying it;
+`record_snapshot` retrieves that inclusive snapshot. Controls distinguish older
+and newer entries at different local contexts. These operations do not execute
+payloads, validate dependency/provenance or establish fuel correspondence.
 
 The interpreter alone computes visits, payloads, references and snapshot cuts.
 Bounds on references establish only existence of an earlier entry, not that it is
@@ -842,6 +906,35 @@ journal rollback. Materialization must convert effective views and all undo
 entries together; normalizing a value may not add a write or journal entry or
 mutate backing storage while retaining snapshots relative to its previous value.
 
+The experimental `StorageUpdates` companion implements typed `StoreView.set`,
+`AccountView`, `Accounts`, `Transients`, `OverlayUndo` and a local `JournalView`
+bundling backing execution state with the effective tables and their snapshots.
+`StorageOp` has only persistent-cell, transient-cell and balance constructors with
+evaluated values. `JournalView.apply/undoOne/journalLength` satisfy exact undo,
+unchanged backing, journal growth, address-disjointness and effective-update laws;
+`set_original_cell` proves pointwise original storage compatibility. Same-value
+writes still snapshot the table and increment the effective journal length.
+`JournalReachable` starts at `ofExec` and closes under these local updates;
+`reachable_undo` derives closure under undo. `reachable_empty_tables` and
+`reachable_inherited_undo` derive the absence of stale tables and exact inherited
+undo at the empty-overlay boundary. Arbitrary manually constructed views do not
+satisfy that boundary theorem automatically. The eventual evaluator must derive
+membership, never require it as a new parent admission condition. Static/type
+checks, ordered transfers, log rollback, whole-state cleanup, journal materialization
+and correspondence to actual Source execution remain separate unfinished work.
+
+The experimental `Rollback` companion adds `JournalView.run`, `undoN` and
+`rollback`, plus `rollbackFields` for the journal/log pair. Its run-length and
+undo laws restore the exact prior `JournalView`; local reachability is preserved.
+`rollback_original_fields` matches original counted undo and log dropping, and
+`rollback_fields_run` restores older logs after newly prepended logs and updates.
+Oversized marks use truncated subtraction without inventing an error or undo step.
+A kernel control equates the complete original `Source.rollbackTo` EM result with
+these fields and preserves the current heap, events, locals and resource cursor.
+This does not restore the heap saved by `mark`, run staged refusal cleanup, or
+prove correspondence for the complete staged evaluator. Undo counts are neither
+fuel nor annotation exhaustion; their resource laws remain separate.
+
 **Heap equations.** `heapGet space a` selects the newest object override at `a`,
 otherwise embeds `space.base.get a`. `alloc object` returns `space.next`, prepends
 that exact staged object, and increments next by one. `write a object` checks
@@ -866,6 +959,45 @@ closed evaluator must prove its heaps belong to this closure; no external
 reachability certificate or parent admission premise is introduced. Active-space
 identity, call ownership, snapshots, rollback and recursive execution are still
 unimplemented here. This helper does not establish the observation bridge.
+
+The experimental `HeapSpaces` companion now implements the registry metadata
+operations `ofHeap`, `get`, `installEmpty` and `restoreSpace`. `install_exact`,
+`install_other`, `restore_other` and `restore_install` prove their exact local
+lookup/restoration behavior; `install_bounded`, `restore_bounded` and
+`install_fresh` track registry-key bounds and freshness. Restoration removes all
+shadow entries for the completed active child, preserves every other lookup,
+and never rewinds the counter. Controls retain a pending caller object across
+nested spaces and distinguish identical numeric addresses in different spaces.
+These are total metadata operations: `Bounded` constrains registry keys only,
+not active-space membership or saved-token validity. The closed evaluator must
+derive actual saved-token provenance and integrate heap updates, call boundaries,
+errors and cleanup. No new runtime error, parent premise, complete-state law or
+approved consumer export follows from this component.
+
+The same companion now connects concrete heap operations through `allocActive`
+and `putActive`. They select the effective active heap, then invoke its existing
+allocation/write function once on already evaluated data. `putActive_failure`
+retains the entire original registry, including shadows. Successful operations
+prepend the reached heap under the same active ID. `allocActive_state` and
+`putActive_state` preserve registry bounds, both space-identity fields and every
+other space lookup for all returned outcomes; heap-local allocation bounds remain
+separate. `restore_reached_child` restores the exact predecessor registry after
+an arbitrary reached child replacement, with only the space counter advanced.
+Outer `none` is solely missing active registry membership, not a Source halt,
+timeout, annotation refusal or exhaustion. The closed evaluator must derive
+membership at actual reached operations; these helpers add no parent premise.
+
+`HeapSpaceReachable` records only the concrete local transitions: original heap,
+returned allocation/write outcomes (including failed writes), entry pushing the
+actual saved active ID, and restoration consuming the stack head. There is no
+empty-stack restoration constructor. `space_reachable_wf` derives registry bounds,
+distinct live space IDs and a reachable heap at every active/suspended ID;
+`space_reachable_active` then derives active membership and heap-local bounds.
+`space_reachable_operations` excludes missing-registry results for this closure.
+A nested control retains pending parent data through child allocation, failed
+write and two matching returns. This is not a Source call-provenance relation:
+the closed evaluator must prove its actual transitions belong to this closure,
+including any further registry operation, without adding a parent premise.
 
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved

@@ -662,15 +662,7 @@ and retained evidence, removing this task's `optional-build`,
 No system package installation, shell startup file, service or workflow needs
 reverting. Keep files over 50 MB on the VM with their recorded paths and hashes.
 
-The complete successful regression suite, all remaining skipped/optional coverage,
-Python artifact-integrity/signer limitations, original tested handoff,
-H7503/H7505 exact-command positive and different-patch negative observations and
-resolution environment, workflow equivalence, and factory-owned real-host rollout
-and 16 GiB enforcement remain unfinished. No systemd scope was available on the
-cloud VM (H232); observed no-swap/headroom conditions are not host enforcement.
-These are external CPython test observations, not Lean proof or runtime-gate
-acceptance. All parent obligations, `budget_root`, `recut_kept` and predecessor
-evidence remain preserved; missing historical evidence remains UNVERIFIABLE.
+All acceptance duties below remain unchanged.
 
 ## Additional Tix and debugger coverage with frozen v2
 
@@ -1080,11 +1072,7 @@ This is not hard 16 GiB enforcement. V1/v2 hashes, all 4,577 source files and
 thirteen v2 extension hashes remained unchanged. Empty owned temporary paths
 were removed and no owned interpreter/shell remained running. Retain the venv,
 wheel, extracted shell and evidence until review; rollback removes only this
-checkpoint's `numpy-extra` after ownership/live-process checks. Earlier failed
-full-suite/timezone results, remaining skips/optional/debug/platform coverage,
-successful complete suite, original tested handoff, signer limitations, exact
-workflow controls/equivalence and factory rollout/16 GiB enforcement remain open.
-All parent obligations, budgets and predecessor evidence are preserved.
+checkpoint's `numpy-extra` after ownership/live-process checks. All acceptance duties below remain unchanged.
 
 ## Frozen-v2 property and fake-filesystem coverage
 
@@ -1155,10 +1143,7 @@ unchanged. Empty owned temporary paths were removed and no owned interpreter
 remained running. Retain the venv, wheels, metadata and private records until
 review; rollback removes only `property-extra` after ownership/live-process
 checks. No system packages or persistent environment settings need reverting.
-Earlier full-suite/timezone failures, other remaining coverage, successful
-complete suite, original tested handoff, signer limitations, exact workflow
-controls/equivalence and factory rollout/16 GiB enforcement remain open. Parent
-obligations, budgets and predecessor evidence are preserved.
+All acceptance duties below remain unchanged.
 
 ## Frozen-v2 optional ZIP complexity attempt
 
@@ -1232,11 +1217,7 @@ thirteen v2 extension hashes remained unchanged; big_O source files also still
 matched the archive. Empty owned temporary paths were removed and no owned
 interpreter remained running. Retain the venv, source, artifacts and private
 logs until review; rollback removes only `complexity-extra` after ownership and
-live-process checks. The new complexity failure, previous full-suite/timezone
-failures, remaining coverage, successful complete suite, original tested
-handoff, signer limitations, exact workflow controls/equivalence and factory
-rollout/16 GiB enforcement remain open. Parent budgets, acceptance obligations
-and predecessor evidence remain preserved.
+live-process checks. All acceptance duties below remain unchanged.
 
 ## Encoding and local socket coverage on frozen v2
 
@@ -1292,13 +1273,7 @@ private logs and supervisor in owned `encoding-extra` until review; rollback
 removes only that directory after checking ownership and live processes, and
 leaves the shared retained rehearsal and locale evidence intact.
 
-These seven selected passes supplement existing ledgers; they do not rewrite
-the full-suite failures/skips or establish a successful complete suite. The ZIP
-complexity failure, timezone-data mismatch, remaining optional/platform/debug
-coverage, original tested handoff, signer limitations, H7503/H7505 exact-command
-controls and resolution environment, workflow equivalence, actual-host rollout
-and factory 16 GiB enforcement remain open. All parent acceptance obligations,
-budgets and predecessor evidence remain preserved.
+All acceptance duties below remain unchanged.
 
 ## Full-size length and optional-module selections on frozen v2
 
@@ -1375,11 +1350,7 @@ were removed, including the interrupted run's directory. Keep private logs,
 JSON, completed-run XML and supervisors in owned `length-extra` until review;
 rollback removes only that directory after ownership/live-process checks, and
 retains prior rehearsal artifacts. No source, installation or assertion changed.
-Successful complete-suite coverage, original tested handoff, artifact-integrity
-and signer limitations, H7503/H7505 exact-command controls and environment,
-workflow equivalence, actual-host rollout and factory 16 GiB enforcement remain
-open. No systemd scope or runtime PASS is claimed; parent budgets, acceptance
-obligations and predecessor evidence remain preserved.
+All acceptance duties below remain unchanged.
 
 ## Bounded full-size `test_bigmem` coverage on frozen v2
 
@@ -1444,13 +1415,7 @@ removed. Post-run checks preserved both executable hashes, all 4,577 source
 files and thirteen v2 extension hashes. Retain supervisors, logs, XML and
 accounting in owned `bigmem-v2-extra` until review; rollback removes only that
 directory after ownership/live-process checks, preserving prior artifacts.
-The original full-suite, timezone-data and ZIP complexity failures, residual
-optional/platform/debug/memory coverage, successful complete suite, original
-tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact-command
-controls and environment, workflow equivalence, actual-host rollout and factory
-16 GiB enforcement remain open. No systemd scope, hard enforcement or runtime
-PASS is claimed. Parent budgets, acceptance obligations and predecessors remain
-preserved.
+All acceptance duties below remain unchanged.
 
 ## Descriptor-limit and single-process coverage on frozen v2
 
@@ -2059,12 +2024,7 @@ retained-artifact manifest. Preserve the delivered original archive outside this
 root. Never remove predecessor paths, system libraries or the pre-existing
 interpreter as part of this rollback.
 
-All preceding failure/skip/interruption ledgers remain intact. Successful complete
-regression validation, remaining optional/platform/build-mode/memory coverage,
-original tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact
-workflow command and resolution controls, workflow equivalence, real-host
-rollout and factory resource enforcement remain open. No parent budget,
-`budget_root`, `recut_kept`, assertion or existing-prefix refusal is weakened.
+All acceptance duties below remain unchanged.
 
 ## Source-layout and terminal supplement to r1207
 
@@ -3034,13 +2994,7 @@ changes or host actions were performed by this reconciliation. After retaining
 its evidence, rollback removes only the new reconciliation directory; the
 original inputs and prior artifacts remain untouched.
 
-Successful complete-suite validation, unresolved optional/platform/debug/memory
-and external-service coverage, original tested handoff, artifact-integrity/signer
-limits, H7503/H7505 exact-command positive/negative controls and resolution
-environment, workflow equivalence, and factory host rollout/validation and
-16 GiB enforcement remain open. No runtime PASS or Lean proof is claimed.
-Parent budgets, `budget_root`, `recut_kept`, original failure/skip/interruption
-ledgers and all predecessor acceptance obligations remain unchanged.
+All acceptance duties below remain unchanged.
 
 ## Retained-r1207 source-layout translation tests
 
@@ -3513,3 +3467,59 @@ remove global uv storage or the pre-existing cloud interpreter. Retain the
 factory-delivered original archive and evidence separately. No system packages,
 services, shell startup files, or workflows need reverting. Actual-host
 application and rollback remain the factory operator's responsibility.
+
+[Standalone Decimal replay](cpython-3.12.14-decimal-replay.md).
+
+## Acceptance and operator handoff
+
+H9048 is partial delivery of H6660/H7113, not acceptance. Preserve the original
+ID, `root_goal`, `budget_root`, `recut_kept`, H4692 limits and kept
+`415e1a1b14c019f1f392abf7493be0bbe5f04c4a`. Every earlier failure, skip,
+timeout, interruption, refusal and gap remains binding, including Tcl/ZIP,
+26 current-timezone failures, 28 optimization-gated GDB skips, six unknown-frame
+skips and CONNECT HTTP 403. No assertion, exclusion or existing-prefix refusal
+changes. Historical timezone passes do not resolve current-data failures.
+
+Use each existing run section's full interpreter/build and input hashes,
+configuration, commands and applicability. Reuse inventories, keeping separate:
+predecessor `cd057e2363377976d39ea886042f0f40cbce0863` provisioning/local
+patch probes; source v1 `a75f59e1…` (449/6/36 plus one resource denial);
+v2 `6fab864e…` restart (467/7/18), its interrupted attempt and setup failures;
+installed `R1207_SHA256` (466/6/20; 11 failures, 19 errors, 1,508 skips).
+All 492 groups accounted for does not mean successful coverage.
+
+The latest 24-run/51-input supplement reconciliation preserves 1,508 originals:
+201 later passes, 6 failures, 8 skip/partial, 95 parent-only, 10 descendant,
+1,188 unmatched. Its private snapshot `0f8507983f8d07e346eae81ce333239e8b804843`,
+summary blob `e113fc0b415cce6ad39498ed0977c085b27b1749` and input manifest
+identify the observations; retrieved summary/reconciliation/command/preservation
+records match archived checksums. Consult each linked run's selectors and
+package/locale/source-layout/terminal prerequisites; bigmem stays a separate
+size axis. Records authenticate observations, not unavailable runtime trees.
+Unretrieved history remains UNVERIFIABLE, nonblocking under H151, never
+reconstructed or inferred passing.
+
+Decimal evidence `be6a97592d2fa400d5671aeeecb25678de2fe04f` records two
+passes; Lord Howe `018846763bac0c9f099b3bb09378f8a8a6b7ee36` records four
+skips under different prerequisites. Accepted child
+`ced49815841505d63b1253378f3d0d15769597f5` supplies the
+[recipe](cpython-3.12.14-decimal-replay.md). Its final negative/availability
+receipts in that snapshot match checksums: same-version wrong-build refusal,
+positive methods/full-tree checks unexecuted/UNVERIFIABLE. Repetition adds no
+coverage. H8787/H8791 permit only exact optimized `R1207_SHA256`; no unoptimized
+build, replacement interpreter, mismatched symbols, proxy bypass, system install
+or host rollout is authorized here.
+
+Still unfinished: successful full regression, every optional/platform/debug/
+memory/external coverage obligation, original tested handoff, official artifact/
+source integrity and signer limitations, parent integration and final acceptance.
+H7503/H7505 authoritative unchanged command, non-secret resolution/prefix/PATH
+environment, positive and actual different-patch negative observations remain
+missing. Local probes and child refusal cannot establish workflow equivalence.
+
+The factory retains actual-host application, ABI/library/module/environment and
+persistent resolution verification, 16 GiB/no-swap enforcement, rollout and
+rollback. Cloud sampled guards and H232's missing systemd scope prove none of
+these. Existing ownership/process/preservation rollback rules apply: retain
+originals and receipts before removing only owned scratch. No Lean proof,
+KeySort result, RUNTIME_GATE_PASS or host success is claimed.

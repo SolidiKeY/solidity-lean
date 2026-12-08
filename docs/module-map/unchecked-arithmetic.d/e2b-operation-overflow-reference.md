@@ -13,6 +13,24 @@
 | `Examples/Lowering/Total/OperationOverflowReference/ReadViews.lean` | Read controls for clearing versus absence/defaults, pending values, duplicate keys and exact heap errors. |
 | `Correctness/Lowering/Total/OperationOverflowReference/HeapUpdates.lean` | Experimental heap-local allocation/typed writes, exact failure heap and bounds derived from heap-local reachability. No call ownership, rollback or complete evaluator claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/HeapUpdates.lean` | Pending allocation, missing/wrong-type failure-state, successful replacement, disjoint reads, reachability and original-allocation compatibility controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Typed storage patches, closed account/transient/balance operations and exact prior-table undo snapshots. Local laws only; no static/type dispatch, logs or complete rollback/execution claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Storage compatibility, disjoint preservation, clearing, same-value journaling, mixed undo and inherited-journal boundary controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/Rollback.lean` | Local journal sequences, counted undo and log-field rollback with exact restoration/Source-field laws. No full staged cleanup/evaluator claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/Rollback.lean` | Undo counts, local reachability, oversized/current marks, prepended logs and complete original Source rollback state controls. Saved-heap restoration remains separate. |
+| `Correctness/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Experimental space registry, fresh installation and matching saved-ID restoration metadata. No arbitrary-token validity, active-frame ownership or call-execution claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Fresh IDs, retained pending caller heaps, distinct space lookups and nested restoration with monotone counter controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Experimental typed local/capture frames, capture retention and intrinsic updates; no call ownership or cleanup claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Typed slot shifting, invocation retention and pending capture projection controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StateCore.lean` | Experimental complete core fields, journal/heap adapters and immutable-entry-snapshot rollback law; no full evaluator/observation claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/StateCore.lean` | Exact adapter roundtrips, actual Source rollback compatibility and pending-capture/resource retention controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/History.lean` | Experimental finite typed history and inclusive-prefix snapshots; backward bounds alone prove no provenance or execution. |
+| `Examples/Lowering/Total/OperationOverflowReference/History.lean` | Newest/older prefix, exact history length, unchanged current core and heterogeneous-context snapshot controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/Outcomes.lean` | Experimental typed halt/statement outcomes and complete-state exception algebra; no catch, cleanup or evaluator policy. |
+| `Examples/Lowering/Total/OperationOverflowReference/Outcomes.lean` | Timeout/refusal/assertion distinctions, exact revert payload, reached-state error propagation and pending successor-locals controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | Experimental saved-RHS snapshots and closed retained-value extraction; no recursive evaluation or provenance claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | Saved/current state separation, wide-value retention and exact literal-extraction error controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Closed installed-local and explicit journal/log rollback primitives with complete returned-state laws. |
+| `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Pending-local/refusal retention and actual Source local/rollback result controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;

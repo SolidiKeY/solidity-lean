@@ -85,6 +85,19 @@ constructs a mode, not a proof that the supplied map relates semantic occurrence
 def Tree.routeMode {e} (t : Tree e) (origins : List Nat → Option (List Nat))
     (fallback : AnnotatedExpr.Mode) : AnnotatedExpr.Mode := fun path =>
   ((origins path).bind fun origin => (t.at origin).map fun child => child.2.checked).getD (fallback path)
+/-- Equal complete routed subtree queries give equal modes under the same fallback,
+even across distinct raw roots and path spaces. This transports supplied query facts;
+it does not establish that either occurrence map describes semantic production. -/
+theorem Tree.routeMode_congr_queries {a b} (left : Tree a) (right : Tree b)
+    (leftOrigins rightOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (same : ∀ path, (leftOrigins path).bind left.at = (rightOrigins path).bind right.at) :
+    left.routeMode leftOrigins fallback = right.routeMode rightOrigins fallback := by
+  funext path
+  have flags := congrArg (fun query : Option (Σ raw, Tree raw) =>
+    (query.map fun child => child.2.checked).getD (fallback path)) (same path)
+  cases leftOrigins path <;> cases rightOrigins path <;>
+    simpa [Tree.routeMode] using flags
+
 /-- A mapped, actually present raw occurrence supplies its own checked flag. -/
 theorem Tree.routeMode_found {e child} (t : Tree e) (subtree : Tree child)
     (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
@@ -744,6 +757,34 @@ theorem Tree.hoistSyntax_neg_callback_congr {e α k} (t : Tree e) (C : Contract)
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
     Tree.hoistSyntax_neg_bind_run t C rc' ambient next sc st memo folded, callback]
+/-- A negative-fold continuation need agree only after both actual successful child
+and narrowing runs, at the latter's returned states. Either earlier refusal is
+preserved without any continuation agreement or success assumption. -/
+theorem Tree.hoistSyntax_neg_continuation_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (agree : ∀ P a st₁ memo₁ Q out st₂ memo₂,
+      rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) →
+      narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) →
+      next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ =
+        next' (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
+    Tree.hoistSyntax_neg_bind_run t C rc ambient next' sc st memo folded]
+  cases child : rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    simp only [bind, Except.bind]
+    cases capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ with
+    | error msg => rfl
+    | ok result =>
+      rcases result with ⟨⟨⟨Q, out⟩, st₂⟩, memo₂⟩
+      exact agree P a st₁ memo₁ Q out st₂ memo₂ child capture
+
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]

@@ -336,4 +336,89 @@ example :
   have impossible := failed [] (by rfl)
   cases impossible
 
+/-- Repeated declaration selections route the complete wrapping subtree back to
+its first original occurrence, with arbitrary descendant routing and fallback. -/
+example (ambient : Bool) (origins : List Nat → Option (List Nat)) (fallback : Mode) :
+    let argument : RawExpr := .binop .addW (.num 1) (.num 2)
+    (Tree.fromRaw ambient (.call "f" [argument, argument, .num 0])).routeMode
+      (fun path => (origins path).map (1 :: ·)) fallback =
+    (Tree.fromRaw ambient (.named "f" ["x"] [argument])).routeMode
+      (fun path => (origins path).map (0 :: ·)) fallback := by
+  exact named_selected_routeMode ambient "f" ["x"] [.binop .addW (.num 1) (.num 2)]
+    ["x", "x", "missing"] 1 "x" rfl origins fallback
+
+/-- The selected default has its own zero subtree rather than an invented original
+argument, and all absent descendants retain the supplied fallback flags. -/
+example (ambient : Bool) (origins : List Nat → Option (List Nat)) (fallback : Mode) :
+    let argument : RawExpr := .binop .addW (.num 1) (.num 2)
+    (Tree.fromRaw ambient (.call "f" [argument, argument, .num 0])).routeMode
+      (fun path => (origins path).map (2 :: ·)) fallback =
+    (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  exact named_selected_routeMode ambient "f" ["x"] [.binop .addW (.num 1) (.num 2)]
+    ["x", "x", "missing"] 2 "missing" rfl origins fallback
+
+/-- Actual zero inference retains the entire routed child while a repeated selection
+moves its raw origin from original slot zero to declaration slot one. -/
+example (Γ : Source.Ctx) (fallback : Mode) :
+    let original := Tree.fromRaw true (.named "f" ["x"] [.num 0])
+    let selected := Tree.fromRaw true (.call "f" [.num 0, .num 0])
+    Nonempty (Placement selected
+      (Expr.mk (defaultZeroExpr Γ).term (selected.routeMode (fun _ => some [1]) fallback))
+      (Expr.mk (defaultZeroExpr Γ).term
+        ((original.routeMode (fun _ => some [0]) fallback).at []))) := by
+  dsimp only
+  let link : ChildLink (defaultZeroExpr Γ) (defaultZeroExpr Γ) := ⟨[], rfl⟩
+  let inner := Placement.ofRouted link (Tree.fromRaw true (.named "f" ["x"] [.num 0]))
+    (Tree.fromRaw true (.num 0)) (fun _ => some [0]) fallback [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  exact ⟨Placement.namedSelectedRouted (ps := ["x", "x"]) (j := 1) (key := "x")
+    (suffix := []) (defaultZeroExpr Γ).term (fun _ => some []) fallback rfl rfl inner rfl⟩
+
+/-- Missing zipped data uses actual inferred zero and a separate zero placement;
+selected routing retains all child flags for an arbitrary fallback. -/
+example (Γ : Source.Ctx) (fallback : Mode) :
+    let zero := Tree.fromRaw true (.num 0)
+    let selected := Tree.fromRaw true (.call "f" [.num 0])
+    Nonempty (Placement selected
+      (Expr.mk (defaultZeroExpr Γ).term (selected.routeMode (fun _ => some [0]) fallback))
+      (Expr.mk (defaultZeroExpr Γ).term
+        ((zero.routeMode (fun _ => some []) fallback).at []))) := by
+  dsimp only
+  let link : ChildLink (defaultZeroExpr Γ) (defaultZeroExpr Γ) := ⟨[], rfl⟩
+  let inner := Placement.ofRouted link (Tree.fromRaw true (.num 0))
+    (Tree.fromRaw true (.num 0)) (fun _ => some []) fallback [] rfl rfl
+  exact ⟨Placement.namedDefaultRouted (f := "f") (ns := ["x"]) (args := [])
+    (ps := ["x"]) (j := 0) (key := "x") (defaultZeroExpr Γ).term
+    (fun _ => some []) fallback rfl rfl inner⟩
+
+/-- Actual negative constant folding reaches its positive-numeral callback first.
+A callback refusal survives verbatim and prevents narrowing and every continuation,
+independently of scope, context, counter, memo and supplied provenance modes. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.unop .neg (.num 1)))
+    (next : SProg C → (Σ out, Tree (.unop .neg (.num 1)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let failing : ElabRec C := {rc with hoist := fun raw => match raw with
+      | .num 1 => fun _ _ _ => .error msg
+      | _ => rc.hoist raw}
+    (do let (program, out) ← t.hoistSyntax C failing ambient; next program out) sc st memo =
+      .error msg := by
+  dsimp only
+  rw [Tree.hoistSyntax_neg_bind_run t C _ ambient next sc st memo (by rfl)]
+  rfl
+
+/-- When the actual numeral callback refuses, even unrelated continuations give
+identical complete actions: no successful child/narrowing pair can reach them. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.unop .neg (.num 1)))
+    (next next' : SProg C → (Σ out, Tree (.unop .neg (.num 1)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let failing : ElabRec C := {rc with hoist := fun _ _ _ _ => .error msg}
+    (do let (program, out) ← t.hoistSyntax C failing ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C failing ambient; next' program out) sc st memo := by
+  dsimp only
+  apply Tree.hoistSyntax_neg_continuation_congr t C _ ambient next next' sc st memo (by rfl)
+  intro P a st₁ memo₁ Q out st₂ memo₂ child capture
+  cases child
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
