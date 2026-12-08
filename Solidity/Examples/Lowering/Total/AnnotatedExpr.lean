@@ -1356,4 +1356,20 @@ example {E : Source.Env} {Γ : Source.RCtx} (fallback fallback' : Mode)
   intro path τ e found absent
   simp [Tree.at] at absent
 
+/-- Resolved prefixes may skip a helper slot and duplicate a selected argument.
+The composed map retains nested wrapping and synthetic-zero fallback modes. -/
+example (ambient : Bool) (f : String) :
+    let args : List RawExpr := [.binop .addW (.num 1) (.num 2)]
+    let selected : List Nat → Option (List Nat) := fun path => match path with
+      | 0 :: suffix => some (0 :: suffix)
+      | 1 :: 0 :: suffix => some (1 :: suffix)
+      | 2 :: suffix => some (2 :: suffix)
+      | _ => none
+    (Tree.fromRaw ambient (.named f ["x", "y"] args)).routeMode
+      (fun path => (selected path).bind (namedOrigins ["x", "y"] args ["x", "x", "y"]))
+      (fun _ => ambient) =
+    (Tree.fromRaw ambient (.call f [.binop .addW (.num 1) (.num 2),
+      .binop .addW (.num 1) (.num 2), .num 0])).routeMode selected (fun _ => ambient) :=
+  namedOrigins_route_mode ambient f ["x", "y"] _ ["x", "x", "y"] _
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
