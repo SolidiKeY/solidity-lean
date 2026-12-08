@@ -1247,4 +1247,34 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) (ambient : Bool) :
         (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) :=
   Registered.inferSyntax_named_records T [dataEntry] Γ "#data" ["x", "y"]
     [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"] n ambient
+/-- Every actual chosen derivation of the numeral has the same complete annotated
+constant computation, including arbitrary mode, plan and calldata flag. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
+    (d : Source.Typed Γ (Decode.num 2) τ) :
+    ∃ typeEq : τ = .rational (Source.Q.ofInt 2),
+      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
+          pure (.const (Source.Q.ofInt 2)) := by
+  obtain ⟨q, typeEq, constant, evaluation⟩ :=
+    constRat_typed_annotate (T := T) (R := R) (e := .num 2) (.num 2) rfl d
+  change some (Source.Q.ofInt 2) = some q at constant
+  cases constant
+  exact ⟨typeEq, evaluation⟩
+/-- A negative raw denominator remains valid and is related by cross multiplication
+ to the reduced Source value, retaining the actual chosen derivation's full computation. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
+    (d : Source.Typed Γ (.mulDivMod .div (Decode.num 1)
+      (.unaryPrefix .neg (Decode.num 2))) τ) :
+    (-2 : Int) ≠ 0 ∧ ∃ (q : Source.Q) (typeEq : τ = .rational q),
+      q.num * (-2) = (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 ∧
+      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known = pure (.const q) := by
+  obtain ⟨valid, q, typeEq, _, value, reduced, evaluated⟩ :=
+    constRat_typed_value_annotate (T := T) (R := R)
+      (e := .binop .div (.num 1) (.unop .neg (.num 2)))
+      (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl d
+  exact ⟨valid, q, typeEq, by simpa using value, reduced, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
