@@ -171,7 +171,7 @@ run_cmd withoutModifyingEnv do
   let entryName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Entry
   unless (← getEnv).contains entryName do throwError "missing private helper {entryName}"
   let entry := mkIdent entryName
-  let projection (field : Name) : CommandElabM Ident := do
+  let projection (field : Lean.Name) : CommandElabM Ident := do
     let name := entryName ++ field
     unless (← getEnv).contains name do throwError "missing private projection {name}"
     pure (mkIdent name)
