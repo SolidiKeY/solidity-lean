@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
@@ -979,5 +980,28 @@ private theorem prepared_arm_probe [FreshNames] {α : Type}
     have nonempty := prepared_conversion_nonempty rc _ after memo afterMemo P e h
     have empty : P.isEmpty = false := by cases P <;> simp_all
     simp only [empty, Bool.false_eq_true, if_false]
+
+/-- Every successor-depth Solidity candidate probe preserves conversion errors, else refuses.
+Depth-zero fallback independence and public entry linkage are not asserted. -/
+private theorem prepared_depth_probe [FreshNames] {α : Type}
+    (stmt : RawStmt → ElabM (SProg probeContract)) (n : Nat) (Γ : NCtx)
+    (next : Val probeContract Γ.ctx .bool → ElabM α) (counter : Nat) (memo : CallMemo) :
+    (loopExprWith probeContract (UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1))
+      Γ .bool (.binop .lt preparedConversion (.num 0)) "condition" >>= next)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    match UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1) preparedConversion
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+    | .error err => .error err
+    | .ok _ => .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+          a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  have call := UncheckedQuotRemProducerV2.hoistDepth_succ_call probeContract stmt n "int"
+    [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]
+  change UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1) preparedConversion =
+    hoistWith probeContract (UncheckedQuotRemProducerV2.callbackRecord probeContract
+      (UncheckedQuotRemProducerV2.hoistDepth probeContract stmt n) stmt) preparedConversion at call
+  rw [call, UncheckedQuotRemProducerV2.hoistDepth_succ]
+  exact prepared_arm_probe _ stmt
+    (panicProducerWithCallbacks probeContract stmt (@Solidity.elabCallRet probeContract _))
+    Γ next counter memo
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
