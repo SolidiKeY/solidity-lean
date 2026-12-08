@@ -791,7 +791,7 @@ not the old backing value; clearing a type without a default still reads `none`.
 For this pure boundary, require empty-overlay agreement with `Storage.cell` and
 `Storage.read`, first-match and unequal-head equations, and controls for duplicate
 paths, explicit clearing and unprojectable values. Heap lookup analogously retains
-an unprojectable newest object rather than falling back to backing storage.
+an unprojectable newest object rather than falling back to the backing heap.
 Typed heap access must report exactly `"dangling memory reference"` for an absent
 object and `"memory object type"` for a present object of the wrong type, in that
 order. These are proposed read-helper obligations, not implemented exports or
