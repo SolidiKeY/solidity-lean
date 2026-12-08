@@ -1457,59 +1457,43 @@ theorem reserved_entry_receipt [FreshNames] (extra : List String) (rs : Option (
     exact ⟨kinds, flags, child,
       LoopCounter.lowerList_preserves_flags rs input body kinds {} flags sc _ state memo cache child⟩
 
-/-- A body entered at the computed protected-name floor threads its actual world
-into the ordered guards. The prefix allocation clause derives its floor from
-that setup, including when the body or guard list is empty. Held spellings and
-duplicate kinds need no side conditions. Origins here are body-relative. -/
+/-- Computed reservation threads the actual body world into ordered guards and fresh
+prefix visits, including empty bodies, duplicates and held spellings. Origins are body-relative. -/
 theorem entry_body_guard_receipt [FreshNames] (rs : Option (List String))
     (input body : List RawStmt) (ab ks : List Abrupt) (outer bodyfl : LoopFlags)
-    (sc : ElabScope) (locals : ECtx) (memo : CallMemo)
-    (st : ECtx × Nat) (memo' : CallMemo) (extra : List String) (start : Nat)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (st : ECtx × Nat)
+    (memo' : CallMemo) (extra : List String) (start : Nat)
     (runs : ((((lowerList rs input).run (entry outer)).run sc).run
       (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
         .ok ((((body, ab), bodyfl), st), memo')) :
-    let names := LoopFlags.protectedNames extra sc locals
-    let floor := ValuesV2.nextIndex names start
-    let (xs, final, n) := orderedNames ks bodyfl st.2
-    st.1 = locals ∧ memo' = memo ∧ floor ≤ st.2 ∧
+    let names := LoopFlags.protectedNames extra sc locals; let floor := ValuesV2.nextIndex names start
+    let (xs, final, n) := orderedNames ks bodyfl st.2; st.1 = locals ∧ memo' = memo ∧ floor ≤ st.2 ∧
     ((((do let _ ← lowerList rs input
            ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
          LowerM (List RawExpr)).run (entry outer)).run sc).run (locals, floor)).run memo =
       .ok (((xs.map (fun x => RawExpr.unop .not (.name x)), final), (locals, n)), memo) ∧
     floor ≤ n ∧ (∀ x ∈ xs, ReservedOrigin bodyfl st.2 names x) ∧
     (∀ k x, selected k final = some x → ReservedOrigin bodyfl st.2 names x) ∧
-    (∀ visited k, let (_, next, index) := orderedNames visited bodyfl st.2
-      selected k next = none →
+    (∀ visited k, let (_, next, index) := orderedNames visited bodyfl st.2; selected k next = none →
       ((((do let _ ← lowerList rs input
              let _ ← visited.mapM fun j => do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
-             LoopFlags.flag k : LowerM String).run (entry outer)).run sc).run
-          (locals, floor)).run memo =
-        .ok (((FreshNames.name (base k) index,
-          install k next (FreshNames.name (base k) index)), (locals, index + 1)), memo) ∧
+             LoopFlags.flag k : LowerM String).run (entry outer)).run sc).run (locals, floor)).run memo =
+        .ok (((FreshNames.name (base k) index, install k next (FreshNames.name (base k) index)),
+          (locals, index + 1)), memo) ∧
       FreshNames.parse (FreshNames.name (base k) index) = some (base k, index) ∧
-      FreshNames.name (base k) index ∉ names ∧
-      ∀ spelling ∈ names, FreshNames.parse spelling ≠ some (base k, index)) := by
-  dsimp only
-  obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags rs input body ab
-    (entry outer) bodyfl sc _ st memo memo' runs
-  have guards := production_guards_reserved rs input body ab ks (entry outer) bodyfl sc
-    locals _ memo st memo' (LoopFlags.protectedNames extra sc locals) start (Nat.le_refl _) runs
-  rcases result : orderedNames ks bodyfl st.2 with ⟨xs, final, n⟩
-  simp only [result] at guards ⊢
+      FreshNames.name (base k) index ∉ names ∧ ∀ spelling ∈ names,
+        FreshNames.parse spelling ≠ some (base k, index)) := by
+  dsimp only; obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags
+    rs input body ab (entry outer) bodyfl sc _ st memo memo' runs
+  have guards := production_guards_reserved rs input body ab ks (entry outer) bodyfl sc locals _ memo st memo' (LoopFlags.protectedNames extra sc locals) start (Nat.le_refl _) runs
+  rcases result : orderedNames ks bodyfl st.2 with ⟨xs, final, n⟩; simp only [result] at guards ⊢
   refine ⟨ctx, cache, grow, guards.1, guards.2.1, guards.2.2.1, guards.2.2.2, ?_⟩
-  intro visited k
-  have fresh := guard_prefix_fresh visited k bodyfl sc st.1 st.2 memo'
+  intro visited k; have fresh := guard_prefix_fresh visited k bodyfl sc st.1 st.2 memo'
     (LoopFlags.protectedNames extra sc locals) start grow
-  rcases visitedResult : orderedNames visited bodyfl st.2 with ⟨ys, next, index⟩
-  simp only [visitedResult] at fresh ⊢
-  intro miss
-  obtain ⟨run, protection⟩ := fresh miss
-  refine ⟨?_, protection⟩
+  rcases visitedResult : orderedNames visited bodyfl st.2 with ⟨ys, next, index⟩; simp only [visitedResult] at fresh ⊢
+  intro miss; obtain ⟨run, protection⟩ := fresh miss; refine ⟨?_, protection⟩
   rw [run_bind_ok _ _ (entry outer) bodyfl sc _ _ memo memo' _ runs]
-  cases st with
-  | mk l counter =>
-    change l = locals at ctx
-    subst l
-    simpa only [cache] using run
+  rcases st with ⟨l, counter⟩
+  change l = locals at ctx; subst l; simpa only [cache] using run
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
