@@ -926,6 +926,43 @@ theorem produceRaw_stages (C : Contract) (rc : ElabRec C) (n : Nat) (d a : Strin
     (fun u => castCapture C (tyName .int n) (.binop .subW (.num 0) u))
     (fun z => assignCapturedRaw C rc d z) _
 
+/-- Actual helper computation with caller metadata kept distinct from the
+selected cast width. Raw caller metadata is unrestricted; validity concerns
+only the generated cast spelling. The executed width refusal and all caller
+context, counter and memo fields remain in the result. -/
+theorem produceRaw_run_atWidth (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a : String)
+    (operandBits n m k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat)) (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int operandBits ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    produceRaw C rc n d a sc (Γ,k) memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((emitted C Γ n j ia id,(after,j+2)),memo)) := by
+  dsimp only [emitted]
+  rw [produceRaw_stages,uintCaptureRaw_run C Γ a operandBits _ ra ia ha,
+    checkFresh_reserved C Γ sc d a k _ (Nat.le_refl _)]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [int_capture_after_uint C Γ sc d a n k valid memo]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [assignCapturedRaw,assignRaw_after_captures C rc Γ sc d a m n k rd id hd memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1)))) <;> rfl
+
+/-- The actual helper saturates raw metadata at 256 through its cast spelling.
+This equality covers the complete action, including errors and state effects. -/
+theorem produceRaw_saturated (C : Contract) (rc : ElabRec C)
+    (n : Nat) (d a : String) (hn : 256 ≤ n) :
+    produceRaw C rc n d a = produceRaw C rc 256 d a := by
+  have same : tyName .int n = tyName .int 256 := by
+    simp [tyName, Nat.not_lt.mpr hn]
+  unfold produceRaw
+  rw [same]
+
 /-- Complete corrected production from actual raw lookups: declarations,
 writeback, metadata, counter and memo. No interpreted caller-name lookup is a
 premise; `rawFind_position` identifies each input index with Source's position. -/
@@ -1226,6 +1263,33 @@ theorem statementRaw_lookup_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
   rw [statementRaw_run C rc Γ d a m n k rd ra sc memo unc hd ha]
   exact produceRaw_run C rc Γ d a n m k valid ra rd ia id foundA foundD sc memo
 
+/-- Accepted raw metadata at or above 256 selects the bare int cast. Caller
+metadata and physical positions remain unchanged; only the generated signed
+capture has width 256. This is a case of the existing endpoint computation,
+not an additional caller admission rule or a new Source integer width. -/
+theorem statementRaw_saturated_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (hn : 256 ≤ n) (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    ∃ (ia id : Idx Γ.toNCtx.ctx (.val .int)),
+      rawFind Γ a = some ⟨.val .int n ra,ia⟩ ∧
+      rawFind Γ d = some ⟨.val .int m rd,id⟩ ∧
+      (let j := start C Γ sc d a k
+       let y := toString (Var.fresh "se" (j+1))
+       let after : ECtx := (y,.val .int 256)::
+         (toString (Var.fresh "se" j),.val .uint 256)::Γ
+       statementRaw C rc (.assign (.name d) (.unop .neg (.name a))) sc (Γ,k) memo = (do
+         fitCheck C after .int m (.name y)
+         pure ((emitted C Γ 256 j ia id,(after,j+2)),memo))) := by
+  obtain ⟨ia, foundA⟩ := rawFind_exists Γ a (.val .int n ra) ha
+  obtain ⟨id, foundD⟩ := rawFind_exists Γ d (.val .int m rd) hd
+  refine ⟨ia,id,foundA,foundD,?_⟩
+  rw [statementRaw_run C rc Γ d a m n k rd ra sc memo unc hd ha,
+    produceRaw_saturated C rc n d a hn]
+  exact produceRaw_run_atWidth C rc Γ d a n 256 m k (by decide)
+    ra rd ia id foundA foundD sc memo
+
 /-- Total dispatch contract, preserving the original statement action on all
 unmatched forms or contexts, with their complete effects and errors. -/
 theorem statementRaw_dispatch (C : Contract) (rc : ElabRec C) (origin : RawStmt)
@@ -1309,3 +1373,6 @@ end Solidity.UncheckedNegationProducerV2
 #print axioms Solidity.UncheckedNegationProducerV2.name_assignment_run
 
 #print axioms Solidity.UncheckedNegationProducerV2.placed_named_run
+
+#print axioms Solidity.UncheckedNegationProducerV2.produceRaw_run_atWidth
+#print axioms Solidity.UncheckedNegationProducerV2.statementRaw_saturated_run
