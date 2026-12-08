@@ -910,6 +910,19 @@ derive actual saved-token provenance and integrate heap updates, call boundaries
 errors and cleanup. No new runtime error, parent premise, complete-state law or
 approved consumer export follows from this component.
 
+The same companion now connects concrete heap operations through `allocActive`
+and `putActive`. They select the effective active heap, then invoke its existing
+allocation/write function once on already evaluated data. `putActive_failure`
+retains the entire original registry, including shadows. Successful operations
+prepend the reached heap under the same active ID. `allocActive_state` and
+`putActive_state` preserve registry bounds, both space-identity fields and every
+other space lookup for all returned outcomes; heap-local allocation bounds remain
+separate. `restore_reached_child` restores the exact predecessor registry after
+an arbitrary reached child replacement, with only the space counter advanced.
+Outer `none` is solely missing active registry membership, not a Source halt,
+timeout, annotation refusal or exhaustion. The closed evaluator must derive
+membership at actual reached operations; these helpers add no parent premise.
+
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved
 boundary token. It changes no account/transient/local/log/resource field.
