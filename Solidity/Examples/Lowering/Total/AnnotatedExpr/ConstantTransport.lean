@@ -205,4 +205,28 @@ example {E : Source.Env} {Γ : Source.RCtx} (before after : Mode) :
   exact ⟨Placement.reannotateRouted _ _ _ before after placed
     (by intro suffix absent; simp [Tree.at] at absent)⟩
 
+/-- One actual folded witness preserves both a complete routed child placement and
+full runtime behavior, despite arbitrary differences between fallback functions. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (before after : Mode) :
+    let raw := Tree.fromRaw true pairRaw
+    let child := Expr.mk (pairTyped Γ).toR ((raw.routeMode (fun _ => some []) before).at [])
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      Nonempty (Placement raw (Expr.mk folded.toR (raw.routeMode (fun _ => some []) after)) child) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (pairTyped Γ).toR (raw.routeMode (fun _ => some []) before)).eval G F fuel plan known =
+          (Expr.mk folded.toR (raw.routeMode (fun _ => some []) after)).eval G F fuel plan known := by
+  dsimp only
+  let link : Decode.AnnotatedExpr.ChildLink (pairRoot Γ true) (pairRoot Γ true) := ⟨[], rfl⟩
+  have placed := Placement.ofRouted link (Tree.fromRaw true pairRaw) (Tree.fromRaw true pairRaw)
+    (fun _ => some []) before [] rfl rfl
+  obtain ⟨t, folded, _, inferred, moved, _, _, _, evaluated⟩ :=
+    Placement.foldInput_routed (T := T) (R := R) (d := pairTyped Γ) (out := .num 2) C 0
+      (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl
+      (Tree.fromRaw true pairRaw) (fun _ => some []) before after placed
+      (by intro tail absent; simp [Tree.at] at absent)
+      (by intro path ρ term found absent; simp [Tree.at] at absent)
+  exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
