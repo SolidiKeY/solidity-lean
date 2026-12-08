@@ -1180,4 +1180,42 @@ private theorem prepared_priority_policy {α : Type} (O P : Except String α) :
       (∀ eo ep, O = .error eo → P = .error ep → F = .error ep) := by
   cases O <;> cases P <;> simp_all
 
+/-- A private elaboration control retries the original action from the identical input snapshot. -/
+private def prepared_first {α : Type} (original prepared : ElabM α) : ElabM α :=
+  fun sc st memo => match prepared sc st memo with
+    | .ok out => .ok out
+    | .error ep => match original sc st memo with
+      | .ok out => .ok out
+      | .error _ => .error ep
+
+/-- The control has exact success union over full output tuples and prepared-error priority. -/
+private theorem prepared_first_policy {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((∃ out, prepared_first original prepared sc st memo = .ok out) ↔
+      (∃ out, original sc st memo = .ok out) ∨ (∃ out, prepared sc st memo = .ok out)) ∧
+    (∀ eo ep, original sc st memo = .error eo → prepared sc st memo = .error ep →
+      prepared_first original prepared sc st memo = .error ep) := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
+/-- A selected action's complete output feeds the continuation; continuation failure does not retry. -/
+private theorem prepared_first_then {α β : Type} (original prepared : ElabM α)
+    (next : α → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (prepared_first original prepared >>= next) sc st memo =
+      match prepared sc st memo with
+      | .ok ((value, after), afterMemo) => next value sc after afterMemo
+      | .error ep => match original sc st memo with
+        | .ok ((value, after), afterMemo) => next value sc after afterMemo
+        | .error _ => .error ep := by
+  cases hp : prepared sc st memo with
+  | error ep =>
+    cases ho : original sc st memo with
+    | error eo => simp [prepared_first, hp, ho, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    | ok out =>
+      rcases out with ⟨⟨value, after⟩, afterMemo⟩
+      simp [prepared_first, hp, ho, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  | ok out =>
+    rcases out with ⟨⟨value, after⟩, afterMemo⟩
+    simp [prepared_first, hp, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
