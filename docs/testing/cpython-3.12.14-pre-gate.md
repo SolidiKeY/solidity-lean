@@ -3547,6 +3547,8 @@ require(all(p.is_absolute() for p in (py, locales, manifest, output, temporary, 
 require(py.is_file() and sha(py) ==
         'b963c71b2f62e08baded1fedd615db24e41061a8f8f3d57841ea4e731431d3da',
         'incorrect retained interpreter identity; no tests executed')
+require(not output.exists() and not output.is_symlink(), 'refuse existing output')
+require(not temporary.exists() and not temporary.is_symlink(), 'refuse existing tempdir')
 # Resolve aliases before testing separation; leave the candidate hash pinned.
 py, locales, manifest, output, temporary, lock, preservation = (
     p.resolve() for p in (py, locales, manifest, output, temporary, lock, preservation))
