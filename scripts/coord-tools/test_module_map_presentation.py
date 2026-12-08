@@ -91,9 +91,9 @@ class Presentation(unittest.TestCase):
             '| ``Theory/GovernanceLeaves/Snapshots.lean``, '
             '``Examples/Benchmark/Governance/ModelLeaves.lean`` | Canonical description. |\n'
             '| `Examples/Tactics/OpenLoops/RowsNine.lean` | Keep this row. |\n'
-            '| `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint1,Checkpoint2}.lean` | Keep both. |\n'
-            '| ``Triple/Before.lean`` | A malformed ` prose span. |\n'
-            '| ```Triple/After.lean``` | Keep this row too. |\n')
+            '| `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1}.lean` | Keep both. |\n'
+            '| ``Source/State.lean`` | A malformed ` prose span. |\n'
+            '| ```Source/World.lean``` | Keep this row too. |\n')
         canonical = ''.join(Path(p).read_text() for p in sorted(self.inputs))
         legacy = fragments.generate(fragments.Tree(), self.output, self.directory,
                                     'md', [], project=False) + canonical
@@ -104,9 +104,9 @@ class Presentation(unittest.TestCase):
         for name in ('Theory/GovernanceLeaves/Snapshots',
                      'Examples/Benchmark/Governance/ModelLeaves',
                      'Examples/Tactics/OpenLoops/RowsNine',
-                     'Examples/Tactics/OpenLoops/RowsNine/Checkpoint1',
-                     'Examples/Tactics/OpenLoops/RowsNine/Checkpoint2',
-                     'Triple/Before', 'Triple/After'):
+                     'Examples/Tactics/OpenLoops/RowsNine/Checkpoint',
+                     'Examples/Tactics/OpenLoops/RowsNine/Stage1',
+                     'Source/State', 'Source/World'):
             self.assertTrue(admission.covered(name, before), name)
         self.assertNotIn('fake', admission.named('``embedded `fake` text``'))
 
