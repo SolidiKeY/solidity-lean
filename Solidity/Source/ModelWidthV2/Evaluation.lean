@@ -996,4 +996,394 @@ theorem evalWidthGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : G
           | .ok false => .error (.rejected policy) : Except GuardFailure Unit), post) = _
         cases t.fits value <;> rfl
 
+/-- A captured integer local is read without effects; all fuel cases and the
+no-guard branch retain the entire input state. -/
+theorem evalWidthGuard_local_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (i : Idx Γ (.integer t)) (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalWidthGuard policy G F fuel (.local i) plan known).run initial =
+      (if 256 ≤ t.bits then .ok () else
+        match fuel with
+        | 0 => .error (.source .timeout)
+        | _ + 1 => if t.fits (initial.1.get i.erase) then .ok ()
+          else .error (.rejected policy), initial) := by
+  rw [evalWidthGuard_run]
+  split
+  · rfl
+  · cases fuel with
+    | zero => rfl
+    | succ n =>
+      have localRun : (evalCarrier G F (n + 1) (.local i) plan known).run initial =
+          (.ok (.val (initial.1.get i.erase)), initial) := by
+        cases known <;> rfl
+      rw [localRun]
+
+/-- Explicit post-write check sequence. This does not select raw mode dispatch
+or equate its two fuel supplies with an elaborator execution horizon. -/
+def evalAssignGuard {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (assignFuel guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit := do
+  let _ ← liftGuard (evalCarrier G F assignFuel (.assign i rhs) plan known)
+  evalWidthGuard policy G F guardFuel (.local i) plan known
+
+/-- The guarded endpoint uses the same state-preserving exception bind. -/
+theorem GuardM.run_bind {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (m : GuardM E Γ α) (k : α → GuardM E Γ β)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (m >>= k).run initial = match m.run initial with
+      | (.ok a, post) => (k a).run post
+      | (.error why, post) => (.error why, post) := by
+  rw [ExceptT.run_bind]
+  show StateT.bind (ExceptT.run m) _ initial = _
+  simp only [StateT.bind]
+  rcases ExceptT.run m initial with ⟨result, post⟩
+  cases result <;> rfl
+
+theorem liftGuard_run {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    (liftGuard action).run initial =
+      let (result, post) := action.run initial
+      (result.mapError GuardFailure.source, post) := rfl
+
+/-- Sequence observation at every assignment and guard fuel, including an
+assignment that fails after child effects. No successful-run premise. -/
+theorem evalAssignGuard_sequence_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (assignFuel guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalAssignGuard policy G F assignFuel guardFuel i rhs plan known).run initial =
+      let (result, post) := (evalCarrier G F assignFuel (.assign i rhs) plan known).run initial
+      match result with
+      | .error why => (.error (.source why), post)
+      | .ok _ =>
+        (if 256 ≤ t.bits then .ok () else
+          match guardFuel with
+          | 0 => .error (.source .timeout)
+          | _ + 1 => if t.fits (post.1.get i.erase) then .ok ()
+            else .error (.rejected policy), post) := by
+  unfold evalAssignGuard
+  rw [GuardM.run_bind, liftGuard_run]
+  generalize h : (evalCarrier G F assignFuel (.assign i rhs) plan known).run initial = result
+  rcases result with ⟨result, post⟩
+  cases result with
+  | error why => rfl
+  | ok value => exact evalWidthGuard_local_run i policy G F guardFuel plan known post
+
+/-- Complete post-write sequence law for any RHS, including its effects and
+failures. A rejected or timed-out guard keeps the actual successful assignment. -/
+theorem evalAssignGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (n guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalAssignGuard policy G F (n + 2) guardFuel i rhs plan known).run initial =
+      let (result, (locals, state)) := (evalCarrier G F (n + 1) rhs plan known).run initial
+      match result with
+      | .error why => (.error (.source why), (locals, state))
+      | .ok (.val v) =>
+        (if 256 ≤ t.bits then .ok () else
+          match guardFuel with
+          | 0 => .error (.source .timeout)
+          | _ + 1 => if t.fits ((locals.set i.erase v).get i.erase) then .ok ()
+            else .error (.rejected policy), (locals.set i.erase v, state)) := by
+  unfold evalAssignGuard
+  rw [GuardM.run_bind]
+  rw [liftGuard_run, evalCarrier_assign_integer_run]
+  generalize h : (evalCarrier G F (n + 1) rhs plan known).run initial = result
+  rcases result with ⟨result, locals, state⟩
+  cases result with
+  | error why => rfl
+  | ok value => cases value with
+    | val v => exact evalWidthGuard_local_run i policy G F guardFuel plan known _
+
+/-- Actual model range conversion and checked Source carrier conversion agree,
+including the exact arithmetic panic. Metadata never restricts the operands. -/
+theorem intRes_model {D : Source.Layout} (t : Integer) (n : Int) :
+    Source.intRes (D := D) t.carrier true n =
+      match t.prim.ofInt? n with
+      | some v => .ok (ofModel t v)
+      | none => .error (.revert (Source.panicData .arithmetic)) := by
+  by_cases h : t.carrier.lo ≤ n ∧ n ≤ t.carrier.hi
+  · have hm := (carrier_range_iff t n).mpr h
+    have conversion : t.prim.ofInt? n = some (toModel (D := D) t (.int n h)) := by
+      cases t with
+      | mk signed bits => cases signed <;> exact dif_pos hm
+    rw [conversion]
+    simp only [Source.intRes, dif_pos h]
+    exact congrArg Except.ok (ofModel_toModel t (.int n h)).symm
+  · have hm : ¬ t.prim.inRange n = true := fun hr => h ((carrier_range_iff t n).mp hr)
+    have conversion : t.prim.ofInt? n = none := by
+      cases t with
+      | mk signed bits => cases signed <;> exact dif_neg hm
+    rw [conversion]
+    simp only [Source.intRes, dif_neg h, if_true]
+    rfl
+
+/-- Checked native arithmetic family; this does not select ambient raw mode. -/
+inductive CheckedArithmetic where
+  | add | sub | mul | div | mod
+  deriving DecidableEq
+
+def CheckedArithmetic.toInteger : CheckedArithmetic → IntegerOp
+  | .add => .add | .sub => .sub | .mul => .mul | .div => .div | .mod => .mod
+
+def CheckedArithmetic.toModel : CheckedArithmetic → Solidity.BinOp
+  | .add => .add | .sub => .sub | .mul => .mul | .div => .div | .mod => .mod
+
+theorem CheckedArithmetic.model_accepts (op : CheckedArithmetic) (t : Integer) :
+    op.toModel.accepts t.prim = true := by
+  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
+
+theorem CheckedArithmetic.model_result (op : CheckedArithmetic) (t : Integer) :
+    op.toModel.ret t.prim = t.prim := by cases op <;> rfl
+
+def CheckedArithmetic.evalModel (op : CheckedArithmetic) (t : Integer)
+    (a b : t.prim.Denote) : Option t.prim.Denote :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
+    (op.toModel.evalT (op.model_accepts t) a b)
+
+/-- Expose the actual model arithmetic before its range conversion. -/
+theorem CheckedArithmetic.evalModel_int {D : Source.Layout} (op : CheckedArithmetic)
+    (t : Integer) (x y : Int)
+    (hx : t.carrier.lo ≤ x ∧ x ≤ t.carrier.hi)
+    (hy : t.carrier.lo ≤ y ∧ y ≤ t.carrier.hi) :
+    op.evalModel t (ModelWidthV2.toModel (D := D) t (.int x hx)) (ModelWidthV2.toModel (D := D) t (.int y hy)) =
+      (op.toModel.arithInt x y).bind t.prim.ofInt? := by
+  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
+
+/-- The extra observation needed because the core operator's Option erases
+which panic occurred. Only failed checked operations use this classifier. -/
+def CheckedArithmetic.failure {D : Source.Layout} {t : Integer}
+    (op : CheckedArithmetic) (b : Value D (.integer t)) : Source.Halt :=
+  match op with
+  | .div | .mod => .revert (Source.panicData (if b.key = some 0 then .divZero else .arithmetic))
+  | .add | .sub | .mul => .revert (Source.panicData .arithmetic)
+
+/-- Exact checked operation correspondence: every success and both failure
+kinds, for every full carrier value and arbitrary metadata width. -/
+theorem checkedArithmetic_agrees {D : Source.Layout} (op : CheckedArithmetic) (t : Integer)
+    (a b : Value D (.integer t)) :
+    Source.binVal true op.toInteger.toSource a b =
+      match op.evalModel t (toModel t a) (toModel t b) with
+      | some v => .ok (ofModel t v)
+      | none => .error (op.failure b) := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      change Source.intBin t.carrier true op.toInteger.toSource x y = _
+      rw [CheckedArithmetic.evalModel_int]
+      cases op
+      all_goals
+        first
+        | exact intRes_model _ _
+        | by_cases zero : y = 0
+          · subst y; rfl
+          · dsimp only [Source.intBin, CheckedArithmetic.toInteger, IntegerOp.toSource,
+              CheckedArithmetic.toModel, Solidity.BinOp.arithInt,
+              CheckedArithmetic.failure, Source.Val.key]
+            simp only [zero, if_false, Option.some.injEq, Option.bind_some]
+            exact intRes_model _ _
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual binary evaluation retains the pair evaluator's order, fuel, errors
+and complete state, then applies the native Source operator exactly once. -/
+theorem evalCarrier_binary_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : IntegerOp) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F (n + 1) (.binary op a b) plan known).run initial =
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known) (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (.error why, post)
+      | .ok (.val x, .val y) =>
+        ((Source.binVal F.checked op.toSource x y).map Source.RVal.val, post) := by
+  cases known <;>
+    simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+      Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+  all_goals
+    rw [Source.Hoare.run_bind]
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan _) (fun k => evalCarrier G F k b plan _)).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          simp only [Source.Hoare.run_bind]
+          have readRun (z : Value E.layout (.integer t)) :
+              (Source.getV (.val z) : Source.EM E (eraseCtx Γ) _).run post = (.ok z, post) := rfl
+          simp only [readRun]
+          have liftRun : (Source.EM.lift (Source.binVal F.checked op.toSource x y) :
+              Source.EM E (eraseCtx Γ) _).run post =
+              (Source.binVal F.checked op.toSource x y, post) := by
+            cases Source.binVal F.checked op.toSource x y <;> rfl
+          rw [liftRun]
+          cases Source.binVal F.checked op.toSource x y <;> rfl
+
+/-- Full checked arithmetic run related to actual model operators. Child
+executions remain the actual Source computations; this is not a two-program
+simulation or a derivation of the caller's ambient mode. -/
+theorem evalCarrier_checkedArithmetic_model {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : CheckedArithmetic) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.binary op.toInteger a b) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (carrierPair G.pipeline n
+          (fun k => evalCarrier G { F with checked := true } k a plan known)
+          (fun k => evalCarrier G { F with checked := true } k b plan known)).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val x, .val y) =>
+          (match op.evalModel t (toModel t x) (toModel t y) with
+            | some v => .ok (.val (ofModel t v))
+            | none => .error (op.failure y), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    rw [evalCarrier_binary_run]
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G { F with checked := true } k a plan known)
+      (fun k => evalCarrier G { F with checked := true } k b plan known)).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          simp only []
+          rw [checkedArithmetic_agrees]
+          cases op.evalModel t (toModel t x) (toModel t y) <;> rfl
+
+/-- Unchecked unsigned carrier conversion always succeeds and agrees with
+actual model range conversion after modulo 2^256, for every integer input. -/
+theorem intRes_unsigned_wrapping {D : Source.Layout} (bits : Nat) (n : Int) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      Solidity.PrimTy.uint.ofInt? (n % Solidity.Semantics.uintBound) = some v ∧
+      Source.intRes (D := D) (Integer.carrier ⟨false, bits⟩) false n =
+        .ok (ofModel ⟨false, bits⟩ v) := by
+  let t : Integer := ⟨false, bits⟩
+  let w : Value D (.integer t) := .int (t.carrier.wrap n) (t.carrier.wrap_mem n)
+  have wrapEq : t.carrier.wrap n = n % Solidity.Semantics.uintBound := rfl
+  have range := (carrier_range_iff t (t.carrier.wrap n)).mpr (t.carrier.wrap_mem n)
+  have conversion : Solidity.PrimTy.uint.ofInt? (n % Solidity.Semantics.uintBound) =
+      some (toModel t w) := by
+    rw [← wrapEq]
+    exact dif_pos range
+  have run : Source.intRes (D := D) t.carrier false n = .ok w := by
+    unfold Source.intRes
+    split
+    · rename_i h
+      have hm := (carrier_range_iff t n).mpr h
+      have bounds : 0 ≤ n ∧ n < Solidity.Semantics.uintBound := of_decide_eq_true hm
+      have eq := Int.emod_eq_of_lt bounds.1 bounds.2
+      have fixed : t.carrier.wrap n = n := wrapEq.trans eq
+      simp only [w, fixed]
+      rfl
+    · rfl
+  refine ⟨toModel t w, conversion, ?_⟩
+  rw [run, ofModel_toModel]
+
+/-- The unsigned wrapping family, not a selection of raw unchecked scope. -/
+inductive WrappingArithmetic where
+  | add | sub | mul
+
+def WrappingArithmetic.toInteger : WrappingArithmetic → IntegerOp
+  | .add => .add | .sub => .sub | .mul => .mul
+
+def WrappingArithmetic.toModel : WrappingArithmetic → Solidity.BinOp
+  | .add => .addW | .sub => .subW | .mul => .mulW
+
+theorem WrappingArithmetic.model_accepts (op : WrappingArithmetic) :
+    op.toModel.accepts .uint = true := by cases op <;> rfl
+
+theorem WrappingArithmetic.model_result (op : WrappingArithmetic) :
+    op.toModel.ret .uint = .uint := by cases op <;> rfl
+
+def WrappingArithmetic.evalModel (op : WrappingArithmetic)
+    (a b : Solidity.PrimTy.uint.Denote) : Option Solidity.PrimTy.uint.Denote :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) op.model_result)
+    (op.toModel.evalT op.model_accepts a b)
+
+/-- Actual model wrapping operations and Source unchecked unsigned operations
+both succeed with the same full carrier. No metadata range restriction. -/
+theorem unsignedWrapping_agrees {D : Source.Layout} (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨false, bits⟩)) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      op.evalModel (toModel ⟨false, bits⟩ a) (toModel ⟨false, bits⟩ b) = some v ∧
+      Source.binVal false op.toInteger.toSource a b = .ok (ofModel ⟨false, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      cases op <;> exact intRes_unsigned_wrapping bits _
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual unchecked unsigned expression runs, including every fuel and
+child failure. Successful children yield a total actual model wrapping result;
+raw scope selection, narrow wrapping and child translation are not asserted. -/
+theorem evalCarrier_unsignedWrapping_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (op : WrappingArithmetic) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G { F with checked := false } k a plan known)
+        (fun k => evalCarrier G { F with checked := false } k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run op.toInteger G { F with checked := false }
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G { F with checked := false } k a plan known)
+      (fun k => evalCarrier G { F with checked := false } k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedWrapping_agrees op bits x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [hs] using run
+
 end Solidity.Source.ModelWidthV2
