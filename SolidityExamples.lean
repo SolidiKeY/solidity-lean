@@ -40,7 +40,7 @@ import Solidity.Examples.Benchmark.Bytes.HexDigit
 import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
-import Solidity.Examples.Benchmark.CorpusStatement
+import Solidity.Examples.Benchmark.CorpusCensus
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
