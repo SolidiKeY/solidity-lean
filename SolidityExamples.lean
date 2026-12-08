@@ -377,7 +377,9 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
+import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
 import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
+import Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
@@ -589,6 +591,9 @@ import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
