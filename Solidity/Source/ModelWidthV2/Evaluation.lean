@@ -996,4 +996,108 @@ theorem evalWidthGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : G
           | .ok false => .error (.rejected policy) : Except GuardFailure Unit), post) = _
         cases t.fits value <;> rfl
 
+/-- A captured integer local is read without effects; all fuel cases and the
+no-guard branch retain the entire input state. -/
+theorem evalWidthGuard_local_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (i : Idx Γ (.integer t)) (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalWidthGuard policy G F fuel (.local i) plan known).run initial =
+      (if 256 ≤ t.bits then .ok () else
+        match fuel with
+        | 0 => .error (.source .timeout)
+        | _ + 1 => if t.fits (initial.1.get i.erase) then .ok ()
+          else .error (.rejected policy), initial) := by
+  rw [evalWidthGuard_run]
+  split
+  · rfl
+  · cases fuel with
+    | zero => rfl
+    | succ n =>
+      have localRun : (evalCarrier G F (n + 1) (.local i) plan known).run initial =
+          (.ok (.val (initial.1.get i.erase)), initial) := by
+        cases known <;> rfl
+      rw [localRun]
+
+/-- Explicit post-write check sequence. This does not select raw mode dispatch
+or equate its two fuel supplies with an elaborator execution horizon. -/
+def evalAssignGuard {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (assignFuel guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit := do
+  let _ ← liftGuard (evalCarrier G F assignFuel (.assign i rhs) plan known)
+  evalWidthGuard policy G F guardFuel (.local i) plan known
+
+/-- The guarded endpoint uses the same state-preserving exception bind. -/
+theorem GuardM.run_bind {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (m : GuardM E Γ α) (k : α → GuardM E Γ β)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (m >>= k).run initial = match m.run initial with
+      | (.ok a, post) => (k a).run post
+      | (.error why, post) => (.error why, post) := by
+  rw [ExceptT.run_bind]
+  show StateT.bind (ExceptT.run m) _ initial = _
+  simp only [StateT.bind]
+  rcases ExceptT.run m initial with ⟨result, post⟩
+  cases result <;> rfl
+
+theorem liftGuard_run {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    (liftGuard action).run initial =
+      let (result, post) := action.run initial
+      (result.mapError GuardFailure.source, post) := rfl
+
+/-- Sequence observation at every assignment and guard fuel, including an
+assignment that fails after child effects. No successful-run premise. -/
+theorem evalAssignGuard_sequence_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (assignFuel guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalAssignGuard policy G F assignFuel guardFuel i rhs plan known).run initial =
+      let (result, post) := (evalCarrier G F assignFuel (.assign i rhs) plan known).run initial
+      match result with
+      | .error why => (.error (.source why), post)
+      | .ok _ =>
+        (if 256 ≤ t.bits then .ok () else
+          match guardFuel with
+          | 0 => .error (.source .timeout)
+          | _ + 1 => if t.fits (post.1.get i.erase) then .ok ()
+            else .error (.rejected policy), post) := by
+  unfold evalAssignGuard
+  rw [GuardM.run_bind, liftGuard_run]
+  generalize h : (evalCarrier G F assignFuel (.assign i rhs) plan known).run initial = result
+  rcases result with ⟨result, post⟩
+  cases result with
+  | error why => rfl
+  | ok value => exact evalWidthGuard_local_run i policy G F guardFuel plan known post
+
+/-- Complete post-write sequence law for any RHS, including its effects and
+failures. A rejected or timed-out guard keeps the actual successful assignment. -/
+theorem evalAssignGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr)
+    (n guardFuel : Nat) (i : Idx Γ (.integer t)) (rhs : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalAssignGuard policy G F (n + 2) guardFuel i rhs plan known).run initial =
+      let (result, (locals, state)) := (evalCarrier G F (n + 1) rhs plan known).run initial
+      match result with
+      | .error why => (.error (.source why), (locals, state))
+      | .ok (.val v) =>
+        (if 256 ≤ t.bits then .ok () else
+          match guardFuel with
+          | 0 => .error (.source .timeout)
+          | _ + 1 => if t.fits ((locals.set i.erase v).get i.erase) then .ok ()
+            else .error (.rejected policy), (locals.set i.erase v, state)) := by
+  unfold evalAssignGuard
+  rw [GuardM.run_bind]
+  rw [liftGuard_run, evalCarrier_assign_integer_run]
+  generalize h : (evalCarrier G F (n + 1) rhs plan known).run initial = result
+  rcases result with ⟨result, locals, state⟩
+  cases result with
+  | error why => rfl
+  | ok value => cases value with
+    | val v => exact evalWidthGuard_local_run i policy G F guardFuel plan known _
+
 end Solidity.Source.ModelWidthV2
