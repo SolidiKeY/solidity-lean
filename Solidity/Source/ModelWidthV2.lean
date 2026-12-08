@@ -1,4 +1,5 @@
 import Solidity.Source.Value
+import Solidity.Source.Agreement.Primitive
 
 /-!
 Additive model-width carrier proposal for H8462/H8489.
@@ -8,7 +9,8 @@ The model admits every natural-number width, while numeric runtime values
 remain 256-bit. In particular, a seven-bit caller is representable without
 changing `IntTy`, and without excluding existing caller values.
 
-This module supplies only the carrier and positional context representation.
+This module supplies the carrier, positional context representation and total
+transport to and from existing model primitive values.
 It is not the typing/evaluation bridge, a producer, or accepted-input coverage.
 The representation is pending substantive Source-owner and consumer review.
 -/
@@ -64,5 +66,65 @@ theorem eraseLocals_length (L : List (String × Ty)) :
 def uint7 : Ty := .integer ⟨false, 7⟩
 
 theorem uint7_carrier : uint7.erase = .int IntTy.u256 := rfl
+
+/-- Actual model primitive type; metadata width does not restrict its values. -/
+def Integer.prim (t : Integer) : Solidity.PrimTy :=
+  if t.signed then .int else .uint
+
+theorem carrier_eq_sourceTy (t : Integer) :
+    .int t.carrier = Source.Agreement.sourceTy t.prim := by
+  cases t with | mk signed bits => cases signed <;> rfl
+
+theorem carrier_range_iff (t : Integer) (n : Int) :
+    t.prim.inRange n = true ↔ t.carrier.lo ≤ n ∧ n ≤ t.carrier.hi := by
+  cases t with
+  | mk signed bits =>
+    cases signed
+    · exact Source.Agreement.uint_range n
+    · exact Source.Agreement.int_range n
+
+/-- Total carrier-to-model transport, independent of the metadata width. -/
+def toModel {D : Source.Layout} (t : Integer)
+    (v : Value D (.integer t)) : t.prim.Denote := by
+  cases v with
+  | int n h =>
+    have range := (carrier_range_iff t n).mpr h
+    cases t with
+    | mk signed bits => cases signed <;> exact ⟨n, range⟩
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Total model-to-carrier transport reuses the existing primitive embedding. -/
+def ofModel {D : Source.Layout} (t : Integer) (v : t.prim.Denote) :
+    Value D (.integer t) := by
+  cases t with
+  | mk signed bits =>
+    cases signed
+    · exact Source.Agreement.ofModel D .uint v
+    · exact Source.Agreement.ofModel D .int v
+
+theorem ofModel_toModel {D : Source.Layout} (t : Integer)
+    (v : Value D (.integer t)) : ofModel t (toModel t v) = v := by
+  cases v with
+  | int n h => cases t with
+    | mk signed bits => cases signed <;> rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+theorem toModel_ofModel {D : Source.Layout} (t : Integer) (v : t.prim.Denote) :
+    toModel (D := D) t (ofModel (D := D) t v) = v := by
+  cases t with
+  | mk signed bits => cases signed <;> cases v <;> rfl
+
+theorem toModel_observe {D : Source.Layout} (t : Integer)
+    (v : Value D (.integer t)) : Solidity.PrimTy.num? (toModel t v) = v.key := by
+  cases v with
+  | int n h => cases t with
+    | mk signed bits => cases signed <;> rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
 
 end Solidity.Source.ModelWidthV2
