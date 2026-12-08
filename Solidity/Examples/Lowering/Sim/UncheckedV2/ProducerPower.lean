@@ -243,4 +243,24 @@ example (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
 #print axioms ProducerPower.Locals.resolved_run
 #print axioms ProducerPower.Locals.spells_request
 #print axioms ProducerPower.Locals.request_source
+/-- The collision counterexample needs no hoisting restriction: the actual
+public hoister preserves even this context and an arbitrary memo. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoist C (.binop .powW (.name "se1") (.name "b")) scope (collisionEC, 7) memo =
+      .ok ((([], .binop .powW (.name "se1") (.name "b")), (collisionEC, 7)), memo) :=
+  ProducerPower.hoist_wrapping_local_power C collisionEC "se1" "b" scope 7 memo
+
+#print axioms ProducerPower.hoist_wrapping_local_power
+
+/-- The other operand schedule also retains a base/exponent alias and arbitrary
+memo contents after unsigned truncation, at every width. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
+    hoist { C with evalOrder := .viaIR }
+        (lowBits width (.binop .powW (.name "se1") (.name "se1")))
+        scope (collisionEC, counter) memo =
+      .ok ((([], lowBits width (.binop .powW (.name "se1") (.name "se1"))),
+        (collisionEC, counter)), memo) :=
+  ProducerPower.hoist_unsigned_local_power _ collisionEC "se1" "se1" width scope counter memo
+
+#print axioms ProducerPower.hoist_unsigned_local_power
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
