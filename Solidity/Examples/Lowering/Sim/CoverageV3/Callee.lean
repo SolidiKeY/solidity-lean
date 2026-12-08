@@ -93,6 +93,30 @@ example (hk : Solidity.Goals.elabKernelTotal) :
       Accepted constructorEmitted :=
   ⟨rfl, rfl, rfl, rfl, rfl, unusedParameterConstructor_production hk, constructor_accepted⟩
 
+/-- The metadata-free constructor keeps an empty header and caller placement. -/
+example : metadataFreeConstructorDeclaration.params = [] ∧
+    constructorEmitted.Γ = [] ∧ constructorEmitted.output.names = [] :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The fixed diagram rejects every SameInput repair of the metadata-free constructor.
+This supplies no constructive coverage for a replacement diagram. -/
+theorem metadataFreeConstructor_no_sameInput :
+    ¬ ∃ b' : Body, b'.SameInput metadataFreeConstructorBody ∧
+      ∃ m, diagramV3.Assoc b' constructorEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  exact constructor_unassociated b' constructorEmitted _ _ _ _ _ _ same.1 m assoc
+
+/-- Retaining an unused header does not repair association with the fixed diagram.
+This does not require the actual caller context to contain the header parameter. -/
+theorem unusedParameterConstructor_no_sameInput :
+    ¬ ∃ b' : Body, b'.SameInput unusedParameterConstructorBody ∧
+      ∃ m, diagramV3.Assoc b' constructorEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  exact constructor_unassociated b' constructorEmitted _ _ _ _ _ _ same.1 m assoc
+
+#print axioms metadataFreeConstructor_no_sameInput
+#print axioms unusedParameterConstructor_no_sameInput
+
 #print axioms metadataFreeConstructor_production
 #print axioms unusedParameterConstructor_production
 
