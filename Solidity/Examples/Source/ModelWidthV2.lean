@@ -909,4 +909,24 @@ example {D : Solidity.Source.Layout} (checked : Bool)
 #print axioms unsignedComplement_agrees
 #print axioms evalCarrier_unsignedComplement_model
 
+/-- Actual model signed complement maps the carrier minimum to its maximum. -/
+example : signedComplementModel ⟨-((2^255 : Nat) : Int), by decide⟩ =
+    some ⟨((2^255-1 : Nat) : Int), by decide⟩ := rfl
+
+/-- Signed metadata zero does not exclude an initial carrier outside [-1,0]. -/
+example {D : Solidity.Source.Layout} (checked : Bool) :
+    Solidity.Source.unaryVal checked .bitNot
+      (.int (-200) (by decide) : Value D (.integer ⟨true, 0⟩)) =
+      .ok (.int 199 (by decide)) := rfl
+
+/-- Signed bit-not retains the actual RHS write under either ambient checkedness. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int (-201) (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms signedComplement_agrees
+#print axioms evalCarrier_signedComplement_model
+
 end Solidity.Examples.Source.ModelWidthV2
