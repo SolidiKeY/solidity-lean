@@ -448,6 +448,59 @@ theorem signed_outer_reverse_sub (sc : ElabScope) (memo : CallMemo) :
 #print axioms produced_outer_signed_overflow
 #print axioms signed_outer_reverse_sub
 
+private theorem parsed_collision_check : check C (ECtx.toNCtx
+    [("se3", .val .uint 256), ("se03", .val .int 8)]) .uint
+    (.unop .toUint (.name "se03")) = .error "operator uint does not take uint" := by
+  have named : synth C (ECtx.toNCtx
+      [("se3", .val .uint 256), ("se03", .val .int 8)]) (.name "se03") =
+      .ok (.val .uint (.simple (.local .here))) := by
+    rw [synth]
+    rfl
+  rw [check, checkVia, synth, named]
+  rfl
+  all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and,
+    imp_self, imp_false, false_implies, implies_true]
+
+/-- Raw-name freshness does not imply parsed-name separation. This concrete
+counterexample explains the explicit representation premise on the second
+operand theorem; the actual cast refuses the shadowed unsigned slot. -/
+theorem signed_operand_parsed_collision (sc : ElabScope) (memo : CallMemo) :
+    checkFresh C [("se03", .val .int 8)] "se3" = .ok () ∧
+    Var.ofName "se03" = Var.ofName "se3" ∧
+    castCapture C "uint" (.name "se03") sc
+      ([("se3", .val .uint 256), ("se03", .val .int 8)], 4) memo =
+      .error "operator uint does not take uint" := by
+  refine ⟨rfl, rfl, ?_⟩
+  have parsed : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy?
+    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
+    decide +kernel
+  have typed : intTyOf C [("se3", .val .uint 256), ("se03", .val .int 8)]
+      (.name "se03") = some (.int, 8) := by
+    change (match Semantics.lookupBy "se03"
+        [("se3", LocalTy.val .uint 256), ("se03", LocalTy.val .int 8)] with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match C.rootType "se03" with
+        | some (.prim p) => some (p, (Semantics.lookupBy "se03" C.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rfl
+  unfold castCapture
+  rw [parsed]
+  simp only [ctx, nctx, checkIn, bind, pure, get, getThe, MonadStateOf.get,
+    ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
+    StateT.lift, liftM, monadLift, MonadLift.monadLift, Except.bind, Except.pure]
+  rw [typed]
+  simp only [RawExpr.litVal?, show (PrimTy.int == PrimTy.uint) = false from rfl,
+    show (PrimTy.uint == PrimTy.int) = false from rfl, BEq.rfl, Bool.false_and,
+    Bool.false_eq_true, Bool.true_eq, ↓reduceIte, lowBits, Nat.le_refl,
+    ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, StateT.get,
+    StateT.lift, ElabM.lift, Except.bind, Except.pure]
+  simp only [bind, pure, StateT.bind, StateT.pure, StateT.get,
+    StateT.lift, Except.bind, Except.pure, parsed_collision_check]
+
+#print axioms signed_operand_parsed_collision
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
