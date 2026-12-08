@@ -170,4 +170,24 @@ example (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
     (defaultZeroExpr Γ).eval G F (n + 1) p known = pure (.const (Source.Q.ofInt 0)) := by
   cases known <;> rfl
 
+/-- Actual inference and folding of one plus one tolerate opposite fallback flags:
+the supplied raw origin exists, so the complete computation uses its stored flag. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (pairTyped Γ).toR
+          ((Tree.fromRaw true pairRaw).routeMode (fun _ => some []) (fun _ => false))).eval
+          G F fuel plan known =
+        (Expr.mk folded.toR
+          ((Tree.fromRaw true pairRaw).routeMode (fun _ => some []) (fun _ => true))).eval
+          G F fuel plan known := by
+  obtain ⟨t, folded, _, inferred, evaluated⟩ :=
+    foldInput_routed_eval (T := T) (R := R) (d := pairTyped Γ) (out := .num 2) C 0
+      (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl
+      (Tree.fromRaw true pairRaw) (fun _ => some []) (fun _ => false) (fun _ => true)
+      (by intro path σ child found absent; simp [Tree.at] at absent)
+  exact ⟨t, folded, inferred, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
