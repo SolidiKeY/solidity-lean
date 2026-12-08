@@ -527,11 +527,12 @@ theorem hoistStmt_unsigned_ring (K : Contract) (op : RingOp) (d a b : String) (b
     simp only [hs]
     rfl
 
-/-- The actual public hoister is included between preprocessing and assignment
-elaboration before chaining. Public statement-receipt selection remains open. -/
-theorem preprocess_hoist_unsigned_assignment_chain (K : Contract) (Γ : ECtx)
+section
+variable (C : Source.Ctx)
+    (L : List (String × Source.STy)) (K : Contract) (Γ : ECtx)
     (destination a b : String) (bits k : Nat)
     (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (member : LocalRing C L (UnsignedNarrowing.ty bits valid) destination a b)
     (hd : Semantics.lookupBy destination Γ = some (.val .uint bits))
     (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
     (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
@@ -542,7 +543,12 @@ theorem preprocess_hoist_unsigned_assignment_chain (K : Contract) (Γ : ECtx)
     (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
     (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
     (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
-    (sc : ElabScope) (memo : CallMemo) :
+    (sc : ElabScope) (memo : CallMemo)
+include hd ha hb htd hid hta hia htb hib
+
+/-- The actual public hoister is included between preprocessing and assignment
+elaboration before chaining. Public statement-receipt selection remains open. -/
+theorem preprocess_hoist_unsigned_assignment_chain :
     ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
       (do let (P, s) ← hoistStmt K (.assign (.name destination) r)
           let Q ← elabStmt1 K s
@@ -561,26 +567,7 @@ theorem preprocess_hoist_unsigned_assignment_chain (K : Contract) (Γ : ECtx)
     pure, ReaderT.pure, StateT.pure, Except.pure, List.nil_append]
   rw [chain_assignment]
 
-/-- Complete Source-state agreement for the actual unsigned helper sequence,
-now including public statement hoisting. The public elabStmtP receipt bridge
-is still separate; no alternate statement entry is adopted. -/
-theorem LocalRing.unsigned_hoisted_component_simulates (C : Source.Ctx)
-    (L : List (String × Source.STy)) (K : Contract) (Γ : ECtx)
-    (destination a b : String) (bits k : Nat)
-    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
-    (member : LocalRing C L (UnsignedNarrowing.ty bits valid) destination a b)
-    (hd : Semantics.lookupBy destination Γ = some (.val .uint bits))
-    (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
-    (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
-    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
-    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
-    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok id)
-    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
-    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
-    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
-    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
-    (sc : ElabScope) (memo : CallMemo)
-    (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
+variable (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
     (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
     (m : ContextMap (Source.tysOf L) Γ.toNCtx.ctx)
     (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
@@ -592,7 +579,13 @@ theorem LocalRing.unsigned_hoisted_component_simulates (C : Source.Ctx)
     (hx : (UnsignedNarrowing.ty bits valid).lo ≤ x ∧ x ≤ (UnsignedNarrowing.ty bits valid).hi)
     (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
     (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
-    (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy) :
+    (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy)
+include related glob frame destMap leftMap rightMap readA readB
+
+/-- Complete Source-state agreement for the actual unsigned helper sequence,
+now including public statement hoisting. The public elabStmtP receipt bridge
+is still separate; no alternate statement entry is adopted. -/
+theorem LocalRing.unsigned_hoisted_component_simulates :
     ∃ program : Prog K Γ.toNCtx.ctx Γ.toNCtx.ctx,
       ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
         (do let (P, s) ← hoistStmt K (.assign (.name destination) r)
@@ -619,5 +612,7 @@ theorem LocalRing.unsigned_hoisted_component_simulates (C : Source.Ctx)
   have hoisted := preprocess_hoist_unsigned_assignment_chain K Γ destination a b bits k valid op
     hd ha hb id ia ib htd hid hta hia htb hib sc memo
   exact ⟨program, hoisted.trans (direct.symm.trans produced), agreement⟩
+
+end
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
