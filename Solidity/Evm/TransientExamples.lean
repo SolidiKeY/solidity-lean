@@ -75,7 +75,8 @@ theorem repr_after_reset (stor : Storage C) :
   repr_write (ReprTransient.reset Nat.one_pos _ stor)
 
 /-- The value does not outlive the transaction: after its end `t`'s slot reads `0`. -/
-example (t : TState) : (t.tstore (rootSlot C "t") 7).endTx.bank.tload (rootSlot C "t") = 0 :=
+example (t : TState) :
+    (TState.endTx (t.tstore (rootSlot C "t") 7)).bank.tload (rootSlot C "t") = 0 :=
   rfl
 
 /-- **Revert control.**  A frame that writes `t = 7` and reverts restores the bank: `t` reads
