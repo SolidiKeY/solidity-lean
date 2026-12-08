@@ -1073,4 +1073,135 @@ theorem selectorCallBadArity_dispatch {C : Contract} [FreshNames]
         exact ElabAgree.agree_throw_bind _ _ _ s m
     | _ => simp only [folded_to] at selected
 
+/-- A two-argument `abi.encodeCall` whose callee is neither a name nor a
+field is refused before function resolution, receiver handling or effects. -/
+theorem selectorCallCalleeRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [g, _]) =>
+        sc.funs.all (·.1 != f) = true ∧ f = "abi.encodeCall" ∧
+          (match g with | .name _ | .field _ _ => False | _ => True)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons g rest =>
+        cases rest with
+        | nil => simp only [folded_to] at selected
+        | cons t tail =>
+          cases tail with
+          | cons a rest => simp only [folded_to] at selected
+          | nil =>
+            simp only [folded_to] at selected
+            obtain ⟨builtin, rfl, bad⟩ := selected
+            have original : RawExpr.call "abi.encodeCall" [g, t] = e := by
+              rcases ElabHoist.foldConst_same_or_lit e
+                  (.call "abi.encodeCall" [g, t]) folded_to with same | lit
+              · exact same
+              · cases lit
+            subst e
+            funext st memo
+            change knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo =
+              knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo
+            generalize knotWith μ C = k
+            generalize ElabV2.cut μ (μ (.hoist (.call "abi.encodeCall" [g, t])) sc) k = cut
+            rw [selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin,
+              selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin]
+            simp only [selectorPreparation, bind_assoc]
+            apply bind_run sc st memo _ _ _ _ rfl
+            intro Γ s m _
+            have refused : encodeSelector? C Γ "abi.encodeCall" [g, t] =
+                .error "abi.encodeCall(f, …): f a function of the contract or a function value" := by
+              cases g <;> first | exact bad.elim | rfl
+            simp only [refused]
+            change ((throw "abi.encodeCall(f, …): f a function of the contract or a function value"
+              >>= _) : ElabM (SProg C × RawExpr)) sc s m =
+              ((throw "abi.encodeCall(f, …): f a function of the contract or a function value"
+              >>= _) : ElabM (SProg C × RawExpr)) sc s m
+            exact ElabAgree.agree_throw_bind _ _ _ s m
+    | _ => simp only [folded_to] at selected
+
+/-- A two-argument `abi.encodeCall` whose field receiver is boolean or tuple
+is refused before receiver handling or effects. -/
+theorem selectorCallFieldRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [g, _]) =>
+        sc.funs.all (·.1 != f) = true ∧ f = "abi.encodeCall" ∧
+          (match g with
+            | .field (.bool _) _ | .field (.tuple _) _ => True
+            | _ => False)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons g rest =>
+        cases rest with
+        | nil => simp only [folded_to] at selected
+        | cons t tail =>
+          cases tail with
+          | cons a rest => simp only [folded_to] at selected
+          | nil =>
+            simp only [folded_to] at selected
+            obtain ⟨builtin, rfl, bad⟩ := selected
+            have original : RawExpr.call "abi.encodeCall" [g, t] = e := by
+              rcases ElabHoist.foldConst_same_or_lit e
+                  (.call "abi.encodeCall" [g, t]) folded_to with same | lit
+              · exact same
+              · cases lit
+            subst e
+            funext st memo
+            change knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo =
+              knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo
+            generalize knotWith μ C = k
+            generalize ElabV2.cut μ (μ (.hoist (.call "abi.encodeCall" [g, t])) sc) k = cut
+            rw [selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin,
+              selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin]
+            simp only [selectorPreparation, bind_assoc]
+            apply bind_run sc st memo _ _ _ _ rfl
+            intro Γ s m _
+            have member : extMember? C Γ g = none := by
+              cases g with
+              | field r f =>
+                cases r <;> try contradiction
+                all_goals
+                  simp only [extMember?]
+                  split
+                  · simp only [extRecv?, synth, pure, Except.pure, Option.map]
+                  · rfl
+              | _ => contradiction
+            have refused : encodeSelector? C Γ "abi.encodeCall" [g, t] =
+                .error "abi.encodeCall: an external function member is required" := by
+              cases g with
+              | field r f =>
+                unfold encodeSelector?
+                split <;> simp_all
+                obtain ⟨rfl, rfl⟩ := ‹r.field f = _ ∧ t = _›
+                simp_all
+                rfl
+              | _ => contradiction
+            simp only [refused]
+            change ((throw "abi.encodeCall: an external function member is required"
+              >>= _) : ElabM (SProg C × RawExpr)) sc s m =
+              ((throw "abi.encodeCall: an external function member is required"
+              >>= _) : ElabM (SProg C × RawExpr)) sc s m
+            exact ElabAgree.agree_throw_bind _ _ _ s m
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
