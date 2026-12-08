@@ -1,6 +1,11 @@
-/** Additive observation v2 wire primitives. These do not certify an executor,
+/** Additive observation v2 capture prerequisites. These do not certify an executor,
  * a complete capture, a valid comparison, or a semantic agreement. */
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {SimpleStateManager} from '../evm-reference/node_modules/@ethereumjs/statemanager/dist/esm/simpleStateManager.js';
+import {Account} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/account.js';
+import {Account as EvmAccount} from '../evm-reference/node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/account.js';
+import {Account as ManagerAccount} from '../evm-reference/node_modules/@ethereumjs/statemanager/node_modules/@ethereumjs/util/dist/esm/account.js';
 
 export const schemaV2 = 'df2-observation/2.1.0';
 export const comparisonPolicyV2 = 'allreads-transaction/2';
@@ -126,4 +131,136 @@ export function parseCanonicalBytesV2(bytes) {
  * comparison are separate mandatory obligations before replay or admission. */
 export function wireDigestV2(value) {
   return createHash('sha256').update(canonicalWireV2(value), 'utf8').digest('hex');
+}
+
+
+/** A supplier failure is incomplete observation, never invalid source input,
+ * agreement, or a semantic mismatch. Callers must retain the execution prefix. */
+export class ReferenceCaptureError extends Error {
+  constructor(message) { super(message); this.name = 'ReferenceCaptureError'; }
+}
+function captureCheck(ok, message) {
+  if (!ok) throw new ReferenceCaptureError(message);
+}
+
+// These are executable supplier pins, not hashes of private design packets.
+// Verify each installed source file before reading its audited private fields.
+// A dependency upgrade needs a renewed field/completeness audit and new pins;
+// silently accepting a new implementation could omit newly introduced state.
+const worldSuppliersV2 = Object.freeze({
+  manager: Object.freeze({package:'@ethereumjs/statemanager', installPath:'@ethereumjs/statemanager', version:'10.1.3',
+    file:'dist/esm/simpleStateManager.js',
+    sha256:'f0ed9a71aa368cdbb7365b7dddc90c317750555cc4e0cec8a9524708f5c96920'}),
+  wrapperAccount: Object.freeze({package:'@ethereumjs/util', installPath:'@ethereumjs/util', version:'10.1.2',
+    file:'dist/esm/account.js',
+    sha256:'6926b9afe99108e17ebe97c972ad37ae8da84f65c6598b99a4159d45aa467611'}),
+  evmAccount: Object.freeze({package:'@ethereumjs/util',
+    installPath:'@ethereumjs/evm/node_modules/@ethereumjs/util', version:'10.1.3',
+    file:'dist/esm/account.js',
+    sha256:'5301330d4b00b5ebc9f7fe74ce4b3a17c8c10ca4f3a1c67b16039bfe6a9091ea'}),
+  managerAccount: Object.freeze({package:'@ethereumjs/util',
+    installPath:'@ethereumjs/statemanager/node_modules/@ethereumjs/util', version:'10.1.3',
+    file:'dist/esm/account.js',
+    sha256:'5301330d4b00b5ebc9f7fe74ce4b3a17c8c10ca4f3a1c67b16039bfe6a9091ea'}),
+});
+function verifyWorldSuppliers() {
+  for (const supplier of Object.values(worldSuppliersV2)) {
+    const base = new URL('../evm-reference/node_modules/' + supplier.installPath + '/', import.meta.url);
+    captureCheck(JSON.parse(readFileSync(new URL('package.json', base), 'utf8')).version === supplier.version,
+      'reference supplier version changed: ' + supplier.package);
+    captureCheck(createHash('sha256').update(readFileSync(new URL(supplier.file, base))).digest('hex') === supplier.sha256,
+      'reference supplier source changed: ' + supplier.package + '/' + supplier.file);
+  }
+}
+function ownData(object, keys, label) {
+  const descriptors = Object.getOwnPropertyDescriptors(object);
+  const actual = Reflect.ownKeys(object);
+  captureCheck(actual.length === keys.length && keys.every(k => Object.hasOwn(descriptors, k)),
+    'unknown or missing ' + label + ' field');
+  for (const key of keys)
+    captureCheck(Object.hasOwn(descriptors[key], 'value'), 'accessor in ' + label);
+  return Object.fromEntries(keys.map(k => [k, descriptors[k].value]));
+}
+function captureBytes(value) {
+  captureCheck(value instanceof Uint8Array && Reflect.ownKeys(value).length === value.length,
+    'unsupported reference byte value');
+  return '0x' + Buffer.from(value).toString('hex');
+}
+function captureNatural(value, kind) {
+  captureCheck(typeof value === kind && (kind === 'bigint' ? value >= 0n :
+    Number.isSafeInteger(value) && value >= 0 && !Object.is(value, -0)),
+  'unsupported reference natural');
+  return value.toString();
+}
+function captureAccount(account) {
+  if (account === undefined) return null; // actual map tombstone, not omitted
+  // The existing wrapper, EVM and manager resolve distinct installed Account
+  // classes. Accept exactly these audited producers, not a class-name match.
+  const implementation = [[Account, 'wrapperAccount'], [EvmAccount, 'evmAccount'],
+    [ManagerAccount, 'managerAccount']].find(([type]) => Object.getPrototypeOf(account) === type.prototype)?.[1];
+  captureCheck(implementation !== undefined, 'unsupported account implementation');
+  const a = ownData(account,
+    ['_nonce','_balance','_storageRoot','_codeHash','_codeSize','_version'], 'account');
+  const nullable = (v, encode) => v === null ? null : encode(v);
+  const hash = value => {
+    captureCheck(value instanceof Uint8Array && value.length === 32, 'malformed account hash');
+    return captureBytes(value);
+  };
+  return {implementation, nonce:nullable(a._nonce, v => captureNatural(v, 'bigint')),
+    balance:nullable(a._balance, v => captureNatural(v, 'bigint')),
+    storageRoot:nullable(a._storageRoot, hash), codeHash:nullable(a._codeHash, hash),
+    codeSize:nullable(a._codeSize, v => captureNatural(v, 'number')),
+    version:nullable(a._version, v => captureNatural(v, 'number'))};
+}
+function activeMap(stack) {
+  captureCheck(Array.isArray(stack) && stack.length > 0, 'missing reference checkpoint stack');
+  ownData(stack, [...Array.from({length:stack.length}, (_, i) => String(i)), 'length'], 'checkpoint stack');
+  for (const map of stack)
+    captureCheck(map instanceof Map && Object.getPrototypeOf(map) === Map.prototype &&
+      Reflect.ownKeys(map).length === 0, 'unsupported reference checkpoint map');
+  return stack[stack.length - 1];
+}
+function immutable(value) {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) immutable(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** Copy every entry in the actual active SimpleStateManager maps. No slot
+ * sampling, state-root proxy, zero elision or filtering by live accounts.
+ * Account tombstones and partial/null fields survive independently of code and
+ * storage. Byte strings detach snapshots from later mutations/checkpoints.
+ *
+ * This is ONLY the account/code/storage world component. It does not capture
+ * execution frames, transient state, message context or transaction boundaries,
+ * and cannot by itself make a complete ReferenceSequence or an agreement. The
+ * eventual job must bind all transitive dependency/host/execution identities. */
+export function captureReferenceWorldV2(manager) {
+  try {
+    verifyWorldSuppliers();
+    captureCheck(Object.getPrototypeOf(manager) === SimpleStateManager.prototype,
+      'unsupported state manager implementation');
+    const m = ownData(manager,
+      ['accountStack','codeStack','storageStack','originalStorageCache','common'], 'state manager');
+    captureCheck(m.accountStack.length === m.codeStack.length &&
+      m.codeStack.length === m.storageStack.length, 'inconsistent reference checkpoint depths');
+    const accounts = activeMap(m.accountStack), code = activeMap(m.codeStack), storage = activeMap(m.storageStack);
+    const address = value => {
+      captureCheck(typeof value === 'string' && /^0x[0-9a-f]{40}$/.test(value), 'malformed reference address');
+      return value;
+    };
+    return immutable({supplier:worldSuppliersV2,
+      accounts:Array.from(accounts, ([key, value]) => ({address:address(key), account:captureAccount(value)})),
+      code:Array.from(code, ([key, value]) => ({address:address(key), bytes:captureBytes(value)})),
+      storage:Array.from(storage, ([key, value]) => {
+        captureCheck(typeof key === 'string' && /^0x[0-9a-f]{40}_0x[0-9a-f]{64}$/.test(key),
+          'malformed reference storage key');
+        return {key, bytes:captureBytes(value)};
+      })});
+  } catch (error) {
+    if (error instanceof ReferenceCaptureError) throw error;
+    throw new ReferenceCaptureError('reference world capture failed: ' + String(error));
+  }
 }
