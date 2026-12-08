@@ -37,6 +37,7 @@ theorem functional_unchecked (C : Contract)
   rw [ElabAgree.StmtConditional.knotF_unchecked]
   cases uncheckStmts ss <;> rfl
 
+omit [FreshNames] in
 private theorem stmts_single (C : Contract) (stmt : RawStmt → ElabM (SProg C))
     (s : RawStmt) : elabStmtsPWith C stmt [s] = stmt s := by
   simp only [elabStmtsPWith, pure_bind, List.append_nil, bind_pure]
