@@ -1372,4 +1372,55 @@ example (ambient : Bool) (f : String) :
       .binop .addW (.num 1) (.num 2), .num 0])).routeMode selected (fun _ => ambient) :=
   namedOrigins_route_mode ambient f ["x", "y"] _ ["x", "x", "y"] _
 
+private def namedBuiltinArgs : List RawExpr := [.num 1, wrapArgs[0], .num 3]
+private def namedBuiltinOrigins (path : List Nat) : Option (List Nat) :=
+  (if path = [0, 0] then some [0] else none).bind
+    (namedOrigins ["b", "a", "m"] namedBuiltinArgs ["a", "b", "m"])
+private def namedBuiltinFallback (path : List Nat) : Bool :=
+  if path = [0, 0] then true else (Expr.builtin true .addmod builtinArgs (by rfl)).mode path
+private def namedBuiltinMode : Mode :=
+  (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs)).routeMode
+    namedBuiltinOrigins namedBuiltinFallback
+/-- The selected list is the actual registered fixture's input, not a new spelling assumption. -/
+example : (namedSelections ["b", "a", "m"] namedBuiltinArgs ["a", "b", "m"]).map Prod.snd =
+    builtinRaw := rfl
+/-- The real builtin helper prefix routes to the original second named argument. -/
+example : namedBuiltinOrigins [0, 0] = some [1] := by decide
+private theorem namedBuiltinMode_eq :
+    namedBuiltinMode = (Expr.builtin true .addmod builtinArgs (by rfl)).mode := by
+  funext path
+  by_cases same : path = [0, 0]
+  · subst path
+    change (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs)).routeMode
+      namedBuiltinOrigins namedBuiltinFallback [0, 0] = false
+    simpa only [Tree.checked_fromRaw, wrapArgs, List.getElem_cons_zero, rootMode] using
+      (Tree.routeMode_found (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs))
+        (Tree.fromRaw true wrapArgs[0]) namedBuiltinOrigins namedBuiltinFallback [0, 0] [1] rfl
+        (Tree.fromRaw_at_child (raw := .named "#mod" ["b", "a", "m"] namedBuiltinArgs)
+          true (i := 1) rfl []))
+  · simp [namedBuiltinMode, namedBuiltinOrigins, Tree.routeMode, namedBuiltinFallback, same]
+/-- Placement uses actual chosen registered inference and the original named tree.
+The routed child retains its complete suffix; no named callback run is asserted. -/
+example (T : Decode.Tables) :
+    Nonempty (Placement (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs))
+      ((builtinActual T).2.val.annotate namedBuiltinMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (namedBuiltinMode.at [0, 0]))) := by
+  let link : Decode.AnnotatedExpr.ChildLink
+      ((builtinActual T).2.val.annotate (fun _ => true))
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) := ⟨[0, 0], rfl⟩
+  exact ⟨Placement.ofRouted link _ (Tree.fromRaw true wrapArgs[0])
+    namedBuiltinOrigins namedBuiltinFallback [1] (by rfl)
+    (Tree.fromRaw_at_child (raw := .named "#mod" ["b", "a", "m"] namedBuiltinArgs)
+      true (i := 1) rfl [])⟩
+/-- The same routed annotation executes the wrapping argument and returns one
+under both Source pipelines, after actual selected registered inference. -/
+example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    ((builtinActual T).2.val.annotate namedBuiltinMode).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u256 1)) := by
+  rw [namedBuiltinMode_eq]
+  change (Expr.builtin true .addmod builtinArgs (by rfl)).eval G F 8 = _
+  rw [Expr.eval_builtin]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
