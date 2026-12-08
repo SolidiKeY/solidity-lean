@@ -66,6 +66,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Versions/Self.lean` | [e2b-decoder-rest.md](unchecked-arithmetic.d/e2b-decoder-rest.md) |  |
 | `Correctness/Lowering/Total/Decode/Casts.lean` | [e2b-decoder-rest.md](unchecked-arithmetic.d/e2b-decoder-rest.md) |  |
 | `Examples/Source/DispatchTraversal/EmptySpecial.lean` | [e2b-dispatch-empty-special-controls.md](unchecked-arithmetic.d/e2b-dispatch-empty-special-controls.md) |  |
+| `Correctness/Lowering/Total/FullDomain/TargetObservation.lean` | [e2b-draft-target-observation.md](unchecked-arithmetic.d/e2b-draft-target-observation.md) |  |
+| `Examples/Lowering/Total/FullDomain/TargetObservation.lean` | [e2b-draft-target-observation.md](unchecked-arithmetic.d/e2b-draft-target-observation.md) |  |
 | `Source/ExecutionObservation.lean` | [e2b-execution-observation.md](unchecked-arithmetic.d/e2b-execution-observation.md) |  |
 | `Semantics/ExecutionObservation.lean` | [e2b-execution-observation.md](unchecked-arithmetic.d/e2b-execution-observation.md) |  |
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | [e2b-execution-observation.md](unchecked-arithmetic.d/e2b-execution-observation.md) |  |
