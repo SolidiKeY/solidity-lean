@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
@@ -886,5 +887,40 @@ private theorem prepared_condition_probe [FreshNames] {α : Type}
     simp only
     cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
     cases comparison_value probeContract Γ preparedConversion (.num 0) <;> rfl
+
+/-- The generated Solidity signed conversion selects the primitive cast arm in this fixture. -/
+private theorem prepared_conversion_select :
+    ElabAgree.Conversion.select probeContract { funs := [], unchecked := true } "int"
+      [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])] =
+        some .cast := by
+  have ci : castTy? "int" = some (.int, 256) := by
+    unfold castTy? narrowTy?
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "int".data "uint".data]
+    simp only [show decide ("int".data.take "uint".data.length = "uint".data) = false from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "int".data "int".data]
+    simp only [show decide ("int".data.take "int".data.length = "int".data) = true from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "int".data 3]
+    rfl
+  have hp : "int".startsWith "#bytesPrefix" = false := by
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "int".data "#bytesPrefix".data]
+    rfl
+  simp [ElabAgree.Conversion.select, ElabAgree.Conversion.dedicated,
+    ElabAgree.Conversion.earlierBuiltin, probeContract, RawExpr.bytesLit?, hp, ci,
+    isHashName, abiDecodeName, Semantics.lookupBy]
+  rfl
+
+
+/-- The actual outer Solidity cast preserves the child hoist and subsequent capture outcomes. -/
+private theorem prepared_conversion_arm [FreshNames] (rc : ElabRec probeContract)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith probeContract rc preparedConversion { funs := [], unchecked := true } st memo =
+      (do
+        let (P, e) ← rc.hoist (.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"]))
+        let (Q, result) ← castCapture probeContract "int" e
+        pure (P ++ Q, result)) { funs := [], unchecked := true } st memo := by
+  exact ElabAgree.Conversion.hoistWith_conversion_single probeContract rc _ st memo
+    "int" _ .cast prepared_conversion_select
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
