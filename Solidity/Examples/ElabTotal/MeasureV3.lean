@@ -1363,4 +1363,49 @@ example (C : Contract) (loopCost : Nat) (w : ElabV3.ExprWeights)
   exact ElabV3.requirementRank_child loopCost w C (.inl rfl)
     (by simp [RawStmt.blocks]) h
 
+
+/-- The selected signed wrapping-add call-shaped output routes to stmtP.
+Its assigned RHS fits the operator-root reserve; installing that root in the
+full statement rank and proving the original-input invariant remain open. -/
+example [FreshNames] (C : Contract) (w : ElabV3.ExprWeights) (loopCost : Nat)
+    (sc : ElabScope) (Γ : ECtx) (a b out : RawExpr) (n : Nat)
+    (hctx : ElabAgree.Out sc ctx Γ)
+    (typed : intTyOf C Γ (.binop .addW a b) = some (.int, n))
+    (hwrap : ElabAgree.Out sc
+      (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop .addW a b))) out)
+    (hcall : (out matches .call ..) = true)
+    (reserve : w.call (tyName .int n) + max (w.binary .addW) (w.binary .subW) +
+      w.call "uint" + w.atom < w.compound .addW) :
+    ElabAgree.Stmt1Site C sc (.opAssign .addW a b) (.stmtP (.assign a out)) ∧
+    (ElabV3.statementCallBudgetRank loopCost w C sc (.assign a out)).2.1 <
+      ElabV3.exprPotential w (.opAssign .addW a b) := by
+  refine ⟨.opAssignP rfl (by decide) hctx hwrap ?_, ?_⟩
+  · cases out <;> simpa using hcall
+  · obtain ⟨st, memo, st', memo', run⟩ := hwrap
+    have success := ElabControlProof.obs_lift (fun _ h => h) sc st memo out st' memo' run
+    have bound := ElabV3.narrowWrapNode_addW_potential w C sc.unchecked Γ a b out n typed success
+    simp only [ElabV3.statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, ElabV3.statementCallExprs, RawStmt.exprs,
+      ElabV3.exprPotentials, ElabV3.exprPotential, List.append_nil] <;> omega
+
+
+/-- Uniform call credit satisfies the signed-add cast reserve at every width
+alongside the retained local loop/literal/requirement reserves. Other rank
+obligations are not asserted by this finite consistency witness. -/
+example : ∃ w : ElabV3.ExprWeights,
+    w.atom = 0 ∧ w.unary = 0 ∧ w.ternary = 1 ∧
+    w.binary .sub = 0 ∧ w.binary .lt = 0 ∧ w.binary .add = 0 ∧
+    2 + ElabV3.powerBodyPotentialBudget w < w.binary .pow ∧
+    4 < w.call "#sliceCopy" ∧ (∀ f, 1 + w.unary + w.atom < w.call f) ∧
+    w.unary + w.atom < w.binary .and ∧ w.unary + w.atom < w.binary .or ∧
+    ∀ n, w.call (tyName .int n) + max (w.binary .addW) (w.binary .subW) +
+      w.call "uint" + w.atom < w.compound .addW := by
+  refine ⟨{
+    atom := 0, unary := 0,
+    binary := fun op => if op == .pow then 10 else if op == .and || op == .or then 1 else 0,
+    ternary := 1, assignment := 1, compound := fun _ => 13,
+    call := fun _ => 6, named := 0, tuple := 0 },
+    rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide, ?_, by decide, by decide, ?_⟩ <;>
+    intro _ <;> dsimp <;> decide
+
 end Solidity.Examples.ElabTotalMeasureV3
