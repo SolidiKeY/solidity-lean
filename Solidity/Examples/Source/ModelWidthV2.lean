@@ -953,4 +953,21 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms unsignedBitwise_agrees
 #print axioms evalCarrier_unsignedBitwise_model
 
+/-- A uint7 annotation does not mask a full-carrier shift or its RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.assign .here (.integer (.int 200 (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [uint7] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 400 (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- The extra pair tick prevents either child from running at fuel one. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (a b : Expr E Γ uint7) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G F 1 (.power a b rfl)).run initial = (.error .timeout, initial) := rfl
+
+#print axioms evalCarrier_shift_run
+#print axioms evalCarrier_power_run
+
 end Solidity.Examples.Source.ModelWidthV2
