@@ -871,3 +871,393 @@ theorem sign_factor_uint_error (Γ : NCtx) (b : String) (m : Nat)
 #guard_msgs in
 #print axioms sign_factor_uint_error
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- The actual uint capture head participates in parsed-name type lookup. -/
+theorem uint_capture_lookup (Γ : ECtx) (capture b : String) :
+    (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)).lookupTy (Var.ofName b) =
+      if Var.ofName capture = Var.ofName b then some (.val .uint)
+      else Γ.toNCtx.lookupTy (Var.ofName b) := rfl
+
+/-- A parsed collision with the uint capture selects its actual head slot. -/
+theorem uint_capture_idx_same (Γ : ECtx) (capture b : String)
+    (same : Var.ofName capture = Var.ofName b) :
+    (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)).idx
+      (Var.ofName b) (.val .uint) = .ok .here := by
+  change NCtx.idx ((Var.ofName capture, .val .uint) :: Γ.toNCtx)
+    (Var.ofName b) (.val .uint) = _
+  rw [same]
+  simp [NCtx.idx, NCtx.find]
+  rfl
+
+/-- Without a parsed collision, the signed query is lifted with its old errors. -/
+theorem uint_capture_int_idx_ne (Γ : ECtx) (capture b : String)
+    (different : Var.ofName capture ≠ Var.ofName b) :
+    (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)).idx
+      (Var.ofName b) (.val .int) =
+      (Γ.toNCtx.idx (Var.ofName b) (.val .int)).map Idx.there := by
+  change NCtx.idx ((Var.ofName capture, .val .uint) :: Γ.toNCtx)
+    (Var.ofName b) (.val .int) = _
+  simp only [NCtx.idx, NCtx.find, different, ↓reduceDIte]
+  cases Γ.toNCtx.find (Var.ofName b) (.val .int) with
+  | error e => rfl
+  | ok i => rfl
+
+/-- Actual sign-factor checking after the uint capture retains both parsed-name cases. -/
+theorem fullwidth_factor_after_uint (Γ : ECtx) (capture b : String)
+    (ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib) :
+    let after := ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)
+    check C after .uint (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)) =
+      if Var.ofName capture = Var.ofName b then .error "a int where a uint is expected"
+      else .ok (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib)))
+        (.simple (.lit (-1) (by decide))))
+        (.simple (.lit ((2 ^ 256 - 1 : Nat) : Int) (by decide +kernel)))
+        (.simple (.lit 1 (by decide)))) := by
+  dsimp only
+  by_cases same : Var.ofName capture = Var.ofName b
+  · rw [if_pos same]
+    apply sign_factor_uint_error C (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)) b (2 ^ 256 - 1) .here
+    · simp only [uint_capture_lookup, same, if_pos]
+    · exact uint_capture_idx_same Γ capture b same
+  · rw [if_neg same]
+    apply fullwidth_sign_factor_check C (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)) b (.there ib)
+    · simp only [uint_capture_lookup, same, ↓reduceIte, htb]
+    · rw [uint_capture_int_idx_ne Γ capture b same, hib]
+      rfl
+
+/-- The actual word-product checker retains the complete RHS checker outcome. -/
+theorem uint_name_mul_check (Γ : NCtx) (x : String) (rhs : RawExpr)
+    (ix : Idx Γ.ctx (.val .uint))
+    (htx : Γ.lookupTy (Var.ofName x) = some (.val .uint))
+    (hix : Γ.idx (Var.ofName x) (.val .uint) = .ok ix) :
+    check C Γ .uint (.binop .mulW (.name x) rhs) =
+      (do let v ← check C Γ .uint rhs
+          pure (.binop .mulW rfl rfl (.simple (.local ix)) v)) := by
+  have sx := name_synth C Γ x .uint ix htx hix
+  have cx := name_check C Γ x .uint ix htx hix
+  rw [check]
+  change checkVia C Γ .uint (.binop .mulW (.name x) rhs) = _
+  rw [checkVia, synth]
+  simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, bind, Option.bind, Except.bind, sx, TExpr.toVal?]
+  simp only [cx]
+  cases check C Γ .uint rhs <;> rfl
+  all_goals intros; contradiction
+
+/-- The generated product after capture keeps the real parsed-collision refusal. -/
+theorem fullwidth_product_after_uint (Γ : ECtx) (capture b : String)
+    (ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib) :
+    let after := ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)
+    check C after .uint (.binop .mulW (.name capture)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.num (2 ^ 256 - 1)) (.num 1))) =
+      if Var.ofName capture = Var.ofName b then .error "a int where a uint is expected"
+      else .ok (.binop .mulW rfl rfl (.simple (.local .here))
+        (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib)))
+          (.simple (.lit (-1) (by decide))))
+          (.simple (.lit ((2 ^ 256 - 1 : Nat) : Int) (by decide +kernel)))
+          (.simple (.lit 1 (by decide))))) := by
+  dsimp only
+  rw [uint_name_mul_check C (ECtx.toNCtx ((capture, LocalTy.val .uint 256) :: Γ)) capture _ .here
+    (by simp only [uint_capture_lookup, ↓reduceIte])
+    (uint_capture_idx_same Γ capture capture rfl)]
+  rw [fullwidth_factor_after_uint C Γ capture b ib htb hib]
+  split <;> rfl
+
+/-- Actual synthesis of the word product retains the RHS checker refusal. -/
+theorem uint_name_mul_synth (Γ : NCtx) (x : String) (rhs : RawExpr)
+    (ix : Idx Γ.ctx (.val .uint))
+    (htx : Γ.lookupTy (Var.ofName x) = some (.val .uint))
+    (hix : Γ.idx (Var.ofName x) (.val .uint) = .ok ix) :
+    synth C Γ (.binop .mulW (.name x) rhs) =
+      (do let v ← check C Γ .uint rhs
+          pure (.val .uint (.binop .mulW rfl rfl (.simple (.local ix)) v))) := by
+  have sx := name_synth C Γ x .uint ix htx hix
+  have cx := name_check C Γ x .uint ix htx hix
+  rw [synth]
+  simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, bind, Option.bind, Except.bind, sx, TExpr.toVal?]
+  simp only [cx]
+  cases check C Γ .uint rhs <;> rfl
+  all_goals intros; simp_all
+
+/-- The outer signed conversion retains the complete product-checker outcome. -/
+theorem uint_name_mul_toInt_check (Γ : NCtx) (x : String) (rhs : RawExpr)
+    (ix : Idx Γ.ctx (.val .uint))
+    (htx : Γ.lookupTy (Var.ofName x) = some (.val .uint))
+    (hix : Γ.idx (Var.ofName x) (.val .uint) = .ok ix) :
+    check C Γ .int (.unop .toInt (.binop .mulW (.name x) rhs)) =
+      (do let v ← check C Γ .uint rhs
+          pure (.unop .toInt rfl rfl (.binop .mulW rfl rfl (.simple (.local ix)) v))) := by
+  have hs := uint_name_mul_synth C Γ x rhs ix htx hix
+  rw [check, checkVia, synth]
+  simp only [bind, Except.bind, hs]
+  cases check C Γ .uint rhs <;> rfl
+  all_goals intros; simp_all
+
+omit [FreshNames] in
+/-- The actual literal branch pair has uint256 mobile type. -/
+theorem fullwidth_mobile :
+    mobileTy ((2 ^ 256 - 1 : Nat) : Int) 1 = (.uint,256) := by
+  unfold mobileTy
+  simp only [show ¬ (((2 ^ 256 - 1 : Nat) : Int) < 0) by omega,
+    show ¬ ((1 : Int) < 0) by decide, decide_false, Bool.false_or,
+    Bool.false_eq_true, if_false]
+  decide +kernel
+
+/-- Literal ternary raw typing factors through the actual mobile type. -/
+theorem literal_ternary_type (Γ : ECtx) (c : RawExpr) (u v : Nat) :
+    intTyOf C Γ (.ternary c (.num u) (.num v)) =
+      some (mobileTy (u : Int) (v : Int)) := rfl
+
+/-- Equal full-width words keep that raw type under multiplication. -/
+theorem word_mul_type (Γ : ECtx) (a b : RawExpr)
+    (ha : intTyOf C Γ a = some (.uint,256))
+    (hb : intTyOf C Γ b = some (.uint,256)) :
+    intTyOf C Γ (.binop .mulW a b) = some (.uint,256) := by
+  change joinIT (intTyOf C Γ a) (intTyOf C Γ b) = _
+  rw [ha,hb]
+  rfl
+
+/-- Actual raw width inference for the post-capture word product. -/
+theorem fullwidth_product_type (Γ : ECtx) (capture b : String) :
+    intTyOf C ((capture, LocalTy.val .uint 256) :: Γ)
+      (.binop .mulW (.name capture)
+        (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+          (.num (2 ^ 256 - 1)) (.num 1))) = some (.uint,256) := by
+  have factor := literal_ternary_type C ((capture, LocalTy.val .uint 256)::Γ)
+    (.binop .eqB (.name b) (.unop .neg (.num 1))) (2^256-1) 1
+  simp only [Int.natCast_one] at factor
+  rw [fullwidth_mobile] at factor
+  have name := raw_name_type C ((capture, LocalTy.val .uint 256)::Γ) capture .uint 256 []
+    (by simp [Semantics.lookupBy])
+  exact word_mul_type C _ _ _ name factor
+
+/-- The direct outer cast retains actual factor checking and freshness errors. -/
+theorem fullwidth_outer_cast_action (Γ : ECtx) (capture b : String)
+    (k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, LocalTy.val .uint 256) :: Γ
+    let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)
+    castCapture C "int" (.binop .mulW (.name capture) factor) sc (after,k) memo = (do
+      let v ← check C after.toNCtx .uint factor
+      checkFresh C after (toString (Var.fresh "se" k))
+      pure ((([SStmt.of after.toNCtx (.declLocal .int (.fresh "se" k)
+        (some (.unop .toInt rfl rfl (.binop .mulW rfl rfl (.simple (.local .here)) v))))],
+        .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k), .val .int 256)::after,k+1)),memo)) := by
+  dsimp only
+  have ct : castTy? "int" = some (.int,256) := signed_cast_type 256 (by decide +kernel)
+  have ty := fullwidth_product_type C Γ capture b
+  have hc := uint_name_mul_toInt_check C
+    (ECtx.toNCtx ((capture, LocalTy.val .uint 256)::Γ)) capture
+    (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)) .here
+    (by simp only [uint_capture_lookup, ↓reduceIte])
+    (uint_capture_idx_same Γ capture capture rfl)
+  rw [castCapture_run]
+  simp only [ct,ty,RawExpr.litVal?,bind,Except.bind,pure,Except.pure]
+  change (do
+    let v ← check C (ECtx.toNCtx ((capture, LocalTy.val .uint 256)::Γ)) .int
+      (.unop .toInt (.binop .mulW (.name capture)
+        (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+          (.num (2 ^ 256 - 1)) (.num 1))))
+    checkFresh C ((capture, LocalTy.val .uint 256)::Γ) (toString (Var.fresh "se" k))
+    pure ((([SStmt.of (ECtx.toNCtx ((capture, LocalTy.val .uint 256)::Γ))
+      (.declLocal .int (.fresh "se" k) (some v))], RawExpr.name (toString (Var.fresh "se" k))),
+      ((toString (Var.fresh "se" k), LocalTy.val .int 256)::(capture, LocalTy.val .uint 256)::Γ,k+1)),memo)) = _
+  rw [hc]
+  cases check C (ECtx.toNCtx ((capture, LocalTy.val .uint 256)::Γ)) .uint
+    (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)) <;> rfl
+
+/-- The outer cast derives the exact collision refusal or complete signed capture. -/
+theorem fullwidth_outer_cast_run (Γ : ECtx) (capture b : String)
+    (ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, LocalTy.val .uint 256)::Γ
+    castCapture C "int" (.binop .mulW (.name capture)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.num (2 ^ 256 - 1)) (.num 1))) sc (after,k) memo =
+      (if Var.ofName capture = Var.ofName b then .error "a int where a uint is expected"
+      else do
+        checkFresh C after (toString (Var.fresh "se" k))
+        pure ((([SStmt.of after.toNCtx (.declLocal .int (.fresh "se" k)
+          (some (.unop .toInt rfl rfl (.binop .mulW rfl rfl (.simple (.local .here))
+            (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib)))
+              (.simple (.lit (-1) (by decide))))
+              (.simple (.lit ((2 ^ 256 - 1 : Nat) : Int) (by decide +kernel)))
+              (.simple (.lit 1 (by decide))))))))],
+          .name (toString (Var.fresh "se" k))),
+          ((toString (Var.fresh "se" k), .val .int 256)::after,k+1)),memo)) := by
+  dsimp only
+  rw [fullwidth_outer_cast_action]
+  dsimp only
+  rw [fullwidth_factor_after_uint C Γ capture b ib htb hib]
+  split <;> rfl
+
+/-- Actual enum capture preserves both checks, freshness and complete state. -/
+theorem enumCapture_run (members : Nat) (e : RawExpr) (sc : ElabScope)
+    (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    enumCapture C members e sc (Γ,k) memo = (do
+      let v ← check C Γ.toNCtx .uint e
+      let x := Var.fresh "se" k
+      checkFresh C Γ (toString x)
+      let after : ECtx := (toString x, LocalTy.val .uint 256)::Γ
+      let c ← check C after.toNCtx .bool (.binop .lt (.name (toString x)) (.num members))
+      let guard := if sc.selfFrame || sc.retainFailureData then panicStmt 0x21 c else .assert c
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .uint x (some v)),
+        SStmt.of after.toNCtx guard], .name (toString x)), (after,k+1)),memo)) := by
+  simp only [enumCapture, nctx, checkIn, captureAs, freshCapture, declare, ElabM.lift,
+    bind, pure, get, set, liftM, ReaderT.bind, StateT.bind, StateT.get,
+    StateT.set, ReaderT.pure, StateT.pure, StateT.lift, Except.bind,
+    Except.pure, getThe, MonadStateOf.get, monadLift, MonadLift.monadLift,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read]
+  cases check C Γ.toNCtx .uint e <;> simp only
+  all_goals try rfl
+  all_goals cases checkFresh C Γ (toString (Var.fresh "se" k)) <;> simp only
+  all_goals try rfl
+  all_goals cases (check C (ECtx.toNCtx ((toString (Var.fresh "se" k), LocalTy.val .uint 256)::Γ)) .bool (.binop .lt (.name (toString (Var.fresh "se" k))) (.num members))) <;> rfl
+
+/-- Actual enum handling of the product retains its checker and range-check order. -/
+theorem fullwidth_outer_enum_run (Γ : ECtx) (capture b : String)
+    (ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (members k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, LocalTy.val .uint 256)::Γ
+    enumCapture C members (.binop .mulW (.name capture)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.num (2 ^ 256 - 1)) (.num 1))) sc (after,k) memo = (do
+      let v ← if Var.ofName capture = Var.ofName b then .error "a int where a uint is expected"
+        else .ok (.binop .mulW rfl rfl (.simple (.local .here))
+          (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib)))
+            (.simple (.lit (-1) (by decide))))
+            (.simple (.lit ((2 ^ 256 - 1 : Nat) : Int) (by decide +kernel)))
+            (.simple (.lit 1 (by decide)))))
+      let x := Var.fresh "se" k
+      checkFresh C after (toString x)
+      let final : ECtx := (toString x, LocalTy.val .uint 256)::after
+      let c ← check C final.toNCtx .bool (.binop .lt (.name (toString x)) (.num members))
+      let guard := if sc.selfFrame || sc.retainFailureData then panicStmt 0x21 c else .assert c
+      pure ((([SStmt.of after.toNCtx (.declLocal .uint x (some v)),
+        SStmt.of final.toNCtx guard], .name (toString x)), (final,k+1)),memo)) := by
+  dsimp only
+  rw [enumCapture_run]
+  rw [fullwidth_product_after_uint C Γ capture b ib htb hib]
+  split <;> rfl
+
+/-- The selected outer conversion executes the real enum-before-cast arm. -/
+theorem fullwidth_outer_selected_action (Γ : ECtx) (capture b : String)
+    (k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, LocalTy.val .uint 256)::Γ
+    let e := RawExpr.binop .mulW (.name capture)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.num (2 ^ 256 - 1)) (.num 1))
+    (ElabAgree.Conversion.select C sc "int" [e]).map
+      (fun arm => ElabAgree.Conversion.Arm.capture C arm "int" e sc (after,k) memo) =
+      some ((match Semantics.lookupBy "int" C.enums with
+        | some members => enumCapture C members.length e
+        | none => castCapture C "int" e) sc (after,k) memo) := by
+  dsimp only
+  rw [select_int]
+  cases Semantics.lookupBy "int" C.enums <;> rfl
+
+/-- Both actual selected arms preserve the parsed-collision checker refusal. -/
+theorem fullwidth_outer_selected_collision (Γ : ECtx) (capture b : String)
+    (ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (same : Var.ofName capture = Var.ofName b)
+    (k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, LocalTy.val .uint 256)::Γ
+    let e := RawExpr.binop .mulW (.name capture)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.num (2 ^ 256 - 1)) (.num 1))
+    (ElabAgree.Conversion.select C sc "int" [e]).map
+      (fun arm => ElabAgree.Conversion.Arm.capture C arm "int" e sc (after,k) memo) =
+      some (.error "a int where a uint is expected") := by
+  dsimp only
+  rw [fullwidth_outer_selected_action]
+  cases he : Semantics.lookupBy "int" C.enums with
+  | none =>
+    dsimp only
+    rw [fullwidth_outer_cast_run C Γ capture b ib htb hib]
+    simp only [same, ↓reduceIte]
+  | some members =>
+    dsimp only
+    rw [fullwidth_outer_enum_run C Γ capture b ib htb hib]
+    simp only [same, ↓reduceIte, bind, Except.bind]
+
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_capture_lookup' does not depend on any axioms -/
+#guard_msgs in
+#print axioms uint_capture_lookup
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_capture_idx_same' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms uint_capture_idx_same
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_capture_int_idx_ne' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms uint_capture_int_idx_ne
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_factor_after_uint' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_factor_after_uint
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_name_mul_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms uint_name_mul_check
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_product_after_uint' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_product_after_uint
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_name_mul_synth' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms uint_name_mul_synth
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.uint_name_mul_toInt_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms uint_name_mul_toInt_check
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_mobile' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_mobile
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.literal_ternary_type' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms literal_ternary_type
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.word_mul_type' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms word_mul_type
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_product_type' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_product_type
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_cast_action' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_outer_cast_action
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_cast_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_outer_cast_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.enumCapture_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms enumCapture_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_enum_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_outer_enum_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_selected_action' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_outer_selected_action
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_selected_collision' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms fullwidth_outer_selected_collision
+end Solidity.UncheckedQuotRemProducerV2
