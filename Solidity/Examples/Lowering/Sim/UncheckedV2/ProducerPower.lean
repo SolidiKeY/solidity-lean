@@ -597,4 +597,121 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
   rfl
 
 #print axioms ProducerPower.preprocess_signed_power
+/-- A state-effect observation callback checks wrapping respelling and both
+scope flags. The real branch restores caller locals while retaining the body's
+code, counter and arbitrary memo. This is not a public-body acceptance claim. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (code : SProg C) :
+    let observe : RawStmt → ElabM (SProg C) := fun s => do
+      let sc ← read
+      if sc.unchecked && !sc.top then
+        match s with
+        | .assign (.name "a") (.binop .powW (.name "a") (.name "b")) =>
+          set (introduced, next)
+          modifyThe CallMemo fun _ => changed
+          pure code
+        | _ => throw "unexpected unchecked syntax"
+      else throw "unexpected unchecked scope"
+    elabStmt1With C {rc with elabBranch := elabBranchWith C observe}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .ok ((code, (names, next)), changed) := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  change Except.ok ((code ++ [], (names, next)), changed) = _
+  rw [List.append_nil]
+
+/-- A branch failure propagates exactly, even after the callback changes both
+state layers. Except failure exposes no state snapshot to restore or compare. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (err : String) :
+    let fail : RawStmt → ElabM (SProg C) := fun _ => do
+      set (introduced, next)
+      modifyThe CallMemo fun _ => changed
+      throw err
+    elabStmt1With C {rc with elabBranch := elabBranchWith C fail}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .error err := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  rfl
+
+#print axioms ProducerPower.entry_raw
+#print axioms ProducerPower.unchecked_power_branch
+#print axioms ProducerPower.unchecked_power_arm
+/-- Actual checked int8 readback maps the word result 2^7 to -128. -/
+example :
+    let names : NCtx := ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]
+    let state := ((State.init C).push (t := .val .uint) ⟨7, by decide⟩).push
+      (t := .val .uint) ⟨2, by decide⟩
+    (check C names .int (signedAt 8 (.binop .powW (.name "a") (.name "b")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨-128, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_eval C
+    (ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]) "a" "b" 8 (by decide)
+    .here (.there .here) rfl rfl rfl rfl]
+  rfl
+
+/-- The same word result remains positive in the checked full-width readback. -/
+example :
+    let names : NCtx := ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]
+    let state := ((State.init C).push (t := .val .uint) ⟨7, by decide⟩).push
+      (t := .val .uint) ⟨2, by decide⟩
+    (check C names .int (signedAt 256 (.binop .powW (.name "a") (.name "b")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨128, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_eval C
+    (ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]) "a" "b" 256 (by decide)
+    .here (.there .here) rfl rfl rfl rfl]
+  rfl
+
+/-- Checked signed readback retains parsed-name collision behavior; this is
+an intrinsic evaluation control, not a Source correspondence assertion. -/
+example :
+    (check C collisionEC.toNCtx .int
+      (signedAt 8 (.binop .powW (.name "se1") (.name "b")))).map
+      (fun value => value.evalT collisionTarget) = .ok (.ok ⟨4, by decide⟩) := by
+  rw [ProducerPower.signed_power_check_eval C collisionEC.toNCtx "se1" "b" 8 (by decide)
+    (.there .here) (.there (.there (.there .here))) rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.signed_power_check_eval
+/-- Actual preprocessing/checking supports every unsigned base width and an
+independently sized exponent, preserving arbitrary base metadata. -/
+example (width bits : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) :
+    let names : ECtx := [("a", .val .uint width rows), ("b", .val .uint bits)]
+    (narrowPure C true names (.binop .powW (.name "a") (.name "b")) >>=
+      check C names.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local .here)) (.simple (.local (.there .here)))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C
+    [("a", .val .uint width rows), ("b", .val .uint bits)] width valid rows "a" "b"
+    rfl .here (.there .here) rfl rfl rfl rfl
+
+/-- A single local may be both operands at every supported unsigned width;
+no distinctness premise is introduced by checking or preprocessing. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) :
+    let names : ECtx := [("a", .val .uint width rows)]
+    (narrowPure C true names (.binop .powW (.name "a") (.name "a")) >>=
+      check C names.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local .here)) (.simple (.local .here))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C
+    [("a", .val .uint width rows)] width valid rows "a" "a"
+    rfl .here .here rfl rfl rfl rfl
+
+/-- Parsed-name collision still selects the earlier intrinsic slot. This does
+not assert correspondence with exact Source spelling. -/
+example :
+    (narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b")) >>=
+      check C collisionEC.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty 8 (by decide))
+        (.simple (.local (.there .here)))
+        (.simple (.local (.there (.there (.there .here)))))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C collisionEC 8 (by decide) []
+    "se1" "b" rfl _ _ rfl rfl rfl rfl
+
+#print axioms ProducerPower.unsigned_power_check
+#print axioms ProducerPower.unsigned_power_preprocess_check
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

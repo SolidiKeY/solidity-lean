@@ -113,6 +113,39 @@ theorem Tree.routeMode_at {e child} (t : Tree e) (subtree : Tree child)
   simp only [AnnotatedExpr.Mode.at, Tree.routeMode, routing]
   cases childOrigins suffix <;> simp [Tree.at_append, found]
 
+/-- Fallback flags matter only at actual expression occurrences whose raw query fails.
+Successful origins fix their own flag; no injectivity or raw-child typing is needed. -/
+theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (fallback fallback' : AnnotatedExpr.Mode)
+    (agree : ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+      (origins path).bind tree.at = none → fallback path = fallback' path) :
+    root.ModesAgree (tree.routeMode origins fallback) (tree.routeMode origins fallback') := by
+  intro path τ e found
+  cases mapped : origins path with
+  | none =>
+    have same := agree path e found (by simp [mapped])
+    simp [Tree.routeMode, mapped, same]
+  | some origin =>
+    cases queried : tree.at origin with
+    | none =>
+      have same := agree path e found (by simp [mapped, queried])
+      simp [Tree.routeMode, mapped, queried, same]
+    | some child => simp [Tree.routeMode, mapped, queried]
+/-- Routed fallback locality preserves the complete computation for expressions and
+all helper kinds, at every horizon, plan, calldata flag and argument direction. -/
+theorem Tree.eval_routeMode_fallback {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (fallback fallback' : AnnotatedExpr.Mode)
+    (agree : ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+      (origins path).bind tree.at = none → fallback path = fallback' path)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    root.eval G F n (tree.routeMode origins fallback) p known reverse =
+      root.eval G F n (tree.routeMode origins fallback') p known reverse :=
+  AnnotatedExpr.Term.eval_congr_modes n root G F _ _ p known reverse
+    (tree.routeMode_fallback_agree root origins fallback fallback' agree)
+
 /-- A successful prefix transports the complete derived mode, including absent suffixes. -/
 theorem Tree.mode_at {e child} (fallback : Bool) (t : Tree e) (subtree : Tree child) (path : List Nat)
     (found : t.at path = some ⟨child, subtree⟩) :
