@@ -619,6 +619,89 @@ theorem preparation_then_final_refusal :
 #print axioms preparation_then_final_refusal_trace
 #print axioms preparation_then_final_refusal
 
+private def sliceLengthExpr : RawExpr :=
+  .call "#sliceLength" [.call "#sliceDesc" [.name "ok", .num 0, .call "condition" []]]
+
+private theorem slice_length_entry (k : DecodeKnot contract) :
+    knotF contract k (.hoist sliceLengthExpr) = (do
+      let _ ← freshCapture "mv"
+      let (P, e) ← k (.hoist (.call "condition" []))
+      pure (P, e)) := by
+  change hoistWith contract (callBodyRec contract k) sliceLengthExpr = _
+  unfold hoistWith
+  rw [show (liftM (RawExpr.foldConst sliceLengthExpr) : ElabM RawExpr) =
+    pure sliceLengthExpr from rfl]
+  simp -zeta only [pure_bind]
+  have hc : (callBodyRec contract k).hoist (.call "condition" []) =
+      k (.hoist (.call "condition" [])) := by
+    change hoistWithCallbacks contract _ _ _ _ = _
+    simp only [hoistWithCallbacks, ElabHoist.namedStructural_call]
+  change (do
+    let _ ← freshCapture "mv"
+    let (P, e) ← (callBodyRec contract k).hoist (.call "condition" [])
+    pure (P, e)) = _
+  rw [hc]
+
+/-- The raw slice-length arm allocates `mv2` before reaching the condition callback.
+This is Hoist execution, without a claim that the callback returns a numeric length. -/
+theorem slice_length_result :
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := by
+  rw [slice_length_entry]
+  rfl
+
+/-- The fresh allocation is not a callback; the only selected site starts at counter 3. -/
+theorem slice_length_trace :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.hoist sliceLengthExpr))
+      scope (boolState, 2) seed
+      [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩] := by
+  simp only [slice_length_entry]
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+  apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) prepared_result
+  exact .ofV1 (.constant _ _ _ _)
+
+/-- The exact selected witness and complete result describe the same actual Hoist run. -/
+theorem slice_length_certified :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.hoist sliceLengthExpr))
+      scope (boolState, 2) seed
+      [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩] ∧
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) :=
+  ⟨slice_length_trace, slice_length_result⟩
+
+/-- Starting at 3 instead reaches the callback at 4 and fails its actual snapshot guard. -/
+theorem slice_length_offset_refuses :
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 3) seed =
+      .error "preparation snapshot" := by
+  rw [slice_length_entry]
+  rfl
+
+/-- Successful fresh allocation does not hide a refusal at the selected condition call. -/
+theorem slice_length_callback_refuses :
+    knotF contract (probe true) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .error "preparation refused" := by
+  rw [slice_length_entry]
+  rfl
+
+/-- The same singleton trace yields the complete cut result when its selected site descends. -/
+theorem slice_length_cut {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α)
+    (descends : WellFoundedRelation.rel (μ (.hoist (.call "condition" [])) scope) level) :
+    knotF contract (cut μ level (probe false)) (.hoist sliceLengthExpr)
+      scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := by
+  rw [← slice_length_trace.cut_run μ level (by
+    intro site hs
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    subst site
+    exact descends)]
+  exact slice_length_result
+
+#print axioms slice_length_trace
+#print axioms slice_length_certified
+#print axioms slice_length_cut
+
 end CrossPart
 
 end Solidity.Examples.ElabTotal.StmtTraceExistence

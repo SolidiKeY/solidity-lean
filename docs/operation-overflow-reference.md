@@ -733,6 +733,21 @@ mutable duplicates. The original execution journal remains in `backing.ex`;
 world/transient backing is fixed while its overlay undo stack is active. Original
 no-overlay helpers may not mutate it behind a pending effective view.
 
+The experimental `StatePrimitives` companion provides closed `SM.locals`,
+`setLocals`, `getLocal`, `setLocal` and explicit `rollback` operations. The local
+operations use only installed `active.values`; setters retain invocation,
+captures, function locals, suspended frames, global fields, original snapshot
+and current history. `setLocal` accepts an already evaluated staged value and
+resolved typed index without conversion, projection or re-evaluation. Its
+write-then-read law retains pending values, and its write-then-halt law retains
+the actual update for every halt constructor. Original-value compatibility
+retains the entry snapshot while comparing the actual Source local branches.
+`rollback` changes only the effective journal and logs through `StateCore.rollback`;
+it is explicitly invoked, not automatically selected by any error tag. These
+primitive operations do not record history cuts or define statement-successor
+locals, scope/call cleanup, capture lifetime, guard policy or general location
+dispatch. The closed evaluator must supply that sequencing and provenance.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.

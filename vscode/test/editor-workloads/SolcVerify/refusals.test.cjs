@@ -179,7 +179,8 @@ test('published SolcVerify fragment accounts for one positive row and seven prec
 
 // Negative candidates are private test inputs, never new published workloads.
 // Zero-argument operations have a real scenario() call but cannot truthfully
-// supply the v1 scenarioParameter link. No dummy argument is introduced.
+// supply the v1 scenarioParameter link. No dummy argument is published; a
+// private dummy-parameter candidate only records that binding refuses it.
 test('exact candidates exercise public discovery, selection and binding boundaries', async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'solcverify-candidates-'));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
@@ -230,16 +231,20 @@ test('exact candidates exercise public discovery, selection and binding boundari
           types.map(type => type === 'address' ? 'address(1)' : '1').join(',');
         const relative = 'SolcVerify/RefusalCandidate.sol';
         const file = path.join(root, 'vscode/test/editor-workloads', relative);
-        const text = ['// SPDX-License-Identifier: UNLICENSED', 'pragma solidity 0.8.34;',
+        let text = ['// SPDX-License-Identifier: UNLICENSED', 'pragma solidity 0.8.34;',
           'import "../../perf/fixtures/SolcVerify/' + name + '.sol";',
           'contract RefusalCandidate is ' + contract + ' {',
           'function scenario(' + parameters + ') ' + (storageReference ? 'internal' : 'public') + ' { ' + operationName + '(' + operands + '); }',
           'function run() external { scenario(' + literals + '); }', '}', ''].join('\n');
-        fs.writeFileSync(file, text);
-        const compiled = compileFixture({args: ['--source', file, '--out', path.join(root, 'candidate.json'),
-          '--no-wrapper', '--project-root', root], analysisOnly: true, quiet: true});
-        const index = language.index(text, compiled.rawAst, {asts: compiled.rawAsts,
-          files: compiled.project.files, uri: pathToFileURL(file).href});
+        let compiled, index;
+        const compile = () => {
+          fs.writeFileSync(file, text);
+          compiled = compileFixture({args: ['--source', file, '--out', path.join(root, 'candidate.json'),
+            '--no-wrapper', '--project-root', root], analysisOnly: true, quiet: true});
+          index = language.index(text, compiled.rawAst, {asts: compiled.rawAsts,
+            files: compiled.project.files, uri: pathToFileURL(file).href});
+        };
+        compile();
         const ref = node => {
           const origin = index.origins.get(node);
           const sourcePath = path.relative(root, fileURLToPath(origin.uri)).split(path.sep).join('/');
@@ -288,6 +293,35 @@ test('exact candidates exercise public discovery, selection and binding boundari
             assert.equal(error.code, 'ERR_ASSERTION');
             assert.match(error.message, /original operation link fields/);
             refusal = {code: error.code, message: error.message};
+            return true;
+          });
+          // The only other v1 shape adds a scenario parameter the operation
+          // cannot consume. This private candidate shows binding refuses it.
+          text = text.replace('function scenario() public', 'function scenario(uint256 p0) public')
+            .replace('scenario();', 'scenario(1);');
+          compile();
+          const dummy = unique(node => node.nodeType === 'FunctionDefinition' && node.name === 'scenario');
+          const again = unique(node => node.nodeType === 'FunctionDefinition' && signature(node) === operation &&
+            index.parents.get(node)?.name === contract);
+          row.workload.sha256 = row.sources[0].sha256 = corpus.sha256(text);
+          row.scenario = {contract: 'RefusalCandidate', signature: signature(dummy), definition: ref(dummy), call: ref(callTo(dummy.id))};
+          row.originalCalleeRefs = [{contract, signature: operation, call: ref(callTo(again.id)), definition: ref(again),
+            scenarioParameter: ref(dummy.parameters.parameters[0]), argumentIndex: 0}];
+          publish();
+          const selection = W.selectWorkloads(W.discoverWorkloads(root, localPerf), original.input)[0];
+          assert.throws(() => W.bindWorkload(selection, index), error => {
+            if (parameterless.has(name)) {
+              assert.equal(error.code, 'ERR_ASSERTION');
+              assert.equal(error.message, 'direct declaration-ID dataflow required');
+            } else {
+              // OldExpr's zero-argument operations meet the ledger boundary first.
+              assert.equal(error.code, 'UNMET_FUNCTIONAL_PREREQUISITES');
+              assert.equal(error.missing.length, 1);
+              assert.equal(error.missing[0].reason, 'unknown ledger state');
+              assert.equal(error.missing[0].detail, ledgerReasons[name][operation]);
+              assert.equal(error.missing[0].declarationId, again.id);
+            }
+            refusal.dummyParameter = error.message;
             return true;
           });
         } else {
