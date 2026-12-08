@@ -61,29 +61,11 @@ approval neither freezes this interface nor certifies its implementation. This
 section specifies carrier and integer cases; it does not claim the still-missing closed state,
 conversion coverage, observation adapter or universal laws are implemented.
 
+The checked experimental declarations `Candidate.native256`, `Candidate.SVal`,
+`Candidate.SRVal` and `Candidate.SRVals` below supply these carriers and their
+`get`/`amount` helpers. Remaining general-conversion review shapes are:
+
 ```lean
-def native256 (signed : Bool) : Source.IntTy := ⟨signed, 256, by decide⟩
-
-inductive SVal (D : Source.Layout) : Source.STy → Type where
-  | original {τ} : Source.Val D τ → SVal D τ
-  | wideInt {declared : Source.IntTy} (signed : Bool) :
-      Source.Val D (.int (native256 signed)) → SVal D (.int declared)
-  | udvt {d} : SVal D (D.underlying d) → SVal D (.udvt d)
-
-mutual
-inductive SRVal (D : Source.Layout) : Source.STy → Type where
-  | val {τ} : SVal D τ → SRVal D τ
-  | const (q : Source.Q) : SRVal D (.rational q)
-  | strLit (bs : List UInt8) : SRVal D (.stringLit bs)
-  | hex (q : Source.Q) (len : Nat) : SRVal D (.hexConst q len)
-  | tuple {τs} : SRVals D τs → SRVal D (.tuple τs)
-inductive SRVals (D : Source.Layout) : List Source.STy → Type where
-  | nil : SRVals D []
-  | cons {τ τs} : SRVal D τ → SRVals D τs → SRVals D (τ :: τs)
-end
-
-get : SRVal D τ → Source.R (SVal D τ)
-amount : SRVal D τ → Source.R Nat
 convert (F : Source.Fr) (n : Nat) (τ : Source.STy) :
   SRVal E.layout σ → SM E Γ (SRVal E.layout τ)
 convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
@@ -458,14 +440,6 @@ below. The complete heap/table machinery and transitions remain review shapes,
 not implemented declarations.
 
 ```lean
-inductive SVals (D : Source.Layout) : List Source.STy → Type where
-  | nil : SVals D []
-  | cons {τ τs} : SVal D τ → SVals D τs → SVals D (τ :: τs)
-
-inductive SLocals (D : Source.Layout) : Source.RCtx → Type where
-  | nil : SLocals D []
-  | cons {τ Γ} : SVal D τ → SLocals D Γ → SLocals D (τ :: Γ)
-
 mutual
 inductive SData (D : Source.Layout) : Source.STy → Type where
   | original {τ} : Source.Data D τ → SData D τ
