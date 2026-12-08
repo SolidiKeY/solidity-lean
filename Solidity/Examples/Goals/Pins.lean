@@ -229,5 +229,29 @@ run_cmd withoutModifyingEnv do
       induction entries with
       | nil => rfl
       | cons entry rest ih =>
-        simpa only [$current:ident, findBefore, ih]))
+        by_cases hf : fuel = (($entryFuel:ident) entry)
+        · cases hc : ($same:ident) (($forget:ident) task)
+              (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+          | none =>
+            simpa only [$current:ident, findBefore, hf, hc, ↓reduceDIte] using ih
+          | some witness =>
+            cases witness
+            simp only [$current:ident, findBefore, hf, hc, ↓reduceDIte]
+        · by_cases hle : (($entryFuel:ident) entry) ≤ fuel
+          · cases hr : (($entryResult:ident) entry) with
+            | error err =>
+              simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceDIte] using ih
+            | ok result =>
+              cases result with
+              | none =>
+                simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceDIte] using ih
+              | some n =>
+                cases hc : ($same:ident) (($forget:ident) task)
+                    (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+                | none =>
+                  simpa only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceDIte] using ih
+                | some witness =>
+                  cases witness
+                  simp only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceDIte]
+          · simpa only [$current:ident, findBefore, hf, hle, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
