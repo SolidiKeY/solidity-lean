@@ -885,9 +885,11 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
 
 #print axioms ProducerPower.signed_conversion_readback
 
-/-- Original destination receives the executed result and retains both captures. -/
-example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
-    let names : ECtx := [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+/-- Shared actual primitive-action/placement/execution fixture for the controls below. -/
+private def executeCaptures (destination exponent : String)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    Except String (Except String (TRes (Sigma (Out C state.H))) × (ECtx × Nat) × CallMemo) :=
+    let names : ECtx := [(destination, .val .int 8), ("a", .val .int 8), (exponent, .val .uint 8)]
     let before : State C names.toNCtx.ctx :=
       ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
         (t := .val .int) ⟨0, by decide⟩
@@ -895,20 +897,28 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C 
       let (captures, result) ← (do
         let (P, word) ← castCapture C "uint" (.name "a")
         let (Q, result) ← castCapture C (tyName .int 8)
-          (.binop .powW word (.name "b"))
+          (.binop .powW word (.name exponent))
         pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
-      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      let writeback ← elabStmt1With C rc (.assign (.name destination) result)
       pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
         (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
           let ((P, snapshot), cache) := receipt;
           ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
             (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
-              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache)) =
+              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache))
+
+/-- Original destination receives the executed result and retains both captures. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    executeCaptures "z" "b" rc scope memo state =
       .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
         ⟨((before.setLocal .here ⟨9, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩).push
           (t := .val .int) ⟨9, by decide⟩, List.prefix_refl _⟩⟩),
         ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
-  dsimp only
+  dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
     "z" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
@@ -920,24 +930,12 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C 
     let before : State C names.toNCtx.ctx :=
       ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
         (t := .val .int) ⟨0, by decide⟩
-    ((do
-      let (captures, result) ← (do
-        let (P, word) ← castCapture C "uint" (.name "a")
-        let (Q, result) ← castCapture C (tyName .int 8)
-          (.binop .powW word (.name "se07"))
-        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
-      let writeback ← elabStmt1With C rc (.assign (.name "se08") result)
-      pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
-        (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
-          let ((P, snapshot), cache) := receipt;
-          ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
-            (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
-              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache)) =
+    executeCaptures "se08" "se07" rc scope memo state =
       .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
         ⟨(before.push (t := .val .uint) ⟨3, by decide⟩).push
           (t := .val .int) ⟨27, by decide⟩, List.prefix_refl _⟩⟩),
         ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
-  dsimp only
+  dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
     "se08" "a" "se07" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
@@ -949,22 +947,10 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C 
     let before : State C names.toNCtx.ctx :=
       ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
         (t := .val .int) ⟨0, by decide⟩
-    ((do
-      let (captures, result) ← (do
-        let (P, word) ← castCapture C "uint" (.name "a")
-        let (Q, result) ← castCapture C (tyName .int 8)
-          (.binop .powW word (.name "b"))
-        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
-      let writeback ← elabStmt1With C rc (.assign (.name "se07") result)
-      pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
-        (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
-          let ((P, snapshot), cache) := receipt;
-          ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
-            (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
-              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache)) =
+    executeCaptures "se07" "b" rc scope memo state =
       (.error "a int where a uint is expected" : Except String
       (Except String (TRes (Sigma (Out C before.H))) × (ECtx × Nat) × CallMemo)) := by
-  dsimp only
+  dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
     "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
@@ -976,22 +962,10 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C 
     let before : State C names.toNCtx.ctx :=
       ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
         (t := .val .int) ⟨0, by decide⟩
-    ((do
-      let (captures, result) ← (do
-        let (P, word) ← castCapture C "uint" (.name "a")
-        let (Q, result) ← castCapture C (tyName .int 8)
-          (.binop .powW word (.name "se8"))
-        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
-      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
-      pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
-        (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
-          let ((P, snapshot), cache) := receipt;
-          ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
-            (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
-              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache)) =
+    executeCaptures "z" "se8" rc scope memo state =
       (.error "se8 is already declared, or names a state variable" : Except String
       (Except String (TRes (Sigma (Out C before.H))) × (ECtx × Nat) × CallMemo)) := by
-  dsimp only
+  dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)]
     "z" "a" "se8" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
