@@ -353,6 +353,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
 | `Syntax/Elab/ModifiedCallbackClosureV2.lean` | [w1-modified-callback-closure-v2.md](language.d/w1-modified-callback-closure-v2.md) |  |
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [w1-modified-callback-closure-v2.md](language.d/w1-modified-callback-closure-v2.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [w1-modified-callback-closure-v2.md](language.d/w1-modified-callback-closure-v2.md) |  |
 | `Correctness/Elab/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Examples/ElabTotal/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [w1t-call-body-cut-agreement.md](language.d/w1t-call-body-cut-agreement.md) |  |

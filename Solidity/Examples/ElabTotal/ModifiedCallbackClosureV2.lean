@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
 
@@ -59,6 +59,53 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
   rw [closeAt]
   change closeAt _ failing 0 sc st memo = _
   rw [closeAt]
+  rfl
+
+/-- The selected aliasing assignment ignores arbitrary callback differences,
+for arbitrary widths, metadata and the complete input state. -/
+example [FreshNames] (C : Contract) (k l : UncheckedPublicEntryV2.Callbacks C)
+    (width counter : Nat) (metadata : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement
+      (.assign (.name "x") (.unop .neg (.name "x"))) {sc with unchecked := true}
+      ([("x", .val .int width metadata)],counter) memo =
+    (UncheckedPublicEntryV2.step C l).statement
+      (.assign (.name "x") (.unop .neg (.name "x"))) {sc with unchecked := true}
+      ([("x", .val .int width metadata)],counter) memo :=
+  selected_statement_congr C k l _ "x" "x" width width counter metadata metadata
+    _ memo rfl rfl rfl
+
+/-- Actual unchecked preprocessing fails before any arbitrary recursive
+callback can run; the error survives the modified statement entry unchanged. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.unchecked [.checked .checking []])
+      sc (Γ,counter) memo =
+      .error "`checked { … }` inside `unchecked { … }`: its operations wrap there" := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts]
+  rfl
+
+private def observingCallbacks [FreshNames] (C : Contract) :
+    UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun _ => throw "unexpected hoist callback"
+  statement := fun _ _ st memo =>
+    .ok (([], ([], st.2 + 2)), {memo with starts := ("closure-control",st.2) :: memo.starts})
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected call callback"
+
+/-- The real unchecked branch restores a context changed by the callback,
+while retaining its counter and memo changes. This is a routing control,
+not a claim that the observer callbacks implement the production fixed point. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (observingCallbacks C)).statement
+      (.unchecked [.eval [.num 0]]) sc (Γ,counter) memo =
+      .ok (([], (Γ,counter + 2)),
+        {memo with starts := ("closure-control",counter) :: memo.starts}) := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts, RawExpr.uncheck]
   rfl
 
 end Solidity.ModifiedCallbackClosureV2.Controls
