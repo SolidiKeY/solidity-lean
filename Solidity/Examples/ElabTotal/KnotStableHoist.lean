@@ -768,4 +768,37 @@ theorem selector_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : El
   apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
   exact ⟨rfl, rfl⟩
 
+/-- `abi.encodeWithSelector(0, ())` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(0, (0,))` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(0, (x++,), y++)` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
