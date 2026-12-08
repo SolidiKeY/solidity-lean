@@ -166,10 +166,14 @@ specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`
 module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
 invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
 refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
-where one exists (checked by `rfl` when the entry elaborates).  A module with an unknown carries
-its module-map fragment row verbatim (`docs/module-map/examples.d/bc-*.md`), which records the
-stuck goal and the missing closer or rule.  `Coin` has no row (its docstring is quoted), and
-`RoleMint`'s row gives no verdict for `getRoleAdmin` (appended to the row).  The proved statement is `⊢ spec[C]{f}`
+where one exists (checked by `rfl` when the entry elaborates).  A module whose fragment row
+(`docs/module-map/examples.d/bc-*.md`) records an unknown carries that row verbatim: it records
+the stuck goal and the missing closer or rule, also for unknowns that are no `spec[C]{f}` (the
+natural-number targets of `Algorithms`, `SignedAbs`'s `abs`, round trips and supply sums).  `Coin`
+has no row (its docstring is quoted), and `RoleMint`'s row gives no verdict for `getRoleAdmin`
+(appended to the row).  The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
+`f1`–`f4` state solkey's clauses as prose or hand-written `dl` theorems, not as clauses of the
+contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ spec[C]{f}`
 and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
 solkey synthesizes, never restated or weakened.  Verdicts concern the modelled contracts only.
 
@@ -180,7 +184,10 @@ the imported corpus modules and, for every corpus contract, the census lists eac
 most once, every function with clauses, and every function whose obligation a declaration of its
 module states: proved, refuted and unknown partition the specified functions.  A refutation by an
 unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; its function stays unknown
-(`WrappedEther`).  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
+(`WrappedEther`'s two, `TimeLock.withdraw`, `HashForEther._sendWinnings`,
+`IntegerOverflowMinimal.run`, `MultiOwnedVulnerable.newOwner`, `WalletRefundNoSub.refund`).
+Coverage and partition are checked by `#bench_census` when this module builds, not stated by the
+Prop: binding the candidate must freeze `census` together with the check.  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
 
 namespace Solidity.Examples.Benchmark.CorpusStatement
 
@@ -292,7 +299,8 @@ elab_rules : term
 def census : List Entry := [
   md% Algorithms.BinarySearch "Sorted-array binary search; lower-bound variant proved, early-return form unknown." {
   BinarySearch: [search ⁇ correctnessTarget, lowerBound ✓] }, md% Algorithms.Division { Division: [divide ✓] },
-  md% Algorithms.FastExponentiation { }, md% Algorithms.Fibonacci { },
+  md% Algorithms.FastExponentiation "Repeated squaring; exact natural power target retained pending specification lowering." { },
+  md% Algorithms.Fibonacci "Two-accumulator Fibonacci; exact recurrence target retained pending specification lowering." { },
   md% Algorithms.FindIndex "First negative element; guard-form scan proved, early-return form unknown." {
   FindIndex: [firstNegative ⁇ correctnessTarget, firstNegativeGuarded ✓] }, md% Algorithms.Gcd { Gcd: [gcd ✓] },
   md% Algorithms.InsertionSort "Small memory-array insertion sort; sortedness clauses and full permutation target." {
@@ -300,8 +308,10 @@ def census : List Entry := [
   md% Algorithms.LinearSearch "First matching index; guard-form search proved, early-return form unknown." {
   LinearSearch: [find ⁇ correctnessTarget, findGuarded ✓] }, md% Algorithms.Maximum { Maximum: [maximum ✓] },
   md% Algorithms.Reverse "In-place storage-array reversal; entry-state element and length specification." {
-  Reverse: [reverse ⁇ correctnessTarget] }, md% Algorithms.Sum { }, md% Bytes.ByteAt { ByteAt: [byteAt ✓] },
-  md% Bytes.Bytes32Cast { Bytes32Cast: [toBytes32 ✓, toUint256 ✓, uintRoundTrip ✓, bytesRoundTrip ✓] },
+  Reverse: [reverse ⁇ correctnessTarget] },
+  md% Algorithms.Sum "Array prefix sum; exact fold target retained pending specification lowering." { },
+  md% Bytes.ByteAt { ByteAt: [byteAt ✓] }, md% Bytes.Bytes32Cast { Bytes32Cast: [toBytes32 ✓, toUint256 ✓,
+  uintRoundTrip ✓, bytesRoundTrip ✓] },
   md% Bytes.ConcatLength "Solidity 0.8.28 docs `bytes.concat`/`string.concat` contract `C`; its two length `assert`s unknown (`sol_prove` exhausts heartbeats over byte-wise copies; needs a concat length rule)." {
   ConcatLength: [f ⁇ concatTarget] }, md% Bytes.EncodePackedLength { EncodePackedLength: [documented ✓,
   packedValues ✓] },
@@ -311,7 +321,7 @@ def census : List Entry := [
   SliceCopy: [keep ⁇ keepTarget] },
   md% Bytes.StringEquality "Pinned OpenZeppelin 5.3.0 `Strings.equal` (length check and `keccak256`). Natural clauses (equal contents give `true`; `true` gives equal lengths): unknown, `spec!` cannot name `string memory` parameters (error pinned). Two concrete runs proved." {
   StringEquality: [equal ⁇] },
-  md% Coin "Module docstring: `spec!{ mint }` is derived as `⊢`; `send`'s is not (its clauses are proved one by one by hand)." {
+  md% Coin "Module docstring: `spec!{ mint }`, the obligation solkey synthesizes (`Calculus/SurfaceSpec.lean`), is derived as `⊢`, its leaves closed by `sol_spec`'s steps (`spec_mint`); `send`'s is not." {
   Coin: [mint ✓, send ⁇] }, md% Counter { Counter: [inc ✓, dec ✓] },
   md% DataStructures.BitMap "OpenZeppelin bitmap set; bucket frames proved, membership after set/unset unknown (bitwise laws)." {
   BitMap: [set ⁇ setTarget, unset ⁇ unsetTarget] },
@@ -324,11 +334,12 @@ def census : List Entry := [
   RingBuffer: [push ✓, count ✓, last ✓] },
   md% DataStructures.Stack "Storage-array stack; top and length/top components proved, element frames unknown." {
   Stack: [push ⁇ pushTarget, pop ⁇ popTarget, top ✓] }, md% Defi.ConstantProduct {
-  ConstantProduct: [swap ✓ swap_spec] }, md% Defi.ERC4626 { ERC4626: [_convertToShares ✓ _convertToShares_spec,
-  _convertToAssets ✓ _convertToAssets_spec, deposit ✓ deposit_spec, redeem ✓ redeem_spec] }, md% Defi.Escrow {
-  Escrow: [constructor ✓ constructor_spec, depositsOf ✓ depositsOf_spec, deposit ✓ deposit_spec,
-  withdraw ✓ withdraw_spec] }, md% Defi.FixedRateVault { FixedRateVault: [deposit ✓ deposit_spec,
-  withdraw ✓ withdraw_spec] },
+  ConstantProduct: [swap ✓ swap_spec] },
+  md% Defi.ERC4626 "OpenZeppelin v4.9.6 ERC4626 share arithmetic with the virtual share/asset, holdings as a counter (not the ERC4626 API): both conversions, `deposit`, `redeem` proved. Deposit/redeem round trip (`b <= a`) and bounded share-price monotonicity unknown: floor-division laws missing in the closer." {
+  ERC4626: [_convertToShares ✓ _convertToShares_spec, _convertToAssets ✓ _convertToAssets_spec, deposit ✓ deposit_spec,
+  redeem ✓ redeem_spec] }, md% Defi.Escrow { Escrow: [constructor ✓ constructor_spec, depositsOf ✓ depositsOf_spec,
+  deposit ✓ deposit_spec, withdraw ✓ withdraw_spec] }, md% Defi.FixedRateVault {
+  FixedRateVault: [deposit ✓ deposit_spec, withdraw ✓ withdraw_spec] },
   md% Defi.PaymentSplitter "OpenZeppelin v4.9.6 Ether payment splitter: `totalReleased`, `released`, `_pendingPayment`, `releasable`, `_addPayee` proved. `release` unknown: wrapped `+%` credit, paid balance and `oldNet` debit across two saves. Constructor unknown at admission: memory-array parameters are not read by its obligation (pinned by `#guard_msgs`)." {
   PaymentSplitter: [constructor ⁇, _pendingPayment ✓ _pendingPayment_spec, _addPayee ✓ _addPayee_spec,
   totalReleased ✓ totalReleased_spec, released ✓ released_spec, releasable ✓ releasable_spec,
@@ -350,7 +361,8 @@ def census : List Entry := [
   vestedAmount ⁇ vestedAmount_obligation, releasable ⁇ releasable_obligation, release ⁇ release_obligation] },
   md% Defi.WrappedEther "Solmate v6 WETH mint/burn/payment kernel with source unchecked arithmetic: both unqualified deposit/withdraw equations refuted over arbitrary typed stores by kernel-checked counterexample runs. Balance=max/supply=0 wraps the deposit balance; balance=1/supply=0 wraps the withdrawal supply. These are unreachable inconsistent source stores, not WETH exploits. Exact specification obligations retained; global supply invariant is absent from typed layout." {
   WrappedEther: [deposit ⁇ deposit_obligation, withdraw ⁇ withdraw_obligation] }, md% ERC20 { }, md% EtherWallet { },
-  md% FixedPoint.BondingCurve { BondingCurve: [buy ✓ buy_spec, sell ✓ sell_spec] },
+  md% FixedPoint.BondingCurve "Ratimon linear curve `getPoolBalance` (PRB `UD60x18` ops in `uint256`), `buy` and added mirror `sell`: both proved. Buy/sell round trip unknown: equal `getPoolBalance` chains under different fresh names; `sol_close` hits `simp` recursion." {
+  BondingCurve: [buy ✓ buy_spec, sell ✓ sell_spec] },
   md% FixedPoint.FeeSplit "OpenZeppelin v4.9.6 `PaymentSplitter._pendingPayment` plus two-payee harness: pro-rata bound and parts summing to at most the amount unknown (quotient bounds, `a / d + b / d <= (a + b) / d`)." {
   FeeSplit: [pendingPayment ⁇ pendingPayment_obligation, splitTwo ⁇ splitTwo_obligation] },
   md% FixedPoint.LinearInterest { LinearInterest: [calculateLinearInterest ✓ calculateLinearInterest_spec] },
@@ -369,19 +381,20 @@ def census : List Entry := [
   EnglishAuction: [constructor ✓, bid ✓, withdraw ✓, auctionEnd ✓] }, md% Governance.GovernorCounting {
   GovernorCounting: [hasVoted ✓, quorumReached ✓, voteSucceeded ✓, castVote ✓] }, md% Governance.ModelLeaves { },
   md% Governance.Multisig "Two-owner Ether multisig: constructor, revocation and threshold execution proved; fresh submission and no-double-confirmation specifications retained as unknown with snapshot/Boolean closer gaps." {
-  Multisig: [constructor ✓, submit ⁇ submit_obligation, confirm ⁇ confirm_obligation, revoke ✓, execute ✓] },
-  md% Governance.Ownable { Ownable: [constructor ✓, owner ✓, renounceOwnership ✓, transferOwnership ✓] },
-  md% Governance.Ownable2Step { Ownable2Step: [constructor ✓, _transferOwnership ✓, owner ✓, pendingOwner ✓,
-  transferOwnership ✓, acceptOwnership ✓, renounceOwnership ✓] }, md% Governance.Pausable { Pausable: [constructor ✓,
-  paused ✓, pause ✓, unpause ✓] }, md% Governance.Timelock { Timelock: [constructor ✓, schedule ✓, cancel ✓,
-  execute ✓] }, md% Governance.Voting { Voting: [constructor ✓, giveRightToVote ✓, vote ✓] },
-  md% Inheritance.AbstractHook { C: [a ✓, b ✓] }, md% Inheritance.ConstructorArgs { Derived: [constructor ✓,
-  BaseBase_constructor ✓, Base_constructor ✓, getA ✓] }, md% Inheritance.ConstructorOrder { X: [constructor ✓, f ✓] },
-  md% Inheritance.ExplicitBase { Derived: [BaseBase_g ✓, Base_g ✓, f ✓, g ✓] }, md% Inheritance.ModifierOrder {
-  D: [constructor ✓, f ✓] }, md% Inheritance.ModifierOverride { C: [constructor ✓, A_f3 ✓, getData ✓] },
-  md% Inheritance.ModifierStacking { C: [f ✓] }, md% Inheritance.SuperInConstructor { D: [constructor ✓, A_f ✓, B_f ✓,
-  C_f ✓, f ✓] }, md% Inheritance.UsingFor { C: [D_double ✓, f ✓] }, md% Mapping { Mapping: [set ✓, remove ✓, get ✓],
-  NestedMapping: [set ✓ spec_nested_set, remove ✓ spec_nested_remove] },
+  Multisig: [constructor ✓, submit ✓ Governance.ModelLeaves.submit_retained,
+  confirm ✓ Governance.ModelLeaves.confirm_retained, revoke ✓, execute ✓] }, md% Governance.Ownable {
+  Ownable: [constructor ✓, owner ✓, renounceOwnership ✓, transferOwnership ✓] }, md% Governance.Ownable2Step {
+  Ownable2Step: [constructor ✓, _transferOwnership ✓, owner ✓, pendingOwner ✓, transferOwnership ✓, acceptOwnership ✓,
+  renounceOwnership ✓] }, md% Governance.Pausable { Pausable: [constructor ✓, paused ✓, pause ✓, unpause ✓] },
+  md% Governance.Timelock { Timelock: [constructor ✓, schedule ✓, cancel ✓, execute ✓] }, md% Governance.Voting {
+  Voting: [constructor ✓, giveRightToVote ✓, vote ✓] }, md% Inheritance.AbstractHook { C: [a ✓, b ✓] },
+  md% Inheritance.ConstructorArgs { Derived: [constructor ✓, BaseBase_constructor ✓, Base_constructor ✓, getA ✓] },
+  md% Inheritance.ConstructorOrder { X: [constructor ✓, f ✓] }, md% Inheritance.ExplicitBase { Derived: [BaseBase_g ✓,
+  Base_g ✓, f ✓, g ✓] }, md% Inheritance.ModifierOrder { D: [constructor ✓, f ✓] }, md% Inheritance.ModifierOverride {
+  C: [constructor ✓, A_f3 ✓, getData ✓] }, md% Inheritance.ModifierStacking { C: [f ✓] },
+  md% Inheritance.SuperInConstructor { D: [constructor ✓, A_f ✓, B_f ✓, C_f ✓, f ✓] }, md% Inheritance.UsingFor {
+  C: [D_double ✓, f ✓] }, md% Mapping { Mapping: [set ✓, remove ✓, get ✓], NestedMapping: [set ✓ spec_nested_set,
+  remove ✓ spec_nested_remove] },
   md% MathLib.Average "OpenZeppelin v4.9.6 `Math.average` (`(a & b) + (a ^ b) / 2`): exact floor-average target, overflow-free form. Unknown: bitwise carry identity over `uintBitwise` missing." {
   Average: [average ⁇ averageTarget] },
   md% MathLib.CeilDiv "OpenZeppelin v4.9.6 `Math.ceilDiv`: exact ceiling by quotient and remainder. Unknown: division/remainder closer for a symbolic divisor missing." {
@@ -390,13 +403,16 @@ def census : List Entry := [
   Log2: [log2 ⁇ log2Target] }, md% MathLib.MinMax { MinMax: [max ✓, min ✓, clamp ✓] }, md% MathLib.MulDiv64 {
   MulDiv64: [mulDiv ✓] },
   md% MathLib.Saturating "OpenZeppelin v5.4.0 `saturatingAdd`/`saturatingSub` (helpers inlined, branchless arithmetic kept): `saturatingSub` proved. `saturatingAdd` unknown: xor-select closer missing." {
-  Saturating: [saturatingAdd ⁇ saturatingAddTarget, saturatingSub ✓] }, md% MathLib.SignedAbs { SignedAbs: [neg ✓] },
+  Saturating: [saturatingAdd ⁇ saturatingAddTarget, saturatingSub ✓] },
+  md% MathLib.SignedAbs "OpenZeppelin v4.9.6 `SignedMath.abs` and checked negation at `type(int256).min`: `neg` proved; kernel runs show `abs(min) = 2^255` and `neg(min)` halting. `abs` clause unknown: no `int`/`uint` comparison in clauses." {
+  SignedAbs: [neg ✓] },
   md% MathLib.Sqrt "Uniswap v2-core Babylonian `Math.sqrt` with loop invariant and variant: exact floor-root target. Unknown: the `y <= 3` leaf closes; the loop leaves need a nonlinear floor-division closer." {
   Sqrt: [sqrt ⁇ sqrtTarget] },
   md% MemoryAlgorithms.ArrayEquals "Equality of two memory arrays; result iff equal lengths and elements (unknown: quantified step leaf)." {
   ArrayEquals: [equals ⁇ correctnessTarget] },
   md% MemoryAlgorithms.BubbleSort "In-place bubble sort of at most eight elements; sortedness clauses, full permutation target (unknown: memory-write loop frame)." {
-  BubbleSort: [bubbleSort ⁇ correctnessTarget] }, md% MemoryAlgorithms.CountOccurrences { },
+  BubbleSort: [bubbleSort ⁇ correctnessTarget] },
+  md% MemoryAlgorithms.CountOccurrences "Occurrences of a key; exact counting target retained pending a counting aggregate (unknown)." { },
   md% MemoryAlgorithms.Dedupe "Distinct values of a sorted array into a caller's array; increasing and covering clauses (unknown: memory-write loop frame)." {
   Dedupe: [dedupe ⁇ correctnessTarget] },
   md% MemoryAlgorithms.IsSorted "Adjacent-pair sortedness scan; result iff every adjacent pair is ordered (unknown: quantified step leaf)." {
@@ -540,7 +556,8 @@ def census : List Entry := [
   approve ✓ approve_obligation, getApproved ✓ getApproved_obligation, _isApprovedOrOwner ⁇ authorized_obligation,
   transferFrom ✓ transfer_obligation, _mint ✓ mint_obligation, _burn ✓ burn_obligation] },
   md% Tokens.ERC721Burnable "Pinned OpenZeppelin 4.9.6 authorized NFT burn with owner/approval deletion, former-owner count and full frame; unchecked zero-count case retained. Full burn obligation unknown at guarded wrapped-subtraction/old-owner normalization; owner/approval-clearing component proved separately." {
-  ERC721Burnable: [burn ⁇ burn_obligation] }, md% Tokens.HardhatToken {
+  ERC721Burnable: [burn ⁇ burn_obligation] },
+  md% Tokens.HardhatToken "Pinned Hardhat tutorial Token. Constructor, `transfer` (funds guard, exact debit/credit, self-transfer, frame) and `balanceOf` proved. Supply sum and its two-account conservation corollary unknown." {
   HardhatToken: [constructor ✓ constructor_obligation, transfer ✓ transfer_obligation,
   balanceOf ✓ balanceOf_obligation] },
   md% Tokens.SolmateERC20 "Pinned Solmate ERC20 (checked debit, unchecked credit, infinite-allowance shortcut). All five full obligations unknown at guarded two-key frames and wrapped-add/sub piecewise normalization; approve result/written slot proved separately." {
@@ -591,16 +608,23 @@ def contractOk (C : Contract) (c : Lean.Name) : Bool :=
     (censusSpecs c).all fun s => (allFns C).contains s.fn &&
       ((specifiedFns C).contains s.fn || !(s.verdict matches .unknown none))
 
-/-- Fails when a function of `c` that the census omits has a declaration in `c`'s module stating
-its obligation: a theorem of type `⊢ spec[c]{f}` or `¬ ⊢ spec[c]{f}`, or a definition equal to
-`spec[c]{f}`. A function whose obligation does not elaborate has no such declaration. -/
-def unlistedCheck (c : Lean.Name) (fns : List String) : TermElabM Unit := do
+/-- Fails when a declaration of the modules `mods` (`c`'s and the corpus modules importing it)
+states the
+obligation of a function of `c` that the census omits (a theorem of type `⊢ spec[c]{f}` or
+`¬ ⊢ spec[c]{f}`, or a definition equal to `spec[c]{f}`), or proves or refutes one it records as
+unknown. A function whose obligation does not elaborate has no such declaration. -/
+def obligationCheck (c : Lean.Name) (fns : List String) (mods : List Lean.Name) :
+    TermElabM Unit := do
   let env ← getEnv
-  let some i := env.getModuleIdxFor? c | throwError "{c} is not imported"
-  let decls := env.header.moduleData[i.toNat]!.constNames.filterMap fun n =>
-    match env.find? n with
-    | some (.thmInfo t) => some (n, t.type) | some (.defnInfo d) => some (n, d.value) | _ => none
-  for f in fns.filter fun f => !((censusSpecs c).map (·.fn)).contains f do
+  let decls := mods.flatMap fun m => (env.getModuleIdx? m).toList.flatMap fun j =>
+    env.header.moduleData[j.toNat]!.constNames.toList.filterMap fun n => match env.find? n with
+      | some (.thmInfo t) =>
+        if t.type.isAppOf ``Proves || t.type.isAppOfArity ``Not 1 then some (n, t.type, true) else none
+      | some (.defnInfo d) => if d.type.isAppOf ``Fml then some (n, d.value, false) else none
+      | _ => none
+  for f in fns do
+    let listed := (censusSpecs c).find? (·.fn == f)
+    if listed.any fun s => !(s.verdict matches .unknown _) then continue
     let (cid, fid) := (mkCIdent c, mkIdent (.mkSimple f))
     let saved ← getThe Core.State
     let r ← try
@@ -609,13 +633,17 @@ def unlistedCheck (c : Lean.Name) (fns : List String) : TermElabM Unit := do
         synthesizeSyntheticMVarsNoPostponing
         pure (some (← instantiateMVars φ, ← instantiateMVars p))
       catch _ => pure none
-    let failed := (← getThe Core.State).messages.hasErrors
+    let failed := (← getThe Core.State).messages.toList.length != saved.messages.toList.length
     modifyThe Core.State fun s => { s with messages := saved.messages }
     let some (φ, p) := r | continue
     if failed then continue
-    for (n, e) in decls do
-      if (← isDefEq e p) || (← isDefEq e (mkNot p)) || (← isDefEq e φ) then
-        throwError "{c}: `{f}` is not in the census but {n} states its obligation"
+    for (n, e, isThm) in decls do
+      -- unfold the corpus's obligation definitions, then compare up to instances
+      let e ← deltaExpand e fun d => decls.any fun (d', _, isThm') => d == d' && !isThm'
+      let eq a b := withTransparency .instances <| isDefEq a b
+      if (← eq e p) || (← eq e (mkNot p)) || (listed.isNone && !isThm && (← eq e φ)) then
+        throwError "{c}: {n} states the obligation of `{f}`, which the census {
+        if listed.isNone then "omits" else "records as unknown"}"
 
 /-- `a` and `b` hold the same elements, each once. -/
 def sameOnce (a b : List Lean.Name) : Bool :=
@@ -633,7 +661,7 @@ def censusCounts : Nat × Nat × Nat × Nat :=
 
 /-- Fails unless the census modules are exactly the imported corpus modules, each census contract
 is a contract constant of its module, every corpus contract passes `contractOk` and
-`unlistedCheck`, and `corpusVerdictsClosed` rests on the standard axioms only. -/
+`obligationCheck`, and `corpusVerdictsClosed` rests on the standard axioms only. -/
 elab "#bench_census" : command => do
   let env ← getEnv
   let corpus := env.header.moduleNames.toList.filter fun m =>
@@ -647,9 +675,11 @@ elab "#bench_census" : command => do
       if (env.find? c).any (·.type == .const ``Contract []) then
         pairs := (m, c) :: pairs
         elabCommand (← `(#guard contractOk $(mkCIdent c) $(quote c)))
-        fns := fns.push (← `(($(quote c), allFns $(mkCIdent c))))
-  elabCommand (← `(#eval ([$fns,*] : List (Lean.Name × List String)).forM fun (c, fs) =>
-    unlistedCheck c fs))
+        let mods := corpus.filter fun k => k == m || ((env.getModuleIdx? k).any fun j =>
+          env.header.moduleData[j.toNat]!.imports.any (·.module == m))
+        fns := fns.push (← `(($(quote c), allFns $(mkCIdent c), $(quote mods))))
+  elabCommand (← `(#eval ([$fns,*] : List (Lean.Name × List String × List Lean.Name)).forM
+    fun (c, fs, ms) => obligationCheck c fs ms))
   elabCommand (← `(#guard census.all fun e => e.contracts.all fun u =>
     ($(quote pairs) : List (Lean.Name × Lean.Name)).contains (e.module, u.name)))
   let axs ← liftCoreM <| collectAxioms ``corpusVerdictsClosed
@@ -658,14 +688,17 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (154, 278, 12, 152)
+#guard censusCounts == (154, 280, 12, 150)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 
 `docs/module-map/examples.d/bc-gov-source-support.md`, "Retained model-obligation ledger" and the
 DutchAuction row; the verdicts above concern the governance models only. -/
 
-/-- The retained model-obligation ledger: obligation, observation to preserve, model status. -/
+/-- The retained model-obligation ledger: obligation, observation to preserve, model status.
+Its Multisig rows predate `ModelLeaves.submit_retained` and `confirm_retained`, which the same
+fragment names the whole-obligation endpoints (`⊢ Multisig.submit_obligation`,
+`⊢ Multisig.confirm_obligation`): the census records those two as proved by them. -/
 def unknownLedger : List (String × String × String) := [
   ("Multisig.submit", "Fresh-ID mapping initialization at the old transaction count",
     "`submit_obligation` remains UNKNOWN."),
@@ -682,7 +715,9 @@ def unknownLedger : List (String × String × String) := [
 def originalSourceVerdict : String :=
   "The complete original-source support verdict for every family above remains UNKNOWN. Neither \
   these existing model theorems nor the historical count of accepted model declarations \
-  discharges complete-original admission and execution."
+  discharges complete-original admission and execution. Retain originals, their full import \
+  closure, explicit declarations and inherited or generated obligations; flattened or reduced \
+  fixtures cannot replace them."
 
 /-- The DutchAuction exclusion. -/
 def dutchAuctionExclusion : String :=
@@ -693,6 +728,6 @@ open Solidity.Examples.Benchmark.Governance in
 #guard [verdictOf ``Multisig.Multisig "submit", verdictOf ``Multisig.Multisig "confirm",
   verdictOf ``EnglishAuction.EnglishAuction "bid", verdictOf ``EnglishAuction.EnglishAuction "withdraw",
   verdictOf ``EnglishAuction.EnglishAuction "auctionEnd", verdictOf ``DutchAuction.DutchAuction "buy"]
-  == ["unknown", "unknown", "proved", "proved", "proved", "unknown"]
+  == ["proved", "proved", "proved", "proved", "proved", "unknown"]
 
 end Solidity.Examples.Benchmark.CorpusStatement
