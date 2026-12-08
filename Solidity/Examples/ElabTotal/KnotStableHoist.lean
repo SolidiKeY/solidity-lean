@@ -636,4 +636,37 @@ theorem encodeCall_effectfulTupleField (μ : ElabV2.Call → ElabScope → α) (
   apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
   exact ⟨rfl, rfl, True.intro⟩
 
+/-- `erc7201()` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_emptyArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" []
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
+/-- `erc7201(0, 1)` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_twoArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" [.num 0, .num 1]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
+/-- `erc7201(x++, 0)` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_effectfulWrongArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" [.incDec .postInc (.name "x"), .num 0]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
