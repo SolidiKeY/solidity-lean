@@ -1457,4 +1457,44 @@ theorem evalCarrier_power_run {E : Source.Env} {Γ : Ctx} {t : Integer} {σ : Ty
               ((Source.shiftVal F.checked .exp count x).map Source.RVal.val, post)
             cases Source.shiftVal F.checked .exp count x <;> rfl
 
+/-- Actual model left shift after actual unsigned Source children. This retains
+all fuel/errors/post-state; independent target children are a separate obligation. -/
+theorem evalCarrier_unsignedShiftLeft_model {E : Source.Env} {Γ : Ctx}
+    (bits amountBits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (b : Expr E Γ (.integer ⟨false, amountBits⟩))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) => ∃ v : Solidity.PrimTy.uint.Denote,
+        unsignedShiftLeftModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, amountBits⟩ y) = some v ∧
+        (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial =
+          (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shl G F (n + 1) a b rfl plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedShiftLeft_agrees bits F.checked x (toModel ⟨false, amountBits⟩ y)
+          refine ⟨v, hm, ?_⟩
+          simp only [unsignedCarrier_amount, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shl (toModel ⟨false, amountBits⟩ y).val.toNat x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
 end Solidity.Source.ModelWidthV2

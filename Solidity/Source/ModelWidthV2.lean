@@ -1044,4 +1044,14 @@ theorem unsignedShiftLeft_agrees {D : Source.Layout} (bits : Nat) (checked : Boo
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- Actual Source amount extraction agrees with total unsigned carrier transport. -/
+theorem unsignedCarrier_amount {D : Source.Layout} (bits : Nat)
+    (v : Value D (.integer ⟨false, bits⟩)) :
+    (Source.RVal.val v).amount = .ok (toModel ⟨false, bits⟩ v).val.toNat := by
+  cases v with
+  | int n h => rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2

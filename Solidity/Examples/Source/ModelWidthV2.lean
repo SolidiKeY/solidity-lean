@@ -987,4 +987,17 @@ example {D : Solidity.Source.Layout} (checked : Bool)
 
 #print axioms unsignedShiftLeft_agrees
 
+/-- A large shift amount can itself write an out-of-metadata value; zero result
+must retain that write under either actual pipeline. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [uint7] uint7)
+        (.assign .here (.integer (.int 256 (by decide)))) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 256 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedCarrier_amount
+#print axioms evalCarrier_unsignedShiftLeft_model
+
 end Solidity.Examples.Source.ModelWidthV2
