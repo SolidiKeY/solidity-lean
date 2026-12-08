@@ -29,6 +29,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/Outcomes.lean` | Timeout/refusal/assertion distinctions, exact revert payload, reached-state error propagation and pending successor-locals controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | Experimental saved-RHS snapshots and closed retained-value extraction; no recursive evaluation or provenance claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | Saved/current state separation, wide-value retention and exact literal-extraction error controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Closed installed-local and explicit journal/log rollback primitives with complete returned-state laws. |
+| `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Pending-local/refusal retention and actual Source local/rollback result controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
