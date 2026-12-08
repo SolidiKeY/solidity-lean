@@ -315,10 +315,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | [is1-storage-accounting.md](language.d/is1-storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [is1-storage-accounting.md](language.d/is1-storage-accounting.md) |  |
 | `Correctness/IntrinsicSession/Main.lean` | [is2-session-semantics-close.md](language.d/is2-session-semantics-close.md) |  |
-| `Syntax/Elab/UncheckedNegationEntryV2.lean` | [ls3u-negation-additive-v2-public-receipt.md](language.d/ls3u-negation-additive-v2-public-receipt.md) |  |
-| `Syntax/Elab/UncheckedNegationEntryV2/Closure.lean` | [ls3u-negation-additive-v2-public-receipt.md](language.d/ls3u-negation-additive-v2-public-receipt.md) |  |
-| `Correctness/Elab/UncheckedNegationEntryV2.lean` | [ls3u-negation-additive-v2-public-receipt.md](language.d/ls3u-negation-additive-v2-public-receipt.md) |  |
-| `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [ls3u-negation-additive-v2-public-receipt.md](language.d/ls3u-negation-additive-v2-public-receipt.md) |  |
 | `Examples/ElabTotal/UncheckedNegationProducerV2.lean` | [ls3u-negation-producer-semantic-repair.md](language.d/ls3u-negation-producer-semantic-repair.md) |  |
 | `Syntax/Elab/UncheckedNegationProducerV2.lean` | [ls3u-negation-producer-semantic-repair.md](language.d/ls3u-negation-producer-semantic-repair.md) |  |
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
@@ -340,6 +336,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Syntax/Elab/UncheckedNegationEntryV2.lean` | [unchecked-negation-entry-v2.md](language.d/unchecked-negation-entry-v2.md) |  |
+| `Syntax/Elab/UncheckedNegationEntryV2/Closure.lean` | [unchecked-negation-entry-v2.md](language.d/unchecked-negation-entry-v2.md) |  |
+| `Correctness/Elab/UncheckedNegationEntryV2.lean` | [unchecked-negation-entry-v2.md](language.d/unchecked-negation-entry-v2.md) |  |
+| `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [unchecked-negation-entry-v2.md](language.d/unchecked-negation-entry-v2.md) |  |
 | — | [v08-audit-stream.md](language.d/v08-audit-stream.md) |  |
 | `tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean` | [v08-width-v2.md](language.d/v08-width-v2.md) |  |
 | `Syntax/NumericV2.lean` | [vy1-words-numeric-v2.md](language.d/vy1-words-numeric-v2.md) |  |
