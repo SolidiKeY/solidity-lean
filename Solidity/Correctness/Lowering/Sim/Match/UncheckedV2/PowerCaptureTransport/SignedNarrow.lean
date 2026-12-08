@@ -98,11 +98,12 @@ theorem related_after_assignment {D : Source.Layout} {C : Contract} {Γ : Ctx}
         (t := .val .int) value).env := by
   let t := SignedWidthCasts.ty width valid
   let value := integerValue t (t.wrap x) (t.wrap_mem x)
-  have written := m.related_write (fun τ u => diagramV3.valRel τ u) ls s.env
+  have written : m.Related (fun τ u => diagramV3.valRel τ u)
+      (ls.set dest (Source.intWrap t x)) (TEnv.set out value s.env) :=
+    m.related_write (fun τ u => diagramV3.valRel τ u) ls s.env
     related dest out mapped (Source.intWrap t x) value
     ⟨rfl, integer_related t (t.wrap x) (t.wrap_mem x)⟩
-  intro τ i
-  exact selected_read m (ls.set dest (Source.intWrap t x)) (s.setLocal out value)
+  exact fun {τ} i => selected_read m (ls.set dest (Source.intWrap t x)) (s.setLocal out value)
     written i word value
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
