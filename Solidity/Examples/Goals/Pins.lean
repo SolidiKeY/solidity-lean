@@ -81,6 +81,29 @@ run_cmd withoutModifyingEnv do
     String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
 
+/-- error: goal pin: duplicate entry for Solidity.Examples.Goals.Pins.Fixture.target -/
+#guard_msgs in
+run_cmd withoutModifyingEnv do
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "@[goal Solidity.Examples.Goals.Pins.Fixture.proof] def Solidity.Examples.Goals.Pins.Fixture.target : Prop := True")
+  let .ok bytes := Solidity.GoalPins.digest (← getEnv) 24
+      `Solidity.Examples.Goals.Pins.Fixture.target
+    | throwError "duplicate-row fixture digest failed"
+  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
+    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+  unless (Solidity.GoalPins.pinExt.getState (← getEnv)).any
+      (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) do
+    throwError "duplicate-row fixture did not register its first row"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+
+run_cmd do
+  let env ← getEnv
+  if env.contains `Solidity.Examples.Goals.Pins.Fixture.target ||
+      (Solidity.GoalPins.pinExt.getState env).any
+        (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) then
+    throwError "duplicate-row fixture escaped its temporary environment"
+
 -- Preserve the old traversal bodies and their complete returned state, not just digest values.
 run_cmd withoutModifyingEnv do
   let privateIdent (suffix : Name) : CommandElabM (TSyntax `ident) := do
