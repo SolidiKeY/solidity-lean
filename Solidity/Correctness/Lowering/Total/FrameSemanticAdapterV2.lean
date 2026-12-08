@@ -338,8 +338,12 @@ refusal paths and GuardPrefix receipt links are not native correspondence.
 `FrameExecution.assign_static` fixes RHS-before-location order; its existing
 operands and literal Simple/Val reads must remain untouched. FrameStatic is the
 leased consumer/control path, not an authority exporter. The five frozen
-subject identities are not established by the available seed theorem names;
-recover their exact statements before claiming an instantiation.
+subjects are seed_get_primitive, literal_initial_bool, literal_initial_not_true,
+named_bool_operand and initial_agreement_forces_false in the retained literal
+caller prototype. Their original statements and initializer remain unchanged.
+Absent historical occurrence receipts are UNVERIFIABLE, not reconstructed.
+New current-pipeline proofs must be derived independently from landed exports;
+Source-matching locals must not replace the all-default core subject.
 
 If J is selected for implementation, additive relation/prefix proofs can be
 owned here and controls in FrameStatic; Source, Boundary, QMemo, SemanticAdapter,
@@ -850,5 +854,69 @@ example (kernel : Goals.elabKernelTotal) (base : State contract [])
       rw [globals]
       exact funding
   | there j => cases j
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- A true Boolean caller value, retaining every other execution field. -/
+private def trueCaller (e : SourceExecution source) : SourceExecution source :=
+  { e with initial := (.cons (.bool true) .nil, e.initial.2) }
+
+/-- Current-pipeline failure of the primitive caller-state authority obligation
+for the literal seed, for EVERY context map (not just one chosen positional
+map). The actual first emitted condition reads that same native slot. Only
+caller data is selected; all Source execution settings and global state remain
+arbitrary. There is no supplied read agreement, admission restriction or desired
+execution outcome. This is new current evidence, not a reconstruction of absent
+historical occurrence receipts or a complete compiler-result counterexample. -/
+theorem caller_seed_state_authority_obstruction (kernel : Goals.elabKernelTotal)
+    (e : SourceExecution source) (n : Nat) :
+    let caller := trueCaller e
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    program.2 = .cons (.ite condition .nil .nil) .nil ∧
+    PipelineObservation request output before parts program seed (execute program.2 seed) ∧
+    caller.glob = e.glob ∧ caller.frame = e.frame ∧ caller.nps = e.nps ∧
+    caller.placeholder = e.placeholder ∧ caller.plan = e.plan ∧
+    caller.calldataKnown = e.calldataKnown ∧ caller.initial.2 = e.initial.2 ∧
+    (Source.evalE caller.glob caller.frame (n + 1)
+      (.local (.here : Source.Idx [.bool] .bool))
+      (plan := caller.plan) (calldataKnown := caller.calldataKnown)).run caller.initial =
+        (.ok (.val (.bool true)), caller.initial) ∧
+    (Simple.local (.here : Idx [.val .bool] (.val .bool))).evalT seed = false ∧
+    condition.evalT seed = .ok false ∧
+    ∀ m : Lowering.V07.ContextMap source.before [.val .bool],
+      ¬ m.Related (Relation.val source.env contract seed.H) caller.initial.1 seed.env := by
+  refine ⟨pipeline kernel, decoded, rfl, pipelineObservation_execute (pipeline kernel) seed,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, ?_⟩
+  · dsimp only [trueCaller]
+    cases e.calldataKnown <;> rfl
+  · intro m related
+    have value := related (.here : Source.Idx [.bool] .bool)
+    generalize slot : m.slot (.here : Source.Idx [.bool] .bool) = pair at value
+    obtain ⟨u, j⟩ := pair
+    cases j with
+    | here =>
+      have bad := loopRel_reflect source.env contract seed.H _ _ value
+      change Source.Val.bool true = Source.Val.bool false at bad
+      cases bad
+    | there j => cases j
+
+/-- Even allowing the map to depend on each input cannot make the unchanged
+seed a total primitive caller initializer. No Source input is excluded to make
+this proposed initialization claim pass. This does not deny initialization by
+other states, such as the separately proved Source-matching caller construction. -/
+example (kernel : Goals.elabKernelTotal) (e : SourceExecution source) :
+    ¬ (∀ input : SourceExecution source,
+      ∃ m : Lowering.V07.ContextMap source.before [.val .bool],
+        m.Related (Relation.val source.env contract seed.H) input.initial.1 seed.env) := by
+  intro initializes
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, impossible⟩ :=
+    caller_seed_state_authority_obstruction kernel e 0
+  obtain ⟨m, related⟩ := initializes (trueCaller e)
+  exact impossible m related
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
