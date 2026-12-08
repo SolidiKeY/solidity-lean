@@ -371,4 +371,129 @@ example (scope : ElabScope) (memo : CallMemo) :
 #print axioms ProducerPower.capture_signed_after_word
 #print axioms ProducerPower.capture_pair_run
 #print axioms ProducerPower.capture_pair_chain
+/-- Narrow writeback reaches the original destination with both captures retained. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("z", .val .int 8)]
+    elabStmt1With C rc (.assign (.name "z") (.name "se8")) scope (after, 9) memo =
+      .ok (([SStmt.of after.toNCtx (.assignLocal (.there (.there .here))
+        (.simple (.local .here)))], (after, 9)), memo) := by
+  dsimp only
+  rw [ProducerPower.writeback_after_signed_captures C [("z", .val .int 8)]
+    "z" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- A raw-distinct destination can select the latest signed capture. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("se08", .val .int 8)]
+    elabStmt1With C rc (.assign (.name "se08") (.name "se8")) scope (after, 9) memo =
+      .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],
+        (after, 9)), memo) := by
+  dsimp only
+  rw [ProducerPower.writeback_after_signed_captures C [("se08", .val .int 8)]
+    "se08" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- A parsed collision with the first capture retains the exact type refusal. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
+      ([("se8", .val .int 8), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.writeback_after_signed_captures C [("se07", .val .int 8)]
+    "se07" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+/-- Width refusal precedes the parsed unsigned-destination collision. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
+      ([("se8", .val .int 16), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  rw [ProducerPower.writeback_after_signed_captures C [("se07", .val .int 8)]
+    "se07" "se7" "se8" 8 16 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.writeback_after_signed_captures
+/-- Successful composed captures and writeback retain three statements and complete state. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, ([("se8", .val .int 8), ("se7", .val .uint 256),
+        ("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 9)), memo) := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "z" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- Second-allocation failure propagates through the full composition. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "se8"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)], 7) memo =
+      .error "se8 is already declared, or names a state variable" := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)]
+    "z" "a" "se8" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- The composed action retains narrow writeback refusal after both captures. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 16)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "z") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("z", .val .int 8), ("a", .val .int 16), ("b", .val .uint 8)], 7) memo =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  rw [ProducerPower.capture_writeback_run C [("z", .val .int 8), ("a", .val .int 16), ("b", .val .uint 8)]
+    "z" "a" "b" 16 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- The composed action retains parsed destination collision refusal. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "se07") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.capture_writeback_run C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_run
+/-- A raw-distinct destination selecting the latest capture retains three statements and complete elaboration state. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "se08") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, ([("se8", .val .int 8), ("se7", .val .uint 256),
+        ("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 9)), memo) := by
+  rw [ProducerPower.capture_writeback_run C [("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se08" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_chain
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
