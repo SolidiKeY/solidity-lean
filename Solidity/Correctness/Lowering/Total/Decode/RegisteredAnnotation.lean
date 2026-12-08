@@ -228,6 +228,23 @@ theorem namedOrigins_selected_mode (ambient : Bool) (f : String) (ns : List Stri
     (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) =
       (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
   rw [← namedCallMode_route, namedCallMode_eq]
+/-- A second occurrence map composes with actual named selections without losing
+complete descendant modes. Synthetic defaults, generated roots and absent paths keep
+ambient fallback. This is pre-recursion routing, not a typing or callback theorem. -/
+theorem namedOrigins_route_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (selectedOrigins : List Nat → Option (List Nat)) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient) =
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+      selectedOrigins (fun _ => ambient) := by
+  funext path
+  cases mapped : selectedOrigins path with
+  | none => simp [Tree.routeMode, mapped]
+  | some selected =>
+    have same := congrFun (namedOrigins_selected_mode ambient f ns args ps) selected
+    cases origin : namedOrigins ns args ps selected <;>
+      simpa [Tree.routeMode, Tree.mode, mapped, origin] using same
+
 /-- The whole selected raw provenance tree is constructed from original named modes,
 retaining repeated origins and synthetic zeros before any recursive callback. -/
 theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
