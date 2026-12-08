@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Source/AssumptionV2EventSuccessorCorollary.lean:Solidity.Examples.Source.AssumptionV2EventSuccessorCorollary.assembled_send_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessorCorollary.lean:Solidity.Source.AssumptionV2.EventSuccessor.family_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
