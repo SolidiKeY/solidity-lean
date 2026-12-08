@@ -1236,4 +1236,65 @@ theorem erc7201BadArity_dispatch {C : Contract} [FreshNames]
           exact (bad rfl).elim)
     | _ => simp only [folded_to] at selected
 
+/-- Packed encoding and concatenation preserve a single tuple through their
+actual preprocessing; its hoister refuses before encoding or contained effects. -/
+theorem packedTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [.tuple _]) => sc.funs.all (·.1 != f) = true ∧
+          (f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      cases args with
+      | nil => simp only [folded_to] at selected
+      | cons a rest =>
+        cases rest with
+        | cons b tail => simp only [folded_to] at selected
+        | nil =>
+          cases a with
+          | tuple ts =>
+            simp only [folded_to] at selected
+            obtain ⟨builtin, route⟩ := selected
+            have original : RawExpr.call f [.tuple ts] = e := by
+              rcases ElabHoist.foldConst_same_or_lit e (.call f [.tuple ts]) folded_to with same | lit
+              · exact same
+              · cases lit
+            subst e
+            have refused (K : ElabAgree.DecodeKnot C) :
+                (ElabAgree.callBodyRec C K).hoist (.tuple ts) =
+                  throw "a tuple is the right-hand side of a tuple assignment or of a `return`" := by
+              funext scope st memo
+              rw [structural_entry]
+              change hoistWith C (ElabAgree.callBodyRec C K) (.tuple ts) scope st memo = _
+              unfold hoistWith
+              rfl
+            have args_refused (K : ElabAgree.DecodeKnot C) :
+                (ElabAgree.callBodyRec C K).hoistArgs [.tuple ts] =
+                  throw "a tuple is the right-hand side of a tuple assignment or of a `return`" := by
+              change hoistArgsWith C (ElabAgree.callBodyRec C K).hoist [.tuple ts] = _
+              rw [hoistArgsWith, refused]
+              rfl
+            have inputs : ((encodeInputs [.tuple ts]).map fun (a : RawExpr) =>
+                if a.bytesLit?.isSome then .num 0 else a) = [.tuple ts] := rfl
+            funext st memo
+            change knotF C _ (.hoist (.call f [.tuple ts])) sc st memo =
+              knotF C _ (.hoist (.call f [.tuple ts])) sc st memo
+            rw [packed_entry_run _ _ _ _ _ _ route builtin,
+              packed_entry_run _ _ _ _ _ _ route builtin]
+            simp only [packedEntry, inputs, bind_assoc]
+            apply bind_run sc st memo _ _ _ _ rfl
+            intro marks s m _
+            rw [args_refused, args_refused]
+            exact ElabAgree.agree_throw_bind _ _ _ s m
+          | _ => simp only [folded_to] at selected
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
