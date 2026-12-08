@@ -1,4 +1,14 @@
 {
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_widening_raw_sequence": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_widening_sequence": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.closed_int_div_widening_run": [
   "Classical.choice",
   "Quot.sound",
@@ -34,6 +44,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.narrow_quotient_guards": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.narrowPost_name": [
   "Quot.sound",
   "propext"
@@ -47,6 +62,11 @@
   "propext"
  ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_widening_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.receipt_int_div_widening_iff": [
   "Classical.choice",
   "Quot.sound",
   "propext"

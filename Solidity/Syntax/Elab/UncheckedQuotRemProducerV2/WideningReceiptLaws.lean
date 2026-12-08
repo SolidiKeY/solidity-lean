@@ -440,6 +440,166 @@ theorem int_assignment_after_three (Γ : ECtx) (d x y z : String) (n k : Nat)
 #print axioms int_assignment_after_three
 end Solidity.UncheckedQuotRemProducerV2
 namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract)
+/-- Divisor-only instrumentation of the actual narrowing initializer retains
+both its operand divisor guard and its generated modulus guard, in that order. -/
+theorem narrow_quotient_guards (Γ : NCtx) (x : Var)
+    (ia ib : Idx Γ.ctx (.val .int)) (h m : Nat)
+    (hr : PrimTy.uint.inRange (h : Int) = true)
+    (mr : PrimTy.uint.inRange (m : Int) = true) :
+    let half : Val C Γ.ctx .uint := .simple (.lit (h : Int) hr)
+    let modulus : Val C Γ.ctx .uint := .simple (.lit (m : Int) mr)
+    let v : Val C Γ.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib))))
+        half) modulus) half)
+    guardProg C [SStmt.of Γ (.declLocal .int x (some v))] =
+      [SStmt.of Γ (panicStmt 0x12 (.binop .neB rfl rfl
+        (.simple (.local ib)) (.simple (.lit 0 (by decide))))),
+       SStmt.of Γ (panicStmt 0x12 (.binop .neB rfl rfl
+        modulus (.simple (.lit 0 (by decide))))),
+       SStmt.of Γ (.declLocal .int x (some v))] := by
+  simp [guardProg, guardStmt, SStmt.of, Stmt.panics, Val.panics, Checked.divPG,
+    Checked.pg, Checked.range, Checked.rangeI, Checked.rangeU, BinOp.isArith, BinOp.ret, UnOp.ret,
+    Checked.cmpI, Checked.cmpU, Checked.litI, Checked.litU]
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.narrow_quotient_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms narrow_quotient_guards
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- The actual guarded widening sequence chains through all three capture contexts. -/
+theorem chain_widening_sequence (Γ : NCtx) (x y z : Var) (ltr : Bool)
+    (first : Idx Γ.ctx (.val .int))
+    (second : Idx (.val .int :: Γ.ctx) (.val .int))
+    (dest : Idx (.val .int :: .val .int :: .val .int :: Γ.ctx) (.val .int))
+    (h m : Nat) (hr : PrimTy.uint.inRange (h : Int) = true)
+    (mr : PrimTy.uint.inRange (m : Int) = true) :
+    let Γ1 : NCtx := (x, .val .int) :: Γ
+    let Γ2 : NCtx := (y, .val .int) :: Γ1
+    let Γ3 : NCtx := (z, .val .int) :: Γ2
+    let half : Val C Γ2.ctx .uint := .simple (.lit (h : Int) hr)
+    let modulus : Val C Γ2.ctx .uint := .simple (.lit (m : Int) mr)
+    let ia : Idx Γ2.ctx (.val .int) := if ltr then .there .here else .here
+    let ib : Idx Γ2.ctx (.val .int) := if ltr then .here else .there .here
+    let v : Val C Γ2.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local ia)) (.simple (.local ib))))
+        half) modulus) half)
+    let g1 : Val C Γ2.ctx .bool := .binop .neB rfl rfl
+      (.simple (.local ib)) (.simple (.lit 0 (by decide)))
+    let g2 : Val C Γ2.ctx .bool := .binop .neB rfl rfl
+      modulus (.simple (.lit 0 (by decide)))
+    SProg.chain Γ.names Γ.ctx (guardProg C
+      [SStmt.of Γ (.declLocal .int x (some (.simple (.local first)))),
+       SStmt.of Γ1 (.declLocal .int y (some (.simple (.local second)))),
+       SStmt.of Γ2 (.declLocal .int z (some v)),
+       SStmt.of Γ3 (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ3.ctx, .cons (.declLocal .int x (some (.simple (.local first))))
+        (.cons (.declLocal .int y (some (.simple (.local second))))
+          (.cons (panicStmt 0x12 g1) (.cons (panicStmt 0x12 g2)
+            (.cons (.declLocal .int z (some v))
+              (.cons (.assignLocal dest (.simple (.local .here))) .nil)))))⟩ := by
+  dsimp only
+  have gd (Δ : NCtx) (name : Var) (i : Idx Δ.ctx (.val .int)) :
+      guardStmt C (SStmt.of Δ (.declLocal .int name (some (.simple (.local i))))) =
+        [SStmt.of Δ (.declLocal .int name (some (.simple (.local i))))] := rfl
+  have ga (Δ : NCtx) (i j : Idx Δ.ctx (.val .int)) :
+      guardStmt C (SStmt.of Δ (.assignLocal i (.simple (.local j)))) =
+        [SStmt.of Δ (.assignLocal i (.simple (.local j)))] := rfl
+  have nd {Δ : Ctx} (names : List Var) (name : Var) (v : Val C Δ .int) :
+      (Stmt.declLocal .int name (some v)).outNames names = name :: names := rfl
+  have na {Δ : Ctx} (names : List Var) (i j : Idx Δ (.val .int)) :
+      (Stmt.assignLocal i (.simple (.local j)) : Stmt C Δ Δ).outNames names = names := rfl
+  have ng {Δ : Ctx} (names : List Var) (g : Val C Δ .bool) :
+      (panicStmt 0x12 g).outNames names = names := rfl
+  have narrowed := narrow_quotient_guards C ((y, .val .int) :: (x, .val .int) :: Γ) z
+    (if ltr then .there .here else .here) (if ltr then .here else .there .here) h m hr mr
+  simp only [guardProg, List.flatMap_cons, List.flatMap_nil, List.append_nil] at narrowed ⊢
+  rw [gd, gd, ga, narrowed]
+  simp [SProg.chain, SStmt.place, ng, nd, na]
+  rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_widening_sequence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms chain_widening_sequence
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- Placement of the actual raw capture contexts, with every parsed-alias slot retained. -/
+theorem chain_widening_raw_sequence (Γ : ECtx) (d a b : String) (n k : Nat)
+    (narrow : n < 256) (ia ib id : Idx Γ.toNCtx.ctx (.val .int)) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let after3 : ECtx := (z, .val .int n) :: after2
+    let dest : Idx after3.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    let g1 : Val C after2.toNCtx.ctx .bool := .binop .neB rfl rfl
+      (.simple (.local (if ltr then .here else .there .here))) (.simple (.lit 0 (by decide)))
+    let g2 : Val C after2.toNCtx.ctx .bool := .binop .neB rfl rfl
+      modulus (.simple (.lit 0 (by decide)))
+    SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (guardProg C
+      [SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value)),
+            SStmt.of after3.toNCtx (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨after3.toNCtx.ctx, .cons (.declLocal .int (.fresh "se" k) (some (.simple (.local first))))
+        (.cons (.declLocal .int (.fresh "se" (k+1)) (some (.simple (.local chosen))))
+          (.cons (panicStmt 0x12 g1) (.cons (panicStmt 0x12 g2)
+            (.cons (.declLocal .int (.fresh "se" (k+2)) (some value))
+              (.cons (.assignLocal dest (.simple (.local .here))) .nil)))))⟩ := by
+  dsimp only
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  simp only [SStmt.of, ECtx.toNCtx, List.map_cons, LocalTy.toLTy]
+  rw [parse k, parse (k+1), parse (k+2)]
+  simpa only [SStmt.of, ECtx.toNCtx, List.map_cons, LocalTy.toLTy, parse] using chain_widening_sequence C Γ.toNCtx
+    (.fresh "se" k) (.fresh "se" (k+1)) (.fresh "se" (k+2)) C.evalOrder.binaryLeftToRight
+    (if C.evalOrder.binaryLeftToRight then ia else ib)
+    (if Var.ofName (toString (Var.fresh "se" k)) =
+        Var.ofName (if C.evalOrder.binaryLeftToRight then b else a) then .here
+      else .there (if C.evalOrder.binaryLeftToRight then ib else ia))
+    (if Var.ofName (toString (Var.fresh "se" (k+2))) = Var.ofName d then .here
+      else if Var.ofName (toString (Var.fresh "se" (k+1))) = Var.ofName d then .there .here
+      else if Var.ofName (toString (Var.fresh "se" k)) = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id)))
+    (2^(n-1)) (2^n)
+    (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256)))
+    (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow))
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_widening_raw_sequence' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms chain_widening_raw_sequence
+end Solidity.UncheckedQuotRemProducerV2
+namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
 variable (stmt : RawStmt → ElabM (SProg C))
     (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
@@ -617,4 +777,88 @@ theorem public_int_div_widening_run :
  Quot.sound] -/
 #guard_msgs in
 #print axioms public_int_div_widening_run
+/-- Exact receipt existence for the actual public run and chain, retaining all refusal tests. -/
+theorem receipt_int_div_widening_iff :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let after3 : ECtx := (z, .val .int n) :: after2
+    let dest : Idx after3.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    let g1 : Val C after2.toNCtx.ctx .bool := .binop .neB rfl rfl
+      (.simple (.local (if ltr then .here else .there .here))) (.simple (.lit 0 (by decide)))
+    let g2 : Val C after2.toNCtx.ctx .bool := .binop .neB rfl rfl
+      modulus (.simple (.lit 0 (by decide)))
+    Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+      [.assign (.name d) (.binop .div (.name a) (.name b))] sc (Γ, k) (after3, k+3)
+      memo memo (guardProg C [SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value)),
+            SStmt.of after3.toNCtx (.assignLocal dest (.simple (.local .here)))])
+      ⟨after3.toNCtx.ctx, .cons (.declLocal .int (.fresh "se" k) (some (.simple (.local first))))
+        (.cons (.declLocal .int (.fresh "se" (k+1)) (some (.simple (.local chosen))))
+          (.cons (panicStmt 0x12 g1) (.cons (panicStmt 0x12 g2)
+            (.cons (.declLocal .int (.fresh "se" (k+2)) (some value))
+              (.cons (.assignLocal dest (.simple (.local .here))) .nil)))))⟩ ↔
+      Semantics.lookupBy "int" C.enums = none ∧
+      checkFresh C Γ x = .ok () ∧ checkFresh C after1 y = .ok () ∧
+      Semantics.lookupBy (tyName .int n) C.enums = none ∧
+      checkFresh C after2 z = .ok () := by
+  dsimp only
+  unfold Receipt
+  rw [public_int_div_widening_run C Γ d a b n k valid narrow hd ha hb
+    ia ib hta hia htb hib id htd hid sc memo unc]
+  rw [chain_widening_raw_sequence C Γ d a b n k narrow ia ib id]
+  simp only [and_true]
+  cases enums : Semantics.lookupBy "int" C.enums with
+  | some members => simp [enums, Except.map]
+  | none =>
+    cases fresh1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err => simp [enums, fresh1, Except.map, bind, Except.bind]
+    | ok unit1 =>
+      cases unit1
+      cases fresh2 : checkFresh C ((toString (Var.fresh "se" k), .val .int 256) :: Γ)
+          (toString (Var.fresh "se" (k+1))) with
+      | error err => simp [enums, fresh1, fresh2, Except.map, bind, Except.bind]
+      | ok unit2 =>
+        cases unit2
+        cases outer : Semantics.lookupBy (tyName .int n) C.enums with
+        | some members => simp [enums, fresh1, fresh2, outer, Except.map, bind, Except.bind]
+        | none =>
+          cases fresh3 : checkFresh C
+            ((toString (Var.fresh "se" (k+1)), .val .int 256) ::
+              (toString (Var.fresh "se" k), .val .int 256) :: Γ)
+            (toString (Var.fresh "se" (k+2))) with
+          | error err => simp [enums, fresh1, fresh2, outer, fresh3, Except.map, bind, Except.bind]
+          | ok unit3 =>
+            cases unit3
+            simp [enums, fresh1, fresh2, outer, fresh3, Except.map, bind, Except.bind, pure, Except.pure]
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.receipt_int_div_widening_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms receipt_int_div_widening_iff
 end Solidity.UncheckedQuotRemProducerV2
