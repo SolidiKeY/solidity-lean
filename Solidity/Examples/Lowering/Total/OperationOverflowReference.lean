@@ -1,3 +1,4 @@
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
