@@ -523,6 +523,32 @@ theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshName
   apply agree program out middle middleMemo
   rw [named_struct_eq] at run
   simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
+/-- Replace both the selected callback and its continuation using only the actual
+selected run and its successful returned states. Unselected callback behavior and
+unreached continuation states need not agree; original named guards remain intact. -/
+theorem Tree.hoistSyntax_named_bind_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next' program out) sc st memo :=
+  (Tree.hoistSyntax_named_continuation_congr C rc f ns args t ambient next next'
+    nonempty names effects sc st memo agree).trans
+    (Tree.hoistSyntax_named_callback_congr C rc rc' f ns args t ambient next'
+      nonempty names effects sc st memo callback)
+
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)

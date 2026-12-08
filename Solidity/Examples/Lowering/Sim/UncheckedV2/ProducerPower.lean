@@ -885,4 +885,192 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
 
 #print axioms ProducerPower.signed_conversion_readback
 
+/-- Shared actual primitive-action/placement/execution fixture for the controls below. -/
+private def executeCaptures (destination exponent : String)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    Except String (Except String (TRes (Sigma (Out C state.H))) × (ECtx × Nat) × CallMemo) :=
+    let names : ECtx := [(destination, .val .int 8), ("a", .val .int 8), (exponent, .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name exponent))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name destination) result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
+        (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
+          let ((P, snapshot), cache) := receipt;
+          ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+            (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
+              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache))
+
+/-- Original destination receives the executed result and retains both captures. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    executeCaptures "z" "b" rc scope memo state =
+      .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        ⟨((before.setLocal .here ⟨9, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩).push
+          (t := .val .int) ⟨9, by decide⟩, List.prefix_refl _⟩⟩),
+        ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
+  dsimp only [executeCaptures]
+  rw [ProducerPower.capture_writeback_execute C [("z", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "z" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- Parsed exponent and newest-destination aliases execute with the complete original state retained. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    executeCaptures "se08" "se07" rc scope memo state =
+      .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        ⟨(before.push (t := .val .uint) ⟨3, by decide⟩).push
+          (t := .val .int) ⟨27, by decide⟩, List.prefix_refl _⟩⟩),
+        ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
+  dsimp only [executeCaptures]
+  rw [ProducerPower.capture_writeback_execute C [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
+    "se08" "a" "se07" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- The earlier capture collision remains an elaboration error before execution. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    executeCaptures "se07" "b" rc scope memo state =
+      (.error "a int where a uint is expected" : Except String
+      (Except String (TRes (Sigma (Out C before.H))) × (ECtx × Nat) × CallMemo)) := by
+  dsimp only [executeCaptures]
+  rw [ProducerPower.capture_writeback_execute C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+/-- Second freshness refusal prevents placement and execution. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    executeCaptures "z" "se8" rc scope memo state =
+      (.error "se8 is already declared, or names a state variable" : Except String
+      (Except String (TRes (Sigma (Out C before.H))) × (ECtx × Nat) × CallMemo)) := by
+  dsimp only [executeCaptures]
+  rw [ProducerPower.capture_writeback_execute C [("z", .val .int 8), ("a", .val .int 8), ("se8", .val .uint 8)]
+    "z" "a" "se8" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_execute
+
+/-- Actual primitive-action fixture with supplied input values and widths. -/
+private def powerResultFixture (destination exponent : String) (width destinationWidth : Nat)
+    (u : PrimTy.int.Denote) (v : PrimTy.uint.Denote)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    Except String (Except String (TRes (Sigma (Out C state.H))) × (ECtx × Nat) × CallMemo) :=
+    let names : ECtx := [(destination, .val .int destinationWidth), ("a", .val .int width), (exponent, .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) v).push (t := .val .int) u).push
+        (t := .val .int) ⟨0, by decide⟩
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int width)
+          (.binop .powW word (.name exponent))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name destination) result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope (names, 7) memo).map
+        (fun (receipt : (SProg C × (ECtx × Nat)) × CallMemo) =>
+          let ((P, snapshot), cache) := receipt;
+          ((SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+            (fun (packed : Sigma (Prog C names.toNCtx.ctx)) => (packed.2.run before).map
+              (fun output => (⟨packed.1, output⟩ : Sigma (Out C before.H)))), snapshot, cache))
+
+/-- The arithmetic receipt retains the full state for a negative full-word base . -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("z", .val .int 256), ("a", .val .int 256), ("b", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨3, by decide⟩).push (t := .val .int) ⟨-3, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    let word := integerValue .u256 (Source.IntTy.u256.wrap (-3))
+      (Source.IntTy.u256.wrap_mem (-3))
+    powerResultFixture "z" "b" 256 256 ⟨-3, by decide⟩ ⟨3, by decide⟩ rc scope memo state =
+      .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        ⟨((before.setLocal .here ⟨-27, by decide⟩).push (t := .val .uint) word).push
+          (t := .val .int) ⟨-27, by decide⟩, List.prefix_refl _⟩⟩),
+        ([("se8", .val .int 256), ("se7", .val .uint 256)] ++ names, 9), memo) := by
+  dsimp only [powerResultFixture]
+  rw [ProducerPower.capture_writeback_result G F st C [("z", .val .int 256), ("a", .val .int 256), ("b", .val .uint 8)]
+    "z" "a" "b" 256 256 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo _
+    8 (by decide) (-3) 3 (by decide) (by decide) rfl rfl]
+  rfl
+
+/-- The arithmetic receipt retains the full state for both parsed aliases with signed wrap to zero . -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
+    let before : State C names.toNCtx.ctx :=
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨4, by decide⟩).push
+        (t := .val .int) ⟨0, by decide⟩
+    let word := integerValue .u256 (Source.IntTy.u256.wrap 4)
+      (Source.IntTy.u256.wrap_mem 4)
+    powerResultFixture "se08" "se07" 8 8 ⟨4, by decide⟩ ⟨2, by decide⟩ rc scope memo state =
+      .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        ⟨(before.push (t := .val .uint) word).push
+          (t := .val .int) ⟨0, by decide⟩, List.prefix_refl _⟩⟩),
+        ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
+  dsimp only [powerResultFixture]
+  rw [ProducerPower.capture_writeback_result G F st C [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
+    "se08" "a" "se07" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo _
+    8 (by decide) (4) 2 (by decide) (by decide) rfl rfl]
+  rfl
+
+/-- Actual operand bounds do not bypass the destination fit-check refusal. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
+    powerResultFixture "se07" "b" 16 8 ⟨-3, by decide⟩ ⟨3, by decide⟩ rc scope memo state =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  dsimp only [powerResultFixture]
+  rw [ProducerPower.capture_writeback_result G F st C
+    [("se07", .val .int 8), ("a", .val .int 16), ("b", .val .uint 8)]
+    "se07" "a" "b" 16 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo _
+    8 (by decide) (-3) 3 (by decide) (by decide) rfl rfl]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_result
+
+private def captureAliasLocals : List (String × Source.STy) :=
+  [("se08", .int (SignedWidthCasts.ty 8 (by decide))),
+    ("a", .int (SignedWidthCasts.ty 8 (by decide))), ("se07", .int u8)]
+
+private def captureAliasTyped : ProducerPower.Locals source captureAliasLocals
+    (SignedWidthCasts.ty 8 (by decide)) 8 (by decide) "se08" "a" "se07" :=
+  ⟨0, 1, 2, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Source exact-name execution writes 16 for the alias fixture above, where
+explicit primitive composition instead leaves the original destination at 0.
+This diagnoses Source/primitive disagreement, not public producer selection. -/
+example (G : Source.Glob source.env) (F : Source.Fr) (st : Source.St source.env) :
+    (Source.execS G F 20 0 none (.block captureAliasTyped.derivation.toR)
+      (.cons (.int 0 (by decide)) (.cons (.int 4 (by decide))
+        (.cons (.int 2 (by decide)) .nil)))).run (.nil, st) =
+      (.ok (.normal (.cons (.int 16 (by decide)) (.cons (.int 4 (by decide))
+        (.cons (.int 2 (by decide)) .nil)))), (.nil, st)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
