@@ -171,4 +171,66 @@ example {D : Layout} : projectR (SRVal.tuple (D := D)
 example {D : Layout} {d : DeclName} (v : SVal D (D.underlying d)) :
     amount (SRVal.val (.udvt v)) = .error (.stuck "not an amount") := rfl
 
+
+/-- Original heterogeneous locals retain their types, values and order. -/
+example {D : Layout} : projectLocals (embedLocals (Locals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))) =
+    some (.cons (.bool true) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  projectLocals_embedLocals _
+
+/-- Parameter-vector projection preserves the original spine before installation. -/
+example {D : Layout} : projectVals (embedVals (Vals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))) =
+    some (.cons (.bool true) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  projectVals_embedVals _
+
+/-- Ordinary Boolean access and replacement need no numeric metadata. -/
+example {D : Layout} : SLocals.get
+    (embedLocals (Locals.cons (D := D) (.bool true) .nil)) .here =
+    embed (.bool true) := get_embedLocals _ _
+
+example {D : Layout} : SLocals.set
+    (embedLocals (Locals.cons (D := D) (.bool true) (.cons (intWrap IntTy.u8 7) .nil)))
+    .here (embed (.bool false)) =
+    embedLocals (.cons (.bool false) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  set_embedLocals _ _ _
+
+/-- Dropping an original scope prefix retains the exact suffix. -/
+example {D : Layout} : SLocals.drop 1 (embedLocals (Locals.cons (D := D)
+    (.bool true) (.cons (.bool false) .nil))) =
+    embedLocals (.cons (.bool false) .nil) := drop_embedLocals _ _
+
+/-- An incompatible suffix keeps Source's scope failure, not a projection error. -/
+example {D : Layout} : SLocals.restore
+    (embedLocals (Locals.cons (D := D) (.bool true) .nil)) [.int IntTy.u8] =
+    .error (.stuck "scope") := restore_embedLocals _ _
+
+/-- Installation reverses argument accumulation onto the existing locals. -/
+example {D : Layout} : (embedVals (Vals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))).onto
+    (embedLocals (.cons (.bool false) .nil)) =
+    embedLocals (.cons (intWrap IntTy.u8 7) (.cons (.bool true) (.cons (.bool false) .nil))) :=
+  onto_embedVals _ _
+
+/-- A typed local can retain a pending integer beyond its original declared range. -/
+example {D : Layout} : SLocals.get (SLocals.set
+    (SLocals.cons (D := D) (embed (.bool true)) (.cons (embed (intWrap IntTy.u8 0)) .nil))
+    (.there .here) (.wideInt false (intWrap IntTy.u256 256))) (.there .here) =
+    .wideInt false (intWrap IntTy.u256 256) := get_set _ _ _
+
+/-- Whole-local projection cannot commute with every drop: the discarded pending
+head may be the only unrepresentable value. No runtime refusal is inferred. -/
+example {D : Layout} :
+    let l : SLocals D [.int IntTy.u8, .bool] :=
+      .cons (.wideInt false (intWrap IntTy.u256 256)) (.cons (embed (.bool true)) .nil)
+    projectLocals l = none ∧
+      projectLocals (SLocals.drop 1 l) = some (.cons (.bool true) .nil) := by
+  constructor <;> rfl
+
+/-- Restoration may discard a pending prefix without inspecting its projection. -/
+example {D : Layout} : SLocals.restore
+    (SLocals.cons (D := D) (.wideInt (declared := IntTy.u8) false (intWrap IntTy.u256 256))
+      (.cons (embed (.bool true)) .nil)) [.bool] =
+    .ok (.cons (embed (.bool true)) .nil) := rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
