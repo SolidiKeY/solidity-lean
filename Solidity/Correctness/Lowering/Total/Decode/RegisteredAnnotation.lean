@@ -367,6 +367,25 @@ theorem Tree.hoistSyntax_named_names_error {α} (C : Contract) [FreshNames] (rc 
   rw [named_struct_eq]
   simp only [nonempty, names, Bool.false_eq_true, reduceIte]
   rfl
+/-- Actual typing of a canonically spelled raw rational determines constant collapse
+and its complete annotated computation. Source constant success is derived from the
+chosen derivation, not assumed from raw folding; the transported derivation is unchanged. -/
+theorem constRat_typed_annotate {T R Γ e s an ad τ} (spelling : ExprX T R e s)
+    (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ∃ (q : Source.Q) (typeEq : τ = .rational q),
+      s.const = some q ∧
+      ∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
+          pure (.const q) := by
+  obtain ⟨q, constant, typeEq, erased⟩ :=
+    SuccessfulExpr.Normalize.constRat_typed_constant spelling raw d
+  subst τ
+  refine ⟨q, rfl, constant, ?_⟩
+  intro mode G F n plan known
+  have term : d.toR = .const q := eq_of_heq erased
+  rw [term]
+  cases known <;> rfl
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
