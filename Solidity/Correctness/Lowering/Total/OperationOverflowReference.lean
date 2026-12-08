@@ -86,7 +86,8 @@ convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
 
 `SM E Γ α` is proposed to be `StageState E Γ →
 (Except (StageHalt E) α × StageState E Γ)`: every branch returns its complete
-state. `StageState`/`StageHalt` are not yet closed definitions. `SVals` and
+state. Review shapes for `StageState`/`StageHalt` appear below; their transitions
+and the recursive evaluator are not implemented. `SVals` and
 `SLocals` have indexed nil/cons spines of `SVal`, mirroring `Vals`/`Locals`;
 `SData`/`SDataList` must carry staged values through aggregate contents. They live
 in the overlay alongside original `EMState`, not in a changed Source environment.
@@ -121,9 +122,25 @@ signedness case retains its mathematical value while changing the original index
 it must not prematurely narrow via `mkInt`. Cross-signedness transport still needs
 a closed conversion rule and reachable-state proof: a static `Conv` witness alone
 does not justify retaining the pending representation. No equal-width/signedness
-parent premise is added, and this remaining case cannot be excluded. An explicit
-integer cast performs its specified `intWrap` at the cast width and returns an
-original typed scalar at that cast boundary. Any conversion helper reading
+parent premise is added, and this remaining case cannot be excluded. Explicit conversion dispatches on the original literal/value form before any
+integer wrapping. For `.rational q`, `convertExplicit` uses the unchanged
+`Source.constExplicit q τ`; for `.hexConst q _`, the fixed-bytes target uses
+`mkBytes (natBytes k q.toInt.toNat)`, while every other target uses
+`constExplicit q τ`. In particular, literal-to-integer conversion retains
+`q.toIntExplicit?` and its `stuck "constant explicit integer"` failure; it is
+not `intWrap`. Implicit conversion instead tests source/target type equality
+first, then uses `constVal` for rational and non-fixed-bytes hex conversions.
+
+For an already evaluated integer value, explicit conversion to `.int target`
+uses `intWrap target z`, including a pending `.wideInt` value's actual native
+integer `z`, and returns an original scalar at the cast boundary. The original
+value case follows `convExplicitVal`, not the literal rule. Source's reference
+branches still precede its scalar-value branch: memory/storage bytes extraction
+uses effective overlay reads; same-location reference transport preserves the
+reference; other branches follow their exact staged implicit conversions.
+String literals and other non-value forms retain the original implicit fallback
+dispatch, implemented with staged helpers rather than underlying execution.
+These are required separate equations, not proved conversion exports. Any conversion helper reading
 memory/storage must use effective overlay reads while entries are live. Fixed,
 enum, byte, literal allocation, reference and aggregate conversion cases still
 need exact staged equations, including their effects and failures. None may use a
@@ -144,9 +161,31 @@ that wrapper. The staged wrapper returns the original unsupported-calldata stuck
 error when `known = false` and `τ.containsCalldata`, and otherwise runs its body.
 
 The required interior is
-`eval rhs >>= fun v => evalLoc lhs >>= fun loc => liftSource (get v) >>= fun scalar =>
-stageWrite loc scalar >>= fun receipt => checkWritten receipt >>= fun result =>
-return (.val result)`.
+`eval rhs >>= fun v =>
+rememberRhs rhsOrigin F rhs v rhsArithmetic >>= fun occurrence =>
+evalLoc lhs >>= fun loc => liftSource (get occurrence.value) >>= fun scalar =>
+prepareWrite occurrence scalar >>= fun prepared =>
+stageWrite prepared loc writePolicy >>= fun receipt =>
+checkWritten receipt >>= fun result => return (.val result)`.
+
+Here `rhsOrigin` and `rhsArithmetic` stand for metadata derived by that actual
+recursive RHS evaluation. The closed evaluator must expose and thread it together
+with `v`; these names are not extra parent inputs or permission to choose metadata
+from arbitrary history. That evaluator interface remains to be defined.
+`rememberRhs` retains the just-completed recursive RHS occurrence, including its
+original type, evaluated `SRVal`, invocation/path and reached history/snapshots,
+before destination evaluation can enter a call or append other stage records.
+It neither extracts a scalar nor evaluates the RHS again. `prepareWrite` pairs
+that saved occurrence with the scalar extracted afterward; it cannot select a
+later operation from the destination's history. Both bookkeeping operations are
+total and preserve the complete current state. Closed draft definitions and exact
+metadata equations appear below; their use at these actual evaluator cuts remains
+a proof obligation. They are internal interpreter operations, not caller-supplied callbacks,
+reachability certificates or assumed agreement. `writePolicy` is the value-free
+selection from the independently associated annotation at this write site; it
+contains no evaluated check value, target output or producer-success evidence.
+The recursive execution must derive the correspondence among that selection,
+occurrence, prepared value and returned receipt. No new parent premise supplies it.
 `liftSource` lifts a pure `Source.R` result, preserving state and mapping its halt
 to the ordinary Source-halt branch. `checkWritten` runs only the actually selected
 post-write check; absent that annotation it adds no guard or narrowing. Its return
@@ -239,29 +278,85 @@ structure PreparedValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) wh
   invocation : Nat
   frame : Source.Fr
   original : Source.RExpr E Γ τ
-  nativeKind : Source.IntTy
-  wide : Source.Val E.layout (.int (nativeTy nativeKind))
+  value : SVal E.layout τ
   arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)
 
 inductive PendingSite (E : Source.Env) (Γ : Source.RCtx)
-    (τ : Source.STy) (nativeKind : Source.IntTy) where
+    (τ : Source.STy) where
   | write (destination : Source.Loc E.layout Γ τ)
       (operandOld : Option (SVal E.layout τ))
-  | capture (syntheticCtx : Source.RCtx)
-      (slot : Source.Idx syntheticCtx (.int (nativeTy nativeKind)))
+  | capture (syntheticCtx : Source.RCtx) (stored : Source.STy)
+      (slot : Source.Idx syntheticCtx stored)
 
-def PendingSite.placement : PendingSite E Γ τ nativeKind → Placement
+def PendingSite.placement : PendingSite E Γ τ → Placement
   | .write _ _ => .afterWrite
-  | .capture _ _ => .afterCapture
+  | .capture _ _ _ => .afterCapture
 
 structure ReachedStage (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
   prepared : PreparedValue E Γ τ
-  site : PendingSite E Γ τ prepared.nativeKind
+  site : PendingSite E Γ τ
   checkType : Source.IntTy
   narrow : NarrowInput E.layout checkType site.placement
+
+inductive WriteResult (E : Source.Env) (Γ : Source.RCtx)
+    (τ : Source.STy) where
+  | ordinary (value : SVal E.layout τ)
+  | numericSelected (value : SVal E.layout τ)
+      (stage : ReachedStage E Γ τ)
+  | referenceCopy (value : SVal E.layout τ)
+      (isReference : τ.byRef = true)
 ```
 
-These remain review shapes, not checked declarations. The prepared wide result and
+These remain review shapes, not checked declarations. `PreparedValue.value`
+retains the actual typed result of the reached evaluation/extraction/conversion;
+Boolean and reference values need no numeric fields. An original reference is
+retained in `.original`, while reads/copies follow its effective overlay contents.
+Only `WriteResult.numericSelected` carries a numeric-check receipt. Constructor
+selection is computed by the closed interpreter from the actual helper branch and
+associated check, never supplied by a caller or inferred from producer success.
+Ordinary arithmetic without a selected narrow check may return `ordinary`; its
+actual arithmetic provenance remains in the reached history.
+
+`referenceCopy` covers an actual reference-copy helper path, with the type witness
+derived by its dispatch. It may perform multiple ordered reads, writes, allocations
+and journal updates. Reference local rebinding follows its actual local write
+branch and need not produce `referenceCopy`. All effects belong to the complete
+returned `StageState`, not an invented scalar-write summary. Every helper must
+read the effective overlay; these constructors authorize no Source fallback.
+
+A failed `stageWrite` returns its exact halt and reached state through `SM`, with
+no successful `WriteResult` and no `checkWritten` call. Partial effects of a failed
+reference copy remain exactly where its actual helper leaves them; failure alone
+does not roll them back. `checkWritten` returns the retained value unchanged for
+`ordinary` and `referenceCopy`, adding no guard or normalization. For
+`numericSelected`, it runs only the actual selected check and normalization, using
+the computed post-write value. Its failure retains the reached write effects and
+actual payload until an actual cleanup boundary runs.
+
+The capture site's stored type is independent of the original expression index.
+Its typed slot, stored value and post-capture check input must be related by the
+actual conversion/capture equations, including UDVT and differing widths. Generic
+carriers do not supply those equations, close reference-copy dispatch, or prove
+reachability.
+
+`assignCopy` has its own heterogeneous protocol, not the same-type `assign`
+spine above. Retain the original RHS type `σ`, its `RExpr E Γ σ` and evaluated
+`SRVal E.layout σ`, separately from destination type `τ` and its actual
+`σ.copiesTo τ = true` syntax witness. Evaluate that RHS, then resolve the
+location; a non-storage destination fails with `stuck "copy target"`. At a
+storage path `p`, the staged `copyInto F n τ p` dispatches on that retained RHS:
+string literals copy bytes data, calldata references perform their actual
+calldata-to-memory conversion before copying, and remaining `.val` forms use the
+applicable staged `storeVal`. Other forms retain `stuck "copy source"`.
+After successful copying, compute and return the destination `storRef τ p`,
+including its own possible failure; do not return the copied RHS value or
+fabricate a `PreparedValue τ` for its differently typed syntax. Keep each
+partial effect and failed state in order. This requires a separate constructor
+equation and provenance receipt; `WriteResult.referenceCopy` alone is not its
+coverage proof. Same-path storage copies may have no effects, so neither the
+result constructor nor the type witness claims that a write occurred.
+
+The prepared numeric result (when present) and
 later observed narrow-check input are distinct reached-stage values, not mutually
 independent interpreter inputs or an assumed agreement. The actual conversion,
 write/capture and overlay lookup determine their relationship. Original destination
@@ -356,6 +451,28 @@ views, not a widened Source environment. The following shapes and equations clos
 the heap/table mechanics for review; they are not implemented declarations.
 
 ```lean
+inductive SVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SVals D []
+  | cons {τ τs} : SVal D τ → SVals D τs → SVals D (τ :: τs)
+
+inductive SLocals (D : Source.Layout) : Source.RCtx → Type where
+  | nil : SLocals D []
+  | cons {τ Γ} : SVal D τ → SLocals D Γ → SLocals D (τ :: Γ)
+
+mutual
+inductive SData (D : Source.Layout) : Source.STy → Type where
+  | original {τ} : Source.Data D τ → SData D τ
+  | val {τ} : SVal D τ → SData D τ
+  | bytes {l} : List UInt8 → SData D (.bytes l)
+  | string {l} : List UInt8 → SData D (.string l)
+  | array {l τ n} (len : Nat) (hl : ∀ m, n = some m → m = len)
+      (xs : Fin len → SData D τ) : SData D (.array l τ n)
+  | struct {l d} : SDataList D (D.fields d) → SData D (.struct l d)
+inductive SDataList (D : Source.Layout) : List Source.STy → Type where
+  | nil : SDataList D []
+  | cons {τ τs} : SData D τ → SDataList D τs → SDataList D (τ :: τs)
+end
+
 abbrev CellPatch (E : Source.Env) :=
   Σ p : Source.SPath, Option (SVal E.layout (E.cellTy p))
 structure StoreView (E : Source.Env) where
@@ -384,10 +501,8 @@ inductive OverlayUndo (E : Source.Env) where
   | transients : Solidity.Roadmap.Address → Transients E → OverlayUndo E
 ```
 
-All tables are newest-first. `SData` has an `original : Source.Data D τ` case,
-plus staged scalar, bytes, string, finite array and struct cases with the same
-indices/length witnesses as Source.Data. Array entries are indexed by `Fin len`;
-struct fields use a staged typed list. Original mapping data is retained as data,
+All tables are newest-first. The staged aggregate indices and length witnesses
+match `Source.Data`; original mapping data is retained as data,
 not replaced by an arbitrary evaluation function. Memory aggregate access still
 rejects a mapping object where the original helper rejects it. Storage mappings
 are accessed by encoded paths: staged integer keys use the native value's word
@@ -395,21 +510,251 @@ encoding; bytes/string keys read the effective referenced object. Complete key
 and aggregate conversion equations remain required; no projected narrow key or
 unsupported-key exclusion is an input to these operations.
 
-`StageState E Γ` has exactly these components: `base : Source.EMState E Γ`,
-active `LocalFrame E Γ`, suspended frames `List (Σ Δ, LocalFrame E Δ)`, staged
-`fnLocals : Σ Δ, SLocals E.layout Δ`, account/transient tables, heap spaces
-`List (Nat × HeapView E)`, active heap ID, fresh heap/invocation counters,
-`List (OverlayUndo E)`, and the typed reached-stage history. Events, logs and
-resource cursor use the fields in `base.2`, never independently mutable copies.
-Backing world/transient storage is fixed while its overlay undo stack is active.
-Ordinary no-overlay helpers may not mutate it behind a pending effective view.
-History contains closed reached-stage data and complete immutable snapshots;
-snapshot references point only to prior execution-generated entries. Defining
-that history's recursive type and the remaining outcome type is still required.
+### State, finite history and outcome carriers under review
 
-`stable` embeds an arbitrary original state: empty override/undo/history tables,
-original staged locals and fnLocals, empty captures, active heap space 0 containing
-its original heap with `next = heap.next`, and fresh counters above used IDs.
+A current staged context must not require original `Source.Locals` at that same
+context. In `Source.execS`, `declInit` evaluates/converts/extracts under `sub`
+and returns `.normal (.cons value locals)`; `declTuple` returns the extended
+`pushVals` locals. A staged pending initializer may have no original narrow
+value. This is a carrier requirement, not a proved successful-Request example.
+Keep the actual original entry snapshot at its own context and current effective
+locals in the staged spine. Do not invent a narrow default for a new local.
+
+The following replaces the mandatory `base : Source.EMState E Γ` proposal.
+It preserves the previously specified overlay-undo/inherited-journal model.
+These are review signatures, not implemented definitions or approved exports.
+
+```lean
+structure StateCore (E : Source.Env) (Γ : Source.RCtx) where
+  originalSnapshot : Σ Δ, Source.EMState E Δ
+  backing : Source.St E
+  active : LocalFrame E Γ
+  suspended : List (Σ Δ, LocalFrame E Δ)
+  fnLocals : Σ Δ, SLocals E.layout Δ
+  accounts : Accounts E
+  transients : Transients E
+  heaps : List (Nat × HeapView E)
+  activeHeap : Nat
+  nextHeap : Nat
+  nextInvocation : Nat
+  undo : List (OverlayUndo E)
+
+inductive OriginalNode (E : Source.Env) where
+  | expr {Γ τ} : Source.RExpr E Γ τ → OriginalNode E
+  | location {Γ τ} : Source.RLVal E Γ τ → OriginalNode E
+  | statement {R M k Γ Δ} : Source.RStmt E R M k Γ Δ → OriginalNode E
+  | items {R M k Γ Δ} : Source.RItems E R M k Γ Δ → OriginalNode E
+  | body : Source.RBody E → OriginalNode E
+
+structure Visit (E : Source.Env) where
+  origin : LoopExhaustionReference.Origin
+  original : OriginalNode E
+  invocation : Nat
+  calls : List Source.Decl
+  glob : Source.Glob E
+  frame : Source.Fr
+  parameterCount : Nat
+  plan : Source.FailureExecution.RuntimePlan
+  calldataKnown : Bool
+
+inductive Cut where
+  | beforeOperand | afterOperand (index : Nat) | afterConversion | afterLocation
+  | beforeWrite | afterWrite | afterCapture | afterCheck
+  | scopeEnter | scopeExit | callEnter | callExit | rollback
+
+inductive CheckInput (E : Source.Env) where
+  | ordinary {t} : OrdinaryInput E.layout t → CheckInput E
+  | narrow {t placement} : NarrowInput E.layout t placement → CheckInput E
+
+inductive HistoryData (E : Source.Env) where
+  | cut : Cut → HistoryData E
+  | prepared {Γ τ} : PreparedValue E Γ τ → HistoryData E
+  | check : CheckInput E → HistoryData E
+  | written {Γ τ} : WriteResult E Γ τ → HistoryData E
+
+inductive History (E : Source.Env) : Nat → Type where
+  | empty : History E 0
+  | step {n Γ} : History E n → Visit E → HistoryData E →
+      StateCore E Γ → List (Fin n) → History E (n + 1)
+
+structure StageState (E : Source.Env) (Γ : Source.RCtx) where
+  core : StateCore E Γ
+  length : Nat
+  history : History E length
+
+abbrev SomeSnapshot (E : Source.Env) := Σ Γ, StageState E Γ
+
+structure CheckFailure (E : Source.Env) where
+  visit : Visit E
+  input : CheckInput E
+  before : SomeSnapshot E
+  after : SomeSnapshot E
+
+inductive StageHalt (E : Source.Env) where
+  | source : Source.Halt → StageHalt E
+  | refused : CheckFailure E → StageHalt E
+  | assertion : CheckFailure E → StageHalt E
+
+inductive StageOut (E : Source.Env) (Γ Δ : Source.RCtx) where
+  | normal : SLocals E.layout Δ → StageOut E Γ Δ
+  | ret : SLocals E.layout Γ → StageOut E Γ Δ
+  | brk : SLocals E.layout Γ → StageOut E Γ Δ
+  | cont : SLocals E.layout Γ → StageOut E Γ Δ
+
+abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT (StageHalt E) (StateM (StageState E Γ))
+```
+
+### RHS bookkeeping: proposed closed value operations
+
+The following draft records the current post-RHS state without appending history,
+extracting a scalar or inspecting later destination records. `RememberedRhs` is
+local continuation data, not a field of `StateCore` or `HistoryData`; otherwise
+embedding its complete snapshot there would introduce a recursive state/history
+cycle. Its snapshot retains the inclusive history prefix already reached.
+
+```lean
+structure RememberedRhs (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  origin : LoopExhaustionReference.Origin
+  frame : Source.Fr
+  original : Source.RExpr E Γ τ
+  value : SRVal E.layout τ
+  arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)
+  snapshot : StageState E Γ
+
+def rememberRhs (origin : LoopExhaustionReference.Origin) (frame : Source.Fr)
+    (original : Source.RExpr E Γ τ) (value : SRVal E.layout τ)
+    (arithmetic : Option (Σ t : Source.IntTy, OrdinaryInput E.layout t)) :
+    SM E Γ (RememberedRhs E Γ τ) :=
+  ExceptT.mk fun st => (.ok ⟨origin, frame, original, value, arithmetic, st⟩, st)
+
+def prepareWrite (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout τ) :
+    SM E Γ (PreparedValue E Γ τ) :=
+  pure { origin := saved.origin
+         invocation := saved.snapshot.core.active.invocation
+         frame := saved.frame
+         original := saved.original
+         value := scalar
+         arithmetic := saved.arithmetic }
+
+theorem rememberRhs_run (origin frame original value arithmetic)
+    (st : StageState E Γ) :
+    (rememberRhs (E := E) (Γ := Γ) (τ := τ) origin frame original value arithmetic).run st =
+      (.ok ⟨origin, frame, original, value, arithmetic, st⟩, st) := rfl
+
+theorem prepareWrite_run (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout τ)
+    (st : StageState E Γ) :
+    (prepareWrite saved scalar).run st =
+      (.ok { origin := saved.origin
+             invocation := saved.snapshot.core.active.invocation
+             frame := saved.frame
+             original := saved.original
+             value := scalar
+             arithmetic := saved.arithmetic }, st) := rfl
+```
+
+These equations specify bookkeeping only; they do not prove the actual evaluator
+calls these helpers at the required cut. The recursive assignment equation must
+supply the origin/frame/syntax and arithmetic provenance of the just-completed
+RHS, then preserve `saved` across destination evaluation. Its later scalar is the
+result of `get saved.value`, not an independently supplied agreement premise.
+The saved snapshot and current state may differ after destination evaluation;
+`prepareWrite` uses the saved invocation and leaves the current state intact.
+No external receipt, projectability test, target result or producer-success test
+selects these arguments. If destination evaluation or extraction fails, no
+`PreparedValue` is returned. A reachability proof must also establish that
+successful destination evaluation restores the actual outer invocation/frame.
+Heterogeneous copy retains `saved.value` at its original RHS type and uses its
+separate copy protocol; this same-type `prepareWrite` is not its constructor.
+
+`originalSnapshot` retains the exact original state supplied to `stable`, at its
+own context. An enabled staged run initializes it from its actual entry and keeps
+it immutable; it is not current state, a rollback target or permission to project.
+Canonical legacy-result injection instead applies `stable` to the returned state,
+so that wrapper's snapshot is the original result state, not the execution entry.
+Do not infer initial-state association from it: that association still comes from
+the actual original execution and its independently associated annotation.
+Current locals and function locals are exclusively
+`active.values` and staged `fnLocals`. `backing.fnLocals` and `backing.heap` are
+backing data while their staged representations are active; no helper may choose
+between the two representations according to projectability. Events, logs and
+resource cursor use the authoritative fields in `backing`, with no independently
+mutable duplicates. The original execution journal remains in `backing.ex`;
+world/transient backing is fixed while its overlay undo stack is active. Original
+no-overlay helpers may not mutate it behind a pending effective view.
+
+`Visit.parameterCount` retains Source's `nps`, the parameter count used for
+return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
+arguments of execution and reachability laws, not fields of recorded visits.
+This avoids recording fuel-only differences in completed histories, but does not
+prove stability or any fuel correspondence. Timeout remains a distinct halt.
+
+`StateCore` contains no history or receipt embedding history. `HistoryData` is
+also history-free: prepared/check/write payloads are the earlier pure records,
+not execution functions, state-agreement proofs or arbitrary transition callbacks.
+A history step stores a complete core snapshot at its actual context; its explicit
+references are indices strictly below that step. `snapshotAt` must reconstruct
+that entry's core together with its entire history prefix through the entry,
+not pair an old core with the current later history. The newest-entry equation
+returns the stored core and the whole current `History.step`; older-entry lookup
+recurses into its predecessor. Thus every recovered snapshot retains all preceding
+overlay versions without a recursive record containing itself.
+
+The interpreter alone computes visits, payloads, references and snapshot cuts.
+Bounds on references establish only existence of an earlier entry, not that it is
+the correct operand, frame or write. Prove the actual predecessor relation from
+closed transitions. History tags are not those transitions: exact local writes,
+account/transient mutation, heap allocation/update/install/restore, capture and
+scope/call cleanup equations remain required. Do not accept an arbitrary history
+or a well-formedness certificate as a parent input.
+
+`CheckFailure.input` distinguishes an ordinary operation guard from a reached
+narrow guard. Ordinary refusal can precede destination resolution/write, so it
+must not require a fictitious `ReachedStage` write/capture receipt. The before
+and after contexts are retained independently; exact constructor laws must derive
+their real relationship. In particular, declarations and heterogeneous copies
+need their own provenance equations; the same-context assignment receipt alone
+does not cover them. Each narrow failure must be derived from its actual prior
+write/capture and policy, even though its raw record is constructible as data.
+
+These halt constructors distinguish candidate observations; they do not approve
+assertion catch semantics or cleanup. Only execution laws may establish that a
+reachable refusal has the actual ignoring policy and a false successful check,
+or that a reachable assertion has the actual checking/panic-data interpretation.
+Original halts retain their exact payload; no capacity halt, timeout conversion
+or synthetic Source state is introduced by this representation.
+
+`sub` must restore the saved outer `LocalFrame` on success and failure while
+retaining inner global/overlay changes. Declaration context extension remains
+in `StageOut.normal`, as in Source, not in a silently changed outer monad context.
+Rollback changes the specified journal/log prefixes only; it does not restore
+locals, captures or heap. Staged modifier/placeholder continuations must be closed
+control data preserving actual body lookup and staged locals. Original `Source.Ph`
+contains original locals and cannot silently stand in for them; no function field
+is added to `StateCore` to hide that remaining evaluator obligation.
+
+A staged continuation must retain the actual original body/signature, decorated
+remaining modifier arguments, structural paths and call stack, with staged
+`orig` locals distinct from current staged `fnLocals`. At a placeholder, preserve
+Source's context-equality check before either resume path. The legacy pipeline
+uses current function locals; viaIR zeroes the return slots of retained continuation
+locals `orig`, captured after that modifier's argument evaluation, not necessarily
+function-entry locals or `originalSnapshot`. Neither path may substitute the other or project pending
+locals to obtain an original `Ph`. At zero horizon, timeout precedes this check.
+For `runMods`, preserve argument evaluation before dispatched modifier-body lookup,
+then the parameter-context check,
+saving the outer function locals, installing the reached argument-evaluation
+locals, attempted execution, reading returned function locals, restoring the saved
+ones, then propagating the outcome or checking the returned context. Derive these
+ordered equations for the closed evaluator, including failure states and the
+separately reviewed refusal/assertion cleanup. A stored resume callback or a
+caller-supplied continuation/frame certificate cannot replace those equations.
+
+`stable` embeds an arbitrary original state: `originalSnapshot` retains that exact
+state at its own context, `backing` is its global state, and active/staged function
+locals embed its actual locals. Override/undo/history tables and captures are
+empty; heap space 0 contains its original heap with `next = heap.next`; root
+invocation is 0 and fresh heap/invocation counters start at 1.
 It is total on all original states; no new well-formedness admission is requested.
 Reachability must prove freshness, scope consistency and heap bounds from this
 initializer and the closed transitions, not accept them as caller certificates.
@@ -444,7 +789,7 @@ helper performs them; the effect constructor does not make a failing write valid
 
 `undoOne` pops a table snapshot and restores that table exactly. If overlay undo
 is empty it applies Source.ExecState.undo to backing execution state. The effective
-journal length is `undo.length + base.2.ex.journal.length`. Reached marks save that
+journal length is `undo.length + backing.ex.journal.length`. Reached marks save that
 length and log length; `rollbackTo` performs the exact difference in undo steps
 then the original log drop. Reachability proves the tables are back at their
 initial form before undo crosses into inherited journal entries. Snapshotting the
@@ -594,7 +939,7 @@ entered calls, try/catch/self and lazy recursive bodies. Retain actual declarati
 constructor lookup and arbitrary modifier/placeholder continuations. Reuse
 `Source.AssumptionV2` bodies indexed by originals and programs indexed by actual
 lookup; do not import the decoder or duplicate its equations. Exact operation/narrow
-constructors and staged states remain unspecified, so the interface is not adoptable.
+constructors and staged transitions remain unspecified, so the interface is not adoptable.
 
 Required signatures below do not assert that `Decoration`, `StageState` or execution
 exists. `inject` embeds complete original results/stable states; it cannot turn a
@@ -727,13 +1072,15 @@ The local compatibility matcher is precisely
 For a fixed proved projection its equivalence with Final is a local lemma, not a
 new parent premise. The existing AnnotationInputProposal.Matches requires an
 ordinary projection for every non-exhausted target result. The lossless wrapper
-alone does not supply that projection. Two routes therefore remain distinct for
-semantic-owner decision: prove actual cleanup/normalization at the selected
-observation boundary yields the required original result, or design an additive
-pending-failure matcher whose production-stage/cleanup derivation retains the
-unprojectable raw state. The latter does not instantiate the existing matcher by
+alone does not supply that projection. An additive versioned pending-failure matcher may be designed alongside the
+frozen interface under R11 (H314, narrowed H1392); that permission does not
+approve its semantics or supply the universal frozen parent bridge. Its proposed
+production-stage/cleanup derivation must retain unprojectable raw states. It must
+also establish the actual boundary normalization/projection wherever needed to
+discharge the existing matcher. It does not instantiate that matcher by
 definition; frozen V2 and the existing ProposedContract remain unchanged separate
-obligations. Equal error labels alone cannot discharge either route. Target error
+obligations. No pending-failure clause or observation equivalence is adopted
+before substantive semantic-owner and live-consumer review. Equal error labels alone cannot discharge either route. Target error
 results have no failed post-state to invent or compare with a fabricated Source
 uint8 value. Targets occur only in correspondence propositions, never reference
 execution, annotation selection, projection or receipt construction.
