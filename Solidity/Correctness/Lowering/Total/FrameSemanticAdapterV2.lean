@@ -920,3 +920,66 @@ example (kernel : Goals.elabKernelTotal) (e : SourceExecution source) :
   exact impossible m related
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+private def wideTransferSeed (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy) : Source.ExecState D L T :=
+  ⟨⟨fun a => (Source.Account.empty (L a)).withBalance
+      (if a = 0 then Source.Monetary.wide else 0)⟩, Source.Transient.empty, []⟩
+
+private def wideTransferResult (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy) : Source.ExecState D L T :=
+  ((wideTransferSeed D L T).apply
+    (.account 0 fun a => a.withBalance (Source.Monetary.wide - 1))).apply
+    (.account 1 fun a => a.withBalance 1)
+
+/-- The selected balance view fails funding even when the unchanged Source
+transfer actually succeeds, with its exact account updates and undo journal.
+This concrete initial world is a witness, not an admission restriction. No
+external-call answer is supplied. This is an operation-level boundary, not a
+reached emitted payment or a complete compiler-result inequivalence claim. -/
+theorem candidateJ_transfer_obstruction (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy)
+    {C : Contract} {G : Ctx} (base : State C G) :
+    let initial := wideTransferSeed D L T
+    let result := wideTransferResult D L T
+    ∃ (low : PrimTy.uint.Denote) (high : Nat),
+      Source.Monetary.wide = low.1.toNat + Source.Monetary.wordLimit * high ∧
+      high = 1 ∧ low.1 = 0 ∧
+      (initial.world.accounts 0).balance = Source.Monetary.wide ∧
+      (initial.world.accounts 1).balance = 0 ∧
+      initial.transferNat 0 1 1 = some result ∧
+      (result.world.accounts 0).balance = Source.Monetary.wide - 1 ∧
+      (result.world.accounts 1).balance = 1 ∧ result.transient = initial.transient ∧
+      result.journal = [.account 1 (initial.world.accounts 1),
+        .account 0 (initial.world.accounts 0)] ∧
+      (∀ a c v i st, (initial.enter a c v i st).rollback result = initial) ∧
+      ({ base with selfBalance := low, net := [] } : State C G).canPay
+        (Simulation.wordDenote ⟨1, by decide⟩)
+        (Simulation.wordDenote ⟨1, by decide⟩) = false := by
+  dsimp only
+  have ne : (0 : Roadmap.Address) ≠ 1 := by decide
+  have balances :
+      ((wideTransferSeed D L T).world.accounts 0).balance = Source.Monetary.wide ∧
+      ((wideTransferSeed D L T).world.accounts 1).balance = 0 := by
+    constructor <;> simp [wideTransferSeed, Source.Account.withBalance, ne, Ne.symm ne]
+  have execution : (wideTransferSeed D L T).transferNat 0 1 1 =
+      some (wideTransferResult D L T) := by
+    simp only [Source.ExecState.transferNat, ne, if_false, balances.1, balances.2]
+    rfl
+  obtain ⟨low, high, reconstructed, hi, lo, _, funding⟩ :=
+    candidateJ_funding_obstruction base (Simulation.wordDenote ⟨1, by decide⟩)
+  refine ⟨low, high, reconstructed, hi, lo, balances.1, balances.2, execution,
+    ?_, ?_, rfl, ?_, ?_, funding⟩
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_other _ ne, Source.World.set_get, Source.Account.withBalance]
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_get, Source.Account.withBalance]
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_other _ (Ne.symm ne)]
+    rfl
+  · intro a c v i st
+    exact Source.rollback_transferNat _ _ ne 1 execution a c v i st
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
