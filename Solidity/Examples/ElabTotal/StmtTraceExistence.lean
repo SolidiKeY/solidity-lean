@@ -432,6 +432,125 @@ theorem preparation_refuses_before_final :
 #print axioms preparation_then_final
 #print axioms preparation_refuses_before_final
 
+private def selectedSites : List DecodeSite :=
+  [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩,
+   ⟨.stmt .revert, { scope with top := false }, (boolState, 10), preparedMemo⟩,
+   ⟨.stmt .brk, { scope with top := false }, (boolState, 12), thenMemo⟩]
+
+/-- The selected callbacks observe the previous callback's complete snapshot. -/
+theorem selected_callback_threading :
+    probe false (.hoist (.call "condition" [])) scope (boolState, 3) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) ∧
+    probe false (.stmt .revert) { scope with top := false } (boolState, 10) preparedMemo =
+      .ok (([], (boolState, 12)), thenMemo) ∧
+    probe false (.stmt .brk) { scope with top := false } (boolState, 12) thenMemo =
+      .ok (([], (boolState, 24)), returnedMemo) := by
+  exact ⟨prepared_result, rfl, rfl⟩
+
+/-- Entering the else callback before the then callback fails its actual snapshot check. -/
+theorem else_before_then_refuses :
+    probe false (.stmt .brk) { scope with top := false } (boolState, 10) preparedMemo =
+      .error "else snapshot" := by rfl
+
+private theorem successful_scope_trace (s : RawStmt) (n m : Nat)
+    (before after : CallMemo)
+    (returned : probe false (.stmt s) { scope with top := false } (boolState, n) before =
+      .ok (([], (boolState, m)), after)) :
+    DecodeTraceV2 contract (probe false)
+      (fun K => elabScopeWith contract
+        (elabBranchWith contract (fun t => K (.stmt t))) boolState.toNCtx [s])
+      scope (boolState, n) before
+      [⟨.stmt s, { scope with top := false }, (boolState, n), before⟩] := by
+  have list_returned :
+      elabStmtsPWith contract (fun t => probe false (.stmt t)) [s]
+        { scope with top := false } (boolState, n) before =
+        .ok (([], (boolState, m)), after) := by
+    change (do
+      let ((P, next), memo) ← probe false (.stmt s)
+        { scope with top := false } (boolState, n) before
+      pure ((P ++ [], next), memo)) = _
+    rw [returned]
+    rfl
+  have branch_returned :
+      elabBranchWith contract (fun t => probe false (.stmt t)) [s]
+        scope (boolState, n) before = .ok (([], (boolState, m)), after) := by
+    change (do
+      let ((P, next), memo) ← elabStmtsPWith contract (fun t => probe false (.stmt t)) [s]
+        { scope with top := false } (boolState, n) before
+      pure ((P, (boolState, next.2)), memo)) = _
+    rw [list_returned]
+    rfl
+  unfold elabScopeWith
+  apply DecodeTraceV2.bindOk (es := [⟨.stmt s, { scope with top := false },
+    (boolState, n), before⟩]) (fs := []) (returned := branch_returned)
+  · unfold elabBranchWith
+    apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+    apply DecodeTraceV2.bindOk (es := [⟨.stmt s, { scope with top := false },
+      (boolState, n), before⟩]) (fs := []) (returned := list_returned)
+    · apply DecodeTraceV2.reader
+      simp only [elabStmtsPWith]
+      apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) returned
+      exact .ofV1 (.constant _ _ _ _)
+    · exact .ofV1 (.constant _ _ _ _)
+  · exact .ofV1 (.constant _ _ _ _)
+
+private theorem successful_final_trace :
+    DecodeTraceV2 contract (probe false)
+      (fun K => (callBodyRec contract K).elabStmt1 (.ite (.name "ok") [.revert] [.brk]))
+      scope (boolState, 10) preparedMemo selectedSites.tail := by
+  simp only [StmtConditional.statementFinal_eq, final_ite_eq, finalIte]
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _))
+  · simp only [checkIn, ElabM.lift, checked_condition]
+    rfl
+  · apply DecodeTraceV2.bindOk (successful_scope_trace .revert 10 12 preparedMemo thenMemo rfl)
+    · rfl
+    · apply DecodeTraceV2.bindOk (successful_scope_trace .brk 12 24 thenMemo returnedMemo rfl)
+      · rfl
+      · exact .ofV1 (.constant _ _ _ _)
+
+/-- The actual successful entry selects preparation, then revert, then break,
+at the reader, counter and memo reached by each preceding callback. -/
+theorem preparation_then_final_trace :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.stmt root))
+      scope (boolState, 3) seed selectedSites := by
+  simp only [root_entry]
+  apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) prepared_result
+  exact .bindOk successful_final_trace final_result (.ofV1 (.constant _ _ _ _))
+
+/-- The same three-site certificate accompanies the complete intrinsic result. -/
+theorem preparation_then_final_certified :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.stmt root))
+      scope (boolState, 3) seed selectedSites ∧
+    knotF contract (probe false) (.stmt root) scope (boolState, 3) seed =
+      .ok (([.of boolState.toNCtx (.ite (.simple (.local .here)) .nil .nil)],
+        (boolState, 24)), returnedMemo) :=
+  ⟨preparation_then_final_trace, preparation_then_final⟩
+
+/-- Arbitrary ranks give whole-entry cut equality when the three
+selected callbacks strictly descend. This makes no unconditional stability claim. -/
+theorem preparation_then_final_cut
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α)
+    (prepare_lt : WellFoundedRelation.rel (μ (.hoist (.call "condition" [])) scope) level)
+    (then_lt : WellFoundedRelation.rel (μ (.stmt .revert) { scope with top := false }) level)
+    (else_lt : WellFoundedRelation.rel (μ (.stmt .brk) { scope with top := false }) level) :
+    knotF contract (probe false) (.stmt root) scope (boolState, 3) seed =
+      knotF contract (cut μ level (probe false)) (.stmt root) scope (boolState, 3) seed := by
+  apply knotF_stmt_cut_intermediate_v2 contract μ level (probe false) root scope (boolState, 3) seed
+  refine ⟨selectedSites, preparation_then_final_trace, ?_⟩
+  intro site hs
+  simp only [selectedSites, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl
+  · exact prepare_lt
+  · exact then_lt
+  · exact else_lt
+
+#print axioms preparation_then_final_trace
+#print axioms preparation_then_final_certified
+#print axioms preparation_then_final_cut
+
 private def finalRefusal : DecodeKnot contract
   | .stmt .revert => do
     let _ ← probe false (.stmt .revert)

@@ -290,6 +290,30 @@ theorem signed_operand_collision (sc : ElabScope) (memo : CallMemo) :
 #print axioms signed_operand_capture
 #print axioms signed_operand_collision
 
+/-- The actual public assignment helper emits a same-width signed writeback. -/
+theorem named_signed_writeback (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 C (.assign (.name "x") (.name "y")) sc
+      ([("y", .val .int 8), ("x", .val .int 8)], 9) memo =
+      .ok (([SStmt.of (ECtx.toNCtx [("y", .val .int 8), ("x", .val .int 8)])
+        (.assignLocal (.there .here) (.simple (.local .here)))],
+        ([("y", .val .int 8), ("x", .val .int 8)], 9)), memo) := by
+  exact elabStmt1_named_assign C [("y", .val .int 8), ("x", .val .int 8)]
+    "x" "y" .int 8 9 rfl rfl (.there .here) .here rfl rfl rfl rfl sc memo
+
+/-- Destination/source aliasing remains admitted at native unsigned width. -/
+theorem named_unsigned_alias_writeback (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 C (.assign (.name "x") (.name "x")) sc
+      ([("x", .val .uint 256)], 4) memo =
+      .ok (([SStmt.of (ECtx.toNCtx [("x", .val .uint 256)])
+        (.assignLocal .here (.simple (.local .here)))],
+        ([("x", .val .uint 256)], 4)), memo) := by
+  exact elabStmt1_named_assign C [("x", .val .uint 256)]
+    "x" "x" .uint 256 4 rfl rfl .here .here rfl rfl rfl rfl sc memo
+
+#print axioms elabStmt1_named_assign
+#print axioms named_signed_writeback
+#print axioms named_unsigned_alias_writeback
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing

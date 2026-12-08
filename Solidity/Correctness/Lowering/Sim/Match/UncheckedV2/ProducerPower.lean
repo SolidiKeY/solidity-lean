@@ -1269,4 +1269,171 @@ theorem preprocess_signed_power [FreshNames] (C : Contract) (rc : ElabRec C) (Γ
   case declStorage T x init => cases init <;> rfl
   case declMemory T x init => cases init <;> rfl
 
+/-- The actual public list entry hands this explicit region to its sole
+public statement call, preserving both elaboration state layers. -/
+theorem entry_raw [FreshNames] (K : Contract) (destination base exponent : String)
+    (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    Solidity.elabStmtsP K (raw destination base exponent) scope st memo =
+      Solidity.elabStmtP K (.unchecked
+        [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+        scope st memo := by
+  simp only [raw, Solidity.elabStmtsP_cons, Solidity.elabStmtsP_nil, pure_bind,
+    List.append_nil, bind_pure]
+
+private theorem branch_single_run [FreshNames] (K : Contract)
+    (stmt : RawStmt → ElabM (SProg K)) (s : RawStmt)
+    (scope : ElabScope) (names : ECtx) (counter : Nat) (memo : CallMemo) :
+    elabBranchWith K stmt [s] scope (names, counter) memo =
+      (stmt s {scope with top := false} (names, counter) memo).map
+        (fun ((code, st), m) => ((code, (names, st.2)), m)) := by
+  have single : elabStmtsPWith K stmt [s] = stmt s := by
+    simp only [elabStmtsPWith, pure_bind, List.append_nil, bind_pure]
+  rw [elabBranchWith, single]
+  change (do
+    let ((code, st), m) ← stmt s {scope with top := false} (names, counter) memo
+    pure ((code, (names, st.2)), m)) = _
+  cases h : stmt s {scope with top := false} (names, counter) memo with
+  | error err => rfl
+  | ok out => rcases out with ⟨⟨code, after, next⟩, m⟩; rfl
+
+/-- Actual unchecked-arm dispatch, retaining the supplied branch callback
+and every scope field except the unchecked flag. -/
+theorem unchecked_power_branch [FreshNames] (K : Contract) (rc : ElabRec K)
+    (destination base exponent : String) (scope : ElabScope) (names : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    elabStmt1With K rc (.unchecked
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+      scope (names, counter) memo =
+    rc.elabBranch [.assign (.name destination) (.binop .powW (.name base) (.name exponent))]
+      {scope with unchecked := true} (names, counter) memo := by
+  change (do
+    let body ← ElabM.lift (uncheckStmts
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+    withReader (fun (sc : ElabScope) => {sc with unchecked := true})
+      (rc.elabBranch body) : ElabM (SProg K)) scope (names, counter) memo = _
+  rw [uncheck_assignment]
+  rfl
+
+/-- The transparent unchecked arm with the actual public callback record
+respells power and restores caller locals on success. The body's counter and
+memo are retained; all errors propagate. Its public statement call stays explicit. -/
+theorem unchecked_power_arm [FreshNames] (K : Contract)
+    (destination base exponent : String) (scope : ElabScope) (names : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    elabStmt1With K (elabRecCore K ()) (.unchecked
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+      scope (names, counter) memo =
+    (Solidity.elabStmtP K
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      {scope with unchecked := true, top := false} (names, counter) memo).map
+      (fun ((code, st), m) => ((code, (names, st.2)), m)) := by
+  rw [unchecked_power_branch]
+  change elabBranchWith K (Solidity.elabStmtP K)
+    [.assign (.name destination) (.binop .powW (.name base) (.name exponent))]
+    {scope with unchecked := true} (names, counter) memo = _
+  exact branch_single_run K _ _ _ _ _ _
+
+private theorem signed_readback_eval {K : Contract} {Γ : Ctx} (state : State K Γ)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (word : Val K Γ .uint) :
+    (PowerCaptureTransport.signedReadback width word).evalT state =
+      (word.evalT state).map (fun value =>
+        integerValue (SignedWidthCasts.ty width valid)
+          ((SignedWidthCasts.ty width valid).wrap value.val)
+          ((SignedWidthCasts.ty width valid).wrap_mem value.val)) := by
+  cases evaluated : word.evalT state with
+  | error halt =>
+    by_cases narrow : width < 256 <;>
+      simp only [PowerCaptureTransport.signedReadback, narrow, ↓reduceDIte,
+        Val.evalT, evaluated, bind, Except.bind, Except.map]
+  | ok value =>
+    have bounds : Source.IntTy.u256.lo ≤ value.val ∧ value.val ≤ Source.IntTy.u256.hi := by
+      have range : 0 ≤ value.val ∧ value.val < Semantics.uintBound :=
+        of_decide_eq_true value.property
+      change 0 ≤ value.val ∧ value.val ≤ Semantics.uintBound - 1
+      omega
+    have read : word.evalT state = .ok (integerValue .u256 value.val bounds) := evaluated
+    exact PowerCaptureTransport.signedReadback_run state width valid word value.val bounds read
+
+/-- The actual signed-readback checker followed by evaluation wraps the actual
+word-power result at every supported signed width and propagates its exact halt.
+No successful evaluation, emitted program or Source-slot agreement is assumed. -/
+theorem signed_power_check_eval [FreshNames] (K : Contract) (names : NCtx)
+    (base exponent : String) (width : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (state : State K names.ctx) :
+    (check K names .int (signedAt width (.binop .powW (.name base) (.name exponent)))).map
+      (fun value => value.evalT state) =
+      .ok (((Val.binop .powW rfl rfl (.simple (.local input))
+        (.simple (.local power))).evalT state).map (fun value =>
+          integerValue (SignedWidthCasts.ty width valid)
+            ((SignedWidthCasts.ty width valid).wrap value.val)
+            ((SignedWidthCasts.ty width valid).wrap_mem value.val))) := by
+  rw [signed_power_check K names base exponent width input power
+    baseType baseIndex exponentType exponentIndex]
+  exact congrArg Except.ok (signed_readback_eval state width valid _)
+
+/-- Actual checking of unsigned power after width preprocessing selects the
+existing TypedPower value at every supported width. Intrinsic operand slots may
+alias; Source-to-slot correspondence is a separate obligation. -/
+theorem unsigned_power_check [FreshNames] (K : Contract) (names : NCtx)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (base exponent : String) (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    check K names .uint (if 256 ≤ width then .binop .powW (.name base) (.name exponent)
+      else .binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2^width))) =
+      .ok (TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local input)) (.simple (.local power))) := by
+  have checked := word_power_checks K names base exponent input power
+    baseType baseIndex exponentType exponentIndex
+  change check K names .uint _ = .ok (UnsignedCasts.castValue width
+    (.binop .powW rfl rfl (.simple (.local input)) (.simple (.local power))))
+  by_cases narrow : width < 256
+  · have hs := UncheckedQuotRemProducerV2.synth_uint_literal_op K names .mod
+      (.binop .powW (.name base) (.name exponent)) _ (2^width)
+      (UnsignedNarrowing.modulus_range width narrow) rfl (Or.inr (Or.inl rfl))
+      rfl rfl checked.1 checked.2
+    have hc := UncheckedQuotRemProducerV2.check_binary_value K names .uint .mod
+      (.binop .powW (.name base) (.name exponent)) (.num (2^width)) _ rfl rfl hs
+    simpa only [show ¬256 ≤ width by omega, ↓reduceIte,
+      UnsignedCasts.castValue, narrow, ↓reduceDIte] using hc
+  · simpa only [show 256 ≤ width by omega, ↓reduceIte,
+      UnsignedCasts.castValue, narrow, ↓reduceDIte] using checked.2
+
+/-- Actual unsigned power preprocessing and checking compose without assuming
+either output. Raw base metadata and parsed intrinsic lookup are kept distinct. -/
+theorem unsigned_power_preprocess_check [FreshNames] (K : Contract) (names : ECtx)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) (base exponent : String)
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (input power : Idx names.toNCtx.ctx (.val .uint))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    (narrowPure K true names (.binop .powW (.name base) (.name exponent)) >>=
+      check K names.toNCtx .uint) =
+      .ok (TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local input)) (.simple (.local power))) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) :=
+    UncheckedQuotRemProducerV2.raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (if 256 ≤ width then .binop .powW (.name base) (.name exponent)
+        else .binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2^width))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  rw [narrowed]
+  exact unsigned_power_check K names.toNCtx width valid base exponent input power
+    baseType baseIndex exponentType exponentIndex
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

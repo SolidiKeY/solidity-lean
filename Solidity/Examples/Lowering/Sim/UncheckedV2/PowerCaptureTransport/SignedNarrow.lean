@@ -40,6 +40,25 @@ example : (signedPrefix 8 (.user "base") (.user "result") .here
   · rfl
   · rfl
 
+/-- `int8 a = -128; unchecked { a = a ** 2; }` wraps to zero at
+ the smallest admitted signed width while retaining the unsigned base capture. -/
+example : (signedPrefix 8 (.user "base") (.user "result") (.there .here)
+    (.simple (.local (.there .here))) (.simple (.lit 2 (by decide)))).run
+      (initial (-128) (by decide)) =
+    .ok ⟨(((initial (-128) (by decide)).setLocal (.there .here) ⟨0, by decide⟩).push
+      (t := .val .uint) ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808, by decide⟩).push
+      (t := .val .int) ⟨0, by decide⟩, List.prefix_refl _⟩ := by rfl
+
+/-- `int8 z; int8 a = 3; uint8 b = 5; unchecked { z = a ** b; }`
+reads the caller exponent behind the new base capture: 3**5 wraps to -13. -/
+example : (signedPrefix 8 (.user "base") (.user "result") (.there .here)
+    (.simple (.local (.there (.there .here)))) (.simple (.local (.there .here)))).run
+      ((initial 3 (by decide)).push (t := .val .uint) ⟨5, by decide⟩) =
+    .ok ⟨(((((initial 3 (by decide)).push (t := .val .uint) ⟨5, by decide⟩).setLocal
+      (.there .here) ⟨-13, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩).push
+      (t := .val .int) ⟨-13, by decide⟩), List.prefix_refl _⟩ := by rfl
+
+#print axioms SignedNarrow.related_after_assignment
 #print axioms SignedNarrow.readback_error
 #print axioms SignedNarrow.exponent_error
 #print axioms SignedNarrow.selected_read
