@@ -1124,4 +1124,28 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
 
 #print axioms ProducerPower.unsigned_assignment_preprocess
 
+/-- The non-refusal branch permits a wider destination and arbitrary raw metadata. -/
+example (rows : List (String × Nat)) :
+    fitCheck C [("a", .val .uint 8 rows)] .uint 16
+      (lowBits 8 (.binop .powW (.name "a") (.name "a"))) = .ok () := by
+  rw [ProducerPower.unsigned_power_fit C [("a", .val .uint 8 rows)] "a" "a" 8 16 rows rfl]
+  rfl
+
+/-- The native-width early return remains exact even with aliased operands. -/
+example (rows : List (String × Nat)) :
+    fitCheck C [("a", .val .uint 256 rows)] .uint 256
+      (lowBits 256 (.binop .powW (.name "a") (.name "a"))) = .ok () := by
+  rw [ProducerPower.unsigned_power_fit C [("a", .val .uint 256 rows)] "a" "a" 256 256 rows rfl]
+  rfl
+
+/-- The largest supported narrowing refusal retains its exact diagnostic. -/
+example (rows : List (String × Nat)) :
+    fitCheck C [("a", .val .uint 256 rows)] .uint 248
+      (lowBits 256 (.binop .powW (.name "a") (.name "a"))) =
+      .error "a uint where a uint248 is expected: write uint248(…)" := by
+  rw [ProducerPower.unsigned_power_fit C [("a", .val .uint 256 rows)] "a" "a" 256 248 rows rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_power_fit
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

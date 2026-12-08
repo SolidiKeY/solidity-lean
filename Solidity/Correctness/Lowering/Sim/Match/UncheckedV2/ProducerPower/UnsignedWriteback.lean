@@ -110,4 +110,31 @@ theorem unsigned_assignment_preprocess [FreshNames] (K : Contract) (names : ECtx
     | simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs, lift_ok, hp, checkIn,
         checked]; rfl
 
+/-- The actual unsigned assignment fit check has exactly the declared-width
+refusal below. Raw base metadata and all aliases are retained; destination widths
+at or above the native word width follow the existing early-success branch. -/
+theorem unsigned_power_fit [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (width destinationWidth : Nat) (rows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows)) :
+    fitCheck K names .uint destinationWidth
+      (lowBits width (.binop .powW (.name base) (.name exponent))) =
+      if 256 ≤ destinationWidth then .ok ()
+      else if destinationWidth < width then
+        .error s!"a {tyName .uint width} where a {tyName .uint destinationWidth} is expected: write {tyName .uint destinationWidth}(…)"
+      else .ok () := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) := raw_name_type K names base .uint width rows rawBase
+  have tr : intTyOf K names (lowBits width (.binop .powW (.name base) (.name exponent))) =
+      some (.uint, width) := by
+    unfold lowBits
+    split
+    · exact typed
+    · change joinIT (intTyOf K names (.binop .powW (.name base) (.name exponent))) none = _
+      rw [typed]
+      rfl
+  have nonlit : (lowBits width (.binop .powW (.name base) (.name exponent))).litVal? = none := by
+    unfold lowBits
+    split <;> rfl
+  by_cases wide : 256 ≤ destinationWidth <;> simp [fitCheck, wide, nonlit, tr] <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
