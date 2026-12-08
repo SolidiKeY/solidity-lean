@@ -842,6 +842,23 @@ journal rollback. Materialization must convert effective views and all undo
 entries together; normalizing a value may not add a write or journal entry or
 mutate backing storage while retaining snapshots relative to its previous value.
 
+The experimental `StorageUpdates` companion implements typed `StoreView.set`,
+`AccountView`, `Accounts`, `Transients`, `OverlayUndo` and a local `JournalView`
+bundling backing execution state with the effective tables and their snapshots.
+`StorageOp` has only persistent-cell, transient-cell and balance constructors with
+evaluated values. `JournalView.apply/undoOne/journalLength` satisfy exact undo,
+unchanged backing, journal growth, address-disjointness and effective-update laws;
+`set_original_cell` proves pointwise original storage compatibility. Same-value
+writes still snapshot the table and increment the effective journal length.
+`JournalReachable` starts at `ofExec` and closes under these local updates;
+`reachable_undo` derives closure under undo. `reachable_empty_tables` and
+`reachable_inherited_undo` derive the absence of stale tables and exact inherited
+undo at the empty-overlay boundary. Arbitrary manually constructed views do not
+satisfy that boundary theorem automatically. The eventual evaluator must derive
+membership, never require it as a new parent admission condition. Static/type
+checks, ordered transfers, log rollback, whole-state cleanup, journal materialization
+and correspondence to actual Source execution remain separate unfinished work.
+
 **Heap equations.** `heapGet space a` selects the newest object override at `a`,
 otherwise embeds `space.base.get a`. `alloc object` returns `space.next`, prepends
 that exact staged object, and increments next by one. `write a object` checks
