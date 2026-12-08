@@ -1410,4 +1410,41 @@ theorem evalCarrier_uncheckedNegation_model {E : Source.Env} {Γ : Ctx} (t : Int
         refine ⟨w, hm, ?_⟩
         simpa only [IntegerUnary.toSource, hs] using run
 
+/-- Checked unsigned negation is actual model subtraction of the operand from
+zero after the actual Source child. Every fuel, child error, arithmetic panic and
+complete post-state is retained; raw-region mode selection remains downstream. -/
+theorem evalCarrier_checkedUnsignedNegation_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.unary .neg a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G { F with checked := true } n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) =>
+          (match CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) with
+            | some w => .ok (.val (ofModel ⟨false, bits⟩ w))
+            | none => .error (.revert (Source.panicData .arithmetic)), post) := by
+  rw [evalCarrier_unary_run]
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only
+    generalize h : (evalCarrier G { F with checked := true } n a plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val v =>
+        simp only [IntegerUnary.toSource]
+        rw [checkedUnsignedNegation_agrees bits v]
+        cases CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) <;> rfl
+
 end Solidity.Source.ModelWidthV2

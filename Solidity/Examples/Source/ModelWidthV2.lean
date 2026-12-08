@@ -873,4 +873,21 @@ example {D : Solidity.Source.Layout} (t : Integer) (v : Value D (.integer t)) :
 #print axioms uncheckedNegation_agrees
 #print axioms evalCarrier_uncheckedNegation_model
 
+/-- Checked negation retains the successful RHS write on arithmetic failure. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Negating zero succeeds and retains the actual RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 0 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 0 (by decide)) .nil, state)) := rfl
+
+#print axioms evalCarrier_checkedUnsignedNegation_model
+
 end Solidity.Examples.Source.ModelWidthV2
