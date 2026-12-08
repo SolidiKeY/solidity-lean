@@ -114,6 +114,23 @@ theorem explicit_value_256_to_u8_wraps {E : Env} {Γ : RCtx}
 partial scalar projection cannot manufacture an original uint8 value. -/
 example {D : Layout} :
     Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
-      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 256)) = none := rfl
+      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 256)) = none :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_wide_out_of_range
+    IntTy.u8 false 256 (by decide) (by decide)
+
+/-- The same declared boundary projects its largest representable value unchanged. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 255)) =
+      some (intWrap IntTy.u8 255) :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_wide_in_range
+    IntTy.u8 false 255 (by decide) (by decide)
+
+/-- Ordinary Boolean values require no numeric guard or invented arithmetic. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (Correctness.Lowering.Total.OperationOverflowReference.Candidate.embed
+        (Val.bool (D := D) true)) = some (.bool true) :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_embed _
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
