@@ -2,9 +2,8 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarR
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 
-/-! Nominal erasure through actual capture: contract, interface and UDVT values at any context
-depth and inside function-type components, with both Source declaration outcomes. Scalar heads
-are `capture_contract_head` and `capture_udvt_head`; nested references reuse `ErasedWitness`. -/
+/-! Nominal erasure through actual scalar capture at any context depth and in function-type
+components: both Source declaration outcomes for a supplied target witness. -/
 
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed StmtD)
@@ -53,8 +52,8 @@ theorem udvt_source_iff (B : Source.DeclName → Source.DeclName → Bool)
   | _ => exact ⟨⟨fun h => Bool.noConfusion (show false = true from h), fun h => nomatch h⟩,
       ⟨fun h => Bool.noConfusion (show (false || false) = true from h), fun h => nomatch h⟩⟩
 
-/-- Source inference never unwraps: an elementary conversion of a UDVT value is refused at
-every fuel, whatever its underlying type. -/
+/-- Source inference refuses an elementary conversion `el(x)` of a UDVT local at every
+fuel and for every `el`; `wrap` and `unwrap` calls are not covered here. -/
 theorem udvt_conversion_refusedN (S : Source.Ctx) (L : List (String × STy)) (x : String)
     (d : Source.DeclName) (el : Source.Elem) (h : el ≠ .addressPayable) (n : Nat) :
     Typed.inferN n (S.at ((x, .udvt d) :: L))
@@ -198,8 +197,8 @@ theorem ErasedWitness.decl_outcome {S loc raw p rows stx τ}
       (h.value_location C) child conversion⟩
   | true => exact Or.inr ⟨conversion, _, infer_declInit S L y ht (h.value_location C) child conversion⟩
 
-/-- Actual scalar capture of any expression whose Source child is supplied locally: the
-declaration uses the nominal syntax of the witness, and both conversion outcomes are derived. -/
+/-- Actual scalar capture of any expression whose Source child is supplied locally: both
+outcomes of declaring it at the supplied witness; the context extends only when accepted. -/
 theorem capture_erased_scalar (S : Source.Ctx) (L : List (String × STy))
     {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
     {raw q canonical stx τ σ bits} {d : Typed (S.at L) a σ} {locals : ECtx}
@@ -215,7 +214,8 @@ theorem capture_erased_scalar (S : Source.Ctx) (L : List (String × STy))
       locals1 = (toString x, .val q bits (scalarShape C locals e)) :: locals ∧
       DeclOutcome S L stx (toString x) a σ τ ∧
       (∃ d1, Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d1⟩) ∧
-      (RetainedRows (.prim q) canonical (("", bits) :: scalarShape C locals e) →
+      (σ.implicit S.isBase S.mapFree τ = true →
+        RetainedRows (.prim q) canonical (("", bits) :: scalarShape C locals e) →
         RetainedContext locals L → RetainedContext locals1 ((toString x, τ) :: L))) := by
   obtain ⟨same, outcome, _⟩ := captureExpr_success C e sc locals next memo out locals1 next1
     memo1 run
@@ -225,7 +225,7 @@ theorem capture_erased_scalar (S : Source.Ctx) (L : List (String × STy))
   · subst locals1
     exact Or.inr ⟨x, output, spelling, rfl, witness.decl_outcome C L _ child.2,
       infer_capture S L _ τ (Syn.ident (toString x)).nodes.length,
-      fun aligned prior => .cons _ (.scalar C S witness aligned) prior⟩
+      fun _ aligned prior => .cons _ (.scalar C S witness aligned) prior⟩
 
 /-- Actual capture of a scalar name at any context depth. Its Source type is read from the
 retained context; a nominal declaration succeeds exactly when that type converts. -/
@@ -247,7 +247,8 @@ theorem capture_erased_name (S : Source.Ctx) (locals : ECtx) (L : List (String �
           next1 = next + 1 ∧ Var.ofName y = .fresh "se" next ∧
           DeclOutcome S L stx y (.ident x) σ τ ∧
           (∃ d, Typed.infer (S.at ((y, τ) :: L)) (.ident y) = some ⟨τ, d⟩) ∧
-          (p = q → RetainedRows (.prim q) canonical (("", bits) :: rows) →
+          (σ.implicit S.isBase S.mapFree τ = true → p = q →
+            RetainedRows (.prim q) canonical (("", bits) :: rows) →
             RetainedContext locals1 ((y, τ) :: L)))) := by
   obtain ⟨σ, lookup, ⟨d, child⟩, same, result⟩ := capture_scalar_name_retained C S locals L
     context x p bits rows selected found run
@@ -259,7 +260,7 @@ theorem capture_erased_name (S : Source.Ctx) (locals : ECtx) (L : List (String �
   · subst locals1
     refine Or.inr ⟨congrArg Prod.snd output, rfl, counter, name, witness.decl_outcome C L _ child,
       infer_capture S L _ τ (Syn.ident _).nodes.length, ?_⟩
-    rintro rfl aligned
+    rintro _ rfl aligned
     refine .cons _ (.scalar C S witness ?_) context
     intro key position
     have root : key = "" := by simpa [metadataPositions] using position

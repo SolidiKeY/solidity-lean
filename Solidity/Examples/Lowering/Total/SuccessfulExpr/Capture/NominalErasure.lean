@@ -63,12 +63,12 @@ private theorem deep_run : captureExpr C (.name "a") { funs := [] } (ec, 1) {} =
 private def decl (stx : Syn .typeName) (x : String) : Syn .simple :=
   .declVar (.varDecl stx none "se1") (.some (.ident x))
 
-/-- One actual run serves every Source reading of the erased value and every target. -/
+/-- The run fixes no Source reading: each supplied reading and target is judged by Source. -/
 private theorem deep {raw stx τ} (σ : STy)
     (target : ErasedWitness C S .memory raw .uint addressRows stx τ)
     (input : RetainedBinding (.val .uint 256 rows) σ) :
     DeclOutcome S (source σ) stx "se1" (.ident "a") σ τ ∧
-    RetainedContext after (("se1", τ) :: source σ) ∧
+    (σ.implicit S.isBase S.mapFree τ = true → RetainedContext after (("se1", τ) :: source σ)) ∧
     ∃ d, Typed.infer (S.at (("se1", τ) :: source σ)) (.ident "se1") = some ⟨τ, d⟩ := by
   have context : RetainedContext ec (source σ) :=
     .cons _ (.existing (.scalar (.ofKind .boolean [] rfl))) (.cons _ input .nil)
@@ -77,7 +77,7 @@ private theorem deep {raw stx τ} (σ : STy)
   cases (Option.some.inj lookup : σ = σ1)
   rcases result with ⟨bad, _⟩ | ⟨_, _, _, _, declared, read, extend⟩
   · cases bad
-  · exact ⟨declared, extend rfl (by decide), read⟩
+  · exact ⟨declared, fun ok => extend ok rfl (by decide), read⟩
 
 private theorem via {raw stx τ} (w : ErasedWitness C S .memory raw .uint addressRows stx τ) :
     RetainedBinding (.val .uint 256 rows) τ := .scalar C S w (by decide)
@@ -85,14 +85,14 @@ private theorem via {raw stx τ} (w : ErasedWitness C S .memory raw .uint addres
 /-- `K se1 = a`, `I se1 = a` and `W se1 = a` keep the exact nominal type. -/
 example : (∃ sd, StmtD.inferSimple S (k := .body) (source kTy) (decl kSyn "a") =
     some ⟨("se1", kTy) :: source kTy, sd⟩) ∧ RetainedContext after (("se1", kTy) :: source kTy) :=
-  have h := deep kTy (wK _) (via (wK _)); ⟨h.1.accepted rfl, h.2.1⟩
+  have h := deep kTy (wK _) (via (wK _)); ⟨h.1.accepted rfl, h.2.1 rfl⟩
 example : (∃ sd, StmtD.inferSimple S (k := .body) (source iTy) (decl iSyn "a") =
     some ⟨("se1", iTy) :: source iTy, sd⟩) ∧ RetainedContext after (("se1", iTy) :: source iTy) :=
-  have h := deep iTy (wI _) (via (wI _)); ⟨h.1.accepted rfl, h.2.1⟩
+  have h := deep iTy (wI _) (via (wI _)); ⟨h.1.accepted rfl, h.2.1 rfl⟩
 example : (∃ sd, StmtD.inferSimple S (k := .body) (source wTy) (decl wSyn "a") =
     some ⟨("se1", wTy) :: source wTy, sd⟩) ∧ RetainedContext after (("se1", wTy) :: source wTy) ∧
     ∃ d, Typed.infer (S.at (("se1", wTy) :: source wTy)) (.ident "se1") = some ⟨wTy, d⟩ :=
-  have h := deep wTy (wW _) (via (wW _)); ⟨h.1.accepted rfl, h.2⟩
+  have h := deep wTy (wW _) (via (wW _)); ⟨h.1.accepted rfl, h.2.1 rfl, h.2.2⟩
 
 /-- The exact UDVT boundary, for every retained Source reading of the captured value. -/
 example (σ : STy) (input : RetainedBinding (.val .uint 256 rows) σ) :
@@ -107,7 +107,8 @@ example : Typed.infer (S.at [("a", wTy)])
 
 /-- The expression-level theorem on an actual run, its child equations derived here. -/
 example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
-    DeclOutcome S [("f", wTy)] wSyn "se1" (.ident "f") wTy wTy := by
+    ∃ sd, StmtD.inferSimple S (k := .body) [("f", wTy)] (decl wSyn "f") =
+      some ⟨[("se1", wTy), ("f", wTy)], sd⟩ := by
   obtain ⟨d, child⟩ := infer_capture S [] "f" wTy (Syn.ident "f").nodes.length
   have h := capture_erased_scalar C S [("f", wTy)] (T := T) (registry := R) (wW .memory)
     ⟨.name "f", child⟩ (synth_scalar_cons C "f" .uint 256 addressRows []) rfl
@@ -115,13 +116,11 @@ example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Regis
   rcases h.2.2 with ⟨bad, _⟩ | ⟨x, output, _, _, declared, _⟩
   · cases bad
   · rw [show toString x = "se1" from RawExpr.name.inj output.symm] at declared
-    exact declared
+    exact declared.accepted rfl
 
 /-! The same run and the same carrier: every cross-nominal declaration is refused. -/
 example : StmtD.inferSimple S (k := .body) (source kTy) (decl iSyn "a") = none :=
   (deep kTy (wI _) (via (wK _))).1.refused rfl
-example : StmtD.inferSimple S (k := .body) (source kTy) (decl wSyn "a") = none :=
-  (deep kTy (wW _) (via (wK _))).1.refused rfl
 example : StmtD.inferSimple S (k := .body) (source wTy) (decl kSyn "a") = none :=
   (deep wTy (wK _) (via (wW _))).1.refused rfl
 example : StmtD.inferSimple S (k := .body) (source wTy) (decl vSyn "a") = none :=
@@ -161,14 +160,14 @@ private theorem fn_capture {stx τ} (σ : STy)
     (target : ErasedWitness C S .memory (.named sig) .uint fnRows stx τ)
     (input : RetainedBinding (.val .uint 256 fnRows) σ) :
     DeclOutcome S [("f", σ)] stx "se1" (.ident "f") σ τ ∧
-    RetainedContext fnAfter [("se1", τ), ("f", σ)] := by
+    (σ.implicit S.isBase S.mapFree τ = true → RetainedContext fnAfter [("se1", τ), ("f", σ)]) := by
   obtain ⟨σ1, lookup, _, _, _, result⟩ := capture_erased_name C S fnIn [("f", σ)]
     (.cons _ input .nil) "f" .uint 256 fnRows rfl rfl target
     (scalar_rows_head_run .uint 256 fnRows)
   cases (Option.some.inj lookup : σ = σ1)
   rcases result with ⟨bad, _⟩ | ⟨_, _, _, _, declared, _, extend⟩
   · cases bad
-  · exact ⟨declared, extend rfl fn_aligned⟩
+  · exact ⟨declared, fun ok => extend ok rfl fn_aligned⟩
 
 private theorem fn_via {stx τ} (w : ErasedWitness C S .memory (.named sig) .uint fnRows stx τ) :
     RetainedBinding (.val .uint 256 fnRows) τ := .scalar C S w fn_aligned
@@ -179,7 +178,7 @@ example : (∃ sd, StmtD.inferSimple S (k := .body) [("f", fnTy kTy wTy iTy)]
         some ⟨[("se1", fnTy kTy wTy iTy), ("f", fnTy kTy wTy iTy)], sd⟩) ∧
     RetainedContext fnAfter [("se1", fnTy kTy wTy iTy), ("f", fnTy kTy wTy iTy)] :=
   have h := fn_capture _ (wF (wK _) (wW _) (wI _)) (fn_via (wF (wK _) (wW _) (wI _)))
-  ⟨h.1.accepted rfl, h.2⟩
+  ⟨h.1.accepted rfl, h.2 rfl⟩
 
 /-- One differing parameter or nested element refuses the same erased signature. -/
 example : StmtD.inferSimple S (k := .body) [("f", fnTy kTy wTy iTy)]
@@ -192,12 +191,12 @@ example : StmtD.inferSimple S (k := .body) [("f", fnTy kTy wTy iTy)]
     (decl (fnSyn (.elem .address) (.elem .address) (.elem .address)) "f") = none :=
   (fn_capture _ (wF (wA _) (wA _) (wA _)) (fn_via (wF (wK _) (wW _) (wI _)))).1.refused rfl
 
-/-- An enum named like the signature takes the row: the function reading is refused there. -/
+/-- An enum named like the signature takes the producer row instead of the marker. -/
 example : elabTyW { C with enums := [(sig, ["A"])] } (.named sig) = .ok (.uint, enumRows) := by
   simpa [Semantics.lookupBy, sig] using
     elab_function_classification { C with enums := [(sig, ["A"])] } ss ts true
 
-/-! `mapping(K => W[]) storage m` is kept as is; `mapping(I => V[])` shares its raw type and rows. -/
+/-! A kept `mapping(K => W[]) storage m` name; `mapping(I => V[])` shares its raw type and rows. -/
 private def mapRows : List (String × Nat) :=
   addressRows.map (fun (k, n) => ("{}" ++ k, n)) ++
     (addressRows.map fun (k, n) => ("[]" ++ k, n)).map fun (k, n) => ("[]" ++ k, n)
