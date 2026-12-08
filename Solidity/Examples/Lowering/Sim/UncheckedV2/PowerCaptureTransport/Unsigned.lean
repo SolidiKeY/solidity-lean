@@ -74,6 +74,40 @@ theorem ordered_alias (pipeline : Roadmap.Pipeline) :
       List.prefix_refl _⟩ := by
   cases pipeline <;> rfl
 
+/-- `uint8 a = 1; uint256 b = type(uint256).max; a = a ** b;`
+The exported transport admits the largest unsigned exponent independently of
+base width, retaining the destination/base alias and the untouched exponent. -/
+theorem max_exponent256 {E : Source.Env} (G : Source.Glob E)
+    (F : Source.Fr) (st : Source.St E) :
+    let y := 115792089237316195423570985008687907853269984665640564039457584007913129639935
+    let s := (initial y (by decide)).push (t := .val .uint) ⟨1, by decide⟩
+    (program 8 .here (.simple (.local .here))
+      (.simple (.local (.there .here)))).run s =
+      .ok ⟨s.setLocal .here ⟨1, by decide⟩, List.prefix_refl _⟩ := by
+  dsimp only
+  have run := power_run G F st
+    ((initial 115792089237316195423570985008687907853269984665640564039457584007913129639935
+      (by decide)).push (t := .val .uint) ⟨1, by decide⟩)
+    8 (by decide) 256 (by decide) .here .here (.there .here) 1
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    (by decide) (by decide) rfl rfl
+  simpa only [Int.one_pow] using run
+
+/-- `uint256 a = 1; uint8 b = type(uint8).max; a = a ** b;`
+The reverse width boundary also keeps the exponent local unchanged. -/
+theorem max_exponent8 {E : Source.Env} (G : Source.Glob E)
+    (F : Source.Fr) (st : Source.St E) :
+    let s := (initial 255 (by decide)).push (t := .val .uint) ⟨1, by decide⟩
+    (program 256 .here (.simple (.local .here))
+      (.simple (.local (.there .here)))).run s =
+      .ok ⟨s.setLocal .here ⟨1, by decide⟩, List.prefix_refl _⟩ := by
+  dsimp only
+  have run := power_run G F st
+    ((initial 255 (by decide)).push (t := .val .uint) ⟨1, by decide⟩)
+    256 (by decide) 8 (by decide) .here .here (.there .here) 1 255
+    (by decide) (by decide) rfl rfl
+  simpa only [Int.one_pow] using run
+
 #print axioms power_run
 #print axioms simulates
 #print axioms effect_simulates
