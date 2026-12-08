@@ -1,6 +1,7 @@
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Goals.LoweringDiagramV3
 /-!
 Kernel controls for existing guard and loop-probe outcomes in unchecked-entry reconciliation.
@@ -170,5 +171,36 @@ private theorem output_linkage_update (b : Body) (u : Emitted)
     (Threaded b changed ↔ Threaded b u) ∧
     (ThreadedV2 b changed ↔ ThreadedV2 b u) := by
   cases b.site <;> exact ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
+
+/-- Intrinsic condition at the full-width signed-loop boundary; no producer receipt is asserted. -/
+private def signed_loop_boundary {C : Contract} {Γ : Ctx} (wrapping : Bool) : Val C Γ .bool :=
+  let a : Val C Γ .int := .simple (.lit (2^255 - 1) (by decide +kernel))
+  let b : Val C Γ .int := .simple (.lit 1 (by decide))
+  let sum := if wrapping then
+      UncheckedEntryV2.signedWord 256 (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl a) (.unop .toUint rfl rfl b))
+    else .binop .add rfl rfl a b
+  .binop .lt rfl rfl sum (.simple (.lit 0 (by decide)))
+
+private instance {α : Type} [DecidableEq α] : DecidableEq (TRes α) := fun a b =>
+  match a, b with
+  | .error x, .error y => decidable_of_iff (x = y)
+      (by constructor <;> intro h <;> cases h <;> rfl)
+  | .ok x, .ok y => decidable_of_iff (x = y)
+      (by constructor <;> intro h <;> cases h <;> rfl)
+  | .error _, .ok _ => isFalse (by intro h; cases h)
+  | .ok _, .error _ => isFalse (by intro h; cases h)
+
+/-- `(maxInt256 + 1) < 0`: wrapping returns true; ordinary intrinsic addition halts exactly. -/
+private theorem signed_loop_boundary_run {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    (signed_loop_boundary true).evalT σ = .ok true ∧
+    (signed_loop_boundary false).evalT σ = .error .revert := by
+  have state_free (wrapping : Bool) :
+      (signed_loop_boundary wrapping).evalT σ =
+        (signed_loop_boundary (C := { vars := [] }) (Γ := []) wrapping).evalT
+          (State.init { vars := [] }) := by
+    cases wrapping <;> rfl
+  rw [state_free true, state_free false]
+  decide +kernel
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
