@@ -1,11 +1,11 @@
 <!-- Generated from docs/module-map/corpus.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
-# The solkey corpus
+# corpus module index
 
-`lake build SolidityCorpus`: initial-store solkey kernel proofs. `scripts/solkey-port.mjs`: `Solidity/Corpus/` corollaries of derived `TestSuite/Report.lean` obligations. `./scripts/check-corpus.sh`: verdicts against `tests/solkey/expected.tsv`; `./scripts/check-testsuite.sh`: non-Lean TestSuite audit. See `docs/corpus-parity.md`.
+Canonical descriptions and source links are in the linked fragments.
 
-| Module | What it defines |
-|---|---|
-| `Corpus/Basic.lean` | The corpus's obligation `Diamond σ P` over the typed run (`P : Prog C [] Γ'`, `Runs`: the typed reading of `⟨ P ⟩ true` at `σ`), `corpus_decide` (`runOk`), `outcome` (how the typed run ends). |
-| `Corpus/Imported.lean` | `testSuite_agrees` (the hand-written `TestSuite`'s roots are the imported one's); a scoped `⊢` obligation of no parameters at the initial state, with its source input premise proved before the program's typed run (`Obligation.Diamond`/`Box`, `runs_of_proved`, `diamond_of_proved`, `box_of_proved`). |
-| `Corpus/TestSuite.lean` | Generated: each derived `TestSuite` obligation with no parameters at `Solkey.TestSuite.initState`. |
-| `Corpus/SolcArrays.lean`, `Corpus/SolcControlFlow.lean`, `Corpus/SolcExpressions.lean`, `Corpus/SolcMappings.lean`, `Corpus/SolcMemory.lean`, `Corpus/SolcStructs.lean` | Generated: solkey's `solc/*.sol` suites, one `Diamond (State.init C) sol[C]{ body }` per function (`Corpus/Basic.lean`). |
+| Modules | Canonical fragment | Sources |
+|---|---|---|
+| `Corpus/Basic.lean` | [00-base.md](corpus.d/00-base.md) |  |
+| `Corpus/Imported.lean` | [00-base.md](corpus.d/00-base.md) |  |
+| `Corpus/TestSuite.lean` | [00-base.md](corpus.d/00-base.md) |  |
+| `Corpus/SolcArrays.lean`, `Corpus/SolcControlFlow.lean`, `Corpus/SolcExpressions.lean`, `Corpus/SolcMappings.lean`, `Corpus/SolcMemory.lean`, `Corpus/SolcStructs.lean` | [00-base.md](corpus.d/00-base.md) |  |
