@@ -1378,4 +1378,62 @@ theorem signed_power_check_eval [FreshNames] (K : Contract) (names : NCtx)
     baseType baseIndex exponentType exponentIndex]
   exact congrArg Except.ok (signed_readback_eval state width valid _)
 
+/-- Actual checking of unsigned power after width preprocessing selects the
+existing TypedPower value at every supported width. Intrinsic operand slots may
+alias; Source-to-slot correspondence is a separate obligation. -/
+theorem unsigned_power_check [FreshNames] (K : Contract) (names : NCtx)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (base exponent : String) (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    check K names .uint (if 256 ≤ width then .binop .powW (.name base) (.name exponent)
+      else .binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2^width))) =
+      .ok (TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local input)) (.simple (.local power))) := by
+  have checked := word_power_checks K names base exponent input power
+    baseType baseIndex exponentType exponentIndex
+  change check K names .uint _ = .ok (UnsignedCasts.castValue width
+    (.binop .powW rfl rfl (.simple (.local input)) (.simple (.local power))))
+  by_cases narrow : width < 256
+  · have hs := UncheckedQuotRemProducerV2.synth_uint_literal_op K names .mod
+      (.binop .powW (.name base) (.name exponent)) _ (2^width)
+      (UnsignedNarrowing.modulus_range width narrow) rfl (Or.inr (Or.inl rfl))
+      rfl rfl checked.1 checked.2
+    have hc := UncheckedQuotRemProducerV2.check_binary_value K names .uint .mod
+      (.binop .powW (.name base) (.name exponent)) (.num (2^width)) _ rfl rfl hs
+    simpa only [show ¬256 ≤ width by omega, ↓reduceIte,
+      UnsignedCasts.castValue, narrow, ↓reduceDIte] using hc
+  · simpa only [show 256 ≤ width by omega, ↓reduceIte,
+      UnsignedCasts.castValue, narrow, ↓reduceDIte] using checked.2
+
+/-- Actual unsigned power preprocessing and checking compose without assuming
+either output. Raw base metadata and parsed intrinsic lookup are kept distinct. -/
+theorem unsigned_power_preprocess_check [FreshNames] (K : Contract) (names : ECtx)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) (base exponent : String)
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (input power : Idx names.toNCtx.ctx (.val .uint))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    (narrowPure K true names (.binop .powW (.name base) (.name exponent)) >>=
+      check K names.toNCtx .uint) =
+      .ok (TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local input)) (.simple (.local power))) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) :=
+    UncheckedQuotRemProducerV2.raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (if 256 ≤ width then .binop .powW (.name base) (.name exponent)
+        else .binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2^width))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  rw [narrowed]
+  exact unsigned_power_check K names.toNCtx width valid base exponent input power
+    baseType baseIndex exponentType exponentIndex
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
