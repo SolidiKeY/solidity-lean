@@ -379,3 +379,46 @@ theorem first_read_seed_obstruction (kernel : Goals.elabKernelTotal)
 
 end CallerCondition
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- The caller-locals component of H8926 entry construction. Decoding supplies
+one positional map, and every actual Source locals environment has a native
+environment preserving each Boolean value. No read equality is a premise.
+This neither selects global state nor establishes an emitted/reached read. -/
+theorem decoded_bool_entry_locals {r : Request} {s : SourceProgram}
+    (decoded : Decode.decode r = some s) :
+    ∃ m : Lowering.V07.ContextMap s.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (H : HTy) (ls : Source.Locals s.env.layout s.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val s.env r.contract H) ls env ∧
+          ∀ i : Source.Idx s.before .bool,
+            ∃ j : Idx r.context.ctx (.val .bool),
+              m.slot i = ⟨.val .bool, j⟩ ∧ j.toNat = i.toNat ∧
+              ls.get i = .bool (TEnv.get j env) := by
+  obtain ⟨m, positional, initial⟩ := Simulation.decode_locals_matching decoded
+  refine ⟨m, positional, ?_⟩
+  intro H ls
+  obtain ⟨env, related⟩ := initial H ls
+  refine ⟨env, related, ?_⟩
+  intro i
+  have value := related i
+  have position := positional i
+  generalize slot : m.slot i = pair at value position
+  obtain ⟨u, j⟩ := pair
+  cases u with
+  | val p =>
+    cases p with
+    | bool =>
+      exact ⟨j, rfl, position,
+        loopRel_reflect s.env r.contract H (ls.get i) (TEnv.get j env) value⟩
+    | uint => obtain ⟨impossible, _⟩ := value; cases impossible
+    | int => obtain ⟨impossible, _⟩ := value; cases impossible
+  | alias R => exact False.elim value
+  | mem R => exact False.elim value
+  | old => exact False.elim value
+  | oldNet => exact False.elim value
+  | kint => exact False.elim value
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
