@@ -190,6 +190,10 @@ theorem produced_hoisted_unsigned_word_sub_alias (sc : ElabScope) (memo : CallMe
   · exact unsignedHoistedAliasProduced_eq 256 (by decide) .sub sc memo
   · decide +kernel
 
+#print axioms LocalRing.request_pipeline
+#print axioms LocalRing.unchecked_pipeline_associated
+#print axioms LocalRing.request_production
+#print axioms LocalRing.unchecked_request_association
 #print axioms hoistBinop_ring_names
 #print axioms hoist_ring_names
 #print axioms hoistTop_ring_modulus
