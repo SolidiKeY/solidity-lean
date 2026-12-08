@@ -85,8 +85,8 @@ import Solidity.Examples.Benchmark.MemoryAlgorithms.Rotate
 /-! # Benchmark corpus census, part one (draft, unfrozen)
 
 The verdict census behind the draft candidate for `Solidity.Goals.benchmarkCorpus`
-(`Examples/Benchmark/CorpusStatement.lean`, the second merge of H9259's split, states it and
-checks the whole census; H7326 review pending).  This module holds the census's types, its entry
+(the module `Solidity.Examples.Benchmark.CorpusStatement`, the second merge of H9259's split,
+states it and checks the whole census; H7326 review pending).  This module holds the census's types, its entry
 notation `md%`, the closer `bench_close`, and the entries of the modules before `Patterns`, with
 `census1Closed`: every proved and refuted entry among them holds at its type.  It binds nothing,
 and no module but the generated root and the statement module imports it.
