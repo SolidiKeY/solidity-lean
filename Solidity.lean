@@ -2464,6 +2464,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocatedFrameLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwnerLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive

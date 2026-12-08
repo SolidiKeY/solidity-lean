@@ -574,6 +574,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
+import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwnerLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
