@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | Elementary scalar declarations retain the actual initializer-conversion outcome; an actual scalar name capture keeps the Source verdict of the unchanged `T z = x` at every declared kind, on the passthrough and fresh branches, with the refusal and acceptance boundaries. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarConversion.lean` | Actual `uint16` captures under widening, same width, sign change and refused narrowing on both branches. |
