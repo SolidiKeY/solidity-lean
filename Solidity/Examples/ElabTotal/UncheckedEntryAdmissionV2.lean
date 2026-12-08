@@ -1016,7 +1016,7 @@ private theorem callback_empty_loop (C : Contract) [FreshNames]
   rfl
 
 /-- The actual successor-depth closed loop callback preserves conversion errors, else refuses.
-No body callback executes; this is not yet a public prepared-entry equation. -/
+The loop-body continuation is not reached; this is not yet a public prepared-entry equation. -/
 private theorem prepared_depth_loop_callback [FreshNames]
     (stmt : RawStmt → ElabM (SProg probeContract)) (n : Nat) (body : List RawStmt)
     (counter : Nat) (memo : CallMemo) :
@@ -1034,5 +1034,37 @@ private theorem prepared_depth_loop_callback [FreshNames]
   exact prepared_depth_probe (α := SProg probeContract) stmt n Γ (fun c => do
     pure [.of Γ (.loop .auto c
       (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)]) counter memo
+
+/-- The actual Solidity callback assembly preserves every field read by its captured statement hoister. -/
+private theorem callback_statement_hoister (C : Contract) [FreshNames]
+    (hoist : RawExpr → ElabM (SProg C × RawExpr)) (stmt : RawStmt → ElabM (SProg C)) :
+    (UncheckedQuotRemProducerV2.callbackRecord C hoist stmt).hoistStmt =
+      hoistStmtWith C (UncheckedQuotRemProducerV2.callbackRecord C hoist stmt) := by
+  rfl
+
+/-- Actual local-loop preprocessing and closed callbacks preserve conversion errors, else refuse.
+The input is the prepared condition; source-entry preparation and public linkage remain separate. -/
+private theorem prepared_depth_preprocessing [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (n : Nat) (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    elabStmtPWith probeContract (UncheckedQuotRemProducerV2.callbackRecord probeContract
+      (UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1)) stmt)
+      (.loop {} (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    match UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1) preparedConversion
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+    | .error err => .error err
+    | .ok _ => .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+          a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  let rc := UncheckedQuotRemProducerV2.callbackRecord probeContract
+    (UncheckedQuotRemProducerV2.hoistDepth probeContract stmt (n + 1)) stmt
+  have assembled : rc.hoistStmt = hoistStmtWith probeContract rc :=
+    callback_statement_hoister _ _ _
+  have updated : { rc with hoistStmt := hoistStmtWith probeContract rc } = rc := by
+    rw [← assembled]
+  have preprocessing := prepared_signed_loop_callback rc body counter memo
+  rw [updated] at preprocessing
+  rw [preprocessing]
+  exact prepared_depth_loop_callback stmt n body counter memo
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
