@@ -2562,6 +2562,7 @@ import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
@@ -4452,6 +4453,7 @@ import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Syntax.Elab.Values
