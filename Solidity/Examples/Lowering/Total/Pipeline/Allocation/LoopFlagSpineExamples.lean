@@ -377,4 +377,20 @@ theorem held_break_after_continue [FreshNames] (alias : String) (outer : LoopFla
   have ancestry := attributed headB seen
   exact ⟨receipt, headB, seen, ⟨ancestry.1, ancestry.2 .brk alias rfl⟩, capture⟩
 
+/-- The actual visited continue attributes both outgoing slots after two
+allocations to the original caller, rather than only its own new spelling. -/
+theorem continue_post_slots [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let final := { entry outer with
+      brk := some (FreshNames.name "brk" n)
+      cnt := some (FreshNames.name "cnt" (n + 1)) }
+    n ≤ n + 1 + 1 ∧ ∀ k x, selected k final = some x →
+      ReservedOrigin (entry outer) n names x := by
+  obtain ⟨receipt, visit, seen, _, _, _⟩ :=
+    continue_after_allocating_break outer sc locals memo extra start
+  have post := seen.outgoing_world
+  exact ⟨post.2.2.1, post.2.2.2⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples

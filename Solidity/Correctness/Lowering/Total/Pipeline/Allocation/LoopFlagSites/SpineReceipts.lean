@@ -489,4 +489,22 @@ theorem HeadVisit.continue_receipt [FreshNames] {rs : Option (List String)} {sc 
     exact ⟨inside, FreshNames.name "cnt" pre.2, flag_fresh .cnt incoming sc pre.1 pre.2 m held,
       rfl, rfl, Or.inr ⟨.cnt, pre.2, seen.incoming_origins.1, rfl, safe.1, safe.2.1, safe.2.2⟩⟩
 
+/-- Each visited head's exact postworld and slots retain the original caller's
+counter bound and origins, including allocations internal to that atomic head. -/
+theorem HeadVisit.outgoing_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    post.1 = pre.1 ∧ m' = m ∧ before.2 ≤ post.2 ∧
+      ∀ k x, selected k outgoing = some x → ReservedOrigin fl before.2 names x := by
+  have incoming := seen.incoming_origins
+  have origins := Origins.lowerStmt_slot_origins_v2 rs s head ah _ _ sc pre post m m'
+    names start visit.entryFloor visit.run
+  exact ⟨visit.locals, visit.cache, Nat.le_trans incoming.1 visit.grows,
+    fun k x held => origin_lift incoming.2 incoming.1 (origins k x held)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
