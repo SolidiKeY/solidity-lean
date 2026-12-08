@@ -202,4 +202,15 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   simp only [uncheckStmts, RawExpr.uncheck]
   rfl
 
+/-- Actual call-return routing retains every flag and the complete original
+action under the same indexed callback family. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor resNew selfFrame : Bool) :
+    (UncheckedPublicEntryV2.step C k).callRet f args res w targets ctor resNew selfFrame =
+      knotF C (toKnot C k) (.callRet f args res w targets ctor resNew selfFrame) := by
+  have h := congrFun (step_correspondence C k)
+    (.callRet f args res w targets ctor resNew selfFrame)
+  simpa only [toKnot, modifiedKnotF] using h
+
 end Solidity.ModifiedCallbackClosureV2.Controls
