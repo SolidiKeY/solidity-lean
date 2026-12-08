@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 
 /-! Kernel controls for the concrete cast prefix. These are execution controls,
 not receipts for the public producer or closure of the parent simulation goal. -/
@@ -68,4 +69,85 @@ example : (captureProgram (C := C) ⟨false, 8, by decide⟩ (.user "base") (.us
 #print axioms shifted_wrap
 #print axioms signedReadback_run
 #print axioms signedPrefix_run
+
+/-! Joint-composition controls: the complete outcome `captureOut`, the common
+program at failing operands, and agreement with the signed256 child. -/
+
+private def pair (p : PrimTy) (x : p.Denote) (y : PrimTy.uint.Denote) :
+    State C [.val p, .val .uint] :=
+  ((State.init C).push (t := .val .uint) y).push (t := .val p) x
+private def zeroDivision {Γ : Ctx} : Val C Γ .uint :=
+  .binop .div rfl rfl (.simple (.lit 1 (by decide))) (.simple (.lit 0 (by decide)))
+
+/-- `unchecked { a = a ** b; }` at uint8: `20 ** 2` wraps to 144 in place. -/
+example : (captureProgram ⟨false, 8, by decide⟩ (.user "base") (.user "result")
+    .here .here (.there .here)).run (pair .uint ⟨20, by decide⟩ ⟨2, by decide⟩) =
+    .ok (captureOut ⟨false, 8, by decide⟩ (pair .uint ⟨20, by decide⟩ ⟨2, by decide⟩) .here 20 2) := by
+  rfl
+
+/-- The same alias at int8: `12 ** 2` reads back as -112 behind both captures. -/
+example : (captureProgram ⟨true, 8, by decide⟩ (.user "base") (.user "result")
+    .here .here (.there .here)).run (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) =
+    .ok (captureOut ⟨true, 8, by decide⟩ (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) .here 12 2) := by
+  rfl
+
+/-- At int256 the captured word is the two's-complement base, the result -8. -/
+example : (captureProgram ⟨true, 256, by decide⟩ (.user "base") (.user "result")
+    .here .here (.there .here)).run (pair .int ⟨-2, by decide⟩ ⟨3, by decide⟩) =
+    .ok (captureOut ⟨true, 256, by decide⟩ (pair .int ⟨-2, by decide⟩ ⟨3, by decide⟩) .here (-2) 3) := by
+  rfl
+
+/-- The signed outcome keeps result, captured word and written destination. -/
+example : let post := (captureOut ⟨true, 8, by decide⟩
+      (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) .here 12 2).st
+    TEnv.get .here post.env = ⟨-112, by decide⟩ ∧
+    TEnv.get (.there .here) post.env = ⟨12, by decide⟩ ∧
+    TEnv.get (.there (.there .here)) post.env = ⟨-112, by decide⟩ ∧
+    TEnv.get (.there (.there (.there .here))) post.env = ⟨2, by decide⟩ := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- A failing unsigned base halts the common program exactly. -/
+example : (captureCode ⟨false, 8, by decide⟩ (.user "base") (.user "result") .here
+    zeroDivision (.simple (.local (.there .here)))).run
+      (pair .uint ⟨20, by decide⟩ ⟨2, by decide⟩) = .error .revert := by
+  apply captureCode_base_error
+  rfl
+
+/-- A failing signed base halts before either capture. -/
+example : (captureCode ⟨true, 8, by decide⟩ (.user "base") (.user "result") .here
+    (.unop .toInt rfl rfl zeroDivision) (.simple (.local (.there (.there .here))))).run
+      (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) = .error .revert := by
+  apply captureCode_base_error
+  rfl
+
+/-- A failing unsigned exponent halts after the base read, before the write. -/
+example : (captureCode ⟨false, 8, by decide⟩ (.user "base") (.user "result") .here
+    (.simple (.local .here)) zeroDivision).run
+      (pair .uint ⟨20, by decide⟩ ⟨2, by decide⟩) = .error .revert := by
+  apply captureCode_exponent_error (word := ⟨20, by decide⟩) <;> rfl
+
+/-- A failing signed exponent halts behind the base capture at both readbacks. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256) :
+    (captureCode ⟨true, width, valid⟩ (.user "base") (.user "result") .here
+      (.simple (.local .here)) zeroDivision).run
+        (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) = .error .revert := by
+  apply captureCode_exponent_error (word := ⟨12, by decide⟩) <;> rfl
+
+/-- The common program at int256 is the signed256 child's prefix, and the
+child's exponent halt agrees with the common law. -/
+example {Γ : Ctx} (out input : Idx Γ (.val .int)) (exponent : Idx Γ (.val .uint)) :
+    captureProgram (C := C) ⟨true, 256, by decide⟩ (.user "base") (.user "result")
+      out input exponent =
+    signedPrefix 256 (.user "base") (.user "result") out (.simple (.local input))
+      (.simple (.local (.there exponent))) := rfl
+
+example : (signedPrefix 256 (.user "base") (.user "result") .here (.simple (.local .here))
+    zeroDivision).run (pair .int ⟨12, by decide⟩ ⟨2, by decide⟩) = .error .revert := by
+  apply Signed256.exponent_error (word := ⟨12, by decide⟩) <;> rfl
+
+#print axioms transport
+#print axioms captureProgram_code
+#print axioms captureCode_base_error
+#print axioms captureCode_exponent_error
+#print axioms signedReadback_error
 end Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport

@@ -1,4 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
 
 /-! Execution of the cast captures used by unchecked power. Concrete syntax here
 is not an elaborator receipt; producer binding remains a separate obligation. -/
@@ -407,5 +409,177 @@ theorem captures_fresh {srcΓ : Source.RCtx} {Γ : Ctx} {τ : Source.STy}
   change 2 ≤ ((m.slot i).2.wk (.drop (.drop .refl))).toNat
   simp only [Idx.wk, Idx.toNat]
   omega
+
+/-! ### Joint composition
+
+The unsigned and narrow-signed child exports are consumed as landed. The
+signed256 child imports this module, so its route is covered here by the
+width-uniform laws above; the control module checks agreement with it. -/
+
+/-- Complete outcome of the common program: the destination write and, on the
+signed route, both retained captures. `x` is the base and `n` the exponent. -/
+def captureOut {C : Contract} {Γ : Ctx} (t : Source.IntTy) (s : State C Γ)
+    (out : Idx Γ (.val (integerPrim t))) (x : Int) (n : Nat) : Out C s.H (captureCtx t Γ) :=
+  match t with
+  | ⟨false, width, valid⟩ =>
+    ⟨s.setLocal out (integerValue ⟨false, width, valid⟩ _
+      (Source.IntTy.wrap_mem ⟨false, width, valid⟩ (x^n))), List.prefix_refl _⟩
+  | ⟨true, width, valid⟩ =>
+    let value := integerValue ⟨true, width, valid⟩ _
+      (Source.IntTy.wrap_mem ⟨true, width, valid⟩ (x^n))
+    ⟨((s.setLocal out value).push (t := .val .uint)
+      (integerValue .u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x))).push
+        (t := .val .int) value, List.prefix_refl _⟩
+
+/-- Joint transport for every admitted result/base and exponent width: the
+three simulation clauses of `simulates`, exact execution to the complete
+returned state at every fuel, the frame contract, every mapped Source local
+after the destination write (aliases included) and the global relation. `G` is
+arbitrary, so both pipeline orders are covered; no premise is added. -/
+theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : Solidity.Goals.Shrink.Lowering.FrameRel G F tgt)
+    (t : Source.IntTy) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest a : Source.Idx srcΓ (.int t)) (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out input : Idx Γ (.val (integerPrim t))) (exponent : Idx Γ (.val .uint))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (baseMap : m.slot a = ⟨.val (integerPrim t), input⟩)
+    (exponentMap : m.slot b = ⟨.val .uint, exponent⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t))
+    (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get a = .int x hx) (readB : src.1.get b = .int y hy)
+    (baseName resultName : Var) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedPowerBlock (R := R) (M := M) t bits valid dest a b h) src.1).run (.nil, src.2)
+    let program := captureProgram t baseName resultName out input exponent
+    let final := captureOut t tgt out x y.toNat
+    (∀ n, (run n).1 ≠ .error .timeout → diagramV3.Final m (captureEmb t Γ)
+      (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge → ∃ j,
+      diagramV3.Final m (captureEmb t Γ) (run j) (program.runF n tgt)) ∧
+    (∀ n, program.runF n tgt = .ok final) ∧
+    Solidity.Goals.Shrink.Lowering.FrameRel G F final.st ∧
+    (m.wk (captureEmb t Γ)).Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (Source.intWrap t (x^y.toNat))) final.st.env ∧
+    diagramV3.globRel src.2 final.st := by
+  have ha := (integerFamily m src.1 tgt.env related t (fun _ : Unit => a)
+    (fun _ => input) (fun _ => baseMap)).read () x hx readA
+  have hb := (integerFamily m src.1 tgt.env related (UnsignedNarrowing.ty bits valid)
+    (fun _ : Unit => b) (fun _ => exponent) (fun _ => exponentMap)).read () y hy readB
+  obtain ⟨sign, width, widthValid⟩ := t
+  cases sign with
+  | false =>
+    have result := Unsigned.simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+      width widthValid bits valid dest a b out input exponent destMap baseMap exponentMap
+      h x y hx hy readA readB
+    have exact := Unsigned.power_run G F src.2 tgt width widthValid bits valid
+      out input exponent x y hx hy ha hb
+    have written : m.Related (fun τ u => diagramV3.valRel τ u)
+        (src.1.set dest (Source.intWrap ⟨false, width, widthValid⟩ (x^y.toNat)))
+        (TEnv.set out (integerValue ⟨false, width, widthValid⟩ _
+          (Source.IntTy.wrap_mem ⟨false, width, widthValid⟩ (x^y.toNat))) tgt.env) :=
+      m.related_write (fun τ u => diagramV3.valRel τ u) src.1 tgt.env
+        related dest out destMap _ _ ⟨rfl, integer_related _ _ _⟩
+    refine ⟨result.1, result.2.1, result.2.2.1, fun _ => exact, result.2.2.2, ?_, glob⟩
+    intro τ i
+    simpa only [ContextMap.wk_identity] using written i
+  | true =>
+    have result := signed_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+      width widthValid bits valid dest a b out input exponent destMap baseMap exponentMap
+      h x y hx hy readA readB baseName resultName
+    exact ⟨result.1, result.2.1, result.2.2.1,
+      fun _ => signedPrefix_power_run G F src.2 tgt width widthValid bits valid
+        baseName resultName out input exponent x y hx hy ha hb,
+      result.2.2.2,
+      SignedNarrow.related_after_assignment m src.1 tgt related width widthValid dest out
+        destMap (x^y.toNat) _, glob⟩
+
+/-- A failing wrapped power keeps its halt through the readback at every width. -/
+theorem signedReadback_error {C : Contract} {Γ : Ctx} (s : State C Γ) (bits : Nat)
+    (word : Val C Γ .uint) (e : THalt) (failed : word.evalT s = .error e) :
+    (signedReadback bits word).evalT s = .error e := by
+  unfold signedReadback
+  split
+  · exact SignedNarrow.readback_error s word _ _ e failed
+  · rw [Val.evalT, failed]; rfl
+
+/-- The operand context of the exponent: behind the base capture when signed. -/
+def operandCtx (t : Source.IntTy) (Γ : Ctx) : Ctx :=
+  if t.signed then .val .uint :: Γ else Γ
+
+/-- The state the exponent is evaluated in, after the base capture `word`. -/
+def operandState {C : Contract} {Γ : Ctx} (t : Source.IntTy) (s : State C Γ)
+    (word : PrimTy.uint.Denote) : State C (operandCtx t Γ) :=
+  match t with
+  | ⟨false, _, _⟩ => s
+  | ⟨true, _, _⟩ => s.push (t := .val .uint) word
+
+/-- The word read first: the base itself, or its actual unsigned cast capture. -/
+def capturedBase {C : Contract} {Γ : Ctx} (t : Source.IntTy)
+    (base : Val C Γ (integerPrim t)) : Val C Γ .uint :=
+  match t with
+  | ⟨false, _, _⟩ => base
+  | ⟨true, _, _⟩ => .unop .toUint rfl rfl base
+
+/-- The common program at arbitrary operand expressions, which may fail. -/
+def captureCode {C : Contract} {Γ : Ctx} (t : Source.IntTy) (baseName resultName : Var)
+    (out : Idx Γ (.val (integerPrim t))) (base : Val C Γ (integerPrim t))
+    (exponent : Val C (operandCtx t Γ) .uint) : Prog C Γ (captureCtx t Γ) :=
+  match t with
+  | ⟨false, width, _⟩ => Unsigned.program width out base exponent
+  | ⟨true, width, _⟩ => signedPrefix width baseName resultName out base exponent
+
+/-- The exponent slot as an operand, lifted behind the base capture when signed. -/
+def exponentLocal {C : Contract} {Γ : Ctx} (t : Source.IntTy)
+    (exponent : Idx Γ (.val .uint)) : Val C (operandCtx t Γ) .uint :=
+  match t with
+  | ⟨false, _, _⟩ => .simple (.local exponent)
+  | ⟨true, _, _⟩ => .simple (.local (.there exponent))
+
+/-- `captureProgram` is the common program at local operands. -/
+theorem captureProgram_code {C : Contract} {Γ : Ctx} (t : Source.IntTy)
+    (baseName resultName : Var) (out input : Idx Γ (.val (integerPrim t)))
+    (exponent : Idx Γ (.val .uint)) :
+    captureProgram (C := C) t baseName resultName out input exponent =
+      captureCode t baseName resultName out (.simple (.local input)) (exponentLocal t exponent) := by
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign <;> rfl
+
+/-- A failing base is the program's halt: nothing later is evaluated or written. -/
+theorem captureCode_base_error {C : Contract} {Γ : Ctx} (s : State C Γ) (t : Source.IntTy)
+    (baseName resultName : Var) (out : Idx Γ (.val (integerPrim t)))
+    (base : Val C Γ (integerPrim t)) (exponent : Val C (operandCtx t Γ) .uint) (e : THalt)
+    (failed : base.evalT s = .error e) :
+    (captureCode t baseName resultName out base exponent).run s = .error e := by
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign with
+  | false => exact Unsigned.base_error s width out base exponent e failed
+  | true => exact signedPrefix_base_error s width baseName resultName out base exponent e failed
+
+/-- After the base is read, a failing exponent is the program's halt, before
+the power, the readback and the destination write. -/
+theorem captureCode_exponent_error {C : Contract} {Γ : Ctx} (s : State C Γ)
+    (t : Source.IntTy) (baseName resultName : Var) (out : Idx Γ (.val (integerPrim t)))
+    (base : Val C Γ (integerPrim t)) (exponent : Val C (operandCtx t Γ) .uint)
+    (word : PrimTy.uint.Denote) (e : THalt)
+    (captured : (capturedBase t base).evalT s = .ok word)
+    (failed : exponent.evalT (operandState t s word) = .error e) :
+    (captureCode t baseName resultName out base exponent).run s = .error e := by
+  obtain ⟨sign, width, valid⟩ := t
+  cases sign with
+  | false => exact Unsigned.exponent_error s width out base exponent word e captured failed
+  | true =>
+    refine signedPrefix_result_error s width baseName resultName out base exponent word e
+      captured (signedReadback_error _ width _ e ?_)
+    change (do
+      let b ← exponent.evalT (s.push (t := .val .uint) word)
+      TRes.ofOpt (BinOp.evalT .powW rfl word b)) = .error e
+    rw [show exponent.evalT (s.push (t := .val .uint) word) = .error e from failed]
+    rfl
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport
