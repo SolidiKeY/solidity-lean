@@ -1308,4 +1308,36 @@ example (Γ : Source.Ctx) (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
     (Expr.mk (negativeHalfChosen Γ).2.toR mode).eval G F 0 plan known =
       Source.EM.halt .timeout := rfl
 
+private def pairRaw : RawExpr := .binop .add (.num 1) (.num 1)
+private def pairSource : Source.Syn .expr := .addSub .add (Decode.num 1) (Decode.num 1)
+private def pairTyped (Γ : Source.Ctx) : Source.Typed Γ pairSource (.rational (Source.Q.ofInt 2)) :=
+  .const rfl rfl rfl
+private def pairRoot (Γ : Source.Ctx) (ambient : Bool) :
+    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) := ⟨(pairTyped Γ).toR, fun _ => ambient⟩
+private def pairPlacement (Γ : Source.Ctx) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient pairRaw) (pairRoot Γ ambient) (pairRoot Γ ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := pairRaw
+  tree := Tree.fromRaw ambient pairRaw
+  origin := rfl
+  checked := by
+    exact (Tree.checked_fromRaw ambient pairRaw).symm
+/-- One actual folded inference result supports both the original provenance placement
+and full evaluation equality, including zero fuel; its output raw tree is not substituted. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      Nonempty (Placement (Tree.fromRaw ambient pairRaw)
+        (Expr.mk folded.toR (fun _ => ambient)) (pairRoot Γ ambient)) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (pairRoot Γ ambient).eval G F fuel plan known =
+          (Expr.mk folded.toR (fun _ => ambient)).eval G F fuel plan known := by
+  obtain ⟨t, folded, _, inferred, moved, _, _, _, evaluated⟩ :=
+    Placement.foldInput_eval (T := T) (R := R) (d := pairTyped Γ) (out := .num 2) C 0
+      (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl _ _ (pairPlacement Γ ambient)
+  exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
