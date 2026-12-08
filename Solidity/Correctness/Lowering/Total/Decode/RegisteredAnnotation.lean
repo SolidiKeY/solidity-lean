@@ -285,6 +285,24 @@ theorem namedOrigins_route_mode (ambient : Bool) (f : String) (ns : List String)
     cases origin : namedOrigins ns args ps selected <;>
       simpa [Tree.routeMode, Tree.mode, mapped, origin] using same
 
+/-- Routed placement in the actual selected tree also covers synthetic defaults.
+Its mode is constructed through original named routing, but no original occurrence is
+invented for a generated zero. `namedSource` can retain that separate provenance. -/
+def Placement.ofNamedSelectedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (selectedPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient)
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) := by
+  dsimp only
+  rw [namedOrigins_route_mode]
+  exact Placement.ofRouted link _ subtree selectedOrigins (fun _ => ambient) selectedPath selected found
+
 /-- The whole selected raw provenance tree is constructed from original named modes,
 retaining repeated origins and synthetic zeros before any recursive callback. -/
 theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
