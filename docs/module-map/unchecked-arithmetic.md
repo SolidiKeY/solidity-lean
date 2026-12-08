@@ -127,6 +127,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Source/AssumptionV2EventSuccessor.lean` | [e2b-source-event-successor.md](unchecked-arithmetic.d/e2b-source-event-successor.md) |  |
 | `Correctness/Lowering/Total/LoopExhaustionReference.lean` | [e2b-source-exhaustion-ref.md](unchecked-arithmetic.d/e2b-source-exhaustion-ref.md) |  |
 | `Examples/Lowering/Total/LoopExhaustionReference.lean` | [e2b-source-exhaustion-ref.md](unchecked-arithmetic.d/e2b-source-exhaustion-ref.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/SourceLocationLaws.lean` | [e2b-source-location-selection-laws.md](unchecked-arithmetic.d/e2b-source-location-selection-laws.md) |  |
+| `Examples/Lowering/Total/FullDomain/SourceLocationLaws.lean` | [e2b-source-location-selection-laws.md](unchecked-arithmetic.d/e2b-source-location-selection-laws.md) |  |
 | `Source/AssumptionV2/Syntax.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/Execution.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/Recursive.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
@@ -450,6 +452,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Origins.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
