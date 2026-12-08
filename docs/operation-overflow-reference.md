@@ -533,7 +533,17 @@ locals in the staged spine. Do not invent a narrow default for a new local.
 
 The following replaces the mandatory `base : Source.EMState E Γ` proposal.
 It preserves the previously specified overlay-undo/inherited-journal model.
-These are review signatures, not implemented definitions or approved exports.
+The experimental `StateCore` companion now implements the core record below
+(using the explicit locals/state pair underlying `Source.EMState`), `ofSource`,
+journal/heap-space adapters and journal/log rollback. Original initialization
+embeds function locals at their own existential context and uses fresh ID zero
+with next counters one. Exact roundtrip/commutation laws keep current effective
+views separate from the immutable entry snapshot. `core_rollback_original`
+compares the complete initialized rollback result while explicitly retaining the
+entry snapshot, and a control checks the actual Source helper. Setters alone do
+not prove reachability or coherence; no heap projection or backing fallback is
+introduced. Execution and observation transitions remain
+unimplemented, and none of these are approved consumer exports.
 
 ```lean
 structure StateCore (E : Source.Env) (Γ : Source.RCtx) where
@@ -616,7 +626,16 @@ abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
   ExceptT (StageHalt E) (StateM (StageState E Γ))
 ```
 
-### RHS bookkeeping: proposed closed value operations
+The experimental `Outcomes` companion implements these `CheckFailure`,
+`StageHalt`, `StageOut` and `SM` carriers. Constructor-disjointness laws keep
+Source timeout distinct from refusal and assertion; no exhaustion outcome is
+added. Pure/halt/lift/bind run laws retain the complete reached state and exact
+Source error payload. `SM.liftSource` injects only an already computed pure
+Source result, not an arbitrary Source state computation. Generic bind algebra
+is not the closed evaluator: actual transitions must compute their inputs.
+No `attempt`, catch behavior, assertion policy or cleanup is implemented here.
+
+### RHS bookkeeping: candidate saved-value operations
 
 The following draft records the current post-RHS state without appending history,
 extracting a scalar or inspecting later destination records. `RememberedRhs` is
@@ -663,6 +682,16 @@ theorem prepareWrite_run (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout
              value := scalar
              arithmetic := saved.arithmetic }, st) := rfl
 ```
+
+The experimental `RememberedRhs` companion implements this carrier and both
+bookkeeping functions. Its additional `prepareSaved` helper extracts directly
+from `saved.value` using `Candidate.get`, then calls `prepareWrite` with that
+actual scalar, or propagates the exact Source extraction error. It returns the
+later current state unchanged on both paths; it neither restores the saved
+snapshot nor inspects current history. `prepareWrite` alone remains a metadata
+constructor whose scalar argument has no established connection to the saved
+raw value. Pending scalar extraction does not project or narrow it, and literal
+extraction preserves the existing error instead of inventing a conversion.
 
 These equations specify bookkeeping only; they do not prove the actual evaluator
 calls these helpers at the required cut. The recursive assignment equation must
@@ -720,6 +749,15 @@ not pair an old core with the current later history. The newest-entry equation
 returns the stored core and the whole current `History.step`; older-entry lookup
 recurses into its predecessor. Thus every recovered snapshot retains all preceding
 overlay versions without a recursive record containing itself.
+
+The experimental `History` companion implements the proposed original-node,
+visit, cut, check-input and history-data carriers, finite `History`, `StageState`
+and `SomeSnapshot`. `snapshot_last` returns the complete current prefix;
+`snapshot_old` recurses into the predecessor, and `snapshot_length` is exactly
+index plus one. `StageState.record` appends the current core without modifying it;
+`record_snapshot` retrieves that inclusive snapshot. Controls distinguish older
+and newer entries at different local contexts. These operations do not execute
+payloads, validate dependency/provenance or establish fuel correspondence.
 
 The interpreter alone computes visits, payloads, references and snapshot cuts.
 Bounds on references establish only existence of an earlier entry, not that it is
