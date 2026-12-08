@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
+import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
@@ -274,21 +275,8 @@ This preserves complete successful outputs and errors, not only emitted code. -/
 theorem produceRaw_independent (C : Contract) (rc other : ElabRec C)
     (n : Nat) (d a : String) :
     UncheckedNegationProducerV2.produceRaw C rc n d a =
-      UncheckedNegationProducerV2.produceRaw C other n d a := by
-  unfold UncheckedNegationProducerV2.produceRaw
-  apply congrArg (UncheckedNegationProducerV2.reserved C d a)
-  funext sc st memo
-  refine ElabAgree.agree_bind (ElabAgree.agree_refl sc _) ?_ st memo
-  rintro ⟨P, u⟩ _
-  refine ElabAgree.agree_bind (ElabAgree.agree_refl sc _) ?_
-  rintro ⟨Q, z⟩ ⟨st₁, m₁, st₂, m₂, hcast⟩
-  obtain ⟨r, rfl⟩ := castCapture_name C (tyName .int n)
-    (.binop .subW (.num 0) u) sc st₁ m₁ (Q, z) st₂ m₂ hcast
-  change ElabAgree.Agree sc
-    (UncheckedNegationProducerV2.assignRaw C rc d r >>= fun R => pure (P ++ Q ++ R))
-    (UncheckedNegationProducerV2.assignRaw C other d r >>= fun R => pure (P ++ Q ++ R))
-  rw [assignRaw_independent C rc other d r]
-  exact ElabAgree.agree_refl sc _
+      UncheckedNegationProducerV2.produceRaw C other n d a :=
+  UncheckedPublicEntryV2.producer_callback_independent C rc other n d a
 
 /-- The guarded signed-local negation branch invokes no recursive callback.
 The guards select the existing endpoint; no width or alias admission is added. -/
