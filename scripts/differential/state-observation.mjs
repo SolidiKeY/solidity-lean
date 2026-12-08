@@ -326,8 +326,10 @@ export async function referenceBoundaryMachineV2(...machineArgs) {
       try { return action(); }
       catch (error) { errors.push({label, message:String(error)}); return null; }
     };
-    const snapshot = label => capture(label, () => ({world:captureReferenceWorldV2(evm.stateManager),
-      transient:transientSnapshot(evm)}));
+    const snapshot = label => ({
+      world:capture(label + ':world', () => captureReferenceWorldV2(evm.stateManager)),
+      transient:capture(label + ':transient', () => transientSnapshot(evm)),
+    });
     const before = snapshot('before-call');
     const onBefore = message => {
       const frame = {ordinal:String(frames.length), parent:stack.at(-1)?.ordinal ?? null,

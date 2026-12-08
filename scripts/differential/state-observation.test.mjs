@@ -263,7 +263,8 @@ test('capture failure is recorded without replacing actual reference execution',
   const result = await vm.call({to:deployed, data:new Uint8Array()});
   assert.equal(result.execution.status, 'returned');
   assert.equal(result.execution.value.result.execResult.exceptionError, undefined);
-  assert.equal(result.boundaries.before, null);
+  assert.equal(result.boundaries.before.world, null);
+  assert.ok(result.boundaries.before.transient);
   assert.ok(result.boundaries.errors.length >= 4);
   delete vm.evm.stateManager.extraUnauditedField;
   assert.equal(cellAt(captureReferenceWorldV2(vm.evm.stateManager), deployed, '0x' + '0'.repeat(64)), '0x01');
@@ -297,7 +298,8 @@ test('malformed transient keys cannot disappear through toJSON coercion', async 
   const observed = await vm.call({to:address(777n), data:new Uint8Array()});
   assert.equal(observed.execution.status, 'returned');
   assert.equal(observed.execution.value.result.execResult.exceptionError, undefined);
-  assert.equal(observed.boundaries.before, null);
+  assert.equal(observed.boundaries.before.transient, null);
+  assert.ok(observed.boundaries.before.world);
   assert.ok(observed.boundaries.errors.some(error => /malformed transient key/.test(error.message)));
   assert.equal(vm.evm.transientStorage._storage.get(a).has('__proto__'), true);
 });
