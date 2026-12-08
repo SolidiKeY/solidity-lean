@@ -923,4 +923,61 @@ private theorem prepared_conversion_arm [FreshNames] (rc : ElabRec probeContract
   exact ElabAgree.Conversion.hoistWith_conversion_single probeContract rc _ st memo
     "int" _ .cast prepared_conversion_select
 
+/-- A successful Solidity numeric cast emits exactly one declaration, without assuming success. -/
+private theorem cast_capture_singleton (C : Contract) [FreshNames] (f : String) (e : RawExpr) :
+    ElabControlProof.Obs (castCapture C f e) (fun out => out.1.length = 1) := by
+  unfold castCapture
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; simp only [List.length_cons, List.length_nil])
+    | (with_reducible exact ElabControlProof.obs_throw)
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- The selected Solidity conversion arm cannot return an empty prefix on success. -/
+private theorem prepared_conversion_nonempty [FreshNames] (rc : ElabRec probeContract)
+    (st after : ECtx × Nat) (memo afterMemo : CallMemo) (P : SProg probeContract) (e : RawExpr)
+    (h : hoistWith probeContract rc preparedConversion { funs := [], unchecked := true } st memo =
+      .ok (((P,e),after),afterMemo)) : P ≠ [] := by
+  rw [prepared_conversion_arm] at h
+  have observed : ElabControlProof.Obs (do
+      let (P,e) ← rc.hoist (.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"]))
+      let (Q,result) ← castCapture probeContract "int" e
+      pure (P ++ Q,result)) (fun out => out.1 ≠ []) := by
+    with_reducible apply ElabControlProof.obs_any
+    rintro ⟨prior, value⟩
+    with_reducible apply ElabControlProof.obs_bind (cast_capture_singleton probeContract "int" value)
+    rintro ⟨suffix, result⟩ singleton
+    with_reducible apply ElabControlProof.obs_pure
+    change prior ++ suffix ≠ []
+    intro empty
+    have length := congrArg List.length empty
+    simp only [List.length_append, List.length_nil, singleton] at length
+    omega
+  exact observed _ st memo (P,e) after afterMemo h
+
+/-- A Solidity loop probe through this actual cast arm preserves conversion errors, else refuses.
+No claim identifies the public partial fallback with this supplied arm. -/
+private theorem prepared_arm_probe [FreshNames] {α : Type}
+    (rc : ElabRec probeContract) (stmt : RawStmt → ElabM (SProg probeContract))
+    (calls : PanicProducerRec probeContract) (Γ : NCtx)
+    (next : Val probeContract Γ.ctx .bool → ElabM α) (counter : Nat) (memo : CallMemo) :
+    (loopExprWith probeContract
+      (hoistWithCallbacks probeContract (hoistWith probeContract rc) stmt @calls.elabCallRet)
+      Γ .bool (.binop .lt preparedConversion (.num 0)) "condition" >>= next)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    match hoistWith probeContract rc preparedConversion { funs := [], unchecked := true }
+        ([("a", .val .int), ("b", .val .int)], counter) memo with
+    | .error err => .error err
+    | .ok _ => .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+          a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  rw [prepared_condition_probe]
+  cases h : hoistWith probeContract rc preparedConversion { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P,e⟩,after⟩,afterMemo⟩
+    have nonempty := prepared_conversion_nonempty rc _ after memo afterMemo P e h
+    have empty : P.isEmpty = false := by cases P <;> simp_all
+    simp only [empty, Bool.false_eq_true, if_false]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
