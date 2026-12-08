@@ -206,6 +206,38 @@ theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
         have same := named_selected_subtrees ambient f ns args ps j key keyAt
         simp only [selected] at same
         exact same suffix
+/-- Route an entire selected argument subtree through its actual first-match origin,
+or through synthetic zero when no zipped value exists. Arbitrary child routing and
+fallback flags survive, including missing descendants. This is pre-recursion only. -/
+theorem named_selected_routeMode (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode) :
+    let selected := Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))
+    match namedOrigin key ns args with
+    | some i => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.named f ns args)).routeMode
+          (fun path => (origins path).map (i :: ·)) fallback
+    | none => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  dsimp only
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | none =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+  | some i =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+
 /-- Construct an original named placement from an actual typed child and a selected
 raw lookup. The original lookup is derived from first-match selection, not assumed. -/
 def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
@@ -681,6 +713,61 @@ theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ
   have modes := AnnotatedExpr.Term.eval_congr_modes fuel (.expr d.toR) G F
     before after plan known false agree
   exact modes.trans (evaluated G F fuel plan known)
+
+/-- Routed inferred folding keeps one chosen folded derivation for both full
+placement preservation and evaluator equality. Whole child suffix agreement and
+operational agreement are separately derived from their actual failed raw queries. -/
+theorem Placement.foldInput_routed {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)) child)
+    (suffix : ∀ tail, (origins (link.path ++ tail)).bind raw.at = none →
+      before (link.path ++ tail) = after (link.path ++ tail))
+    (agree : ∀ path {ρ} (term : Source.RExpr Γ.env Γ.tys ρ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr term) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
+        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+            (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known :=
+  Placement.foldInput_reannotate C n input inference run raw _ _ link
+    ((raw.routeMode_fallback_at origins before after link.path suffix).symm.trans
+      (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
+    (raw.routeMode_fallback_agree (.expr d.toR) origins before after agree)
+
+/-- Actual inferred folding preserves routed evaluation even when fallback modes
+change away from unresolved operational origins. Original raw provenance is retained;
+raw fold success alone is not substituted for the required actual Source inference. -/
+theorem foldInput_routed_eval {T R Γ e out s τ} {d : Typed Γ s τ}
+    (C : Contract) (n : Nat) (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode)
+    (agree : ∀ path {σ} (child : Source.RExpr Γ.env Γ.tys σ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr child) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  refine ⟨t, folded, carrier, inferred, ?_⟩
+  intro G F fuel plan known
+  have modes := raw.eval_routeMode_fallback (.expr d.toR) origins before after agree
+    G F fuel plan known false
+  exact modes.trans (evaluated (raw.routeMode origins after) G F fuel plan known)
 
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)

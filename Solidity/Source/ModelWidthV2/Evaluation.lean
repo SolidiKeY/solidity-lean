@@ -734,43 +734,6 @@ theorem evalGuard_local_model {E : Source.Env} {C : Solidity.Contract}
     generalize h : Solidity.TEnv.get i.model model.env = b
     cases b <;> rfl
 
-/-- The actual model operator corresponding to each typed comparison family. -/
-def Comparison.toModel : Comparison → Solidity.BinOp
-  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eqB | .ne => .neB
-
-theorem Comparison.model_accepts (op : Comparison) (t : Integer) :
-    op.toModel.accepts t.prim = true := by
-  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
-
-theorem Comparison.model_result (op : Comparison) (t : Integer) :
-    op.toModel.ret t.prim = .bool := by cases op <;> rfl
-
-/-- Actual model operation, with its intrinsic Boolean result transported. -/
-def Comparison.evalModel (op : Comparison) (t : Integer) (a b : t.prim.Denote) : Option Bool :=
-  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
-    (op.toModel.evalT (op.model_accepts t) a b)
-
-/-- Both actual endpoints return exactly the same Boolean for every carrier
-value. Metadata widths impose no operand-range or spelling premise. -/
-theorem comparison_agrees {D : Source.Layout} (op : Comparison) (t : Integer)
-    (a b : Value D (.integer t)) :
-    ∃ value : Bool, Source.cmpVal op.toSource a b = .ok value ∧
-      op.evalModel t (toModel t a) (toModel t b) = some value := by
-  cases a with
-  | int x hx =>
-    cases b with
-    | int y hy =>
-      cases t with
-      | mk signed bits =>
-        cases signed <;> cases op <;> refine ⟨_, rfl, ?_⟩ <;>
-          first | rfl | exact congrArg some (decide_not (p := x = y)).symm
-    | memRef h _ => cases h
-    | storRef h _ => cases h
-    | cdRef h _ _ => cases h
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
 /-- Complete comparison evaluation: the real pair evaluator determines order,
 fuel and child effects; errors retain its entire post-state. -/
 theorem evalCarrier_compare_run {E : Source.Env} {Γ : Ctx} {t : Integer}
@@ -848,40 +811,6 @@ theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
         | val y =>
           obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
           exact ⟨v, hm, by simpa only [hv] using run⟩
-
-/-- The comparison family also constructs an actual intrinsically typed model expression. -/
-def Comparison.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim) : Solidity.Val C Γ .bool :=
-  .binop op.toModel (op.model_accepts t) (op.model_result t) a b
-
-/-- Actual model expression evaluation, including either operand's error.
-This does not assert correspondence of arbitrary Source/model operand effects. -/
-theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
-    (state : Solidity.State C Γ) :
-    (op.modelExpr t a b).evalT state = (do
-      let x ← a.evalT state
-      let y ← b.evalT state
-      Solidity.TRes.ofOpt (op.evalModel t x y)) := by
-  cases op <;> rfl
-
-/-- Metadata range test on an existing full carrier, with Nat subtraction at
-signed width zero. This never narrows or replaces the input value. -/
-def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
-  cases v with
-  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-/-- Unsigned callers already have the lower bound intrinsically; the metadata
-check is exactly the upper-bound comparison, without a new input premise. -/
-theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
-    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
-    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
-      decide (n ≤ Source.bitsHi false bits) := by
-  have lower : (0 : Int) ≤ n := range.1
-  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
 
 /-- Existing byte-aligned Source values fit their retained metadata after the
 proved widening. This is derived from their constructors, not a caller restriction. -/
@@ -1409,5 +1338,157 @@ theorem evalCarrier_uncheckedNegation_model {E : Source.Env} {Γ : Ctx} (t : Int
         obtain ⟨w, hm, hs⟩ := uncheckedNegation_agrees t v
         refine ⟨w, hm, ?_⟩
         simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Checked unsigned negation is actual model subtraction of the operand from
+zero after the actual Source child. Every fuel, child error, arithmetic panic and
+complete post-state is retained; raw-region mode selection remains downstream. -/
+theorem evalCarrier_checkedUnsignedNegation_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.unary .neg a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G { F with checked := true } n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) =>
+          (match CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) with
+            | some w => .ok (.val (ofModel ⟨false, bits⟩ w))
+            | none => .error (.revert (Source.panicData .arithmetic)), post) := by
+  rw [evalCarrier_unary_run]
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only
+    generalize h : (evalCarrier G { F with checked := true } n a plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val v =>
+        simp only [IntegerUnary.toSource]
+        rw [checkedUnsignedNegation_agrees bits v]
+        cases CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) <;> rfl
+
+/-- Actual model unsigned complement after one Source child execution, with
+all fuel, exact child failures and complete post-state. Ambient checkedness is
+preserved; this is a full-carrier law, not metadata-width truncation. -/
+theorem evalCarrier_unsignedComplement_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+        (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G F n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+          (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : Solidity.PrimTy.uint.Denote,
+          Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, bits⟩ v) = some w ∧
+          (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+            (.ok (.val (ofModel ⟨false, bits⟩ w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .bitNot G F (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G F n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := unsignedComplement_agrees bits F.checked v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Actual model signed complement after one Source child execution, with
+all fuel, exact child failures and complete post-state. Ambient checkedness is
+preserved; this is a full-carrier law, not metadata-width truncation. -/
+theorem evalCarrier_signedComplement_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+        (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G F n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+          (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : Solidity.PrimTy.int.Denote,
+          signedComplementModel (toModel ⟨true, bits⟩ v) = some w ∧
+          (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .bitNot G F (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G F n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := signedComplement_agrees bits F.checked v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Actual model unsigned bitwise operations after actual Source child execution:
+all fuel, both pipeline orders, exact failures and complete post-state. Ambient
+checkedness is preserved; raw-mode and translated-child correspondence are separate. -/
+theorem evalCarrier_unsignedBitwise_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (op : Bitwise) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G F fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run op.toInteger G F
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedBitwise_agrees op bits F.checked x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [hs] using run
 
 end Solidity.Source.ModelWidthV2
