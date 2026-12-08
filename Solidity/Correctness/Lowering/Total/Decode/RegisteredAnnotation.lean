@@ -386,6 +386,23 @@ theorem constRat_typed_annotate {T R Γ e s an ad τ} (spelling : ExprX T R e s)
   have term : d.toR = .const q := eq_of_heq erased
   rw [term]
   cases known <;> rfl
+/-- Actual raw computation supplies denominator validity; the chosen typed derivation
+supplies Source success. Together they identify the signed rational value evaluated by
+that same derivation, without imposing raw denominator positivity or a fold-success premise. -/
+theorem constRat_typed_value_annotate {T R Γ e s an ad τ} (spelling : ExprX T R e s)
+    (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ad ≠ 0 ∧ ∃ (q : Source.Q) (typeEq : τ = .rational q),
+      s.const = some q ∧ q.num * ad = an * (q.den : Int) ∧
+      Nat.gcd q.num.natAbs q.den = 1 ∧
+      ∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
+          pure (.const q) := by
+  obtain ⟨q, typeEq, constant, evaluated⟩ := constRat_typed_annotate spelling raw d
+  exact ⟨SuccessfulExpr.Normalize.constRat_den_ne_zero e raw, q, typeEq, constant,
+    SuccessfulExpr.Normalize.constRat_source_cross spelling raw constant,
+    SuccessfulExpr.Normalize.constRat_source_coprime spelling raw constant, evaluated⟩
+
 private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
   let g := Nat.gcd a.num.natAbs a.den
   have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
