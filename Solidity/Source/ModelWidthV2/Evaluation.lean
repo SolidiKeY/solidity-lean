@@ -923,4 +923,77 @@ theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
       Solidity.TRes.ofOpt (op.evalModel t x y)) := by
   cases op <;> rfl
 
+/-- Metadata range test on an existing full carrier, with Nat subtraction at
+signed width zero. This never narrows or replaces the input value. -/
+def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
+  cases v with
+  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Unsigned callers already have the lower bound intrinsically; the metadata
+check is exactly the upper-bound comparison, without a new input premise. -/
+theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
+    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
+    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
+      decide (n ≤ Source.bitsHi false bits) := by
+  have lower : (0 : Int) ≤ n := range.1
+  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
+
+/-- Existing byte-aligned Source values fit their retained metadata after the
+proved widening. This is derived from their constructors, not a caller restriction. -/
+theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
+  cases v with
+  | int n h =>
+      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
+      exact decide_eq_true h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- A guard-phase operation only. Widths at least 256 generate no guard and
+therefore do not evaluate its expression; capture/write placement is downstream. -/
+def evalWidthGuard {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit :=
+  if 256 ≤ t.bits then pure () else
+    checkGuard policy do
+      let v ← Source.getV (← evalCarrier G F fuel e plan known)
+      pure (t.fits v)
+
+/-- Exact whole-run metadata check, with every native expression failure and
+complete post-state retained. Width validity and successful evaluation are not premises. -/
+theorem evalWidthGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalWidthGuard policy G F fuel e plan known).run initial =
+      if 256 ≤ t.bits then (.ok (), initial) else
+        let (result, post) := (evalCarrier G F fuel e plan known).run initial
+        match result with
+        | .error why => (.error (.source why), post)
+        | .ok (.val value) =>
+          (if t.fits value then .ok () else .error (.rejected policy), post) := by
+  unfold evalWidthGuard
+  split
+  · rfl
+  · rw [checkGuard_run]
+    simp only [Source.Hoare.run_bind]
+    generalize h : (evalCarrier G F fuel e plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val value =>
+        have readRun : (Source.getV (.val value) : Source.EM E (eraseCtx Γ) _).run post =
+            (.ok value, post) := rfl
+        simp only [readRun]
+        change ((match (Except.ok (t.fits value) : Source.R Bool) with
+          | .error why => .error (.source why)
+          | .ok true => .ok ()
+          | .ok false => .error (.rejected policy) : Except GuardFailure Unit), post) = _
+        cases t.fits value <;> rfl
+
 end Solidity.Source.ModelWidthV2
