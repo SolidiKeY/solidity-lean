@@ -1471,4 +1471,19 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
   intro suffix
   simp [routedWrapLink, wrapOrigins]
 
+/-- Repeated selections route to the same original; a name missing from the zip
+and an absent declaration position have no origin, including their descendants. -/
+example : let origins := namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+    origins [0, 1] = some [0, 1] ∧ origins [1, 1] = some [0, 1] ∧
+      origins [2] = none ∧ origins [3, 0] = none := by
+  decide
+/-- The routed mode equals the full selected-call mode without assuming valid callback guards. -/
+example (ambient : Bool) (f : String) :
+    (Tree.fromRaw ambient (.named f ["x", "y"] [.binop .addW (.num 1) (.num 2)])).routeMode
+      (namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"])
+      (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f [.binop .addW (.num 1) (.num 2),
+        .binop .addW (.num 1) (.num 2), .num 0])).mode ambient :=
+  namedOrigins_selected_mode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
