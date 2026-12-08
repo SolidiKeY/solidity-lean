@@ -597,4 +597,45 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
   rfl
 
 #print axioms ProducerPower.preprocess_signed_power
+/-- A state-effect observation callback checks wrapping respelling and both
+scope flags. The real branch restores caller locals while retaining the body's
+code, counter and arbitrary memo. This is not a public-body acceptance claim. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (code : SProg C) :
+    let observe : RawStmt → ElabM (SProg C) := fun s => do
+      let sc ← read
+      if sc.unchecked && !sc.top then
+        match s with
+        | .assign (.name "a") (.binop .powW (.name "a") (.name "b")) =>
+          set (introduced, next)
+          modifyThe CallMemo fun _ => changed
+          pure code
+        | _ => throw "unexpected unchecked syntax"
+      else throw "unexpected unchecked scope"
+    elabStmt1With C {rc with elabBranch := elabBranchWith C observe}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .ok ((code, (names, next)), changed) := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  change Except.ok ((code ++ [], (names, next)), changed) = _
+  rw [List.append_nil]
+
+/-- A branch failure propagates exactly, even after the callback changes both
+state layers. Except failure exposes no state snapshot to restore or compare. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (err : String) :
+    let fail : RawStmt → ElabM (SProg C) := fun _ => do
+      set (introduced, next)
+      modifyThe CallMemo fun _ => changed
+      throw err
+    elabStmt1With C {rc with elabBranch := elabBranchWith C fail}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .error err := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  rfl
+
+#print axioms ProducerPower.entry_raw
+#print axioms ProducerPower.unchecked_power_branch
+#print axioms ProducerPower.unchecked_power_arm
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
