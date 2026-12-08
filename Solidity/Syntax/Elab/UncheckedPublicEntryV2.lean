@@ -54,16 +54,19 @@ theorem producer_callback_independent (C : Contract) (rc other : ElabRec C)
     funext Γ
     split
     · simp only [bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
-        UncheckedNegationProducerV2.assignRaw, plain]
+        UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignCapturedRaw,
+        UncheckedNegationComputationV2.assignRaw, plain]
     · rename_i q sourceWidth htype hlit
       by_cases same : (q == p && decide (sourceWidth ≤ width)) = true
       all_goals by_cases signed : (p == PrimTy.int) = true
       all_goals simp only [*, Bool.false_eq_true, ite_true, ite_false, bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
-        UncheckedNegationProducerV2.assignRaw]
+        UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignCapturedRaw,
+        UncheckedNegationComputationV2.assignRaw]
     · by_cases wide : 256 ≤ width
       all_goals by_cases signed : (p == PrimTy.int) = true
       all_goals simp only [*, Bool.false_eq_true, ite_true, ite_false, bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
-        UncheckedNegationProducerV2.assignRaw]
+        UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignCapturedRaw,
+        UncheckedNegationComputationV2.assignRaw]
   · simp only [failed]
 
 /-- The guarded hook leaves direct statement-self recursion untouched. This
@@ -73,7 +76,16 @@ private theorem hook_self_update (C : Contract) (rc : ElabRec C)
     UncheckedNegationProducerV2.withRawHook C {rc with elabStmtP := f} n d a =
       {UncheckedNegationProducerV2.withRawHook C rc n d a with elabStmtP := f} := by
   unfold UncheckedNegationProducerV2.withRawHook
-  rw [producer_callback_independent C {rc with elabStmtP := f} rc n d a]
+  first
+  | rw [producer_callback_independent C {rc with elabStmtP := f} rc n d a]
+  | unfold UncheckedNegationComputationV2.withRawHook
+    have independent : UncheckedNegationComputationV2.produceRaw C
+        {rc with elabStmtP := f} n d a =
+        UncheckedNegationComputationV2.produceRaw C rc n d a := by
+      change UncheckedNegationProducerV2.produceRaw C {rc with elabStmtP := f} n d a =
+        UncheckedNegationProducerV2.produceRaw C rc n d a
+      exact producer_callback_independent C {rc with elabStmtP := f} rc n d a
+    rw [independent]
 
 /-- The guarded endpoint observes precisely the same three direct slice
 continuations as the frozen statement body. -/
@@ -327,14 +339,12 @@ theorem rawFind_eq (Γ : ECtx) (x : String) : UncheckedNegationProducerV2.rawFin
 /-- The lower capture preserves allocation, checking and exact failures. -/
 theorem uintCaptureRaw_eq (C : Contract) (a : String) :
     UncheckedNegationProducerV2.uintCaptureRaw C a = UncheckedNegationComputationV2.uintCaptureRaw C a := by
-  simp only [UncheckedNegationProducerV2.uintCaptureRaw, UncheckedNegationComputationV2.uintCaptureRaw, rawFind_eq]
-  rfl
+  simp only [UncheckedNegationProducerV2.uintCaptureRaw, UncheckedNegationComputationV2.uintCaptureRaw, rawFind_eq] <;> rfl
 
 /-- The lower raw writeback preserves width checks and their ordering. -/
 theorem assignRaw_eq (C : Contract) (rc : ElabRec C) (d r : String) :
     UncheckedNegationProducerV2.assignRaw C rc d r = UncheckedNegationComputationV2.assignRaw C rc d r := by
-  simp only [UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignRaw, rawFind_eq]
-  rfl
+  simp only [UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignRaw, rawFind_eq] <;> rfl
 
 /-- Every capture result retains the same assignment or primitive fallback. -/
 theorem assignCapturedRaw_eq (C : Contract) (rc : ElabRec C) (d : String) (r : RawExpr) :
@@ -344,20 +354,17 @@ theorem assignCapturedRaw_eq (C : Contract) (rc : ElabRec C) (d : String) (r : R
 /-- The lower producer preserves every reader, state and error of the reviewed action. -/
 theorem produceRaw_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
     UncheckedNegationProducerV2.produceRaw C rc n d a = UncheckedNegationComputationV2.produceRaw C rc n d a := by
-  simp only [UncheckedNegationProducerV2.produceRaw, UncheckedNegationComputationV2.produceRaw, uintCaptureRaw_eq, assignCapturedRaw_eq]
-  rfl
+  simp only [UncheckedNegationProducerV2.produceRaw, UncheckedNegationComputationV2.produceRaw, uintCaptureRaw_eq, assignCapturedRaw_eq] <;> rfl
 
 /-- Internal record equality; guarded statementRaw remains the installation boundary. -/
 theorem withRawHook_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
     UncheckedNegationProducerV2.withRawHook C rc n d a = UncheckedNegationComputationV2.withRawHook C rc n d a := by
-  simp only [UncheckedNegationProducerV2.withRawHook, UncheckedNegationComputationV2.withRawHook, produceRaw_eq]
-  rfl
+  simp only [UncheckedNegationProducerV2.withRawHook, UncheckedNegationComputationV2.withRawHook, produceRaw_eq] <;> rfl
 
 /-- Guarded endpoint equality on every source input, including unmatched whole actions. -/
 theorem statementRaw_eq (C : Contract) (rc : ElabRec C) (s : RawStmt) :
     UncheckedNegationProducerV2.statementRaw C rc s = UncheckedNegationComputationV2.statementRaw C rc s := by
-  simp only [UncheckedNegationProducerV2.statementRaw, UncheckedNegationComputationV2.statementRaw, withRawHook_eq]
-  rfl
+  simp only [UncheckedNegationProducerV2.statementRaw, UncheckedNegationComputationV2.statementRaw, withRawHook_eq] <;> rfl
 
 /-- The existing functional uses the exact lower guarded endpoint. -/
 theorem statementWith_eq (C : Contract) (k : Callbacks C) :
