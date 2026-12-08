@@ -10,6 +10,23 @@ def routing : Body (β := fun _ : Nat => Nat) (fun n _ => n)
       recur n { sc with unchecked := true } (Nat.lt_succ_self n)
         (st.1, st.2 + 1) memo
 
+/-- The same routing behavior written with unrestricted callback inputs. -/
+def routingStep (k : ElabV2.Knot Nat (fun _ => Nat)) :
+    ElabV2.Knot Nat (fun _ => Nat)
+  | 0, sc, st, memo =>
+      if sc.unchecked then .ok ((st.2, st), memo) else .error "checked leaf"
+  | n + 1, sc, st, memo =>
+      k n { sc with unchecked := true } (st.1, st.2 + 1) memo
+
+/-- The representation proof closes the unrestricted routing functional,
+including both state layers and failures, rather than only its successful runs. -/
+example : close (fun n _ => n) routing =
+    routingStep (close (fun n _ => n) routing) := by
+  apply close_eq_of_representation
+  intro k
+  funext n sc st memo
+  cases n <;> rfl
+
 /-- An unmatched leaf action retains its error rather than synthesizing a value. -/
 example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (h : sc.unchecked = false) :
