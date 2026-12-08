@@ -54,6 +54,17 @@ theorem closedStatement_neg (C : Contract) (rc : ElabRec C) (Γ : ECtx)
         { rc with elabStmtP := elabStmtPClosedWith C rc } n d a sc (Γ,k) memo :=
   UncheckedNegationProducerV2.statementRaw_run C _ Γ d a m n k rd ra sc memo unc hd ha
 
+/-- Every successful numeric cast returns a name, for arbitrary widths and
+complete input states; this does not assert successful or public execution. -/
+theorem castCapture_name (C : Contract) (f : String) (e : RawExpr) :
+    ElabControlProof.Obs (castCapture C f e) (fun out => ∃ x, out.2 = .name x) := by
+  unfold castCapture
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; exact ⟨_, rfl⟩)
+    | (with_reducible exact ElabControlProof.obs_throw)
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
 private theorem assign_self_independent (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (l e : RawExpr) :
     elabStmt1With C {rc with elabStmtP := f} (.assign l e) =
@@ -84,19 +95,8 @@ attribute [local irreducible] elabStmtPWith
 private theorem closedStatement_self_congr (C : Contract) (rc base : ElabRec C) :
     elabStmtPWith C {base with elabStmtP := closedStatement C rc} =
       elabStmtPWith C {base with elabStmtP := elabStmtPClosedWith C rc} := by
-  apply elabStmtPWith_self_congr
-  · intro T x e
-    funext sc st memo
-    rcases st with ⟨Γ,k⟩
-    rw [closedStatement_dispatch]
-  · intro ts args
-    funext sc st memo
-    rcases st with ⟨Γ,k⟩
-    rw [closedStatement_dispatch]
-  · intro ts args
-    funext sc st memo
-    rcases st with ⟨Γ,k⟩
-    rw [closedStatement_dispatch]
+  apply elabStmtPWith_self_congr <;> intros <;> funext sc st memo
+  all_goals rcases st with ⟨Γ,k⟩; rw [closedStatement_dispatch]
 
 private theorem hook_self (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
@@ -188,10 +188,10 @@ theorem callbacks_unchecked (C : Contract) (h s r) (ss : List RawStmt)
       let ((p,(_,finalCounter)),finalMemo) ←
         elabStmtsPWith C s body {sc with unchecked := true, top := false} (Γ,k) memo
       pure ((p,(Γ,finalCounter)),finalMemo)) := by
-  rw [arm_unchecked]
-  simp only [callbacks_branch]
+  rw [arm_unchecked, callbacks_branch]
   cases hb : uncheckStmts ss <;> rfl
 
+#print axioms castCapture_name
 #print axioms closedStatement_eq
 #print axioms closedStatement_dispatch
 #print axioms callbacks_unchecked
