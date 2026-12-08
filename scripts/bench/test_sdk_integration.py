@@ -143,6 +143,18 @@ class IntegrationControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'unclassified'):
                 checker.classify_loaded(config,route)
 
+    def test_loaded_drift_reports_exact_differences_without_updating_binding(self):
+        expected = {'/same':'a'*64, '/removed':'b'*64, '/changed':'c'*64}
+        observed = {'/same':'a'*64, '/added':'d'*64, '/changed':'e'*64}
+        original = dict(expected)
+        with self.assertRaisesRegex(ValueError,'HOLD loaded identities changed:') as caught:
+            checker.check_loaded(expected,observed)
+        difference = json.loads(str(caught.exception).split(': ',1)[1])
+        self.assertEqual(difference, dict(added={'/added':'d'*64},removed={'/removed':'b'*64},
+            changed={'/changed':dict(expected='c'*64,observed='e'*64)}))
+        self.assertEqual(expected,original)
+        checker.check_loaded(expected,dict(expected))
+
     def test_partial_stdout_deadline_and_exact_framing(self):
         for body, message in [('import time;print("REA",end="",flush=True);time.sleep(10)','timeout'),
                               ('print("wrong",flush=True)','unexpected')]:

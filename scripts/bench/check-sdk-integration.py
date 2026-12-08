@@ -5,7 +5,9 @@ Config is a hash-bound test-runner receipt, not a production producer interface.
 Loaded files/RSS are sampled at HOLD only, not lifetime loader closure or peaks.
 The 60-second run cap includes a one-second cleanup reserve. Failure kills the
 owned process group; escaped descendants and uninterruptible tasks are not
-supervised. No compilation, fixture generation or SDK selection is performed.
+supervised. No SDK or standalone-fixture rebuild is performed; interpreted
+controls elaborate their bound Lean sources. No fixture generation or SDK
+selection is performed.
 """
 import argparse
 import hashlib
@@ -179,6 +181,17 @@ def check_records(name, records, before, after):
     return inner
 
 
+def check_loaded(expected, observed):
+    """Diagnose drift without accepting or updating any independent binding."""
+    difference = {
+        'added': {p:observed[p] for p in sorted(observed.keys()-expected.keys())},
+        'removed': {p:expected[p] for p in sorted(expected.keys()-observed.keys())},
+        'changed': {p:{'expected':expected[p], 'observed':observed[p]}
+                    for p in sorted(expected.keys() & observed.keys()) if expected[p] != observed[p]},
+    }
+    need(not any(difference.values()), 'HOLD loaded identities changed: '+json.dumps(difference, sort_keys=True))
+
+
 def run(config, route, enabled, directory, config_sha):
     # Revalidate every supplied input before each worker, including mapped inputs.
     sdk_bindings(config)
@@ -222,7 +235,7 @@ def run(config, route, enabled, directory, config_sha):
                  if len(r.split(maxsplit=5)) == 6 and r.split(maxsplit=5)[5].startswith('/')}
         sidecar = directory/f'{process.pid}:{ticks}.kernel-v1'
         loaded = {p:digest(p) for p in sorted(paths) if p != str(sidecar)}
-        need(loaded == route['loadedFiles'], 'HOLD loaded identities changed')
+        check_loaded(route['loadedFiles'], loaded)
         smaps = Path(f'/proc/{process.pid}/smaps').read_text()
         resident, active = 0, False
         for row in smaps.splitlines():
