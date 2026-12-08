@@ -261,6 +261,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | [ls3u-negation-cast-execution.md](unchecked-arithmetic.d/ls3u-negation-cast-execution.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureRelationalControls.lean` | [ls3u-power-capture-relational-controls.md](unchecked-arithmetic.d/ls3u-power-capture-relational-controls.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Signed256.lean` | [ls3u-power-capture-signed256-transport.md](unchecked-arithmetic.d/ls3u-power-capture-signed256-transport.md) |  |
