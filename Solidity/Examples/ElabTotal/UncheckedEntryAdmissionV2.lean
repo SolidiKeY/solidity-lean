@@ -1134,4 +1134,28 @@ private theorem prepared_actual_step_outcome [FreshNames]
     cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
     cases comparison_value probeContract Γ preparedConversion (.num 0) <;> rfl
 
+/-- Actual candidate list entry prepares the Solidity loop body and reaches its public-hoister callback.
+The recursive callback is selected for the prepared statement, not the original syntax. -/
+private theorem prepared_actual_entry [FreshNames] (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    let prepared : RawStmt := .loop {}
+      (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0))
+      (UncheckedEntryV2.prepareList body)
+    UncheckedQuotRemProducerV2.elabStmtsP probeContract
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract)
+      (UncheckedQuotRemProducerV2.next probeContract prepared)).elabStmt1
+      (.loop {} (.binop .lt preparedConversion (.num 0)) (UncheckedEntryV2.prepareList body))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  dsimp only
+  change elabStmtsPWith probeContract (UncheckedQuotRemProducerV2.elabStmtP probeContract)
+    (UncheckedEntryV2.prepareEntry true
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body])
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo = _
+  rw [prepared_signed_loop_entry]
+  simp only [elabStmtsPWith, pure_bind, List.append_nil, bind_pure]
+  rw [UncheckedQuotRemProducerV2.elabStmtP_eq]
+  exact prepared_actual_step _ _ counter memo
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
