@@ -357,6 +357,7 @@ import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
+import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
@@ -536,6 +537,7 @@ import Solidity.Examples.Lowering.Total.CalleeInference
 import Solidity.Examples.Lowering.Total.CalleeResolution
 import Solidity.Examples.Lowering.Total.CalleeSelection
 import Solidity.Examples.Lowering.Total.CaptureComponents.Function
+import Solidity.Examples.Lowering.Total.CaptureFixedArray
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
 import Solidity.Examples.Lowering.Total.CaptureReferenceIndex

@@ -2447,6 +2447,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
+import Solidity.Correctness.Lowering.Total.Decode.CaptureFixedArray
 import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceAssignment
 import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceIndex
 import Solidity.Correctness.Lowering.Total.Decode.Casts
@@ -2554,6 +2555,10 @@ import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
@@ -4419,6 +4424,7 @@ import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
+import Solidity.Syntax.Elab.MeasureV3.StructLiterals
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight

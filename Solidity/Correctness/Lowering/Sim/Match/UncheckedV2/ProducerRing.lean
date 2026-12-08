@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-! Producer boundary lemmas for the primitive local ring fragment.
 The public elaborator-to-assignment bridge and simulation composition remain
@@ -115,6 +116,277 @@ def signedAtValue {C : Contract} {Γ : Ctx} (bits : Nat)
     .unop .toInt rfl rfl (.binop .subW rfl rfl
       (UnsignedCasts.castValue bits (.binop .addW rfl rfl word half)) half)
   else .unop .toInt rfl rfl word
+
+/-- Actual synthesis of a wrapping ring expression over named word locals.
+Both lookups are explicit and the operand names may coincide. -/
+theorem word_ring_synth (K : Contract) (Γ : NCtx) (op : RingOp) (a b : String)
+    (ia ib : Idx Γ.ctx (.val .uint))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    synth K Γ (.binop (rawOp op) (.name a) (.name b)) =
+      .ok (.val .uint (wrappingValue .u256 op (.simple (.local ia))
+        (.simple (.local ib)))) := by
+  have sa : synth K Γ (.name a) = .ok (.val .uint (.simple (.local ia))) := by
+    rw [synth, hta]
+    simp only [hia, bind, Except.bind, pure, Except.pure]
+  have sb : synth K Γ (.name b) = .ok (.val .uint (.simple (.local ib))) := by
+    rw [synth, htb]
+    simp only [hib, bind, Except.bind, pure, Except.pure]
+  have ca : check K Γ .uint (.name a) = .ok (.simple (.local ia)) := by
+    rw [check, checkVia, sa]; rfl
+    all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+  have cb : check K Γ .uint (.name b) = .ok (.simple (.local ib)) := by
+    rw [check, checkVia, sb]; rfl
+    all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+  cases op <;> rw [synth] <;>
+    simp only [RawExpr.constRat?, bind, Option.bind, rawOp, Except.bind, pure, Except.pure,
+      RawExpr.isLit, Bool.not_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte, sa,
+      TExpr.toVal?, Bool.and_eq_true, beq_iff_eq, reduceCtorEq, and_self, ca, cb, imp_self]
+  all_goals rfl
+
+private theorem check_binary_synth (K : Contract) (Γ : NCtx) (op : BinOp)
+    (a b : RawExpr) (v : Val K Γ.ctx .uint)
+    (nonlit : a.isLit = false) (nonconst : a.constRat? = none)
+    (hs : synth K Γ (.binop op a b) = .ok (.val .uint v)) :
+    check K Γ .uint (.binop op a b) = .ok v := by
+  rw [check]
+  simp only [RawExpr.constRat?, nonconst, bind, Option.bind, nonlit, Bool.false_and,
+    Bool.false_eq_true, ↓reduceIte, Except.bind, pure, Except.pure]
+  rw [checkVia, hs]
+  rfl
+
+private theorem word_literal_check (K : Contract) (Γ : NCtx) (p : PrimTy) (k : Nat)
+    (range : p.inRange (k : Int) = true) :
+    check K Γ p (.num k) = .ok (.simple (.lit (k : Int) range)) := by
+  have hl : litAt K Γ p (k : Int) = .ok (.lit (k : Int) range) := by
+    unfold litAt
+    split
+    · rfl
+    · rename_i h
+      rw [range] at h
+      contradiction
+  rw [check, hl]
+  rfl
+
+private theorem word_literal_synth (K : Contract) (Γ : NCtx) (op : BinOp)
+    (e : RawExpr) (v : Val K Γ.ctx .uint) (k : Nat)
+    (range : PrimTy.uint.inRange (k : Int) = true) (accepts : op.accepts .uint = true)
+    (plain : op = .addW ∨ op = .mod ∨ op = .subW)
+    (nonlit : e.isLit = false) (nonconst : e.constRat? = none)
+    (hs : synth K Γ e = .ok (.val .uint v)) (hc : check K Γ .uint e = .ok v) :
+    synth K Γ (.binop op e (.num k)) =
+      .ok (.val (op.ret .uint) (.binop op accepts rfl v (.simple (.lit (k : Int) range)))) := by
+  have lit := word_literal_check K Γ .uint k range
+  rcases plain with rfl | rfl | rfl <;> rw [synth] <;>
+    simp_all only [RawExpr.constRat?, bind, Option.bind, Except.bind, pure, Except.pure,
+      Bool.not_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte, TExpr.toVal?,
+      Bool.and_eq_true, beq_iff_eq, reduceCtorEq, and_self, implies_true]
+  all_goals rfl
+
+private theorem check_word_literal (K : Contract) (Γ : NCtx) (op : BinOp)
+    (e : RawExpr) (v : Val K Γ.ctx .uint) (k : Nat)
+    (range : PrimTy.uint.inRange (k : Int) = true)
+    (accepts : op.accepts .uint = true) (ret : op.ret .uint = .uint)
+    (plain : op = .addW ∨ op = .mod ∨ op = .subW)
+    (nonlit : e.isLit = false) (nonconst : e.constRat? = none)
+    (hs : synth K Γ e = .ok (.val .uint v)) (hc : check K Γ .uint e = .ok v) :
+    let out := Val.binop op accepts ret v (.simple (.lit (k : Int) range))
+    synth K Γ (.binop op e (.num k)) = .ok (.val .uint out) ∧
+      check K Γ .uint (.binop op e (.num k)) = .ok out := by
+  have result : synth K Γ (.binop op e (.num k)) =
+      .ok (.val .uint (.binop op accepts ret v (.simple (.lit (k : Int) range)))) := by
+    have result := word_literal_synth K Γ op e v k range accepts plain nonlit nonconst hs hc
+    rcases plain with rfl | rfl | rfl <;> exact result
+  exact ⟨result, check_binary_synth K Γ op e (.num k) _ nonlit nonconst result⟩
+
+private theorem check_word_toInt (K : Contract) (Γ : NCtx) (e : RawExpr)
+    (v : Val K Γ.ctx .uint) (hs : synth K Γ e = .ok (.val .uint v)) :
+    check K Γ .int (.unop .toInt e) = .ok (.unop .toInt rfl rfl v) := by
+  have result : synth K Γ (.unop .toInt e) =
+      .ok (.val .int (.unop .toInt rfl rfl v)) := by
+    rw [synth, hs]
+    rfl
+    all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+  rw [check, checkVia, result]
+  rfl
+  all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+
+/-- Actual checking selects the retained signed readback value. The input
+word's synthesis and checking are explicit premises of this compositional lemma. -/
+private theorem signedAt_check (K : Contract) (Γ : NCtx) (bits : Nat) (e : RawExpr)
+    (word : Val K Γ.ctx .uint) (nonlit : e.isLit = false)
+    (nonconst : e.constRat? = none)
+    (hs : synth K Γ e = .ok (.val .uint word))
+    (hc : check K Γ .uint e = .ok word) :
+    check K Γ .int (signedAt bits e) = .ok (signedAtValue bits word) := by
+  by_cases narrow : bits < 256
+  · have half := UnsignedNarrowing.modulus_range (bits-1) (by omega : bits-1 < 256)
+    have modulus := UnsignedNarrowing.modulus_range bits narrow
+    have plus := check_word_literal K Γ .addW e word (2^(bits-1)) half rfl rfl
+      (Or.inl rfl) nonlit nonconst hs hc
+    have plusConst : (RawExpr.binop .addW e (.num (2^(bits-1)))).constRat? = none := by
+      simp only [RawExpr.constRat?, bind, Option.bind, nonconst, Int.natCast_pow,
+        Int.cast_ofNat_Int]
+    have plusLit : (RawExpr.binop .addW e (.num (2^(bits-1)))).isLit = false := by
+      simp only [RawExpr.isLit]
+    have cut := check_word_literal K Γ .mod _ _ (2^bits) modulus rfl rfl
+      (Or.inr (Or.inl rfl)) plusLit plusConst plus.1 plus.2
+    have cutConst : (RawExpr.binop .mod (.binop .addW e (.num (2^(bits-1))))
+        (.num (2^bits))).constRat? = none := by
+      simp only [RawExpr.constRat?, bind, Option.bind, nonconst, Int.natCast_pow,
+        Int.cast_ofNat_Int]
+    have cutLit : (RawExpr.binop .mod (.binop .addW e (.num (2^(bits-1))))
+        (.num (2^bits))).isLit = false := by
+      simp only [RawExpr.isLit]
+    have moved := check_word_literal K Γ .subW _ _ (2^(bits-1)) half rfl rfl
+      (Or.inr (Or.inr rfl)) cutLit cutConst cut.1 cut.2
+    have final := check_word_toInt K Γ _ _ moved.1
+    simpa only [signedAt, show ¬256 ≤ bits by omega, ↓reduceIte, signedAtValue,
+      narrow, ↓reduceDIte, UnsignedCasts.castValue] using final
+  · simpa only [signedAt, show 256 ≤ bits by omega, ↓reduceIte, signedAtValue,
+      narrow, ↓reduceDIte] using check_word_toInt K Γ e word hs
+
+/-- The signed capture readback is selected by actual checking of named ring
+operands, without assuming any synthesis result or emitted program equality. -/
+theorem signedAt_ring_check (K : Contract) (Γ : NCtx) (bits : Nat) (op : RingOp)
+    (a b : String) (ia ib : Idx Γ.ctx (.val .uint))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    check K Γ .int (signedAt bits (.binop (rawOp op) (.name a) (.name b))) =
+      .ok (signedAtValue bits (wrappingValue .u256 op (.simple (.local ia))
+        (.simple (.local ib)))) := by
+  have hs := word_ring_synth K Γ op a b ia ib hta hia htb hib
+  have hc := check_binary_synth K Γ (rawOp op) (.name a) (.name b) _ rfl rfl hs
+  exact signedAt_check K Γ bits _ _ rfl rfl hs hc
+
+/-- Actual checking of the unsigned preprocessing result selects the existing
+width-specific simulation value. Named operand lookup premises permit aliases. -/
+theorem unsigned_ring_check (K : Contract) (Γ : NCtx) (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (a b : String) (ia ib : Idx Γ.ctx (.val .uint))
+    (hta : Γ.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    check K Γ .uint (if 256 ≤ bits then .binop (rawOp op) (.name a) (.name b)
+      else .binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2^bits))) =
+      .ok (wrappingValue (UnsignedNarrowing.ty bits valid) op
+        (.simple (.local ia)) (.simple (.local ib))) := by
+  have hs := word_ring_synth K Γ op a b ia ib hta hia htb hib
+  have hc := check_binary_synth K Γ (rawOp op) (.name a) (.name b) _ rfl rfl hs
+  by_cases narrow : bits < 256
+  · have cut := check_word_literal K Γ .mod _ _ (2^bits)
+      (UnsignedNarrowing.modulus_range bits narrow) rfl rfl
+      (Or.inr (Or.inl rfl)) rfl rfl hs hc
+    cases op <;> simpa only [show ¬256 ≤ bits by omega, ↓reduceIte, wrappingValue,
+      UnsignedNarrowing.ty, UnsignedAddition.addValue, UnsignedNarrowing.subValue,
+      UnsignedMultiplication.mulValue, narrow, ↓reduceDIte, Source.IntTy.u256,
+      show ¬(256 < 256) by decide] using cut.2
+  · have wide : bits = 256 := by omega
+    subst bits
+    cases op <;> simpa only [show 256 ≤ 256 by decide, ↓reduceIte, wrappingValue,
+      UnsignedNarrowing.ty, Source.IntTy.u256] using hc
+
+/-- The actual unsigned preprocessing and checker compose on their shared
+local-context representation; neither stage's output is assumed. -/
+theorem unsigned_ring_preprocess_check (K : Contract) (Γ : ECtx) (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (a b : String)
+    (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib) :
+    (narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>=
+      check K Γ.toNCtx .uint) =
+      .ok (wrappingValue (UnsignedNarrowing.ty bits valid) op
+        (.simple (.local ia)) (.simple (.local ib))) := by
+  rw [narrow_unsigned_local_ring K Γ op a b bits ha hb]
+  exact unsigned_ring_check K Γ.toNCtx bits valid op a b ia ib hta hia htb hib
+
+/-- Every supported signed width's generated name is recognized by the actual parser. -/
+theorem signed_ring_cast_type (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+    castTy? (tyName .int bits) = some (.int, bits) := by
+  have widths : bits = 8 ∨ bits = 16 ∨ bits = 24 ∨ bits = 32 ∨ bits = 40 ∨ bits = 48 ∨ bits = 56 ∨ bits = 64 ∨
+      bits = 72 ∨ bits = 80 ∨ bits = 88 ∨ bits = 96 ∨ bits = 104 ∨ bits = 112 ∨ bits = 120 ∨ bits = 128 ∨
+      bits = 136 ∨ bits = 144 ∨ bits = 152 ∨ bits = 160 ∨ bits = 168 ∨ bits = 176 ∨ bits = 184 ∨ bits = 192 ∨
+      bits = 200 ∨ bits = 208 ∨ bits = 216 ∨ bits = 224 ∨ bits = 232 ∨ bits = 240 ∨ bits = 248 ∨ bits = 256 := by
+    by_cases h : bits ≤ 128
+    · by_cases h' : bits ≤ 64 <;> omega
+    · by_cases h' : bits ≤ 192 <;> omega
+  rcases widths with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    unfold tyName
+    try simp only [↓reduceIte]
+    unfold castTy?
+    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
+    decide +kernel
+
+section
+local instance : FreshNames := productionNames
+
+/-- Actual outer signed capture, including exact freshness refusal, returned
+name, context/counter transition and unchanged memo. `parsed` is the explicit
+cast-name representation; operand words are the already captured uint locals.
+The name spelling is the actual fixed production spelling. -/
+theorem castCapture_signed_ring (K : Contract) (Γ : ECtx)
+    (f a b : String) (bits k : Nat) (op : RingOp)
+    (parsed : castTy? f = some (.int, bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint 256))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture K f (.binop (rawOp op) (.name a) (.name b)) sc (Γ, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh K Γ (toString x)
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .int x (some
+            (signedAtValue bits (wrappingValue .u256 op (.simple (.local ia))
+              (.simple (.local ib))))))], .name (toString x)),
+            ((toString x, .val .int bits) :: Γ, k + 1)), memo)) := by
+  have typed := local_ring_type K Γ op a b .uint 256 ha hb
+  have checked := signedAt_ring_check K Γ.toNCtx bits op a b ia ib hta hia htb hib
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  have capture_bind {α : Type} (p : PrimTy) (n : Nat) (g : Var → ElabM α) :
+      (captureAs K "se" (.val p n) >>= g) sc (Γ, k) memo =
+        (checkFresh K Γ (toString (Var.fresh "se" k)) >>= fun _ =>
+          g (.fresh "se" k) sc ((toString (Var.fresh "se" k), .val p n) :: Γ, k + 1)
+            memo) := by
+    cases hf : checkFresh K Γ (toString (Var.fresh "se" k)) <;>
+      simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM,
+        ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure, StateT.pure,
+        StateT.lift, Except.bind, Except.pure, getThe, MonadStateOf.get, monadLift,
+        MonadLift.monadLift, hf]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType) (· == ``Solidity.castCapture)
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [parsed, ctx, nctx, checkIn, bind_assoc, pure_bind, get_bind, lift_bind,
+    capture_bind, typed, RawExpr.litVal?, checked]
+  simp only [bind_assoc, pure_bind, get_bind, lift_bind, capture_bind, checked,
+    BEq.rfl, Bool.and_eq_true, beq_iff_eq, reduceCtorEq, Bool.true_and,
+    Bool.false_and, Bool.false_eq_true, false_and, ↓reduceIte]
+  rfl
+
+end
 
 /-- The shifted-modulus formula used in production reads back the wrapped
 signed value at every supported width, including 256 bits. -/
