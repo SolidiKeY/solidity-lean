@@ -386,6 +386,75 @@ theorem castCapture_signed_ring (K : Contract) (Γ : ECtx)
     Bool.false_and, Bool.false_eq_true, false_and, ↓reduceIte]
   rfl
 
+/-- Actual operand conversion inserted by signed preprocessing. The signed
+local width is retained in the input representation; the emitted word capture
+has width 256. Freshness failures and both state layers are preserved exactly. -/
+theorem castCapture_signed_operand (K : Contract) (Γ : ECtx)
+    (a : String) (bits k : Nat)
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture K "uint" (.name a) sc (Γ, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh K Γ (toString x)
+          pure ((([SStmt.of Γ.toNCtx (.declLocal .uint x (some
+            (.unop .toUint rfl rfl (.simple (.local ia)))))], .name (toString x)),
+            ((toString x, .val .uint 256) :: Γ, k + 1)), memo)) := by
+  have typed : intTyOf K Γ (.name a) = some (.int, bits) := by
+    change (match Semantics.lookupBy a Γ with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match K.rootType a with
+        | some (.prim p) => some (p, (Semantics.lookupBy a K.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [ha]
+  have hs : synth K Γ.toNCtx (.name a) = .ok (.val .int (.simple (.local ia))) := by
+    rw [synth, hta]
+    simp only [hia, bind, Except.bind, pure, Except.pure]
+  have word : synth K Γ.toNCtx (.unop .toUint (.name a)) =
+      .ok (.val .uint (.unop .toUint rfl rfl (.simple (.local ia)))) := by
+    rw [synth, hs]
+    rfl
+    all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+  have checked : check K Γ.toNCtx .uint (.unop .toUint (.name a)) =
+      .ok (.unop .toUint rfl rfl (.simple (.local ia))) := by
+    rw [check, checkVia, word]
+    rfl
+    all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and, imp_self,
+      imp_false, false_implies, implies_true]
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  have capture_bind {α : Type} (p : PrimTy) (n : Nat) (g : Var → ElabM α) :
+      (captureAs K "se" (.val p n) >>= g) sc (Γ, k) memo =
+        (checkFresh K Γ (toString (Var.fresh "se" k)) >>= fun _ =>
+          g (.fresh "se" k) sc ((toString (Var.fresh "se" k), .val p n) :: Γ, k + 1)
+            memo) := by
+    cases hf : checkFresh K Γ (toString (Var.fresh "se" k)) <;>
+      simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM,
+        ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure, StateT.pure,
+        StateT.lift, Except.bind, Except.pure, getThe, MonadStateOf.get, monadLift,
+        MonadLift.monadLift, hf]
+  have parsed : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy?
+    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
+    decide +kernel
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType) (· == ``Solidity.castCapture)
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [parsed, ctx, nctx, checkIn,
+    bind_assoc, pure_bind, get_bind, lift_bind, capture_bind, typed, RawExpr.litVal?,
+    BEq.rfl, Bool.and_eq_true, beq_iff_eq, reduceCtorEq, Bool.false_and,
+    Bool.false_eq_true, false_and, ↓reduceIte, lowBits, Nat.le_refl, checked]
+  rfl
+
+
 end
 
 /-- The shifted-modulus formula used in production reads back the wrapped
