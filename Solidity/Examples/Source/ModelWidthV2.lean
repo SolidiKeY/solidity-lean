@@ -1000,4 +1000,16 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms unsignedCarrier_amount
 #print axioms evalCarrier_unsignedShiftLeft_model
 
+/-- A Source count outside the uint carrier range is represented without loss
+of left-shift behavior, rather than wrapped modulo256 bits. -/
+example : leftShiftAmount (2^256 + 1) = ⟨256, by decide⟩ := rfl
+example : unsignedShiftLeftModel ⟨200, by decide⟩ (leftShiftAmount (2^256 + 1)) =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Small counts remain exact. -/
+example : leftShiftAmount 1 = ⟨1, by decide⟩ := rfl
+
+#print axioms unsignedShiftLeft_count
+#print axioms unsignedShiftLeft_nat_agrees
+
 end Solidity.Examples.Source.ModelWidthV2

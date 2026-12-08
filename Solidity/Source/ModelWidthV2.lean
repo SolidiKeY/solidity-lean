@@ -1054,4 +1054,45 @@ theorem unsignedCarrier_amount {D : Source.Layout} (bits : Nat)
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- Total shift-count encoding: all counts at least256 have the same left-shift
+behavior. This is operation-specific, not numeric carrier transport. -/
+def leftShiftAmount (k : Nat) : Solidity.PrimTy.uint.Denote :=
+  ⟨(min k 256 : Nat), by
+    change decide (0 ≤ ((min k 256 : Nat) : Int) ∧
+      ((min k 256 : Nat) : Int) < Solidity.Semantics.uintBound) = true
+    apply decide_eq_true
+    have bound : ((min k 256 : Nat) : Int) ≤ 256 := Int.ofNat_le.mpr (Nat.min_le_right k 256)
+    have upper : (256 : Int) < Solidity.Semantics.uintBound := by decide
+    constructor
+    · exact Int.natCast_nonneg _
+    · omega⟩
+
+/-- Encoding arbitrary natural counts preserves the frozen Source left shift,
+including counts larger than the256-bit carrier range. -/
+theorem unsignedShiftLeft_count {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    Source.shiftVal checked .shl (leftShiftAmount k).val.toNat a =
+      Source.shiftVal checked .shl k a := by
+  cases a with
+  | int x hx =>
+    change Source.shiftVal checked .shl (min k 256) (.int x hx) = _
+    by_cases h : k < 256
+    · rw [Nat.min_eq_left (Nat.le_of_lt h)]
+    · have large : 256 ≤ k := by omega
+      simp only [Nat.min_eq_right large, Source.shiftVal, Ty.erase, Integer.carrier,
+        Source.IntTy.bits, Nat.le_refl, large, if_true]
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual model left shift agrees for every natural Source count, without a
+count-range premise. Independent child/constant evaluation remains separate. -/
+theorem unsignedShiftLeft_nat_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftLeftModel (toModel ⟨false, bits⟩ a) (leftShiftAmount k) = some v ∧
+      Source.shiftVal checked .shl k a = .ok (ofModel ⟨false, bits⟩ v) := by
+  obtain ⟨v, hm, hs⟩ := unsignedShiftLeft_agrees bits checked a (leftShiftAmount k)
+  exact ⟨v, hm, (unsignedShiftLeft_count bits checked a k).symm.trans hs⟩
+
 end Solidity.Source.ModelWidthV2
