@@ -125,4 +125,28 @@ theorem step_correspondence (C : Contract) (k : UncheckedPublicEntryV2.Callbacks
           (UncheckedPublicEntryV2.producer_callback_independent C _ default w d a) sc)
             (Γ,n)) memo
 
+/-- Reconstruct all public callbacks from their indexed complete actions. -/
+def fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun e => k (.hoist e)
+  statement := fun s => k (.stmt s)
+  callRet := fun f args res w t c rn sf => k (.callRet f args res w t c rn sf)
+
+omit [FreshNames] in
+/-- Indexing and reconstructing the public triple loses no callback. -/
+theorem fromKnot_toKnot (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) :
+    fromKnot C (toKnot C k) = k := by cases k; rfl
+
+omit [FreshNames] in
+/-- Reconstructing and indexing loses no complete indexed action. -/
+theorem toKnot_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    toKnot C (fromKnot C k) = k := by funext i; cases i <;> rfl
+
+/-- The correspondence also reconstructs the exact public functional.
+This transports one application, without supplying a recursive fixed point. -/
+theorem step_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    UncheckedPublicEntryV2.step C (fromKnot C k) = fromKnot C (modifiedKnotF C k) := by
+  have h := congrArg (fromKnot C) (step_correspondence C (fromKnot C k))
+  simpa only [fromKnot_toKnot, toKnot_fromKnot] using h
+
 end Solidity.ModifiedCallbackClosureV2

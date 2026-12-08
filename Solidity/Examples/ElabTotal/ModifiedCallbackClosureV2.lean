@@ -213,4 +213,11 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
     (.callRet f args res w targets ctor resNew selfFrame)
   simpa only [toKnot, modifiedKnotF] using h
 
+/-- Reconstruction retains the entire modified statement action. -/
+example [FreshNames] (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (s : RawStmt) :
+    (UncheckedPublicEntryV2.step C (fromKnot C k)).statement s =
+      modifiedKnotF C k (.stmt s) :=
+  congrArg (fun callbacks => callbacks.statement s) (step_fromKnot C k)
+
 end Solidity.ModifiedCallbackClosureV2.Controls
