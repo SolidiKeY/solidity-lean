@@ -1,4 +1,4 @@
-| `Correctness/Lowering/Sim/Match/CalleeResidualV4/Constructor.lean` | Published constructor residual receipts with exact hk; metadata refusal, retained-frame obstruction and complete current-diagram rejection under unchanged SameInput; unsupported singleton-slot relation refusal. |
+| `Correctness/Lowering/Sim/Match/CalleeResidualV4/Constructor.lean` | Published constructor residual receipts with exact hk; metadata refusal, retained-frame obstruction and complete current-diagram rejection under unchanged SameInput; unsupported singleton-slot relation refusal; exact nil-program identity from actual Production/ProductionV2 chaining. |
 | `Examples/Lowering/Sim/CalleeResidualV4/Constructor.lean` | Exact published fixture identities, inhabited actual production and acceptance controls, executable reconstruction controls, F1/F2 caller-slot, F4 first-match and F5/F6 suppressed-body diagnostics, F10 recursive endpoint/memo controls and axiom reports. |
 
 This bounded checkpoint advances `Solidity.Goals.loweringBySimulationV3` by

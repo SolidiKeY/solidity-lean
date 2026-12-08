@@ -527,4 +527,16 @@ end RecursiveEndpoint
 
 end Diagnostics
 
+/-- Reuse both published receipts with their exact hk, retaining the same output. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    constructorEmitted.output.program = ⟨constructorEmitted.Γ, .nil⟩ ∧
+    constructorEmitted.output.program = ⟨constructorEmitted.Γ, .nil⟩ := by
+  letI : FreshNames := productionNames
+  obtain ⟨metadataFree, unused, _⟩ := CalleeResidualV4.Constructor.residual_receipts hk
+  exact ⟨CalleeResidualV4.Constructor.nil_program_of_productionV2 metadataFree rfl,
+    CalleeResidualV4.Constructor.nil_program_of_productionV2 unused rfl⟩
+
+#print axioms CalleeResidualV4.Constructor.nil_program_of_production
+#print axioms CalleeResidualV4.Constructor.nil_program_of_productionV2
+
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor

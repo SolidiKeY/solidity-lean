@@ -173,4 +173,19 @@ theorem unsupported_no_related {D : Source.Layout} {C : Contract} {H : HTy}
       cases τ <;> exact h
   | there i => cases i
 
+/-- Actual chaining fixes the whole dependent program, not merely its raw body.
+The original output, placement and complete snapshots are retained in `produced`. -/
+theorem nil_program_of_production [FreshNames] {b : Body} {u : Emitted}
+    (produced : Production b u) (empty : u.output.elaborated = []) :
+    u.output.program = ⟨u.Γ, .nil⟩ := by
+  have chain := produced.2.1.2
+  rw [empty] at chain
+  exact (Except.ok.inj chain).symm
+
+/-- The caller-placement receipt retains the same chaining equation. -/
+theorem nil_program_of_productionV2 [FreshNames] {b : Body} {u : Emitted}
+    (produced : ProductionV2 b u) (empty : u.output.elaborated = []) :
+    u.output.program = ⟨u.Γ, .nil⟩ :=
+  nil_program_of_production ⟨produced.1, produced.2.1, produced.2.2.1⟩ empty
+
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
