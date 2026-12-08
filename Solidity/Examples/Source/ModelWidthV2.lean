@@ -767,4 +767,45 @@ example (D : Solidity.Source.Layout) (op : WrappingArithmetic) (bits : Nat)
 #print axioms signedWrapping_agrees
 #print axioms evalCarrier_signedWrapping_model
 
+/-- A left-hand write survives short-circuit success; the failing right is skipped. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20
+      (.logical .or
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.ok (.val (.bool true)), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- When the right child is selected, its error retains the left-hand write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20
+      (.logical .and
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Logical constructors use no pair tick: two units suffice for literals. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 2
+      (.logical .and (.boolean true) (.boolean false))).run (.cons v .nil, state) =
+      (.ok (.val (.bool false)), (.cons v .nil, state)) := rfl
+
+example {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (op.modelExpr a b).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok value => if op.short value then .ok value else b.evalT state :=
+  op.modelExpr_run a b state
+
+#print axioms evalCarrier_logical_run
+#print axioms Logical.modelExpr_run
+
 end Solidity.Examples.Source.ModelWidthV2

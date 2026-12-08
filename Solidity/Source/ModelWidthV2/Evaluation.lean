@@ -1286,4 +1286,84 @@ theorem carrierSign_toUint_modelRun {D : Source.Layout} {C : Solidity.Contract} 
     rw [cast]
     rfl
 
+/-- Logical evaluation has one constructor tick, no pair tick, and always
+starts with the left child. Short-circuiting retains that child's complete
+post-state; otherwise the right child runs once from that state. -/
+theorem evalCarrier_logical_run {E : Source.Env} {Γ : Ctx}
+    (op : Logical) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.source .bool)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F fuel (.logical op a b) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G F n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) =>
+          if op.short (guardBool v) then (.ok (.val v), post)
+          else (evalCarrier G F n b plan known).run post := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    cases known <;>
+      simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+        Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+    all_goals
+      rw [Source.Hoare.run_bind]
+      generalize h : (evalCarrier G F n a plan _).run initial = result
+      rcases result with ⟨result, post⟩
+      clear h
+      cases result with
+      | error why => rfl
+      | ok value => cases value with
+        | val v => cases v with
+          | bool value =>
+            simp only [Source.Hoare.run_bind]
+            have readRun : (Source.getV (.val (.bool value)) : Source.EM E (eraseCtx Γ) _).run post =
+                (.ok (.bool value), post) := rfl
+            rw [readRun]
+            cases op <;> cases value <;> first | rfl | skip
+            all_goals
+              change (do
+                let r ← evalCarrier G F n b plan _
+                let v ← Source.getV r
+                pure (Source.RVal.val v)).run post = (evalCarrier G F n b plan _).run post
+              rw [Source.Hoare.run_bind]
+              generalize hr : (evalCarrier G F n b plan _).run post = right
+              rcases right with ⟨right, final⟩
+              cases right with
+              | error why => rfl
+              | ok v => cases v with | val v => rfl
+          | memRef h _ => cases h
+          | storRef h _ => cases h
+          | cdRef h _ _ => cases h
+
+/-- Actual intrinsically typed model Boolean operation, not a surrogate truth
+function. Child failures keep their original model outcome. -/
+def Logical.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) : Solidity.Val C Γ .bool :=
+  .binop op.toModel (by cases op <;> rfl) (by cases op <;> rfl) a b
+
+/-- Model short-circuit dispatch uses the same Boolean choice. This endpoint
+makes no assumption equating arbitrary Source/model children or their states. -/
+theorem Logical.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (op.modelExpr a b).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok value => if op.short value then .ok value else b.evalT state := by
+  cases op <;> simp only [Logical.modelExpr, Logical.toModel, Solidity.Val.evalT]
+  all_goals
+    generalize ha : a.evalT state = result
+    cases result with
+    | error why => rfl
+    | ok value =>
+      cases value <;> first | rfl | skip
+      generalize hb : b.evalT state = result
+      cases result with
+      | error why => rfl
+      | ok value => cases value <;> rfl
+
 end Solidity.Source.ModelWidthV2

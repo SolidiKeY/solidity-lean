@@ -152,6 +152,14 @@ inductive Logical where
   | and | or
   deriving DecidableEq
 
+/-- The actual model Boolean operator family. -/
+def Logical.toModel : Logical → Solidity.BinOp
+  | .and => .and | .or => .or
+
+/-- Whether the left Boolean determines the result without the right child. -/
+def Logical.short : Logical → Bool → Bool
+  | .and, b => !b | .or, b => b
+
 /-- Resolved native operations; this is not a new Source front-end typing rule. -/
 inductive IntegerUnary where
   | neg | bitNot
