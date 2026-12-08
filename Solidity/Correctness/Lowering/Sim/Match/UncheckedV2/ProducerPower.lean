@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Correctness.Elab.Total
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 
 /-! Typed local-power spelling for `Solidity.Goals.loweringBySimulationV3`.
 The producer correspondence is a separate obligation: in particular, signed
@@ -582,5 +583,91 @@ theorem hoist_unsigned_assignment [FreshNames] (K : Contract) (names : ECtx)
         cases path with
         | var index free => rfl
         | loc location => simp only [selected, isMemoryLocation, Bool.true_eq_false] at noLocation
+
+open UncheckedQuotRemProducerV2 in
+/-- Actual power checking selects the intrinsic slots returned by name lookup.
+The slots may coincide; no correspondence with Source slots is assumed here. -/
+theorem word_power_checks [FreshNames] (K : Contract) (names : NCtx)
+    (base exponent : String) (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    let word : Val K names.ctx .uint := .binop .powW rfl rfl
+      (.simple (.local input)) (.simple (.local power))
+    synth K names (.binop .powW (.name base) (.name exponent)) = .ok (.val .uint word) ∧
+      check K names .uint (.binop .powW (.name base) (.name exponent)) = .ok word := by
+  have sa := name_synth K names base .uint input baseType baseIndex
+  have ca := name_check K names base .uint input baseType baseIndex
+  have cb := name_check K names exponent .uint power exponentType exponentIndex
+  have selected : synth K names (.binop .powW (.name base) (.name exponent)) =
+      .ok (.val .uint (.binop .powW rfl rfl
+        (.simple (.local input)) (.simple (.local power)))) := by
+    rw [synth]
+    simp [RawExpr.constRat?, RawExpr.isLit, sa, ca, cb,
+      bind, Option.bind, Except.bind, TExpr.toVal?, pure, Except.pure,
+      BinOp.accepts, BinOp.ret, BinOp.isArith]
+    all_goals first | rfl | (intro h; cases h)
+  exact ⟨selected, check_binary_value K names .uint .powW (.name base) (.name exponent)
+    _ rfl rfl selected⟩
+
+private theorem signedWord_readback {K : Contract} {Γ : Ctx} (width : Nat)
+    (word : Val K Γ .uint) :
+    UncheckedEntryV2.signedWord width word = PowerCaptureTransport.signedReadback width word := by
+  by_cases narrow : width < 256 <;>
+    simp only [UncheckedEntryV2.signedWord, UncheckedEntryV2.lowWord,
+      PowerCaptureTransport.signedReadback, narrow, ↓reduceDIte]
+
+/-- The existing raw readback formula checks to the retained power model's
+signed readback for every width, without assuming an emitted program. -/
+theorem signed_power_check [FreshNames] (K : Contract) (names : NCtx)
+    (base exponent : String) (width : Nat) (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    check K names .int (signedAt width (.binop .powW (.name base) (.name exponent))) =
+      .ok (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+        (.simple (.local input)) (.simple (.local power)))) := by
+  obtain ⟨selected, checked⟩ := word_power_checks K names base exponent input power
+    baseType baseIndex exponentType exponentIndex
+  simpa only [signedWord_readback] using UncheckedNegationProducerV2.signedAt_check K names width
+    (.binop .powW (.name base) (.name exponent)) _ rfl rfl selected checked
+
+open UncheckedQuotRemProducerV2 in
+/-- The actual second primitive cast emits the checked signed readback and
+preserves the complete prior context and memo while incrementing the counter.
+Freshness refusal remains executed. Raw metadata and intrinsic selection stay
+separate, and this fact does not select the cast over the enum/call branches. -/
+theorem capture_signed_readback [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (wordWidth width counter : Nat) (rows : List (String × Nat))
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rawBase : Semantics.lookupBy base names = some (.val .uint wordWidth rows))
+    (input power : Idx names.toNCtx.ctx (.val .uint))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (scope : ElabScope) (memo : CallMemo) :
+    castCapture K (tyName .int width) (.binop .powW (.name base) (.name exponent))
+        scope (names, counter) memo = (do
+      checkFresh K names (toString (Var.fresh "se" counter))
+      pure ((([SStmt.of names.toNCtx (.declLocal .int (.fresh "se" counter)
+        (some (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+          (.simple (.local input)) (.simple (.local power))))))],
+        .name (toString (Var.fresh "se" counter))),
+        ((toString (Var.fresh "se" counter), .val .int width) :: names, counter + 1)), memo)) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, wordWidth) := by
+    change intTyOf K names (.name base) = some (.uint, wordWidth)
+    exact raw_name_type K names base .uint wordWidth rows rawBase
+  have checked := signed_power_check K names.toNCtx base exponent width input power
+    baseType baseIndex exponentType exponentIndex
+  rw [castCapture_run]
+  simp only [signed_cast_type width valid, typed, RawExpr.litVal?,
+    show (PrimTy.uint == PrimTy.int) = false from rfl,
+    show (PrimTy.int == PrimTy.int) = true from rfl,
+    Bool.false_and, Bool.false_eq_true, ↓reduceIte, checked,
+    bind, Except.bind, pure, Except.pure]
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

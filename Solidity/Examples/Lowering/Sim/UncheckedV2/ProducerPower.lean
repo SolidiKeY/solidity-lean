@@ -284,4 +284,32 @@ example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
   ProducerPower.hoist_unsigned_assignment _ [] "missing" "missing" "missing" width scope counter memo
 
 #print axioms ProducerPower.hoist_unsigned_assignment
+/-- An aliased word/exponent is accepted at every supported signed width,
+with the actual primitive cast's full state and arbitrary memo preserved. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (scope : ElabScope) (memo : CallMemo) :
+    castCapture C (tyName .int width) (.binop .powW (.name "x") (.name "x"))
+        scope ([("x", .val .uint 256)], 7) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("x", .val .uint 256)])
+        (.declLocal .int (.fresh "se" 7) (some (PowerCaptureTransport.signedReadback width
+          (.binop .powW rfl rfl (.simple (.local .here)) (.simple (.local .here))))))],
+        .name "se7"), ([("se7", .val .int width), ("x", .val .uint 256)], 8)), memo) := by
+  rw [ProducerPower.capture_signed_readback C [("x", .val .uint 256)] "x" "x"
+    256 width 7 [] valid rfl .here .here rfl rfl rfl rfl scope memo]
+  rfl
+
+/-- The same actual cast refuses a fresh-name collision instead of silently
+assuming that capture allocation succeeds. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (scope : ElabScope) (memo : CallMemo) :
+    castCapture C (tyName .int width) (.binop .powW (.name "se7") (.name "se7"))
+        scope ([("se7", .val .uint 256)], 7) memo =
+      .error "se7 is already declared, or names a state variable" := by
+  rw [ProducerPower.capture_signed_readback C [("se7", .val .uint 256)] "se7" "se7"
+    256 width 7 [] valid rfl .here .here rfl rfl rfl rfl scope memo]
+  rfl
+
+#print axioms ProducerPower.word_power_checks
+#print axioms ProducerPower.signed_power_check
+#print axioms ProducerPower.capture_signed_readback
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
