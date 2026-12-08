@@ -1067,4 +1067,27 @@ private theorem prepared_depth_preprocessing [FreshNames]
   rw [preprocessing]
   exact prepared_depth_loop_callback stmt n body counter memo
 
+/-- Actual candidate dispatch of a prepared Solidity loop retains the public hoister.
+The final callback outcome is not identified with the successor-depth refusal. -/
+private theorem prepared_actual_step [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    UncheckedQuotRemProducerV2.step probeContract stmt
+      (.loop {} (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt).elabStmt1
+      (.loop {} (.binop .lt preparedConversion (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  rw [UncheckedQuotRemProducerV2.step_run]
+  simp only [UncheckedQuotRemProducerV2.selected, Bool.false_eq_true, if_false]
+  unfold elabStmtPClosedWith
+  let rc := UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt
+  let closed := { rc with elabStmtP := elabStmtPWith probeContract rc }
+  have assembled : closed.hoistStmt = hoistStmtWith probeContract closed := by rfl
+  have updated : { closed with hoistStmt := hoistStmtWith probeContract closed } = closed := by
+    rw [← assembled]
+  have preprocessing := prepared_signed_loop_callback closed body counter memo
+  rw [updated] at preprocessing
+  exact preprocessing
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
