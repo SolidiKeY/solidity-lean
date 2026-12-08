@@ -1261,4 +1261,20 @@ private theorem entry_choice_success (C : Contract) [FreshNames] (ss : List RawS
           Solidity.elabStmtsP C ss sc st memo = .ok out) := by
   exact prepared_first_success_iff _ _ _ _ _ _
 
+/-- Actual selected list output feeds the continuation; its failure never retries the other entry. -/
+private theorem entry_choice_then (C : Contract) [FreshNames] (ss : List RawStmt)
+    {α : Type} (next : SProg C → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (entry_choice C ss >>= next) sc st memo =
+      match UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo with
+      | .ok ((P, after), afterMemo) => next P sc after afterMemo
+      | .error ep => match Solidity.elabStmtsP C ss sc st memo with
+        | .ok ((P, after), afterMemo) => next P sc after afterMemo
+        | .error _ => .error ep := by
+  have h := prepared_first_then (Solidity.elabStmtsP C ss)
+    (UncheckedQuotRemProducerV2.elabStmtsP C ss) next sc st memo
+  cases hp : UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo <;>
+    cases ho : Solidity.elabStmtsP C ss sc st memo <;>
+      simpa only [entry_choice, hp, ho] using h
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
