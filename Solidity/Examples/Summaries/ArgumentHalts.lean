@@ -3,7 +3,9 @@ import Solidity.Automation.Summary.Sound
 
 /-! Executed argument failures at the intrinsic summary boundary.  The callee
 certificate is the existing Library certificate; only the caller's divisor
-changes. Arithmetic argument failure is a revert here, and the box admits it;
+changes. Arithmetic argument failure (`8 / 0`, checked `max + 1`) is the bare
+typed `revert` here, where solc 0.8.38 returns `Panic(0x12)` / `Panic(0x11)`;
+the box admits it;
 this records the counterexample to a panic-based boundary requirement.
 These controls concern typed intrinsic execution, not external EVM
 execution or a source-to-intrinsic correspondence theorem. -/
@@ -14,12 +16,12 @@ open Solidity.Examples.Summaries.Library
 
 private abbrev Caller : Ctx := [.val .uint, .val .uint]
 
-/-- Solidity: `increment(8 / d)`, with `d` in the caller's first local. -/
+/-- Solidity: `increment(8 / d)`, `d` the caller's last-declared local (`.here`). -/
 def arguments : Args Library Caller [.val .uint] :=
   .snoc .nil .uint (.user "x")
     (.binop .div rfl rfl (.simple (.lit 8 rfl)) (.simple (.local .here)))
 
-/-- Solidity: assign the return to the existing second caller local. -/
+/-- Solidity: assign the return to the caller's earlier local (holding 77). -/
 def target : CallRet Caller [.val .uint] Caller :=
   .val .uint (.user "r") (some (.there .here))
 
@@ -55,7 +57,7 @@ private theorem of_reverts {α : Type} {r : TRes α}
     (h : (match r with | .error .revert => true | _ => false) = true) : r = .error .revert := by
   match r, h with | .error .revert, _ => rfl
 
-/-- Solidity: `increment(d + 1)`, checked addition on the caller's first local. -/
+/-- Solidity: `increment(d + 1)`, checked addition on the same local `d`. -/
 def overflowArguments : Args Library Caller [.val .uint] :=
   .snoc .nil .uint (.user "x")
     (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 rfl)))
@@ -89,9 +91,11 @@ private abbrev exported (m : Modality) :=
   call_summary_sound (fun _ => Library) (fun _ => [.val .uint])
     (fun _ => [.val .uint]) (fun _ => [.val .uint, .val .uint]) (fun _ => spec m) key
 
-/-- Solidity: through the directly certified route of the canonical export, the
-actual `increment(8 / 0)` run is exactly `.error .revert` (no state is
-returned), the box admits that halt and it is not a panic; likewise for
+/-- Solidity: the actual `increment(8 / 0)` run is exactly `.error .revert` (no
+state is returned; solc: `Panic(0x12)`), computed from the run itself; the
+directly certified route of the canonical export, instantiated at that run,
+adds only its halt clause, which for the box is `True ∧ revert ≠ panic`.
+Likewise (solc: `Panic(0x11)`) for
 `increment(d + 1)` at `d = 2**256 - 1`. -/
 theorem direct_box_halts :
     (Stmt.run failing (.call "increment" arguments target (spec .box).body) = .error .revert ∧
@@ -139,9 +143,9 @@ theorem cached_diamond_rejects :
       "increment" arguments target failing pre
   exact nomatch (outcomes.1 .revert (call_reverts .diamond)).1
 
-/-- Solidity: through the cache-accepted route of the canonical export (an
-actual `proved` hit), the same two runs are exactly `.error .revert`, admitted
-by the box and not a panic. -/
+/-- Solidity: the same two runs are exactly `.error .revert` (computed from the
+runs); the cache-accepted route of the canonical export (an actual `proved`
+hit) yields at them its halt clause, for the box `True ∧ revert ≠ panic`. -/
 theorem cached_box_halts :
     ((cache .box).check key (fun _ => none)).1 = some (.proved (certified .box)) ∧
     (Stmt.run failing (.call "increment" arguments target (spec .box).body) = .error .revert ∧
