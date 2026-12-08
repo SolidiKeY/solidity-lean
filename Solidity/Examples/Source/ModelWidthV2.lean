@@ -350,4 +350,76 @@ example (rows : List ScalarRow) (G : Solidity.Source.Glob E) (F : Solidity.Sourc
 
 #print axioms evalScalarCarrier_fromSource
 
+/-- A check placed after a write retains the write on rejection; rollback is
+not performed by the expression/check operation. -/
+def postWriteGuard (policy : GuardPolicy) (G : Solidity.Source.Glob E)
+    (F : Solidity.Source.Fr) : GuardM E (eraseCtx [uint7]) Unit := do
+  let _ ← liftGuard (evalCarrier G F 3
+    (.assign .here (.integer (.int 200 (by decide)))))
+  evalGuard policy G F 3
+    (.compare .le (.local .here) (.integer (.int 127 (by decide)))) none true
+
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (postWriteGuard policy { G with pipeline := .viaIR } F).run (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalGuard (Γ := [uint7]) .assume G F 0 (.boolean false) none true).run (.cons v .nil, state) =
+      (.error (.source .timeout), (.cons v .nil, state)) := by rfl
+
+example : (GuardFailure.rejected .assume) ≠ .source .timeout := by
+  intro h; cases h
+
+example : observeGuard (.error (.rejected .assume)) = .ok (.error .exhausted) := rfl
+example : observeGuard (.error (.rejected .assert)) = .ok (.error .panic) := rfl
+example : observeGuard (.error (.rejected .require)) = .ok (.error .revert) := rfl
+example : observeGuard (.error (.rejected .panicData)) =
+    .ok (.error (.ofData (Solidity.Source.panicData .arithmetic))) := by
+  rw [guard_arithmetic_bytes]; rfl
+
+example (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool)
+    (state : Solidity.State C Γ) :
+    (policy.target condition).runR state =
+      match condition.evalT state with
+      | .error why => .error why
+      | .ok true => .ok ⟨state, List.prefix_refl _⟩
+      | .ok false => .error policy.rejection := policy.target_run condition state
+
+example (policy : GuardPolicy) (condition : Solidity.Source.EM E Γ Bool)
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    observeGuard ((checkGuard policy condition).run initial).1 =
+      match (condition.run initial).1 with
+      | .error why => .error why
+      | .ok b => .ok (if b then .ok () else .error policy.rejection) :=
+  observeGuard_checkGuard policy condition initial
+
+example (action : Solidity.Source.EM E Γ α)
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    forgetGuard ((liftGuard action).run initial) = some (action.run initial) :=
+  forgetGuard_liftGuard action initial
+
+#print axioms GuardPolicy.target_run
+#print axioms observeGuard_checkGuard
+#print axioms guard_arithmetic_bytes
+#print axioms forgetGuard_liftGuard
+
+/-- The actual local guard agrees with the actual model statement for all fuel,
+policies, width metadata and shapes; timeout remains a separate observation. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (rows : List ScalarRow) (name : String) (bits : Nat) (shape : List (String × Nat))
+    (i : ScalarIdx rows ⟨name, .bool, bits, shape⟩) (policy : GuardPolicy) (fuel : Nat)
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (model : Solidity.State C (scalarModelCtx rows)) (state : Solidity.Source.St E) :
+    observeGuard ((evalGuard policy G F fuel (.local i.source) plan known).run
+      (scalarOfModel rows model.env, state)).1 =
+      match fuel with
+      | 0 => .error .timeout
+      | _ + 1 => .ok (((policy.target (.simple (.local i.model))).runR model).map (fun _ => ())) :=
+  evalGuard_local_model i policy G F fuel plan known model state
+
+#print axioms evalGuard_local_run
+#print axioms evalGuard_local_model
+
 end Solidity.Examples.Source.ModelWidthV2
