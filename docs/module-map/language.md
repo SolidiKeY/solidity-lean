@@ -222,6 +222,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Signature.lean` | [00-base.md](language.d/00-base.md) |  |
 | `Theorems.lean` | [00-base.md](language.d/00-base.md) |  |
 | `Semantics/StaticCallState.lean` | [00-base.md](language.d/00-base.md) |  |
+| `Syntax/Elab/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
+| `Syntax/Elab/UncheckedNegationEntryV2/Closure.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
+| `Correctness/Elab/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
+| `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [cs1-string-length-laws.md](language.d/cs1-string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [cs1-string-length-laws.md](language.d/cs1-string-length-laws.md) |  |
 | `Examples/FreshNamesLaw.lean` | [e2h-freshnames-law.md](language.d/e2h-freshnames-law.md) |  |
