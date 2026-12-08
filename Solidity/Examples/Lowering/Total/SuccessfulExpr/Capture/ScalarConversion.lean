@@ -140,6 +140,13 @@ theorem exact_slot {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
     (binding : RetainedBinding (.val p bits rows) u16) : p = .uint ∧ bits = 16 :=
   binding.int_exact
 
+/-- Exactness beyond integers: a `bytes4` slot is 32 unsigned bits, a `bool` slot a 256-bit bool. -/
+theorem exact_bytes_bool {p : PrimTy} {bits : Nat} {rows : List (String × Nat)} :
+    (RetainedBinding (.val p bits rows) (ScalarKind.bytes 4 (by decide)).ty →
+      p = .uint ∧ bits = 32) ∧
+    (RetainedBinding (.val p bits rows) ScalarKind.boolean.ty → p = .bool ∧ bits = 256) :=
+  ⟨RetainedBinding.kind_exact _, RetainedBinding.kind_exact _⟩
+
 /-- The widened `uint32` and the signed `int16` are not readings of the captured `se1` slot:
 Source accepts `uint32 z = se1`, but the capture itself corresponds only at `uint16`. -/
 theorem slot_not_converted :

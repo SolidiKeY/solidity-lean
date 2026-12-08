@@ -81,48 +81,57 @@ theorem ScalarDeclResult.refused {k : ScalarKind} {S : Source.Ctx}
 variable (C : Contract) [FreshNames]
 
 omit [FreshNames] in
-private theorem erased_int {S : Source.Ctx} {loc raw model canonical t τ}
-    (witness : ErasedWitness C S loc raw model canonical t τ) (i : Source.IntTy)
-    (type : τ = .int i) :
-    model = .prim (if i.signed then .int else .uint) ∧
-      canonical = if i.bits = 256 then [] else [("", i.bits)] := by
+private theorem erased_kind {S : Source.Ctx} {loc raw model canonical t τ}
+    (witness : ErasedWitness C S loc raw model canonical t τ) (k : ScalarKind)
+    (type : τ = k.ty) :
+    model = .prim k.prim ∧ (Semantics.lookupBy "" canonical).getD 256 = k.bits := by
   cases witness with
   | existing structural =>
     cases structural with
-    | atom spelling shape child => cases shape <;> cases type <;> exact ⟨rfl, rfl⟩
-    | _ => cases type
-  | _ => cases type
+    | atom spelling shape child =>
+      cases shape <;> rcases k with _ | _ | (_ | _) | ⟨n, valid⟩ <;> cases type <;>
+        refine ⟨rfl, ?_⟩ <;> (try split) <;>
+        simp_all [ScalarKind.bits, Semantics.lookupBy, addressRows] <;> omega
+    | _ => rcases k with _ | _ | (_ | _) | _ <;> cases type
+  | _ => rcases k with _ | _ | (_ | _) | _ <;> cases type
 
 omit [FreshNames] in
-/-- Exact width and signedness: a retained scalar slot read at a Source integer type has
-that type's primitive and bit width, whatever other rows it keeps. -/
-theorem RetainedBinding.int_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
-    {i : Source.IntTy} (binding : RetainedBinding (.val p bits rows) (.int i)) :
-    p = (if i.signed then .int else .uint) ∧ bits = i.bits := by
+private theorem kind_ty_exact (j k : ScalarKind) (type : j.ty = k.ty) :
+    j.prim = k.prim ∧ j.bits = k.bits := by
+  rcases j with _ | ⟨⟨_, _, _⟩⟩ | (_ | _) | _ <;>
+    rcases k with _ | ⟨⟨_, _, _⟩⟩ | (_ | _) | _ <;> cases type <;> exact ⟨rfl, rfl⟩
+
+omit [FreshNames] in
+/-- Exact width and signedness: a retained scalar slot read at an elementary Source type has
+that kind's primitive and bit width, whatever other rows it keeps. -/
+theorem RetainedBinding.kind_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    (k : ScalarKind) (binding : RetainedBinding (.val p bits rows) k.ty) :
+    p = k.prim ∧ bits = k.bits := by
   generalize slotEq : LocalTy.val p bits rows = slot at binding
-  generalize type : STy.int i = τ at binding
+  generalize type : k.ty = τ at binding
   cases binding with
   | existing relation =>
     cases relation with
     | scalar scalar =>
       cases scalar with
-      | ofKind j ws markers =>
-        cases j with
-        | integer => cases type; cases slotEq; exact ⟨rfl, rfl⟩
-        | address payable => cases payable <;> cases type
-        | _ => cases type
-    | enumeration | function => cases type
+      | ofKind j ws markers => cases slotEq; exact kind_ty_exact j k type.symm
+    | enumeration | function => rcases k with _ | _ | (_ | _) | _ <;> cases type
     | storage | memory => cases slotEq
   | scalar C S witness retained =>
     cases slotEq
-    obtain ⟨model, canonical⟩ := erased_int C witness i type.symm
+    obtain ⟨model, canonical⟩ := erased_kind C witness k type.symm
     cases model
-    subst canonical
     have width := congrArg Prod.fst (retained "" (by simp [metadataPositions]))
     refine ⟨rfl, ?_⟩
-    by_cases full : i.bits = 256 <;>
-      simpa [rowObservation, Semantics.lookupBy, full] using width.symm
+    simpa [rowObservation, Semantics.lookupBy, canonical] using width.symm
   | _ => cases slotEq
+
+omit [FreshNames] in
+/-- The integer instance: sign and bit width are those of the Source integer type. -/
+theorem RetainedBinding.int_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    {i : Source.IntTy} (binding : RetainedBinding (.val p bits rows) (.int i)) :
+    p = (if i.signed then .int else .uint) ∧ bits = i.bits :=
+  RetainedBinding.kind_exact (.integer i) binding
 
 /-- Postcondition of capturing the scalar initializer `x` of the unchanged `T z = x`.
 The passthrough branch leaves the declaration as written. The fresh branch records the exact
@@ -156,7 +165,7 @@ The run fixes the branch, statement, slot, name and counter; the retained input 
 Source child inference and the slot's Source type `σ`. Both verdicts then follow in Source
 alone, because `x` and the capture have the same type; `k` and `z` are unconstrained and the
 parent's own lowering of `T z = …` is not described. Only name initializers are covered.
-The slot keeps the input binding's interpretation (`RetainedBinding.int_exact` for integers).
+The slot keeps the input binding's interpretation (`RetainedBinding.kind_exact` fixes its primitive and width).
 A parsed alias with a different primitive is outside this theorem (`selected` and `raw` agree). -/
 theorem capture_scalar_initializer_conversion (k : ScalarKind) (S : Source.Ctx)
     (locals : ECtx) (L : List (String × STy))
