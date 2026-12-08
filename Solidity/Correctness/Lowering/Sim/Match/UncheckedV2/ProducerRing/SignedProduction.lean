@@ -3,7 +3,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 /-! Signed production helper composition. Public receipt selection still requires
 the reviewed unconditional elabStmtP equation bridge. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
-open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
 local instance : FreshNames := productionNames
 
 /-- Actual operand scheduling inserts no extra capture between the two uint
@@ -161,6 +161,22 @@ theorem elabStmt1_signed_writeback (K : Contract) (Γ : ECtx)
   all_goals simp [Semantics.lookupBy, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy,
     NCtx.idx, NCtx.find, Except.map]
 
+/-- Transparent notation for this fixed composition of existing helpers.
+This does not identify the public producer or its receipt selection. -/
+abbrev signedComponentRun (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat) (op : RingOp) (ltr : Bool)
+    (sc : ElabScope) (memo : CallMemo) :=
+  ((do let (P, u, v) ← (do
+           let (P, u) ← castCapture K "uint" (.name (if ltr then a else b))
+           let (Q, v) ← castCapture K "uint" (.name (if ltr then b else a))
+           pure (P ++ Q, u, v))
+         let (Q, r) ← castCapture K (tyName .int bits)
+           (.binop (rawOp op) (if ltr then u else v) (if ltr then v else u))
+         let R ← elabStmt1 K (.assign (.name destination) r)
+         pure (P ++ Q ++ R)) sc (Γ, k) memo >>= fun out => do
+      let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+      pure ((program, out.1.2), out.2))
+
 /-- Complete composition of the actual capture, writeback and placement helpers.
 The public receipt must still select these calls; this equation does not assume
 that selection or an emitted-program equality. Every freshness refusal and
@@ -258,5 +274,86 @@ theorem signed_component_chain (K : Contract) (Γ : ECtx)
           List.cons_append, List.nil_append] at chain ⊢
         rw [parse k, parse (k + 1), parse (k + 2)]
         rw [chain]
+
+/-- The actual signed helper composition and resolved Source block agree at
+complete states. Compiler refusals remain explicit, and the schedule is the
+contract's actual binary order. Public receipt selection is still separate. -/
+theorem LocalRing.signed_component_simulates (C : Source.Ctx)
+    (L : List (String × Source.STy)) (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (member : LocalRing C L (SignedWidthCasts.ty bits valid) destination a b)
+    (separateDest : ∀ j ∈ [k, k + 1, k + 2],
+      Var.ofName (toString (Var.fresh "se" j)) ≠ Var.ofName destination)
+    (separateSecond : Var.ofName (toString (Var.fresh "se" k)) ≠
+      Var.ofName (if K.evalOrder.binaryLeftToRight then b else a))
+    (hd : Semantics.lookupBy destination Γ = some (.val .int bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .int bits))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .int) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo)
+    (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
+    (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
+    (m : ContextMap (Source.tysOf L) Γ.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (destMap : m.slot (Source.Idx.ofGet? _ member.destIndex member.destType) = ⟨.val .int, id⟩)
+    (leftMap : m.slot (Source.Idx.ofGet? _ member.leftIndex member.leftType) = ⟨.val .int, ia⟩)
+    (rightMap : m.slot (Source.Idx.ofGet? _ member.rightIndex member.rightType) = ⟨.val .int, ib⟩)
+    (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
+    (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy) :
+    let Γ1 : ECtx := (toString (Var.fresh "se" k), .val .uint 256) :: Γ
+    let Γ2 : ECtx := (toString (Var.fresh "se" (k + 1)), .val .uint 256) :: Γ1
+    let Γ3 : ECtx := (toString (Var.fresh "se" (k + 2)), .val .int bits) :: Γ2
+    ∃ program : Prog K Γ.toNCtx.ctx (.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx),
+      signedComponentRun K Γ destination a b bits k op K.evalOrder.binaryLeftToRight sc memo =
+        (do checkFresh K Γ (toString (Var.fresh "se" k))
+            checkFresh K Γ1 (toString (Var.fresh "se" (k + 1)))
+            checkFresh K Γ2 (toString (Var.fresh "se" (k + 2)))
+            pure ((⟨_, program⟩, (Γ3, k + 3)), memo)) ∧
+      (let thin : Thin Γ.toNCtx.ctx (.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx) :=
+         .drop (.drop (.drop .refl))
+       let run := fun n => (Source.execS G F n nps ph
+         (.block (member.derivation op).toR) src.1).run (.nil, src.2)
+       (∀ n, (run n).1 ≠ .error .timeout →
+         diagramV3.Final m thin (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+       (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+       (∀ n, program.runF n tgt ≠ .error .diverge →
+         ∃ j, diagramV3.Final m thin (run j) (program.runF n tgt)) ∧
+       (∀ n, ∃ post, program.runF n tgt = .ok post ∧ FrameRel G F post.st)) := by
+  let program : Prog K Γ.toNCtx.ctx (.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx) :=
+    if K.evalOrder.binaryLeftToRight then
+    signedCapturesLTR bits op (.fresh "se" k) (.fresh "se" (k + 1)) (.fresh "se" (k + 2)) id ia ib
+    else signedCaptures bits op (.fresh "se" k) (.fresh "se" (k + 1)) (.fresh "se" (k + 2)) id ia ib
+  refine ⟨program, signed_component_chain K Γ destination a b bits k valid op
+    K.evalOrder.binaryLeftToRight separateDest separateSecond hd ha hb id ia ib
+    htd hid hta hia htb hib sc memo, ?_⟩
+  rw [member.resolved]
+  let si := fun choose : Bool => if choose then
+    Source.Idx.ofGet? _ member.leftIndex member.leftType else
+    Source.Idx.ofGet? _ member.rightIndex member.rightType
+  let ti := fun choose : Bool => if choose then ia else ib
+  have mapped (choose : Bool) : m.slot (si choose) = ⟨.val .int, ti choose⟩ := by
+    cases choose
+    · exact rightMap
+    · exact leftMap
+  cases order : K.evalOrder.binaryLeftToRight <;> simp only [program, order, ↓reduceIte]
+  · exact signedCaptures_simulates G F nps ph src tgt m related glob frame bits valid op
+      si ti mapped (Source.Idx.ofGet? _ member.destIndex member.destType) id destMap true false
+      x y hx hy readA readB (.fresh "se" k) (.fresh "se" (k + 1)) (.fresh "se" (k + 2))
+      (.inl (integer_implicit C _))
+  · exact signedCapturesLTR_simulates G F nps ph src tgt m related glob frame bits valid op
+      si ti mapped (Source.Idx.ofGet? _ member.destIndex member.destType) id destMap true false
+      x y hx hy readA readB (.fresh "se" k) (.fresh "se" (k + 1)) (.fresh "se" (k + 2))
+      (.inl (integer_implicit C _))
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

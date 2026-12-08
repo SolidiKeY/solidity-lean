@@ -83,16 +83,7 @@ theorem signed_pair_second_refusal (sc : ElabScope) (memo : CallMemo) :
 #print axioms result_name_is_not_separate
 private def aliasComponent (op : Solidity.Lowering.G16.Arithmetic.RingOp) (ltr : Bool)
     (sc : ElabScope) (memo : CallMemo) :=
-  ((do let (P, u, v) ← (do
-         let (P, u) ← castCapture C "uint" (.name "x")
-         let (Q, v) ← castCapture C "uint" (.name "x")
-         pure (P ++ Q, u, v))
-       let (Q, r) ← castCapture C (tyName .int 8)
-         (.binop (rawOp op) (if ltr then u else v) (if ltr then v else u))
-       let R ← elabStmt1 C (.assign (.name "x") r)
-       pure (P ++ Q ++ R)) sc ([("x", .val .int 8)], 3) memo >>= fun out => do
-    let program ← SProg.chain [.user "x"] [.val .int] out.1.1
-    pure ((program, out.1.2), out.2))
+  signedComponentRun C [("x", .val .int 8)] "x" "x" "x" 8 3 op ltr sc memo
 
 private theorem aliasComponent_eq (op : Solidity.Lowering.G16.Arithmetic.RingOp)
     (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
@@ -111,7 +102,7 @@ private theorem aliasComponent_eq (op : Solidity.Lowering.G16.Arithmetic.RingOp)
   have h := signed_component_chain C [("x", .val .int 8)] "x" "x" "x" 8 3
     (by decide) op ltr sep second rfl rfl rfl .here .here .here
     rfl rfl rfl rfl rfl rfl sc memo
-  simpa only [ite_self] using h
+  exact h
 
 /-- The actual complete helper composition, for either schedule, captures the
 original signed input, overflows at int8 addition, and writes the aliased local.
@@ -128,6 +119,7 @@ theorem produced_signed_component_overflow (ltr : Bool) (sc : ElabScope) (memo :
       .here .here .here, aliasComponent_eq .add ltr sc memo, ?_⟩
   cases ltr <;> decide +kernel
 
+#print axioms LocalRing.signed_component_simulates
 #print axioms signed_component_chain
 #print axioms produced_signed_component_overflow
 
