@@ -198,6 +198,24 @@ def Placement.ofRouted {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ �
     rw [List.append_nil]
     exact Tree.routeMode_found raw subtree origins fallback link.path rawPath mapped found
 
+/-- Construct the placed child's complete mode from a local origin map. Prefix
+compatibility is required for every suffix, including unmapped/generated paths;
+root mapping alone would not justify this whole-mode conclusion. -/
+def Placement.ofRoutedSubtree {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ τ}
+    {child : AnnotatedExpr.Expr E Δ σ} (link : AnnotatedExpr.ChildLink root child)
+    (raw : Tree e) (subtree : Tree original)
+    (origins childOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (rawPath : List Nat) (found : raw.at rawPath = some ⟨original, subtree⟩)
+    (rootMapped : childOrigins [] = some [])
+    (routing : ∀ suffix, origins (link.path ++ suffix) = (childOrigins suffix).map (rawPath ++ ·)) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (raw.routeMode origins fallback))
+      (AnnotatedExpr.Expr.mk child.term (subtree.routeMode childOrigins (fallback.at link.path))) := by
+  have mapped : origins link.path = some rawPath := by
+    simpa only [List.append_nil, rootMapped, Option.map_some] using routing []
+  have placed := Placement.ofRouted link raw subtree origins fallback rawPath mapped found
+  simpa only [Tree.routeMode_at raw subtree origins childOrigins fallback link.path rawPath found routing]
+    using placed
+
 /-- Preserve exact raw provenance when a resolved reannotation keeps this child's whole mode.
 No agreement outside the selected child or whole-parent evaluator equality is asserted. -/
 def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
