@@ -108,4 +108,14 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
   simp only [uncheckStmts, RawExpr.uncheck]
   rfl
 
+/-- A bounded fallback gives the real modified hoist arm an output bound for
+all expressions, even with arbitrary statement and call-return actions. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) (e : RawExpr) :
+    ElabControlProof.Obs
+      ((UncheckedPublicEntryV2.step C {k with hoistCall := fun _ => pure ([], .num 0)}).hoistCall e)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e) := by
+  apply step_hoist_output_height
+  intro a
+  exact ElabControlProof.obs_pure (ElabCallHeight.height_pos a)
+
 end Solidity.ModifiedCallbackClosureV2.Controls

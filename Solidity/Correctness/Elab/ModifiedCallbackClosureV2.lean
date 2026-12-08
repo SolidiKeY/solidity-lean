@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.Total
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 
 namespace Solidity.ModifiedCallbackClosureV2
@@ -43,5 +44,20 @@ theorem selected_statement_congr (C : Contract)
       (.assign (.name dst) (.unop .neg (.name arg))) sc (Γ,counter) memo := by
   rw [selected_statement C k Γ dst arg dstWidth argWidth counter dstMeta argMeta sc memo unc hd ha,
     selected_statement C l Γ dst arg dstWidth argWidth counter dstMeta argMeta sc memo unc hd ha]
+
+/-- The actual modified functional preserves the published successful-output
+height invariant. This constrains returned expressions, not action equality or
+recursive descent; statement and call callbacks remain unrestricted. -/
+theorem step_hoist_output_height (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (e : RawExpr)
+    (bound : ∀ a, ElabControlProof.Obs (k.hoistCall a)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height a)) :
+    ElabControlProof.Obs ((UncheckedPublicEntryV2.step C k).hoistCall e)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e) := by
+  dsimp only [UncheckedPublicEntryV2.step, UncheckedPublicEntryV2.callbacks]
+  exact ElabCallHeight.callbacks_closed_output_height C k.hoistCall k.statement
+    (panicProducerWithCallbacks C k.statement k.callRet)
+    (panicProducerWithCallbacks C k.statement k.callRet) e (fun a _ => bound a)
+    ElabCallHeight.inlineSliceOpen_raw_height
 
 end Solidity.ModifiedCallbackClosureV2
