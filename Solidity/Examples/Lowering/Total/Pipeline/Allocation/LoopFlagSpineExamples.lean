@@ -112,3 +112,269 @@ theorem guarded_caller_origins [FreshNames] (outer : LoopFlags) (sc : ElabScope)
   exact origins
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+
+namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+
+/-- Immediate actual refusal records its exact incoming arbitrary world. -/
+theorem immediate_refusal_spine [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    ListRefusal none sc names start [.ret none] (entry outer)
+      (locals, ValuesV2.nextIndex names start) memo "`return` outside a function's body" := by
+  apply reserved_list_refusal none _ (entry outer) sc locals memo _ extra start
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+  rfl
+
+/-- Quiet prefix visitation works in both loop modes, with that mode's actual
+refusal and arbitrary held slots; the successful prefix preserves the world. -/
+theorem quiet_refusal_modes [FreshNames] (outer : LoopFlags) (inside : Bool)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let fl := { outer with inLoop := inside }
+    let bad : RawStmt := if inside then .ret none else .brk
+    let why := if inside then "`return` outside a function's body" else "`break` outside a loop"
+    ListRefusal none sc names start [.setBool "tick" true, bad] fl
+      (locals, ValuesV2.nextIndex names start) memo why := by
+  apply reserved_list_refusal none _ _ sc locals memo _ extra start
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+  cases inside <;> rfl
+
+/-- The non-jump allocating prefix exposes its exact postworld at the actual
+refusing head, including the return slot selected by entry outer and unchanged memo. -/
+theorem allocating_refusal_prefix [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let b := FreshNames.name "brk" n
+    let mid := { entry outer with brk := some b }
+    ∃ _headR : SpineHead none sc names start (.block [.brk]) (.block [.setBool b true])
+        [.brk] (entry outer) mid (locals, n) (locals, n + 1) memo memo,
+      ((((lowerStmt none (.ret none)).run mid).run sc).run (locals, n + 1)).run memo =
+        .error "`return` outside a function's body" ∧
+      ListRefusal none sc names start [.block [.brk], .ret none] (entry outer)
+        (locals, n) memo "`return` outside a function's body" := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let b := FreshNames.name "brk" n
+  let mid := { entry outer with brk := some b }
+  have headR : SpineHead none sc names start (.block [.brk]) (.block [.setBool b true])
+      [.brk] (entry outer) mid (locals, n) (locals, n + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_refl _, Nat.le_succ _⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have bad : ((((lowerStmt none (.ret none)).run mid).run sc).run (locals, n + 1)).run memo =
+      .error "`return` outside a function's body" := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  exact ⟨headR, bad, .tail headR (Or.inr rfl) (.head (Nat.le_succ _) bad)⟩
+
+/-- The suppressed tail independently refuses at the actual break postworld,
+but actual parent success and replay rule out every refusal receipt. -/
+theorem jump_suppresses_refusal [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) (why : String) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let mid := { entry outer with brk := some (FreshNames.name "brk" n) }
+    ((((lowerList none [.ret none]).run mid).run sc).run (locals, n + 1)).run memo =
+      .error "`return` outside a function's body" ∧
+    ¬ ListRefusal none sc names start [.brk, .ret none] (entry outer) (locals, n) memo why := by
+  constructor
+  · rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  · intro refused
+    have bad := refused.run
+    rw [(jump_spine outer sc locals memo extra start).run] at bad
+    cases bad
+
+end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+
+namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+
+/-- Both concrete finishing guards are genuinely visited; these are witnesses,
+not only a conditional statement about arbitrary visit proofs. -/
+theorem guarded_concrete_visits [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    GuardVisit (guarded_spine outer sc locals memo extra start) [FreshNames.name "brk" n] ∧
+      GuardVisit (guarded_spine outer sc locals memo extra start) [FreshNames.name "cnt" (n + 1)] := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let b := FreshNames.name "brk" n
+  let c := FreshNames.name "cnt" (n + 1)
+  let mid := { entry outer with brk := some b }
+  let final := { entry outer with brk := some b, cnt := some c }
+  have floor : ValuesV2.nextIndex names start ≤ n + 1 + 1 :=
+    Nat.le_trans (Nat.le_succ n) (Nat.le_succ (n + 1))
+  obtain ⟨headB, _, _⟩ := allocating_refusal_prefix outer sc locals memo extra start
+  have headC : SpineHead none sc names start (.block [.cont]) (.block [.setBool c true])
+      [.cnt] mid final (locals, n + 1) (locals, n + 1 + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_succ _, floor⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tick : SpineHead none sc names start (.setBool "tick" true) (.setBool "tick" true)
+      [] final final (locals, n + 1 + 1) (locals, n + 1 + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_refl _, floor, floor⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tail : ListSpine none sc names start [.setBool "tick" true] final
+      (locals, n + 1 + 1) memo [.setBool "tick" true] [] final (locals, n + 1 + 1) memo :=
+    .quiet tick rfl (.nil floor)
+  have guardC : SpineGuard [.cnt] final sc (locals, n + 1 + 1) memo names start
+      [c] final (n + 1 + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.cnt, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  have tailC : ListSpine none sc names start [.block [.cont], .setBool "tick" true] mid
+      (locals, n + 1) memo [.block [.setBool c true],
+        .ite (spineGuard [c]) [.setBool "tick" true] []] [.cnt] final (locals, n + 1 + 1) memo :=
+    .guardedTail headC rfl rfl tail rfl guardC
+  have guardB : SpineGuard [.brk] final sc (locals, n + 1 + 1) memo names start
+      [b] final (n + 1 + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  exact ⟨GuardVisit.here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) headB tailC guardB,
+    GuardVisit.guardedTail (headR := headB) (abrupt := rfl) (notJump := rfl)
+      (tailR := tailC) (nonempty := rfl) (guardR := guardB)
+      (GuardVisit.here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) headC tail guardC)⟩
+
+/-- Actual visit witnesses consume the existing original-caller attribution
+for both guard names, without a caller visit or origin premise. -/
+theorem guarded_both_caller_origins [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    ReservedOrigin (entry outer) n names (FreshNames.name "brk" n) ∧
+      ReservedOrigin (entry outer) n names (FreshNames.name "cnt" (n + 1)) := by
+  obtain ⟨seenB, seenC⟩ := guarded_concrete_visits outer sc locals memo extra start
+  exact ⟨guarded_caller_origins outer sc locals memo extra start _ seenB _ (by simp),
+    guarded_caller_origins outer sc locals memo extra start _ seenC _ (by simp)⟩
+
+end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+
+namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+
+/-- The visited continue really allocates after the block's break allocation;
+its incoming break slot is attributed to the original caller. -/
+theorem continue_after_allocating_break [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let b := FreshNames.name "brk" n
+    let c := FreshNames.name "cnt" (n + 1)
+    let mid := { entry outer with brk := some b }
+    let final := { entry outer with brk := some b, cnt := some c }
+    ∃ receipt : ListSpine none sc names start [.block [.brk], .cont] (entry outer) (locals, n) memo
+        [.block [.setBool b true], .ite (spineGuard [b]) [.setBool c true] []]
+        [.brk, .cnt] final (locals, n + 1 + 1) memo,
+      ∃ visit : SpineHead none sc names start .cont (.setBool c true) [.cnt] mid final
+          (locals, n + 1) (locals, n + 1 + 1) memo memo,
+        HeadVisit receipt visit ∧ (n ≤ n + 1 ∧ ReservedOrigin (entry outer) n names b) ∧
+          ReservedOrigin (entry outer) n names c ∧
+          ((((Solidity.LoopFlags.flag .cnt).run mid).run sc).run (locals, n + 1)).run memo =
+            .ok (((c, final), (locals, n + 1 + 1)), memo) := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let b := FreshNames.name "brk" n
+  let c := FreshNames.name "cnt" (n + 1)
+  let mid := { entry outer with brk := some b }
+  let final := { entry outer with brk := some b, cnt := some c }
+  have floor : ValuesV2.nextIndex names start ≤ n + 1 + 1 :=
+    Nat.le_trans (Nat.le_succ n) (Nat.le_succ (n + 1))
+  obtain ⟨headB, _, _⟩ := allocating_refusal_prefix outer sc locals memo extra start
+  have capture := flag_fresh .cnt mid sc locals (n + 1) memo rfl
+  have site := cnt_site none mid rfl sc locals (n + 1) memo
+  rw [capture] at site
+  have headC : SpineHead none sc names start .cont (.setBool c true) [.cnt] mid final
+      (locals, n + 1) (locals, n + 1 + 1) memo memo :=
+    ⟨site, rfl, rfl, Nat.le_succ _, Nat.le_succ _, floor⟩
+  have tail : ListSpine none sc names start [.cont] mid (locals, n + 1) memo
+      [.setBool c true] [.cnt] final (locals, n + 1 + 1) memo := .jump headC rfl rfl
+  have guardB : SpineGuard [.brk] final sc (locals, n + 1 + 1) memo names start
+      [b] final (n + 1 + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  let receipt : ListSpine none sc names start [.block [.brk], .cont] (entry outer) (locals, n) memo
+      [.block [.setBool b true], .ite (spineGuard [b]) [.setBool c true] []]
+      [.brk, .cnt] final (locals, n + 1 + 1) memo :=
+    .guardedTail headB rfl rfl tail rfl guardB
+  have seen : HeadVisit receipt headC :=
+    .guardedTail headB (abrupt := rfl) (notJump := rfl) (tailR := tail)
+      (nonempty := rfl) (guardR := guardB) (.hereJump (abrupt := rfl) (jump := rfl) headC [])
+  obtain ⟨actual, attributed⟩ := reserved_spine_head_origins none _ _ _ (entry outer) final sc
+    locals memo memo (locals, n + 1 + 1) extra start receipt.run
+  have ancestry := attributed headC seen
+  obtain ⟨_, x, _, spelling, _, origin⟩ := seen.continue_receipt
+  cases spelling
+  exact ⟨receipt, headC, seen, ⟨ancestry.1, ancestry.2 .brk b rfl⟩, origin, capture⟩
+
+/-- A continue block allocates before a visited break reuses any held spelling,
+including a spelling shared with another slot; the reuse keeps its full world. -/
+theorem held_break_after_continue [FreshNames] (alias : String) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let c := FreshNames.name "cnt" n
+    let fl := { outer with brk := some alias, cnt := none, inLoop := true }
+    let mid := { fl with cnt := some c }
+    ∃ receipt : ListSpine none sc names start [.block [.cont], .brk] fl (locals, n) memo
+        [.block [.setBool c true], .ite (spineGuard [c]) [.setBool alias true] []]
+        [.brk, .cnt] mid (locals, n + 1) memo,
+      ∃ visit : SpineHead none sc names start .brk (.setBool alias true) [.brk] mid mid
+          (locals, n + 1) (locals, n + 1) memo memo,
+        HeadVisit receipt visit ∧ (n ≤ n + 1 ∧ ReservedOrigin fl n names alias) ∧
+          ((((Solidity.LoopFlags.flag .brk).run mid).run sc).run (locals, n + 1)).run memo =
+            .ok (((alias, mid), (locals, n + 1)), memo) := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let c := FreshNames.name "cnt" n
+  let fl := { outer with brk := some alias, cnt := none, inLoop := true }
+  let mid := { fl with cnt := some c }
+  have floor : ValuesV2.nextIndex names start ≤ n + 1 := Nat.le_succ n
+  have headC : SpineHead none sc names start (.block [.cont]) (.block [.setBool c true])
+      [.cnt] fl mid (locals, n) (locals, n + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_refl _, floor⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have capture := flag_reuse .brk mid alias sc locals (n + 1) memo rfl
+  have site := brk_site none mid rfl sc locals (n + 1) memo
+  rw [capture] at site
+  have headB : SpineHead none sc names start .brk (.setBool alias true) [.brk] mid mid
+      (locals, n + 1) (locals, n + 1) memo memo :=
+    ⟨site, rfl, rfl, Nat.le_refl _, floor, floor⟩
+  have tail : ListSpine none sc names start [.brk] mid (locals, n + 1) memo
+      [.setBool alias true] [.brk] mid (locals, n + 1) memo := .jump headB rfl rfl
+  have guardC : SpineGuard [.cnt] mid sc (locals, n + 1) memo names start [c] mid (n + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.cnt, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  let receipt : ListSpine none sc names start [.block [.cont], .brk] fl (locals, n) memo
+      [.block [.setBool c true], .ite (spineGuard [c]) [.setBool alias true] []]
+      [.brk, .cnt] mid (locals, n + 1) memo :=
+    .guardedTail headC rfl rfl tail rfl guardC
+  have seen : HeadVisit receipt headB :=
+    .guardedTail headC (abrupt := rfl) (notJump := rfl) (tailR := tail)
+      (nonempty := rfl) (guardR := guardC) (.hereJump (abrupt := rfl) (jump := rfl) headB [])
+  obtain ⟨actual, attributed⟩ := reserved_spine_head_origins none _ _ _ fl mid sc
+    locals memo memo (locals, n + 1) extra start receipt.run
+  have ancestry := attributed headB seen
+  exact ⟨receipt, headB, seen, ⟨ancestry.1, ancestry.2 .brk alias rfl⟩, capture⟩
+
+end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
