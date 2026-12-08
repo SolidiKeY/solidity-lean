@@ -29,8 +29,11 @@ theorem noStatus_shown : shownOf (Json.mkObj []) = .unknown := by decide
 /-! ## Positive: a true verdict is backed -/
 
 def C : Contract := { vars := [] }
-def valid : Fml C [] := .tt
-def invalid : Fml C [] := .not .tt
+local instance : InContract := ⟨C⟩
+/-- `true`. -/
+def valid : Fml C [] := dl!{ true }
+/-- `false`. -/
+def invalid : Fml C [] := dl!{ false }
 
 theorem valid_valid : Fml.Valid valid := fun _ => trivial
 theorem invalid_invalid : ¬ Fml.Valid invalid := fun h => h (State.init C) trivial
@@ -56,7 +59,7 @@ theorem uncovered_refused : ¬ Covered (Json.arr #[provedRow]) #[] := by
 /-- An unknown row needs no goal. -/
 theorem pending_covered : Covered (Json.arr #[pendingRow]) #[] := by
   intro row h hu
-  simp only [rowsOf, Array.toList, List.mem_cons, List.not_mem_nil, or_false] at h
+  simp only [rowsOf, List.mem_cons, List.not_mem_nil, or_false] at h
   subst h; exact absurd pendingRow_shown hu
 
 /-! ## An actual run on the `Identity` example -/
