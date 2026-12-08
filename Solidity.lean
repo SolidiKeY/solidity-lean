@@ -2295,6 +2295,7 @@ import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
 import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames
@@ -2364,6 +2365,7 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage
 import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
+import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4.Constructor
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
@@ -2457,6 +2459,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocatedFrameLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
@@ -2555,10 +2558,14 @@ import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
@@ -4434,7 +4441,10 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationEntryV2.Closure
 import Solidity.Syntax.Elab.UncheckedNegationProducerV2
+import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws

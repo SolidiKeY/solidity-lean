@@ -31,6 +31,29 @@ def fragment(path):
                 and len(Path(path).parts) > 3 and Path(path).parts[2].endswith('.d')))
 
 
+def area_fragment(path):
+    return (path.startswith('docs/module-map/') and len(Path(path).parts) > 3
+            and Path(path).parts[2].endswith('.d'))
+
+
+def area_fragment_errors(paths, graph, texts=None):
+    errors = []
+    for path in sorted(p for p in paths if area_fragment(p)):
+        area = 'docs/module-map/' + Path(path).parts[2][:-2] + '.md'
+        if path not in graph.get(area, set()):
+            errors.append(f'{area}: missing canonical fragment link: {path}')
+    for area, text in (texts or {}).items():
+        if not (area.startswith('docs/module-map/') and len(Path(area).parts) == 3):
+            continue
+        for ref in re.findall(r'\]\(<?([^\s)>]+)', visible_markdown(text)):
+            if '://' in ref:
+                continue
+            dest = posixpath.normpath(posixpath.join(posixpath.dirname(area), unquote(ref.split('#', 1)[0])))
+            if area_fragment(dest) and dest not in paths:
+                errors.append(f'{area}: missing indexed canonical fragment: {dest}')
+    return errors
+
+
 def group(path):
     if 'vendor/' in path or 'THIRD_PARTY_NOTICES' in path:
         return 'Vendored packages and attribution'
@@ -80,7 +103,10 @@ def render(paths):
     return '\n'.join(lines)
 
 
-def visible_markdown(text):
+INLINE_LINK_OPEN = r'\[(?:`+[^`\n]*`+|\\.|[^\]\\\n])*\]\('
+
+
+def visible_markdown(text, keep_link_labels=False):
     """Ignore examples/comments that do not provide clickable navigation."""
     text = re.sub(r'<!--.*?-->|<!--.*\Z', '', text, flags=re.DOTALL)
     lines = []
@@ -99,8 +125,38 @@ def visible_markdown(text):
             continue
         lines.append(line)
     # Delimiter runs must match exactly; a longer run is not a closing span.
-    return re.sub(r'(?<!`)(`+)(?!`)(.*?)\1(?!`)', '', ''.join(lines),
-                  flags=re.DOTALL)
+    code = r'(?<!`)(`+)(?!`)(.*?)\1(?!`)'
+    if keep_link_labels:
+        # Match an enclosing code span first, but retain code inside a link label.
+        return re.sub(code + '|' + INLINE_LINK_OPEN + r'[^\)\n]+\)',
+                      lambda match: '' if match.group(1) else match.group(0),
+                      ''.join(lines), flags=re.DOTALL)
+    return re.sub(code, '', ''.join(lines), flags=re.DOTALL)
+
+
+def source_links(text):
+    """Inline clickable links, excluding examples and code-like syntax."""
+    text = visible_markdown(text, keep_link_labels=True)
+    result = []
+    for match in re.finditer(INLINE_LINK_OPEN, text):
+        depth, escaped = 1, False
+        for index in range(match.end(), len(text)):
+            char = text[index]
+            if char == '\n':
+                break
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+            elif char == '(':
+                depth += 1
+            elif char == ')':
+                depth -= 1
+                if depth == 0:
+                    result.append(text[match.start():index + 1])
+                    break
+    return result
 
 
 def links(path, text, paths):
@@ -135,8 +191,13 @@ def main():
     if not catalog.is_file() or catalog.read_text() != expected:
         print('doc-navigation: stale catalog; run python3 scripts/check-doc-navigation.py --write', file=sys.stderr)
         return 1
-    graph = {p: set(links(p, (ROOT / p).read_text(), paths)) for p in paths}
-    required = {p for p in paths if not fragment(p)}
+    texts = {p: (ROOT / p).read_text() for p in paths}
+    graph = {p: set(links(p, texts[p], paths)) for p in paths}
+    errors = area_fragment_errors(paths, graph, texts)
+    if errors:
+        print('\n'.join('doc-navigation: ' + e for e in errors), file=sys.stderr)
+        return 1
+    required = {p for p in paths if not fragment(p) or area_fragment(p)}
     for entry in ('AGENTS.md', 'CLAUDE.md'):
         if entry not in paths:
             print(f'doc-navigation: missing entry point {entry}', file=sys.stderr)
