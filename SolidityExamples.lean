@@ -575,6 +575,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
+import Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
@@ -603,6 +604,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
