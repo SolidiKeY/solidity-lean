@@ -146,6 +146,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/AssumptionV2/EventApproximation/Horizon.lean` | [e2b-source-event-horizon-induction-rest.md](unchecked-arithmetic.d/e2b-source-event-horizon-induction-rest.md) |  |
 | `Source/AssumptionV2/EventApproximation/Runtime.lean` | [e2b-source-event-runtime.md](unchecked-arithmetic.d/e2b-source-event-runtime.md) |  |
 | `Examples/Source/AssumptionV2EventRuntime.lean` | [e2b-source-event-runtime.md](unchecked-arithmetic.d/e2b-source-event-runtime.md) |  |
+| `Source/AssumptionV2/EventApproximation/SuccessorCorollary.lean` | [e2b-source-event-successor-corollary.md](unchecked-arithmetic.d/e2b-source-event-successor-corollary.md) |  |
+| `Examples/Source/AssumptionV2EventSuccessorCorollary.lean` | [e2b-source-event-successor-corollary.md](unchecked-arithmetic.d/e2b-source-event-successor-corollary.md) |  |
 | `Source/AssumptionV2/EventApproximation/Successor.lean` | [e2b-source-event-successor.md](unchecked-arithmetic.d/e2b-source-event-successor.md) |  |
 | `Examples/Source/AssumptionV2EventSuccessor.lean` | [e2b-source-event-successor.md](unchecked-arithmetic.d/e2b-source-event-successor.md) |  |
 | `Correctness/Lowering/Total/LoopExhaustionReference.lean` | [e2b-source-exhaustion-ref.md](unchecked-arithmetic.d/e2b-source-exhaustion-ref.md) |  |
