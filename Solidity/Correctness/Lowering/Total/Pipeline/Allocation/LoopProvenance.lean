@@ -2,8 +2,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Rec
 
 /-! Cached loop-flag provenance for the standalone raw loop lowerer: the finite
 lowerer induction carries the cache bound through every constructor, nested loop
-entry, return sharing, restoration and `try` isolation, from the two real sites
-(`LoopFlags.flag`, the `first` capture). Emitted syntax names are not traced. -/
+entry, return sharing, restoration and `try` isolation. Only brk/cnt/ret slots are
+bounded: `first` names and other names in emitted syntax are not traced. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 
 open Solidity.LowerKernel
@@ -67,7 +67,7 @@ private theorem tr_set_bind [FreshNames] {floor lo : Nat} {α : Type}
   intro old scope locals counter memo value final after cache bound oldHeld run
   exact hf fl scope locals counter memo value final after cache bound (held.mono bound) run
 
-/-- The first-iteration capture: the only capture reached by the loop lowerer. -/
+/-- The `first` capture, the only capture the walk meets, only advances the counter. -/
 private theorem tr_capture_bind [FreshNames] {floor lo : Nat} {α : Type}
     (f : Var → LowerM α) (hf : ∀ v, Tr floor lo (f v)) :
     Tr floor lo ((show LowerM Var from freshCapture "first") >>= f) := by
@@ -356,8 +356,8 @@ theorem flag_site_separated [FreshNames] (names : List String) (start floor coun
   cases k <;> exact spelled
 
 /-- A successful reserved run is the actual empty-cache `lowerList` run at the
-reserved floor: caller locals and memo are retained, every surviving cached flag
-and every supported identity of the counter interval is separated. -/
+reserved floor, keeping caller locals and memo. Interval separation follows from
+the floor alone; it does not show which identities the run generated. -/
 theorem reserved_run_provenance [FreshNames] (extra : List String) (rs : Option (List String))
     (input output : List RawStmt) (scope : ElabScope) (locals : ECtx) (start : Nat)
     (memo memo' : CallMemo) (after : ECtx × Nat)

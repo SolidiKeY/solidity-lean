@@ -50,8 +50,8 @@ theorem reserved_placed (hk : Solidity.Goals.elabKernelTotal) :
   rw [Solidity.Examples.Lowering.Total.BoundaryV2.Reserved.program_placed]
   rfl
 
-/-- Independent control: the input condition is constant; the produced loop
-still tests the first-iteration flag, and retains the caller's parsed identity. -/
+/-- Independent control: the input condition is constant, the new and the caller
+spellings parse to different identities, and the caller binding is in scope. -/
 theorem reserved_identity_control :
     FreshNames.parse "first1" = some ("first", 1) ∧
     FreshNames.parse "first00" = some ("first", 0) ∧
@@ -66,9 +66,9 @@ theorem no_collision_control :
   change lowerLoops none input scope ([], 0) {} = _
   exact doWhile_empty_run none (.bool false) scope [] 0 {}
 
-/-- Computation equality alone cannot identify the syntactic allocation site:
-a different capture followed by a pure renaming has the same result and both
-state layers. A complete provenance trace must retain syntax/site identity. -/
+/-- Run equality cannot identify the allocation site: a different capture
+followed by a pure renaming is the same action. A per-site trace therefore has to
+be stated over the emitted syntax; that theorem is not proved here. -/
 theorem capture_site_erasure :
     (liftM (freshCapture "first") : LowerM Var) =
       (do
@@ -85,8 +85,8 @@ theorem cached_alias_excluded (stop : Nat) :
   exact absurd (congrArg Prod.fst (Option.some.inj parsed))
     (show ("first" : String) ≠ "ret" by decide)
 
-/-- The general theorem on the alias witness: floor one, the caller spelling
-protected and in scope, the actual empty-cache body run, and `first1` separated. -/
+/-- The alias witness at the entry theorem: floor one, the caller spelling protected
+and in scope, the actual empty-cache body run; index 1 is separated by the floor. -/
 theorem reserved_witness_provenance :
     ValuesV2.nextIndex (protectedNames [] scope caller) 0 = 1 ∧
     "first00" ∈ protectedNames [] scope caller ∧ ("first00", .val .bool) ∈ caller ∧
@@ -107,29 +107,29 @@ def nested : List RawStmt :=
   [.doWhile {} [.doWhile {} [.ite (.bool false) [.brk] [.ret none]] (.bool false)] (.bool true)]
 
 /-- The actual reserved nested run starts above `first00`, `ret02` and `brk0003`,
-retains the caller context and allocates `brk4`, `ret5`, `first6`, `first7`. -/
+retains the caller context, ends at counter 8 and declares `first7` and `ret5`. -/
 theorem nested_return_control :
     ValuesV2.nextIndex (protectedNames ["ret02", "brk0003"] scope caller) 0 = 4 ∧
-    ∃ output, lowerWithReservedFlags ["ret02", "brk0003"] (some []) nested scope (caller, 0) {} =
-      .ok ((output, (caller, 8)), {}) ∧
+    ∃ rest, lowerWithReservedFlags ["ret02", "brk0003"] (some []) nested scope (caller, 0) {} =
+      .ok (([.block (.declBool "first7" true :: .declBool "ret5" false :: rest)], (caller, 8)), {}) ∧
       ∀ base ∈ ["first", "brk", "cnt", "ret"], ∀ i, 4 ≤ i → i < 8 →
         Separated (protectedNames ["ret02", "brk0003"] scope caller) base i := by
   have floor : ValuesV2.nextIndex (protectedNames ["ret02", "brk0003"] scope caller) 0 = 4 := by
     decide +kernel
-  obtain ⟨output, run⟩ : ∃ output,
-      lowerWithReservedFlags ["ret02", "brk0003"] (some []) nested scope (caller, 0) {} =
-        .ok ((output, (caller, 8)), {}) := by
+  obtain ⟨rest, run⟩ : ∃ rest,
+      lowerWithReservedFlags ["ret02", "brk0003"] (some []) nested scope (caller, 0) {} = .ok
+        (([.block (.declBool "first7" true :: .declBool "ret5" false :: rest)], (caller, 8)), {}) := by
     apply Exists.intro
     change lowerLoops (some []) nested scope (caller, 4) {} = _
     unfold lowerLoops
     rw [lowerList_from_derive]
     rfl
-  have traced := reserved_run_provenance ["ret02", "brk0003"] (some []) nested output scope
+  have traced := reserved_run_provenance ["ret02", "brk0003"] (some []) nested _ scope
     caller 0 {} {} (caller, 8) run
   dsimp only at traced
   rw [floor] at traced
   obtain ⟨_, _, _, _, _, _, _, _, separated⟩ := traced
-  exact ⟨floor, output, run, separated⟩
+  exact ⟨floor, rest, run, separated⟩
 
 /-- Refusal control: without return slots the reserved entry point refuses the
 same input with the legacy refusal, at the reserved counter. -/
