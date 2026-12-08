@@ -2,11 +2,18 @@
 
 H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
 and unfrozen**. The experimental companion modules have local carrier, projection, extraction,
-scope, return and literal-conversion laws; the operation evaluator and required universal correspondence remain
+scope, return, literal-conversion and explicit integer-value cast laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
 is insufficient and must not be adopted. Recursive coverage is required.
+
+H8930 accepts the specific OOR3 carrier/conversion/provenance corrections as
+contract requirements only. This does not deliver the closed evaluator/state/cleanup,
+universal frozen parent observation bridge, recursive association, frames/thunks,
+both refinements or full `Request.Succeeds` obligations. H8923 authorizes designing
+and substantively reviewing an additive pending-failure matcher; neither route is
+adopted, and frozen V2 and `ProposedContract` remain unchanged and still owed.
 
 ## Fixed semantics and separate annotation inputs
 
@@ -74,7 +81,7 @@ convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
 state. Review shapes for `StageState`/`StageHalt` appear below; their transitions
 and the recursive evaluator are not implemented. `SVals` and
 `SLocals` have indexed nil/cons spines of `SVal`, mirroring `Vals`/`Locals`;
-`SData`/`SDataList` must carry staged values through aggregate contents. They live
+`SData`/`SDataList` carry staged values through aggregate contents. They live
 in the overlay alongside original `EMState`, not in a changed Source environment.
 References retain Source's address/path semantics; the effective read uses the
 active heap space, including actual fresh-heap call boundaries, not an invented
@@ -125,7 +132,11 @@ uses effective overlay reads; same-location reference transport preserves the
 reference; other branches follow their exact staged implicit conversions.
 String literals and other non-value forms retain the original implicit fallback
 dispatch, implemented with staged helpers rather than underlying execution.
-These are required separate equations, not proved conversion exports. Any conversion helper reading
+The candidate `explicitInteger` helper implements only the integer-value-to-integer
+explicit-cast case. Its original-value law preserves the complete Source returned state
+at arbitrary helper horizon; its pending-value projectability law is an output property.
+Neither proves reached pending execution, implicit transport or general conversion dispatch.
+The remaining branches still require separate equations. Any conversion helper reading
 memory/storage must use effective overlay reads while entries are live. Fixed,
 enum, byte, literal allocation, reference and aggregate conversion cases still
 need exact staged equations, including their effects and failures. None may use a
@@ -184,8 +195,10 @@ These are required equations of an as-yet undefined evaluator, not proved export
 
 ## Evaluated-value boundary: proposed type shapes
 
-These are review signatures, not Lean declarations or assumed laws. The arithmetic
-leaf receives values, never syntax evaluators or target/producer results:
+The Operations and Writes companion modules under Candidate implement the following
+evaluated-operation and policy carriers. They remain unfrozen. `Operation.source` is
+only the original-value compatibility leaf; no `StageOperation` evaluator is implemented.
+The arithmetic leaf receives values, never syntax evaluators or target/producer results:
 
 ```lean
 inductive Operation (D : Source.Layout) : Source.STy → Type where
@@ -292,7 +305,11 @@ inductive WriteResult (E : Source.Env) (Γ : Source.RCtx)
       (isReference : τ.byRef = true)
 ```
 
-These remain review shapes, not checked declarations. `PreparedValue.value`
+The Writes companion module under Candidate implements these data declarations, without their still-missing
+closed transitions or correspondence proofs. `WriteResult.storedValue` extracts the stored result;
+`selectedStage` returns metadata only for `numericSelected`. Neither accessor runs `checkWritten`,
+normalizes a pending value, or asserts agreement among the separate result/receipt fields.
+`PreparedValue.value`
 retains the actual typed result of the reached evaluation/extraction/conversion;
 Boolean and reference values need no numeric fields. An original reference is
 retained in `.original`, while reads/copies follow its effective overlay contents.
@@ -480,7 +497,12 @@ inductive OverlayUndo (E : Source.Env) where
 ```
 
 All tables are newest-first. The staged aggregate indices and length witnesses
-match `Source.Data`; original mapping data is retained as data,
+match `Source.Data`. The candidate `Aggregates` companion implements these carriers,
+scalar extraction (`SData.asVal`) and indexed field lookup/update
+(`SDataList.nth`, `SDataList.setNth`). Their original-data laws are
+`asVal_embedData`, `nth_embedDataList` and `setNth_embedDataList`.
+These helpers neither project unrelated pending fields nor implement heap/storage
+transitions or complete aggregate projection. Original mapping data is retained as data,
 not replaced by an arbitrary evaluation function. Memory aggregate access still
 rejects a mapping object where the original helper rejects it. Storage mappings
 are accessed by encoded paths: staged integer keys use the native value's word
@@ -763,6 +785,25 @@ raw value, or applies the unchanged Source default when the raw cell is absent.
 Effective account/transient lookup chooses the newest address override, otherwise
 embeds the corresponding backing account/store. This is the only backing fallback:
 it is justified by absence of a matching entry, never by failure to project one.
+
+The proposed pure lookup boundary distinguishes three results explicitly:
+`lookupPatch p patches : Option (Option (SVal E.layout (E.cellTy p)))`.
+Outer `none` means no matching path; `some none` means the newest matching
+entry clears the cell; `some (some v)` returns that exact staged value. The
+path equality transports the stored dependent value to `E.cellTy p`. Search
+stops at the first matching path even when its payload is `none`. Thus clearing
+an integer cell backed by a nonzero value reads the Source integer default zero,
+not the old backing value; clearing a type without a default still reads `none`.
+
+For this pure boundary, require empty-overlay agreement with `Storage.cell` and
+`Storage.read`, first-match and unequal-head equations, and controls for duplicate
+paths, explicit clearing and unprojectable values. Heap lookup analogously retains
+an unprojectable newest object rather than falling back to the backing heap.
+Typed heap access must report exactly `"dangling memory reference"` for an absent
+object and `"memory object type"` for a present object of the wrong type, in that
+order. These are proposed read-helper obligations, not implemented exports or
+proofs of allocation freshness, active heap ownership, journaling, rollback,
+complete state projection or recursive execution.
 
 Closed mutation inputs are `setPersistentCell address path optionalValue`,
 `setTransientCell address path optionalValue`, and `setBalance address balance`.
@@ -1073,6 +1114,68 @@ results have no failed post-state to invent or compare with a fabricated Source
 uint8 value. Targets occur only in correspondence propositions, never reference
 execution, annotation selection, projection or receipt construction.
 
+### Additive pending-revert matcher candidate (H8923)
+
+The first explicit candidate is `PendingFailureV3Matches`, a correspondence
+proposition over the complete raw result and target result. It is not an execution
+rule, replacement observation, approved export or sufficient parent contract.
+Its unprojectable Source-revert extension is exactly the existing `Simulation.Final` revert
+payload relation; it introduces no target post-state:
+
+```lean
+PendingFailureV3Matches r t :=
+  ProjectedMatches r t ∨
+    (projectOriginal r = none ∧
+      ∃ d h, r.1 = .error (.source (.revert d)) ∧ t = .error h ∧
+        (h = THalt.ofData d ∨ (h = .panic ∧ ∃ c, d = Source.panicData c)))
+```
+
+Projection failure alone does not establish that a pending arithmetic cell caused
+it: the extra clause covers any unprojectable Source revert. The required
+`project_exact` law must characterize all structural projection failures.
+
+This displayed signature is a proposal over the preceding unimplemented stage
+carriers, not a Lean declaration or proved theorem. Its `none` test classifies
+which correspondence clause applies; it cannot be consulted by the evaluator,
+resource readiness, admission, annotation association or guard selection.
+The entire `r.2`, including unprojectable pending cells, journals, heaps, locals,
+receipts and cleanup effects, remains in the raw observation. The relation is
+intentionally many-to-one on failed states because `TRes.error` carries no state;
+this is not permission to erase that state from execution or intermediate stages.
+The second clause compares payloads by the existing predicate, not merely error
+labels. In particular it does not invent a narrow integer or normalize storage.
+
+Required local laws are `projected_implies_v3`, equivalence with
+`ProjectedMatches` whenever `projectOriginal r = some s`, and inversion of the
+new branch to its exact raw Source revert and payload relation. An ordinary
+representable revert must continue through the existing projection branch.
+Controls must include two distinct failed raw states with the same revert payload,
+an out-of-range stored integer, empty revert data, encoded arithmetic panic data,
+an ordinary nonpanic payload, a mismatched target payload, panic without a
+panic-data witness, divergence and exhaustion. The last four must be rejected
+by the added clause. Retain the distinct
+raw observations even when both satisfy the same terminal error predicate.
+
+This extension deliberately supplies no new clause for timeout, stuck, escaping
+jumps, annotation refusal, annotation assertion, successful completion or capacity
+exhaustion. Their existing obligations remain; this is not an input exclusion or
+a claim that such outcomes are unreachable. Exhaustion matching remains separate.
+Any extension for another constructor must specify its own exact payload and
+boundary behavior for substantive review, rather than relabeling it as a revert.
+
+Before adoption, derive terminal matching from actual closed execution and its
+independent Source association, not a caller-supplied reached-state certificate.
+For nested catches, prove correspondence at every actual catch/cleanup transition;
+the terminal error clause cannot justify continuing from arbitrary pending state.
+Prove exact production staging and observation, both refinements, readiness and
+resource correspondence on the full original domain. Separately discharge frozen
+V2 `Matches` and every `ProposedContract` field, including the ordinary projection
+at each required non-exhausted boundary. `PendingFailureV3Matches` does not imply
+that frozen matcher: its extra clause explicitly lacks an ordinary projection.
+No normalization theorem, equivalence of the two routes, parent premise or route
+selection follows from this proposal. Semantic-owner and live decoder-consumer
+review of this concrete clause and these boundaries is required before adoption.
+
 For every original s, execution e, plan, known flag and horizon n, require
 `executeProgram (Decoration.legacy s e) n = inject (e.result n)`, its observation
 equality, and `projectOriginal (...) = some (e.result n)`. Enabled-annotation
@@ -1123,3 +1226,15 @@ axioms and budgets remain unchanged. No completion or adoption follows from this
 proposal, erasure alone, or a partial checkpoint.
 
 The checked experimental helper modules are [Values](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Values.lean), [Locals](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Locals.lean), [Returns](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Returns.lean) and [Literals](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Literals.lean). Their public `Candidate` names and statements are unchanged by this decomposition. They are not approved decoder exports.
+
+The experimental [operation leaf](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Operations.lean)
+retains exact original helper dispatch and proves operand embedding/projection and complete-state
+pure lifting, including errors. Its projection is diagnostic only, never staged execution.
+The [write receipt carriers](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Writes.lean)
+keep ordinary, selected numeric and reference-copy results separate. Constructor/accessor equations
+prove neither that a write happened nor that numeric metadata agrees with its result.
+
+The [explicit integer-value cast leaf](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/ValueConversions.lean)
+uses `intWrap` at the explicit target boundary without consulting input projection.
+Its unsigned-high-bit signed-cast control does not settle implicit cross-signedness transport.
+Literal, reference, fixed-point, enum and other dispatch requirements above remain unchanged.
