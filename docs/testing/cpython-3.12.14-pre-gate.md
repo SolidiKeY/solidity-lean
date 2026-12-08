@@ -3513,3 +3513,5 @@ remove global uv storage or the pre-existing cloud interpreter. Retain the
 factory-delivered original archive and evidence separately. No system packages,
 services, shell startup files, or workflows need reverting. Actual-host
 application and rollback remain the factory operator's responsibility.
+
+[Standalone Decimal replay](cpython-3.12.14-decimal-replay.md).
