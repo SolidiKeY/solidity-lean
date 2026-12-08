@@ -1438,4 +1438,22 @@ example (fallback : Mode) :
     (Tree.fromRaw true (.num 1)).routeMode (fun _ => some [7]) fallback [2] = fallback [2] :=
   Tree.routeMode_fallback _ _ _ _ (by simp [Tree.at, children, RawExpr.parts])
 
+private def routedWrapLink (T : Decode.Tables) (Γ : Source.Ctx) :
+    Decode.AnnotatedExpr.ChildLink ((active T Γ).2.val.annotate (fun _ => true))
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := by
+    change (Expr.mk (active T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+    rw [active_term]
+    rfl
+/-- Actual registered inference, raw lookup and routing construct the wrapped child's
+placement with its complete suffix mode; checkedness is derived rather than assumed. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (routedWrapMode.at [1, 0]))) := by
+  exact ⟨Placement.ofRouted (routedWrapLink T Γ) (Tree.fromRaw true (.call "#wrap" wrapArgs))
+    (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
