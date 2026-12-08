@@ -2387,8 +2387,10 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
@@ -2465,6 +2467,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.SourceLocationLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypeCarriers
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypePaths
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
@@ -2559,6 +2562,7 @@ import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
@@ -2574,6 +2578,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Abr
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection

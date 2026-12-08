@@ -278,4 +278,62 @@ example (Γ : Source.Ctx) :
     contradiction
   | cons i rest => rfl
 
+/-- Missing raw origins at the actual cast root and below its constant child use
+fallback. Changing only nonexistent sibling flags still joins exact child placement
+with full evaluator transport for the same actually inferred folded witness. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    let before := raw.routeMode castRouteOrigins (fun _ => true)
+    let after := raw.routeMode castRouteOrigins castOneMode
+    (castRouteOrigins []).bind raw.at = none ∧
+    (castRouteOrigins [0, 1]).bind raw.at = none ∧
+    before [1] = true ∧ after [1] = false ∧
+    ∃ t, ∃ folded : Source.Typed Γ t (.int Source.IntTy.u256),
+      Source.Typed.inferN 2 Γ t = some ⟨.int Source.IntTy.u256, folded⟩ ∧
+      Nonempty (Placement raw (Expr.mk folded.toR after)
+        (Expr.mk (castOneChild Γ).term (before.at [0]))) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (castOneTyped Γ).toR before).eval G F fuel plan known =
+          (Expr.mk folded.toR after).eval G F fuel plan known := by
+  dsimp only
+  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+  let placed := Placement.ofRouted (castOnePlacement Γ).toChildLink
+    (Tree.fromRaw true (.unop .toUint (.num 1))) (Tree.fromRaw true (.num 1))
+    castRouteOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child true (i := 0) rfl [])
+  obtain ⟨t, folded, _, inferred, moved, _, _, _, evaluated⟩ :=
+    Placement.foldInput_routed (T := T) (R := R) (d := castOneTyped Γ)
+      (out := .unop .toUint (.num 1)) C 1 (.existing (.toUint (.num 1))) rfl rfl
+      (Tree.fromRaw true (.unop .toUint (.num 1))) castRouteOrigins
+      (fun _ => true) castOneMode placed
+      (by intro tail absent; rfl)
+      (by intro path ρ term found absent; exact castOneModes Γ path term found)
+  exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
+
+/-- The earlier child-preserving reannotation changes a failed query at the actual
+parent root, so it cannot satisfy operational mode agreement. -/
+example (Γ : Source.Ctx) :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    ¬ (Term.expr (castOneTyped Γ).toR).ModesAgree
+      (raw.routeMode castRouteOrigins (fun _ => true))
+      (raw.routeMode castRouteOrigins castRouteAfter) := by
+  dsimp only
+  intro agree
+  have failed := (Tree.routeMode_fallback_agree_iff _ _ _ _ _).mp agree
+  have impossible := failed [] (castOneTyped Γ).toR rfl (by rfl)
+  cases impossible
+
+/-- A failed root query also distinguishes the entire routed mode functions;
+retaining a proper child does not retain the root's complete suffix mode. -/
+example :
+    let raw := Tree.fromRaw true (.unop .toUint (.num 1))
+    (raw.routeMode castRouteOrigins (fun _ => true)).at [] ≠
+      (raw.routeMode castRouteOrigins castRouteAfter).at [] := by
+  dsimp only
+  intro same
+  have failed := (Tree.routeMode_fallback_at_iff _ _ _ _ []).mp same
+  have impossible := failed [] (by rfl)
+  cases impossible
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
