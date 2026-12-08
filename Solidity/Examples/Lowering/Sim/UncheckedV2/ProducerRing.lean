@@ -459,7 +459,7 @@ private theorem parsed_collision_check : check C (ECtx.toNCtx
   rw [check, checkVia, synth, named]
   rfl
   all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and,
-    imp_self, imp_false, false_implies, implies_true]
+    imp_self, implies_true]
 
 /-- Raw-name freshness does not imply parsed-name separation. This concrete
 counterexample explains the explicit representation premise on the second
@@ -489,13 +489,12 @@ theorem signed_operand_parsed_collision (sc : ElabScope) (memo : CallMemo) :
   rw [parsed]
   simp only [ctx, nctx, checkIn, bind, pure, get, getThe, MonadStateOf.get,
     ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
-    StateT.lift, liftM, monadLift, MonadLift.monadLift, Except.bind, Except.pure]
+    liftM, monadLift, MonadLift.monadLift, Except.bind, Except.pure]
   rw [typed]
   simp only [RawExpr.litVal?, show (PrimTy.int == PrimTy.uint) = false from rfl,
     show (PrimTy.uint == PrimTy.int) = false from rfl, BEq.rfl, Bool.false_and,
-    Bool.false_eq_true, Bool.true_eq, ↓reduceIte, lowBits, Nat.le_refl,
-    ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, StateT.get,
-    StateT.lift, ElabM.lift, Except.bind, Except.pure]
+    Bool.false_eq_true, ↓reduceIte, lowBits, Nat.le_refl,
+    ReaderT.bind, ReaderT.pure, ElabM.lift]
   simp only [bind, pure, StateT.bind, StateT.pure, StateT.get,
     StateT.lift, Except.bind, Except.pure, parsed_collision_check]
 
