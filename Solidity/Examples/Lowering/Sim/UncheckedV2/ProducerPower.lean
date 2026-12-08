@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback
 
 /-! Preliminary producer-shape and typing checks. The executable trace is not
 kernel evidence of the opaque elaborator's receipt or a simulation theorem. -/
@@ -812,5 +812,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
         ((SignedWidthCasts.ty 8 (by decide)).wrap_mem n) = (⟨0, by decide⟩ : PrimTy.int.Denote) :=
     Subtype.ext zero
   exact congrArg Except.ok (congrArg Except.ok (lifted _ normalized))
+
+#print axioms ProducerPower.signed_readback_after_word
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
