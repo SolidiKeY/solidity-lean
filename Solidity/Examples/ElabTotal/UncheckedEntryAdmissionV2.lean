@@ -1236,4 +1236,29 @@ private theorem prepared_first_error_iff {α : Type} (original prepared : ElabM 
   unfold prepared_first
   cases original sc st memo <;> cases prepared sc st memo <;> simp_all
 
+/-- Private selection of actual list-entry results; this is not a semantic repair. -/
+private def entry_choice (C : Contract) [FreshNames] (ss : List RawStmt) : ElabM (SProg C) :=
+  prepared_first (Solidity.elabStmtsP C ss) (UncheckedQuotRemProducerV2.elabStmtsP C ss)
+
+/-- Actual endpoint result union and prepared-error priority, without a termination claim. -/
+private theorem entry_choice_policy (C : Contract) [FreshNames] (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((∃ out, entry_choice C ss sc st memo = .ok out) ↔
+      (∃ out, Solidity.elabStmtsP C ss sc st memo = .ok out) ∨
+        (∃ out, UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .ok out)) ∧
+    (∀ eo ep, Solidity.elabStmtsP C ss sc st memo = .error eo →
+      UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .error ep →
+      entry_choice C ss sc st memo = .error ep) := by
+  exact prepared_first_policy _ _ _ _ _
+
+/-- Exact selected program and complete snapshot originate at the selected actual endpoint. -/
+private theorem entry_choice_success (C : Contract) [FreshNames] (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (out : (SProg C × (ECtx × Nat)) × CallMemo) :
+    entry_choice C ss sc st memo = .ok out ↔
+      UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .ok out ∨
+        ((∃ ep, UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .error ep) ∧
+          Solidity.elabStmtsP C ss sc st memo = .ok out) := by
+  exact prepared_first_success_iff _ _ _ _ _ _
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
