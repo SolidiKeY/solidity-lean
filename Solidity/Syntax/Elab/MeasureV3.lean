@@ -981,4 +981,26 @@ theorem bytesWritten_callBudget_lt (loopCost : Nat) (w : ExprWeights)
       RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials,
       exprPotential] <;> omega
 
+/-- Each selected short-circuit statement fits below its source operator once
+the operator reserve pays the generated test and the left output is bounded.
+The output invariant is explicit; it is not inferred from callback success. -/
+theorem shortCircuitWritten_callBudget_lt (loopCost : Nat) (w : ExprWeights)
+    (op : BinOp) (reserve : w.unary + w.atom < w.binary op)
+    (C : Contract) (sc : ElabScope) (a captured b : RawExpr) (x : String)
+    (hcaptured : exprPotential w captured ≤ exprPotential w a) (s : RawStmt)
+    (hs : s ∈ [RawStmt.decl (.named "bool") x (some captured),
+      .ite (if op == .and then .name x else .unop .not (.name x))
+        [.assign (.name x) b] []]) :
+    (statementCallBudgetRank loopCost w C sc s).2.1 <
+      exprPotential w (.binop op a b) := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
+      exprPotentials, exprPotential] <;> omega
+  · by_cases hop : op == .and <;>
+      simp [hop, statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+        ElabLoopMeasure.listCount, RawStmt.flatMapDeep, statementCallExprs,
+        RawStmt.exprs, exprPotentials, exprPotential] <;> omega
+
 end Solidity.ElabV3

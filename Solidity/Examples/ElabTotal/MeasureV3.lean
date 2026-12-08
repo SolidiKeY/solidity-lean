@@ -3,6 +3,7 @@ import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.HoistPowerCongruence
 import Solidity.Correctness.Elab.HoistArrayCongruence
+import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
@@ -1259,5 +1260,51 @@ example (w : ElabV3.ExprWeights)
   intro s hs
   exact Nat.lt_of_le_of_lt (ElabV3.stmt_budget_le_list w ss s hs)
     (ElabV3.powerBody_budget_lt_of_atoms w reserve a b ss ha hb hbody)
+
+/-- The actual short-circuit producer consumes the selected-statement bound.
+Left-hoist agreement and its output invariant remain explicit obligations. -/
+theorem shortCircuit_callBudget_agree [FreshNames] (C : Contract)
+    (loopCost : Nat) (w : ElabV3.ExprWeights) (op : BinOp)
+    (reserve : w.unary + w.atom < w.binary op)
+    (rc rd : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (hshort : op.shortCircuits = true)
+    (ha : ElabAgree.Agree sc (rc.hoist a) (rd.hoist a))
+    (houtput : ∀ captured, ElabAgree.Out sc (rc.hoist a) captured →
+      ElabV3.exprPotential w captured.2 ≤ ElabV3.exprPotential w a)
+    (hbody : ∀ captured fresh,
+      ElabAgree.Out sc (rc.hoist a) captured →
+      ElabAgree.Out sc (freshCapture "se") fresh →
+      let x := toString fresh
+      let body := [RawStmt.decl (.named "bool") x (some captured.2),
+        .ite (if op == .and then .name x else .unop .not (.name x))
+          [.assign (.name x) b] []]
+      (∀ s ∈ body, (ElabV3.statementCallBudgetRank loopCost w C sc s).2.1 <
+        ElabV3.exprPotential w (.binop op a b)) →
+      ElabAgree.Agree sc (rc.elabStmtsP body) (rd.elabStmtsP body)) :
+    ElabAgree.Agree sc (hoistWith C rc (.binop op a b))
+      (hoistWith C rd (.binop op a b)) := by
+  apply ElabAgree.hoistWith_shortCircuit_agree C rc rd sc op a b hshort ha
+  intro captured fresh hout hfresh
+  apply hbody captured fresh hout hfresh
+  intro s hs
+  exact ElabV3.shortCircuitWritten_callBudget_lt loopCost w op reserve C sc a
+    captured.2 b (toString fresh) (houtput captured hout) s hs
+
+/-- The literal and generated-loop reserves also permit both short-circuit
+reserves. This remains a local consistency witness, not a complete rank. -/
+example : ∃ w : ElabV3.ExprWeights,
+    w.atom = 0 ∧ w.unary = 0 ∧ w.binary .sub = 0 ∧ w.binary .lt = 0 ∧
+    w.binary .add = 0 ∧ w.ternary = 1 ∧
+    2 + ElabV3.powerBodyPotentialBudget w < w.binary .pow ∧
+    2 * 2 < w.call "#sliceCopy" ∧
+    w.unary + w.atom < w.call "#array" ∧
+    w.unary + w.atom < w.call bytesLitName ∧
+    w.unary + w.atom < w.binary .and ∧ w.unary + w.atom < w.binary .or := by
+  refine ⟨{
+    atom := 0, unary := 0,
+    binary := fun op => if op == .pow then 6 else if op == .and || op == .or then 1 else 0,
+    ternary := 1, assignment := 1, compound := fun _ => 0,
+    call := fun f => if f == "#sliceCopy" then 5 else 1, named := 0, tuple := 0 }, ?_⟩
+  decide
 
 end Solidity.Examples.ElabTotalMeasureV3
