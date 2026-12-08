@@ -1204,4 +1204,36 @@ theorem selectorCallFieldRefusal_dispatch {C : Contract} [FreshNames]
             exact ElabAgree.agree_throw_bind _ _ _ s m
     | _ => simp only [folded_to] at selected
 
+/-- A builtin ERC-7201 call with the wrong argument count refuses before
+literal recognition or the synthesized expression can invoke a callback. -/
+theorem erc7201BadArity_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧
+          f = "erc7201" ∧ args.length ≠ 1
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, rfl, bad⟩ := selected
+      have original : RawExpr.call "erc7201" args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call "erc7201" args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      funext st memo
+      exact erc7201_entry_cut_run μ (μ (.hoist (.call "erc7201" args)) sc)
+        (knotWith μ C) args sc st memo builtin (by
+          intro a shape
+          subst args
+          exact (bad rfl).elim)
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist
