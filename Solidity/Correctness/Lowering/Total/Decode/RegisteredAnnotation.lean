@@ -206,6 +206,38 @@ theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
         have same := named_selected_subtrees ambient f ns args ps j key keyAt
         simp only [selected] at same
         exact same suffix
+/-- Route an entire selected argument subtree through its actual first-match origin,
+or through synthetic zero when no zipped value exists. Arbitrary child routing and
+fallback flags survive, including missing descendants. This is pre-recursion only. -/
+theorem named_selected_routeMode (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode) :
+    let selected := Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))
+    match namedOrigin key ns args with
+    | some i => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.named f ns args)).routeMode
+          (fun path => (origins path).map (i :: ·)) fallback
+    | none => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  dsimp only
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | none =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+  | some i =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+
 /-- Construct an original named placement from an actual typed child and a selected
 raw lookup. The original lookup is derived from first-match selection, not assumed. -/
 def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
