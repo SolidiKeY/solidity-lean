@@ -422,4 +422,67 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms evalGuard_local_run
 #print axioms evalGuard_local_model
 
+/-- Numeric comparisons agree for all carrier values, not just narrow inputs. -/
+example (D : Solidity.Source.Layout) (op : Comparison) (t : Integer)
+    (a b : Value D (.integer t)) :
+    ∃ value : Bool, Solidity.Source.cmpVal op.toSource a b = .ok value ∧
+      op.evalModel t (toModel t a) (toModel t b) = some value := comparison_agrees op t a b
+
+example (bits : Nat) : Comparison.le.evalModel ⟨false, bits⟩
+    ⟨200, by decide⟩ ⟨127, by decide⟩ = some false := rfl
+
+example (bits : Nat) : Comparison.ne.evalModel ⟨true, bits⟩
+    ⟨-129, by decide⟩ ⟨200, by decide⟩ = some true := rfl
+
+/-- A failing comparison child preserves the pipeline's actual earlier effects. -/
+def effectfulComparison (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] (.source .bool) :=
+  .compare .le (.assign .here (.integer (.int 200 (by decide)))) (nativeDivZero E)
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 10 (effectfulComparison E)).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 10 (effectfulComparison E)).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := by rfl
+
+/-- Actual model expression evaluation retains its own operand errors. -/
+example (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
+    (state : Solidity.State C Γ) :
+    (op.modelExpr t a b).evalT state = (do
+      let x ← a.evalT state
+      let y ← b.evalT state
+      Solidity.TRes.ofOpt (op.evalModel t x y)) := op.modelExpr_run t a b state
+
+/-- Complete bridge control includes zero fuel and every child failure. -/
+example (op : Comparison) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a b : Solidity.Source.ModelWidthV2.Expr E Γ (.integer t))
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why =>
+        (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ value : Bool, op.evalModel t (toModel t x) (toModel t y) = some value ∧
+          (evalCarrier G F fuel (.compare op a b) plan known).run initial =
+            (.ok (.val (.bool value)), post) :=
+  evalCarrier_compare_model op G F fuel a b plan known initial
+
+#print axioms comparison_agrees
+#print axioms evalCarrier_compare_run
+#print axioms evalCarrier_compare_model
+#print axioms Comparison.modelExpr_run
+
 end Solidity.Examples.Source.ModelWidthV2
