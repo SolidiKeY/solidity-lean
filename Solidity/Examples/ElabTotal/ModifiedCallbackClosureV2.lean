@@ -183,4 +183,23 @@ example (n : Nat) (sc : ElabScope) :
       ((erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody) n).run sc) :=
   closeCertified_spec _ _ _ n sc
 
+/-- Unmatched call assignments retain the complete original closed action. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (lhs : RawExpr) (f : String) (args : List RawExpr) :
+    (UncheckedPublicEntryV2.step C k).statement (.assign lhs (.call f args)) =
+      elabStmtPClosedWith C (UncheckedPublicEntryV2.callbacks C k)
+        (.assign lhs (.call f args)) :=
+  UncheckedPublicEntryV2.statementWith_cast C k lhs f args
+
+/-- Successful unchecked preprocessing still propagates a callback's exact
+error, for arbitrary original reader, context, counter, and memo. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (err : String) (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C {k with statement := fun _ => throw err}).statement
+      (.unchecked [.eval [.num 0]]) sc (Γ,counter) memo = .error err := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts, RawExpr.uncheck]
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls
