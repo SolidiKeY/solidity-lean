@@ -94,4 +94,31 @@ theorem exhaustion_ne_divergence {α : Type} (events : List Event) :
     (terminalPrefix (.error .exhausted : TRes α) ⟨events, none⟩).final = some .exhausted :=
   ⟨rfl, rfl⟩
 
+/-- Necessity round trip: the draft policy's own laws re-derive the quiet
+condition on its legacy policy. -/
+theorem quiet_round_trip {C : Contract} {Γ : Ctx} (p : Blk C Γ) :
+    ExhaustionQuiet p (constPolicy p legacyView) :=
+  quiet_necessary p _ (policy p _ (legacyView_quiet p))
+    (policy_projection p _ _) (policy_exhausted p _ _)
+
+/-- Uniqueness: every rich policy for `assume(false)` meeting the two draft laws
+over the legacy view observes exactly the terminal `exhausted` with no events. -/
+theorem assumeFalse_unique {C : Contract} {Γ : Ctx}
+    (rich : Solidity.Correctness.Lowering.Total.SemanticAdapter.DraftV3.Policy
+      (fun (e : State C Γ) (_ : Nat) => (assumeFalseBlk C Γ).2.run e))
+    (hproj : ∀ e n, forget (rich.observe e n (fun _ => (assumeFalseBlk C Γ).2.run e)) =
+      (constPolicy (assumeFalseBlk C Γ) legacyView).observe e n
+        (fun _ => (assumeFalseBlk C Γ).2.run e))
+    (hexh : ∀ e n, (rich.observe e n (fun _ => (assumeFalseBlk C Γ).2.run e)).final =
+      some .exhausted ↔ (assumeFalseBlk C Γ).2.run e = .error .exhausted)
+    (e : State C Γ) (n : Nat) :
+    rich.observe e n (fun _ => (assumeFalseBlk C Γ).2.run e) = ⟨[], some .exhausted⟩ :=
+  policy_unique _ _ (legacyView_quiet _) rich hproj hexh e n
+
+/-! Interface checks: a rich comparison certificate projects to the legacy
+`PassCorrect` and couples with it; no certificate is supplied here. -/
+#check @Solidity.Correctness.Lowering.Total.TerminalProjectionDraft.terminalProjection_mono
+#check @Solidity.Correctness.Lowering.Total.TerminalProjectionDraft.projectPass
+#check @Solidity.Correctness.Lowering.Total.TerminalProjectionDraft.coupled
+
 end Solidity.Examples.Lowering.Total.FullDomain.TargetObservation
