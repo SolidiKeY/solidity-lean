@@ -417,6 +417,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | [w2e-assign.md](unchecked-arithmetic.d/w2e-assign.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | [w2e-calls.md](unchecked-arithmetic.d/w2e-calls.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | [w2e-calls.md](unchecked-arithmetic.d/w2e-calls.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | [w2e-normalize.md](unchecked-arithmetic.d/w2e-normalize.md) |  |
