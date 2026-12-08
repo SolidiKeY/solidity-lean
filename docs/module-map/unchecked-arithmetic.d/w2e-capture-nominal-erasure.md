@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NominalErasure.lean` | Nominal erasure through actual capture at any context depth and inside function-type components; both declaration outcomes and the exact UDVT and contract conversion boundaries. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/NominalErasure.lean` | Contract, interface, UDVT, nested and function-component capture controls with shared-carrier refusals. |

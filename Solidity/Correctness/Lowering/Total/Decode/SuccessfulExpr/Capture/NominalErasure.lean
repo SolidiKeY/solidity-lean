@@ -1,0 +1,226 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
+import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
+
+/-! Nominal erasure through actual capture: contract, interface and UDVT values at any context
+depth and inside function-type components, with both Source declaration outcomes. Scalar heads
+are `capture_contract_head` and `capture_udvt_head`; nested references reuse `ErasedWitness`. -/
+
+namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+open Source (Syn STy Typed StmtD)
+
+/-- Both actual outcomes of the capture declaration, split by the initializer conversion. -/
+def DeclOutcome (S : Source.Ctx) (L : List (String × STy)) (stx : Syn .typeName)
+    (y : String) (a : Syn .expr) (σ τ : STy) : Prop :=
+  (σ.implicit S.isBase S.mapFree τ = false ∧ StmtD.inferSimple S (k := .body) L
+    (.declVar (.varDecl stx none y) (.some a)) = none) ∨
+  (σ.implicit S.isBase S.mapFree τ = true ∧ ∃ sd, StmtD.inferSimple S (k := .body) L
+    (.declVar (.varDecl stx none y) (.some a)) = some ⟨(y, τ) :: L, sd⟩)
+
+theorem DeclOutcome.accepted {S L stx y a σ τ} (h : DeclOutcome S L stx y a σ τ)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true) :
+    ∃ sd, StmtD.inferSimple S (k := .body) L (.declVar (.varDecl stx none y) (.some a)) =
+      some ⟨(y, τ) :: L, sd⟩ := by
+  rcases h with ⟨refused, _⟩ | ⟨_, inferred⟩
+  · cases conversion.symm.trans refused
+  · exact inferred
+
+theorem DeclOutcome.refused {S L stx y a σ τ} (h : DeclOutcome S L stx y a σ τ)
+    (conversion : σ.implicit S.isBase S.mapFree τ = false) :
+    StmtD.inferSimple S (k := .body) L (.declVar (.varDecl stx none y) (.some a)) = none := by
+  rcases h with ⟨_, none⟩ | ⟨accepted, _⟩
+  · exact none
+  · cases conversion.symm.trans accepted
+
+/-- A UDVT target accepts exactly its own identity, never the underlying type. -/
+theorem udvt_target_iff (B : Source.DeclName → Source.DeclName → Bool)
+    (M : Source.DeclName → Bool) (σ : STy) (d : Source.DeclName) :
+    σ.implicit B M (.udvt d) = true ↔ σ = .udvt d := by
+  cases σ with
+  | udvt d0 => exact beq_iff_eq.trans ⟨fun e => e ▸ rfl, fun e => STy.udvt.inj e⟩
+  | _ => exact ⟨fun h => Bool.noConfusion (show false = true from h), fun h => nomatch h⟩
+
+/-- A UDVT initializer converts implicitly or explicitly to exactly its own identity. -/
+theorem udvt_source_iff (B : Source.DeclName → Source.DeclName → Bool)
+    (M : Source.DeclName → Bool) (d : Source.DeclName) (τ : STy) :
+    ((STy.udvt d).implicit B M τ = true ↔ τ = .udvt d) ∧
+    ((STy.udvt d).explicit B M τ = true ↔ τ = .udvt d) := by
+  cases τ with
+  | udvt d0 =>
+    have same : (d == d0) = true ↔ STy.udvt d0 = .udvt d :=
+      beq_iff_eq.trans ⟨fun e => e ▸ rfl, fun e => (STy.udvt.inj e).symm⟩
+    exact ⟨same, (show ((d == d0) || false) = true ↔ _ by rw [Bool.or_false]; exact same)⟩
+  | _ => exact ⟨⟨fun h => Bool.noConfusion (show false = true from h), fun h => nomatch h⟩,
+      ⟨fun h => Bool.noConfusion (show (false || false) = true from h), fun h => nomatch h⟩⟩
+
+/-- A contract or interface target accepts exactly contract values it is a base of. -/
+theorem contract_target_iff (B : Source.DeclName → Source.DeclName → Bool)
+    (M : Source.DeclName → Bool) (σ : STy) (d : Source.DeclName) :
+    σ.implicit B M (.contract d) = true ↔ ∃ d0, σ = .contract d0 ∧ B d0 d = true := by
+  cases σ with
+  | contract d1 => exact ⟨fun h => ⟨d1, rfl, h⟩, fun ⟨_, e, h⟩ => STy.contract.inj e ▸ h⟩
+  | _ => exact ⟨fun h => Bool.noConfusion (show false = true from h), fun ⟨_, e, _⟩ => nomatch e⟩
+
+/-- The exact UDVT declaration boundary: success is identity of the nominal declaration. -/
+theorem DeclOutcome.udvt_iff {S L stx y a σ d} (h : DeclOutcome S L stx y a σ (.udvt d)) :
+    (∃ sd, StmtD.inferSimple S (k := .body) L (.declVar (.varDecl stx none y) (.some a)) =
+      some ⟨(y, .udvt d) :: L, sd⟩) ↔ σ = .udvt d := by
+  rw [← udvt_target_iff S.isBase S.mapFree σ d]
+  rcases h with ⟨refused, none⟩ | ⟨accepted, some⟩
+  · simp [refused, none]
+  · simp [accepted, some]
+
+variable (C : Contract) [FreshNames]
+
+/-- Function components carry their own erasure witnesses, so a contract, interface or UDVT
+parameter keeps its Source identity although its key is the erased spelling. -/
+inductive ErasedComponents (S : Source.Ctx) :
+    List String → Syn (.list .param) → List STy → Prop where
+  | nil : ErasedComponents S [] .nil []
+  | cons {r m ws t τ ss ps args} (l : Option Source.DataLoc) :
+      ErasedWitness C S (l.getD .memory) r m ws t τ → ErasedComponents S ss ps args →
+      ErasedComponents S (FunctionTypeRefs.Entry.key ⟨r, l⟩ :: ss)
+        (.cons (.param t l none) ps) (τ :: args)
+
+omit [FreshNames] in
+theorem ErasedComponents.params {S ss ps args} (h : ErasedComponents C S ss ps args) :
+    ErasedParams C S ss ps := by
+  induction h with
+  | nil => exact .nil
+  | cons l w _ ih => exact .cons l (w.spelling C) ih
+
+omit [FreshNames] in
+/-- The Source component types are derived from the witnesses, in order. -/
+theorem ErasedComponents.source {S ss ps args} (h : ErasedComponents C S ss ps args) :
+    ps.tys S.env S.scope .memory = some args := by
+  induction h with
+  | nil => rfl
+  | cons l w _ ih => simp [Source.Syn.tys, w.source C, ih]
+
+omit [FreshNames] in
+/-- A function signature elaborates to its marker row unless an enum shadows the spelling. -/
+theorem elab_function_classification (ss ts : List String) (ext : Bool) :
+    elabTyW C (.named (fnTyStr ss ts ext)) = .ok (.uint,
+      if (Semantics.lookupBy (fnTyStr ss ts ext) C.enums).isSome then enumRows
+      else [("#" ++ fnTyStr ss ts ext, 0)]) := by
+  have marker := FunctionTypeParserLaws.fnTy?_fnTyStr ss ts ext
+  have head := RawTypeAgreement.hd_of_startsWith marker (c := 'f') rfl
+  have dyn : dynBytesTy (fnTyStr ss ts ext) = false :=
+    RawTypeAgreement.dyn_false_of_hd (fun e => by rw [e] at head; cases head)
+      (fun e => by rw [head] at e; cases e)
+  have rows : valueRows? (fnTyStr ss ts ext) = some (.uint, [("#" ++ fnTyStr ss ts ext, 0)]) :=
+    if_pos marker
+  rw [elabTyW]
+  simp only [dyn, Bool.false_eq_true, ↓reduceIte, rows]
+  split <;> rfl
+
+omit [FreshNames] in
+/-- The function witness is assembled from component witnesses; no Source type equation or
+producer row is assumed. The erased signature alone does not determine `args` or `rets`. -/
+theorem ErasedComponents.function {S ss ps args ts rs rets}
+    (params : ErasedComponents C S ss ps args) (returns : ErasedComponents C S ts rs rets)
+    (vis : Option Source.Visibility) (mutability : Option Source.Mutability)
+    (plain : Semantics.lookupBy (fnTyStr ss ts (vis == some .external)) C.enums = none)
+    (loc : Source.DataLoc) :
+    ErasedWitness C S loc (.named (fnTyStr ss ts (vis == some .external))) .uint
+      [("#" ++ fnTyStr ss ts (vis == some .external), 0)] (.fnType ps vis mutability rs)
+      (.fn (vis == some .external) args rets mutability) :=
+  .function vis mutability (params.params C) (returns.params C) (params.source C)
+    (returns.source C) (by
+      simpa only [plain, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] using
+        elab_function_classification C ss ts (vis == some .external))
+
+omit [FreshNames] in
+/-- Every primitive-carried interpretation is a Source value type: no location is written. -/
+theorem ErasedWitness.value_location {S loc raw p rows t τ}
+    (h : ErasedWitness C S loc raw (.prim p) rows t τ) : Source.locOK τ none true = true := by
+  cases h with
+  | existing h =>
+    cases h with
+    | atom _ shape _ => cases shape <;> rfl
+    | enumeration | function => rfl
+  | contract | udvt | function => rfl
+
+omit [FreshNames] in
+/-- The declaration outcome is decided by the Source side of the witness alone. -/
+theorem ErasedWitness.decl_outcome {S loc raw p rows stx τ}
+    (h : ErasedWitness C S loc raw (.prim p) rows stx τ) (L : List (String × STy))
+    (y : String) {a : Syn .expr} {σ : STy} {d : Typed (S.at L) a σ}
+    (child : Typed.infer (S.at L) a = some ⟨σ, d⟩) : DeclOutcome S L stx y a σ τ := by
+  have ht : stx.ty S.env S.scope ((none : Option Source.DataLoc).getD .memory) = some τ := by
+    simp only [Source.Syn.ty, Option.getD_none, (h.primitive_location .memory).source C]
+  cases conversion : σ.implicit S.isBase S.mapFree τ with
+  | false => exact Or.inl ⟨conversion, infer_declInit_conversion_refused S L y ht
+      (h.value_location C) child conversion⟩
+  | true => exact Or.inr ⟨conversion, _, infer_declInit S L y ht (h.value_location C) child conversion⟩
+
+/-- Actual scalar capture of any expression whose Source child is supplied locally: the
+declaration uses the nominal syntax of the witness, and both conversion outcomes are derived. -/
+theorem capture_erased_scalar (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {raw q canonical stx τ σ bits} {d : Typed (S.at L) a σ} {locals : ECtx}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx q}
+    (witness : ErasedWitness C S .memory raw (.prim q) canonical stx τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨q, v⟩)
+    (hw : widthIn C locals e = bits) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧ Outcome C e locals next out locals1 next1 ∧
+    ((out = ([], e) ∧ locals1 = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals1 = (toString x, .val q bits (scalarShape C locals e)) :: locals ∧
+      DeclOutcome S L stx (toString x) a σ τ ∧
+      (∃ d1, Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d1⟩) ∧
+      (RetainedRows (.prim q) canonical (("", bits) :: scalarShape C locals e) →
+        RetainedContext locals L → RetainedContext locals1 ((toString x, τ) :: L))) := by
+  obtain ⟨same, outcome, _⟩ := captureExpr_success C e sc locals next memo out locals1 next1
+    memo1 run
+  refine ⟨same, outcome, ?_⟩
+  rcases outcome.scalar_shape C ht hv hw with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals1
+    exact Or.inr ⟨x, output, spelling, rfl, witness.decl_outcome C L _ child.2,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length,
+      fun aligned prior => .cons _ (.scalar C S witness aligned) prior⟩
+
+/-- Actual capture of a scalar name at any context depth. Its Source type is read from the
+retained context; a nominal declaration succeeds exactly when that type converts. -/
+theorem capture_erased_name (S : Source.Ctx) (locals : ECtx) (L : List (String × STy))
+    (context : RetainedContext locals L) (x : String) (p : PrimTy) (bits : Nat)
+    (rows : List (String × Nat))
+    (selected : locals.toNCtx.lookupTy (Var.ofName x) = some (.val p))
+    (found : Semantics.lookupBy x locals = some (.val p bits rows))
+    {raw q canonical stx τ} (witness : ErasedWitness C S .memory raw (.prim q) canonical stx τ)
+    {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((out, (locals1, next1)), memo1)) :
+    let y := toString (Var.fresh "se" next)
+    ∃ σ, Semantics.lookupBy x L = some σ ∧ RetainedBinding (.val p bits rows) σ ∧
+      (∃ d, Typed.infer (S.at L) (.ident x) = some ⟨σ, d⟩) ∧ memo1 = memo ∧
+      ((out = ([], .name x) ∧ locals1 = locals ∧ next1 = next ∧ RetainedContext locals1 L) ∨
+        (out.2 = .name y ∧
+          locals1 = (y, .val p bits (scalarShape C locals (.name x))) :: locals ∧
+          next1 = next + 1 ∧ Var.ofName y = .fresh "se" next ∧
+          DeclOutcome S L stx y (.ident x) σ τ ∧
+          (∃ d, Typed.infer (S.at ((y, τ) :: L)) (.ident y) = some ⟨τ, d⟩) ∧
+          (p = q → RetainedRows (.prim q) canonical (("", bits) :: rows) →
+            RetainedContext locals1 ((y, τ) :: L)))) := by
+  obtain ⟨σ, lookup, ⟨d, child⟩, same, result⟩ := capture_scalar_name_retained C S locals L
+    context x p bits rows selected found run
+  obtain ⟨σ1, lookup1, binding⟩ := context.lookup x found
+  cases Option.some.inj (lookup.symm.trans lookup1)
+  refine ⟨σ, lookup, binding, ⟨d, child⟩, same, ?_⟩
+  rcases result with kept | ⟨_, output, bindings, counter, name, _, _, _⟩
+  · exact Or.inl kept
+  · subst locals1
+    refine Or.inr ⟨congrArg Prod.snd output, rfl, counter, name, witness.decl_outcome C L _ child,
+      infer_capture S L _ τ (Syn.ident _).nodes.length, ?_⟩
+    rintro rfl aligned
+    refine .cons _ (.scalar C S witness ?_) context
+    intro key position
+    have root : key = "" := by simpa [metadataPositions] using position
+    subst key
+    exact (aligned "" (by simp [metadataPositions])).trans
+      (scalar_lookup_observation C locals x p bits rows found).symm
+
+end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
