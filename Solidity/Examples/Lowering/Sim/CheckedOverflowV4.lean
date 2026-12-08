@@ -25,7 +25,7 @@ def emptyEmitted : Emitted :=
 private def emptySource : Total.SourceProgram :=
   ⟨sourceContext.env, [], false, .body, [], [], .nil⟩
 
-/-- H7535: the accepted empty loop retains `some .checking` in actual production. -/
+/-- The accepted empty loop retains `some .checking` in actual production. -/
 theorem empty_production : @ProductionV2 productionNames emptyBody emptyEmitted := by
   refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
   · simp only [emptyBody, Coverage.body, emptyEmitted, Coverage.uncheckedEmitted,
@@ -710,5 +710,52 @@ theorem width_arithmetic_sequence_empty (next : Nat) (memo : CallMemo) (sc : Ela
 #print axioms width_arithmetic_sequence_produced
 #print axioms width_arithmetic_sequence_shadowed
 #print axioms width_arithmetic_sequence_empty
+
+
+/-- Raw caller locals and ordered updates remain parameters of this fixture. -/
+def widthArithmeticLocalsRequest (locals : ECtx)
+    (updates : List (String × Source.IntTy × BinOp))
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) : Total.Request :=
+  ⟨C, ⟨productionNames, none, updates.map (fun q =>
+    RawStmt.assign (.name q.1) (.binop q.2.2 (.name q.1) (.name q.1))),
+    callerScope sc, ⟨(locals, next), memo⟩⟩, none⟩
+
+/-- Structural caller shapes and first bindings derive producer success;
+this is not a public nonempty elaboration or execution receipt. -/
+theorem width_arithmetic_locals_produced (locals : ECtx)
+    (shapes : ∀ q ∈ locals, WidthLocalShape q.2)
+    (updates : List (String × Source.IntTy × BinOp))
+    (bound : ∀ q ∈ updates, (q.2.2 = .add ∨ q.2.2 = .sub ∨ q.2.2 = .mul) ∧
+      (locals.find? (fun v => v.1 == q.1)).map Prod.snd =
+        some (.val (Solidity.Lowering.V07.integerPrim q.2.1) q.2.1.bits []))
+    (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthArithmeticLocalsRequest locals updates next memo sc) = some s := by
+  apply WidthArithmeticLocalsInput.produced
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨[], rfl⟩, shapes, updates, bound, rfl⟩
+
+/-- A Boolean prefix, two different numeric widths and later Boolean shadow
+exercise actual nonzero first bindings, without an execution/simulation claim. -/
+theorem width_arithmetic_locals_shadowed (next : Nat) (memo : CallMemo) (sc : ElabScope) :
+    ∃ s, produceWidths (widthArithmeticLocalsRequest
+      [("flag", .val .bool 256 []), ("x", .val .uint 8 []),
+        ("y", .val .uint 256 []), ("x", .val .bool 256 [])]
+      [("x", Source.IntTy.u8, .sub), ("y", Source.IntTy.u256, .add),
+        ("x", Source.IntTy.u8, .mul)] next memo sc) = some s := by
+  apply width_arithmetic_locals_produced
+  · intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl | rfl <;> simp [WidthLocalShape]
+  · intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl <;> exact ⟨by simp, rfl⟩
+
+#print axioms width_local_index
+#print axioms width_arithmetic_local_stmt
+#print axioms width_arithmetic_locals_items
+#print axioms WidthArithmeticLocalsInput.produced
+#print axioms WidthArithmeticLocalsInput.produced_body
+#print axioms width_arithmetic_locals_produced
+#print axioms width_arithmetic_locals_shadowed
 
 end Solidity.Examples.Lowering.Sim.CheckedOverflowV4

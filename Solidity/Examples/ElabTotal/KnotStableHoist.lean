@@ -378,4 +378,130 @@ theorem modular_mulmod_legacy (μ : ElabV2.Call → ElabScope → α) (sc : Elab
   apply ElabKnotLaws.Hoist.leafModular_dispatch
   exact ⟨trivial, trivial, trivial⟩
 
+/-- Actual `++x` preserves typed refusals, captures and both state layers
+at an arbitrary measured production entry. -/
+theorem incDec_preInc_name (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .incDec .preInc (.name "x")
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafIncDec_dispatch
+  trivial
+
+/-- Actual `x++` preserves typed refusals, captures and both state layers
+at an arbitrary measured production entry. -/
+theorem incDec_postInc_name (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .incDec .postInc (.name "x")
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafIncDec_dispatch
+  trivial
+
+/-- Actual `--x` preserves typed refusals, captures and both state layers
+at an arbitrary measured production entry. -/
+theorem incDec_preDec_name (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .incDec .preDec (.name "x")
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafIncDec_dispatch
+  trivial
+
+/-- Actual `x--` preserves typed refusals, captures and both state layers
+at an arbitrary measured production entry. -/
+theorem incDec_postDec_name (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .incDec .postDec (.name "x")
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.leafIncDec_dispatch
+  trivial
+
+/-- The actual named initializer refuses missingFields; the arbitrary measure and
+complete run retain all refusal outcomes and state. -/
+theorem named_missingFields (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with structs := [] }
+    let e : RawExpr := .named "missing" [] []
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.namedRefusal_dispatch
+  exact Or.inl (by
+    dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
+    decide)
+
+/-- The actual named initializer refuses wrongCount; the arbitrary measure and
+complete run retain all refusal outcomes and state. -/
+theorem named_wrongCount (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with structs := [] }
+    let e : RawExpr := .named "Account" ["balance"] [.num 0]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.namedRefusal_dispatch
+  exact Or.inr (Or.inl (by
+    dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
+    decide))
+
+/-- The actual named initializer refuses wrongMember; the arbitrary measure and
+complete run retain all refusal outcomes and state. -/
+theorem named_wrongMember (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with structs := [] }
+    let e : RawExpr := .named "Account" ["balance", "unknown"] [.num 0, .num 0]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.namedRefusal_dispatch
+  exact Or.inr (Or.inl (by
+    dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
+    decide))
+
+/-- The actual named initializer refuses effectReorder; the arbitrary measure and
+complete run retain all refusal outcomes and state. -/
+theorem named_effectReorder (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract := { C with structs := [] }
+    let e : RawExpr := .named "Account" ["token", "balance"] [.num 0, .incDec .postInc (.name "x")]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.namedRefusal_dispatch
+  exact Or.inr (Or.inr (by
+    dsimp only [Contract.structFields, Contract.structName?, Semantics.lookupBy, RawExpr.hasIncDec]
+    simp only [List.any_cons, List.any_nil, RawExpr.any, Bool.false_or, Bool.true_or, Bool.and_true]
+    decide))
+
+/-- The actual `keccak256(())` entry refuses its empty tuple argument.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_keccak_empty (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "keccak256" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [], rfl⟩
+
+/-- The actual `sha256((7,))` entry refuses its numeric tuple argument.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_sha_numeric (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "sha256" [.tuple [.num 7]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [.num 7], rfl⟩
+
+/-- The actual `ripemd160((x++,))` entry refuses before evaluating the ignored increment.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_ripemd_effect (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "ripemd160" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [.incDec .postInc (.name "x")], rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

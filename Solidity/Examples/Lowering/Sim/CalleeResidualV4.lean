@@ -35,4 +35,6 @@ theorem constructor_correspondence :
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.residual_receipts
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.metadataFree_no_witness
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.unusedParameter_no_binding_map
+#print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.metadataFree_no_association
+#print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.unusedParameter_no_association
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4

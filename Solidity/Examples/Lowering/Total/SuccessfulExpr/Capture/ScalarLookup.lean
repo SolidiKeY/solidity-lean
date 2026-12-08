@@ -118,4 +118,54 @@ theorem alias_source : ∃ d, Typed.infer
   have eq : STy.bool = τ := Option.some.inj found
   cases eq
   exact child
+private def alignedAliases : ECtx :=
+  [("se01", .val .uint 16 []), ("se1", .val .uint 8 [])]
+private def alignedSource : List (String × STy) :=
+  [("se01", .int ⟨false, 16, by decide⟩), ("se1", .int ⟨false, 8, by decide⟩)]
+/-- The guarded raw uint8 name captures the earlier normalized uint16 slot with width 8. -/
+theorem aligned_alias_capture : captureExpr C (.name "se1")
+    { funs := [], mutableFreshNames := ["se1"] } (alignedAliases, 2) {} =
+    .ok ((([.of alignedAliases.toNCtx (.declLocal .uint (.fresh "se" 2)
+      (some (.simple (.local .here))))], .name "se2"),
+      (("se2", .val .uint 8 []) :: alignedAliases, 3)), {}) := by
+  have hs : synth C alignedAliases.toNCtx (.name "se1") =
+      .ok (.val .uint (.simple (.local .here))) := by rw [synth]; rfl
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
+    MonadReaderOf.read, ReaderT.read]
+  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
+    Bool.false_or, Bool.false_eq_true, if_false, show (C.rootType "se1").isSome = false from rfl]
+  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
+    List.contains_cons, List.contains_nil, beq_self_eq_true, List.any_nil,
+    Bool.or_false, ↓reduceIte, hs, TExpr.toVal?]
+  rfl
+/-- Equal primitives permit conversion typing even when normalized and raw slots differ. -/
+theorem aligned_alias_conversion :
+    ScalarLookupConversion C (.integer ⟨false, 8, by decide⟩) S alignedSource "se1"
+      (.int ⟨false, 8, by decide⟩) alignedAliases 2
+      ([.of alignedAliases.toNCtx (.declLocal .uint (.fresh "se" 2)
+        (some (.simple (.local .here))))], .name "se2")
+      (("se2", .val .uint 8 []) :: alignedAliases) 3 {} {} := by
+  have hc : Context alignedAliases alignedSource :=
+    .cons _ (.scalar (.ofKind (.integer ⟨false, 16, by decide⟩) [] rfl))
+      (.cons _ (.scalar (.ofKind (.integer ⟨false, 8, by decide⟩) [] rfl)) .nil)
+  obtain ⟨σ, _, found, result⟩ := capture_scalar_raw_lookup_conversion C
+    (.integer ⟨false, 8, by decide⟩) S alignedSource
+    Solidity.Correctness.Lowering.Total.Decode.tables1 [] alignedAliases "se1" []
+    hc rfl rfl rfl _ 2 {} _ _ 3 {} aligned_alias_capture
+  have eq : STy.int ⟨false, 8, by decide⟩ = σ := Option.some.inj found
+  cases eq
+  exact result
+/-- The conversion result derives the actual uint8 initializer success from raw Source lookup. -/
+theorem aligned_alias_initializer : ∃ d, StmtD.inferSimple S (k := .body) alignedSource
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se2") (.some (.ident "se1"))) =
+      some ⟨("se2", .int ⟨false, 8, by decide⟩) :: alignedSource, d⟩ := by
+  rcases aligned_alias_conversion.2.2.2 with ⟨bad, _⟩ |
+    ⟨y, output, _, _, _, guards, _⟩
+  · cases bad
+  · have spelling : toString y = "se2" := RawExpr.name.inj output.symm
+    rcases guards with ⟨_, success⟩ | ⟨bad, _⟩
+    · exact spelling ▸ success
+    · cases bad
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
