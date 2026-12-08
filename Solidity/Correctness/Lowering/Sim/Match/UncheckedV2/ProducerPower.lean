@@ -1269,4 +1269,68 @@ theorem preprocess_signed_power [FreshNames] (C : Contract) (rc : ElabRec C) (Γ
   case declStorage T x init => cases init <;> rfl
   case declMemory T x init => cases init <;> rfl
 
+/-- The actual public list entry hands this explicit region to its sole
+public statement call, preserving both elaboration state layers. -/
+theorem entry_raw [FreshNames] (K : Contract) (destination base exponent : String)
+    (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    Solidity.elabStmtsP K (raw destination base exponent) scope st memo =
+      Solidity.elabStmtP K (.unchecked
+        [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+        scope st memo := by
+  simp only [raw, Solidity.elabStmtsP_cons, Solidity.elabStmtsP_nil, pure_bind,
+    List.append_nil, bind_pure]
+
+private theorem branch_single_run [FreshNames] (K : Contract)
+    (stmt : RawStmt → ElabM (SProg K)) (s : RawStmt)
+    (scope : ElabScope) (names : ECtx) (counter : Nat) (memo : CallMemo) :
+    elabBranchWith K stmt [s] scope (names, counter) memo =
+      (stmt s {scope with top := false} (names, counter) memo).map
+        (fun ((code, st), m) => ((code, (names, st.2)), m)) := by
+  have single : elabStmtsPWith K stmt [s] = stmt s := by
+    simp only [elabStmtsPWith, pure_bind, List.append_nil, bind_pure]
+  rw [elabBranchWith, single]
+  change (do
+    let ((code, st), m) ← stmt s {scope with top := false} (names, counter) memo
+    pure ((code, (names, st.2)), m)) = _
+  cases h : stmt s {scope with top := false} (names, counter) memo with
+  | error err => rfl
+  | ok out => rcases out with ⟨⟨code, after, next⟩, m⟩; rfl
+
+/-- Actual unchecked-arm dispatch, retaining the supplied branch callback
+and every scope field except the unchecked flag. -/
+theorem unchecked_power_branch [FreshNames] (K : Contract) (rc : ElabRec K)
+    (destination base exponent : String) (scope : ElabScope) (names : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    elabStmt1With K rc (.unchecked
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+      scope (names, counter) memo =
+    rc.elabBranch [.assign (.name destination) (.binop .powW (.name base) (.name exponent))]
+      {scope with unchecked := true} (names, counter) memo := by
+  change (do
+    let body ← ElabM.lift (uncheckStmts
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+    withReader (fun (sc : ElabScope) => {sc with unchecked := true})
+      (rc.elabBranch body) : ElabM (SProg K)) scope (names, counter) memo = _
+  rw [uncheck_assignment]
+  rfl
+
+/-- The transparent unchecked arm with the actual public callback record
+respells power and restores caller locals on success. The body's counter and
+memo are retained; all errors propagate. Its public statement call stays explicit. -/
+theorem unchecked_power_arm [FreshNames] (K : Contract)
+    (destination base exponent : String) (scope : ElabScope) (names : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    elabStmt1With K (elabRecCore K ()) (.unchecked
+      [.assign (.name destination) (.binop .pow (.name base) (.name exponent))])
+      scope (names, counter) memo =
+    (Solidity.elabStmtP K
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      {scope with unchecked := true, top := false} (names, counter) memo).map
+      (fun ((code, st), m) => ((code, (names, st.2)), m)) := by
+  rw [unchecked_power_branch]
+  change elabBranchWith K (Solidity.elabStmtP K)
+    [.assign (.name destination) (.binop .powW (.name base) (.name exponent))]
+    {scope with unchecked := true} (names, counter) memo = _
+  exact branch_single_run K _ _ _ _ _ _
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
