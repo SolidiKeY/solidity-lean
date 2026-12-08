@@ -1274,4 +1274,116 @@ theorem evalCarrier_checkedArithmetic_model {E : Source.Env} {Γ : Ctx} {t : Int
           rw [checkedArithmetic_agrees]
           cases op.evalModel t (toModel t x) (toModel t y) <;> rfl
 
+/-- Unchecked unsigned carrier conversion always succeeds and agrees with
+actual model range conversion after modulo 2^256, for every integer input. -/
+theorem intRes_unsigned_wrapping {D : Source.Layout} (bits : Nat) (n : Int) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      Solidity.PrimTy.uint.ofInt? (n % Solidity.Semantics.uintBound) = some v ∧
+      Source.intRes (D := D) (Integer.carrier ⟨false, bits⟩) false n =
+        .ok (ofModel ⟨false, bits⟩ v) := by
+  let t : Integer := ⟨false, bits⟩
+  let w : Value D (.integer t) := .int (t.carrier.wrap n) (t.carrier.wrap_mem n)
+  have wrapEq : t.carrier.wrap n = n % Solidity.Semantics.uintBound := rfl
+  have range := (carrier_range_iff t (t.carrier.wrap n)).mpr (t.carrier.wrap_mem n)
+  have conversion : Solidity.PrimTy.uint.ofInt? (n % Solidity.Semantics.uintBound) =
+      some (toModel t w) := by
+    rw [← wrapEq]
+    exact dif_pos range
+  have run : Source.intRes (D := D) t.carrier false n = .ok w := by
+    unfold Source.intRes
+    split
+    · rename_i h
+      have hm := (carrier_range_iff t n).mpr h
+      have bounds : 0 ≤ n ∧ n < Solidity.Semantics.uintBound := of_decide_eq_true hm
+      have eq := Int.emod_eq_of_lt bounds.1 bounds.2
+      have fixed : t.carrier.wrap n = n := wrapEq.trans eq
+      simp only [w, fixed]
+      rfl
+    · rfl
+  refine ⟨toModel t w, conversion, ?_⟩
+  rw [run, ofModel_toModel]
+
+/-- The unsigned wrapping family, not a selection of raw unchecked scope. -/
+inductive WrappingArithmetic where
+  | add | sub | mul
+
+def WrappingArithmetic.toInteger : WrappingArithmetic → IntegerOp
+  | .add => .add | .sub => .sub | .mul => .mul
+
+def WrappingArithmetic.toModel : WrappingArithmetic → Solidity.BinOp
+  | .add => .addW | .sub => .subW | .mul => .mulW
+
+theorem WrappingArithmetic.model_accepts (op : WrappingArithmetic) :
+    op.toModel.accepts .uint = true := by cases op <;> rfl
+
+theorem WrappingArithmetic.model_result (op : WrappingArithmetic) :
+    op.toModel.ret .uint = .uint := by cases op <;> rfl
+
+def WrappingArithmetic.evalModel (op : WrappingArithmetic)
+    (a b : Solidity.PrimTy.uint.Denote) : Option Solidity.PrimTy.uint.Denote :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) op.model_result)
+    (op.toModel.evalT op.model_accepts a b)
+
+/-- Actual model wrapping operations and Source unchecked unsigned operations
+both succeed with the same full carrier. No metadata range restriction. -/
+theorem unsignedWrapping_agrees {D : Source.Layout} (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨false, bits⟩)) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      op.evalModel (toModel ⟨false, bits⟩ a) (toModel ⟨false, bits⟩ b) = some v ∧
+      Source.binVal false op.toInteger.toSource a b = .ok (ofModel ⟨false, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      cases op <;> exact intRes_unsigned_wrapping bits _
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual unchecked unsigned expression runs, including every fuel and
+child failure. Successful children yield a total actual model wrapping result;
+raw scope selection, narrow wrapping and child translation are not asserted. -/
+theorem evalCarrier_unsignedWrapping_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (op : WrappingArithmetic) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G { F with checked := false } k a plan known)
+        (fun k => evalCarrier G { F with checked := false } k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G { F with checked := false } fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run op.toInteger G { F with checked := false }
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G { F with checked := false } k a plan known)
+      (fun k => evalCarrier G { F with checked := false } k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedWrapping_agrees op bits x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [hs] using run
+
 end Solidity.Source.ModelWidthV2

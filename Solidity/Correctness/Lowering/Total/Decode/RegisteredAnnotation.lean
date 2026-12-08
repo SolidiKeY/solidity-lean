@@ -480,6 +480,36 @@ theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
   unfold RawExpr.isLit at h; split at h <;> cases h <;>
     exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
 /-- Actual inferred folding transports an established placement while retaining ORIGINAL
+raw provenance and the complete resolved mode, together with the SAME folded derivation's
+complete evaluator equality at every horizon. Output provenance remains a separate tree. -/
+theorem Placement.foldInput_eval {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (mode : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR mode) child) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
+        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
+            (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  let moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child := {
+    path := link.path
+    occurrence := by simpa only [← aligned] using link.occurrence
+    rawPath := link.rawPath
+    original := link.original
+    tree := link.tree
+    origin := link.origin
+    checked := link.checked }
+  exact ⟨t, folded, carrier, inferred, moved, rfl, rfl, rfl, evaluated mode⟩
+/-- Actual inferred folding transports an established placement while retaining ORIGINAL
 raw provenance and the complete resolved mode. Output provenance remains a separate tree. -/
 theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
     {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
@@ -493,17 +523,9 @@ theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
       ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
         moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
         (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ := by
-  obtain ⟨t, folded, carrier, inferred, aligned, _⟩ :=
-    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
-  let moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child := {
-    path := link.path
-    occurrence := by simpa only [← aligned] using link.occurrence
-    rawPath := link.rawPath
-    original := link.original
-    tree := link.tree
-    origin := link.origin
-    checked := link.checked }
-  exact ⟨t, folded, carrier, inferred, moved, rfl, rfl, rfl⟩
+  obtain ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, _⟩ :=
+    Placement.foldInput_eval C n input inference run raw mode link
+  exact ⟨t, folded, carrier, inferred, moved, path, rawPath, origin⟩
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
