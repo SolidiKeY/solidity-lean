@@ -2266,20 +2266,15 @@ All refusals remain unchanged.
 
 ## Retained-r1207 source debugger supplement
 
-The five GDB groups skipped by the installed-prefix full run were selected
-separately against the retained source-tree executable at
+The five installed-prefix GDB skipped groups were selected against
 `/workspace/scratch/cpython-r1207-run/Python-3.12.14/python`.
-It still reports `3.12.14`, SHA256 `R1207_SHA256`.
-These observations supplement this build's installed-layout skips; they do not
-replace the earlier frozen-v2 debugger ledger or either full-run result.
+Identity: `R1207_SHA256`. Neither frozen-v2 nor either full-run ledger is replaced.
 
-A fresh `/workspace/scratch/cpython-r1207-gdb` root holds the debugger, receipts
-and wrappers. Using the retained owned APT configuration, the eight GDB-related
-pins in “Additional Tix and debugger coverage with frozen v2” were downloaded,
-verified against authenticated package sizes/SHA256 and extracted into this
-root's `overlay`. Tix was not included in this debugger-only selection. No system
-package was installed. `ldd` found no unresolved debugger dependencies; its
-resolved library paths are retained with the package and overlay manifests.
+Fresh `/workspace/scratch/cpython-r1207-gdb` holds wrappers, receipts and
+`overlay`: eight GDB pins from “Additional Tix and debugger coverage with frozen
+v2”, downloaded through owned APT and authenticated sizes/SHA256, then extracted.
+No Tix/system installation. `ldd` found no missing dependencies; resolved paths,
+package/overlay manifests are retained.
 
 For reproduction, refuse an existing supplement root or temporary path, extract
 those verified packages into the new root, and create its command-local `bin/gdb`:
@@ -2293,11 +2288,9 @@ exec "$root/usr/bin/gdb" --data-directory="$root/usr/share/gdb" \
   -iex 'set debuginfod enabled off' "$@"
 ```
 
-This selects Debian GDB 16.3-1; its embedded Python is **3.13.5**, distinct from
-the tested CPython **3.12.14**. The wrapper disables automatic symbol-service
-fetching. Tests retain `-nx` and their existing safe-path setting for the owned
-`python-gdb.py`; no global debugger configuration or ptrace policy changed.
-From the retained source directory, the normal runner command was:
+GDB 16.3-1 embeds **Python 3.13.5**, not tested **CPython 3.12.14**. Symbol
+fetching is disabled; tests retain `-nx`/owned `python-gdb.py` safe-path settings.
+No global debugger/ptrace change. From the retained source directory:
 
 ```sh
 extra=/workspace/scratch/cpython-r1207-gdb
@@ -2310,25 +2303,21 @@ PATH="$extra/bin:$PATH" DEBUGINFOD_URLS='' TMPDIR=/workspace/scratch/cp1207-gdb 
   test.test_gdb.test_pretty_print
 ```
 
-Retrieve the archived `run-selection.py` and supervisor before reproduction;
-the inner command alone omits admission, fresh-directory and cleanup guards.
-The wrapper exclusively creates the short temporary directory and records the
-exact environment, argv and cwd. Its outer launch is:
+Replay requires archived `run-selection.py`/supervisor admission and cleanup,
+exclusive fresh tempdir creation and exact environment/argv/cwd recording:
 
 ```sh
 flock "$writer_lock" python3 "$extra/supervise.py" regression "$extra" 1800 \
   python3 "$extra/run-selection.py"
 ```
 
-All five groups completed in **12.797 seconds**, exit 0, with **57 cases:
-23 passes and 34 skips**, zero failures/errors. Group case/skip counts were
+Five groups: **12.797 s**, exit 0, **57 cases:23 passes/34 skips**, no failures
+or errors. Case/skip counts:
 `test_backtrace` 5/5, `test_cfunction` 6/6, `test_cfunction_full` 6/6,
-`test_misc` 13/11 and `test_pretty_print` 27/6. The XML ledger and normal-runner
-summary reconcile all 34 skips: 28 require an unoptimized Python build; six
-report `' ?? ()' found in gdb output`. Group-level OK does not close those cases.
-No timeout, interruption, memory stop or live group survivor was recorded;
-minimum sampled available memory was 17,714,077,696 bytes under the existing
-12 GiB availability guard. This is not hard 16 GiB enforcement.
+`test_misc` 13/11 and `test_pretty_print` 27/6. XML/runner agree:28 skips
+require an unoptimized build; six report `' ?? ()' found in gdb output`. Group-level OK does not close those cases.
+No timeout/interruption/memory stop/group survivor; minimum available
+17,714,077,696 bytes under sampled12GiB guard, not hard16GiB enforcement.
 
 A separately supervised raw `id(42)` backtrace using the same interpreter and
 GDB reproduces an unresolved frame in `/lib/x86_64-linux-gnu/libc.so.6`.
@@ -2338,13 +2327,27 @@ supplies `libc6-dbg=2.41-12+deb13u5`. No mismatched symbols were substituted,
 and no runtime, optimization flags or assertions were changed. These 34 skips
 remain unresolved rather than being relabeled as passes.
 
-Before/after checks matched all 4,577 archive source files, 1,801 installed source
-files, both original interpreter hashes and thirteen extension hashes.
-Final process scans found no matching debugger or source-interpreter process;
-the empty owned temporary directory was removed. After preserving evidence and
-checking ownership/processes again, rollback removes only the new debugger
-supplement root. Retain the original archive, source/build, installed prefix,
-other supplements and their evidence separately.
+A later supervised frame inspection used this exact inner command from the same
+source directory (existing guard/cleanup,120s outer deadline):
+
+```sh
+/workspace/scratch/cpython-r1207-gdb/bin/gdb --batch -nx \
+ -iex 'add-auto-load-safe-path /workspace/scratch/cpython-r1207-run/Python-3.12.14/python-gdb.py' \
+ -ex 'set breakpoint pending yes' -ex 'break builtin_id' -ex run -ex backtrace \
+ -ex 'info sharedlibrary' -ex 'frame 17' -ex 'info frame' \
+ -ex 'info symbol $pc' -ex 'x/8i $pc' --args ./python -E -S -c 'id(42)'
+```
+
+Frame17 lay inside libc's mapped range; GDB reported missing debugging information,
+no symbol for `$pc`, readable instructions and a saved PC leading to
+`__libc_start_main`. This neither proves correct unwinding nor closes any skip.
+Exit0,3.179s; minimum available17,652,146,176bytes; no stop/group survivor.
+Post-run source/build/installed preservation passed. No regression case rerun.
+
+Before/after:4,577 source/1,801 installed files, both interpreters and13extensions
+matched. Final scans found no owned debugger/interpreter; empty tempdir removed.
+Retain evidence, recheck ownership/processes, then remove only this supplement;
+retain original archive/source/build/prefix and other supplements/evidence.
 
 ## Retained-r1207 installed-prefix locale supplement
 
