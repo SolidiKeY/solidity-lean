@@ -432,6 +432,74 @@ theorem preparation_refuses_before_final :
 #print axioms preparation_then_final
 #print axioms preparation_refuses_before_final
 
+private def finalRefusal : DecodeKnot contract
+  | .stmt .revert => do
+    let _ ← probe false (.stmt .revert)
+    throw "final refused"
+  | i => probe false i
+
+private def refusedSite : DecodeSite :=
+  ⟨.stmt .revert, { scope with top := false }, (boolState, 10), preparedMemo⟩
+
+private theorem refused_scope_trace :
+    DecodeTraceV2 contract finalRefusal
+      (fun K => elabScopeWith contract
+        (elabBranchWith contract (fun s => K (.stmt s))) boolState.toNCtx [.revert])
+      scope (boolState, 10) preparedMemo [refusedSite] := by
+  unfold elabScopeWith elabBranchWith elabStmtsPWith
+  apply DecodeTraceV2.bindError (err := "final refused")
+  · apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+    apply DecodeTraceV2.bindError (err := "final refused")
+    · apply DecodeTraceV2.reader
+      exact .bindError (.ofV1 (.call _ _ _ _)) (by rfl)
+    · rfl
+  · rfl
+
+private theorem refused_final_trace :
+    DecodeTraceV2 contract finalRefusal
+      (fun K => (callBodyRec contract K).elabStmt1 (.ite (.name "ok") [.revert] [.brk]))
+      scope (boolState, 10) preparedMemo [refusedSite] := by
+  simp only [StmtConditional.statementFinal_eq, final_ite_eq, finalIte]
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _))
+  · simp only [checkIn, ElabM.lift, checked_condition]
+    rfl
+  · apply DecodeTraceV2.bindError refused_scope_trace (err := "final refused")
+    rfl
+
+private theorem refused_final_result :
+    (callBodyRec contract finalRefusal).elabStmt1 (.ite (.name "ok") [.revert] [.brk])
+      scope (boolState, 10) preparedMemo = .error "final refused" := by
+  rw [StmtConditional.statementFinal_eq, final_ite_eq]
+  simp only [finalIte, nctx, checkIn, ElabM.lift, bind, pure,
+    ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift,
+    get, getThe, MonadStateOf.get, StateT.get, Except.bind, Except.pure]
+  rw [checked_condition]
+  rfl
+
+/-- The refused final branch follows successful preparation; the else branch is absent. -/
+theorem preparation_then_final_refusal_trace :
+    DecodeTraceV2 contract finalRefusal (fun K => knotF contract K (.stmt root))
+      scope (boolState, 3) seed
+      [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩, refusedSite] := by
+  simp only [root_entry]
+  apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) (by rfl)
+  exact .bindError refused_final_trace refused_final_result
+
+/-- The same production run returns the first final callback's refusal. -/
+theorem preparation_then_final_refusal :
+    knotF contract finalRefusal (.stmt root) scope (boolState, 3) seed =
+      .error "final refused" := by
+  have hp : finalRefusal (.hoist (.call "condition" [])) scope (boolState, 3) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := rfl
+  rw [root_entry, Correctness.Panic.bind_run, hp]
+  dsimp only
+  rw [Correctness.Panic.bind_run, refused_final_result]
+
+#print axioms preparation_then_final_refusal_trace
+#print axioms preparation_then_final_refusal
+
 end CrossPart
 
 end Solidity.Examples.ElabTotal.StmtTraceExistence
