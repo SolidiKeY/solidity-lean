@@ -42,6 +42,34 @@ private theorem stmts_single (C : Contract) (stmt : RawStmt → ElabM (SProg C))
     (s : RawStmt) : elabStmtsPWith C stmt [s] = stmt s := by
   simp only [elabStmtsPWith, pure_bind, List.append_nil, bind_pure]
 
+/-- Actual singleton preprocessing reaches exactly the supplied child callback,
+including refusal; no binding, width or callback-success premise is needed. -/
+theorem functional_unchecked_neg (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    functional C k (.stmt (.unchecked [.assign (.name d) (.unop .neg (.name a))]))
+      sc (Γ,counter) memo = UncheckedNegationProducerV2.uncheckedScope
+        (k (.stmt (.assign (.name d) (.unop .neg (.name a))))) sc (Γ,counter) memo := by
+  rw [functional_unchecked, UncheckedNegationProducerV2.uncheckedScope_run]
+  have lower : uncheckStmts [.assign (.name d) (.unop .neg (.name a))] =
+      .ok [.assign (.name d) (.unop .neg (.name a))] := by
+    have fuel (e : RawExpr) : RawExpr.mapMSlack + e.fuel = (4294967294 + e.fuel) + 2 := by
+      simp only [RawExpr.mapMSlack]
+      omega
+    simp only [uncheckStmts, RawStmt.mapExprsM, RawExpr.uncheck, RawExpr.mapM, fuel]
+    rfl
+  rw [lower]
+  simp only [bind, Except.bind, pure, Except.pure, stmts_single]
+
+omit [FreshNames] in
+/-- The actual normalized child decreases; this is not an all-route rank. -/
+theorem unchecked_neg_rank (C : Contract) (sc : ElabScope) (d a : String) :
+    let s : RawStmt := .assign (.name d) (.unop .neg (.name a))
+    WellFoundedRelation.rel (ElabV2.rank C (.stmt s) {sc with unchecked := true, top := false})
+      (ElabV2.rank C (.stmt (.unchecked [s])) sc) := by
+  apply ElabV2.rank_child C (b := [.assign (.name d) (.unop .neg (.name a))])
+    (ElabV2.callRank_branch C sc) (by simp [RawStmt.blocks]) (by simp)
+
 /-- Two applications reach the repaired producer through actual explicit
 unchecked preprocessing. This is a finite-step law, not a recursive entry. -/
 theorem functional_twice_unchecked_neg (C : Contract)
@@ -56,28 +84,13 @@ theorem functional_twice_unchecked_neg (C : Contract)
       (UncheckedNegationProducerV2.produceRaw C
         {recursiveCallbacks C k with elabStmtP := elabStmtPClosedWith C (recursiveCallbacks C k)}
         n d a) sc (Γ,counter) memo := by
-  rw [functional_unchecked, UncheckedNegationProducerV2.uncheckedScope_run]
-  have lower : uncheckStmts [.assign (.name d) (.unop .neg (.name a))] =
-      .ok [.assign (.name d) (.unop .neg (.name a))] := by
-    have fuel (e : RawExpr) : RawExpr.mapMSlack + e.fuel = (4294967294 + e.fuel) + 2 := by
-      simp only [RawExpr.mapMSlack]
-      omega
-    simp only [uncheckStmts, RawStmt.mapExprsM, RawExpr.uncheck, RawExpr.mapM, fuel]
-    rfl
-  rw [lower]
+  rw [functional_unchecked_neg]
+  simp only [UncheckedNegationProducerV2.uncheckedScope_run]
   change (do
-    let ((p,(_,finalCounter)),finalMemo) ←
-      elabStmtsPWith C (fun t => functional C k (.stmt t))
-        [.assign (.name d) (.unop .neg (.name a))]
-        {sc with unchecked := true, top := false} (Γ,counter) memo
-    pure ((p,(Γ,finalCounter)),finalMemo)) = _
-  rw [stmts_single]
-  change (do
-    let ((p,(_,finalCounter)),finalMemo) ←
-      closedStatement C (recursiveCallbacks C k)
-        (.assign (.name d) (.unop .neg (.name a)))
-        {sc with unchecked := true, top := false} (Γ,counter) memo
-    pure ((p,(Γ,finalCounter)),finalMemo)) = _
+    let ((p,(_,j)),m') ← closedStatement C (recursiveCallbacks C k)
+      (.assign (.name d) (.unop .neg (.name a)))
+      {sc with unchecked := true, top := false} (Γ,counter) memo
+    pure ((p,(Γ,j)),m')) = _
   rw [closedStatement_neg C _ Γ d a m n counter rd ra _ memo rfl hd ha]
 
 /-- Place the program actually returned by one functional application.
@@ -113,9 +126,6 @@ theorem placedFunctional_twice_neg (C : Contract)
   | error err => rfl
   | ok result =>
     rcases result with ⟨⟨ss,Γ',finalCounter⟩,finalMemo⟩
-    change (do
-      let p ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss
-      pure ((p,(Γ,finalCounter)),finalMemo)) = _
     simp only [bind, Except.bind, pure, Except.pure]
     cases SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss <;> rfl
 
@@ -145,14 +155,12 @@ theorem functional_twice_neg_run (C : Contract)
   rw [functional_twice_unchecked_neg C k Γ d a m n counter rd ra sc memo hd' ha',
     UncheckedNegationProducerV2.uncheckedScope_run,
     UncheckedNegationProducerV2.produceRaw_run C _ Γ d a n m counter valid ra rd ia id ha hd]
-  cases fitCheck C
-    ((toString (Var.fresh "se" (UncheckedNegationProducerV2.start C Γ
-      {sc with unchecked := true, top := false} d a counter + 1)),.val .int n)::
-     (toString (Var.fresh "se" (UncheckedNegationProducerV2.start C Γ
-      {sc with unchecked := true, top := false} d a counter)),.val .uint 256)::Γ)
-    .int m (.name (toString (Var.fresh "se" (UncheckedNegationProducerV2.start C Γ
-      {sc with unchecked := true, top := false} d a counter + 1)))) <;> rfl
+  generalize UncheckedNegationProducerV2.start C Γ {sc with unchecked := true, top := false} d a counter = j
+  cases fitCheck C ((toString (Var.fresh "se" (j+1)),.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (j+1)))) <;> rfl
 
+#print axioms functional_unchecked_neg
+#print axioms unchecked_neg_rank
 #print axioms functional_twice_neg_run
 #print axioms functional_twice_unchecked_neg
 #print axioms placedFunctional_twice_neg
