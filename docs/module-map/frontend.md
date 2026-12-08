@@ -217,8 +217,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/Admission/LocationFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
 | `Frontend/Admission/StructuralFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
 | `Frontend/Admission/ExclusionFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
-| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [df2-external-return-admission-v2.md](frontend.d/df2-external-return-admission-v2.md) |  |
-| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [df2-external-return-admission-v2.md](frontend.d/df2-external-return-admission-v2.md) |  |
 | `Frontend/ExecutableCounterexampleMetadataV2.lean` | [executable-candidate-retention.md](frontend.d/executable-candidate-retention.md) |  |
 | `Frontend/ExecutableAst/Shared/ObligationCapture.lean` | [executable-obligation-capture.md](frontend.d/executable-obligation-capture.md) |  |
 | `Frontend/ExpressionUniqueness/Accepted.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
@@ -314,6 +312,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/ExpressionUniqueness/YieldBalance.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
 | `Frontend/ExpressionUniqueness/YieldShape.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
 | `Frontend/ExpressionUniqueness/YieldSplit.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
+| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
+| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
 | `Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
