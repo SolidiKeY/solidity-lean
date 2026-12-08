@@ -206,6 +206,77 @@ theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
         have same := named_selected_subtrees ambient f ns args ps j key keyAt
         simp only [selected] at same
         exact same suffix
+/-- Route an entire selected argument subtree through its actual first-match origin,
+or through synthetic zero when no zipped value exists. Arbitrary child routing and
+fallback flags survive, including missing descendants. This is pre-recursion only. -/
+theorem named_selected_routeMode (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode) :
+    let selected := Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))
+    match namedOrigin key ns args with
+    | some i => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.named f ns args)).routeMode
+          (fun path => (origins path).map (i :: ·)) fallback
+    | none => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  dsimp only
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | none =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+  | some i =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+
+/-- Re-express an established original placement using the selected subtree's routed
+mode. The entire typed child and raw subtree survive; first-match selection supplies
+the mode equality rather than an independently assumed descendant-mode equation. -/
+def Placement.namedSelectedRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i)
+    (inner : Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.named f ns args)).routeMode
+        (fun path => (origins path).map (i :: ·)) fallback)) child)
+    (pathEq : inner.rawPath = i :: suffix) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [selected] at modes
+  rw [modes]
+  exact inner.namedSelected keyAt selected pathEq
+
+/-- A synthetic-zero placement likewise retains its complete typed child when routed
+through the selected call. No original named occurrence is invented for the default. -/
+def Placement.namedDefaultRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none)
+    (inner : Placement (Tree.fromRaw ambient (.num 0))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.num 0)).routeMode origins fallback)) child) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [missing] at modes
+  rw [modes]
+  exact inner.namedDefault keyAt missing
+
 /-- Construct an original named placement from an actual typed child and a selected
 raw lookup. The original lookup is derived from first-match selection, not assumed. -/
 def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
