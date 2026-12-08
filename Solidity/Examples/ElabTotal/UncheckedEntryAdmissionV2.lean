@@ -304,13 +304,7 @@ private theorem local_loop_prefix_complete (C : Contract) [FreshNames] (rc : Ela
           have hu : (fun _ : Unit => (pure () : ElabM Unit)) = pure := by
             funext u; cases u; rfl
           simp only [hu, bind_pure] at hw
-          have hm (o : Option RawExpr) (yes : RawExpr → ElabM (ForInStep PUnit))
-              (no : Option RawExpr → ElabM (ForInStep PUnit)) :
-              elabStmtPWith.match_32 (fun _ => ElabM (ForInStep PUnit)) o yes no =
-                local_loop_whole.match_1 (fun _ => ElabM (ForInStep PUnit)) o yes no := by
-            cases o <;> rfl
-          simp only [hm]
-          rw [hw]
+          erw [hw]
           cases hv : local_loop_whole (m := Except String) C st.1 (a3.exprs ++ [c3]) with
           | error err => rfl
           | ok value =>
