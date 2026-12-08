@@ -1,3 +1,4 @@
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
