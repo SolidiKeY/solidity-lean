@@ -426,4 +426,31 @@ private theorem comparison_probe_then_complete (C : Contract) [FreshNames] {α :
     cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
     cases comparison_value C Γ a b <;> rfl
 
+/-- Source primitive composition for `(maxInt256 + 1) < 0`, retaining checked panic data. -/
+private def source_signed_boundary (D : Source.Layout) (checked : Bool) : Source.R Bool := do
+  let t : Source.IntTy := ⟨true, 256, by decide⟩
+  let sum ← Source.intBin (D := D) t checked .add (2^255 - 1) 1
+  Source.cmpVal .lt sum (.int 0 (by decide +kernel))
+
+/-- The signed boundary wraps in Source and target; checked Source retains its arithmetic
+panic payload while ordinary intrinsic addition has an empty revert. No entry receipt follows. -/
+private theorem source_target_signed_boundary (D : Source.Layout)
+    {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    source_signed_boundary D false = .ok true ∧
+    source_signed_boundary D true = .error (.revert (Source.panicData .arithmetic)) ∧
+    (signed_loop_boundary true).evalT σ = .ok true ∧
+    (signed_loop_boundary false).evalT σ = .error .revert := by
+  have overflow : ¬ ((Source.IntTy.lo ⟨true, 256, by decide⟩ ≤ (2^255 - 1 : Int) + 1) ∧
+      (2^255 - 1 : Int) + 1 ≤ Source.IntTy.hi ⟨true, 256, by decide⟩) := by decide +kernel
+  refine ⟨?_, ?_, signed_loop_boundary_run σ⟩
+  · simp only [source_signed_boundary, Source.intBin, Source.intRes, overflow, dif_neg,
+      Bool.false_eq_true, if_false]
+    change (Except.ok (decide (Source.IntTy.wrap ⟨true, 256, by decide⟩
+      ((2^255 - 1 : Int) + 1) < 0)) : Source.R Bool) = .ok true
+    apply congrArg Except.ok
+    decide +kernel
+  · simp only [source_signed_boundary, Source.intBin, Source.intRes, overflow, dif_neg,
+      if_true]
+    rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
