@@ -496,3 +496,87 @@ example (kernel : Goals.elabKernelTotal) (base : State contract [])
   | there j => cases j
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+/-- Initial data only: no operation is inserted into the emitted program. -/
+private def wideSource (e : SourceExecution source) : SourceExecution source :=
+  { e with initial := (e.initial.1,
+      { e.initial.2 with ex := { e.initial.2.ex with
+          world := e.initial.2.ex.world.set e.frame.this
+            ((e.initial.2.ex.world.accounts e.frame.this).withBalance
+              Source.Monetary.wide) } }) }
+
+/-- A missing global-authority obligation beside the actual caller pipeline.
+Source’s state type permits a raw balance of `2^256`; no native `selfBalance` can
+represent it exactly. All execution settings and caller locals are retained.
+This concerns direct exact raw balance representation, not every possible
+richer state relation, observable balance projection or compiler correctness.
+The Boolean condition does not read the balance. No `Fits` exclusion or modulo
+representation is adopted, and general synchronization remains unproved. -/
+theorem raw_balance_authority_obstruction (kernel : Goals.elabKernelTotal)
+    (e : SourceExecution source) :
+    let wide := wideSource e
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    wide.glob = e.glob ∧ wide.frame = e.frame ∧
+    wide.nps = e.nps ∧ wide.placeholder = e.placeholder ∧
+    wide.plan = e.plan ∧ wide.calldataKnown = e.calldataKnown ∧
+    wide.initial.1 = e.initial.1 ∧
+    (wide.initial.2.ex.world.accounts wide.frame.this).balance = Source.Monetary.wide ∧
+    ∀ target : State contract [.val .bool],
+      target.selfBalance.1 ≠
+        ((wide.initial.2.ex.world.accounts wide.frame.this).balance : Int) := by
+  have balance : ((wideSource e).initial.2.ex.world.accounts (wideSource e).frame.this).balance =
+      Source.Monetary.wide := by
+    change ((e.initial.2.ex.world.set e.frame.this
+      ((e.initial.2.ex.world.accounts e.frame.this).withBalance
+        Source.Monetary.wide)).accounts e.frame.this).balance = Source.Monetary.wide
+    rw [Source.World.set_get]
+    rfl
+  refine ⟨pipeline kernel, decoded, rfl, rfl, rfl, rfl, rfl, rfl, rfl, balance, ?_⟩
+  intro target
+  rw [balance]
+  have bound := target.selfBalance.property
+  simp only [PrimTy.inRange, decide_eq_true_eq] at bound
+  change target.selfBalance.1 ≠ ((2 ^ 256 : Nat) : Int)
+  exact Int.ne_of_lt bound.2
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- The same constructed native input has the actual emitted Boolean read
+agreement and its pipeline observation, yet cannot supply exact raw balance
+authority for this Source input. Local synchronization is not global authority. -/
+example (kernel : Goals.elabKernelTotal) (e : SourceExecution source)
+    (base : State contract []) (n : Nat) :
+    let wide := wideSource e
+    ∃ st : State contract [.val .bool],
+      st.glob = base.glob ∧
+      PipelineObservation request output before parts program st (execute program.2 st) ∧
+      st.selfBalance.1 ≠
+        ((wide.initial.2.ex.world.accounts wide.frame.this).balance : Int) ∧
+      ∃ b : Bool,
+        (Source.evalE wide.glob wide.frame (n + 1)
+          (.local (.here : Source.Idx [.bool] .bool))
+          (plan := wide.plan) (calldataKnown := wide.calldataKnown)).run wide.initial =
+          (.ok (.val (.bool b)), wide.initial) ∧ condition.evalT st = .ok b := by
+  dsimp only
+  obtain ⟨m, _, initial⟩ := decoded_entry_read decoded (pipeline kernel)
+  obtain ⟨st, globals, _, observation, reads⟩ := initial base (wideSource e)
+  obtain ⟨j, b, _, _, read, _, value⟩ := reads .here n
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, mismatch⟩ :=
+    raw_balance_authority_obstruction kernel e
+  cases j with
+  | here => exact ⟨st, globals, observation, mismatch st, b, read, value⟩
+  | there j => cases j
+
+/-- info: 'Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.raw_balance_authority_obstruction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms raw_balance_authority_obstruction
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
