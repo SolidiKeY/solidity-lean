@@ -1015,4 +1015,258 @@ theorem capture_writeback_chain [FreshNames] (K : Contract) (names : ECtx)
   simp only [SProg.chain, SStmt.place, SStmt.of, NCtx.ctx, NCtx.names, List.map_cons]
   rfl
 
+/-- The transparent conversion arm, supplied with the actual public callback
+record, preserves enum priority for the generated base-word call. This is not
+an equation for the still-opaque public ordinary-call fallback. -/
+theorem hoist_uint_name_arm [FreshNames] (K : Contract) (a : String)
+    (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith K (elabRecCore K ()) (.call "uint" [.name a]) scope st memo =
+      (match Semantics.lookupBy "uint" K.enums with
+      | some members => enumCapture K members.length (.name a)
+      | none => castCapture K "uint" (.name a)) scope st memo := by
+  have leaf : (elabRecCore K ()).hoist (.name a) = pure ([], .name a) := rfl
+  have finish (act : ElabM (SProg K × RawExpr)) :
+      (do let (P, e) ← act; pure (P, e) : ElabM (SProg K × RawExpr)) scope st memo =
+        act scope st memo := by
+    change (act >>= pure) scope st memo = _
+    rw [bind_pure]
+  have selected := UncheckedQuotRemProducerV2.select_uint K scope (.name a)
+  cases enums : Semantics.lookupBy "uint" K.enums with
+  | none =>
+    rw [enums] at selected
+    rw [ElabAgree.Conversion.hoistWith_conversion_single K (elabRecCore K ())
+      scope st memo "uint" (.name a) .cast selected]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, List.nil_append]
+    exact finish _
+  | some members =>
+    rw [enums] at selected
+    rw [ElabAgree.Conversion.hoistWith_conversion_single K (elabRecCore K ())
+      scope st memo "uint" (.name a) (.enum members.length) selected]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, List.nil_append]
+    exact finish _
+
+/-- The generated signed conversion's transparent arm hoists its operand
+through the actual callback, then selects the existing enum or integer capture.
+All supported widths and all enum tables remain; no selector premise is added. -/
+theorem hoist_signed_conversion_arm [FreshNames] (K : Contract) (width : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256) (operand : RawExpr)
+    (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith K (elabRecCore K ()) (.call (tyName .int width) [operand]) scope st memo =
+      (do
+        let (P, value) ← hoist K operand
+        let (Q, result) ← match Semantics.lookupBy (tyName .int width) K.enums with
+          | some members => enumCapture K members.length value
+          | none => castCapture K (tyName .int width) value
+        pure (P ++ Q, result) : ElabM (SProg K × RawExpr)) scope st memo := by
+  have selected := UncheckedQuotRemProducerV2.select_signed_width K scope width valid operand
+  cases enums : Semantics.lookupBy (tyName .int width) K.enums with
+  | none =>
+    rw [enums] at selected
+    rw [ElabAgree.Conversion.hoistWith_conversion_single K (elabRecCore K ())
+      scope st memo (tyName .int width) operand .cast selected]
+    rfl
+  | some members =>
+    rw [enums] at selected
+    rw [ElabAgree.Conversion.hoistWith_conversion_single K (elabRecCore K ())
+      scope st memo (tyName .int width) operand (.enum members.length) selected]
+    rfl
+
+/-- Actual base conversion-arm receipt, including enum-name refusal before
+allocation. Raw widths/metadata and intrinsic resolution remain separate facts. -/
+theorem base_conversion_arm_run [FreshNames] (K : Contract) (names : ECtx)
+    (base : String) (width counter : Nat) (rows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .int width rows))
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .int))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .int) = .ok input)
+    (scope : ElabScope) (memo : CallMemo) :
+    hoistWith K (elabRecCore K ()) (.call "uint" [.name base]) scope (names, counter) memo =
+      (match Semantics.lookupBy "uint" K.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh K names (toString (Var.fresh "se" counter))
+        pure ((([SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter)
+          (some (.unop .toUint rfl rfl (.simple (.local input)))))],
+          .name (toString (Var.fresh "se" counter))),
+          ((toString (Var.fresh "se" counter), .val .uint 256) :: names, counter + 1)), memo)) := by
+  rw [hoist_uint_name_arm]
+  cases enums : Semantics.lookupBy "uint" K.enums with
+  | none =>
+    exact UncheckedNegationProducerV2.uint_capture K names base width counter rows
+      rawBase input baseType baseIndex scope memo
+  | some members =>
+    exact UncheckedQuotRemProducerV2.enumCapture_int_name_error K names base members.length
+      counter input baseType baseIndex scope memo
+
+/-- The signed result conversion arm hoists named wrapping power without
+captures, then executes its actual enum-or-cast selection in the same full state. -/
+theorem hoist_signed_power_arm [FreshNames] (K : Contract) (width : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256) (base exponent : String)
+    (scope : ElabScope) (names : ECtx) (counter : Nat) (memo : CallMemo) :
+    hoistWith K (elabRecCore K ())
+        (.call (tyName .int width) [.binop .powW (.name base) (.name exponent)])
+        scope (names, counter) memo =
+      (match Semantics.lookupBy (tyName .int width) K.enums with
+      | some members => enumCapture K members.length (.binop .powW (.name base) (.name exponent))
+      | none => castCapture K (tyName .int width) (.binop .powW (.name base) (.name exponent)))
+        scope (names, counter) memo := by
+  rw [hoist_signed_conversion_arm K width valid]
+  have run (f : ElabM (SProg K × RawExpr))
+      (g : RawExpr → ElabM (SProg K × RawExpr)) :
+      (do let (P, v) ← f
+          let (Q, r) ← g v
+          pure (P ++ Q, r) : ElabM (SProg K × RawExpr)) scope (names, counter) memo = (do
+        let (((P, v), st), m) ← f scope (names, counter) memo
+        let (((Q, r), st'), m') ← g v scope st m
+        pure (((P ++ Q, r), st'), m')) := rfl
+  have run_leaf (f : ElabM (SProg K × RawExpr))
+      (g : RawExpr → ElabM (SProg K × RawExpr)) (v : RawExpr)
+      (hf : f scope (names, counter) memo = .ok ((([], v), (names, counter)), memo)) :
+      (do let (P, v) ← f
+          let (Q, r) ← g v
+          pure (P ++ Q, r) : ElabM (SProg K × RawExpr)) scope (names, counter) memo =
+        g v scope (names, counter) memo := by
+    rw [run, hf]
+    change (g v scope (names, counter) memo >>= pure) = _
+    rw [bind_pure]
+  cases Semantics.lookupBy (tyName .int width) K.enums with
+  | none =>
+    exact run_leaf _ (castCapture K (tyName .int width)) _
+      (hoist_wrapping_local_power K names base exponent scope counter memo)
+  | some members =>
+    exact run_leaf _ (enumCapture K members.length) _
+      (hoist_wrapping_local_power K names base exponent scope counter memo)
+
+private theorem narrow_signed_power_metadata [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (width : Nat) (rows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .int width rows)) :
+    narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (.call (tyName .int width)
+        [.binop .powW (.call "uint" [.name base]) (.name exponent)]) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.int, width) :=
+    UncheckedQuotRemProducerV2.raw_name_type K names base .int width rows rawBase
+  simp [narrowPure, narrowWrapNode, typed, RawExpr.litVal?,
+    pure, Except.pure, bind, Except.bind]
+
+private theorem bytes_power_names [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) :
+    bytesStmt K names (.assign (.name destination) (.binop .powW (.name base) (.name exponent))) =
+      .ok (.assign (.name destination) (.binop .powW (.name base) (.name exponent))) := by
+  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+  change (do
+    let r ← toBytesAt? K names (bytesOf? K names (.name destination))
+      (.binop .powW (.name base) (.name exponent)) (.binop .powW (.name base) (.name exponent))
+    pure (RawStmt.assign (.name destination) r)) = _
+  cases bytesOf? K names (.name destination) <;> rfl
+
+/-- The actual transparent statement body preprocesses local signed wrapping
+power to its generated two-conversion tree, retaining the entire post-hoist
+continuation. No hoist result, shape success or emitted program is assumed. -/
+theorem preprocess_signed_power [FreshNames] (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a b : String) (m n bits : Nat)
+    (rd ra rb : List (String × Nat))
+    (k : Nat) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits rb)) :
+    elabStmtPWith C rc (.assign (.name d) (.binop .powW (.name a) (.name b))) sc (Γ, k) memo =
+      (do
+        let (P, s) ← rc.hoistStmt (.assign (.name d)
+          (.call (tyName .int n) [.binop .powW (.call "uint" [.name a]) (.name b)]))
+        let Γ' ← ctx
+        match s with
+        | .declStorage T _ (some e) | .declMemory T _ (some e) =>
+          ElabM.lift (shapeCheck C Γ' (← ElabM.lift (elabTyW C T)).2 e)
+        | .assign l r =>
+          if (widthPath? C Γ' l).any (fun (entry : List (String × Nat) × String × Ty) =>
+              match entry with | (_,_,t) => t matches .ref _) then
+            match synth C Γ'.toNCtx l with
+            | .ok (.path (.ref _) (.loc _)) => ElabM.lift (storageCopyShape C Γ' (placeShape C Γ' l) r)
+            | _ => ElabM.lift (shapeCheck C Γ' (placeShape C Γ' l) r)
+        | _ => pure ()
+        let P ← pure (P ++ (← rc.elabStmt1 s))
+        match s with
+        | .declStorage T x _ | .declMemory T x _ | .declStoragePush T x _ =>
+          declareShape x (← ElabM.lift (elabTyW C T)).2
+        | _ => pure ()
+        pure P) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.binop .powW (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ou (fs : List (Name × FunDecl)) :
+      RawExpr.orderNamed fs (.binop .powW (.name a) (.name b)) = .ok (.binop .powW (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q,hq⟩ := fuel (.binop .powW (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ou]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bytes : bytesStmt C Γ raw = .ok raw := bytes_power_names C Γ d a b
+  let rewritten := RawStmt.assign (.name d)
+    (.call (tyName .int n) [.binop .powW (.call "uint" [.name a]) (.name b)])
+  have narrowed : raw.mapExprsM (narrowPure C sc.unchecked Γ) = .ok rewritten := by
+    simp only [raw,rewritten,RawStmt.mapExprsM,unc,narrowPure_other,
+      narrow_signed_power_metadata C Γ a b n ra ha,pure_bind]
+    rfl
+  have wp (x : String) (v : Nat) (rs : List (String × Nat))
+      (hx : Semantics.lookupBy x Γ = some (.val .int v rs)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d m rd hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a n ra ha]
+  have wb : widthPath? C Γ (.name b) = none := by simp [widthPath?, hb]
+  have ub : narrowWhole C Γ (.name b) = false := by simp [narrowWhole, placeShape, wb]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  apply congrArg (fun action : ElabM (SProg C) => action sc (Γ,k) memo)
+  apply congrArg (fun f => rc.hoistStmt rewritten >>= f)
+  funext out
+  rcases out with ⟨P,s⟩
+  apply congrArg (fun f => ctx >>= f)
+  funext next
+  cases s <;> try rfl
+  case assign l r =>
+    dsimp only
+    cases h : widthPath? C next l with
+    | none => rfl
+    | some row =>
+      rcases row with ⟨rows,key,t⟩
+      cases t <;> try rfl
+      case ref R =>
+        cases hs : synth C next.toNCtx l with
+        | error e => rfl
+        | ok e =>
+          cases e <;> try rfl
+          case path t path =>
+            cases t <;> try rfl
+            case ref R => cases path <;> rfl
+  case declStorage T x init => cases init <;> rfl
+  case declMemory T x init => cases init <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
