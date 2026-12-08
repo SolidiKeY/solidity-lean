@@ -1343,4 +1343,17 @@ example (ambient : Bool) (f : String) :
         .binop .addW (.num 1) (.num 2), .num 0])).mode ambient :=
   namedOrigins_selected_mode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
 
+/-- The actual constant root is mapped: arbitrary fallback functions, including
+opposite root flags, give the same entire computation at every horizon. -/
+example {E : Source.Env} {Γ : Source.RCtx} (fallback fallback' : Mode)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let tree := Tree.fromRaw true (.num 1)
+    let root : Decode.AnnotatedExpr.Term E Γ := .expr (.const (Source.Q.ofInt 1))
+    root.eval G F n (tree.routeMode (fun _ => some []) fallback) p known reverse =
+      root.eval G F n (tree.routeMode (fun _ => some []) fallback') p known reverse := by
+  apply Tree.eval_routeMode_fallback
+  intro path τ e found absent
+  simp [Tree.at] at absent
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
