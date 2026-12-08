@@ -238,4 +238,126 @@ theorem putActive_state (s t : HeapSpaces E) (x : HeapObject E) (a : Nat)
       rcases hr with ⟨rfl, rfl⟩
       exact ⟨rfl, rfl, hb, fun _ _ => rfl⟩
 
+/-- Local scope invariant, to be derived by the eventual evaluator rather than assumed by a parent. -/
+structure SpaceWellFormed (s : HeapSpaces E) (stack : List Nat) : Prop where
+  bounded : s.Bounded
+  distinct : (s.active :: stack).Nodup
+  live : ∀ id ∈ s.active :: stack, ∃ heap, s.get id = some heap ∧ HeapReachable heap
+
+theorem space_original_wf (heap : Source.Heap E.layout) :
+    SpaceWellFormed (HeapSpaces.ofHeap heap) [] := by
+  refine ⟨spaces_original_bounded heap, ?_, ?_⟩
+  · simp only [List.nodup_cons, List.not_mem_nil, not_false_eq_true, List.nodup_nil,
+      and_self]
+  · intro id hi
+    simp only [HeapSpaces.ofHeap, List.mem_cons, List.not_mem_nil, or_false] at hi
+    subst id
+    exact ⟨.ofHeap heap, spaces_original heap, .original heap⟩
+
+theorem space_replace_wf {s : HeapSpaces E} {stack : List Nat}
+    (h : SpaceWellFormed s stack) (heap : HeapView E) (hh : HeapReachable heap) :
+    SpaceWellFormed (s.replaceActive heap) stack := by
+  obtain ⟨old, ho, _⟩ := h.live s.active (List.mem_cons_self ..)
+  refine ⟨replace_bounded s heap h.bounded (active_bound s old ho h.bounded), h.distinct, ?_⟩
+  intro id hi
+  by_cases ha : id = s.active
+  · subst id
+    exact ⟨heap, replace_active s heap, hh⟩
+  · obtain ⟨other, hg, hr⟩ := h.live id hi
+    exact ⟨other, (replace_other s heap id ha).trans hg, hr⟩
+
+theorem space_enter_wf {s : HeapSpaces E} {stack : List Nat}
+    (h : SpaceWellFormed s stack) :
+    SpaceWellFormed (s.installEmpty).1 (s.active :: stack) := by
+  have fresh : ∀ id ∈ s.active :: stack, id ≠ s.next := by
+    intro id hi he
+    obtain ⟨heap, hg, _⟩ := h.live id hi
+    subst id
+    rw [install_fresh s h.bounded] at hg
+    cases hg
+  refine ⟨install_bounded s h.bounded, ?_, ?_⟩
+  · change (s.next :: s.active :: stack).Nodup
+    exact List.nodup_cons.mpr ⟨fun hm => fresh s.next hm rfl, h.distinct⟩
+  · intro id hi
+    change id ∈ s.next :: s.active :: stack at hi
+    rcases List.mem_cons.mp hi with he | hm
+    · subst id
+      exact ⟨.ofHeap Source.Heap.empty, (install_exact s).2.2.2, .original _⟩
+    · obtain ⟨heap, hg, hr⟩ := h.live id hm
+      exact ⟨heap, (install_other s id (fresh id hm)).trans hg, hr⟩
+
+theorem space_leave_wf {s : HeapSpaces E} {saved : Nat} {stack : List Nat}
+    (h : SpaceWellFormed s (saved :: stack)) :
+    SpaceWellFormed (s.restoreSpace saved) stack := by
+  have hd : s.active ∉ saved :: stack ∧ (saved :: stack).Nodup :=
+    List.nodup_cons.mp h.distinct
+  refine ⟨restore_bounded s h.bounded saved, hd.2, ?_⟩
+  intro id hi
+  have hm : id ∈ saved :: stack := hi
+  have hn : id ≠ s.active := by
+    intro he
+    subst id
+    exact hd.1 hm
+  obtain ⟨heap, hg, hr⟩ := h.live id (List.mem_cons_of_mem _ hm)
+  exact ⟨heap, (restore_other s saved id hn).trans hg, hr⟩
+
+/-- Concrete local transitions only; full evaluator reachability remains a separate proof. -/
+inductive HeapSpaceReachable : HeapSpaces E → List Nat → Prop where
+  | original (heap : Source.Heap E.layout) : HeapSpaceReachable (.ofHeap heap) []
+  | alloc {s t stack a} : HeapSpaceReachable s stack → (x : HeapObject E) →
+      s.allocActive x = some (a, t) → HeapSpaceReachable t stack
+  | put {s t stack a r} : HeapSpaceReachable s stack → (x : HeapObject E) →
+      s.putActive a x = some (r, t) → HeapSpaceReachable t stack
+  | enter {s stack} : HeapSpaceReachable s stack →
+      HeapSpaceReachable (s.installEmpty).1 (s.active :: stack)
+  | leave {s saved stack} : HeapSpaceReachable s (saved :: stack) →
+      HeapSpaceReachable (s.restoreSpace saved) stack
+
+theorem space_reachable_wf {s : HeapSpaces E} {stack : List Nat}
+    (h : HeapSpaceReachable s stack) : SpaceWellFormed s stack := by
+  induction h with
+  | original heap => exact space_original_wf heap
+  | @alloc s t stack a _ x hr ih =>
+    obtain ⟨heap, hg, hh⟩ := ih.live s.active (List.mem_cons_self ..)
+    rw [allocActive_run s heap x hg] at hr
+    simp only [Option.some.injEq, Prod.mk.injEq] at hr
+    rcases hr with ⟨rfl, rfl⟩
+    exact space_replace_wf ih _ (.alloc hh x)
+  | @put s t stack a r _ x hr ih =>
+    obtain ⟨heap, hg, hh⟩ := ih.live s.active (List.mem_cons_self ..)
+    by_cases ht : heap.ty a = some x.1
+    · rw [putActive_success s heap a x hg ht] at hr
+      simp only [Option.some.injEq, Prod.mk.injEq] at hr
+      rcases hr with ⟨rfl, rfl⟩
+      have hp : HeapReachable { heap with objects := (a, x) :: heap.objects } := by
+        have hp' : HeapReachable (heap.put a x).2 := .put hh a x
+        rw [put_success heap a x ht] at hp'
+        exact hp'
+      exact space_replace_wf ih _ hp
+    · rw [putActive_failure s heap a x hg ht] at hr
+      simp only [Option.some.injEq, Prod.mk.injEq] at hr
+      rcases hr with ⟨rfl, rfl⟩
+      exact ih
+  | enter _ ih => exact space_enter_wf ih
+  | leave _ ih => exact space_leave_wf ih
+
+theorem space_reachable_active {s : HeapSpaces E} {stack : List Nat}
+    (h : HeapSpaceReachable s stack) :
+    ∃ heap, s.get s.active = some heap ∧ HeapReachable heap ∧ heap.Bounded := by
+  obtain ⟨heap, hg, hh⟩ := (space_reachable_wf h).live s.active (List.mem_cons_self ..)
+  exact ⟨heap, hg, hh, reachable_bounded hh⟩
+
+theorem space_reachable_operations {s : HeapSpaces E} {stack : List Nat}
+    (h : HeapSpaceReachable s stack) (a : Nat) (x : HeapObject E) :
+    s.allocActive x ≠ none ∧ s.putActive a x ≠ none := by
+  obtain ⟨heap, hg, _, _⟩ := space_reachable_active h
+  refine ⟨?_, ?_⟩
+  · rw [allocActive_run s heap x hg]
+    exact Option.noConfusion
+  · by_cases ht : heap.ty a = some x.1
+    · rw [putActive_success s heap a x hg ht]
+      exact Option.noConfusion
+    · rw [putActive_failure s heap a x hg ht]
+      exact Option.noConfusion
+
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
