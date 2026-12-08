@@ -763,6 +763,14 @@ helper; successful overlay writes are not structurally equated to Source backing
 updates. Journal materialization, recursive reference copying, guard sequencing,
 recorded provenance and evaluator composition remain required.
 
+Storage frame laws now preserve raw cells and effective/default reads at a
+distinct path in the same frame, splitting both paths' transient classifications.
+A different address preserves the entire effective queried store, even at the
+same symbolic path. The monadic sequencing equations retain the state after the
+successful write on both subsequent read success and failure; static rejection
+skips the read. These are single-cell laws, not a disjointness claim for recursive
+copy operations or an independently established Source association.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.

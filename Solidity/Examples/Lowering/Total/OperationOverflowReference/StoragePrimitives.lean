@@ -132,4 +132,50 @@ example (E : Env) (F : Fr) (p : Source.SPath) (v : Source.Val E.layout (E.cellTy
   simp only [ite_true, Source.writeAt, dite_true, Source.setCell]
   cases E.transientRoot p <;> rfl
 
+example (E : Env) (s : JournalView E) (F : Fr) (p q : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) (h : q ≠ p) :
+    ((s.apply (.cell F p v)).storageAt F q).cell q = (s.storageAt F q).cell q ∧
+      ((s.apply (.cell F p v)).storageAt F q).read q = (s.storageAt F q).read q :=
+  ⟨storageAt_cell_other s F p q v h, storageAt_read_other s F p q v h⟩
+
+/-- Even the same symbolic path belongs to a different store at a different address. -/
+example (E : Env) (s : JournalView E) (F G : Fr) (p : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) (h : G.this ≠ F.this) :
+    (s.apply (.cell F p v)).storageAt G p = s.storageAt G p :=
+  storageAt_other_address s F G p p v h
+
+example (E : Env) (s : StageState E Γ) (F : Fr) (p q : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) (h : q ≠ p) :
+    (SM.setCell { F with static := false } p v >>= fun _ =>
+      SM.readCell { F with static := false } q).run s =
+      (((SM.readCell { F with static := false } q).run s).1,
+       { s with
+         core := s.core.setJournal (s.core.journal.apply (.cell { F with static := false } p v)) }) :=
+  sm_setCell_read_other _ p q v s h rfl
+
+example (E : Env) (s : StageState E Γ) (F G : Fr) (p : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) (h : G.this ≠ F.this) :
+    (SM.setCell { F with static := false } p v >>= fun _ => SM.readCell G p).run s =
+      (((SM.readCell G p).run s).1,
+       { s with
+         core := s.core.setJournal (s.core.journal.apply (.cell { F with static := false } p v)) }) :=
+  sm_setCell_read_other_address _ G p p v s h rfl
+
+/-- A missing read after a successful disjoint write retains the reached write and journal entry. -/
+example (E : Env) (s : StageState E Γ) (F : Fr) (p q : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) (h : q ≠ p)
+    (hr : (s.core.journal.storageAt F q).read q = none) (hs : F.static = false) :
+    (SM.setCell F p v >>= fun _ => SM.readCell F q).run s =
+      (.error (.source (.stuck "storage cell without a value")),
+       { s with core := s.core.setJournal (s.core.journal.apply (.cell F p v)) }) := by
+  rw [sm_setCell_read_other F p q v s h hs, sm_readCell_run, hr]
+
+/-- Static write rejection suppresses the subsequent read, regardless of its data or type. -/
+example (E : Env) (s : StageState E Γ) (F G : Fr) (p q : Source.SPath)
+    (v : Option (Candidate.SVal E.layout (E.cellTy p))) :
+    (SM.setCell { F with static := true } p v >>= fun _ => SM.readCell G q).run s =
+      (.error (.source (.revert [])), s) := by
+  rw [sm_bind_run, sm_setCell_run]
+  rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimitives

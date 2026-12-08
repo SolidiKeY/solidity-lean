@@ -108,4 +108,52 @@ theorem sm_writeAt_readCell (F : Source.Fr) (p : Source.SPath)
   rw [sm_readCell_run]
   simp only [core_journal_set, StoreView.read, storageAt_cell_apply]
 
+/-- Distinct paths stay distinct even when their transient-root classifications differ. -/
+theorem storageAt_cell_other (s : JournalView E) (F : Source.Fr) (p q : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (h : q ≠ p) :
+    ((s.apply (.cell F p v)).storageAt F q).cell q = (s.storageAt F q).cell q := by
+  cases hp : E.transientRoot p <;> cases hq : E.transientRoot q <;>
+    simp only [StorageOp.cell, JournalView.storageAt, hp, hq, Bool.false_eq_true,
+      ite_false, ite_true, transient_store, persistent_account]
+  all_goals first | exact set_other _ p q h v | rfl
+
+theorem storageAt_read_other (s : JournalView E) (F : Source.Fr) (p q : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (h : q ≠ p) :
+    ((s.apply (.cell F p v)).storageAt F q).read q = (s.storageAt F q).read q := by
+  simp only [StoreView.read, storageAt_cell_other s F p q v h]
+
+/-- Address separation preserves the entire effective queried store, not merely one cell. -/
+theorem storageAt_other_address (s : JournalView E) (F G : Source.Fr) (p q : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (h : G.this ≠ F.this) :
+    (s.apply (.cell F p v)).storageAt G q = s.storageAt G q := by
+  have ha : G.this ≠ (StorageOp.cell (E := E) F p v).address := by
+    unfold StorageOp.cell
+    split <;> exact h
+  unfold JournalView.storageAt
+  split
+  · exact transient_other s (.cell F p v) G.this ha
+  · rw [account_other s (.cell F p v) G.this ha]
+
+theorem sm_setCell_read_other (F : Source.Fr) (p q : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (s : StageState E Γ)
+    (h : q ≠ p) (hs : F.static = false) :
+    (SM.setCell F p v >>= fun _ => SM.readCell F q).run s =
+      (((SM.readCell F q).run s).1,
+       { s with core := s.core.setJournal (s.core.journal.apply (.cell F p v)) }) := by
+  rw [sm_bind_run, sm_setCell_run, hs]
+  simp only [Bool.false_eq_true, ite_false, sm_readCell_run, core_journal_set]
+  rw [storageAt_read_other s.core.journal F p q v h]
+  cases (s.core.journal.storageAt F q).read q <;> rfl
+
+theorem sm_setCell_read_other_address (F G : Source.Fr) (p q : Source.SPath)
+    (v : Option (SVal E.layout (E.cellTy p))) (s : StageState E Γ)
+    (h : G.this ≠ F.this) (hs : F.static = false) :
+    (SM.setCell F p v >>= fun _ => SM.readCell G q).run s =
+      (((SM.readCell G q).run s).1,
+       { s with core := s.core.setJournal (s.core.journal.apply (.cell F p v)) }) := by
+  rw [sm_bind_run, sm_setCell_run, hs]
+  simp only [Bool.false_eq_true, ite_false, sm_readCell_run, core_journal_set]
+  rw [storageAt_other_address s.core.journal F G p q v h]
+  cases (s.core.journal.storageAt G q).read q <;> rfl
+
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
