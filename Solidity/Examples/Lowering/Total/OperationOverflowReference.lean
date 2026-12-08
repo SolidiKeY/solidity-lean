@@ -285,4 +285,109 @@ example {D : Layout} (q : Q) (b : Bool) :
       (.cons (.const q) (.cons (.val (.bool b)) .nil)))) =
     .ok (.cons (.const q) (.cons (.val (embed (.bool b))) .nil)) := untuple_embedR _
 
+/- Literal conversion at every helper horizon preserves the complete state.
+These are not expression-evaluation fuel laws or general conversion proofs. -/
+example {D : Source.Layout} (q : Source.Q) :
+    implicitRational (D := D) q (.rational q) = .ok (.const q) := by
+  simp only [implicitRational, dite_true]
+
+example {D : Source.Layout} (q : Source.Q) :
+    explicitRational (D := D) q (.rational q) =
+      .error (.stuck "constant at a non-numeric type") := rfl
+
+/-- Out-of-range explicit literals retain the exact error and unchanged state. -/
+theorem literal_explicit_range_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.int Source.IntTy.u8)
+      (.const (Source.Q.ofInt 256))).run s
+    (r.map embedR, s') = (.error (.stuck "constant explicit integer"), s) :=
+  explicitRational_source F n (Source.Q.ofInt 256) (.int Source.IntTy.u8) s
+
+/-- Fractional integer conversion preserves its exact error and unchanged state. -/
+theorem literal_fractional_error_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convRV F n (.int Source.IntTy.u8)
+      (.const ⟨1, 2, by decide⟩)).run s
+    (r.map embedR, s') = (.error (.stuck "fractional constant at an integer type"), s) :=
+  implicitRational_source F n ⟨1, 2, by decide⟩ (.int Source.IntTy.u8) s
+
+/-- Implicit hex identity retains both literal value and source length. -/
+theorem literal_hex_identity_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (q : Source.Q) (len : Nat) (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convRV F n (.hexConst q len) (.hex q len)).run s
+    (r.map embedR, s') = (.ok (.hex q len), s) := by
+  simpa only [implicitHex, dif_pos rfl] using implicitHex_source F n q len (.hexConst q len) s
+
+/-- Explicit hex conversion uses the target byte width and preserves complete state. -/
+theorem literal_hex_bytes_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (q : Source.Q) (len k : Nat) (hk : 1 ≤ k ∧ k ≤ 32)
+    (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.fixedBytes k hk) (.hex q len)).run s
+    (r.map embedR, s') = (.ok (.val (embed (Source.mkBytes (n := k) (h := hk)
+      (Source.natBytes k q.toInt.toNat)))), s) := explicitHex_source F n q len _ s
+
+/-- Negative enum conversion retains the exact encoded enum panic and unchanged state. -/
+theorem literal_enum_panic_preserves_state {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
+    (d : Source.DeclName) (s : Source.Locals E.layout Γ × Source.St E) :
+    let (r, s') := (Source.convExplicitRV F n (.enum d)
+      (.const (Source.Q.ofInt (-1)))).run s
+    (r.map embedR, s') = (.error (.revert (Source.panicData .enumConv)), s) :=
+  explicitRational_source F n (Source.Q.ofInt (-1)) (.enum d) s
+
+/-- Implicit reference identity returns the same address without consulting the heap. -/
+theorem memory_identity_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    (convRV F n (.bytes .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) := rfl
+
+/-- Both helper routes transport a memory reference without allocating or reading it.
+This helper equation does not establish a successful Request for this cast. -/
+theorem memory_transport_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    (convRV F n (.string .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) ∧
+    (convExplicitRV F n (.string .memory)
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.ok (.val (.memRef rfl a)), x) := by
+  constructor <;> rfl
+
+/-- Fixed-byte conversion reads the heap and preserves the exact dangling-reference error.
+The empty-heap fixture is a helper control, not a reached-Request counterexample. -/
+theorem memory_bytes_missing_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n a : Nat) (x : EMState E Γ) :
+    let y : EMState E Γ := (x.1, { x.2 with heap := .empty })
+    (convExplicitRV F n (.fixedBytes 1 (by decide))
+      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run y =
+      (.error (.stuck "dangling memory reference"), y) := rfl
+
+/-- A fixed-byte cast reads the allocated bytes using the target width, without state changes. -/
+theorem memory_bytes_read_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (bs : List UInt8) (x : EMState E Γ) :
+    let h : Heap E.layout := (Heap.empty.alloc ⟨.bytes .memory, .bytes bs⟩).1
+    let y : EMState E Γ := (x.1, { x.2 with heap := h })
+    (convExplicitRV F n (.fixedBytes k hk)
+      (.val (Val.memRef (τ := .bytes .memory) rfl 0))).run y =
+      (.ok (.val (mkBytes (n := k) (h := hk) bs)), y) := rfl
+
+/-- Storage transport preserves the path and complete state without a storage read.
+These are helper equations, not Request-admission witnesses for the cast. -/
+theorem storage_transport_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (p : SPath) (x : EMState E Γ) :
+    (convRV F n (.string .storage)
+      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.ok (.val (.storRef rfl p)), x) ∧
+    (convExplicitRV F n (.string .storage)
+      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.ok (.val (.storRef rfl p)), x) := by
+  constructor <;> rfl
+
+/-- Calldata fixed-byte conversion uses exactly the recorded slice and target width. -/
+theorem calldata_bytes_preserves_state {E : Env} {Γ : RCtx}
+    (F : Fr) (n off len k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (x : EMState E Γ) :
+    (convExplicitRV F n (.fixedBytes k hk)
+      (.val (Val.cdRef (τ := .bytes .calldata) rfl off len))).run x =
+      (.ok (.val (mkBytes (n := k) (h := hk) ((F.cd.drop off).take len))), x) := rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
