@@ -460,6 +460,71 @@ theorem local_mismatch
 #print axioms production
 end Suppressed
 
+/-! F10 endpoint control for the existing Site.recursive domain. Supplied outer
+scope/frame are retained exactly; this proves no dispatch reachability, recursive
+unrolling, Source reconstruction, SessionLift or unsafe-cache refinement. -/
+namespace RecursiveEndpoint
+open Solidity.Correctness.Lowering.Checker (Snapshot)
+local instance : FreshNames := productionNames
+
+/-- Existing Source fixture fields are retained, not newly reconstructed. -/
+def body (Γf : ECtx) (sc outer : ElabScope) (rf : RecFrame) (before : Snapshot) (k₀ : Nat) : Body :=
+  { constructorBody with
+    input := { constructorBody.input with scope := sc, before := before }
+    site := .recursive AssociationV2.emptyDeclaration [] false false Γf [] k₀ outer rf }
+
+def emitted (Γf : ECtx) (outer : ElabScope) (rf : RecFrame) (before : Snapshot) (k₀ : Nat) : Emitted where
+  C := { vars := [] }
+  Γ := (ECtx.toNCtx Γf).ctx
+  output :=
+    { raw := [], afterLower := before,
+      elabScope := { calleeScope outer [] false k₀ before.locals.2 with recs := rf :: outer.recs },
+      beforeElab := ⟨(Γf, before.locals.2), {}⟩, afterElab := ⟨(Γf, before.locals.2), {}⟩,
+      elaborated := [], names := (ECtx.toNCtx Γf).names,
+      program := ⟨(ECtx.toNCtx Γf).ctx, .nil⟩ }
+
+theorem receipt (Γf : ECtx) (sc outer : ElabScope) (rf : RecFrame) (before : Snapshot) (k₀ : Nat) :
+    ProductionV2 (body Γf sc outer rf before k₀) (emitted Γf outer rf before k₀) ∧
+      Accepted (emitted Γf outer rf before k₀) := by
+  have lowered : calleeBody (emitted Γf outer rf before k₀).C AssociationV2.emptyDeclaration
+      [] false false Γf = pure [] := by
+    have loops : lowerLoops (some []) [] = pure [] := by
+      unfold lowerLoops
+      rw [lowerList]
+      rfl
+    have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
+    have fresh (avoid live : List String) :
+        ElabM.lift (freshenBlocks avoid live []) = pure [] := by
+      rw [freshenBlocks_nil]
+      rfl
+    simp only [calleeBody, AssociationV2.emptyDeclaration, renameStmts_nil,
+      List.map_nil, pure_bind, loops, lowerReturns_nil, liftNil, wrapMods_nil,
+      Bool.false_eq_true, ↓reduceIte, List.nil_append, fresh]
+    rfl
+  refine ⟨⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩, .nil⟩
+  · change (((calleeBody (emitted Γf outer rf before k₀).C AssociationV2.emptyDeclaration
+      [] false false Γf).run _).run _).run _ = _
+    rw [lowered]; rfl
+  · change (((elabStmtsP (emitted Γf outer rf before k₀).C []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]; rfl
+
+theorem memo_boundary (Γf : ECtx) (outer : ElabScope) (rf : RecFrame) (before : Snapshot) (k₀ : Nat) :
+    (emitted Γf outer rf before k₀).output.afterLower.memo = before.memo ∧
+    (emitted Γf outer rf before k₀).output.beforeElab.memo = {} ∧
+    (emitted Γf outer rf before k₀).output.afterElab.memo = {} := ⟨rfl, rfl, rfl⟩
+
+/-- Kernel semantics only: implemented_by cache behavior is a separate obligation. -/
+theorem logical_cache (C : Contract) (key : String) (k₀ kEnd : Nat) (P : SProg C)
+    (sc : ElabScope) (before : Snapshot) :
+    (((CallMemo.body? C key k₀).run sc).run before.locals).run before.memo =
+      .ok ((none, before.locals), before.memo) ∧
+    (((CallMemo.setBody C key k₀ P kEnd).run sc).run before.locals).run before.memo =
+      .ok (((), before.locals), before.memo) := ⟨rfl, rfl⟩
+#print axioms receipt
+#print axioms memo_boundary
+#print axioms logical_cache
+end RecursiveEndpoint
+
 end Diagnostics
 
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
