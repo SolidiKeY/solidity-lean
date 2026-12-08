@@ -1277,4 +1277,35 @@ example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
       (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl d
   exact ⟨valid, q, typeEq, by simpa using value, reduced, evaluated⟩
 
+private def negativeHalfRaw : RawExpr := .binop .div (.num 1) (.unop .neg (.num 2))
+private def negativeHalfSource : Source.Syn .expr :=
+  .mulDivMod .div (Decode.num 1) (.unaryPrefix .neg (Decode.num 2))
+private def negativeHalfChosen (Γ : Source.Ctx) :=
+  (Source.Typed.inferN 1 Γ negativeHalfSource).get (by rfl)
+/-- The nonintegral raw fraction is refused by integer folding, while actual Source
+inference already succeeds at horizon one. Neither success is assumed by this fixture. -/
+example (Γ : Source.Ctx) :
+    negativeHalfRaw.constRat? = some (1, -2) ∧
+    negativeHalfRaw.foldConst = .error "a non-integral rational constant" ∧
+    Source.Typed.inferN 1 Γ negativeHalfSource = some (negativeHalfChosen Γ) := by
+  exact ⟨rfl, rfl, rfl⟩
+/-- The actual inferred derivation evaluates to minus one half under every complete
+mode, runtime plan, frame and calldata flag; the rational value is not truncated. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (mode : Mode)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.mk (negativeHalfChosen Γ).2.toR mode).eval G F (n + 1) plan known =
+      pure (.const (Source.Q.mk (-1) 2 (by decide))) := by
+  obtain ⟨_, q, typeEq, constant, _, _, evaluated⟩ :=
+    constRat_typed_value_annotate (T := T) (R := R) (e := negativeHalfRaw)
+      (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl (negativeHalfChosen Γ).2
+  change some (Source.Q.mk (-1) 2 (by decide)) = some q at constant
+  cases constant
+  simpa using evaluated mode G F n plan known
+/-- Even this constant returned by successful inference requires positive runtime fuel. -/
+example (Γ : Source.Ctx) (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.mk (negativeHalfChosen Γ).2.toR mode).eval G F 0 plan known =
+      Source.EM.halt .timeout := rfl
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
