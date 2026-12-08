@@ -763,10 +763,10 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "b")))).map
       (fun value => value.evalT state) = .ok (.ok ⟨9, by decide⟩) := by
   dsimp only
-  erw [ProducerPower.signed_readback_after_word G F st C [("b", .val .uint 8)]
-    "b" 7 8 8 (by decide) (by decide) .here rfl rfl
-    ((State.init C).push (t := .val .uint) ⟨2, by decide⟩)
-    3 2 (by decide) (by decide) rfl]
+  erw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("se7", .val .uint 256), ("b", .val .uint 8)]) "se7" "b"
+    8 (by decide) 8 (by decide) .here (.there .here) rfl rfl rfl rfl _
+    3 2 (by decide) (by decide) rfl rfl]
   rfl
 
 /-- A parsed-equal exponent reads the new capture: 3^3 replaces the original 3^2. No public capture receipt is assumed. -/
@@ -777,10 +777,10 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
       (fun value => value.evalT state) = .ok (.ok ⟨27, by decide⟩) := by
   dsimp only
-  erw [ProducerPower.signed_readback_after_word G F st C [("se07", .val .uint 8)]
-    "se07" 7 8 8 (by decide) (by decide) .here rfl rfl
-    ((State.init C).push (t := .val .uint) ⟨2, by decide⟩)
-    3 2 (by decide) (by decide) rfl]
+  erw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]) "se7" "se07"
+    8 (by decide) 256 (by decide) .here .here rfl rfl rfl rfl _
+    3 3 (by decide) (by decide) rfl rfl]
   rfl
 
 /-- The redirected exponent may exceed its original uint8 range; the captured word remains uint256. No public capture receipt is assumed. -/
@@ -791,12 +791,10 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
       (fun value => value.evalT state) = .ok (.ok ⟨0, by decide⟩) := by
   dsimp only
-  erw [ProducerPower.signed_readback_after_word G F st C [("se07", .val .uint 8)]
-    "se07" 7 8 8 (by decide) (by decide) .here rfl rfl
-    ((State.init C).push (t := .val .uint) ⟨1, by decide⟩)
-    256 1 (by decide) (by decide) rfl]
-  have selected : (if Var.ofName (toString (Var.fresh "se" 7)) = Var.ofName "se07"
-      then (256 : Int) else 1).toNat = 256 := by decide
+  erw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]) "se7" "se07"
+    8 (by decide) 256 (by decide) .here .here rfl rfl rfl rfl _
+    256 256 (by decide) (by decide) rfl rfl]
   have residue : (256 : Int)^256 % 256 = 0 := by
     calc
       (256 : Int)^256 % 256 = ((256 : Int)^255 * 256) % 256 :=
@@ -813,8 +811,6 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
         ((SignedWidthCasts.ty 8 (by decide)).wrap n)
         ((SignedWidthCasts.ty 8 (by decide)).wrap_mem n) = (⟨0, by decide⟩ : PrimTy.int.Denote) :=
     Subtype.ext zero
-  rw [selected]
   exact congrArg Except.ok (congrArg Except.ok (lifted _ normalized))
 
-#print axioms ProducerPower.signed_readback_after_word
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
