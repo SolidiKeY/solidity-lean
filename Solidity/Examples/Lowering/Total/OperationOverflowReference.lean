@@ -272,4 +272,17 @@ example {D : Layout} :
   · rfl
   · exact Candidate.unRet_mkRet _ _
 
+/-- Tuple extraction retains a pending component even when projection fails. -/
+example {D : Layout} :
+    let vs : SRVals D [.int IntTy.u8] :=
+      .cons (.val (.wideInt false (intWrap IntTy.u256 256))) .nil
+    projectRs vs = none ∧ SRVal.untuple (.tuple vs) = .ok vs := by
+  constructor <;> rfl
+
+/-- Original heterogeneous tuples retain both literal and evaluated forms. -/
+example {D : Layout} (q : Q) (b : Bool) :
+    SRVal.untuple (embedR (RVal.tuple (D := D)
+      (.cons (.const q) (.cons (.val (.bool b)) .nil)))) =
+    .ok (.cons (.const q) (.cons (.val (embed (.bool b))) .nil)) := untuple_embedR _
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference

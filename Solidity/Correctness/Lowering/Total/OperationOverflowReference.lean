@@ -1427,4 +1427,13 @@ theorem unRet_mkRet (rs : List Source.STy) (vs : SRVals D rs) :
     | nil => cases vs with | cons v vs => cases vs; rfl
     | cons σ rs => rfl
 
+/-- Extract a raw tuple without inspecting or converting its components. -/
+def SRVal.untuple : SRVal D (.tuple τs) → Source.R (SRVals D τs)
+  | .tuple vs => .ok vs
+  | _ => Source.stuck "not a tuple"
+
+theorem untuple_embedR (v : Source.RVal D (.tuple τs)) :
+    SRVal.untuple (embedR v) = (Source.RVal.untuple v).map embedRs := by
+  cases v <;> rfl
+
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
