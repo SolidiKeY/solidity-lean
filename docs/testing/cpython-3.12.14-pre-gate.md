@@ -3379,53 +3379,53 @@ prior inputs and all canonical safeguards.
 
 ## Retained-r1207 Decimal and Lord Howe selections
 
-Executed inner commands, factored with identical arguments and exact selectors.
-Use existing supervisor limits and fresh owned output/temp directories; never
-overwrite receipts. No optional resources were enabled.
+Historical inner commands, not standalone replay. Before execution substitute
+fresh owned output/temp paths and use the existing supervisor; never run against
+retained receipts. No optional resources enabled.
 
 ```sh
 base=/workspace/scratch
 py="$base/cpython-r1207-run/prefix/bin/python3.12"
-for selection in decimal lord-howe; do
-  if [ "$selection" = decimal ]; then
+for sel in decimal lord-howe; do
+  if [ "$sel" = decimal ]; then
     out="$base/cpython-r1207-decimal-locale"
     tmp="$base/cp1207-decimal-locale"
     group=test_decimal
-    prerequisite="LOCPATH=$base/cpython-r1207-locales/compiled:/usr/lib/locale"
-    for cls in CFormatTest PyFormatTest; do
-      printf 'test.test_decimal.%s.test_wide_char_separator_decimal_point\n' "$cls"
+    prereq="LOCPATH=$base/cpython-r1207-locales/compiled:/usr/lib/locale"
+    for c in CFormatTest PyFormatTest; do
+      printf 'test.test_decimal.%s.test_wide_char_separator_decimal_point\n' "$c"
     done > "$out/evidence/decimal.selectors"
   else
     out="$base/cpython-r1207-lord-howe"
     tmp="$base/cp1207-lord-howe"
     group=test_datetime
-    prerequisite="TZDIR=$base/cpython-r1207-packages/venv/lib/python3.12/site-packages/tzdata/zoneinfo"
-    for cls in Pure Fast; do
-      for method in fromtimestamp timestamp; do
-        printf 'test.datetimetester.TestLocalTimeDisambiguation_%s.test_%s_lord_howe\n' "$cls" "$method"
+    prereq="TZDIR=$base/cpython-r1207-packages/venv/lib/python3.12/site-packages/tzdata/zoneinfo"
+    for c in Pure Fast; do
+      for m in fromtimestamp timestamp; do
+        printf 'test.datetimetester.TestLocalTimeDisambiguation_%s.test_%s_lord_howe\n' "$c" "$m"
       done
     done > "$out/evidence/lord-howe.selectors"
   fi
-  (cd "$out" && env "$prerequisite" TMPDIR="$tmp" "$py" -E -Wd -m test -j1 -v \
+  (cd "$out" && env "$prereq" TMPDIR="$tmp" "$py" -E -Wd -m test -j1 -v \
     --timeout=1200 --randseed=4189813857 --tempdir="$tmp" \
-    --junit-xml="$out/evidence/$selection.xml" \
-    --matchfile="$out/evidence/$selection.selectors" "$group")
+    --junit-xml="$out/evidence/$sel.xml" \
+    --matchfile="$out/evidence/$sel.selectors" "$group")
 done
 ```
 
-Interpreter: `R1207_SHA256`. Decimal:2passes,0skips/errors/failures/envchanges;
-230ms runner/2.849s supervised.1,248locale files matched; ps_AF supplied
+Interpreter: `R1207_SHA256`. Decimal: 2 passes, 0 skips/errors/failures/envchanges;
+230 ms runner/2.849 s supervised. 1,248 locale files matched; ps_AF supplied
 U+066B/U+066C. Colliding probe keys were corrected post-run to native/Python
 labels; original receipts retained, no retry. Evidence: `be6a97592d2fa400d5671aeeecb25678de2fe04f`.
 
-Lord Howe:**4skips,0passes**,232ms runner/2.702s supervised.627tzdata2026.6
-files matched the wheel. At1400000000,`+1030+1030` failed the unchanged
+Lord Howe: **4 skips, 0 passes**, 232 ms/2.702 s supervised. 627 tzdata 2026.6
+files matched the wheel. At 1400000000, `+1030+1030` failed the unchanged
 `LHST+1030` guard. Identity verified post-run, not reconstructed pre-run.
 Evidence: `018846763bac0c9f099b3bb09378f8a8a6b7ee36`.
 
 No timeouts/owned-group survivors; empty tempdirs; source/build/installed
-preservation passed.1,508original rows/group map preserved:24runs/51inputs,
-201later passes,6failures,8skip/partial,95parent-only,10descendant,1,188unmatched.
+preservation passed. 1,508 original rows/group map preserved: 24 runs/51 inputs,
+201 later passes, 6 failures, 8 skip/partial, 95 parent-only, 10 descendant, 1,188 unmatched.
 Retain receipts/shared inputs; remove only owned supplement roots/tempdirs.
 Environment is child-local; all canonical obligations remain open.
 
