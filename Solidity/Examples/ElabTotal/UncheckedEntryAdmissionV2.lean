@@ -1090,4 +1090,48 @@ private theorem prepared_actual_step [FreshNames]
   rw [updated] at preprocessing
   exact preprocessing
 
+/-- Actual prepared Solidity loop dispatch exposes public hoisting, checking and body outcomes.
+Empty hoist prefixes restore locals/counter but retain the complete returned memo. -/
+private theorem prepared_actual_step_outcome [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    let sc : ElabScope := { funs := [], unchecked := true }
+    let st : ECtx × Nat := ([("a", .val .int), ("b", .val .int)], counter)
+    let finish : Val probeContract Γ.ctx .bool → ElabM (SProg probeContract) := fun c => do
+      pure [.of Γ (.loop .auto c
+        (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)]
+    UncheckedQuotRemProducerV2.step probeContract stmt
+      (.loop {} (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) body) sc st memo =
+      match Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0)) sc st memo with
+      | .error err => .error err
+      | .ok (((P, _), _), afterMemo) =>
+        if P.isEmpty then
+          match comparison_value probeContract Γ preparedConversion (.num 0) with
+          | .error err => .error err
+          | .ok value => finish value sc st afterMemo
+        else
+          .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+            a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  dsimp only
+  rw [prepared_actual_step, callback_empty_loop]
+  let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+  have h := comparison_probe_then_complete probeContract (α := SProg probeContract)
+    (Solidity.hoist probeContract) Γ preparedConversion (.num 0) (fun c => do
+      pure [.of Γ (.loop .auto c
+        (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)])
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo
+  simp only [Γ, nctx, Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    pure, Pure.pure, StateT.pure, Except.pure, ReaderT.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift] at h ⊢
+  rw [h]
+  cases Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0))
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P, e⟩, after⟩, afterMemo⟩
+    cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
+    cases comparison_value probeContract Γ preparedConversion (.num 0) <;> rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
