@@ -622,43 +622,6 @@ def decideSameMembers (active running : List Lean.Name) :
 
 end Solidity.GoalPins.ActiveMembership
 
-namespace Solidity.GoalPins.PointerComparator
-universe u
-
-/-- Safe pointer shortcut under a supplied self-support certificate; the complete
-comparator result, including failure, is preserved. Equality reconstruction is erased. -/
-def guarded {α : Type u}
-    (cmp : (a b : α) → Option (PLift (a = b))) (a b : α)
-    (self : (cmp b b).isSome = true) : { r // r = cmp a b } :=
-  let hit := withPtrEq a b (fun _ => (cmp a b).isSome) (by
-    intro hab
-    cases hab
-    exact self)
-  if h : hit = true then
-    have hab : a = b := by
-      have hc : (cmp a b).isSome = true := h
-      cases he : cmp a b with
-      | none => simp [he] at hc
-      | some witness => exact witness.down
-    ⟨some ⟨hab⟩, by
-      cases he : cmp a b with
-      | none =>
-        have hc : (cmp a b).isSome = true := h
-        simp [he] at hc
-      | some witness => rfl⟩
-  else
-    ⟨none, by
-      cases he : cmp a b with
-      | none => rfl
-      | some witness =>
-        have hc : hit = true := by
-          change (cmp a b).isSome = true
-          simp [he]
-        exact False.elim (h hc)⟩
-
-
-end Solidity.GoalPins.PointerComparator
-
 namespace Solidity.GoalPins.RecursiveComparator
 open Lean
 
