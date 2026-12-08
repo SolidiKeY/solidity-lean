@@ -735,4 +735,37 @@ theorem standard_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : El
   apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
   exact ⟨rfl, rfl⟩
 
+/-- `abi.encodeWithSelector(())` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector((0,))` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector((x++,), y++)` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
