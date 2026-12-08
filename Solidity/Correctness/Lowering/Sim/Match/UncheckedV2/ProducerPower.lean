@@ -772,4 +772,39 @@ theorem capture_pair_run [FreshNames] (K : Contract) (names : ECtx)
     cases checkFresh K ((toString (Var.fresh "se" counter), .val .uint 256) :: names)
       (toString (Var.fresh "se" (counter + 1))) <;> rfl
 
+open UncheckedQuotRemProducerV2 in
+/-- Place the two declarations computed by `capture_pair_run`, retaining its
+actual exponent collision branch. No destination writeback is assumed. -/
+theorem capture_pair_chain [FreshNames] (K : Contract) (names : ECtx)
+    (exponent : String) (width counter : Nat)
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (power : Idx names.toNCtx.ctx (.val .uint)) :
+    let x := toString (Var.fresh "se" counter)
+    let after : ECtx := (x, .val .uint 256) :: names
+    let selected : Idx after.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    let first : Val K names.toNCtx.ctx .uint :=
+      .unop .toUint rfl rfl (.simple (.local input))
+    let second : Val K after.toNCtx.ctx .int :=
+      PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+        (.simple (.local .here)) (.simple (.local selected)))
+    SProg.chain names.toNCtx.names names.toNCtx.ctx
+      [SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter) (some first)),
+       SStmt.of after.toNCtx (.declLocal .int (.fresh "se" (counter + 1)) (some second))] =
+      .ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" counter) (some first))
+          (.cons (.declLocal .int (.fresh "se" (counter + 1)) (some second)) .nil)⟩ := by
+  dsimp only
+  simp only [ECtx.toNCtx, List.map_cons, LocalTy.toLTy]
+  erw [UncheckedNegationProducerV2.se_identity counter]
+  rw [chain_decl_prefix]
+  have next := chain_decl_single K ((Var.fresh "se" counter, .val .uint) :: names.toNCtx)
+    .int (Var.fresh "se" (counter + 1))
+    (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local
+        (if Var.fresh "se" counter = Var.ofName exponent then .here else .there power)))))
+  dsimp only [NCtx.names, NCtx.ctx, List.map_cons] at next
+  erw [next]
+  rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

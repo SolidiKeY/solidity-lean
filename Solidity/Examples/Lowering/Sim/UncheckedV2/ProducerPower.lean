@@ -370,4 +370,5 @@ example (scope : ElabScope) (memo : CallMemo) :
 
 #print axioms ProducerPower.capture_signed_after_word
 #print axioms ProducerPower.capture_pair_run
+#print axioms ProducerPower.capture_pair_chain
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
