@@ -2279,6 +2279,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
+import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -2573,6 +2574,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
