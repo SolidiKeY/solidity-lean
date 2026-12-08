@@ -399,3 +399,237 @@ theorem name_assignment (Γ : ECtx) (d r : String) (p : PrimTy) (n k : Nat)
 #guard_msgs in
 #print axioms name_assignment
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- The actual final signed assignment after three captures, retaining all parsed aliases. -/
+theorem int_assignment_after_three (Γ : ECtx) (d x y z : String) (n k : Nat)
+    (rows : List (String × Nat))
+    (hd : Semantics.lookupBy d Γ = some (.val .int n rows))
+    (fx : checkFresh C Γ x = .ok ())
+    (fy : checkFresh C ((x, .val .int 256) :: Γ) y = .ok ())
+    (fz : checkFresh C ((y, .val .int 256) :: (x, .val .int 256) :: Γ) z = .ok ())
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (z, .val .int n) :: (y, .val .int 256) :: (x, .val .int 256) :: Γ
+    let chosen : Idx after.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    elabStmt1With C rc (.assign (.name d) (.name z)) sc (after, k) memo =
+      .ok (([SStmt.of after.toNCtx (.assignLocal chosen (.simple (.local .here)))], (after, k)), memo) := by
+  dsimp only
+  apply name_assignment C
+    ((z, .val .int n) :: (y, .val .int 256) :: (x, .val .int 256) :: Γ)
+    d z .int n k rows []
+  · exact lookup_after_three_fresh C Γ d x y z _ _ _ _ hd fx fy fz
+  · simp [Semantics.lookupBy]
+  · exact int_three_capture_type Γ d x y z 256 256 n htd
+  · exact int_three_capture_idx Γ d x y z 256 256 n id hid
+  · change (if Var.ofName z = Var.ofName z then some (LTy.val .int) else _) = _
+    simp
+  · change NCtx.idx ((Var.ofName z, .val .int) ::
+      ECtx.toNCtx ((y, .val .int 256) :: (x, .val .int 256) :: Γ)) (Var.ofName z) (.val .int) = _
+    simp [NCtx.idx, NCtx.find]
+    rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.int_assignment_after_three' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms int_assignment_after_three
+end Solidity.UncheckedQuotRemProducerV2
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+theorem closed_int_div_widening_run (stmt : RawStmt → ElabM (SProg C))
+    (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let after3 : ECtx := (z, .val .int n) :: after2
+    let dest : Idx after3.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    closedStmtPWith C stmt (.assign (.name d) (.binop .div (.name a) (.name b))) sc (Γ, k) memo =
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ x
+        checkFresh C after1 y
+        match Semantics.lookupBy (tyName .int n) C.enums with
+        | some _ => .error "a int where a uint is expected"
+        | none => do
+          checkFresh C after2 z
+          pure (([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value)),
+            SStmt.of after3.toNCtx (.assignLocal dest (.simple (.local .here)))], (after3, k + 3)), memo)) := by
+  dsimp only
+  rw [closedStmtPWith_eq]
+  unfold elabStmtPClosedWith
+  rw [preprocess_int_div_widening C _ Γ d a b n k narrow sc memo unc hd ha hb]
+  have hoisted := hoistStmt_widening_tree_run C stmt Γ d a b n k valid narrow
+    ha hb ia ib hta hia htb hib id htd hid sc memo
+  dsimp only at hoisted
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ, k) memo =
+        (do let ((v, st), m) ← x sc (Γ, k) memo; f v sc st m) := rfl
+  simp only [run_bind]
+  rw [hoisted]
+  cases enums : Semantics.lookupBy "int" C.enums with
+  | some members => simp [bind, Except.bind]
+  | none =>
+    cases fresh1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err => simp [bind, Except.bind, fresh1]
+    | ok unit1 =>
+      cases unit1
+      cases fresh2 : checkFresh C ((toString (Var.fresh "se" k), .val .int 256) :: Γ)
+          (toString (Var.fresh "se" (k + 1))) with
+      | error err => simp [bind, Except.bind, fresh1, fresh2]
+      | ok unit2 =>
+        cases unit2
+        cases outer : Semantics.lookupBy (tyName .int n) C.enums with
+        | some members => simp [bind, Except.bind, fresh1, fresh2]
+        | none =>
+          cases fresh3 : checkFresh C
+            ((toString (Var.fresh "se" (k + 1)), .val .int 256) ::
+              (toString (Var.fresh "se" k), .val .int 256) :: Γ)
+            (toString (Var.fresh "se" (k + 2))) with
+          | error err => simp [bind, Except.bind, fresh1, fresh2, fresh3]
+          | ok unit3 =>
+            cases unit3
+            have wd := widthPath_after_three_fresh C Γ d
+              (toString (Var.fresh "se" k)) (toString (Var.fresh "se" (k+1)))
+              (toString (Var.fresh "se" (k+2))) .int n [] (.val .int 256) (.val .int 256) (.val .int n) hd fresh1 fresh2 fresh3
+            have arm := int_assignment_after_three C Γ d
+              (toString (Var.fresh "se" k)) (toString (Var.fresh "se" (k+1)))
+              (toString (Var.fresh "se" (k+2))) n (k+3) [] hd fresh1 fresh2 fresh3
+              id htd hid
+            simp only [fresh1, fresh2, fresh3, bind, Except.bind, pure, Except.pure]
+            have rb {α β : Type} (x : ElabM α) (f : α → ElabM β) (st : ECtx × Nat) (m : CallMemo) :
+                ReaderT.bind x f sc st m =
+                  (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+            have cg (st : ECtx × Nat) (m : CallMemo) :
+                ctx sc st m = .ok ((st.1, st), m) := rfl
+            have pg {α : Type} (x : α) (st : ECtx × Nat) (m : CallMemo) :
+                (ReaderT.pure x : ElabM α) sc st m = Except.ok ((x, st), m) := rfl
+            simp only [rb, cg, pg, bind, Except.bind, wd, Option.any, Bool.false_eq_true, ↓reduceIte]
+            simp only [callbackRecord, elabRecWithProducers, elabRecWithCallbacks, elabStmt1ClosedWith]
+            rw [arm]
+            rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.closed_int_div_widening_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms closed_int_div_widening_run
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- Complete actual public result, including all closed refusals and generated guard mapping. -/
+theorem public_int_div_widening_run
+    (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
+    (hd : Semantics.lookupBy d Γ = some (.val .int n))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n))
+    (hb : Semantics.lookupBy b Γ = some (.val .int n))
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (id : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true) :
+    let ltr := C.evalOrder.binaryLeftToRight
+    let first := if ltr then ia else ib
+    let last := if ltr then ib else ia
+    let lastName := if ltr then b else a
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let z := toString (Var.fresh "se" (k + 2))
+    let after1 : ECtx := (x, .val .int 256) :: Γ
+    let after2 : ECtx := (y, .val .int 256) :: after1
+    let after3 : ECtx := (z, .val .int n) :: after2
+    let dest : Idx after3.toNCtx.ctx (.val .int) :=
+      if Var.ofName z = Var.ofName d then .here
+      else if Var.ofName y = Var.ofName d then .there .here
+      else if Var.ofName x = Var.ofName d then .there (.there .here)
+      else .there (.there (.there id))
+    let chosen : Idx after1.toNCtx.ctx (.val .int) :=
+      if Var.ofName x = Var.ofName lastName then .here else .there last
+    let half : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ (n-1) : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) (by omega : n-1 < 256))))
+    let modulus : Val C after2.toNCtx.ctx .uint := .simple (.lit ((2 ^ n : Nat) : Int)
+      (PrimTy.inRange_uint_of_lt (Nat.pow_lt_pow_right (by decide) narrow)))
+    let value : Val C after2.toNCtx.ctx .int := .unop .toInt rfl rfl (.binop .subW rfl rfl
+      (.binop .mod rfl rfl (.binop .addW rfl rfl
+        (.unop .toUint rfl rfl (.binop .div rfl rfl
+          (.simple (.local (if ltr then .there .here else .here)))
+          (.simple (.local (if ltr then .here else .there .here)))))
+        half) modulus) half)
+    elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))] sc (Γ, k) memo =
+      Except.map (fun (result : (SProg C × (ECtx × Nat)) × CallMemo) =>
+        ((guardProg C result.1.1, result.1.2), result.2))
+      (match Semantics.lookupBy "int" C.enums with
+      | some _ => .error "a int where a uint is expected"
+      | none => do
+        checkFresh C Γ x
+        checkFresh C after1 y
+        match Semantics.lookupBy (tyName .int n) C.enums with
+        | some _ => .error "a int where a uint is expected"
+        | none => do
+          checkFresh C after2 z
+          pure (([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
+              (some (.simple (.local first)))),
+            SStmt.of after1.toNCtx (.declLocal .int (.fresh "se" (k + 1))
+              (some (.simple (.local chosen)))),
+            SStmt.of after2.toNCtx (.declLocal .int (.fresh "se" (k + 2)) (some value)),
+            SStmt.of after3.toNCtx (.assignLocal dest (.simple (.local .here)))], (after3, k + 3)), memo)) := by
+  dsimp only
+  have selected_run : selected sc Γ (.assign (.name d) (.binop .div (.name a) (.name b))) = true := by
+    simp [selected, integerLocal, hd, ha, hb, valid, unc]
+  rw [elabStmtsP_single C _ sc (Γ, k) memo (prepareEntry_selected sc Γ _ selected_run),
+    elabStmtP_eq, step_run, if_pos selected_run]
+  rw [closed_int_div_widening_run C _ Γ d a b n k valid narrow hd ha hb
+    ia ib hta hia htb hib id htd hid sc memo unc]
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.public_int_div_widening_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_widening_run
+end Solidity.UncheckedQuotRemProducerV2
