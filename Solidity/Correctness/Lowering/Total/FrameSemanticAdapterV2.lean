@@ -161,7 +161,7 @@ end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
 /-!
 ## Source/runtime authority contract (H8926; design before implementation)
 
-The selected contract is entry construction followed by reached-prestate
+The proposed proof shape is entry construction followed by reached-prestate
 preservation, indexed by the actual request, decoded Source body, production
 output, elaboration snapshots, placed program and emitted operand occurrence.
 It is an obligation to prove, not a supplied agreement or a new shared interface.
@@ -206,6 +206,159 @@ requires an owner-scoped follow-up, not a local semantic choice or new input
 exclusion. The parent retains both refinements, canonical binding and aggregate
 acceptance. This design does not instantiate the relation or prove its entry,
 reachability or read obligations; synchronization remains UNPROVED.
+-/
+
+
+/-!
+## Contract preparation after Q3 (publication7527; NOT an adopted interface)
+
+Q3 assigns preparation only. The following is a reviewable candidate and its
+proof obligations, not Lean declarations, a semantic selection, or a proof.
+In particular the numeric projection below requires a new project decision.
+No existing runtime, Source definition, literal operand or interface changes.
+
+Candidate J separates a lossless authority record from a native view. At a
+Source context S and native context G, propose these dependent data shapes:
+
+* `Authority (E : Source.Env) (S : Source.RCtx)` has `glob : Source.Glob E`,
+  `frame : Source.Fr`, `nps : Nat`, `placeholder : Option (Source.Ph E)`,
+  `plan : Source.FailureExecution.RuntimePlan`, `calldataKnown : Bool`, and
+  `current : Source.EMState E S`. None is defaulted or projected away.
+* `Joint E C S G` has `authority : Authority E S`, `native : State C G`,
+  `slots : Lowering.V07.ContextMap S G`, and a typed relocation graph.
+  The graph pairs Source storage/memory references with native SRef/HRef
+  identities at their actual types; it is not a map from names to defaults.
+  Proposed graph carrier: `List (SourceNode E * NativeNode C native.H)`.
+  SourceNode is a dependent pair `(tau, v : Source.Val E.layout tau)` with
+  proof that v is storRef, memRef or cdRef; NativeNode is the sum
+  `(Sigma R, SRef C (.ref R)) + (Sigma R, HRef native.H R)`.
+  Pair validity additionally requires the resolved Source/native cell types
+  to correspond; graph membership alone is not a typing proof. Preserve
+  alias sharing and disjointness and transport HRef along Out.ext.
+  Unrepresented Source cells remain in `authority.current`, with their exact
+  identity, type and contents. Graph extension must retain existing pairs.
+  This is a carrier proposal; the cell-type correspondence and graph validity
+  constructors remain to be specified/reviewed before reference implementation.
+* `MoneyView (raw : Nat) (word : PrimTy.uint.Denote)` has `high : Nat` and
+  the equation `raw = word.1.toNat + 2^256 * high`. Native range supplies
+  `word.1.toNat < 2^256`. For a given raw amount this fixes the low word and
+  high part uniquely; it is a quotient/remainder proposal, NOT permission to
+  equate the raw amount with its low word. Keep the entire raw world function,
+  not only finitely many accounts sampled into a native ledger.
+
+The proposed relation `JRel : Joint E C S G -> Prop` is the conjunction of:
+(1) `slots.Related valueRelJ` on authority.current.1 and native.env, where
+    valueRelJ has the same dependent signature as Relation.val: primitive
+    cases use Relation.val, reference cases use the typed relocation graph.
+    Simulation.Positional is required at ENTRY only. At reached contexts the
+    map is transported by the actual compiler-derived thinning/extension;
+    native-only temporaries can shift indices. Derive each map transport,
+    never assume a newly positional map or that PrimitiveRel handles aliases;
+(2) each paired storage/heap cell has the same typed primitive value or paired
+    child references, including matching presence/absence; arbitrary map/array
+    contents and heap growth require their own total graph construction proof;
+(3) MoneyView for the selfBalance field. Ledger is instead a list of typed
+    addresses and unbounded SIGNED net amounts. Record the original Source
+    opening world and actual paired payment history. Start native net at []
+    and fold its actual State.pay updates (subtract at a non-self destination,
+    leave self-payment unchanged); prove this exact net fold corresponds to
+    the Source transfer/journal deltas, including incoming calls and rollback.
+    No low-word MoneyView is imposed on a ledger payload. The general Source
+    delta equation is an outstanding obligation, not a chosen sign convention;
+(4) exact word-level sender/self-address/value/timestamp agreement, and exact
+    call-input/outcome correspondence at each actual call, not a default ext
+    table or an assumed call result;
+(5) the complete Source world, transient storage, undo journal, heap, events,
+    logs, fnLocals, resource cursor, frame and execution parameters are retained
+    in the authority record, and their changes are the actual Source changes.
+The last clause is trace provenance, NOT a proof that native operations consult
+those fields. Neither a ghost copy nor MoneyView alone proves state authority.
+This schema deliberately exposes the graph/call correspondence obligations;
+it does not quantify an arbitrary replacement relation as an oracle.
+
+A paired configuration additionally records typed Source and native control
+positions (including call stacks), remaining Source horizon and native heap
+extension. An operand site is a typed syntax zipper in the actual placed p.2,
+with the Source expression position and the production/elaboration/placement
+subderivation that maps them. A Nat label or free-standing Val is insufficient.
+Define the proposed reach relation by derivation rules for the EXISTING
+executors: entry; successful sequence; selected branch; scoped push/drop;
+finite loop step; call entry/return; and terminal failure. Each premise is an
+actual local execution equation with full intermediate state. No rule takes
+read agreement, JRel of the successor, or the desired final outcome as input.
+Source recursive evaluations retain plan/calldataKnown and the exact horizon;
+native prefixes retain Out.ext. Failure records preserve the actual Source
+post-state/journal and native THalt separately; native error has no invented
+post-state. Divergence and exhaustion stay distinct. A completeness theorem
+must cover all original reached sites, not just finite successful executions.
+
+Obligations to prove AFTER a model decision (not additional caller premises):
+
+* Initialization: for every original successful decoded pipeline and original
+  Source input e, construct Joint at s.before/r.context.ctx with authority
+  exactly e's fields, prove JRel, and prove its native state is the designated
+  execution input. No arbitrary `base : State C []` remains as authority input.
+  `decoded_bool_entry_locals` supplies only the primitive caller-slots part.
+  No Fits, nonstatic, checked, empty-world or default-local restriction is added.
+* Preservation: from the constructed entry, prove JRel at every paired reached
+  prestate by induction over actual prefixes, including allocation, rebinding,
+  calls, rollback, failure and scope changes. Establish graph totality for all
+  references actually demanded, rather than assuming representability there.
+* Authority commutation: for EVERY existing operation that observes or changes
+  a related component, prove the exact original Source/native observation and
+  transition obligations. In particular a raw balance read cannot be replaced
+  by a low-word equality; overflow comparisons, payments, failures and journal
+  rollback need proofs under all original inputs. If such a square fails,
+  preserve its actual reached counterexample and leave synchronization open.
+  A product-state implementation cannot repair an unchanged native operation
+  merely by retaining a high part that operation never reads.
+* Read extraction: at a proven emitted Boolean occurrence, derive
+  `Source.evalE ... .local i` = the actual value b (with its actual state),
+  `(Simple.local j).evalT native = b`, and
+  `(Val.simple (Simple.local j)).evalT native = .ok b` from the constructed
+  relation and prefix theorem. False follows only from an actual Source false
+  value/initializer. These are conclusions, not fields of JRel or reach rules.
+* Acceptance: instantiate the exact five original subjects and retain
+  R4-R6/P0-P9/V20, full-contract obligations, both refinements, canonical binding
+  and all original admissions. No smaller family substitutes for those inputs.
+
+Concrete integration sites and ownership:
+
+`Request.pipeline` (Contract.lean) expands to Request.success and
+SuccessfulElaboration; the latter retains elabStmtsP and SProg.chain equations.
+Use those receipts to derive the operand zipper; `universalProducerCorrect`
+(Production.lean) only supplies LowersTo. In this module CallerCondition.arm/emitted/pipeline
+already demonstrate one actual condition, not five generic site receipts.
+`IntrinsicExhaustionSites.pipelineObservation_execute` consumes the resulting
+native input and proves its exact execution observation, not JRel. Its
+LoopPrefix/origin_cons_iff and seqSpec/iteSpec/loopSpec/callSpec retain useful
+native intermediates but are exhaustion-origin tools, not general paired paths.
+`Source.AssumptionV2.Traversal.Config/ExpressionEdge` retain Source visits; their
+refusal paths and GuardPrefix receipt links are not native correspondence.
+`FrameExecution.assign_static` fixes RHS-before-location order; its existing
+operands and literal Simple/Val reads must remain untouched. FrameStatic is the
+leased consumer/control path, not an authority exporter. The five frozen
+subject identities are not established by the available seed theorem names;
+recover their exact statements before claiming an instantiation.
+
+If J is selected for implementation, additive relation/prefix proofs can be
+owned here and controls in FrameStatic; Source, Boundary, QMemo, SemanticAdapter,
+Contract, core State/Run and Assignment remain read-only. General coverage
+exports may require their owners' additive lemmas; none are silently assumed.
+An alternative journal-backed NATIVE executor that actually consults raw
+amounts would require a separately reviewed runtime design and owning paths
+under Solidity/Semantics/FrameExecution plus its production/consumer linkage.
+It is not J and is not authorized by Q3. No new file or core change is requested
+as if already approved. If common-header synchronization refuses, preserve the
+pending native journal and stop dependent work under H1613/H1925.
+
+Decision requested: authorize implementation/review of candidate J's explicit
+lossless journal plus quotient/remainder representation and all commutation
+obligations, OR continue preparation of the alternative native-journal design
+before any implementation. Neither option grants proof acceptance, exclusions,
+modulo adoption in existing semantics, or completion. No recommendation follows
+from the raw-balance witness: it refutes direct exact raw selfBalance equality,
+not every richer relation and not complete compiler-result equivalence.
 -/
 
 namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
