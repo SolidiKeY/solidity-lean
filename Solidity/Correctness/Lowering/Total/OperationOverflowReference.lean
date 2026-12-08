@@ -4,8 +4,8 @@ import Solidity.Source.Value
 # Operation overflow reference: contract under review
 
 H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
-and unfrozen**. The experimental scalar carrier at the end has local projection
-laws; the operation evaluator and required universal correspondence remain
+and unfrozen**. The experimental scalar and raw-value carriers at the end have local
+projection and extraction laws; the operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
@@ -1139,7 +1139,7 @@ axioms and budgets remain unchanged. No completion or adoption follows from this
 proposal, erasure alone, or a partial checkpoint.
 -/
 
-/-! Experimental scalar representation from the proposal under review. These local
+/-! Experimental value representations from the proposal under review. These local
 laws neither approve the interface nor project a complete pending state. -/
 namespace Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
 
@@ -1177,5 +1177,82 @@ theorem project_wide_out_of_range (t : Source.IntTy) (signed : Bool) (z : Int)
     (outside : ¬ (t.lo ≤ z ∧ z ≤ t.hi)) :
     project (.wideInt (declared := t) signed (.int (D := D) z native)) = none := by
   simp only [project, dif_neg outside]
+
+/- Raw values preserve literal forms and indexed tuple spines separately from scalars. -/
+mutual
+inductive SRVal (D : Source.Layout) : Source.STy → Type where
+  | val {τ} : SVal D τ → SRVal D τ
+  | const (q : Source.Q) : SRVal D (.rational q)
+  | strLit (bs : List UInt8) : SRVal D (.stringLit bs)
+  | hex (q : Source.Q) (len : Nat) : SRVal D (.hexConst q len)
+  | tuple {τs} : SRVals D τs → SRVal D (.tuple τs)
+inductive SRVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SRVals D []
+  | cons {τ τs} : SRVal D τ → SRVals D τs → SRVals D (τ :: τs)
+end
+mutual
+def embedR : Source.RVal D τ → SRVal D τ
+  | .val v => .val (embed v)
+  | .const q => .const q
+  | .strLit bs => .strLit bs
+  | .hex q len => .hex q len
+  | .tuple vs => .tuple (embedRs vs)
+def embedRs : Source.RVals D τs → SRVals D τs
+  | .nil => .nil
+  | .cons v vs => .cons (embedR v) (embedRs vs)
+end
+mutual
+def projectR : SRVal D τ → Option (Source.RVal D τ)
+  | .val v => (project v).map Source.RVal.val
+  | .const q => some (.const q)
+  | .strLit bs => some (.strLit bs)
+  | .hex q len => some (.hex q len)
+  | .tuple vs => (projectRs vs).map Source.RVal.tuple
+def projectRs : SRVals D τs → Option (Source.RVals D τs)
+  | .nil => some .nil
+  | .cons v vs => do
+      let v ← projectR v
+      let vs ← projectRs vs
+      pure (.cons v vs)
+end
+mutual
+theorem projectR_embedR (v : Source.RVal D τ) :
+    projectR (embedR v) = some v := by
+  cases v with
+  | val v => simp only [embedR, projectR, project_embed, Option.map_some]
+  | const q => rfl
+  | strLit bs => rfl
+  | hex q len => rfl
+  | tuple vs => simp only [embedR, projectR, projectRs_embedRs vs, Option.map_some]
+theorem projectRs_embedRs (vs : Source.RVals D τs) :
+    projectRs (embedRs vs) = some vs := by
+  cases vs with
+  | nil => rfl
+  | cons v vs => simp only [embedRs, projectRs, projectR_embedR v, projectRs_embedRs vs,
+      bind, Option.bind, pure, Pure.pure]
+end
+
+def get : SRVal D τ → Source.R (SVal D τ)
+  | .val v => .ok v
+  | _ => Source.stuck "not a plain value"
+
+def amount : SRVal D τ → Source.R Nat
+  | .val (.original v) => Source.RVal.amount (.val v)
+  | .val (.wideInt _ (.int z _)) => .ok z.toNat
+  | .const q | .hex q _ => .ok q.toInt.toNat
+  | _ => Source.stuck "not an amount"
+
+theorem get_embedR (v : Source.RVal D τ) :
+    get (embedR v) = v.get.map embed := by
+  cases v <;> rfl
+
+theorem amount_embedR (v : Source.RVal D τ) :
+    amount (embedR v) = v.amount := by
+  cases v with
+  | val v => cases τ <;> rfl
+  | const q => rfl
+  | strLit bs => rfl
+  | hex q len => rfl
+  | tuple vs => rfl
 
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

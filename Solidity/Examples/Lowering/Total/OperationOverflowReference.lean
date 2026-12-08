@@ -133,4 +133,42 @@ example {D : Layout} :
         (Val.bool (D := D) true)) = some (.bool true) :=
   Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_embed _
 
+open Correctness.Lowering.Total.OperationOverflowReference.Candidate
+
+/-- The raw carrier preserves hex length and tuple structure, including an empty tail. -/
+example {D : Layout} :
+    projectR (embedR (RVal.tuple (D := D)
+      (.cons (.hex (Q.ofInt 256) 2) (.cons (.strLit [0, 255]) .nil)))) =
+      some (.tuple (.cons (.hex (Q.ofInt 256) 2) (.cons (.strLit [0, 255]) .nil))) :=
+  projectR_embedR _
+
+/-- A heterogeneous return spine round-trips with its types and order intact. -/
+example {D : Layout} :
+    projectRs (embedRs (RVals.cons (D := D) (.val (.bool true))
+      (.cons (.const (Q.ofInt 3)) .nil))) =
+      some (.cons (.val (.bool true)) (.cons (.const (Q.ofInt 3)) .nil)) :=
+  projectRs_embedRs _
+
+/-- A literal remains a literal: extracting a scalar preserves the exact error. -/
+example {D : Layout} : get (embedR (RVal.hex (D := D) (Q.ofInt 256) 2)) =
+    .error (.stuck "not a plain value") := get_embedR _
+
+/-- Negative rational amounts follow Source's toNat behavior rather than wrapping. -/
+example {D : Layout} : amount (embedR (RVal.const (D := D) (Q.ofInt (-1)))) =
+    .ok 0 := amount_embedR _
+
+/-- Pending wide integers are read without narrowing to their declared width. -/
+example {D : Layout} : amount (SRVal.val (D := D)
+    (.wideInt (declared := IntTy.u8) false (intWrap IntTy.u256 256))) = .ok 256 := rfl
+
+/-- A pending value outside its declared bounds propagates projection failure
+through nested tuple spines; this is not a runtime refusal or observation law. -/
+example {D : Layout} : projectR (SRVal.tuple (D := D)
+    (.cons (.tuple (.cons (.val (.wideInt (declared := IntTy.u8) false
+      (intWrap IntTy.u256 256))) .nil)) .nil)) = none := rfl
+
+/-- Staged UDVTs do not acquire an implicit amount-unwrapping rule. -/
+example {D : Layout} {d : DeclName} (v : SVal D (D.underlying d)) :
+    amount (SRVal.val (.udvt v)) = .error (.stuck "not an amount") := rfl
+
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
