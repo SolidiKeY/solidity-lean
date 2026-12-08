@@ -8,8 +8,9 @@ its last step closes the final modal-free leaf inside the chunk, so the chunk
 leaves no goal. `Seq.chunk` would first replay that chunk in compiled code
 only to learn that its leaf list is empty, which costs as much as the kernel
 check that follows. Here the kernel alone checks that the chunk leaves no
-leaf (`Proves.of_cutWithin` with `[]`), so nothing is trusted that was checked
-before. -/
+leaf (`Proves.of_cutWithin` with `[]`); compiled code only ever proposed a
+chunk's leaves, so no check is dropped. A change to the walk's shape fails
+here loudly rather than leaving a goal. -/
 namespace Solidity.Examples.Tactics.OpenLoops.RowsNine.Finish
 open Lean Meta Elab Tactic
 
