@@ -2,8 +2,11 @@
 
 | Module | Status |
 | --- | --- |
-| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unimplemented, unproved, unfrozen contract proposal in the module documentation; no definitions or approved exports. Native/narrow stages, state alternatives, recursive erasure/execution/fuel obligations and required controls remain under review. |
+| `Correctness/Lowering/Total/OperationOverflowReference.lean` | Unfrozen proposal with experimental value/local carriers and local embedding, projection, extraction, scope, tuple-extraction and return-shape laws; no approved decoder exports. Generic writes, conversions, state/outcomes, snapshot history and RHS bookkeeping remain proposed. Closed evaluator/transitions and universal erasure/execution/observation/fuel laws remain unimplemented and unproved. |
+| `Examples/Lowering/Total/OperationOverflowReference.lean` | Checked controls preserve complete Source storage/subcall/rollback results, placeholder frame errors and zero-horizon timeout. They distinguish literal rejection from evaluated-integer wrapping. Carrier controls cover numeric bounds, literal/tuple structure, extraction errors, amounts, UDVT rejection, typed local writes, reversed argument installation, exact scope errors, return packaging, tuple extraction, and projection after discarding a pending prefix. These are local/helper laws, not complete overlay/Request correspondence or numeric missing-cell counterexamples. |
 
-The full proposal is preserved in that module. Consumer REVISE remains binding;
-state representation and assertion/catch model choices are unresolved. This
+The full proposal is preserved in that module. Consumer approval covers precise
+contract corrections only; implementation and semantic-owner approval remain outstanding;
+H8465 selects the typed overlay; its detailed relations and assertion/catch model
+still require review and proof. This
 documentation checkpoint does not close `Solidity.Goals.lowerLoopsCorrect`.
