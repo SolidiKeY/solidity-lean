@@ -1,0 +1,178 @@
+import Solidity.Source.ModelWidthV2.Evaluation
+
+/-! Controls for the unfrozen carrier/typing prototype. These do not prove
+producer success, arithmetic evaluation, or accepted-input completeness. -/
+namespace Solidity.Examples.Source.ModelWidthV2
+
+open Solidity.Source.ModelWidthV2
+
+/-- The caller carrier admits 255 even at metadata width seven. There is no
+new requirement that an existing caller value fit its metadata width. -/
+def wideCaller (E : Solidity.Source.Env) : Value E.layout uint7 :=
+  .int 255 (by decide)
+
+/-- Zero and greater-than-256 metadata are representable without premises. -/
+example : (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 0⟩).erase = uint7.erase ∧
+    (Solidity.Source.ModelWidthV2.Ty.integer ⟨false, 257⟩).erase = uint7.erase := ⟨rfl, rfl⟩
+
+/-- Erasure sharing does not authorize relabelling the intrinsic local. -/
+theorem cannot_relabel_seven_as_eight :
+    ¬ Nonempty (Solidity.Source.ModelWidthV2.Idx [uint7] (.integer ⟨false, 8⟩)) := by
+  rintro ⟨i⟩
+  cases i with
+  | there i => cases i
+
+/-- The local stays at slot one, behind an unrelated Boolean caller. -/
+def callerIndex : Solidity.Source.ModelWidthV2.Idx [.source .bool, uint7] uint7 := .there .here
+
+example : callerIndex.erase =
+    (Solidity.Source.Idx.there .here :
+      Solidity.Source.Idx [ .bool, .int Solidity.Source.IntTy.u256 ]
+        (.int Solidity.Source.IntTy.u256)) := rfl
+
+/-- A model assignment is intrinsically typed at that exact slot. -/
+def callerAssignment (E : Solidity.Source.Env) :
+    Expr E [.source .bool, uint7] uint7 :=
+  .assign callerIndex (.integer (wideCaller E))
+
+/-- Actual Source local lookup observes the unchanged wide caller value. -/
+example (E : Solidity.Source.Env) :
+    (Solidity.Source.Locals.cons (.bool true)
+      (.cons (wideCaller E) .nil)).get callerIndex.erase = wideCaller E := rfl
+
+/-- Updating the transported integer slot leaves the Boolean prefix intact. -/
+example (E : Solidity.Source.Env) (v : Value E.layout uint7) :
+    ((Solidity.Source.Locals.cons (.bool true)
+      (.cons (wideCaller E) .nil)).set callerIndex.erase v).get .here =
+      Solidity.Source.Val.bool true := rfl
+
+/-- A real Source typing derivation can feed the explicit integer embedding.
+This establishes a typing endpoint, not evaluation compatibility. -/
+def legacyTypedOperand {C : Solidity.Source.Ctx} {e : Solidity.Source.Syn .expr}
+    {t : Solidity.Source.IntTy} (d : Solidity.Source.Typed C e (.int t)) :
+    Expr C.env (C.tys.map Solidity.Source.ModelWidthV2.Ty.source) (.integer (Integer.ofSource t)) :=
+  .fromSourceInteger (liftTyped d)
+
+/-- Duplicate names are not collapsed by carrier erasure. -/
+example :
+    (eraseLocals [("x", uint7), ("x", .source .bool)]).map Prod.fst =
+      ["x", "x"] := eraseLocals_names _
+
+example : (eraseLocals [("x", uint7), ("x", .source .bool)]).length = 2 :=
+  eraseLocals_length _
+
+example (t : Solidity.Source.IntTy) :
+    (Integer.ofSource t).signed = t.signed ∧
+    (Integer.ofSource t).bits = t.bits :=
+  ⟨Integer.ofSource_signed t, Integer.ofSource_bits t⟩
+
+/-- A mixed context selects only the intrinsically typed integer slot. -/
+def selectCaller : Embedding [uint7] [.source .bool, uint7] :=
+  .skip (.keep .nil)
+
+/-- An effectful failing computation retains both its local write and the
+entire replacement post-state. The skipped Boolean slot survives unchanged. -/
+example (E : Solidity.Source.Env) (s s' : Solidity.Source.St E)
+    (old : Value E.layout uint7) (b : Bool) :
+    (selectCaller.lift (do
+      Solidity.Source.EM.setLocals (.cons (wideCaller E) .nil)
+      Solidity.Source.EM.setSt s'
+      Solidity.Source.EM.halt (α := Unit) (.revert []))).run
+        (.cons (.bool b) (.cons old .nil), s) =
+      (.error (.revert []), (.cons (.bool b) (.cons (wideCaller E) .nil), s')) := rfl
+
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (a b : Solidity.Source.Locals E.layout (eraseCtx Γ)) :
+    e.project (e.writeback outer a) = a ∧
+    e.writeback outer (e.project outer) = outer ∧
+    e.writeback (e.writeback outer a) b = e.writeback outer b :=
+  ⟨e.project_writeback outer a, e.writeback_project outer, e.writeback_writeback outer a b⟩
+
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ)) (i : Solidity.Source.ModelWidthV2.Idx Γ τ)
+    (v : Value E.layout τ) :
+    (e.project outer).get i.erase = outer.get (e.index i).erase ∧
+    e.writeback outer (inner.set i.erase v) =
+      (e.writeback outer inner).set (e.index i).erase v :=
+  ⟨e.project_get outer i, e.writeback_set outer inner i v⟩
+
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} {τ : Solidity.Source.ModelWidthV2.Ty} (e : Embedding Γ Δ) (i j : Solidity.Source.ModelWidthV2.Idx Γ τ)
+    (h : e.index i = e.index j) : i = j := e.index_injective h
+
+example (E : Solidity.Source.Env) (b : Bool) (x y : Value E.layout uint7) :
+    (selectCaller.writeback (.cons (.bool b) (.cons x .nil)) (.cons y .nil)).get .here =
+      Solidity.Source.Val.bool b :=
+  selectCaller.writeback_skipped .here .here _ _
+
+example {Γ Δ : Solidity.Source.ModelWidthV2.Ctx} (E : Solidity.Source.Env) (e : Embedding Γ Δ)
+    (m : Solidity.Source.EM E (eraseCtx Γ) Unit)
+    (outer : Solidity.Source.Locals E.layout (eraseCtx Δ))
+    (inner : Solidity.Source.Locals E.layout (eraseCtx Γ))
+    (s s' : Solidity.Source.St E) (halt : Solidity.Source.Halt)
+    (h : m.run (e.project outer, s) = (.error halt, (inner, s'))) :
+    (e.lift m).run (outer, s) = (.error halt, (e.writeback outer inner, s')) :=
+  e.lift_result m outer s s' (.error halt) inner h
+
+/-- Legacy conversion preserves the value, and cannot fail due to widening. -/
+example (E : Solidity.Source.Env) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val E.layout (.int t)) :
+    Solidity.Source.convVal (.int (Integer.ofSource t).carrier) v =
+      .ok (legacyInteger v) ∧ (legacyInteger v).key = v.key :=
+  ⟨legacyInteger_conv v, legacyInteger_key v⟩
+
+/-- Widening a failed computation preserves its replacement post-state. -/
+example (E : Solidity.Source.Env) (s s' : Solidity.Source.St E)
+    (halt : Solidity.Source.Halt) :
+    (widenAction (t := Solidity.Source.IntTy.u8) (do
+      Solidity.Source.EM.setSt s'
+      Solidity.Source.EM.halt halt)).run (Solidity.Source.Locals.nil, s) =
+      (.error halt, (Solidity.Source.Locals.nil, s')) := by
+  rw [widenAction_run]
+  rfl
+
+/-- The legacy adapter adds no timeout horizon or evaluation step. -/
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {t : Solidity.Source.IntTy}
+    (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (e : Solidity.Source.RExpr E Γ (.int t))
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    (evalSourceInteger G F 0 e).run initial = (.error .timeout, initial) := by
+  rw [evalSourceInteger_run]
+  rfl
+
+#print axioms legacyInteger_conv
+#print axioms widenAction_run
+#print axioms Embedding.lift_result
+#print axioms Embedding.writeback_skipped
+#print axioms cannot_relabel_seven_as_eight
+#print axioms Solidity.Source.ModelWidthV2.uint7_carrier
+
+/-- Actual model callers round-trip for every metadata width, not just byte widths. -/
+example (D : Solidity.Source.Layout) (t : Integer) (v : t.prim.Denote) :
+    toModel (D := D) t (ofModel (D := D) t v) = v :=
+  toModel_ofModel t v
+
+example (D : Solidity.Source.Layout) (t : Integer) (v : Value D (.integer t)) :
+    ofModel t (toModel t v) = v := ofModel_toModel t v
+
+example (t : Integer) :
+    .int t.carrier = Solidity.Source.Agreement.sourceTy t.prim := carrier_eq_sourceTy t
+
+/-- The actual uint model value200 is retained even at metadata width0 or7. -/
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (ofModel (D := D) ⟨false, bits⟩ ⟨200, by decide⟩).key = some 200 := rfl
+
+/-- Signed values outside narrow metadata also retain their full model value. -/
+example (D : Solidity.Source.Layout) (bits : Nat) :
+    (ofModel (D := D) ⟨true, bits⟩ ⟨-129, by decide⟩).key = some (-129) := rfl
+
+example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val D (.int t)) :
+    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key :=
+  legacyInteger_model v
+
+#print axioms ofModel_toModel
+#print axioms toModel_ofModel
+#print axioms toModel_observe
+
+end Solidity.Examples.Source.ModelWidthV2

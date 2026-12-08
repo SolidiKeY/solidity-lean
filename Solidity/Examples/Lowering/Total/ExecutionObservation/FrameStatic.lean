@@ -298,4 +298,52 @@ theorem proposal_snapshot_static_fields :
   rw [proposal_snapshot_static_success] at hq
   cases hq
 
+/-- `if (b) {}` reads the same caller slot in the decoded Source body and
+first emitted native condition. At the retained native seed it reads false,
+while the Source caller is true. The same pipeline also admits a runtime input
+whose local is true: its receipt alone does not select initialization authority.
+This is a read-agreement obstruction, not a complete-result counterexample
+(the branches are empty), a state relation or a refinement certificate. -/
+theorem caller_seed_pipeline_read_boundary (kernel : Solidity.Goals.elabKernelTotal)
+    (G : Source.Glob
+      (Source.Syn.unit
+        (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env)
+    (F : Source.Fr)
+    (st : Source.St
+      (Source.Syn.unit
+        (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env) :
+    ∃ (r : Request) (o : ProductionOutput) (after : Solidity.Correctness.Lowering.Checker.Snapshot)
+      (parts : SProg r.contract) (p : Blk r.contract r.context.ctx)
+      (i : Idx r.context.ctx (.val .bool)),
+      r.pipeline o after parts p ∧
+      p = ⟨r.context.ctx, .cons (.ite (.simple (.local i)) .nil .nil) .nil⟩ ∧
+      Decode.decode r = some
+        ⟨(Source.Syn.unit
+          (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+          [], false, .body, [.bool], [.bool],
+          .stmt (.ifThen (.local .here) (.block .nil)) .nil⟩ ∧
+      IntrinsicExhaustionSites.PipelineObservation r o after parts p
+        (FrameExecution.LiteralSeed.state r.contract r.context.ctx)
+        (Solidity.ExecutionObservation.execute p.2
+          (FrameExecution.LiteralSeed.state r.contract r.context.ctx)) ∧
+      (Val.simple (Simple.local i)).evalT
+        (FrameExecution.LiteralSeed.state r.contract r.context.ctx) = .ok false ∧
+      (Source.evalE G F 1 (.local (.here : Source.Idx [.bool] .bool))).run
+        (.cons (.bool true) .nil, st) =
+        (.ok (.val (.bool true)), (.cons (.bool true) .nil, st)) ∧
+      ∃ other : State r.contract r.context.ctx,
+        IntrinsicExhaustionSites.PipelineObservation r o after parts p other
+          (Solidity.ExecutionObservation.execute p.2 other) ∧
+        (Simple.local i).evalT other = true ∧
+        (Val.simple (Simple.local i)).evalT other ≠ .ok false := by
+  obtain ⟨hp, hd, _, ho, hs, _, hf, _⟩ :=
+    FrameSemanticAdapterV2.CallerCondition.first_read_seed_obstruction
+      kernel G F st 0
+  refine ⟨_, _, _, _, _, ?_, hp, ?_, hd, ho, ?_, hs, ?_⟩
+  · exact .here
+  · rfl
+  · exact hf
+  · exact FrameSemanticAdapterV2.pipeline_allows_true_local hp
+      (FrameExecution.LiteralSeed.state _ _) _
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
