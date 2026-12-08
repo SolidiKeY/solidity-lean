@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 /-! Controls for the callback functional. These deliberately exercise supplied
 callbacks; they do not claim a recursively closed public entry. -/
@@ -181,3 +182,56 @@ theorem alias_unchecked_placement (k : Callbacks C) (counter : Nat) (memo : Call
   exact unchecked_negation_placed C k _ "se01" "se1" 8 8 counter [] [] _ memo rfl rfl
 
 end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
+
+namespace Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.ComputationCompatibility
+variable [FreshNames]
+
+/-- The extracted lookup preserves exact caller spelling, metadata and physical slot. -/
+theorem rawFind_eq (Γ : ECtx) (x : String) : UncheckedNegationProducerV2.rawFind Γ x = UncheckedNegationComputationV2.rawFind Γ x := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    simp only [UncheckedNegationProducerV2.rawFind, UncheckedNegationComputationV2.rawFind, ih]
+
+/-- The raw capture preserves its complete action, including allocation errors. -/
+theorem uintCaptureRaw_eq (C : Contract) (a : String) :
+    UncheckedNegationProducerV2.uintCaptureRaw C a = UncheckedNegationComputationV2.uintCaptureRaw C a := by
+  simp only [UncheckedNegationProducerV2.uintCaptureRaw, UncheckedNegationComputationV2.uintCaptureRaw, rawFind_eq]
+  rfl
+
+/-- The extracted writeback preserves width checks, errors and both state layers. -/
+theorem assignRaw_eq (C : Contract) (rc : ElabRec C) (d r : String) :
+    UncheckedNegationProducerV2.assignRaw C rc d r = UncheckedNegationComputationV2.assignRaw C rc d r := by
+  simp only [UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignRaw, rawFind_eq]
+  rfl
+
+/-- All returned expression forms preserve the original assignment fallback. -/
+theorem assignCapturedRaw_eq (C : Contract) (rc : ElabRec C) (d : String) (r : RawExpr) :
+    UncheckedNegationProducerV2.assignCapturedRaw C rc d r = UncheckedNegationComputationV2.assignCapturedRaw C rc d r := by
+  cases r <;> simp only [UncheckedNegationProducerV2.assignCapturedRaw, UncheckedNegationComputationV2.assignCapturedRaw, assignRaw_eq]
+
+/-- Extraction preserves the full negation action for every width and callback record. -/
+theorem produceRaw_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.produceRaw C rc n d a = UncheckedNegationComputationV2.produceRaw C rc n d a := by
+  simp only [UncheckedNegationProducerV2.produceRaw, UncheckedNegationComputationV2.produceRaw, uintCaptureRaw_eq, assignCapturedRaw_eq]
+  rfl
+
+/-- The internal hook is identical; this equation does not authorize unguarded installation. -/
+theorem withRawHook_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.withRawHook C rc n d a = UncheckedNegationComputationV2.withRawHook C rc n d a := by
+  simp only [UncheckedNegationProducerV2.withRawHook, UncheckedNegationComputationV2.withRawHook, produceRaw_eq]
+  rfl
+
+/-- The guarded endpoint preserves the complete action on all accepted and unmatched inputs. -/
+theorem statementRaw_eq (C : Contract) (rc : ElabRec C) (s : RawStmt) :
+    UncheckedNegationProducerV2.statementRaw C rc s = UncheckedNegationComputationV2.statementRaw C rc s := by
+  simp only [UncheckedNegationProducerV2.statementRaw, UncheckedNegationComputationV2.statementRaw, withRawHook_eq]
+  rfl
+
+example : @UncheckedNegationProducerV2.occupied = @UncheckedNegationComputationV2.occupied := rfl
+example : @UncheckedNegationProducerV2.start = @UncheckedNegationComputationV2.start := rfl
+example : @UncheckedNegationProducerV2.reserved = @UncheckedNegationComputationV2.reserved := rfl
+example : @UncheckedNegationProducerV2.generatedNeg = @UncheckedNegationComputationV2.generatedNeg := rfl
+example : @UncheckedNegationProducerV2.originalNeg = @UncheckedNegationComputationV2.originalNeg := rfl
+end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.ComputationCompatibility
