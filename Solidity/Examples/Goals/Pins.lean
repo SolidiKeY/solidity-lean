@@ -233,25 +233,25 @@ run_cmd withoutModifyingEnv do
         · cases hc : ($same:ident) (($forget:ident) task)
               (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
           | none =>
-            simpa only [$current:ident, findBefore, hf, hc, ↓reduceDIte] using ih
+            simpa only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
           | some witness =>
             cases witness
-            simp only [$current:ident, findBefore, hf, hc, ↓reduceDIte]
+            simp only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte]
         · by_cases hle : (($entryFuel:ident) entry) ≤ fuel
           · cases hr : (($entryResult:ident) entry) with
             | error err =>
-              simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceDIte] using ih
+              simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceIte, ↓reduceDIte] using ih
             | ok result =>
               cases result with
               | none =>
-                simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceDIte] using ih
+                simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceIte, ↓reduceDIte] using ih
               | some n =>
                 cases hc : ($same:ident) (($forget:ident) task)
                     (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
                 | none =>
-                  simpa only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceDIte] using ih
+                  simpa only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceIte, ↓reduceDIte] using ih
                 | some witness =>
                   cases witness
-                  simp only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceDIte]
-          · simpa only [$current:ident, findBefore, hf, hle, ↓reduceDIte] using ih))
+                  simp only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceIte, ↓reduceDIte]
+          · simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
