@@ -425,7 +425,7 @@ def reviewed_routes(graph):
     routes deliberately do not infer entire H55/H62 trees from the gate.
     """
     repo = graph.repo
-    audited_blobs = {'scripts/coord-tools/gate.sh': '62140c5ab8634be0f653c62f8a4209cc5a4c621e', 'scripts/ci/checks-fast.sh': '1c8afe874d11e05b48987cbdb212a794e0e2cef3', 'scripts/check-trust.sh': '7c93af4335a60c0def576b35d78f1d07a84cfca4', 'scripts/check-trust.mjs': '9a4e8eb53b3a1fb68d7ef8ac8c439600475b7e2d', 'scripts/check-testsuite.sh': '312daf403db3c45a7c26a0d3704febd0099ea2a9', 'scripts/h62/item1/p16-generator/check.py': '1222082617c3db1ba6df27c083ae8ebd71f3d86c', 'scripts/h62/item1/p16-generator/generate.py': 'acc6d61d9795970da38c0dd88f03de169f4ccfdc', 'tests/h28-sol/non-vacuity/kernel.py': '7190d611d05931e9aebe509685fbc16fbc6a686d'}
+    audited_blobs = {'scripts/coord-tools/gate.sh': '9a1cdd35b73642db1530046f374d4c3da8f9c1a8', 'scripts/ci/checks-fast.sh': '1c8afe874d11e05b48987cbdb212a794e0e2cef3', 'scripts/check-trust.sh': '7c93af4335a60c0def576b35d78f1d07a84cfca4', 'scripts/check-trust.mjs': '9a4e8eb53b3a1fb68d7ef8ac8c439600475b7e2d', 'scripts/check-testsuite.sh': '312daf403db3c45a7c26a0d3704febd0099ea2a9', 'scripts/h62/item1/p16-generator/check.py': '1222082617c3db1ba6df27c083ae8ebd71f3d86c', 'scripts/h62/item1/p16-generator/generate.py': 'acc6d61d9795970da38c0dd88f03de169f4ccfdc', 'tests/h28-sol/non-vacuity/kernel.py': '7190d611d05931e9aebe509685fbc16fbc6a686d'}
     def audited(path):
         return path in repo.tree and repo.tree[path][2] == audited_blobs.get(path)
     routes = [

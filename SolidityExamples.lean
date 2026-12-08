@@ -571,6 +571,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequ
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
+import Solidity.Examples.Lowering.Total.FullDomain.BodyPathsAcceptance
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
@@ -604,6 +605,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StatePrimitives
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes

@@ -37,6 +37,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Correctness/Lowering/Total/ConstructorPlacement.lean` | [constructor-placement.md](unchecked-arithmetic.d/constructor-placement.md) |  |
 | `Examples/Lowering/Total/ConstructorPlacement.lean` | [constructor-placement.md](unchecked-arithmetic.d/constructor-placement.md) |  |
+| `Examples/Lowering/Total/FullDomain/BodyPathsAcceptance.lean` | [e2b-body-path-diagnostics-axioms.md](unchecked-arithmetic.d/e2b-body-path-diagnostics-axioms.md) |  |
 | `Correctness/Lowering/Total/CallSpellExt.lean` | [e2b-call-spelling-ext.md](unchecked-arithmetic.d/e2b-call-spelling-ext.md) |  |
 | `Examples/Lowering/Total/CallSpellExt.lean` | [e2b-call-spelling-ext.md](unchecked-arithmetic.d/e2b-call-spelling-ext.md) |  |
 | `Correctness/Lowering/Total/Decode/Tables.lean` | [e2b-decoder-rest.md](unchecked-arithmetic.d/e2b-decoder-rest.md) |  |
@@ -127,6 +128,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowReference/Outcomes.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Examples/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Examples/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | [e2b-recursive-observation-policy-rest.md](unchecked-arithmetic.d/e2b-recursive-observation-policy-rest.md) |  |
