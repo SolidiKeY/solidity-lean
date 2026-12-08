@@ -132,7 +132,6 @@ example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   refine ⟨out, ?_⟩
   simpa only [hf] using run
 
-
 /-- The first bare pass allocates twice; duplicate brk and the second pass are reuses. -/
 example [FreshNames] (alias : String) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
     let nb : RawExpr := .unop .not (.name (FreshNames.name "brk" 5))
@@ -195,7 +194,6 @@ example (b k r : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   dsimp only [orderedNames, selectStep, selected, RawExpr.andAll] at detail
   exact ⟨detail.1, detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected]),
     detail.2.2.2.1 _ (by simp [orderedNames, selectStep, selected])⟩
-
 
 /-- A missing for condition still allocates the real continue flag and restores the caller. -/
 example [FreshNames] (sc : ElabScope) (locals : ECtx) (n : Nat) (memo : CallMemo) :
@@ -443,5 +441,52 @@ example (b k : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   have origin := lowerLoop_slot_origins_v2 (some []) _ out ab initial final sc (locals, n)
     (locals, n + 2) memo memo names 0 (Nat.le_refl _) run
   exact ⟨origin .ret _ rfl, origin .brk _ rfl⟩
+
+/-- Empty production bodies still thread arbitrary scope, locals and memo into
+an ordered guard traversal at the computed protected-name floor. -/
+theorem empty_body_guard_threading [FreshNames] (rs : Option (List String)) (outer : LoopFlags) (ks : List Abrupt)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let n := ValuesV2.nextIndex (Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals) start
+    let (xs, final, last) := orderedNames ks (entry outer) n
+    ((((do let _ ← lowerList rs []
+           ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
+         LowerM (List RawExpr)).run (entry outer)).run sc).run (locals, n)).run memo =
+      .ok (((xs.map (fun x => RawExpr.unop .not (.name x)), final), (locals, last)), memo) := by
+  let n := ValuesV2.nextIndex (Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals) start
+  have run : ((((lowerList rs []).run (entry outer)).run sc).run (locals, n)).run memo =
+      .ok (((([], []), entry outer), (locals, n)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ rs [] (Nat.lt_succ_self _)]
+    rfl
+  have receipt := entry_body_guard_receipt rs [] [] [] ks outer (entry outer) sc locals memo
+    (locals, n) memo extra start run
+  exact receipt.2.2.2.1
+
+/-- A real break body allocates once, duplicate break visits reuse it, and an
+arbitrary held return spelling survives before a fresh continue visit. -/
+theorem break_duplicate_guard_threading [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo)
+    (extra : List String) (start : Nat) :
+    let n := ValuesV2.nextIndex (Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals) start
+    let outer : LoopFlags := { ret := some alias, inLoop := true }
+    let final : LoopFlags :=
+      { brk := some (FreshNames.name "brk" n), cnt := some (FreshNames.name "cnt" (n + 1)),
+        ret := some alias, inLoop := true }
+    ((((do let _ ← lowerList none [.brk]
+           let _ ← [.brk, .brk, .ret].mapM fun j =>
+             do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+           LoopFlags.flag .cnt : LowerM String).run (entry outer)).run sc).run
+        (locals, n)).run memo =
+      .ok (((FreshNames.name "cnt" (n + 1), final), (locals, n + 1 + 1)), memo) := by
+  let n := ValuesV2.nextIndex (Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals) start
+  let outer : LoopFlags := { ret := some alias, inLoop := true }
+  let bodyfl : LoopFlags :=
+    { brk := some (FreshNames.name "brk" n), ret := some alias, inLoop := true }
+  have run : ((((lowerList none [.brk]).run (entry outer)).run sc).run (locals, n)).run memo =
+      .ok (((([.setBool (FreshNames.name "brk" n) true], [.brk]), bodyfl), (locals, n + 1)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have receipt := entry_body_guard_receipt none [.brk] _ [.brk] [.brk] outer bodyfl sc locals memo
+    (locals, n + 1) memo extra start run
+  have fresh := receipt.2.2.2.2.2.2.2 [.brk, .brk, .ret] .cnt
+  exact (fresh rfl).1
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
