@@ -453,4 +453,103 @@ private theorem source_target_signed_boundary (D : Source.Layout)
       if_true]
     rfl
 
+/-- Empty Solidity contract used by the original signed-condition probe. -/
+private def probeContract : Contract := { vars := [] }
+
+/-- The existing finite structural hoister leaves this call-free signed condition intact. -/
+private theorem structural_condition_hoist [FreshNames]
+    (record : (RawExpr → ElabM (SProg probeContract × RawExpr)) → ElabRec probeContract)
+    (stmts : List RawStmt → ElabM (SProg probeContract))
+    (fb : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (counter : Nat) (memo : CallMemo) :
+    ElabHoist.hoistFuel probeContract record stmts fb 5
+      (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0))
+      { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo =
+      .ok ((([], .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)),
+        ([("a", .val .int), ("b", .val .int)], counter)), memo) := by
+  have leaf (rc : ElabRec probeContract) :
+      hoistWith probeContract rc (.num 0) = pure ([], .num 0) := by
+    have fold : (RawExpr.num 0).foldConst = .ok (.num 0) := by
+      simp [RawExpr.foldConst, RawExpr.constRat?, pure, Except.pure]
+    unfold hoistWith
+    rw [fold]
+    rfl
+  rw [ElabHoist.hoistFuel]
+  change (do
+    let (P, e) ← hoistBinopWith probeContract (ElabHoist.hoistFuel probeContract record stmts fb 4)
+      .lt (.binop .add (.name "a") (.name "b")) (.num 0)
+    let (Q, e) ← narrowCapture probeContract e
+    pure (P ++ Q, e)) _ _ _ = _
+  have hn : ElabHoist.hoistFuel probeContract record stmts fb 4 (.num 0) = pure ([], .num 0) := by
+    rw [ElabHoist.hoistFuel]
+    exact leaf _
+  have order : probeContract.evalOrder.binaryLeftToRight = false := rfl
+  simp only [hoistBinopWith, order, Bool.false_eq_true, if_false, hoistPairWith, hn,
+    pure_bind]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift]
+  simp only [powerDataNeeded, Bool.not_true, Bool.and_false, Bool.false_and,
+    Bool.false_eq_true, if_false]
+  simp only [captureBefore, RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast,
+    RawExpr.any, List.any_cons, List.any_nil, Bool.or_false, Bool.false_or,
+    Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift]
+  simp only [Option.isSome, Bool.false_and, Bool.false_eq_true, if_false,
+    ReaderT.pure]
+  have nh : hasNarrow probeContract [("a", .val .int), ("b", .val .int)]
+      (.binop .add (.name "a") (.name "b")) = false := by
+    let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
+      change (match lookupBy "a" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "a" with
+          | some (.prim p) => some (p, (lookupBy "a" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
+      change (match lookupBy "b" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "b" with
+          | some (.prim p) => some (p, (lookupBy "b" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have ts : intTyOf probeContract Γ (.binop .add (.name "a") (.name "b")) = some (.int, 256) := by
+      change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
+      rw [ta, tb]; rfl
+    have ns : checkedNarrow? probeContract Γ (.binop .add (.name "a") (.name "b")) = none := by
+      simp only [checkedNarrow?, ts]; rfl
+    have na : checkedNarrow? probeContract Γ (.name "a") = none := by
+      simp only [checkedNarrow?]
+    have nb : checkedNarrow? probeContract Γ (.name "b") = none := by
+      simp only [checkedNarrow?]
+    change hasNarrow probeContract Γ _ = false
+    simp only [hasNarrow, RawExpr.any, ns, na, nb, Option.isSome, Bool.or_false]
+  dsimp only [pure, Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  rw [nh]
+  simp only [Bool.false_eq_true, if_false, ReaderT.pure]
+  rfl
+
+/-- Actual Solidity callback assembly for the original signed condition; no fallback is used. -/
+private theorem original_signed_condition_hoist [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (counter : Nat) (memo : CallMemo) :
+    hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet
+      (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0))
+      { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo =
+      .ok ((([], .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)),
+        ([("a", .val .int), ("b", .val .int)], counter)), memo) := by
+  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+  exact structural_condition_hoist _ _ _ counter memo
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
