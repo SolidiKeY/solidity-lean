@@ -48,100 +48,6 @@ theorem hoistPair_word_factor (h : RawExpr → ElabM (SProg C × RawExpr))
     ReaderT.pure, StateT.pure, StateT.get, liftM,
     monadLift, MonadLift.monadLift, Except.bind, Except.pure]
 
-/-- A first sign factor closes structurally before the actual uint call. -/
-theorem hoistPair_factor_uint (stmt : RawStmt → ElabM (SProg C))
-    (depth : Nat) (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (a b : String)
-    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
-    (hb : Semantics.lookupBy b Γ = some (.val .int 256)) :
-    let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-      (.num (2 ^ 256 - 1)) (.num 1)
-    let word := RawExpr.call "uint" [.binop .div (.name a)
-      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-        (.unop .neg (.name b)) (.name b))]
-    hoistPairWith C (hoistDepth C stmt (depth+2)) factor word sc (Γ,k) memo =
-      (do let (P,e) ← hoistDepth C stmt (depth+2) word
-          pure (P,factor,e)) sc (Γ,k) memo := by
-  dsimp only
-  let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-    (.num (2 ^ 256 - 1)) (.num 1)
-  let word := RawExpr.call "uint" [.binop .div (.name a)
-    (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-      (.unop .neg (.name b)) (.name b))]
-  let h := hoistDepth C stmt (depth+2)
-  change hoistPairWith C h factor word sc (Γ,k) memo = (do let (P,e) ← h word; pure (P,factor,e)) sc (Γ,k) memo
-  have fr : h factor sc (Γ,k) memo = .ok ((([],factor),(Γ,k)),memo) :=
-    fullwidth_sign_factor_hoistDepth C stmt (depth+1) Γ k sc memo b
-  have br {α β : Type} (act : ElabM α) (f : α → ElabM β) :
-      (act >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← act sc (Γ,k) memo; f v sc st m) := rfl
-  have rr {α : Type} (f : ElabScope → ElabM α) :
-      (read >>= f) sc (Γ,k) memo = f sc sc (Γ,k) memo := rfl
-  have cr {α : Type} (f : ECtx → ElabM α) :
-      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
-  have pw : powerDataNeeded C sc Γ word = false := by simp [word, powerDataNeeded, RawExpr.any, List.attach_cons, List.attach_nil]
-  have nw : hasNarrow C Γ word = false := fullwidth_uint_hasNarrow C Γ a b ha hb
-  have ct : castTy? "uint" = some (.uint,256) := by
-    change castTy? ⟨['u','i','n','t']⟩ = _
-    unfold castTy? narrowTy?
-    simp only [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
-    simp only [show ("uint" : String).length = 4 from rfl]
-    simp only [show ['u','i','n','t'].take 4 = "uint".data from rfl,
-      decide_true, if_true, Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk]
-    rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
-    decide +kernel
-  have inc : word.hasIncDec = false := by simp [word, RawExpr.hasIncDec, RawExpr.any, ct, List.attach_cons, List.attach_nil]
-  have cast : word.hasCast = true := by simp [word, RawExpr.hasCast, RawExpr.any, ct]
-  unfold hoistPairWith
-  rw [br,fr]
-  simp only [bind, Except.bind]
-  simp only [pw, captureBefore, nw, inc, cast, List.any_cons, List.any_nil,
-    Bool.or_false, Bool.false_or, Bool.and_false, Bool.or_true, Bool.true_or, Bool.false_eq_true,
-    if_false, if_true, List.nil_append,
-    bind, pure, read, readThe, MonadReaderOf.read, ReaderT.read,
-    ctx, get, getThe, MonadStateOf.get, ReaderT.bind, StateT.bind,
-    ReaderT.pure, StateT.pure, StateT.get, liftM,
-    monadLift, MonadLift.monadLift, Except.bind, Except.pure]
-
-/-- Both actual binary schedules reduce to the uint call while preserving product positions. -/
-theorem hoistBinop_fullwidth_product (stmt : RawStmt → ElabM (SProg C))
-    (depth : Nat) (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (a b : String)
-    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
-    (hb : Semantics.lookupBy b Γ = some (.val .int 256)) :
-    let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-      (.num (2 ^ 256 - 1)) (.num 1)
-    let word := RawExpr.call "uint" [.binop .div (.name a)
-      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-        (.unop .neg (.name b)) (.name b))]
-    hoistBinopWith C (hoistDepth C stmt (depth+2)) .mulW word factor sc (Γ,k) memo =
-      (do let (P,e) ← hoistDepth C stmt (depth+2) word
-          pure (P,RawExpr.binop .mulW e factor)) sc (Γ,k) memo := by
-  dsimp only
-  let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-    (.num (2 ^ 256 - 1)) (.num 1)
-  let word := RawExpr.call "uint" [.binop .div (.name a)
-    (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
-      (.unop .neg (.name b)) (.name b))]
-  let h := hoistDepth C stmt (depth+2)
-  change hoistBinopWith C h .mulW word factor sc (Γ,k) memo = (do let (P,e) ← h word; pure (P,RawExpr.binop .mulW e factor)) sc (Γ,k) memo
-  have br {α β : Type} (act : ElabM α) (f : α → ElabM β) :
-      (act >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← act sc (Γ,k) memo; f v sc st m) := rfl
-  have left := hoistPair_word_factor C h word b sc (Γ,k) memo
-  have right := hoistPair_factor_uint C stmt depth Γ k sc memo a b ha hb
-  change hoistPairWith C h word factor sc (Γ,k) memo = _ at left
-  change hoistPairWith C h factor word sc (Γ,k) memo = _ at right
-  unfold hoistBinopWith
-  cases order : C.evalOrder.binaryLeftToRight
-  all_goals simp only [Bool.false_eq_true, if_false, if_true]
-  all_goals rw [br]
-  · rw [right]
-    simp only [br]
-    cases he : h word sc (Γ,k) memo
-    all_goals simp only [h,word] at he
-    all_goals simp only [he,bind,Except.bind]
-    all_goals rfl
-  · rw [left]
-    simp only [br]
-    cases h word sc (Γ,k) memo <;> rfl
-
 /-- Word multiplication contributes no final narrow capture in any raw context. -/
 theorem narrowCapture_mulW (Γ : ECtx) (a b : RawExpr)
     (k : Nat) (sc : ElabScope) (memo : CallMemo) :
@@ -253,6 +159,38 @@ theorem hoistBinop_fullwidth_with (h : RawExpr → ElabM (SProg C × RawExpr)) (
   · rw [left]
     simp only [br]
     cases h word sc (Γ,k) memo <;> rfl
+
+/-- A first sign factor closes structurally before the actual uint call. -/
+theorem hoistPair_factor_uint (stmt : RawStmt → ElabM (SProg C))
+    (depth : Nat) (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (a b : String)
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256)) :
+    let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)
+    let word := RawExpr.call "uint" [.binop .div (.name a)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.unop .neg (.name b)) (.name b))]
+    hoistPairWith C (hoistDepth C stmt (depth+2)) factor word sc (Γ,k) memo =
+      (do let (P,e) ← hoistDepth C stmt (depth+2) word
+          pure (P,factor,e)) sc (Γ,k) memo := by
+  exact hoistPair_factor_uint_with C (hoistDepth C stmt (depth+2)) Γ k sc memo a b ha hb
+    (fullwidth_sign_factor_hoistDepth C stmt (depth+1) Γ k sc memo b)
+
+/-- Both actual binary schedules reduce to the uint call while preserving product positions. -/
+theorem hoistBinop_fullwidth_product (stmt : RawStmt → ElabM (SProg C))
+    (depth : Nat) (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (a b : String)
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256)) :
+    let factor := RawExpr.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+      (.num (2 ^ 256 - 1)) (.num 1)
+    let word := RawExpr.call "uint" [.binop .div (.name a)
+      (.ternary (.binop .eqB (.name b) (.unop .neg (.num 1)))
+        (.unop .neg (.name b)) (.name b))]
+    hoistBinopWith C (hoistDepth C stmt (depth+2)) .mulW word factor sc (Γ,k) memo =
+      (do let (P,e) ← hoistDepth C stmt (depth+2) word
+          pure (P,RawExpr.binop .mulW e factor)) sc (Γ,k) memo := by
+  exact hoistBinop_fullwidth_with C (hoistDepth C stmt (depth+2)) Γ k sc memo a b ha hb
+    (fullwidth_sign_factor_hoistDepth C stmt (depth+1) Γ k sc memo b)
 
 /-- The structural product derives factor closure and reaches only its actual call fallback. -/
 theorem structural_fullwidth_product
