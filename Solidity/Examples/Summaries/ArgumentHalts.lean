@@ -50,6 +50,54 @@ theorem box_pre_at_failure :
   rw [holds_modal_iff, Args.runSt_declsThen, argument_reverts]
   exact ⟨trivial, nofun⟩
 
+/-- Solidity: `increment(d + 1)`, checked addition on the caller's first local. -/
+def overflowArguments : Args Library Caller [.val .uint] :=
+  .snoc .nil .uint (.user "x")
+    (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 rfl)))
+
+/-- Solidity: `d = 2**256 - 1`, the same caller frame and return target. -/
+def overflowing := caller (PrimTy.ofLit .uint (2 ^ 256 - 1) rfl)
+
+/-- Solidity: the checked `type(uint).max + 1` argument halts with the typed
+`revert` (no data), where solc 0.8.38 reverts with `Panic(0x11)`. -/
+theorem overflow_argument_reverts :
+    overflowArguments.evalT overflowing = .error .revert := rfl
+
+/-- Solidity: `r = increment(d + 1)` at `d = 2**256 - 1` returns the complete
+typed `revert` error before entering the certified body. -/
+theorem overflow_call_reverts (m : Modality) :
+    Stmt.run overflowing (.call "increment" overflowArguments target (spec m).body) =
+      .error .revert := rfl
+
+/-- Solidity: the box precondition admits the overflowing argument as well. -/
+theorem box_pre_at_overflow :
+    holds overflowing
+      (Fml.callPre overflowArguments (spec .box).requires (spec .box).modality) := by
+  unfold Fml.callPre
+  rw [holds_modal_iff, Args.runSt_declsThen, overflow_argument_reverts]
+  exact ⟨trivial, nofun⟩
+
+/-- The canonical export at the Library key, for one modality. -/
+private abbrev exported (m : Modality) :=
+  call_summary_sound (fun _ => Library) (fun _ => [.val .uint])
+    (fun _ => [.val .uint]) (fun _ => [.val .uint, .val .uint]) (fun _ => spec m) key
+
+/-- Solidity: through the directly certified route of the canonical export, the
+actual `increment(8 / 0)` run is exactly `.error .revert` (no state is
+returned), the box admits that halt and it is not a panic; likewise for
+`increment(d + 1)` at `d = 2**256 - 1`. -/
+theorem direct_box_halts :
+    (Stmt.run failing (.call "increment" arguments target (spec .box).body) = .error .revert ∧
+      (spec .box).modality.onTHalt .revert ∧ THalt.revert ≠ .panic) ∧
+    (Stmt.run overflowing (.call "increment" overflowArguments target (spec .box).body) =
+        .error .revert ∧
+      (spec .box).modality.onTHalt .revert ∧ THalt.revert ≠ .panic) :=
+  ⟨⟨call_reverts .box, ((exported .box).1 (certified .box) "increment" arguments target
+      failing box_pre_at_failure).1 .revert (call_reverts .box)⟩,
+   ⟨overflow_call_reverts .box, ((exported .box).1 (certified .box) "increment"
+      overflowArguments target overflowing box_pre_at_overflow).1 .revert
+      (overflow_call_reverts .box)⟩⟩
+
 /-- Solidity: direct certification rejects `increment(8 / 0)` under the
 diamond because revert is not an allowed diamond halt. -/
 theorem direct_diamond_rejects :
@@ -83,6 +131,24 @@ theorem cached_diamond_rejects :
         (by rw [accepted]; trivial)
       "increment" arguments target failing pre
   exact nomatch (outcomes.1 .revert (call_reverts .diamond)).1
+
+/-- Solidity: through the cache-accepted route of the canonical export (an
+actual `proved` hit), the same two runs are exactly `.error .revert`, admitted
+by the box and not a panic. -/
+theorem cached_box_halts :
+    ((cache .box).check key (fun _ => none)).1 = some (.proved (certified .box)) ∧
+    (Stmt.run failing (.call "increment" arguments target (spec .box).body) = .error .revert ∧
+      (spec .box).modality.onTHalt .revert ∧ THalt.revert ≠ .panic) ∧
+    (Stmt.run overflowing (.call "increment" overflowArguments target (spec .box).body) =
+        .error .revert ∧
+      (spec .box).modality.onTHalt .revert ∧ THalt.revert ≠ .panic) :=
+  ⟨accepted .box,
+   ⟨call_reverts .box, ((exported .box).2 (cache .box) (fun _ => none)
+      (by rw [accepted]; trivial) "increment" arguments target failing
+      box_pre_at_failure).1 .revert (call_reverts .box)⟩,
+   ⟨overflow_call_reverts .box, ((exported .box).2 (cache .box) (fun _ => none)
+      (by rw [accepted]; trivial) "increment" overflowArguments target overflowing
+      box_pre_at_overflow).1 .revert (overflow_call_reverts .box)⟩⟩
 
 /-- Solidity: changing only `d` to 2 evaluates the same argument to 4. -/
 theorem argument_succeeds :
