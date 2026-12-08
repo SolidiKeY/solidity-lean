@@ -963,7 +963,7 @@ theorem candidateJ_transfer_obstruction (D : Source.Layout)
   have balances :
       ((wideTransferSeed D L T).world.accounts 0).balance = Source.Monetary.wide ∧
       ((wideTransferSeed D L T).world.accounts 1).balance = 0 := by
-    constructor <;> simp [wideTransferSeed, Source.Account.withBalance, ne, Ne.symm ne]
+    constructor <;> simp [wideTransferSeed, Source.Account.withBalance, Ne.symm ne]
   have execution : (wideTransferSeed D L T).transferNat 0 1 1 =
       some (wideTransferResult D L T) := by
     simp only [Source.ExecState.transferNat, ne, if_false, balances.1, balances.2]
@@ -981,5 +981,26 @@ theorem candidateJ_transfer_obstruction (D : Source.Layout)
     rfl
   · intro a c v i st
     exact Source.rollback_transferNat _ _ ne 1 execution a c v i st
+
+
+/-- The selected balance relation alone cannot make transfer acceptance
+commute for all Source states. This balance-only operation-level claim is
+refuted; no full-J relation or reached native call is asserted. -/
+example (D : Source.Layout) (L T : Roadmap.Address → Source.SPath → Source.STy)
+    {C : Contract} {G : Ctx} (base : State C G) :
+    ¬ (∀ initial : Source.ExecState D L T,
+      ∀ (low : PrimTy.uint.Denote) (high : Nat),
+        (initial.world.accounts 0).balance =
+          low.1.toNat + Source.Monetary.wordLimit * high →
+        (initial.transferNat 0 1 1).isSome =
+          ({ base with selfBalance := low, net := [] } : State C G).canPay
+            (Simulation.wordDenote ⟨1, by decide⟩)
+            (Simulation.wordDenote ⟨1, by decide⟩)) := by
+  intro commutes
+  obtain ⟨low, high, reconstructed, _, _, raw, _, execution, _, _, _, _, _, funding⟩ :=
+    candidateJ_transfer_obstruction D L T base
+  have bad := commutes (wideTransferSeed D L T) low high (raw.trans reconstructed)
+  rw [execution, funding] at bad
+  cases bad
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
