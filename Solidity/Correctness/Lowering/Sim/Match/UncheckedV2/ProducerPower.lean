@@ -1481,4 +1481,20 @@ theorem signed_power_check_result [FreshNames] {E : Source.Env}
     baseType baseIndex exponentType exponentIndex, arithmetic]
   exact congrArg Except.ok (congrArg Except.ok (Subtype.ext wrapped))
 
+/-- Signed power readback is invariant under the full-word base conversion. -/
+theorem signed_power_conversion (width : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256) (x : Int) (n : Nat) :
+    (SignedWidthCasts.ty width valid).wrap ((Source.IntTy.u256.wrap x)^n) =
+      (SignedWidthCasts.ty width valid).wrap (x^n) := by
+  have narrow : Source.IntTy.u256.wrap x % ((2^width : Nat) : Int) =
+      x % ((2^width : Nat) : Int) := UnsignedNarrowing.word_then_narrow width valid.2.2 x
+  have residue : (Source.IntTy.u256.wrap x)^n % ((2^width : Nat) : Int) =
+      x^n % ((2^width : Nat) : Int) := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [Int.pow_succ, Int.pow_succ, Int.mul_emod ((Source.IntTy.u256.wrap x)^n),
+        Int.mul_emod (x^n), ih, narrow]
+  rw [SignedWidthCasts.wrap_eq, SignedWidthCasts.wrap_eq, residue]
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
