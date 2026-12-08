@@ -198,4 +198,67 @@ theorem capture_chain [FreshNames] {K : Contract} (names : NCtx) (t : Source.Int
     named, and_self, dite_true, bind, Except.bind, pure, Except.pure]
   all_goals rfl
 
+/-- Production obtains a local power's width and sign from its base lookup.
+The exponent name is unrestricted, retaining all compatible aliases. -/
+theorem local_power_type (K : Contract) (names : ECtx) (a b : String)
+    (p : PrimTy) (width : Nat)
+    (baseType : Semantics.lookupBy a names = some (.val p width)) :
+    intTyOf K names (.binop .powW (.name a) (.name b)) = some (p, width) := by
+  change (match Semantics.lookupBy a names with
+    | some (.val p n _) => some (p, n)
+    | some _ => some (.uint, 256)
+    | none => match K.rootType a with
+      | some (.prim p) => some (p, (Semantics.lookupBy a K.widths).getD 256)
+      | _ => some (.uint, 256)) = _
+  rw [baseType]
+
+/-- The actual signed preprocessing inserts the base word cast and signed
+result cast, without changing either operand name or imposing distinctness. -/
+theorem narrow_signed_local_power (K : Contract) (names : ECtx) (a b : String)
+    (width : Nat) (baseType : Semantics.lookupBy a names = some (.val .int width)) :
+    narrowPure K true names (.binop .powW (.name a) (.name b)) =
+      .ok (.call (tyName .int width)
+        [.binop .powW (.call "uint" [.name a]) (.name b)]) := by
+  have typed := local_power_type K names a b .int width baseType
+  simp [narrowPure, narrowWrapNode, typed, RawExpr.litVal?,
+    pure, Except.pure, bind, Except.bind]
+
+/-- The actual unsigned preprocessing retains the operand order and selects
+its modulus from the local base width, including the native-width case. -/
+theorem narrow_unsigned_local_power (K : Contract) (names : ECtx) (a b : String)
+    (width : Nat) (baseType : Semantics.lookupBy a names = some (.val .uint width)) :
+    narrowPure K true names (.binop .powW (.name a) (.name b)) =
+      .ok (if 256 ≤ width then .binop .powW (.name a) (.name b)
+        else .binop .mod (.binop .powW (.name a) (.name b)) (.num (2 ^ width))) := by
+  have typed := local_power_type K names a b .uint width baseType
+  by_cases wide : 256 ≤ width <;>
+    simp [narrowPure, narrowWrapNode, typed, wide,
+      pure, Except.pure, bind, Except.bind]
+
+open Solidity.Goals.Shrink.Lowering in
+/-- Actual standalone lowering selects this raw power fragment and preserves
+its full snapshot, including the counter and arbitrary memo contents. -/
+theorem lowered_receipt [FreshNames] (b : Body) (u : Emitted)
+    (destination base exponent : String) (site : b.site = .loop)
+    (input : b.input.raw = raw destination base exponent) (receipt : Lowered b u) :
+    u.output.raw = b.input.raw ∧ u.output.afterLower = b.input.before := by
+  rw [Lowered, site] at receipt
+  have run := receipt.2
+  rw [input, lowered] at run
+  obtain ⟨parts, memo⟩ := Prod.mk.inj (Except.ok.inj run)
+  obtain ⟨output, locals⟩ := Prod.mk.inj parts
+  refine ⟨output.symm.trans input.symm, ?_⟩
+  change Checker.Snapshot.mk u.output.afterLower.locals u.output.afterLower.memo =
+    Checker.Snapshot.mk b.input.before.locals b.input.before.memo
+  rw [locals, memo]
+
+open Solidity.Goals.Shrink.Lowering in
+/-- The actual raw fragment spells the typed derivation's Source input for
+any decoder table; ordinary power remains inside the explicit unchecked block. -/
+theorem source_spelling (tables : Total.Decode.Tables) (destination base exponent : String) :
+    Total.Spells.ItemsT tables .body (raw destination base exponent)
+      (sourceSyntax destination base exponent) := by
+  exact .unchecked (.stmt (.simple (.assign (.name destination)
+    (.binop rfl (.name base) (.name exponent) rfl))) .nil) .nil
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

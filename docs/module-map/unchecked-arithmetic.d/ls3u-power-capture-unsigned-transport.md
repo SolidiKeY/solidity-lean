@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Unsigned.lean` | Unsigned power execution and readback, exact errors, complete states, alias-safe local and effectful simulation for both pipeline orders. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Unsigned.lean` | Kernel controls for unsigned wrapping, zero exponent, boundary widths, aliases, evaluation order and failure propagation; no public elaborator receipt claim. |

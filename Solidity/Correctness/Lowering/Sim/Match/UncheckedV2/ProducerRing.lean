@@ -16,6 +16,57 @@ def rawOp : RingOp → BinOp
   | .sub => .subW
   | .mul => .mulW
 
+/-- Actual ring type inference reads both local operand types. The names may
+alias, and no global spelling or emitted-program premise is needed. -/
+theorem local_ring_type (K : Contract) (names : ECtx) (op : RingOp)
+    (a b : String) (p : PrimTy) (width : Nat)
+    (left : Semantics.lookupBy a names = some (.val p width))
+    (right : Semantics.lookupBy b names = some (.val p width)) :
+    intTyOf K names (.binop (rawOp op) (.name a) (.name b)) = some (p, width) := by
+  have named (x : String) (h : Semantics.lookupBy x names = some (.val p width)) :
+      intTyOf K names (.name x) = some (p, width) := by
+    change (match Semantics.lookupBy x names with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match K.rootType x with
+        | some (.prim p) => some (p, (Semantics.lookupBy x K.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [h]
+  cases op <;>
+    change joinIT (intTyOf K names (.name a)) (intTyOf K names (.name b)) = _
+  all_goals rw [named a left, named b right]; simp only [joinIT, Nat.max_self]
+
+/-- Actual signed preprocessing inserts both operand word casts and the
+width-specific result cast, retaining operand order and compatible aliases. -/
+theorem narrow_signed_local_ring (K : Contract) (names : ECtx) (op : RingOp)
+    (a b : String) (width : Nat)
+    (left : Semantics.lookupBy a names = some (.val .int width))
+    (right : Semantics.lookupBy b names = some (.val .int width)) :
+    narrowPure K true names (.binop (rawOp op) (.name a) (.name b)) =
+      .ok (.call (tyName .int width)
+        [.binop (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b])]) := by
+  have typed := local_ring_type K names op a b .int width left right
+  cases op <;>
+    simp only [rawOp, narrowPure, bind, Except.bind, pure, Except.pure, narrowWrapNode,
+      typed, BEq.rfl, Bool.and_self, ↓reduceIte, Bool.true_and, beq_iff_eq, reduceCtorEq,
+      RawExpr.litVal?, Bool.and_eq_true, decide_eq_true_eq, List.forIn_cons, List.forIn_nil] at *
+
+/-- Actual unsigned preprocessing uses the local width to select its modulus;
+word-width expressions stay unchanged. All local-name aliases are allowed. -/
+theorem narrow_unsigned_local_ring (K : Contract) (names : ECtx) (op : RingOp)
+    (a b : String) (width : Nat)
+    (left : Semantics.lookupBy a names = some (.val .uint width))
+    (right : Semantics.lookupBy b names = some (.val .uint width)) :
+    narrowPure K true names (.binop (rawOp op) (.name a) (.name b)) =
+      .ok (if 256 ≤ width then .binop (rawOp op) (.name a) (.name b)
+        else .binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2 ^ width))) := by
+  have typed := local_ring_type K names op a b .uint width left right
+  cases op <;> by_cases wide : 256 ≤ width <;>
+    simp only [rawOp, wide, not_false_eq_true, narrowPure, bind, Except.bind, pure,
+      Except.pure, narrowWrapNode, typed, Bool.true_and, beq_iff_eq, reduceCtorEq,
+      ↓reduceIte, Bool.and_eq_true, and_self, Bool.and_true, decide_eq_true_eq,
+      false_and, Bool.false_eq_true, RawExpr.litVal?, List.forIn_cons, List.forIn_nil] at *
+
 /-- One primitive local assignment, with aliases permitted among all names. -/
 def rawAssignment (op : RingOp) (dest left right : String) : RawStmt :=
   .assign (.name dest) (.binop (rawOp op) (.name left) (.name right))
@@ -519,6 +570,36 @@ def originalAssignment (op : RingOp) (dest left right : String) : RawStmt :=
   .assign (.name dest) (.binop
     (match op with | .add => .add | .sub => .sub | .mul => .mul)
     (.name left) (.name right))
+
+/-- Actual standalone lowering preserves the request's unchecked wrapper and
+ordinary operator, together with both complete producer state layers. The
+unchecked operator rewrite belongs to elaboration, not this lowering pass. -/
+theorem lower_unchecked_assignment [FreshNames] (op : RingOp)
+    (dest left right : String) (scope : ElabScope) (before : Checker.Snapshot) :
+    (((lowerAt none [.unchecked [originalAssignment op dest left right]]).run scope).run
+      before.locals).run before.memo =
+      .ok (([.unchecked [originalAssignment op dest left right]], before.locals),
+        before.memo) := by
+  apply Coverage.lowerAt_of_lowersTo
+  exact ⟨5, rfl⟩
+
+/-- A standalone production lowering receipt selects the wrapped fragment and
+preserves the complete input snapshot. Only input membership and the actual
+receipt are hypotheses; no desired output equality is assumed. -/
+theorem lowered_unchecked_assignment [FreshNames] (b : Body) (u : Emitted)
+    (op : RingOp) (dest left right : String) (site : b.site = .loop)
+    (raw : b.input.raw = [.unchecked [originalAssignment op dest left right]])
+    (receipt : Lowered b u) :
+    u.output.raw = b.input.raw ∧ u.output.afterLower = b.input.before := by
+  rw [Lowered, site] at receipt
+  have run := receipt.2
+  rw [raw, lower_unchecked_assignment] at run
+  obtain ⟨parts, memo⟩ := Prod.mk.inj (Except.ok.inj run)
+  obtain ⟨output, locals⟩ := Prod.mk.inj parts
+  refine ⟨output.symm.trans raw.symm, ?_⟩
+  change Checker.Snapshot.mk u.output.afterLower.locals u.output.afterLower.memo =
+    Checker.Snapshot.mk b.input.before.locals b.input.before.memo
+  rw [locals, memo]
 
 /-- Source spelling works for every decoder table. Wrapping operators belong
 in the rewritten program, not in the Source decoder's input. -/

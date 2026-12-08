@@ -70,6 +70,7 @@ import Solidity.Examples.Benchmark.Governance.AccessControl
 import Solidity.Examples.Benchmark.Governance.DutchAuction
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
 import Solidity.Examples.Benchmark.Governance.GovernorCounting
+import Solidity.Examples.Benchmark.Governance.ModelLeaves
 import Solidity.Examples.Benchmark.Governance.Multisig
 import Solidity.Examples.Benchmark.Governance.Ownable
 import Solidity.Examples.Benchmark.Governance.Ownable2Step
@@ -374,6 +375,8 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
+import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
+import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
@@ -511,6 +514,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
@@ -757,6 +761,7 @@ import Solidity.Examples.Source.DispatchTraversal.NamedAdmission
 import Solidity.Examples.Source.DispatchTraversal.NamedSelectedChild
 import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
+import Solidity.Examples.Source.ModelWidthV2
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure

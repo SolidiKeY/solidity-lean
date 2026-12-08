@@ -9,6 +9,7 @@ import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafReflection
+import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Run
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryCache
@@ -2380,9 +2381,11 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
@@ -4273,6 +4276,9 @@ import Solidity.Source.LibrarySemantics
 import Solidity.Source.LibraryTyping
 import Solidity.Source.Machine
 import Solidity.Source.MemoryLocalDelete
+import Solidity.Source.ModelWidthV2
+import Solidity.Source.ModelWidthV2.Evaluation
+import Solidity.Source.ModelWidthV2.Typing
 import Solidity.Source.Monetary
 import Solidity.Source.MonetaryAuthority
 import Solidity.Source.MonetaryAuthoritySource
@@ -4422,8 +4428,11 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
@@ -4443,6 +4452,7 @@ import Solidity.Syntax.StringLaws
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
+import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Assignable
 import Solidity.Theory.Mutability.Closer
 import Solidity.Theory.Mutability.Payable

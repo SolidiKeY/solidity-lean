@@ -120,6 +120,8 @@ theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Ari
 #print axioms width_context_matching
 #print axioms integer_context_matching
 #print axioms source_provenance
+#print axioms lower_unchecked_assignment
+#print axioms lowered_unchecked_assignment
 #print axioms LocalRing.resolved
 #print axioms LocalRing.resolved_run
 #print axioms source_alias_resolved
@@ -140,6 +142,33 @@ theorem name_shadow_selection :
 #print axioms selected_name_mapped
 #print axioms selected_local_mapped
 #print axioms LocalRing.spells_request
+/-- Actual preprocessing retains both aliased unsigned operands under the
+narrow-width modulus. This checks preprocessing, not public receipt selection. -/
+theorem narrow_unsigned_alias :
+    narrowPure C true [("x", .val .uint 8)] (.binop .addW (.name "x") (.name "x")) =
+      .ok (.binop .mod (.binop .addW (.name "x") (.name "x")) (.num 256)) := by
+  exact narrow_unsigned_local_ring C [("x", .val .uint 8)] .add "x" "x" 8 rfl rfl
+
+/-- Signed aliasing keeps both word casts before the signed-width readback. -/
+theorem narrow_signed_alias :
+    narrowPure C true [("x", .val .int 8)] (.binop .mulW (.name "x") (.name "x")) =
+      .ok (.call "int8" [.binop .mulW (.call "uint" [.name "x"])
+        (.call "uint" [.name "x"])]) := by
+  exact narrow_signed_local_ring C [("x", .val .int 8)] .mul "x" "x" 8 rfl rfl
+
+/-- The native unsigned width introduces no redundant modulus. -/
+theorem narrow_unsigned_word :
+    narrowPure C true [("x", .val .uint 256)] (.binop .subW (.name "x") (.name "x")) =
+      .ok (.binop .subW (.name "x") (.name "x")) := by
+  exact narrow_unsigned_local_ring C [("x", .val .uint 256)] .sub "x" "x" 256 rfl rfl
+
+#print axioms local_ring_type
+#print axioms narrow_signed_local_ring
+#print axioms narrow_unsigned_local_ring
+#print axioms narrow_unsigned_alias
+#print axioms narrow_signed_alias
+#print axioms narrow_unsigned_word
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
