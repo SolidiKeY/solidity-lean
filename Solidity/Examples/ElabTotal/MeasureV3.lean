@@ -1307,4 +1307,26 @@ example : ∃ w : ElabV3.ExprWeights,
     call := fun f => if f == "#sliceCopy" then 5 else 1, named := 0, tuple := 0 }, ?_⟩
   decide
 
+
+/-- The struct arm's primitive/reference prepass and unchanged-argument final
+list share one reserve. Threaded IR capture outputs remain a separate obligation. -/
+example (loopCost : Nat) (w : ElabV3.ExprWeights) (f : String)
+    (reserve : w.unary + w.atom < w.call f) (C : Contract) (sc : ElabScope)
+    (args : List RawExpr) (x : String) :
+    (∀ a ∈ args, ∀ T : RawTy, ∀ s : RawStmt,
+      s = .decl T x (some a) ∨ s = .declMemory T x (some a) →
+      (ElabV3.statementCallBudgetRank loopCost w C sc s).2.1 <
+        ElabV3.exprPotential w (.call f args)) ∧
+    (∀ s ∈ RawStmt.declMemory (.named f) x none ::
+      ((C.structFields f).zip args).map (fun ((g, _), a) =>
+        RawStmt.assign (.field (.name x) g) a),
+      (ElabV3.statementCallBudgetRank loopCost w C sc s).2.1 <
+        ElabV3.exprPotential w (.call f args)) := by
+  constructor
+  · intro a ha T s hs
+    exact ElabV3.structInput_callBudget_lt loopCost w f (by omega) C sc args a ha T x s hs
+  · intro s hs
+    exact ElabV3.structWritten_callBudget_lt loopCost w f reserve C sc
+      (C.structFields f) args x s hs
+
 end Solidity.Examples.ElabTotalMeasureV3

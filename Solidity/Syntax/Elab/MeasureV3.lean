@@ -1003,4 +1003,39 @@ theorem shortCircuitWritten_callBudget_lt (loopCost : Nat) (w : ExprWeights)
         ElabLoopMeasure.listCount, RawStmt.flatMapDeep, statementCallExprs,
         RawStmt.exprs, exprPotentials, exprPotential] <;> omega
 
+
+/-- The IR struct prepass requests one declaration for each original argument.
+Both primitive and reference declarations fit below the source constructor. -/
+theorem structInput_callBudget_lt (loopCost : Nat) (w : ExprWeights)
+    (f : String) (reserve : 0 < w.call f) (C : Contract) (sc : ElabScope)
+    (args : List RawExpr) (a : RawExpr) (ha : a ∈ args) (T : RawTy) (x : String)
+    (s : RawStmt) (hs : s = .decl T x (some a) ∨ s = .declMemory T x (some a)) :
+    (statementCallBudgetRank loopCost w C sc s).2.1 <
+      exprPotential w (.call f args) := by
+  have harg := argument_le w ha
+  rcases hs with rfl | rfl <;>
+    simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
+      exprPotentials, exprPotential] <;> omega
+
+/-- The final struct allocation and field writes fit below their constructor.
+This covers any field metadata and does not assume the field/value lengths agree. -/
+theorem structWritten_callBudget_lt {α : Type} (loopCost : Nat) (w : ExprWeights)
+    (f : String) (reserve : w.unary + w.atom < w.call f) (C : Contract)
+    (sc : ElabScope) (flds : List (String × α)) (args : List RawExpr) (x : String)
+    (s : RawStmt)
+    (hs : s ∈ .declMemory (.named f) x none ::
+      (flds.zip args).map (fun ((g, _), a) => RawStmt.assign (.field (.name x) g) a)) :
+    (statementCallBudgetRank loopCost w C sc s).2.1 <
+      exprPotential w (.call f args) := by
+  simp only [List.mem_cons, List.mem_map] at hs
+  rcases hs with rfl | ⟨⟨⟨g, ty⟩, a⟩, hi, rfl⟩
+  · simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
+      exprPotentials, exprPotential] <;> omega
+  · have ha := argument_le w (List.of_mem_zip hi).2
+    simp [statementCallBudgetRank, ElabLoopMeasure.stmtCount,
+      RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
+      exprPotentials, exprPotential] <;> omega
+
 end Solidity.ElabV3
