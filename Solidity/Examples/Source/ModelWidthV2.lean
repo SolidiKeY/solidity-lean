@@ -834,4 +834,5 @@ example (D : Solidity.Source.Layout) (bits : Nat) (v : Value D (.integer ⟨true
 #print axioms evalCarrier_unary_run
 #print axioms evalCarrier_checkedSignedNegation_model
 
+#print axioms checkedUnsignedNegation_agrees
 end Solidity.Examples.Source.ModelWidthV2

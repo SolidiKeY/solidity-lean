@@ -591,4 +591,23 @@ theorem checkedSignedNegation_agrees {D : Source.Layout} (bits : Nat)
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- Checked unsigned negation uses actual model subtraction from zero. -/
+theorem checkedUnsignedNegation_agrees {D : Source.Layout} (bits : Nat)
+    (v : Value D (.integer ⟨false, bits⟩)) :
+    Source.unaryVal true .neg v =
+      match CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+        (toModel (D := D) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0))) (toModel ⟨false, bits⟩ v) with
+      | some w => .ok (ofModel ⟨false, bits⟩ w)
+      | none => .error (.revert (Source.panicData .arithmetic)) := by
+  cases v with
+  | int x hx =>
+    have h := checkedArithmetic_agrees (D := D) .sub ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)) (.int x hx)
+    change Source.intRes (Integer.carrier ⟨false, bits⟩) true (-x) = _
+    change Source.intRes (Integer.carrier ⟨false, bits⟩) true (0 - x) = _ at h
+    generalize hm : CheckedArithmetic.sub.evalModel _ _ _ = result at h ⊢
+    cases result <;> simpa only [Int.zero_sub, CheckedArithmetic.failure] using h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
