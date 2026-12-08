@@ -162,7 +162,6 @@ theorem checked_success_reserved [FreshNames] (mode : OFMode) (rs : Option (List
   exact ⟨lowered, kinds, child, ho, ha, ctx, cache, grow, Nat.le_trans reserved grow⟩
 
 
-
 /-- Outside success retains its child's elaborator state and restores only caller flags. -/
 theorem outside_success_iff [FreshNames] {α : Type} (x : LowerM α) (value : α)
     (fl final : LoopFlags) (sc : ElabScope) (before after : ECtx × Nat)
@@ -329,7 +328,6 @@ theorem run_bind_error_iff {α β : Type} (x : LowerM α) (f : α → LowerM β)
       simp only [hx, Except.bind]
     · rw [run_bind_ok _ _ fl mid sc before st memo m a hx]
       exact hf
-
 
 /-- Mapping a successful value cannot introduce a raw lowering refusal. -/
 theorem run_bind_pure_error_iff {α β : Type} (x : LowerM α) (f : α → β)
@@ -944,7 +942,6 @@ theorem loop_error_iff [FreshNames] (rs : Option (List String)) (s : RawStmt)
     rw [LowerKernel.fixed.2.2, Coverage.loopStep_finish _ _ rs s mode]
     exact loopFinish_error_iff _ _ _ _ _ _ outer sc before memo why
 
-
 private theorem do_first_cut [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     (init upd : List RawStmt) :
     ∃ K : LoopFlags → List RawStmt × List Abrupt → Var → LowerM (RawStmt × List Abrupt),
@@ -1002,7 +999,6 @@ theorem do_first_reserved [FreshNames] (rs : Option (List String)) (spec : RawLo
     rw [run_bind_ok (show LowerM Var from freshCapture "first")
       _ flags flags sc st (st.1, st.2 + 1) m m (.fresh "first" st.2) rfl] at run
     exact run
-
 
 private theorem condition_cut [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     (init body : List RawStmt) (kinds : List Abrupt) (flags : LoopFlags)
@@ -1092,7 +1088,6 @@ theorem for_condition_reserved [FreshNames] (rs : Option (List String)) (spec : 
     rw [cut outer sc st.1 st.2 m] at run
     rw [run_bind_ok _ _ flags next sc st (st.1, n) m m _ guardRun] at run
     exact run
-
 
 private theorem visit_stable [FreshNames] (k : Abrupt) (fl : LoopFlags) (counter : Nat) :
     let (x, next, _) := selectStep k fl counter
@@ -1243,7 +1238,6 @@ theorem for_update_guards_reserved [FreshNames] (rs : Option (List String)) (spe
     simpa only [pairCall, bind_assoc, pure_bind] using run
   rw [run_bind_ok _ _ flags next sc st (st.1, n) m m _ pairRun] at finish
   exact finish
-
 
 /-- Omitting a for condition is the same actual lowering action as supplying true. -/
 theorem for_default_condition [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec)
@@ -1462,5 +1456,44 @@ theorem reserved_entry_receipt [FreshNames] (extra : List String) (rs : Option (
     cases run
     exact ⟨kinds, flags, child,
       LoopCounter.lowerList_preserves_flags rs input body kinds {} flags sc _ state memo cache child⟩
+
+/-- Computed reservation threads the actual body world into ordered guards and fresh
+prefix visits, including empty bodies, duplicates and held spellings. Origins are body-relative. -/
+theorem entry_body_guard_receipt [FreshNames] (rs : Option (List String))
+    (input body : List RawStmt) (ab ks : List Abrupt) (outer bodyfl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (st : ECtx × Nat)
+    (memo' : CallMemo) (extra : List String) (start : Nat)
+    (runs : ((((lowerList rs input).run (entry outer)).run sc).run
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .ok ((((body, ab), bodyfl), st), memo')) :
+    let names := LoopFlags.protectedNames extra sc locals; let floor := ValuesV2.nextIndex names start
+    let (xs, final, n) := orderedNames ks bodyfl st.2; st.1 = locals ∧ memo' = memo ∧ floor ≤ st.2 ∧
+    ((((do let _ ← lowerList rs input
+           ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
+         LowerM (List RawExpr)).run (entry outer)).run sc).run (locals, floor)).run memo =
+      .ok (((xs.map (fun x => RawExpr.unop .not (.name x)), final), (locals, n)), memo) ∧
+    floor ≤ n ∧ (∀ x ∈ xs, ReservedOrigin bodyfl st.2 names x) ∧
+    (∀ k x, selected k final = some x → ReservedOrigin bodyfl st.2 names x) ∧
+    (∀ visited k, let (_, next, index) := orderedNames visited bodyfl st.2; selected k next = none →
+      ((((do let _ ← lowerList rs input
+             let _ ← visited.mapM fun j => do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+             LoopFlags.flag k : LowerM String).run (entry outer)).run sc).run (locals, floor)).run memo =
+        .ok (((FreshNames.name (base k) index, install k next (FreshNames.name (base k) index)),
+          (locals, index + 1)), memo) ∧
+      FreshNames.parse (FreshNames.name (base k) index) = some (base k, index) ∧
+      FreshNames.name (base k) index ∉ names ∧ ∀ spelling ∈ names,
+        FreshNames.parse spelling ≠ some (base k, index)) := by
+  dsimp only; obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags
+    rs input body ab (entry outer) bodyfl sc _ st memo memo' runs
+  have guards := production_guards_reserved rs input body ab ks (entry outer) bodyfl sc locals _ memo st memo' (LoopFlags.protectedNames extra sc locals) start (Nat.le_refl _) runs
+  rcases result : orderedNames ks bodyfl st.2 with ⟨xs, final, n⟩; simp only [result] at guards ⊢
+  refine ⟨ctx, cache, grow, guards.1, guards.2.1, guards.2.2.1, guards.2.2.2, ?_⟩
+  intro visited k; have fresh := guard_prefix_fresh visited k bodyfl sc st.1 st.2 memo'
+    (LoopFlags.protectedNames extra sc locals) start grow
+  rcases visitedResult : orderedNames visited bodyfl st.2 with ⟨ys, next, index⟩; simp only [visitedResult] at fresh ⊢
+  intro miss; obtain ⟨run, protection⟩ := fresh miss; refine ⟨?_, protection⟩
+  rw [run_bind_ok _ _ (entry outer) bodyfl sc _ _ memo memo' _ runs]
+  rcases st with ⟨l, counter⟩
+  change l = locals at ctx; subst l; simpa only [cache] using run
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
