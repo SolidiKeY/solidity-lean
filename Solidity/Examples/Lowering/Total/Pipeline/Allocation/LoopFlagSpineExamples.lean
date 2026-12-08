@@ -106,7 +106,9 @@ theorem guarded_caller_origins [FreshNames] (outer : LoopFlags) (sc : ElabScope)
     (memo : CallMemo) (extra : List String) (start : Nat) :
     let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
     ∀ xs, GuardVisit (guarded_spine outer sc locals memo extra start) xs →
-      ∀ x ∈ xs, ReservedOrigin (entry outer) (ValuesV2.nextIndex names start) names x :=
-  fun _ seen => seen.root_origins
+      ∀ x ∈ xs, ReservedOrigin (entry outer) (ValuesV2.nextIndex names start) names x := by
+  obtain ⟨receipt, origins⟩ := reserved_spine_guard_origins none _ _ _ (entry outer) _ sc
+    locals memo memo _ extra start (guarded_replay outer sc locals memo extra start)
+  exact origins
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
