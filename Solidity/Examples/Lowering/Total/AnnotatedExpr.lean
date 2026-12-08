@@ -1456,4 +1456,34 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [0] rfl
     (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])⟩
 
+/-- The wrapped child mode is constructed from its local map, not supplied as an
+arbitrary suffix equality. Every unmapped descendant keeps the checked fallback. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false))
+        ((Tree.fromRaw true wrapArgs[0]).routeMode
+          (fun suffix => if suffix = [] then some [] else none) (fun _ => true)))) := by
+  refine ⟨Placement.ofRoutedSubtree (routedWrapLink T Γ)
+    (Tree.fromRaw true (.call "#wrap" wrapArgs)) (Tree.fromRaw true wrapArgs[0])
+    wrapOrigins (fun suffix => if suffix = [] then some [] else none) (fun _ => true) [0]
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl []) rfl ?_⟩
+  intro suffix
+  simp [routedWrapLink, wrapOrigins]
+
+/-- Repeated selections route to the same original; a name missing from the zip
+and an absent declaration position have no origin, including their descendants. -/
+example : let origins := namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+    origins [0, 1] = some [0, 1] ∧ origins [1, 1] = some [0, 1] ∧
+      origins [2] = none ∧ origins [3, 0] = none := by
+  decide
+/-- The routed mode equals the full selected-call mode without assuming valid callback guards. -/
+example (ambient : Bool) (f : String) :
+    (Tree.fromRaw ambient (.named f ["x", "y"] [.binop .addW (.num 1) (.num 2)])).routeMode
+      (namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"])
+      (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f [.binop .addW (.num 1) (.num 2),
+        .binop .addW (.num 1) (.num 2), .num 0])).mode ambient :=
+  namedOrigins_selected_mode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

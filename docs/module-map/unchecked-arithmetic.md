@@ -257,6 +257,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | [ls3u-negation-cast-execution.md](unchecked-arithmetic.d/ls3u-negation-cast-execution.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureRelationalControls.lean` | [ls3u-power-capture-relational-controls.md](unchecked-arithmetic.d/ls3u-power-capture-relational-controls.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Signed256.lean` | [ls3u-power-capture-signed256-transport.md](unchecked-arithmetic.d/ls3u-power-capture-signed256-transport.md) |  |
@@ -279,6 +280,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/DiagramV4.lean` | [ls3v-additive-diagram-association.md](unchecked-arithmetic.d/ls3v-additive-diagram-association.md) |  |
 | `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
 | `Examples/Lowering/Sim/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
+| `Correctness/Lowering/Sim/Match/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
+| `Examples/Lowering/Sim/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Examples/Lowering/Sim/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |
