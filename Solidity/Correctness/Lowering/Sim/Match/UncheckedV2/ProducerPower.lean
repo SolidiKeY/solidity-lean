@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
+import Solidity.Correctness.Elab.Total
 
 /-! Typed local-power spelling for `Solidity.Goals.loweringBySimulationV3`.
 The producer correspondence is a separate obligation: in particular, signed
@@ -260,5 +261,164 @@ theorem source_spelling (tables : Total.Decode.Tables) (destination base exponen
       (sourceSyntax destination base exponent) := by
   exact .unchecked (.stmt (.simple (.assign (.name destination)
     (.binop rfl (.name base) (.name exponent) rfl))) .nil) .nil
+
+
+/-- Every typing derivation of the supported unchecked power syntax has the
+same output locals and the same two conversion nodes; no resolved-program
+identity is assumed. Names and compatible aliases remain unrestricted. -/
+theorem Locals.resolved_of_derivation
+    (h : Locals C L t bits valid destination base exponent)
+    {L' : List (String × Source.STy)}
+    (D : Source.ItemsD C L (sourceSyntax destination base exponent) L') :
+    L' = L ∧ Source.RStmt.block D.toR =
+      convertedPowerBlock t bits valid
+        (Source.Idx.ofGet? _ h.destIndex h.destType)
+        (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+        (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) (.inr rfl) := by
+  obtain ⟨sameLocals, sameProgram⟩ := Source.ItemsD.unique D h.derivation
+  subst L'
+  exact ⟨rfl, (congrArg Source.RStmt.block (eq_of_heq sameProgram)).trans h.resolved⟩
+
+/-- The actual typed Source action, for any derivation of the supported syntax,
+retains all state and errors at the exact conversion fuel offset. Both Source
+pipeline orders and every supported base/exponent width are included. -/
+theorem Locals.resolved_run
+    (h : Locals C L t bits valid destination base exponent)
+    {L' : List (String × Source.STy)}
+    (D : Source.ItemsD C L (sourceSyntax destination base exponent) L')
+    (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env))
+    (ls : Source.Locals C.env.layout (Source.tysOf L)) :
+    Source.execS G F (n + 10) nps ph (.block D.toR) ls =
+      Source.execS G F (n + 9) nps ph
+        (powerBlock (R := C.rets) (M := C.inModifier) t bits valid
+          (Source.Idx.ofGet? _ h.destIndex h.destType)
+          (Source.Idx.ofGet? _ h.baseIndex h.baseType)
+          (Source.Idx.ofGet? _ h.exponentIndex h.exponentType) (.inr rfl)) ls := by
+  rw [(h.resolved_of_derivation D).2]
+  exact converted_power_block_identity G F n nps ph ls t bits valid _ _ _ _
+
+/-- A request with the actual raw power input and decoded complete contexts
+spells this typed Source program. No inference-completeness or producer-output
+premise is needed, and the decoder table is arbitrary. -/
+theorem Locals.spells_request
+    (h : Locals C L t bits valid destination base exponent)
+    (tables : Total.Decode.Tables) (r : Total.Request)
+    (plain : Total.Decode.plain r = true)
+    (context : tables.context r = some C)
+    (locals : tables.locals r.input.before.locals.1 = some L)
+    (input : r.input.raw = raw destination base exponent) :
+    Total.SpellsT tables r
+      ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L,
+        h.derivation.toR⟩ := by
+  refine ⟨plain, C, L, sourceSyntax destination base exponent, L, h.derivation,
+    context, locals, ?_, rfl⟩
+  rw [input]
+  exact source_spelling tables destination base exponent
+
+/-- Any Source program spelled by the actual request is the conversion-bearing
+program above. This identifies the Source side only, not public elaboration. -/
+theorem Locals.request_source
+    (h : Locals C L t bits valid destination base exponent)
+    (tables : Total.Decode.Tables) (r : Total.Request)
+    (plain : Total.Decode.plain r = true)
+    (context : tables.context r = some C)
+    (locals : tables.locals r.input.before.locals.1 = some L)
+    (input : r.input.raw = raw destination base exponent)
+    (s : Total.SourceProgram)
+    (spelled : Total.SpellsT tables r s) :
+    s = ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L,
+      h.derivation.toR⟩ := by
+  exact spelled.unique (h.spells_request tables r plain context locals input)
+
+/-- The actual public hoister preserves named wrapping power and the complete
+elaboration state. Both operand schedules and arbitrary names, including
+aliases and parsed-name collisions, are covered without a producer premise. -/
+theorem hoist_wrapping_local_power [FreshNames] (K : Contract)
+    (names : ECtx) (base exponent : String) (scope : ElabScope)
+    (counter : Nat) (memo : CallMemo) :
+    hoist K (.binop .powW (.name base) (.name exponent)) scope (names, counter) memo =
+      .ok ((([], .binop .powW (.name base) (.name exponent)), (names, counter)), memo) := by
+  have leaf (x : String) : hoist K (.name x) = pure ([], .name x) := rfl
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) scope (names, counter) memo =
+        f scope scope (names, counter) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) scope (names, counter) memo = f names scope (names, counter) memo := rfl
+  have hn (x : String) : hasNarrow K names (.name x) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  rw [ElabHoist.hoist_structural_eq K _ rfl]
+  change (do
+    let (P, e) ← hoistBinopWith K (hoist K) .powW (.name base) (.name exponent)
+    let (Q, e) ← narrowCapture K e
+    pure (P ++ Q, e)) scope (names, counter) memo = _
+  cases order : K.evalOrder.binaryLeftToRight <;>
+    simp only [hoistBinopWith, hoistPairWith, order, Bool.false_eq_true, ↓reduceIte,
+      leaf, pure_bind]
+  all_goals
+    simp [powerDataNeeded, captureBefore, hn, read_run, ctx_run,
+      RawExpr.hasIncDec, RawExpr.any]
+    cases ht : intTyOf K names (.binop .powW (.name base) (.name exponent)) with
+    | none => simp [narrowCapture, ctx_run, checkedNarrow?, ht]; rfl
+    | some pn =>
+      rcases pn with ⟨p, n⟩
+      simp [narrowCapture, ctx_run, checkedNarrow?, ht]
+      rfl
+
+/-- Unsigned readback also introduces no captures. This is the actual public
+hoister on the existing low-bit spelling, for every width and either schedule;
+it does not assert selection by the enclosing statement producer. -/
+theorem hoist_unsigned_local_power [FreshNames] (K : Contract)
+    (names : ECtx) (base exponent : String) (width : Nat) (scope : ElabScope)
+    (counter : Nat) (memo : CallMemo) :
+    hoist K (lowBits width (.binop .powW (.name base) (.name exponent)))
+        scope (names, counter) memo =
+      .ok ((([], lowBits width (.binop .powW (.name base) (.name exponent))),
+        (names, counter)), memo) := by
+  have power : hoist K (.binop .powW (.name base) (.name exponent)) =
+      pure ([], .binop .powW (.name base) (.name exponent)) := by
+    funext sc st m
+    rcases st with ⟨Γ, k⟩
+    exact hoist_wrapping_local_power K Γ base exponent sc k m
+  have numeral (n : Nat) : hoist K (.num n) = pure ([], .num n) := by
+    rw [ElabHoist.hoist_structural_eq K _ rfl]
+    have fold : (RawExpr.num n).foldConst = pure (.num n) := by
+      simp [RawExpr.foldConst, RawExpr.constRat?, pure, Except.pure]
+    unfold hoistWith
+    rw [fold]
+    rfl
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) scope (names, counter) memo =
+        f scope scope (names, counter) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) scope (names, counter) memo = f names scope (names, counter) memo := rfl
+  have hn (Γ : ECtx) : hasNarrow K Γ (.binop .powW (.name base) (.name exponent)) = false := by
+    cases ht : intTyOf K Γ (.binop .powW (.name base) (.name exponent)) with
+    | none => simp [hasNarrow, RawExpr.any, checkedNarrow?, ht]
+    | some pn => rcases pn with ⟨p, n⟩; simp [hasNarrow, RawExpr.any, checkedNarrow?, ht]
+  have hnnum (Γ : ECtx) (n : Nat) : hasNarrow K Γ (.num n) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  unfold lowBits
+  split
+  · exact hoist_wrapping_local_power K names base exponent scope counter memo
+  · rw [ElabHoist.hoist_structural_eq K _ rfl]
+    change (do
+      let (P, e) ← hoistBinopWith K (hoist K) .mod
+        (.binop .powW (.name base) (.name exponent)) (.num (2 ^ width))
+      let (Q, e) ← narrowCapture K e
+      pure (P ++ Q, e)) scope (names, counter) memo = _
+    cases order : K.evalOrder.binaryLeftToRight <;>
+      simp only [hoistBinopWith, hoistPairWith, order, Bool.false_eq_true, ↓reduceIte,
+        power, numeral, pure_bind]
+    all_goals
+      simp [powerDataNeeded, captureBefore, hn, hnnum, read_run, ctx_run,
+        RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any]
+      cases ht : intTyOf K names
+          (.binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2 ^ width))) with
+      | none => simp [narrowCapture, ctx_run, checkedNarrow?, ht]; rfl
+      | some pn =>
+        rcases pn with ⟨p, n⟩
+        simp [narrowCapture, ctx_run, checkedNarrow?, ht]
+        rfl
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
