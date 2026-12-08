@@ -834,4 +834,34 @@ theorem signaturePayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) 
   apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
   exact ⟨rfl, rfl, rfl⟩
 
+/-- `#bytesIndex((),0,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [], .num 0, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#bytesIndex((0,),1,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [.num 0], .num 1, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#bytesIndex((x++,),0,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [.incDec .postInc (.name "x")], .num 0, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
