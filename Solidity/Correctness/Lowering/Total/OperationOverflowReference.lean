@@ -1,3 +1,5 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
