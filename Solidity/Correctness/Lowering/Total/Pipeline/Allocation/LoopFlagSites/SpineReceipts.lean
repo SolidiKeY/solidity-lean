@@ -296,4 +296,215 @@ theorem reserved_spine_guard_origins [FreshNames] (rs : Option (List String))
   exact ⟨reserved_list_spine rs input output ab fl final sc locals memo cache after extra start run,
     fun _ seen => seen.root_origins⟩
 
+/-- The actually visited list path to its first atomic statement refusal.
+There is no final error world and no suppressed-tail or finishing-guard visit. -/
+inductive ListRefusal [FreshNames] (rs : Option (List String)) (sc : ElabScope)
+    (names : List String) (start : Nat) :
+    List RawStmt → LoopFlags → ECtx × Nat → CallMemo → String → Prop where
+  | head (floor : ValuesV2.nextIndex names start ≤ before.2)
+      (run : ((((lowerStmt rs s).run fl).run sc).run before).run memo = .error why) :
+      ListRefusal rs sc names start (s :: ss) fl before memo why
+  | tail (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (called : ah.isEmpty = true ∨ s.isJump = false)
+      (tailR : ListRefusal rs sc names start ss mid st m why) :
+      ListRefusal rs sc names start (s :: ss) fl before memo why
+
+/-- Actual parent refusal derives every successful prefix world and floor. -/
+theorem list_refusal_of_run [FreshNames] (rs : Option (List String))
+    (input : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) (names : List String) (start : Nat)
+    (floor : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerList rs input).run fl).run sc).run before).run memo = .error why) :
+    ListRefusal rs sc names start input fl before memo why := by
+  induction input generalizing fl before memo with
+  | nil => exact False.elim (list_nil_ne_error rs fl sc before memo why run)
+  | cons s ss ih =>
+    rcases list_error_prefix_reserved rs s ss fl sc before memo why names start floor run with
+      bad | ⟨head, ah, mid, st, m, child, ctx, cache, grow, exitFloor, called, tailBad⟩
+    · exact .head floor bad
+    · exact .tail ⟨child, ctx, cache, grow, floor, exitFloor⟩ called
+        (ih mid st m exitFloor tailBad)
+
+/-- Replay the exact error text, with no error-state claim or extra premise. -/
+theorem ListRefusal.run [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    (receipt : ListRefusal rs sc names start input fl before memo why) :
+    ((((lowerList rs input).run fl).run sc).run before).run memo = .error why := by
+  induction receipt with
+  | head floor bad => exact (list_error_iff _ _ _ _ _ _ _ _).mpr (Or.inl bad)
+  | tail headR called tailR ih =>
+    exact (list_error_iff _ _ _ _ _ _ _ _).mpr
+      (Or.inr ⟨_, _, _, _, _, headR.run, called, ih⟩)
+
+/-- Original computed reservation removes the conditional floor premise. -/
+theorem reserved_list_refusal [FreshNames] (rs : Option (List String))
+    (input : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) (why : String) (extra : List String) (start : Nat)
+    (run : ((((lowerList rs input).run fl).run sc).run
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .error why) :
+    ListRefusal rs sc (LoopFlags.protectedNames extra sc locals) start input fl
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start) memo why :=
+  list_refusal_of_run rs input fl sc _ memo why _ start (Nat.le_refl _) run
+
+
+/-- A head actually visited along the list spine. Jumping heads have no
+recursive tail route; heads internal to a wrapper remain atomic. -/
+inductive HeadVisit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} :
+    {input output : List RawStmt} → {ab : List Abrupt} → {fl final : LoopFlags} →
+    {before after : ECtx × Nat} → {memo cache : CallMemo} →
+    ListSpine rs sc names start input fl before memo output ab final after cache →
+    {s head : RawStmt} → {ah : List Abrupt} → {incoming outgoing : LoopFlags} →
+    {pre post : ECtx × Nat} → {m m' : CallMemo} →
+    SpineHead rs sc names start s head ah incoming outgoing pre post m m' → Prop where
+  | hereQuiet (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (tailR : ListSpine rs sc names start ss mid st m tail other final after cache) :
+      HeadVisit (.quiet headR quiet tailR) headR
+  | hereJump (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (ss : List RawStmt) : HeadVisit (ListSpine.jump (ss := ss) headR abrupt jump) headR
+  | hereEmpty (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (tailR : ListSpine rs sc names start ss mid st m [] other final after cache) :
+      HeadVisit (.emptyTail headR abrupt notJump tailR) headR
+  | hereGuarded (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (tailR : ListSpine rs sc names start ss mid st m tail other next st2 m2)
+      (guardR : SpineGuard ah next sc st2 m2 names start xs final n) :
+      HeadVisit (.guardedTail headR abrupt notJump tailR nonempty guardR) headR
+  | quiet (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (seen : HeadVisit tailR visit) : HeadVisit (.quiet headR quiet tailR) visit
+  | emptyTail (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (seen : HeadVisit tailR visit) : HeadVisit (.emptyTail headR abrupt notJump tailR) visit
+  | guardedTail (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (seen : HeadVisit tailR visit) :
+      HeadVisit (.guardedTail headR abrupt notJump tailR nonempty guardR) visit
+
+private theorem head_visit_invariant [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) (initial : LoopFlags) (lower : Nat)
+    (held : ∀ k x, selected k fl = some x → ReservedOrigin initial lower names x)
+    (bound : lower ≤ before.2) :
+    lower ≤ pre.2 ∧ ∀ k x, selected k incoming = some x → ReservedOrigin initial lower names x := by
+  have advance {s head ah f mid before st m m'}
+      (headR : SpineHead rs sc names start s head ah f mid before st m m')
+      (held : ∀ k x, selected k f = some x → ReservedOrigin initial lower names x)
+      (bound : lower ≤ before.2) :
+      (∀ k x, selected k mid = some x → ReservedOrigin initial lower names x) ∧ lower ≤ st.2 := by
+    have origins := Origins.lowerStmt_slot_origins_v2 rs s head ah f mid sc before st m m'
+      names start headR.entryFloor headR.run
+    exact ⟨fun k x selected => origin_lift held bound (origins k x selected), Nat.le_trans bound headR.grows⟩
+  revert held bound
+  induction seen with
+  | hereQuiet headR tailR => intro held bound; exact ⟨bound, held⟩
+  | hereJump headR ss => intro held bound; exact ⟨bound, held⟩
+  | hereEmpty headR tailR => intro held bound; exact ⟨bound, held⟩
+  | hereGuarded headR tailR guardR => intro held bound; exact ⟨bound, held⟩
+  | quiet headR seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance headR held bound
+    exact ih nextHeld nextBound
+  | emptyTail headR seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance headR held bound
+    exact ih nextHeld nextBound
+  | guardedTail headR seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance headR held bound
+    exact ih nextHeld nextBound
+
+/-- The selected head's incoming slots and counter are attributed to the
+original caller, before advancing through that queried head. -/
+theorem HeadVisit.incoming_origins [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    before.2 ≤ pre.2 ∧ ∀ k x, selected k incoming = some x → ReservedOrigin fl before.2 names x :=
+  head_visit_invariant seen fl before.2 (fun k _ kept => Or.inl ⟨k, kept⟩) (Nat.le_refl _)
+
+/-- Actual parent success constructs the spine and attributes every visited
+head's incoming world at the original computed reservation setup. -/
+theorem reserved_spine_head_origins [FreshNames] (rs : Option (List String))
+    (input output : List RawStmt) (ab : List Abrupt) (fl final : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo cache : CallMemo) (after : ECtx × Nat)
+    (extra : List String) (start : Nat)
+    (run : ((((lowerList rs input).run fl).run sc).run
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .ok ((((output, ab), final), after), cache)) :
+    let names := LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    ∃ receipt : ListSpine rs sc names start input fl (locals, n) memo output ab final after cache,
+      ∀ {s head ah incoming outgoing pre post m m'}
+        (visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'),
+        HeadVisit receipt visit → n ≤ pre.2 ∧
+          ∀ k x, selected k incoming = some x → ReservedOrigin fl n names x := by
+  refine ⟨reserved_list_spine rs input output ab fl final sc locals memo cache after extra start run, ?_⟩
+  intro s head ah incoming outgoing pre post m m' visit seen
+  exact seen.incoming_origins
+
+/-- A visited successful continue reaches its actual flag call. Mode is
+derived from success; both reuse and fresh allocation retain the exact postworld. -/
+theorem HeadVisit.continue_receipt [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start .cont head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    incoming.inLoop = true ∧ ∃ x,
+      ((((Solidity.LoopFlags.flag .cnt).run incoming).run sc).run pre).run m =
+        .ok (((x, outgoing), post), m') ∧
+      head = .setBool x true ∧ ah = [.cnt] ∧ ReservedOrigin fl before.2 names x := by
+  have inside : incoming.inLoop = true := by
+    cases loop : incoming.inLoop with
+    | true => rfl
+    | false =>
+      have bad := visit.run
+      rw [cnt_outside rs incoming loop sc pre.1 pre.2 m] at bad
+      cases bad
+  have actual := visit.run
+  rw [cnt_site rs incoming inside sc pre.1 pre.2 m, flag_run] at actual
+  cases held : selected .cnt incoming with
+  | some x =>
+    rw [held] at actual
+    change Except.ok (((((RawStmt.setBool x true), [Abrupt.cnt]), incoming), pre), m) = _ at actual
+    cases actual
+    exact ⟨inside, x, flag_reuse .cnt incoming x sc pre.1 pre.2 m held,
+      rfl, rfl, seen.incoming_origins.2 .cnt x held⟩
+  | none =>
+    rw [held] at actual
+    change Except.ok (((((RawStmt.setBool (FreshNames.name "cnt" pre.2) true), [Abrupt.cnt]),
+      install .cnt incoming (FreshNames.name "cnt" pre.2)), (pre.1, pre.2 + 1)), m) = _ at actual
+    cases actual
+    have safe := fresh_disjoint .cnt names start pre.2 visit.entryFloor
+    exact ⟨inside, FreshNames.name "cnt" pre.2, flag_fresh .cnt incoming sc pre.1 pre.2 m held,
+      rfl, rfl, Or.inr ⟨.cnt, pre.2, seen.incoming_origins.1, rfl, safe.1, safe.2.1, safe.2.2⟩⟩
+
+/-- Each visited head's exact postworld and slots retain the original caller's
+counter bound and origins, including allocations internal to that atomic head. -/
+theorem HeadVisit.outgoing_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    post.1 = pre.1 ∧ m' = m ∧ before.2 ≤ post.2 ∧
+      ∀ k x, selected k outgoing = some x → ReservedOrigin fl before.2 names x := by
+  have incoming := seen.incoming_origins
+  have origins := Origins.lowerStmt_slot_origins_v2 rs s head ah _ _ sc pre post m m'
+    names start visit.entryFloor visit.run
+  exact ⟨visit.locals, visit.cache, Nat.le_trans incoming.1 visit.grows,
+    fun k x held => origin_lift incoming.2 incoming.1 (origins k x held)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
