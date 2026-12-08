@@ -154,4 +154,23 @@ theorem unusedParameter_not_totalV2 (hk : Solidity.Goals.elabKernelTotal) :
     (CoverageV3.Callee.unusedParameterConstructor_production hk) CoverageV3.Callee.constructor_accepted
   exact unusedParameter_no_association b same m assoc
 
+/-- A nonempty Source domain cannot relate to a singleton unsupported target
+slot. This diagnoses the withdrawn full-slot reconstruction rule; it says
+nothing about empty Source domains or a successor diagram. No map is produced. -/
+theorem unsupported_no_related {D : Source.Layout} {C : Contract} {H : HTy}
+    {srcΓ : Source.RCtx} {τ : Source.STy} (u : LTy)
+    (unsupported : u = .old ∨ u = .kint ∨ (∃ R, u = .alias R) ∨ (∃ R, u = .mem R))
+    (m : ContextMap (τ :: srcΓ) [u])
+    (source : Source.Locals D (τ :: srcΓ)) (target : TEnv C H [u]) :
+    ¬ m.Related valRel source target := by
+  intro related
+  have h := related (Source.Idx.here : Source.Idx (τ :: srcΓ) τ)
+  rcases hs : m.slot (Source.Idx.here : Source.Idx (τ :: srcΓ) τ) with ⟨v, i⟩
+  rw [hs] at h
+  cases i with
+  | here =>
+    rcases unsupported with rfl | rfl | ⟨R, rfl⟩ | ⟨R, rfl⟩ <;>
+      cases τ <;> exact h
+  | there i => cases i
+
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor

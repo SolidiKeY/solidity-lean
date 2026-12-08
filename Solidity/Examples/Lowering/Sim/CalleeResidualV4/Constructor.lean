@@ -94,4 +94,132 @@ theorem inhabited_controls :
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.metadataFree_not_totalV2
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.unusedParameter_not_totalV2
 
+namespace Diagnostics
+/-! F1/F2 vary the actual caller context, preserving the published genuine
+constructor declaration. These are new production inputs, not SameInput
+rebindings of the original empty-caller fixture. No source reconstruction or
+semantic interface is adopted. -/
+def callerBody (Γf : ECtx) : Body :=
+  { constructorBody with site := .callee constructorDeclaration [] true false Γf [] 0 }
+
+def callerEmitted (Γf : ECtx) : Emitted where
+  C := { vars := [] }
+  Γ := (@ECtx.toNCtx productionNames Γf).ctx
+  output :=
+    { raw := [], afterLower := ⟨([], 0), {}⟩,
+      elabScope := calleeScope { funs := [] } [] false 0 0,
+      beforeElab := ⟨(Γf, 0), {}⟩, afterElab := ⟨(Γf, 0), {}⟩,
+      elaborated := [], names := (@ECtx.toNCtx productionNames Γf).names,
+      program := ⟨(@ECtx.toNCtx productionNames Γf).ctx, .nil⟩ }
+
+theorem caller_production (Γf : ECtx) :
+    @ProductionV2 productionNames (callerBody Γf) (callerEmitted Γf) := by
+  letI : FreshNames := productionNames
+  have lowered : calleeBody (callerEmitted Γf).C constructorDeclaration
+      [] true false Γf = pure [] := by
+    have loops : lowerLoops (some []) [] = pure [] := by
+      unfold lowerLoops
+      rw [lowerList]
+      rfl
+    have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
+    have fresh (avoid live : List String) :
+        ElabM.lift (freshenBlocks avoid live []) = pure [] := by
+      rw [freshenBlocks_nil]
+      rfl
+    simp only [calleeBody, constructorDeclaration, renameStmts_nil,
+      List.map_nil, pure_bind, loops, lowerReturns_nil, liftNil, wrapMods_nil,
+      Bool.false_eq_true, ↓reduceIte, callerEmitted, List.nil_append, fresh]
+    rfl
+  refine ⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+  · change (((calleeBody (callerEmitted Γf).C constructorDeclaration
+      [] true false Γf).run _).run _).run _ = _
+    rw [lowered]; rfl
+  · change (((elabStmtsP (callerEmitted Γf).C []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]; rfl
+
+theorem caller_accepted (Γf : ECtx) : Accepted (callerEmitted Γf) := .nil
+
+/-- Separate inhabited controls for all four unsupported slot families. -/
+theorem unsupported_controls (R : RefTy) (shape : List (String × Nat)) :
+    (@ProductionV2 productionNames (callerBody [("ghost", .store)])
+      (callerEmitted [("ghost", .store)]) ∧ Accepted (callerEmitted [("ghost", .store)])) ∧
+    (@ProductionV2 productionNames (callerBody [("ghost", .kint)])
+      (callerEmitted [("ghost", .kint)]) ∧ Accepted (callerEmitted [("ghost", .kint)])) ∧
+    (@ProductionV2 productionNames (callerBody [("ghost", .alias R shape)])
+      (callerEmitted [("ghost", .alias R shape)]) ∧
+      Accepted (callerEmitted [("ghost", .alias R shape)])) ∧
+    (@ProductionV2 productionNames (callerBody [("ghost", .mem R shape)])
+      (callerEmitted [("ghost", .mem R shape)]) ∧
+      Accepted (callerEmitted [("ghost", .mem R shape)])) :=
+  ⟨⟨caller_production _, caller_accepted _⟩,
+   ⟨caller_production _, caller_accepted _⟩,
+   ⟨caller_production _, caller_accepted _⟩,
+   ⟨caller_production _, caller_accepted _⟩⟩
+
+/-- The actual singleton caller outputs preserve these four target types. -/
+theorem unsupported_contexts (R : RefTy) (shape : List (String × Nat)) :
+    (callerEmitted [("ghost", .store)]).Γ = [.old] ∧
+    (callerEmitted [("ghost", .kint)]).Γ = [.kint] ∧
+    (callerEmitted [("ghost", .alias R shape)]).Γ = [.alias R] ∧
+    (callerEmitted [("ghost", .mem R shape)]).Γ = [.mem R] := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- Refusal at the actual emitted context, with complete runtime states supplied.
+The diagnostic type condition is not an exclusion from accepted production.
+Empty Source contexts remain outside this nonempty-domain obstruction. -/
+theorem caller_no_related (t : LocalTy)
+    (unsupported : t.toLTy = .old ∨ t.toLTy = .kint ∨
+      (∃ R, t.toLTy = .alias R) ∨ (∃ R, t.toLTy = .mem R))
+    {E : Source.Env} {srcΓ : Source.RCtx} {τ : Source.STy}
+    (m : Solidity.Lowering.V07.ContextMap (τ :: srcΓ) (callerEmitted [("ghost", t)]).Γ)
+    (source : Source.EMState E (τ :: srcΓ))
+    (target : State (callerEmitted [("ghost", t)]).C (callerEmitted [("ghost", t)]).Γ) :
+    ¬ m.Related valRel source.1 target.env :=
+  Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.unsupported_no_related
+    t.toLTy unsupported m source.1 target.env
+
+theorem store_no_related
+    {E : Source.Env} {srcΓ : Source.RCtx} {τ : Source.STy}
+    (m : Solidity.Lowering.V07.ContextMap (τ :: srcΓ) (callerEmitted [("ghost", .store)]).Γ)
+    (source : Source.EMState E (τ :: srcΓ))
+    (target : State (callerEmitted [("ghost", .store)]).C (callerEmitted [("ghost", .store)]).Γ) :
+    ¬ m.Related valRel source.1 target.env :=
+  caller_no_related (.store) (Or.inl rfl) m source target
+
+theorem kint_no_related
+    {E : Source.Env} {srcΓ : Source.RCtx} {τ : Source.STy}
+    (m : Solidity.Lowering.V07.ContextMap (τ :: srcΓ) (callerEmitted [("ghost", .kint)]).Γ)
+    (source : Source.EMState E (τ :: srcΓ))
+    (target : State (callerEmitted [("ghost", .kint)]).C (callerEmitted [("ghost", .kint)]).Γ) :
+    ¬ m.Related valRel source.1 target.env :=
+  caller_no_related (.kint) (Or.inr (Or.inl rfl)) m source target
+
+theorem alias_no_related (R : RefTy) (shape : List (String × Nat))
+    {E : Source.Env} {srcΓ : Source.RCtx} {τ : Source.STy}
+    (m : Solidity.Lowering.V07.ContextMap (τ :: srcΓ) (callerEmitted [("ghost", .alias R shape)]).Γ)
+    (source : Source.EMState E (τ :: srcΓ))
+    (target : State (callerEmitted [("ghost", .alias R shape)]).C (callerEmitted [("ghost", .alias R shape)]).Γ) :
+    ¬ m.Related valRel source.1 target.env :=
+  caller_no_related (.alias R shape) (Or.inr (Or.inr (Or.inl ⟨R, rfl⟩))) m source target
+
+theorem mem_no_related (R : RefTy) (shape : List (String × Nat))
+    {E : Source.Env} {srcΓ : Source.RCtx} {τ : Source.STy}
+    (m : Solidity.Lowering.V07.ContextMap (τ :: srcΓ) (callerEmitted [("ghost", .mem R shape)]).Γ)
+    (source : Source.EMState E (τ :: srcΓ))
+    (target : State (callerEmitted [("ghost", .mem R shape)]).C (callerEmitted [("ghost", .mem R shape)]).Γ) :
+    ¬ m.Related valRel source.1 target.env :=
+  caller_no_related (.mem R shape) (Or.inr (Or.inr (Or.inr ⟨R, rfl⟩))) m source target
+
+#print axioms store_no_related
+#print axioms kint_no_related
+#print axioms alias_no_related
+#print axioms mem_no_related
+
+#print axioms caller_production
+#print axioms caller_accepted
+#print axioms unsupported_controls
+#print axioms unsupported_contexts
+#print axioms caller_no_related
+#print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.unsupported_no_related
+end Diagnostics
+
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
