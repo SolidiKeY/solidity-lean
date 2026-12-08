@@ -9,6 +9,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/ValueConversions.lean` | Explicit integer-cast controls distinguish literal rejection from evaluated wrapping, preserve complete Source state, and produce a projectable target from pending values. Signed high-bit wrapping concerns explicit casts only; no implicit transport or general dispatch claim. |
 | `Correctness/Lowering/Total/OperationOverflowReference/Aggregates.lean` | Checked aggregate carriers, scalar extraction and typed field helpers with original-data embedding laws; no heap/storage transition or complete projection claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/Aggregates.lean` | Aggregate helper controls retain pending fields through extraction, lookup and update, preserve missing/type/aggregate-kind errors, and exercise original embedding laws. No heap/storage transition or complete projection claim. |
+| `Correctness/Lowering/Total/OperationOverflowReference/ReadViews.lean` | Experimental pure effective storage/heap reads and original-read laws; no mutation, allocation, ownership or cleanup claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/ReadViews.lean` | Read controls for clearing versus absence/defaults, pending values, duplicate keys and exact heap errors. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
