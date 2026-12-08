@@ -158,6 +158,209 @@ theorem sourceSnapshot_failure {E : Source.Env} {S T : Source.RCtx}
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
 
+/-!
+## Source/runtime authority contract (H8926; design before implementation)
+
+The proposed proof shape is entry construction followed by reached-prestate
+preservation, indexed by the actual request, decoded Source body, production
+output, elaboration snapshots, placed program and emitted operand occurrence.
+It is an obligation to prove, not a supplied agreement or a new shared interface.
+
+* Entry: for every successful decoded pipeline and every Source execution
+  admitted by the original parent contract, construct a target entry state
+  from that execution's actual initial data. Bind caller slots positionally
+  using the decoding/elaboration map. For primitives use `Relation.val` and
+  `Source.Agreement.PrimitiveRel`; in particular a Source Boolean `b` initializes
+  its corresponding target slot to `b`, for both Boolean values. The landed
+  `Simulation.decode_locals_matching` supplies the decoded primitive-locals
+  component, not the complete state relation. Compiler-created slots instead
+  obtain their values from their actual executed initializers and context
+  extensions; they are not initialized by an arbitrary all-default environment.
+* State authority: the entry relation must account for the actual storage,
+  heap and reference correspondence, ledger/balance and transaction fields.
+  Keep the complete Source state, frame, globals and execution parameters in
+  the relation's domain, including fields without a native representation.
+  Their preservation/observation obligations remain explicit; they cannot be
+  erased by projecting to locals or event prefixes. Inherited static mode is
+  retained. `loopRel.glob` is not this relation: it requires `F.static = false`
+  and leaves many state fields unconstrained. Its initial-matching theorem
+  therefore cannot serve as the static-frame authority certificate.
+* Reachability: derive the prestate at each emitted operand from the actual
+  placed program's execution prefix and the corresponding Source prefix.
+  Preserve the entry relation through each reached operation, scope extension,
+  call frame and possible failure, using the existing pipeline hypotheses.
+  A supplied prestate equality, read agreement or desired execution outcome
+  is not an allowed replacement for this preservation proof.
+* Read conclusion: extract the operand and its typed index from the actual
+  elaboration/placement receipt, then derive Simple and Val read/value
+  agreement from the reached relation. A false result needs a proved false
+  Source value or executed false initializer; caller values remain arbitrary.
+  Retain complete failures and all five original subjects. No seed-only lemma
+  discharges any of these synchronization obligations.
+
+Ownership: additive definitions and proofs belong in this module; controls
+belong to the parent's `Solidity/Examples/Lowering/Total/ExecutionObservation/FrameStatic.lean`.
+`Boundary`, `Contract`, `Decode`, Source, QMemo, SemanticAdapter and core runtime
+modules are read-only dependencies. Any missing representational operation
+requires an owner-scoped follow-up, not a local semantic choice or new input
+exclusion. The parent retains both refinements, canonical binding and aggregate
+acceptance. This design does not instantiate the relation or prove its entry,
+reachability or read obligations; synchronization remains UNPROVED.
+-/
+
+
+/-!
+## Contract preparation after Q3 (publication7527; NOT an adopted interface)
+
+Q3 assigns preparation only. The following is a reviewable candidate and its
+proof obligations, not Lean declarations, a semantic selection, or a proof.
+In particular the numeric projection below requires a new project decision.
+No existing runtime, Source definition, literal operand or interface changes.
+
+Candidate J separates a lossless authority record from a native view. At a
+Source context S and native context G, propose these dependent data shapes:
+
+* `Authority (E : Source.Env) (S : Source.RCtx)` has `glob : Source.Glob E`,
+  `frame : Source.Fr`, `nps : Nat`, `placeholder : Option (Source.Ph E)`,
+  `plan : Source.FailureExecution.RuntimePlan`, `calldataKnown : Bool`, and
+  `current : Source.EMState E S`. None is defaulted or projected away.
+* `Joint E C S G` has `authority : Authority E S`, `native : State C G`,
+  `slots : Lowering.V07.ContextMap S G`, and a typed relocation graph.
+  The graph pairs Source storage/memory references with native SRef/HRef
+  identities at their actual types; it is not a map from names to defaults.
+  Proposed graph carrier: `List (SourceNode E * NativeNode C native.H)`.
+  SourceNode is a dependent pair `(tau, v : Source.Val E.layout tau)` with
+  proof that v is storRef, memRef or cdRef; NativeNode is the sum
+  `(Sigma R, SRef C (.ref R)) + (Sigma R, HRef native.H R)`.
+  Pair validity additionally requires the resolved Source/native cell types
+  to correspond; graph membership alone is not a typing proof. Preserve
+  alias sharing and disjointness and transport HRef along Out.ext.
+  Unrepresented Source cells remain in `authority.current`, with their exact
+  identity, type and contents. Graph extension must retain existing pairs.
+  This is a carrier proposal; the cell-type correspondence and graph validity
+  constructors remain to be specified/reviewed before reference implementation.
+* `MoneyView (raw : Nat) (word : PrimTy.uint.Denote)` has `high : Nat` and
+  the equation `raw = word.1.toNat + 2^256 * high`. Native range supplies
+  `word.1.toNat < 2^256`. For a given raw amount this fixes the low word and
+  high part uniquely; it is a quotient/remainder proposal, NOT permission to
+  equate the raw amount with its low word. Keep the entire raw world function,
+  not only finitely many accounts sampled into a native ledger.
+
+The proposed relation `JRel : Joint E C S G -> Prop` is the conjunction of:
+(1) `slots.Related valueRelJ` on authority.current.1 and native.env, where
+    valueRelJ has the same dependent signature as Relation.val: primitive
+    cases use Relation.val, reference cases use the typed relocation graph.
+    Simulation.Positional is required at ENTRY only. At reached contexts the
+    map is transported by the actual compiler-derived thinning/extension;
+    native-only temporaries can shift indices. Derive each map transport,
+    never assume a newly positional map or that PrimitiveRel handles aliases;
+(2) each paired storage/heap cell has the same typed primitive value or paired
+    child references, including matching presence/absence; arbitrary map/array
+    contents and heap growth require their own total graph construction proof;
+(3) MoneyView for the selfBalance field. Ledger is instead a list of typed
+    addresses and unbounded SIGNED net amounts. Record the original Source
+    opening world and actual paired payment history. Start native net at []
+    and fold its actual State.pay updates (subtract at a non-self destination,
+    leave self-payment unchanged); prove this exact net fold corresponds to
+    the Source transfer/journal deltas, including incoming calls and rollback.
+    No low-word MoneyView is imposed on a ledger payload. The general Source
+    delta equation is an outstanding obligation, not a chosen sign convention;
+(4) exact word-level sender/self-address/value/timestamp agreement, and exact
+    call-input/outcome correspondence at each actual call, not a default ext
+    table or an assumed call result;
+(5) the complete Source world, transient storage, undo journal, heap, events,
+    logs, fnLocals, resource cursor, frame and execution parameters are retained
+    in the authority record, and their changes are the actual Source changes.
+The last clause is trace provenance, NOT a proof that native operations consult
+those fields. Neither a ghost copy nor MoneyView alone proves state authority.
+This schema deliberately exposes the graph/call correspondence obligations;
+it does not quantify an arbitrary replacement relation as an oracle.
+
+A paired configuration additionally records typed Source and native control
+positions (including call stacks), remaining Source horizon and native heap
+extension. An operand site is a typed syntax zipper in the actual placed p.2,
+with the Source expression position and the production/elaboration/placement
+subderivation that maps them. A Nat label or free-standing Val is insufficient.
+Define the proposed reach relation by derivation rules for the EXISTING
+executors: entry; successful sequence; selected branch; scoped push/drop;
+finite loop step; call entry/return; and terminal failure. Each premise is an
+actual local execution equation with full intermediate state. No rule takes
+read agreement, JRel of the successor, or the desired final outcome as input.
+Source recursive evaluations retain plan/calldataKnown and the exact horizon;
+native prefixes retain Out.ext. Failure records preserve the actual Source
+post-state/journal and native THalt separately; native error has no invented
+post-state. Divergence and exhaustion stay distinct. A completeness theorem
+must cover all original reached sites, not just finite successful executions.
+
+Obligations to prove AFTER a model decision (not additional caller premises):
+
+* Initialization: for every original successful decoded pipeline and original
+  Source input e, construct Joint at s.before/r.context.ctx with authority
+  exactly e's fields, prove JRel, and prove its native state is the designated
+  execution input. No arbitrary `base : State C []` remains as authority input.
+  `decoded_bool_entry_locals` supplies only the primitive caller-slots part.
+  No Fits, nonstatic, checked, empty-world or default-local restriction is added.
+* Preservation: from the constructed entry, prove JRel at every paired reached
+  prestate by induction over actual prefixes, including allocation, rebinding,
+  calls, rollback, failure and scope changes. Establish graph totality for all
+  references actually demanded, rather than assuming representability there.
+* Authority commutation: for EVERY existing operation that observes or changes
+  a related component, prove the exact original Source/native observation and
+  transition obligations. In particular a raw balance read cannot be replaced
+  by a low-word equality; overflow comparisons, payments, failures and journal
+  rollback need proofs under all original inputs. If such a square fails,
+  preserve its actual reached counterexample and leave synchronization open.
+  A product-state implementation cannot repair an unchanged native operation
+  merely by retaining a high part that operation never reads.
+* Read extraction: at a proven emitted Boolean occurrence, derive
+  `Source.evalE ... .local i` = the actual value b (with its actual state),
+  `(Simple.local j).evalT native = b`, and
+  `(Val.simple (Simple.local j)).evalT native = .ok b` from the constructed
+  relation and prefix theorem. False follows only from an actual Source false
+  value/initializer. These are conclusions, not fields of JRel or reach rules.
+* Acceptance: instantiate the exact five original subjects and retain
+  R4-R6/P0-P9/V20, full-contract obligations, both refinements, canonical binding
+  and all original admissions. No smaller family substitutes for those inputs.
+
+Concrete integration sites and ownership:
+
+`Request.pipeline` (Contract.lean) expands to Request.success and
+SuccessfulElaboration; the latter retains elabStmtsP and SProg.chain equations.
+Use those receipts to derive the operand zipper; `universalProducerCorrect`
+(Production.lean) only supplies LowersTo. In this module CallerCondition.arm/emitted/pipeline
+already demonstrate one actual condition, not five generic site receipts.
+`IntrinsicExhaustionSites.pipelineObservation_execute` consumes the resulting
+native input and proves its exact execution observation, not JRel. Its
+LoopPrefix/origin_cons_iff and seqSpec/iteSpec/loopSpec/callSpec retain useful
+native intermediates but are exhaustion-origin tools, not general paired paths.
+`Source.AssumptionV2.Traversal.Config/ExpressionEdge` retain Source visits; their
+refusal paths and GuardPrefix receipt links are not native correspondence.
+`FrameExecution.assign_static` fixes RHS-before-location order; its existing
+operands and literal Simple/Val reads must remain untouched. FrameStatic is the
+leased consumer/control path, not an authority exporter. The five frozen
+subject identities are not established by the available seed theorem names;
+recover their exact statements before claiming an instantiation.
+
+If J is selected for implementation, additive relation/prefix proofs can be
+owned here and controls in FrameStatic; Source, Boundary, QMemo, SemanticAdapter,
+Contract, core State/Run and Assignment remain read-only. General coverage
+exports may require their owners' additive lemmas; none are silently assumed.
+An alternative journal-backed NATIVE executor that actually consults raw
+amounts would require a separately reviewed runtime design and owning paths
+under Solidity/Semantics/FrameExecution plus its production/consumer linkage.
+It is not J and is not authorized by Q3. No new file or core change is requested
+as if already approved. If common-header synchronization refuses, preserve the
+pending native journal and stop dependent work under H1613/H1925.
+
+Decision requested: authorize implementation/review of candidate J's explicit
+lossless journal plus quotient/remainder representation and all commutation
+obligations, OR continue preparation of the alternative native-journal design
+before any implementation. Neither option grants proof acceptance, exclusions,
+modulo adoption in existing semantics, or completion. No recommendation follows
+from the raw-balance witness: it refutes direct exact raw selfBalance equality,
+not every richer relation and not complete compiler-result equivalence.
+-/
+
 namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 
 open Solidity.ExecutionObservation IntrinsicExhaustionSites
@@ -329,3 +532,204 @@ theorem first_read_seed_obstruction (kernel : Goals.elabKernelTotal)
 
 end CallerCondition
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- The caller-locals component of H8926 entry construction. Decoding supplies
+one positional map, and every actual Source locals environment has a native
+environment preserving each Boolean value. No read equality is a premise.
+This neither selects global state nor establishes an emitted/reached read. -/
+theorem decoded_bool_entry_locals {r : Request} {s : SourceProgram}
+    (decoded : Decode.decode r = some s) :
+    ∃ m : Lowering.V07.ContextMap s.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (H : HTy) (ls : Source.Locals s.env.layout s.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val s.env r.contract H) ls env ∧
+          ∀ i : Source.Idx s.before .bool,
+            ∃ j : Idx r.context.ctx (.val .bool),
+              m.slot i = ⟨.val .bool, j⟩ ∧ j.toNat = i.toNat ∧
+              ls.get i = .bool (TEnv.get j env) := by
+  obtain ⟨m, positional, initial⟩ := Simulation.decode_locals_matching decoded
+  refine ⟨m, positional, ?_⟩
+  intro H ls
+  obtain ⟨env, related⟩ := initial H ls
+  refine ⟨env, related, ?_⟩
+  intro i
+  have value := related i
+  have position := positional i
+  generalize slot : m.slot i = pair at value position
+  obtain ⟨u, j⟩ := pair
+  cases u with
+  | val p =>
+    cases p with
+    | bool =>
+      exact ⟨j, rfl, position,
+        loopRel_reflect s.env r.contract H (ls.get i) (TEnv.get j env) value⟩
+    | uint => obtain ⟨impossible, _⟩ := value; cases impossible
+    | int => obtain ⟨impossible, _⟩ := value; cases impossible
+  | alias R => exact False.elim value
+  | mem R => exact False.elim value
+  | old => exact False.elim value
+  | oldNet => exact False.elim value
+  | kint => exact False.elim value
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Read the constructed caller environment through the literal evaluators.
+The runtime globals are preserved from the given base state, not related to
+Source by this theorem. The pipeline observation is of the actual placed
+program, but occurrence and reachability of these caller reads remain separate
+obligations. No state/read/result equality is supplied as a premise. -/
+theorem decoded_entry_read {r : Request} {s : SourceProgram} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx}
+    (decoded : Decode.decode r = some s) (hp : r.pipeline o after parts p) :
+    ∃ m : Lowering.V07.ContextMap s.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (base : State r.contract []) (e : SourceExecution s),
+        ∃ st : State r.contract r.context.ctx,
+          st.glob = base.glob ∧
+          m.Related (Relation.val s.env r.contract st.H) e.initial.1 st.env ∧
+          PipelineObservation r o after parts p st (execute p.2 st) ∧
+          ∀ (i : Source.Idx s.before .bool) (n : Nat),
+            ∃ (j : Idx r.context.ctx (.val .bool)) (b : Bool),
+              m.slot i = ⟨.val .bool, j⟩ ∧ j.toNat = i.toNat ∧
+              (Source.evalE e.glob e.frame (n + 1) (.local i)
+                (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
+                (.ok (.val (.bool b)), e.initial) ∧
+              (Simple.local j).evalT st = b ∧
+              (Val.simple (Simple.local j)).evalT st = .ok b := by
+  obtain ⟨m, positional, initial⟩ := decoded_bool_entry_locals decoded
+  refine ⟨m, positional, ?_⟩
+  intro base e
+  obtain ⟨env, related, reads⟩ := initial base.H e.initial.1
+  let st : State r.contract r.context.ctx := { base with env := env }
+  refine ⟨st, rfl, related, pipelineObservation_execute hp st, ?_⟩
+  intro i n
+  obtain ⟨j, slot, position, read⟩ := reads i
+  refine ⟨j, TEnv.get j env, slot, position, ?_, rfl, rfl⟩
+  cases known : e.calldataKnown <;>
+    change ((Except.ok (.val (e.initial.1.get i)) :
+      Source.R (Source.RVal s.env.layout .bool)), e.initial) = _
+  all_goals rw [read]
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Actual `if (b) {}` entry-read control for arbitrary Source caller data.
+The condition is the first operation of the placed program. This checks local
+initialization against the emitted operand for both Boolean values, while
+leaving global Source/native authority and general prefix preservation open. -/
+example (kernel : Goals.elabKernelTotal) (base : State contract [])
+    (e : SourceExecution source) (n : Nat) :
+    ∃ st : State contract [.val .bool],
+      st.glob = base.glob ∧
+      request.pipeline output before parts program ∧
+      program.2 = .cons (.ite condition .nil .nil) .nil ∧
+      PipelineObservation request output before parts program st
+        (execute program.2 st) ∧
+      ∃ b : Bool,
+        (Source.evalE e.glob e.frame (n + 1)
+          (.local (.here : Source.Idx [.bool] .bool))
+          (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
+          (.ok (.val (.bool b)), e.initial) ∧
+        (Simple.local (.here : Idx [.val .bool] (.val .bool))).evalT st = b ∧
+        condition.evalT st = .ok b := by
+  obtain ⟨m, _, initial⟩ := decoded_entry_read decoded (pipeline kernel)
+  obtain ⟨st, globals, _, observation, reads⟩ := initial base e
+  obtain ⟨j, b, _, _, read, simple, value⟩ := reads .here n
+  cases j with
+  | here => exact ⟨st, globals, pipeline kernel, rfl, observation, b, read, simple, value⟩
+  | there j => cases j
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+/-- Initial data only: no operation is inserted into the emitted program. -/
+private def wideSource (e : SourceExecution source) : SourceExecution source :=
+  { e with initial := (e.initial.1,
+      { e.initial.2 with ex := { e.initial.2.ex with
+          world := e.initial.2.ex.world.set e.frame.this
+            ((e.initial.2.ex.world.accounts e.frame.this).withBalance
+              Source.Monetary.wide) } }) }
+
+/-- A missing global-authority obligation beside the actual caller pipeline.
+Source’s state type permits a raw balance of `2^256`; no native `selfBalance` can
+represent it exactly. All execution settings and caller locals are retained.
+This concerns direct exact raw balance representation, not every possible
+richer state relation, observable balance projection or compiler correctness.
+The Boolean condition does not read the balance. No `Fits` exclusion or modulo
+representation is adopted, and general synchronization remains unproved. -/
+theorem raw_balance_authority_obstruction (kernel : Goals.elabKernelTotal)
+    (e : SourceExecution source) :
+    let wide := wideSource e
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    wide.glob = e.glob ∧ wide.frame = e.frame ∧
+    wide.nps = e.nps ∧ wide.placeholder = e.placeholder ∧
+    wide.plan = e.plan ∧ wide.calldataKnown = e.calldataKnown ∧
+    wide.initial.1 = e.initial.1 ∧
+    (wide.initial.2.ex.world.accounts wide.frame.this).balance = Source.Monetary.wide ∧
+    ∀ target : State contract [.val .bool],
+      target.selfBalance.1 ≠
+        ((wide.initial.2.ex.world.accounts wide.frame.this).balance : Int) := by
+  have balance : ((wideSource e).initial.2.ex.world.accounts (wideSource e).frame.this).balance =
+      Source.Monetary.wide := by
+    change ((e.initial.2.ex.world.set e.frame.this
+      ((e.initial.2.ex.world.accounts e.frame.this).withBalance
+        Source.Monetary.wide)).accounts e.frame.this).balance = Source.Monetary.wide
+    rw [Source.World.set_get]
+    rfl
+  refine ⟨pipeline kernel, decoded, rfl, rfl, rfl, rfl, rfl, rfl, rfl, balance, ?_⟩
+  intro target
+  rw [balance]
+  have bound := target.selfBalance.property
+  simp only [PrimTy.inRange, decide_eq_true_eq] at bound
+  change target.selfBalance.1 ≠ ((2 ^ 256 : Nat) : Int)
+  exact Int.ne_of_lt bound.2
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- The same constructed native input has the actual emitted Boolean read
+agreement and its pipeline observation, yet cannot supply exact raw balance
+authority for this Source input. Local synchronization is not global authority. -/
+example (kernel : Goals.elabKernelTotal) (e : SourceExecution source)
+    (base : State contract []) (n : Nat) :
+    let wide := wideSource e
+    ∃ st : State contract [.val .bool],
+      st.glob = base.glob ∧
+      PipelineObservation request output before parts program st (execute program.2 st) ∧
+      st.selfBalance.1 ≠
+        ((wide.initial.2.ex.world.accounts wide.frame.this).balance : Int) ∧
+      ∃ b : Bool,
+        (Source.evalE wide.glob wide.frame (n + 1)
+          (.local (.here : Source.Idx [.bool] .bool))
+          (plan := wide.plan) (calldataKnown := wide.calldataKnown)).run wide.initial =
+          (.ok (.val (.bool b)), wide.initial) ∧ condition.evalT st = .ok b := by
+  dsimp only
+  obtain ⟨m, _, initial⟩ := decoded_entry_read decoded (pipeline kernel)
+  obtain ⟨st, globals, _, observation, reads⟩ := initial base (wideSource e)
+  obtain ⟨j, b, _, _, read, _, value⟩ := reads .here n
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, mismatch⟩ :=
+    raw_balance_authority_obstruction kernel e
+  cases j with
+  | here => exact ⟨st, globals, observation, mismatch st, b, read, value⟩
+  | there j => cases j
+
+/-- info: 'Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.raw_balance_authority_obstruction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms raw_balance_authority_obstruction
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition

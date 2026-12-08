@@ -1,3 +1,17 @@
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StatePrimitives
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.History
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Source.MonetaryRollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 
@@ -9,6 +23,7 @@ they do not establish original Source association or production staging correspo
 namespace Solidity.Examples.Lowering.Total.OperationOverflowReference
 
 open Solidity.Source
+open Correctness.Lowering.Total.OperationOverflowReference
 
 /-- For Solidity `x = v`, the storage write primitive needs no old-value read.
 When the persistent `Storage.read` returns `none`, inserting such a read fails with the complete original
@@ -17,7 +32,7 @@ The premise concerns `Storage.read`, not raw `Storage.cell`: absent integer cell
 read zero, so this is not a numeric missing-cell counterexample. The hypotheses
 describe this primitive control, not a restriction on Request inputs. -/
 theorem missingCell_write_without_read {E : Env} {Γ : RCtx}
-    (F : Fr) (p : SPath) (v : Val E.layout (E.cellTy p)) (x : EMState E Γ)
+    (F : Fr) (p : Source.SPath) (v : Source.Val E.layout (E.cellTy p)) (x : EMState E Γ)
     (hp : E.transientRoot p = false) (hs : F.static = false)
     (hm : (x.2.ex.world.accounts F.this).storage.read p = none) :
     (readCell F p).run x = (.error (.stuck "storage cell without a value"), x) ∧
@@ -52,7 +67,7 @@ heap; restoring a saved heap is a separate call-boundary operation. -/
 theorem sub_attempt_rollback_keeps_returned_heap {E : Env} {Γ Δ : RCtx} {α : Type}
     (outer : Locals E.layout Γ) (inner returned : Locals E.layout Δ)
     (before after : St E) (body : EM E Δ α) (h : Halt)
-    (saved : Nat × Nat × Heap E.layout)
+    (saved : Nat × Nat × Source.Heap E.layout)
     (run : body.run (inner, before) = (.error h, (returned, after))) :
     ((do
       let outcome ← EM.attempt (EM.sub inner body)
@@ -80,7 +95,7 @@ theorem placeholder_frame_mismatch {E : Env} {Γ : RCtx} {R : List STy} {k : SCt
       (.error (.stuck "placeholder frame"), x) := by
   simp only [execS, Hoare.run_bind, EM.st]
   change ((if h : x.2.fnLocals.1 = ph.body.locals then _ else _) :
-    EM E [] (Out E.layout Γ Γ)).run x = _
+    EM E [] (Source.Out E.layout Γ Γ)).run x = _
   rw [dif_neg mismatch]
   rfl
 
@@ -130,7 +145,7 @@ example {D : Layout} :
 example {D : Layout} :
     Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
       (Correctness.Lowering.Total.OperationOverflowReference.Candidate.embed
-        (Val.bool (D := D) true)) = some (.bool true) :=
+        (Source.Val.bool (D := D) true)) = some (.bool true) :=
   Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_embed _
 
 open Correctness.Lowering.Total.OperationOverflowReference.Candidate
@@ -168,7 +183,7 @@ example {D : Layout} : projectR (SRVal.tuple (D := D)
       (intWrap IntTy.u256 256))) .nil)) .nil)) = none := rfl
 
 /-- Staged UDVTs do not acquire an implicit amount-unwrapping rule. -/
-example {D : Layout} {d : DeclName} (v : SVal D (D.underlying d)) :
+example {D : Layout} {d : DeclName} (v : Candidate.SVal D (D.underlying d)) :
     amount (SRVal.val (.udvt v)) = .error (.stuck "not an amount") := rfl
 
 
@@ -234,7 +249,6 @@ example {D : Layout} : SLocals.restore
     .ok (.cons (embed (.bool true)) .nil) := rfl
 
 
-open Correctness.Lowering.Total.OperationOverflowReference
 
 /-- Empty returns use the empty tuple and empty return spine. -/
 example {D : Layout} : Candidate.mkRet (D := D) [] .nil = .tuple .nil := rfl
@@ -338,7 +352,7 @@ theorem literal_enum_panic_preserves_state {E : Source.Env} {Γ : Source.RCtx} (
 theorem memory_identity_preserves_state {E : Env} {Γ : RCtx}
     (F : Fr) (n a : Nat) (x : EMState E Γ) :
     (convRV F n (.bytes .memory)
-      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.val (Source.Val.memRef (τ := .bytes .memory) rfl a))).run x =
       (.ok (.val (.memRef rfl a)), x) := rfl
 
 /-- Both helper routes transport a memory reference without allocating or reading it.
@@ -346,10 +360,10 @@ This helper equation does not establish a successful Request for this cast. -/
 theorem memory_transport_preserves_state {E : Env} {Γ : RCtx}
     (F : Fr) (n a : Nat) (x : EMState E Γ) :
     (convRV F n (.string .memory)
-      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.val (Source.Val.memRef (τ := .bytes .memory) rfl a))).run x =
       (.ok (.val (.memRef rfl a)), x) ∧
     (convExplicitRV F n (.string .memory)
-      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run x =
+      (.val (Source.Val.memRef (τ := .bytes .memory) rfl a))).run x =
       (.ok (.val (.memRef rfl a)), x) := by
   constructor <;> rfl
 
@@ -359,27 +373,27 @@ theorem memory_bytes_missing_preserves_state {E : Env} {Γ : RCtx}
     (F : Fr) (n a : Nat) (x : EMState E Γ) :
     let y : EMState E Γ := (x.1, { x.2 with heap := .empty })
     (convExplicitRV F n (.fixedBytes 1 (by decide))
-      (.val (Val.memRef (τ := .bytes .memory) rfl a))).run y =
+      (.val (Source.Val.memRef (τ := .bytes .memory) rfl a))).run y =
       (.error (.stuck "dangling memory reference"), y) := rfl
 
 /-- A fixed-byte cast reads the allocated bytes using the target width, without state changes. -/
 theorem memory_bytes_read_preserves_state {E : Env} {Γ : RCtx}
     (F : Fr) (n k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (bs : List UInt8) (x : EMState E Γ) :
-    let h : Heap E.layout := (Heap.empty.alloc ⟨.bytes .memory, .bytes bs⟩).1
+    let h : Source.Heap E.layout := (Source.Heap.empty.alloc ⟨.bytes .memory, .bytes bs⟩).1
     let y : EMState E Γ := (x.1, { x.2 with heap := h })
     (convExplicitRV F n (.fixedBytes k hk)
-      (.val (Val.memRef (τ := .bytes .memory) rfl 0))).run y =
+      (.val (Source.Val.memRef (τ := .bytes .memory) rfl 0))).run y =
       (.ok (.val (mkBytes (n := k) (h := hk) bs)), y) := rfl
 
 /-- Storage transport preserves the path and complete state without a storage read.
 These are helper equations, not Request-admission witnesses for the cast. -/
 theorem storage_transport_preserves_state {E : Env} {Γ : RCtx}
-    (F : Fr) (n : Nat) (p : SPath) (x : EMState E Γ) :
+    (F : Fr) (n : Nat) (p : Source.SPath) (x : EMState E Γ) :
     (convRV F n (.string .storage)
-      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.val (Source.Val.storRef (τ := .bytes .storage) rfl p))).run x =
       (.ok (.val (.storRef rfl p)), x) ∧
     (convExplicitRV F n (.string .storage)
-      (.val (Val.storRef (τ := .bytes .storage) rfl p))).run x =
+      (.val (Source.Val.storRef (τ := .bytes .storage) rfl p))).run x =
       (.ok (.val (.storRef rfl p)), x) := by
   constructor <;> rfl
 
@@ -387,7 +401,7 @@ theorem storage_transport_preserves_state {E : Env} {Γ : RCtx}
 theorem calldata_bytes_preserves_state {E : Env} {Γ : RCtx}
     (F : Fr) (n off len k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (x : EMState E Γ) :
     (convExplicitRV F n (.fixedBytes k hk)
-      (.val (Val.cdRef (τ := .bytes .calldata) rfl off len))).run x =
+      (.val (Source.Val.cdRef (τ := .bytes .calldata) rfl off len))).run x =
       (.ok (.val (mkBytes (n := k) (h := hk) ((F.cd.drop off).take len))), x) := rfl
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference

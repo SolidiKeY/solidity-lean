@@ -52,6 +52,21 @@ test('retained Simple discovery authenticates identity and closure before select
   await reject('baseline input identity', row => { row.input = input.replace('Simple.lean', 'OldExpr.lean'); }, /authenticated baseline reference/);
   await reject('source closure', row => { row.sources = row.sources.filter(source => source.source.root !== 'baseline'); }, /undeclared import/);
   await reject('source hash', row => { row.sources[0].sha256 = '0'.repeat(64); }, /unauthenticated baseline dependency/);
+  await reject('baseline fixture identity', row => { row.baseline.fixture = 'fixtures/SolcVerify/OldExpr.sol'; }, /authenticated baseline reference/);
+  const caller = row => row.sources.find(source => source.source.root === 'workload');
+  await reject('caller source hash', row => { caller(row).sha256 = '0'.repeat(64); }, /source hash mismatch/);
+  await reject('main source hash', row => { row.workload.sha256 = '0'.repeat(64); }, /main hash/);
+  for (const pick of [row => row.scenario.definition, row => row.scenario.call, row => row.originalCalleeRefs[0].call,
+    row => row.originalCalleeRefs[0].definition, row => row.originalCalleeRefs[0].scenarioParameter]) {
+    await reject('node source hash', row => { pick(row).sha256 = '0'.repeat(64); }, /node hash mismatch/);
+  }
+  // Changed caller bytes under an unchanged row must stop discovery as well.
+  const callerFile = path.join(root, 'vscode/test/editor-workloads/SolcVerify/Simple.sol'), callerBytes = fs.readFileSync(callerFile);
+  try {
+    fs.appendFileSync(callerFile, '\n');
+    assert.throws(() => W.discoverWorkloads(root, perf), /source hash mismatch/);
+  } finally { fs.writeFileSync(callerFile, callerBytes); }
+  positive();
   // Corruption outside this family must still stop Simple selection.
   const other = discovery.baseline.inputs.find(entry => entry.fixture && !entry.input.includes('/SolcVerify/'));
   const otherFile = path.join(perf, other.fixture), otherBytes = fs.readFileSync(otherFile);
