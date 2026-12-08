@@ -896,6 +896,20 @@ reachability certificate or parent admission premise is introduced. Active-space
 identity, call ownership, snapshots, rollback and recursive execution are still
 unimplemented here. This helper does not establish the observation bridge.
 
+The experimental `HeapSpaces` companion now implements the registry metadata
+operations `ofHeap`, `get`, `installEmpty` and `restoreSpace`. `install_exact`,
+`install_other`, `restore_other` and `restore_install` prove their exact local
+lookup/restoration behavior; `install_bounded`, `restore_bounded` and
+`install_fresh` track registry-key bounds and freshness. Restoration removes all
+shadow entries for the completed active child, preserves every other lookup,
+and never rewinds the counter. Controls retain a pending caller object across
+nested spaces and distinguish identical numeric addresses in different spaces.
+These are total metadata operations: `Bounded` constrains registry keys only,
+not active-space membership or saved-token validity. The closed evaluator must
+derive actual saved-token provenance and integrate heap updates, call boundaries,
+errors and cleanup. No new runtime error, parent premise, complete-state law or
+approved consumer export follows from this component.
+
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved
 boundary token. It changes no account/transient/local/log/resource field.
