@@ -2568,6 +2568,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values

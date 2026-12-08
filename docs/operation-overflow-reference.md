@@ -859,6 +859,18 @@ membership, never require it as a new parent admission condition. Static/type
 checks, ordered transfers, log rollback, whole-state cleanup, journal materialization
 and correspondence to actual Source execution remain separate unfinished work.
 
+The experimental `Rollback` companion adds `JournalView.run`, `undoN` and
+`rollback`, plus `rollbackFields` for the journal/log pair. Its run-length and
+undo laws restore the exact prior `JournalView`; local reachability is preserved.
+`rollback_original_fields` matches original counted undo and log dropping, and
+`rollback_fields_run` restores older logs after newly prepended logs and updates.
+Oversized marks use truncated subtraction without inventing an error or undo step.
+A kernel control equates the complete original `Source.rollbackTo` EM result with
+these fields and preserves the current heap, events, locals and resource cursor.
+This does not restore the heap saved by `mark`, run staged refusal cleanup, or
+prove correspondence for the complete staged evaluator. Undo counts are neither
+fuel nor annotation exhaustion; their resource laws remain separate.
+
 **Heap equations.** `heapGet space a` selects the newest object override at `a`,
 otherwise embeds `space.base.get a`. `alloc object` returns `space.next`, prepends
 that exact staged object, and increments next by one. `write a object` checks
