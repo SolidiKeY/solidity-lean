@@ -574,6 +574,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
+import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwnerLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
@@ -596,6 +597,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
