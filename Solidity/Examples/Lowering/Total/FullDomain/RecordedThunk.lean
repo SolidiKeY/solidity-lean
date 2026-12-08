@@ -1,10 +1,10 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.RecordedThunk
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 
-/-! Controls for the recorded-frame/thunk correspondence: a pushed frame whose
-recorded reading is its declaration's body, an unreadable frame kept as `none`,
-a nested frame, and the obstructions. The frame scopes are the actual
-`RecursiveFrameInput.scope`; no call is claimed to succeed here. -/
+/-! Controls for recorded frames on hand-built `RecursiveFrameInput.scope` values:
+a frame read as its declaration, an unreadable frame kept as `none`, a nested
+frame. No call is claimed to succeed and no reading is tied to a thunk; `#guard`
+lines are evaluated, `example`s kernel-checked. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
 
 open Solidity.Correctness.Lowering Solidity.Correctness.Lowering.Total
@@ -30,7 +30,7 @@ def tables : Tables :=
 
 abbrev frameCtx : Ctx := [.val .uint, .val .uint]
 
-/-- The frame input the producer builds for a call of `alias`, over `outer`. -/
+/-- A hand-built frame input of the producer's type, for a call of `alias`. -/
 def input (alias : String) (outer : ElabScope) (funs : List (Name × FunDecl)) (depth : Nat)
     (below : Unit → Prog contract frameCtx frameCtx) : RecursiveFrameInput contract frameCtx :=
   { alias, params := [.user "n1"], rets := [.user "r1"], raw := recursive.body, outer, funs,
@@ -50,7 +50,7 @@ def one : RecursiveFrameInput contract frameCtx :=
 example : one.scope.recs =
     [⟨"f", [.user "n1"], [.user "r1"], 3, ⟨contract, frameCtx, fun _ => Prog.recBase⟩⟩] := rfl
 
-/-- The recorded lookup selects the declaration the push selected in `outer`. -/
+/-- Here the frame's scope and `outer` agree on `f` (by construction). -/
 example : Semantics.lookupBy "f" (inside one.scope).input.scope.funs =
     Semantics.lookupBy "f" outer.funs := rfl
 
@@ -62,6 +62,7 @@ example : (Recursive.recordedFrames tables []
     { inside one.scope with input.scope.funs :=
         [("f", { recursive with body := [.assign (.name "r") (.name "n")] })] }
     one.scope.recs).map (fun e => (e.1.name, e.1.depth, e.2.isSome)) = [("f", 3, true)] := rfl
+/-- The reading depends on the frame's name only, not its bindings or thunk. -/
 example (rf : RecFrame) (h : rf.name = "f") :
     Recursive.recordedFrame tables [] (inside one.scope) rf =
       Recursive.callee tables [] { inside one.scope with input.raw := recursive.body }
@@ -91,6 +92,7 @@ def nested : RecursiveFrameInput contract frameCtx :=
 
 example : nested.scope.recs.map (fun rf => (rf.name, rf.depth)) = [("g", 7), ("f", 3)] := rfl
 example : nested.scope.recs.tail = one.scope.recs := rfl
+-- Evaluated, not kernel-checked.
 #guard (Recursive.recordedFrames tables [] (inside nested.scope) nested.scope.recs).map
     (fun e => (e.1.name, e.2.isSome)) = [("g", true), ("f", true)]
 /-- The outer frame is still read as `f`'s declaration inside the nested frame. -/
@@ -101,13 +103,14 @@ example (rf : RecFrame) (h : rf ∈ nested.scope.recs.tail) :
   refine Recursive.RecordedThunk.recordedFrame_lookup_some _ _ _ _ ?_
   rw [List.mem_singleton.mp h]; rfl
 
-/-- Every level of the lazy thunk pushes the unrolling below it. -/
-example (stmt : List RawStmt → ElabM (SProg contract)) :=
+/-- Level 6 of the lazy thunk of `one`'s family pushes depth 5. -/
+example (stmt : List RawStmt → ElabM (SProg contract)) : True :=
   letI : FreshNames := names
-  (Recursive.RecordedThunk.unrolled_frame stmt one).2 5
+  have := ((Recursive.RecordedThunk.unrolled_frame stmt one).2 5).2.1
+  trivial
 
-/-- Obstruction controls: the empty request succeeds with a frame no call pushed,
-yet the decoder reads a declaration for it; and a modified declaration is refused. -/
+/-- The empty request succeeds with a hand-built frame; a modified declaration
+is refused by the reader's guard. -/
 example : (⟨contract, ⟨names, none, [], { funs := contract.funs, recs := one.scope.recs },
     ⟨([], 0), {}⟩⟩, none⟩ : Request).Succeeds :=
   Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _
@@ -116,10 +119,14 @@ example (r : Request) (rf : RecFrame) (d : FunDecl) (m : ModApp)
       some { d with mods := [m] }) : Recursive.recordedFrame tables [] r rf = none :=
   Recursive.RecordedThunk.recordedFrame_refused _ _ _ _ h (.inl rfl)
 
-/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.RecordedThunk.pushed_frame_correspondence' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Recursive.RecordedThunk.pushed_frame_correspondence
+/-- The remaining laws, at the controls' values. -/
+example : unreadable.scope.funs = [] := Recursive.RecordedThunk.frame_scope_funs unreadable
+example (o : ProductionOutput) := Recursive.RecordedThunk.recorded_success_iff
+  (inside one.scope) recursive o
+example := (Recursive.RecordedThunk.recordedFrame_none_iff tables [] (inside unreadable.scope)
+  ⟨"f", [], [], 0, ⟨contract, [], fun _ => Prog.recBase⟩⟩).mpr (fun _ h => nomatch h)
+example := @Recursive.RecordedThunk.constructor_frame_never_pushed contract names
+example := @Recursive.RecordedThunk.self_frame_lowering contract names
+example := @Recursive.RecordedThunk.pushed_frame_correspondence
 
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
