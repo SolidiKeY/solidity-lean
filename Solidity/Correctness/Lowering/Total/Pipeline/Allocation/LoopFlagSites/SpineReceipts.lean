@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
 
 /-! Recursive receipts for the actually visited successful list spine. Each head
 is an actual production call; nested calls inside that head are not expanded. -/
@@ -205,5 +206,94 @@ theorem reserved_list_spine [FreshNames] (rs : Option (List String))
       (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start) memo
       output ab final after cache :=
   list_spine_of_run rs input output ab fl final sc _ after memo cache _ start (Nat.le_refl _) run
+
+
+/-- A reached ordered guard in a successful spine, at its root or in a visited
+recursive tail. There is no route through a suppressed tail or inside an atomic head. -/
+inductive GuardVisit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} :
+    {input output : List RawStmt} → {ab : List Abrupt} → {fl final : LoopFlags} →
+    {before after : ECtx × Nat} → {memo cache : CallMemo} →
+    ListSpine rs sc names start input fl before memo output ab final after cache → List String → Prop where
+  | quiet (seen : GuardVisit tailR xs) : GuardVisit (.quiet headR quiet tailR) xs
+  | emptyTail (seen : GuardVisit tailR xs) : GuardVisit (.emptyTail headR abrupt notJump tailR) xs
+  | guardedTail (seen : GuardVisit tailR ys) :
+      GuardVisit (.guardedTail headR abrupt notJump tailR nonempty guardR) ys
+  | here (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (tailR : ListSpine rs sc names start ss mid st m tail other next st2 m2)
+      (guardR : SpineGuard ah next sc st2 m2 names start xs final n) :
+      GuardVisit (.guardedTail headR abrupt notJump tailR nonempty guardR) xs
+
+private theorem origin_lift [FreshNames] {initial mid : LoopFlags} {lower counter : Nat}
+    {names : List String} {x : String}
+    (held : ∀ k y, selected k mid = some y → ReservedOrigin initial lower names y)
+    (bound : lower ≤ counter) (origin : ReservedOrigin mid counter names x) :
+    ReservedOrigin initial lower names x := by
+  rcases origin with ⟨k, kept⟩ | ⟨k, n, grow, spelling, parse, absent, aliases⟩
+  · exact held k x kept
+  · exact Or.inr ⟨k, n, Nat.le_trans bound grow, spelling, parse, absent, aliases⟩
+
+private theorem guard_visit_invariant [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo} {xs : List String}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    (seen : GuardVisit receipt xs) (initial : LoopFlags) (lower : Nat)
+    (held : ∀ k x, selected k fl = some x → ReservedOrigin initial lower names x)
+    (bound : lower ≤ before.2) : ∀ x ∈ xs, ReservedOrigin initial lower names x := by
+  have advance {s head ah f mid pre st m m'}
+      (headR : SpineHead rs sc names start s head ah f mid pre st m m')
+      (held : ∀ k x, selected k f = some x → ReservedOrigin initial lower names x)
+      (bound : lower ≤ pre.2) :
+      (∀ k x, selected k mid = some x → ReservedOrigin initial lower names x) ∧ lower ≤ st.2 := by
+    have origins := Origins.lowerStmt_slot_origins_v2 rs s head ah f mid sc pre st m m'
+      names start headR.entryFloor headR.run
+    exact ⟨fun k x selected => origin_lift held bound (origins k x selected), Nat.le_trans bound headR.grows⟩
+  revert held bound
+  induction seen with
+  | quiet seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance (by assumption) held bound
+    exact ih nextHeld nextBound
+  | emptyTail seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance (by assumption) held bound
+    exact ih nextHeld nextBound
+  | guardedTail seen ih =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance (by assumption) held bound
+    exact ih nextHeld nextBound
+  | here headR tailR guardR =>
+    intro held bound
+    obtain ⟨nextHeld, nextBound⟩ := advance headR held bound
+    rename_i src hd kinds f0 f1 w0 w1 c0 c1 ss tail other f2 w2 c2 guards gf gn abrupt notJump nonempty
+    have origins := Origins.guard_after_list_slot_origins_v2 rs _ _ _ kinds _ _ sc _ _ _ _
+      names start headR.exitFloor tailR.run
+    simp only [guardR.order] at origins
+    exact fun x member => origin_lift nextHeld nextBound (origins.1 x member)
+
+/-- Every reached guard's names are attributed to the original spine caller,
+including names allocated by earlier heads or anywhere inside a visited tail. -/
+theorem GuardVisit.root_origins [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo} {xs : List String}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    (seen : GuardVisit receipt xs) : ∀ x ∈ xs, ReservedOrigin fl before.2 names x :=
+  guard_visit_invariant seen fl before.2 (fun k _ kept => Or.inl ⟨k, kept⟩) (Nat.le_refl _)
+
+/-- Original computed setup constructs the trace and attributes every reached
+ordered guard to that caller, without a trace or intermediate-floor premise. -/
+theorem reserved_spine_guard_origins [FreshNames] (rs : Option (List String))
+    (input output : List RawStmt) (ab : List Abrupt) (fl final : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo cache : CallMemo) (after : ECtx × Nat)
+    (extra : List String) (start : Nat)
+    (run : ((((lowerList rs input).run fl).run sc).run
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .ok ((((output, ab), final), after), cache)) :
+    let names := LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    ∃ receipt : ListSpine rs sc names start input fl (locals, n) memo output ab final after cache,
+      ∀ xs, GuardVisit receipt xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+  exact ⟨reserved_list_spine rs input output ab fl final sc locals memo cache after extra start run,
+    fun _ seen => seen.root_origins⟩
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

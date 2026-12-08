@@ -99,4 +99,14 @@ theorem guarded_replay [FreshNames] (outer : LoopFlags) (sc : ElabScope) (locals
         (locals, n + 1 + 1)), memo) :=
   (guarded_spine outer sc locals memo extra start).run
 
+
+/-- Both reached guards of the concrete nested spine have original-caller
+origins, including flags allocated inside earlier atomic block heads. -/
+theorem guarded_caller_origins [FreshNames] (outer : LoopFlags) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    ∀ xs, GuardVisit (guarded_spine outer sc locals memo extra start) xs →
+      ∀ x ∈ xs, ReservedOrigin (entry outer) (ValuesV2.nextIndex names start) names x :=
+  fun _ seen => seen.root_origins
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
