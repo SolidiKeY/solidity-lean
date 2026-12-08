@@ -41,7 +41,7 @@ theorem hoistPair_word_factor (h : RawExpr → ElabM (SProg C × RawExpr))
   simp only [hoistPairWith, power, captureBefore, sign_factor_hasNarrow,
     RawExpr.hasIncDec, RawExpr.hasCast, RawExpr.hasIdxLen, RawExpr.any,
     List.any_cons, List.any_nil, List.append_nil, Bool.or_false,
-    Bool.and_false, 
+    Bool.and_false,
     Bool.false_eq_true, ↓reduceIte,
     bind, pure, read, readThe, MonadReaderOf.read, ReaderT.read,
     ctx, get, getThe, MonadStateOf.get, ReaderT.bind, StateT.bind,
