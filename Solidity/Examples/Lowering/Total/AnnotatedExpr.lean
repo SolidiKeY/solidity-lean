@@ -1456,4 +1456,19 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [0] rfl
     (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])⟩
 
+/-- The wrapped child mode is constructed from its local map, not supplied as an
+arbitrary suffix equality. Every unmapped descendant keeps the checked fallback. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false))
+        ((Tree.fromRaw true wrapArgs[0]).routeMode
+          (fun suffix => if suffix = [] then some [] else none) (fun _ => true)))) := by
+  refine ⟨Placement.ofRoutedSubtree (routedWrapLink T Γ)
+    (Tree.fromRaw true (.call "#wrap" wrapArgs)) (Tree.fromRaw true wrapArgs[0])
+    wrapOrigins (fun suffix => if suffix = [] then some [] else none) (fun _ => true) [0]
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl []) rfl ?_⟩
+  intro suffix
+  simp [routedWrapLink, wrapOrigins]
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
