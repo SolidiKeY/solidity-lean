@@ -31,21 +31,39 @@ def statementWith (C : Contract) (k : Callbacks C) : RawStmt → ElabM (SProg C)
   UncheckedNegationProducerV2.statementRaw C
     { callbacks C k with elabStmtP := elabStmtPClosedWith C (callbacks C k) }
 
-/-- Plain assignment does not use the direct statement-self field. -/
-private theorem assign_self_update (C : Contract) (rc : ElabRec C)
-    (f : RawStmt → ElabM (SProg C)) (d : String) (r : RawExpr) :
-    elabStmt1With C {rc with elabStmtP := f} (.assign (.name d) r) =
-      elabStmt1With C rc (.assign (.name d) r) := by
-  cases r <;> unfold elabStmt1With <;> rfl
-
-/-- The selected producer's writeback is independent of direct self recursion. -/
-private theorem produce_self_update (C : Contract) (rc : ElabRec C)
-    (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
-    UncheckedNegationProducerV2.produceRaw C {rc with elabStmtP := f} n d a =
-      UncheckedNegationProducerV2.produceRaw C rc n d a := by
-  simp only [UncheckedNegationProducerV2.produceRaw,
-    UncheckedNegationProducerV2.assignCapturedRaw,
-    UncheckedNegationProducerV2.assignRaw, assign_self_update]
+/-- The raw producer ignores every recursive callback, including on errors. -/
+theorem producer_callback_independent (C : Contract) (rc other : ElabRec C)
+    (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.produceRaw C rc n d a =
+      UncheckedNegationProducerV2.produceRaw C other n d a := by
+  have plain (r : String) : elabStmt1With C rc (.assign (.name d) (.name r)) =
+      elabStmt1With C other (.assign (.name d) (.name r)) := by unfold elabStmt1With; rfl
+  have failed {α β : Type} (e : String) (f : α → ElabM β) :
+      (throw e >>= f) = (throw e : ElabM β) := rfl
+  unfold UncheckedNegationProducerV2.produceRaw
+  apply congrArg (UncheckedNegationProducerV2.reserved C d a)
+  apply congrArg (fun f => UncheckedNegationProducerV2.uintCaptureRaw C a >>= f)
+  funext first; rcases first with ⟨P,u⟩
+  dsimp only
+  unfold castCapture
+  split
+  · rename_i p width hcast
+    simp only [bind_assoc]
+    apply congrArg (fun f => ctx >>= f)
+    funext Γ
+    split
+    · simp only [bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
+        UncheckedNegationProducerV2.assignRaw, plain]
+    · rename_i q sourceWidth htype hlit
+      by_cases same : (q == p && decide (sourceWidth ≤ width)) = true
+      all_goals by_cases signed : (p == PrimTy.int) = true
+      all_goals simp only [*, Bool.false_eq_true, ite_true, ite_false, bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
+        UncheckedNegationProducerV2.assignRaw]
+    · by_cases wide : 256 ≤ width
+      all_goals by_cases signed : (p == PrimTy.int) = true
+      all_goals simp only [*, Bool.false_eq_true, ite_true, ite_false, bind_assoc, pure_bind, UncheckedNegationProducerV2.assignCapturedRaw,
+        UncheckedNegationProducerV2.assignRaw]
+  · simp only [failed]
 
 /-- The guarded hook leaves direct statement-self recursion untouched. This
 commutation is a proof about the internal hook, not an unguarded installation. -/
@@ -54,7 +72,7 @@ private theorem hook_self_update (C : Contract) (rc : ElabRec C)
     UncheckedNegationProducerV2.withRawHook C {rc with elabStmtP := f} n d a =
       {UncheckedNegationProducerV2.withRawHook C rc n d a with elabStmtP := f} := by
   unfold UncheckedNegationProducerV2.withRawHook
-  rw [produce_self_update]
+  rw [producer_callback_independent C {rc with elabStmtP := f} rc n d a]
 
 /-- The guarded endpoint observes precisely the same three direct slice
 continuations as the frozen statement body. -/
@@ -267,7 +285,7 @@ theorem unchecked_negation (C : Contract) (k : Callbacks C) (Γ : ECtx)
         {sc with unchecked := true, top := false} (Γ,counter) memo := by
     dsimp only [step]
     rw [statementWith, UncheckedNegationProducerV2.statementRaw_run C _ Γ d a m n counter
-      rd ra _ memo rfl hd ha, produce_self_update]
+      rd ra _ memo rfl hd ha, producer_callback_independent C _ (callbacks C k)]
   have singleton (s : RawStmt) :
       elabStmtsPWith C (step C k).statement [s] = (step C k).statement s := by
     simp [elabStmtsPWith]
