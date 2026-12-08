@@ -455,6 +455,138 @@ theorem castCapture_signed_operand (K : Contract) (Γ : ECtx)
   rfl
 
 
+/-- The second signed operand retains its original slot after a word capture.
+Parsed-name noncollision is explicit: raw-name freshness alone does not state
+this representation property. The next freshness error and full states remain exact. -/
+theorem castCapture_signed_operand_after_word (K : Contract) (Γ : ECtx)
+    (capture a : String) (bits k : Nat)
+    (separate : Var.ofName capture ≠ Var.ofName a)
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, .val .uint 256) :: Γ
+    castCapture K "uint" (.name a) sc (after, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh K after (toString x)
+          pure ((([SStmt.of after.toNCtx (.declLocal .uint x (some
+            (.unop .toUint rfl rfl (.simple (.local (.there ia))))))],
+            .name (toString x)),
+            ((toString x, .val .uint 256) :: after, k + 1)), memo)) := by
+  have different : a ≠ capture := fun h => separate (congrArg Var.ofName h.symm)
+  have raw : Semantics.lookupBy a ((capture, .val .uint 256) :: Γ) =
+      some (.val .int bits) := by simp [Semantics.lookupBy, different, ha]
+  have typed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).lookupTy
+      (Var.ofName a) = some (.val .int) := by
+    change (if Var.ofName capture = Var.ofName a then _ else _) = _
+    simp only [separate, ↓reduceIte]
+    exact hta
+  have indexed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).idx
+      (Var.ofName a) (.val .int) = .ok (.there ia) := by
+    change NCtx.idx ((Var.ofName capture, .val .uint) :: Γ.toNCtx)
+      (Var.ofName a) (.val .int) = _
+    simp only [NCtx.idx, NCtx.find, separate, ↓reduceDIte, ↓reduceIte] at hia ⊢
+    cases h : Γ.toNCtx.find (Var.ofName a) (.val .int) <;> simp_all [Except.map]
+  exact castCapture_signed_operand K ((capture, .val .uint 256) :: Γ)
+    a bits k raw (.there ia) typed indexed sc memo
+
+/-- Actual operand scheduling inserts no extra capture between the two uint
+conversions generated for signed ring arithmetic. This is an equation of the
+existing helper for any callback, including the public hoister; it does not
+identify the opaque public call callback with a replacement. -/
+theorem hoistPair_uint_names (K : Contract)
+    (h : RawExpr → ElabM (SProg K × RawExpr))
+    (a b : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistPairWith K h (.call "uint" [.name a]) (.call "uint" [.name b]) sc st memo =
+      (do let (P, a') ← h (.call "uint" [.name a])
+          let (Q, b') ← h (.call "uint" [.name b])
+          pure (P ++ Q, a', b')) sc st memo := by
+  have hc : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy?
+    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
+    decide +kernel
+  have power (sc' : ElabScope) (Γ : ECtx) :
+      powerDataNeeded K sc' Γ (.call "uint" [.name b]) = false := by
+    simp [powerDataNeeded, RawExpr.any]
+  have narrow (Γ : ECtx) : hasNarrow K Γ (.call "uint" [.name b]) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have inc : (RawExpr.call "uint" [.name b]).hasIncDec = false := by
+    simp [RawExpr.hasIncDec, RawExpr.any, hc]
+  have cast : (RawExpr.call "uint" [.name b]).hasCast = true := by
+    simp [RawExpr.hasCast, RawExpr.any, hc]
+  simp only [hoistPairWith, power, captureBefore, narrow, inc, cast,
+    List.any_cons, List.any_nil, List.append_nil, Bool.or_false, Bool.false_or,
+    Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or,
+    Bool.false_eq_true, Bool.true_eq, ↓reduceIte,
+    bind, pure, read, readThe, MonadReaderOf.read, ReaderT.read,
+    ctx, get, getThe, MonadStateOf.get, ReaderT.bind, StateT.bind,
+    ReaderT.pure, StateT.pure, StateT.get, StateT.lift, liftM,
+    monadLift, MonadLift.monadLift, Except.bind, Except.pure]
+
+/-- The actual binary helper follows the contract's evaluation order while
+retaining subtraction's left/right positions. All callback errors and states
+are preserved by the equation; no callback success premise is imposed. -/
+theorem hoistBinop_uint_names (K : Contract)
+    (h : RawExpr → ElabM (SProg K × RawExpr)) (op : RingOp) (a b : String) :
+    hoistBinopWith K h (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b]) =
+      (if K.evalOrder.binaryLeftToRight then
+        do let (P, a') ← h (.call "uint" [.name a])
+           let (Q, b') ← h (.call "uint" [.name b])
+           pure (P ++ Q, .binop (rawOp op) a' b')
+      else
+        do let (P, b') ← h (.call "uint" [.name b])
+           let (Q, a') ← h (.call "uint" [.name a])
+           pure (P ++ Q, .binop (rawOp op) a' b')) := by
+  have pair (a b : String) :
+      hoistPairWith K h (.call "uint" [.name a]) (.call "uint" [.name b]) =
+        (do let (P, a') ← h (.call "uint" [.name a])
+            let (Q, b') ← h (.call "uint" [.name b])
+            pure (P ++ Q, a', b')) := by
+    funext sc st memo
+    exact hoistPair_uint_names K h a b sc st memo
+  unfold hoistBinopWith
+  cases K.evalOrder.binaryLeftToRight <;>
+    simp only [Bool.false_eq_true, Bool.true_eq, ↓reduceIte, pair, bind_assoc, pure_bind]
+
+/-- The outer signed capture reads the two actual generated word slots. Their
+lookup and index equations are derived from production-name round trips, for
+both operand schedules and every supported signed width. Original locals may
+alias; the next generated-name refusal is retained rather than assumed away. -/
+theorem castCapture_signed_ring_after_words (K : Contract) (Γ : ECtx)
+    (bits k : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (op : RingOp) (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let after : ECtx := (y, .val .uint 256) :: (x, .val .uint 256) :: Γ
+    castCapture K (tyName .int bits)
+      (.binop (rawOp op) (.name (if ltr then x else y))
+        (.name (if ltr then y else x))) sc (after, k + 2) memo =
+      (do let z := Var.fresh "se" (k + 2)
+          checkFresh K after (toString z)
+          pure ((([SStmt.of after.toNCtx (.declLocal .int z (some
+            (signedAtValue bits (wrappingValue .u256 op
+              (.simple (.local (if ltr then .there .here else .here)))
+              (.simple (.local (if ltr then .here else .there .here)))))))],
+            .name (toString z)),
+            ((toString z, .val .int bits) :: after, k + 2 + 1)), memo)) := by
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  have distinct : toString (Var.fresh "se" k) ≠ toString (Var.fresh "se" (k + 1)) := by
+    intro eq
+    have := congrArg Var.ofName eq
+    rw [parse k, parse (k + 1)] at this
+    cases this
+  dsimp only
+  cases ltr <;>
+    apply castCapture_signed_ring K _ _ _ _ bits (k + 2) op
+      (signed_ring_cast_type bits valid)
+  all_goals
+    simp [Semantics.lookupBy, distinct, Ne.symm distinct, ECtx.toNCtx,
+      LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, parse, Except.map]
+
 /-- Actual final writeback between same-width primitive locals. This includes
 name aliasing and preserves the complete elaborator state and memo. No emitted
 assignment or intermediate checking result is a premise. -/

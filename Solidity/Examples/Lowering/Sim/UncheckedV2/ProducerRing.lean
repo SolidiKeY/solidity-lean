@@ -387,6 +387,69 @@ theorem produced_unsigned_word_sub_alias (sc : ElabScope) (memo : CallMemo) :
 #print axioms produced_unsigned_word_sub_alias
 end
 
+/-- The second operand capture still reads the original signed local after the
+first word is prepended, even when both source operands name that same local. -/
+theorem signed_second_operand_alias (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "uint" (.name "x") sc
+      ([("se3", .val .uint 256), ("x", .val .int 8)], 4) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("se3", .val .uint 256), ("x", .val .int 8)])
+        (.declLocal .uint (.fresh "se" 4) (some
+          (.unop .toUint rfl rfl (.simple (.local (.there .here))))))], .name "se4"),
+        ([("se4", .val .uint 256), ("se3", .val .uint 256), ("x", .val .int 8)], 5)), memo) := by
+  exact castCapture_signed_operand_after_word C [("x", .val .int 8)] "se3" "x"
+    8 4 (by decide) rfl .here rfl rfl sc memo
+
+/-- The next actual capture's freshness refusal survives context extension. -/
+theorem signed_second_operand_collision (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "uint" (.name "x") sc
+      ([("se3", .val .uint 256), ("se4", .val .bool), ("x", .val .int 8)], 4) memo =
+      .error "se4 is already declared, or names a state variable" := by
+  exact castCapture_signed_operand_after_word C [("se4", .val .bool), ("x", .val .int 8)]
+    "se3" "x" 8 4 (by decide) rfl (.there .here) rfl rfl sc memo
+
+/-- Actual outer-capture output, then actual chaining, executes signed overflow.
+The two generated words are retained; this does not assert public receipt selection. -/
+theorem produced_outer_signed_overflow (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .uint, .val .uint] [.val .int, .val .uint, .val .uint],
+      (castCapture C "int8" (.binop .addW (.name "se3") (.name "se4")) sc
+        ([("se4", .val .uint 256), ("se3", .val .uint 256)], 5) memo >>=
+          fun out => SProg.chain [.fresh "se" 4, .fresh "se" 3]
+            [.val .uint, .val .uint] out.1.1.1) =
+        .ok ⟨[.val .int, .val .uint, .val .uint], program⟩ ∧
+      ((Prog.run (((State.init C).push (t := .val .uint) ⟨64, by decide⟩).push
+          (t := .val .uint) ⟨64, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .int, .val .uint, .val .uint] (.val .int)
+          from .here) out.st.env).val) = some (-128) := by
+  refine ⟨.cons (.declLocal .int (.fresh "se" 5) (some
+    (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+      (.simple (.local (.there .here))) (.simple (.local .here)))))) .nil, ?_, ?_⟩
+  · have h := castCapture_signed_ring_after_words C [] 8 3 (by decide) .add true sc memo
+    change castCapture C "int8" (.binop .addW (.name "se3") (.name "se4")) sc
+      ([("se4", .val .uint 256), ("se3", .val .uint 256)], 5) memo = _ at h
+    rw [h]
+    rfl
+  · decide +kernel
+
+/-- Reversing evaluation order retains the source subtraction operand positions. -/
+theorem signed_outer_reverse_sub (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "int8" (.binop .subW (.name "se4") (.name "se3")) sc
+      ([("se4", .val .uint 256), ("se3", .val .uint 256)], 5) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("se4", .val .uint 256), ("se3", .val .uint 256)])
+        (.declLocal .int (.fresh "se" 5) (some
+          (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .sub
+            (.simple (.local .here)) (.simple (.local (.there .here)))))))], .name "se5"),
+        ([("se5", .val .int 8), ("se4", .val .uint 256), ("se3", .val .uint 256)], 6)), memo) := by
+  exact castCapture_signed_ring_after_words C [] 8 3 (by decide) .sub false sc memo
+
+#print axioms castCapture_signed_operand_after_word
+#print axioms hoistPair_uint_names
+#print axioms hoistBinop_uint_names
+#print axioms castCapture_signed_ring_after_words
+#print axioms signed_second_operand_alias
+#print axioms signed_second_operand_collision
+#print axioms produced_outer_signed_overflow
+#print axioms signed_outer_reverse_sub
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
