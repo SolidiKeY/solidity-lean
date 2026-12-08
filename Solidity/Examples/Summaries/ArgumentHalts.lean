@@ -50,24 +50,31 @@ theorem box_pre_at_failure :
   rw [holds_modal_iff, Args.runSt_declsThen, argument_reverts]
   exact ⟨trivial, nofun⟩
 
+/-- A run is the bare typed `revert` when its kernel-decided test says so. -/
+private theorem of_reverts {α : Type} {r : TRes α}
+    (h : (match r with | .error .revert => true | _ => false) = true) : r = .error .revert := by
+  match r, h with | .error .revert, _ => rfl
+
 /-- Solidity: `increment(d + 1)`, checked addition on the caller's first local. -/
 def overflowArguments : Args Library Caller [.val .uint] :=
   .snoc .nil .uint (.user "x")
     (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 rfl)))
 
 /-- Solidity: `d = 2**256 - 1`, the same caller frame and return target. -/
-def overflowing := caller (PrimTy.ofLit .uint (2 ^ 256 - 1) rfl)
+def overflowing := caller (PrimTy.ofLit .uint (2 ^ 256 - 1) (by decide +kernel))
 
 /-- Solidity: the checked `type(uint).max + 1` argument halts with the typed
 `revert` (no data), where solc 0.8.38 reverts with `Panic(0x11)`. -/
 theorem overflow_argument_reverts :
-    overflowArguments.evalT overflowing = .error .revert := rfl
+    overflowArguments.evalT overflowing = .error .revert :=
+  of_reverts (by decide +kernel)
 
 /-- Solidity: `r = increment(d + 1)` at `d = 2**256 - 1` returns the complete
 typed `revert` error before entering the certified body. -/
 theorem overflow_call_reverts (m : Modality) :
     Stmt.run overflowing (.call "increment" overflowArguments target (spec m).body) =
-      .error .revert := rfl
+      .error .revert := by
+  cases m <;> exact of_reverts (by decide +kernel)
 
 /-- Solidity: the box precondition admits the overflowing argument as well. -/
 theorem box_pre_at_overflow :
