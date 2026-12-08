@@ -1,10 +1,307 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
+import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 
 /-! Full-action routes for the additive functional. These are not equations
 for a recursive public fixed point, whose construction remains separate. -/
 namespace Solidity.UncheckedNegationEntryV2
 variable [FreshNames]
+
+omit [FreshNames] in
+private theorem bindOk {α β : Type} {x : Except String α}
+    {f : α → Except String β} {b : β} (run : (x >>= f) = .ok b) :
+    ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases h : x with
+  | error err => simp only [h, bind, Except.bind] at run; cases run
+  | ok a => exact ⟨a, rfl, by simpa only [h, bind, Except.bind] using run⟩
+
+omit [FreshNames] in
+private theorem mapMFuel_name_reflect (f : RawExpr → Except String RawExpr)
+    (reflect : ∀ e g, f e = .ok (.name g) → e = .name g)
+    (fuel : Nat) (e : RawExpr) (g : String)
+    (run : RawExpr.mapMFuel f fuel e = .ok (.name g)) : e = .name g := by
+  cases fuel with
+  | zero => cases run
+  | succ n =>
+    rw [RawExpr.mapMFuel_succ] at run
+    obtain ⟨mid, hm, run⟩ := bindOk run
+    cases mid <;> simp only [pure, Except.pure] at run
+    all_goals repeat' (obtain ⟨_, _, run⟩ := bindOk run)
+    all_goals cases run
+    exact reflect e _ hm
+
+omit [FreshNames] in
+/-- Unchecked preprocessing cannot invent a named call target. -/
+theorem uncheck_name_reflect (e : RawExpr) (g : String)
+    (run : e.uncheck = .ok (.name g)) : e = .name g := by
+  unfold RawExpr.uncheck RawExpr.mapM at run
+  apply mapMFuel_name_reflect _ ?_ _ e g run
+  intro a name h
+  obtain ⟨mid, hm, h⟩ := bindOk h
+  have same := ElabHoist.foldConst_same_or_lit a mid hm
+  cases mid <;> simp only [pure, Except.pure] at h <;> cases h
+  rcases same with same | literal
+  · exact same.symm
+  · cases literal
+
+omit [FreshNames] in
+/-- Actual unchecked expression preprocessing never increases v2 height.
+Refusals require no output or admission condition. -/
+theorem uncheck_height_le (e out : RawExpr) (run : e.uncheck = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  unfold RawExpr.uncheck at run
+  rw [← ElabV3.exprPotential_v2Weights out, ← ElabV3.exprPotential_v2Weights e]
+  apply ElabV3.mapM_potential ElabV3.v2Weights _ ?_ e out run
+  intro a b h
+  simp only [ElabV3.exprPotential_v2Weights]
+  cases hf : a.foldConst with
+  | error err => simp only [hf, bind, Except.bind] at h; cases h
+  | ok mid =>
+    have bound := ElabCallHeight.foldConst_height_le a mid hf
+    cases mid <;> simp only [hf, bind, Except.bind, pure, Except.pure] at h
+    all_goals first
+      | (cases h; simpa only [ElabCallHeight.height] using bound)
+      | cases h
+
+omit [FreshNames] in
+private theorem uncheck_heights_le (es out : List RawExpr)
+    (run : es.mapM RawExpr.uncheck = .ok out) :
+    ElabCallHeight.heights out ≤ ElabCallHeight.heights es := by
+  simpa only [ElabV3.exprPotentials_v2Weights] using
+    ElabV3.mapM_potentials ElabV3.v2Weights RawExpr.uncheck
+      (fun a b h => by simpa only [ElabV3.exprPotential_v2Weights] using uncheck_height_le a b h)
+      es out run
+
+omit [FreshNames] in
+private theorem uncheck_own_stmt_height (s out : RawStmt)
+    (run : s.mapExprsM RawExpr.uncheck = .ok out) :
+    ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s := by
+  have own : ElabCallHeight.heights out.exprs ≤ ElabV2.stmtHeight s := by
+    rw [← ElabV3.exprPotentials_v2Weights]
+    apply ElabV3.potentials_le
+    intro e he
+    rw [ElabV3.exprPotential_v2Weights]
+    simpa using RawStmt.mapExprsM_own_height RawExpr.uncheck s out run e he 1 0
+      (by decide) (fun x y h => by simpa using uncheck_height_le x y h)
+  cases s <;> simp only [RawStmt.mapExprsM] at run
+  all_goals repeat' (obtain ⟨_, _, run⟩ := bindOk run)
+  all_goals cases run
+  all_goals simp only [ElabV2.stmtHeight, RawStmt.exprs] at own ⊢
+  all_goals try simp only [ElabCallHeight.heights, Nat.max_zero] at own ⊢
+  all_goals try omega
+  rename_i f args callee hc args' hargs original
+  have argsBound := uncheck_heights_le args args' hargs
+  cases callee <;> try exact own
+  case name g =>
+    have same := uncheck_name_reflect f g hc
+    subst f
+    simp only [ElabCallHeight.height] at own ⊢
+    omega
+
+omit [FreshNames] in
+private theorem heights_append (xs ys : List RawExpr) :
+    ElabCallHeight.heights (xs ++ ys) =
+      max (ElabCallHeight.heights xs) (ElabCallHeight.heights ys) := by
+  induction xs with
+  | nil => simp [ElabCallHeight.heights]
+  | cons x xs ih => simp only [List.cons_append, ElabCallHeight.heights, ih, Nat.max_assoc]
+
+omit [FreshNames] in
+private theorem uncheck_optional_height (e out : Option RawExpr)
+    (run : e.mapM RawExpr.uncheck = .ok out) :
+    ElabCallHeight.heights out.toList ≤ ElabCallHeight.heights e.toList := by
+  cases e with
+  | none => cases run; exact Nat.le_refl _
+  | some e =>
+    obtain ⟨o, h, run⟩ := bindOk run
+    cases run
+    simpa only [Option.toList_some, ElabCallHeight.heights, Nat.max_zero] using uncheck_height_le e o h
+
+omit [FreshNames] in
+/-- Actual unchecked statement preprocessing never increases v2 list height,
+including calls, nested blocks and unchanged loop specifications. -/
+theorem uncheckStmts_height (ss out : List RawStmt) (run : uncheckStmts ss = .ok out) :
+    ElabV2.listHeight out ≤ ElabV2.listHeight ss := by
+  suffices bound : ∀ n ss, CalleeKernel.listWeight ss = n →
+      ElabNarrowBounds.Obs (uncheckStmts ss) (fun out => ElabV2.listHeight out ≤ ElabV2.listHeight ss) from
+    bound _ ss rfl out run
+  clear ss out run
+  have own (s : RawStmt) : ElabNarrowBounds.Obs (s.mapExprsM RawExpr.uncheck)
+      (fun out => ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s) := uncheck_own_stmt_height s
+  have expr (e : RawExpr) : ElabNarrowBounds.Obs e.uncheck
+      (fun out => ElabCallHeight.height out ≤ ElabCallHeight.height e) := uncheck_height_le e
+  have exprs (es : List RawExpr) : ElabNarrowBounds.Obs (es.mapM RawExpr.uncheck)
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights es) := uncheck_heights_le es
+  have optional (e : Option RawExpr) : ElabNarrowBounds.Obs (e.mapM RawExpr.uncheck)
+      (fun out => ElabCallHeight.heights out.toList ≤ ElabCallHeight.heights e.toList) := uncheck_optional_height e
+  have refusal {α β : Type} (err : String) (f : α → Except String β) (Q : β → Prop) :
+      ElabNarrowBounds.Obs ((throw err : Except String α) >>= f) Q := by intro out h; cases h
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro ss hn
+    subst n
+    cases ss with
+    | nil => rw [uncheckStmts.eq_def]; exact ElabNarrowBounds.obs_pure (Nat.le_refl _)
+    | cons s ss =>
+      have recCall (b : List RawStmt)
+          (hb : CalleeKernel.listWeight b < CalleeKernel.listWeight (s :: ss)) :
+          ElabNarrowBounds.Obs (uncheckStmts b)
+            (fun out => ElabV2.listHeight out ≤ ElabV2.listHeight b) := ih _ hb b rfl
+      have finish (head : RawStmt) (hh : ElabV2.stmtHeight head ≤ ElabV2.stmtHeight s) :
+          ElabNarrowBounds.Obs (do let tail ← uncheckStmts ss; pure (head :: tail))
+            (fun out => ElabV2.listHeight out ≤ ElabV2.listHeight (s :: ss)) := by
+        with_reducible apply ElabNarrowBounds.obs_bind (recCall ss (by
+          have positive := CalleeKernel.stmtWeight_pos s
+          simp only [CalleeKernel.listWeight]; omega))
+        intro tail ht
+        with_reducible apply ElabNarrowBounds.obs_pure
+        change max (ElabV2.stmtHeight head) (ElabV2.listHeight tail) ≤
+          max (ElabV2.stmtHeight s) (ElabV2.listHeight ss)
+        omega
+      rw [uncheckStmts.eq_def]
+      cases s
+      case' checked o b => cases o
+      all_goals simp only [pure_bind]
+      all_goals repeat' first
+        | (with_reducible apply finish
+           simp only [ElabV2.stmtHeight, RawStmt.exprs,
+             heights_append, ElabCallHeight.heights, ElabCallHeight.height] at *
+           omega)
+        | (with_reducible exact refusal _ _ _)
+        | (with_reducible apply ElabNarrowBounds.obs_bind (recCall _ (by
+             simp only [CalleeKernel.listWeight, CalleeKernel.stmtWeight]; omega))
+           intro outTail hTail)
+        | (with_reducible apply ElabNarrowBounds.obs_bind (own _); intro out h)
+        | (with_reducible apply ElabNarrowBounds.obs_bind (expr _)
+           intro out h
+           have positive := ElabCallHeight.height_pos out)
+        | (with_reducible apply ElabNarrowBounds.obs_bind (exprs _); intro out h)
+        | (with_reducible apply ElabNarrowBounds.obs_bind (optional _); intro out h)
+        | split
+
+omit [FreshNames] in
+/-- Every actual normalized unchecked child decreases in the existing v2 rank.
+Preprocessing refusals have no children; no rank admission premise is assumed. -/
+theorem unchecked_child_rank (C : Contract) (sc : ElabScope)
+    (ss out : List RawStmt) (s : RawStmt)
+    (run : uncheckStmts ss = .ok out) (member : s ∈ out) :
+    WellFoundedRelation.rel
+      (ElabV2.rank C (.stmt s) {sc with unchecked := true, top := false})
+      (ElabV2.rank C (.stmt (.unchecked ss)) sc) := by
+  apply ElabV2.rank_stmt C sc (ElabV2.callRank_branch C sc)
+  have bounds := ElabV2.mem_le member
+  have loops := uncheckStmts_loopCount ss out run
+  have weight := uncheckStmts_weight ss out run
+  have height := uncheckStmts_height ss out run
+  simp only [ElabLoopMeasure.stmtCount, ElabV2.stmtHeight, CalleeKernel.stmtWeight]
+  omega
+
+omit [FreshNames] in
+/-- Agreement only at the recorded complete invocations preserves a trace's
+entire result. No scope-only measure or cut equation is required. -/
+theorem trace_agree_sites {C : Contract} {k other : ElabAgree.DecodeKnot C}
+    {β : Type} {F : ElabAgree.DecodeKnot C → ElabM β} {sc st memo sites}
+    (trace : ElabAgree.DecodeTrace C k F sc st memo sites)
+    (same : ∀ site ∈ sites, k site.entry site.scope site.state site.memo =
+      other site.entry site.scope site.state site.memo) :
+    F k sc st memo = F other sc st memo := by
+  induction trace with
+  | constant => rfl
+  | call i sc st memo => exact same ⟨i,sc,st,memo⟩ (by simp)
+  | @bindError β γ F G sc st memo es err prior failed ih =>
+    apply ElabAgree.StmtConditional.bind_agree_at sc st memo _ _ _ _ (ih same)
+    intro v next nextMemo run
+    rw [failed] at run
+    cases run
+  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihPrefix ihSuffix =>
+    have hp := ihPrefix (fun site hs => same site (List.mem_append.mpr (Or.inl hs)))
+    have hq := ihSuffix (fun site hs => same site (List.mem_append.mpr (Or.inr hs)))
+    apply ElabAgree.StmtConditional.bind_agree_at sc st memo _ _ _ _ hp
+    intro v' next' nextMemo' run
+    cases Except.ok.inj (returned.symm.trans run)
+    exact hq
+  | reader f inner ih => exact ih same
+
+omit [FreshNames] in
+/-- The caught-error trace extension preserves the same exact-site agreement.
+Handlers retain their original scope, state and memo, including failed prefixes. -/
+theorem traceV2_agree_sites {C : Contract} {k other : ElabAgree.DecodeKnot C}
+    {β : Type} {F : ElabAgree.DecodeKnot C → ElabM β} {sc st memo sites}
+    (trace : ElabAgree.StmtTraceExistence.DecodeTraceV2 C k F sc st memo sites)
+    (same : ∀ site ∈ sites, k site.entry site.scope site.state site.memo =
+      other site.entry site.scope site.state site.memo) :
+    F k sc st memo = F other sc st memo := by
+  induction trace with
+  | ofV1 trace => exact trace_agree_sites trace same
+  | @bindError β γ F G sc st memo es err prior failed ih =>
+    apply ElabAgree.StmtConditional.bind_agree_at sc st memo _ _ _ _ (ih same)
+    intro v next nextMemo run
+    rw [failed] at run
+    cases run
+  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihPrefix ihSuffix =>
+    have hp := ihPrefix (fun site hs => same site (List.mem_append.mpr (Or.inl hs)))
+    have hq := ihSuffix (fun site hs => same site (List.mem_append.mpr (Or.inr hs)))
+    apply ElabAgree.StmtConditional.bind_agree_at sc st memo _ _ _ _ hp
+    intro v' next' nextMemo' run
+    cases Except.ok.inj (returned.symm.trans run)
+    exact hq
+  | reader f inner ih => exact ih same
+  | @catchOk β F H sc st memo es out prior returned ih =>
+    have hp := ih same
+    change Except.tryCatch (F k sc st memo) (fun err => H k err sc st memo) =
+      Except.tryCatch (F other sc st memo) (fun err => H other err sc st memo)
+    rw [← hp, returned]
+    rfl
+  | @catchError β F H sc st memo es err fs prior failed handler ihPrior ihHandler =>
+    have hp := ihPrior (fun site hs => same site (List.mem_append.mpr (Or.inl hs)))
+    have hh := ihHandler (fun site hs => same site (List.mem_append.mpr (Or.inr hs)))
+    change Except.tryCatch (F k sc st memo) (fun err => H k err sc st memo) =
+      Except.tryCatch (F other sc st memo) (fun err => H other err sc st memo)
+    simpa only [← hp, failed, Except.tryCatch] using hh
+
+/-- Exact named writeback never invokes any field of the recursive record. -/
+theorem assignRaw_independent (C : Contract) (rc other : ElabRec C) (d r : String) :
+    UncheckedNegationProducerV2.assignRaw C rc d r =
+      UncheckedNegationProducerV2.assignRaw C other d r := by
+  have named := ElabAgree.StmtConditional.nonCall_assign_independent
+    C rc other (.name d) (.name r) rfl
+  simp only [UncheckedNegationProducerV2.assignRaw, named]
+
+/-- The selected producer is independent of every callback for all widths.
+This preserves complete successful outputs and errors, not only emitted code. -/
+theorem produceRaw_independent (C : Contract) (rc other : ElabRec C)
+    (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.produceRaw C rc n d a =
+      UncheckedNegationProducerV2.produceRaw C other n d a := by
+  unfold UncheckedNegationProducerV2.produceRaw
+  apply congrArg (UncheckedNegationProducerV2.reserved C d a)
+  funext sc st memo
+  refine ElabAgree.agree_bind (ElabAgree.agree_refl sc _) ?_ st memo
+  rintro ⟨P, u⟩ _
+  refine ElabAgree.agree_bind (ElabAgree.agree_refl sc _) ?_
+  rintro ⟨Q, z⟩ ⟨st₁, m₁, st₂, m₂, hcast⟩
+  obtain ⟨r, rfl⟩ := castCapture_name C (tyName .int n)
+    (.binop .subW (.num 0) u) sc st₁ m₁ (Q, z) st₂ m₂ hcast
+  change ElabAgree.Agree sc
+    (UncheckedNegationProducerV2.assignRaw C rc d r >>= fun R => pure (P ++ Q ++ R))
+    (UncheckedNegationProducerV2.assignRaw C other d r >>= fun R => pure (P ++ Q ++ R))
+  rw [assignRaw_independent C rc other d r]
+  exact ElabAgree.agree_refl sc _
+
+/-- The guarded signed-local negation branch invokes no recursive callback.
+The guards select the existing endpoint; no width or alias admission is added. -/
+theorem closedStatement_neg_independent (C : Contract) (rc other : ElabRec C)
+    (Γ : ECtx) (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    closedStatement C rc (.assign (.name d) (.unop .neg (.name a))) sc (Γ,counter) memo =
+      closedStatement C other (.assign (.name d) (.unop .neg (.name a))) sc (Γ,counter) memo := by
+  rw [closedStatement_neg C rc Γ d a m n counter rd ra sc memo unc hd ha,
+    closedStatement_neg C other Γ d a m n counter rd ra sc memo unc hd ha,
+    produceRaw_independent C _ {other with elabStmtP := elabStmtPClosedWith C other} n d a]
 
 /-- The installed final field satisfies the frozen closed final-arm equation. -/
 theorem recursiveCallbacks_final (C : Contract)
@@ -36,6 +333,28 @@ theorem functional_unchecked (C : Contract)
   change knotF C k (.stmt (.unchecked ss)) sc (Γ,n) memo = _
   rw [ElabAgree.StmtConditional.knotF_unchecked]
   cases uncheckStmts ss <;> rfl
+
+/-- The actual unchecked action agrees with its rank-restricted callback,
+because every normalized child strictly decreases. This is a proved routing
+law, not installation of a rejecting cut or construction of a public knot. -/
+theorem functional_unchecked_rank_agree (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    functional C k (.stmt (.unchecked ss)) sc (Γ,counter) memo =
+      functional C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt (.unchecked ss)) sc) k)
+        (.stmt (.unchecked ss)) sc (Γ,counter) memo := by
+  rw [functional_unchecked, functional_unchecked]
+  cases run : uncheckStmts ss with
+  | error err => rfl
+  | ok body =>
+    have same := ElabAgree.elabStmtsPWith_agree C (fun s => k (.stmt s))
+      (fun s => ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt (.unchecked ss)) sc) k (.stmt s))
+      {sc with unchecked := true, top := false} body (fun s member => by
+        intro st store
+        have smaller := unchecked_child_rank C sc ss body s run member
+        simp only [ElabV2.cut, if_pos smaller, ReaderT.run])
+    simp only [bind, Except.bind]
+    rw [same (Γ,counter) memo]
 
 omit [FreshNames] in
 private theorem stmts_single (C : Contract) (stmt : RawStmt → ElabM (SProg C))
@@ -92,6 +411,36 @@ theorem functional_twice_unchecked_neg (C : Contract)
       {sc with unchecked := true, top := false} (Γ,counter) memo
     pure ((p,(Γ,j)),m')) = _
   rw [closedStatement_neg C _ Γ d a m n counter rd ra _ memo rfl hd ha]
+
+/-- Two actual functional steps on an explicit unchecked negation have the
+same complete result for every supplied knot, including every returned error.
+This finite stabilization does not construct an all-route recursive entry. -/
+theorem functional_twice_neg_independent (C : Contract)
+    (k other : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    functional C (functional C k)
+      (.stmt (.unchecked [.assign (.name d) (.unop .neg (.name a))])) sc (Γ,counter) memo =
+    functional C (functional C other)
+      (.stmt (.unchecked [.assign (.name d) (.unop .neg (.name a))])) sc (Γ,counter) memo := by
+  rw [functional_unchecked_neg, functional_unchecked_neg]
+  simp only [UncheckedNegationProducerV2.uncheckedScope_run]
+  change (do let ((p,(_,j)),m') ← closedStatement C (recursiveCallbacks C k)
+               (.assign (.name d) (.unop .neg (.name a)))
+               {sc with unchecked := true, top := false} (Γ,counter) memo
+             pure ((p,(Γ,j)),m')) = _
+  rw [closedStatement_neg_independent C _ (recursiveCallbacks C other) Γ d a m n counter
+    rd ra _ memo rfl hd ha]
+  change (do let ((p,(_,j)),m') ← functional C other
+               (.stmt (.assign (.name d) (.unop .neg (.name a))))
+               {sc with unchecked := true, top := false} (Γ,counter) memo
+             pure ((p,(Γ,j)),m')) = _
+  cases functional C other (.stmt (.assign (.name d) (.unop .neg (.name a))))
+      {sc with unchecked := true, top := false} (Γ,counter) memo with
+  | error err => rfl
+  | ok out => rcases out with ⟨⟨p,Γ',j⟩,m'⟩; rfl
 
 /-- Place the program actually returned by one functional application.
 The supplied callback is explicit; this definition is not a public fixed point. -/
@@ -159,6 +508,16 @@ theorem functional_twice_neg_run (C : Contract)
   cases fitCheck C ((toString (Var.fresh "se" (j+1)),.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ)
     .int m (.name (toString (Var.fresh "se" (j+1)))) <;> rfl
 
+#print axioms functional_unchecked_rank_agree
+#print axioms unchecked_child_rank
+#print axioms uncheckStmts_height
+#print axioms uncheck_name_reflect
+#print axioms uncheck_height_le
+#print axioms trace_agree_sites
+#print axioms traceV2_agree_sites
+#print axioms closedStatement_neg_independent
+#print axioms functional_twice_neg_independent
+#print axioms produceRaw_independent
 #print axioms functional_unchecked_neg
 #print axioms unchecked_neg_rank
 #print axioms functional_twice_neg_run
