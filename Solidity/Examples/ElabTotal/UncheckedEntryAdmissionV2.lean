@@ -3,6 +3,7 @@ import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Goals.LoweringDiagramV3
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 /-!
 Kernel controls for existing guard and loop-probe outcomes in unchecked-entry reconciliation.
 These laws describe panic-guard continuations and complete loop-probe results.
@@ -739,5 +740,151 @@ private theorem prepared_signed_loop_callback [FreshNames] (rc : ElabRec probeCo
       { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
   rw [local_loop_prefix_complete, prepared_signed_prefix]
   rfl
+
+/-- The signed conversion introduced by this fixture's actual narrowing. -/
+private def preparedConversion : RawExpr :=
+  .call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]
+
+/-- The comparison wrapper adds no capture, for every expression returned by its fallback. -/
+private theorem comparison_capture_none [FreshNames] (e : RawExpr) :
+    narrowCapture probeContract (.binop .lt e (.num 0)) =
+      pure ([], .binop .lt e (.num 0)) := by
+  have h (Γ : ECtx) : checkedNarrow? probeContract Γ (.binop .lt e (.num 0)) = none := by
+    have ht : intTyOf probeContract Γ (.binop .lt e (.num 0)) = some (.bool, 256) := by
+      change (if !BinOp.lt.isArith then some (PrimTy.bool, 256) else _) = _
+      rfl
+    simp only [checkedNarrow?, ht]
+    rfl
+  simp only [narrowCapture, h, pure_bind]
+  rfl
+
+/-- The whole prepared comparison preserves every effect and outcome of its conversion fallback. -/
+private theorem structural_prepared_hoist [FreshNames]
+    (record : (RawExpr → ElabM (SProg probeContract × RawExpr)) → ElabRec probeContract)
+    (stmts : List RawStmt → ElabM (SProg probeContract))
+    (fb : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (counter : Nat) (memo : CallMemo) :
+    ElabHoist.hoistFuel probeContract record stmts fb 8
+      (.binop .lt preparedConversion (.num 0))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    (do let (P,e) ← fb preparedConversion; pure (P, RawExpr.binop .lt e (.num 0)))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  have leaf (rc : ElabRec probeContract) :
+      hoistWith probeContract rc (.num 0) = pure ([], .num 0) := by
+    have fold : (RawExpr.num 0).foldConst = .ok (.num 0) := by
+      simp [RawExpr.foldConst, RawExpr.constRat?, pure, Except.pure]
+    unfold hoistWith
+    rw [fold]
+    rfl
+  rw [ElabHoist.hoistFuel]
+  change (do
+    let (P,e) ← hoistBinopWith probeContract (ElabHoist.hoistFuel probeContract record stmts fb 7)
+      .lt preparedConversion (.num 0)
+    let (Q,e) ← narrowCapture probeContract e
+    pure (P ++ Q,e)) _ _ _ = _
+  have hn : ElabHoist.hoistFuel probeContract record stmts fb 7 (.num 0) = pure ([], .num 0) := by
+    rw [ElabHoist.hoistFuel]
+    exact leaf _
+  have hc : ElabHoist.hoistFuel probeContract record stmts fb 7 preparedConversion =
+      fb preparedConversion := by rfl
+  have order : probeContract.evalOrder.binaryLeftToRight = false := rfl
+  simp only [hoistBinopWith, order, Bool.false_eq_true, if_false, hoistPairWith, hn, pure_bind]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift]
+  simp only [powerDataNeeded, Bool.not_true, Bool.and_false, Bool.false_and,
+    Bool.false_eq_true, if_false]
+  have ci : castTy? "int" = some (.int, 256) := by
+    unfold castTy? narrowTy?
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "int".data "uint".data]
+    simp only [show decide ("int".data.take "uint".data.length = "uint".data) = false from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "int".data "int".data]
+    simp only [show decide ("int".data.take "int".data.length = "int".data) = true from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "int".data 3]
+    rfl
+  have cu : castTy? "uint" = some (.uint, 256) := by
+    unfold castTy? narrowTy?
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "uint".data "uint".data]
+    simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl,
+      ↓reduceIte]
+    rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "uint".data 4]
+    rfl
+  have noInc : preparedConversion.hasIncDec = false := by
+    simp [preparedConversion, RawExpr.hasIncDec, RawExpr.any, ci, cu]
+  have noIdx : preparedConversion.hasIdxLen = false := by
+    simp [preparedConversion, RawExpr.hasIdxLen, RawExpr.any]
+  have cast : preparedConversion.hasCast = true := by
+    simp [preparedConversion, RawExpr.hasCast, RawExpr.any, ci, cu]
+  simp only [captureBefore, noInc, noIdx, cast,
+    List.any_cons, List.any_nil, Bool.or_false, Bool.false_or,
+    Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift]
+  simp only [Option.isSome, Bool.false_and, Bool.false_eq_true, if_false,
+    Bool.true_or, if_true, ReaderT.pure]
+  simp only [hc]
+  dsimp only [Bind.bind, pure, Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    ReaderT.bind, StateT.bind, Except.bind]
+  cases h : fb preparedConversion { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P,e⟩,st⟩,m⟩
+    simp only [comparison_capture_none, pure, Pure.pure, ReaderT.pure, StateT.pure,
+      Except.pure, List.nil_append, List.append_nil]
+
+/-- Actual callback assembly for the prepared comparison, preserving fallback state and memo. -/
+private theorem prepared_condition_hoist [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (counter : Nat) (memo : CallMemo) :
+    hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet
+      (.binop .lt preparedConversion (.num 0))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    (do let (P,e) ← fallback preparedConversion; pure (P, RawExpr.binop .lt e (.num 0)))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+  exact structural_prepared_hoist _ _ _ counter memo
+
+/-- The actual prepared probe preserves fallback errors, exact prefix refusal and post-fallback memo.
+An empty prefix checks the original converted condition after restoring locals/counter. -/
+private theorem prepared_condition_probe [FreshNames] {α : Type}
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (Γ : NCtx) (next : Val probeContract Γ.ctx .bool → ElabM α)
+    (counter : Nat) (memo : CallMemo) :
+    (loopExprWith probeContract (hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet)
+      Γ .bool (.binop .lt preparedConversion (.num 0)) "condition" >>= next)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    match fallback preparedConversion { funs := [], unchecked := true }
+        ([("a", .val .int), ("b", .val .int)], counter) memo with
+    | .error err => .error err
+    | .ok (((P,_),_),afterMemo) =>
+      if P.isEmpty then
+        match comparison_value probeContract Γ preparedConversion (.num 0) with
+        | .error err => .error err
+        | .ok value => next value { funs := [], unchecked := true }
+            ([("a", .val .int), ("b", .val .int)], counter) afterMemo
+      else
+        .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+          a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  rw [comparison_probe_then_complete, prepared_condition_hoist]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  cases fallback preparedConversion { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P,e⟩,st⟩,m⟩
+    rcases st with ⟨l,n⟩
+    simp only
+    cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
+    cases comparison_value probeContract Γ preparedConversion (.num 0) <;> rfl
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
