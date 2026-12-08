@@ -127,6 +127,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Source/AssumptionV2EventSuccessor.lean` | [e2b-source-event-successor.md](unchecked-arithmetic.d/e2b-source-event-successor.md) |  |
 | `Correctness/Lowering/Total/LoopExhaustionReference.lean` | [e2b-source-exhaustion-ref.md](unchecked-arithmetic.d/e2b-source-exhaustion-ref.md) |  |
 | `Examples/Lowering/Total/LoopExhaustionReference.lean` | [e2b-source-exhaustion-ref.md](unchecked-arithmetic.d/e2b-source-exhaustion-ref.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/SourceLocationLaws.lean` | [e2b-source-location-selection-laws.md](unchecked-arithmetic.d/e2b-source-location-selection-laws.md) |  |
+| `Examples/Lowering/Total/FullDomain/SourceLocationLaws.lean` | [e2b-source-location-selection-laws.md](unchecked-arithmetic.d/e2b-source-location-selection-laws.md) |  |
 | `Source/AssumptionV2/Syntax.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/Execution.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/Recursive.lean` | [e2b-source-recursive-assumptions.md](unchecked-arithmetic.d/e2b-source-recursive-assumptions.md) |  |
