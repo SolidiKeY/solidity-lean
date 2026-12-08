@@ -429,6 +429,33 @@ theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
     Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
+/-- Continuations need agree only after actual successful selected callback runs.
+Callback failure is retained, and returned context/counter/memo are never replaced
+by the caller's state. This is a local sequencing rule, not callback correctness. -/
+theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
+    Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next' nonempty names effects]
+  cases run : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, middle⟩, middleMemo⟩
+    exact agree program out middle middleMemo run
+
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
