@@ -145,14 +145,17 @@ def ScalarInitializerConversion (k : ScalarKind) (S : Source.Ctx)
         rowObservation (("", bits) :: rows) "" ∧
       RetainedContext locals1 ((y, σ) :: L) ∧
       (∃ d, Typed.infer (S.at ((y, σ) :: L)) (.ident y) = some ⟨σ, d⟩) ∧
+      -- the capture's own declaration, when `σ` has an elementary spelling
       (∀ j : ScalarKind, j.ty = σ → ∃ sd, Source.StmtD.inferSimple S (k := .body) L
         (.declVar (.varDecl (.elem j.elem) none y) (.some (.ident x))) =
           some ⟨(y, σ) :: L, sd⟩) ∧
       ScalarDeclResult k S ((y, σ) :: L) z (.ident y) verdict)
 
 /-- Actual scalar name capture preserves the unchanged declaration's conversion verdict.
-Child synthesis, Source child inference, width, rows and both verdicts are derived from the
-retained input context and the run; the declared kind `k` and name `z` are unconstrained.
+The run fixes the branch, statement, slot, name and counter; the retained input context fixes
+Source child inference and the slot's Source type `σ`. Both verdicts then follow in Source
+alone, because `x` and the capture have the same type; `k` and `z` are unconstrained and the
+parent's own lowering of `T z = …` is not described. Only name initializers are covered.
 The slot keeps the input binding's interpretation (`RetainedBinding.int_exact` for integers).
 A parsed alias with a different primitive is outside this theorem (`selected` and `raw` agree). -/
 theorem capture_scalar_initializer_conversion (k : ScalarKind) (S : Source.Ctx)
@@ -182,7 +185,8 @@ theorem capture_scalar_initializer_conversion (k : ScalarKind) (S : Source.Ctx)
     exact j.infer_decl S L _ child
 
 /-- Refusal boundary: when Source refuses the unchanged `T z = x`, the conversion check failed
-and the declaration reading the actual capture is refused as well. No context is claimed. -/
+and the declaration reading the actual capture is refused as well. No context with `z` is
+claimed; the capture slot itself still corresponds at the initializer's own type. -/
 theorem ScalarInitializerConversion.refused {k S L x z σ p bits rows locals next}
     {out : SProg C × RawExpr} {locals1 next1}
     (result : ScalarInitializerConversion C k S L x z σ p bits rows locals next

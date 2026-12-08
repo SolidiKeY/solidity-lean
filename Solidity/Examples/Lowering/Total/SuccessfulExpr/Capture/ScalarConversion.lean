@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
-/-! Actual `uint16` captures keep the Source verdict of `T z = x`: widening, same width, sign change and narrowing on both branches. -/
+/-! Actual `uint16` name captures keep the Source verdict of `T z = x` on both branches:
+widening, same width, sign change and narrowing. Source verdicts are read in the capture context. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source
@@ -117,7 +118,7 @@ theorem narrowing_refused :
   ⟨(fresh _).1.refused, (kept _).1.refused,
     (fresh_after _).2.2.2.refused⟩
 
-/-- The refusal boundary from the actual Source refusal alone: no accepted declaration reads `se1`. -/
+/-- The refusal boundary from the actual Source refusal alone: `uint8 z = se1` is refused. -/
 theorem narrowing_boundary :
     StmtD.inferSimple S (k := .body) (("se1", u16) :: source "x")
       (decl (int false 8) "se1") = none := by
