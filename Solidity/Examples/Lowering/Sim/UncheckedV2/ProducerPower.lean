@@ -638,4 +638,43 @@ example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
 #print axioms ProducerPower.entry_raw
 #print axioms ProducerPower.unchecked_power_branch
 #print axioms ProducerPower.unchecked_power_arm
+/-- Actual preprocessing/checking supports every unsigned base width and an
+independently sized exponent, preserving arbitrary base metadata. -/
+example (width bits : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) :
+    let names : ECtx := [("a", .val .uint width rows), ("b", .val .uint bits)]
+    (narrowPure C true names (.binop .powW (.name "a") (.name "b")) >>=
+      check C names.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local .here)) (.simple (.local (.there .here)))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C
+    [("a", .val .uint width rows), ("b", .val .uint bits)] width valid rows "a" "b"
+    rfl .here (.there .here) rfl rfl rfl rfl
+
+/-- A single local may be both operands at every supported unsigned width;
+no distinctness premise is introduced by checking or preprocessing. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows : List (String × Nat)) :
+    let names : ECtx := [("a", .val .uint width rows)]
+    (narrowPure C true names (.binop .powW (.name "a") (.name "a")) >>=
+      check C names.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty width valid)
+        (.simple (.local .here)) (.simple (.local .here))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C
+    [("a", .val .uint width rows)] width valid rows "a" "a"
+    rfl .here .here rfl rfl rfl rfl
+
+/-- Parsed-name collision still selects the earlier intrinsic slot. This does
+not assert correspondence with exact Source spelling. -/
+example :
+    (narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b")) >>=
+      check C collisionEC.toNCtx .uint) =
+      .ok (Solidity.Lowering.G16.Arithmetic.TypedPower.value (UnsignedNarrowing.ty 8 (by decide))
+        (.simple (.local (.there .here)))
+        (.simple (.local (.there (.there (.there .here)))))) := by
+  exact ProducerPower.unsigned_power_preprocess_check C collisionEC 8 (by decide) []
+    "se1" "b" rfl _ _ rfl rfl rfl rfl
+
+#print axioms ProducerPower.unsigned_power_check
+#print axioms ProducerPower.unsigned_power_preprocess_check
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
