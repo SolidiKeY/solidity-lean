@@ -970,4 +970,21 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms evalCarrier_shift_run
 #print axioms evalCarrier_power_run
 
+/-- Actual model left shift retains all256 carrier bits, not metadata bits. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨400, by decide⟩ := rfl
+
+/-- The actual operator's large-amount branch returns zero. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨256, by decide⟩ =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata imposes no extra input restriction on this carrier law. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (a : Value D (.integer ⟨false, 0⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v, unsignedShiftLeftModel (toModel ⟨false, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shl k.val.toNat a =
+        .ok (ofModel ⟨false, 0⟩ v) := unsignedShiftLeft_agrees 0 checked a k
+
+#print axioms unsignedShiftLeft_agrees
+
 end Solidity.Examples.Source.ModelWidthV2

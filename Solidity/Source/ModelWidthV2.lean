@@ -1007,4 +1007,41 @@ theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
   have lower : (0 : Int) ≤ n := range.1
   simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
 
+/-- Actual model left shift on unsigned carriers. Metadata is not a mask. -/
+def unsignedShiftLeftModel (a k : Solidity.PrimTy.uint.Denote) :
+    Option Solidity.PrimTy.uint.Denote := Solidity.BinOp.evalT .shl rfl a k
+
+/-- Unsigned full-carrier left shift agrees for every intrinsic model amount.
+This does not classify arbitrary Source constant amounts or raw width casts. -/
+theorem unsignedShiftLeft_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftLeftModel (toModel ⟨false, bits⟩ a) k = some v ∧
+      Source.shiftVal checked .shl k.val.toNat a = .ok (ofModel ⟨false, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    have nonneg : 0 ≤ k.val := (of_decide_eq_true k.property).1
+    by_cases small : k.val < 256
+    · have smallNat : ¬ k.val.toNat ≥ 256 := by omega
+      obtain ⟨v, hm, hs⟩ := intRes_unsigned_wrapping (D := D) bits (x * 2 ^ k.val.toNat)
+      refine ⟨v, ?_, ?_⟩
+      · simpa only [unsignedShiftLeftModel, Solidity.BinOp.evalT,
+          Solidity.BinOp.evalNum, Solidity.BinOp.arithInt, if_pos small,
+          Option.bind_some] using hm
+      · rw [intRes_unchecked] at hs
+        simpa only [Source.shiftVal, Ty.erase, Integer.carrier, Source.IntTy.bits,
+          if_neg smallNat] using hs
+    · have largeNat : k.val.toNat ≥ 256 := by omega
+      obtain ⟨v, hm, hs⟩ := intRes_unsigned_wrapping (D := D) bits 0
+      refine ⟨v, ?_, ?_⟩
+      · simpa only [unsignedShiftLeftModel, Solidity.BinOp.evalT,
+          Solidity.BinOp.evalNum, Solidity.BinOp.arithInt, if_neg small,
+          Option.bind_some, Int.zero_emod] using hm
+      · rw [intRes_unchecked] at hs
+        simpa only [Source.shiftVal, Ty.erase, Integer.carrier, Source.IntTy.bits,
+          if_pos largeNat] using hs
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
