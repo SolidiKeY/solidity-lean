@@ -336,4 +336,25 @@ example :
   have impossible := failed [] (by rfl)
   cases impossible
 
+/-- Repeated declaration selections route the complete wrapping subtree back to
+its first original occurrence, with arbitrary descendant routing and fallback. -/
+example (ambient : Bool) (origins : List Nat → Option (List Nat)) (fallback : Mode) :
+    let argument : RawExpr := .binop .addW (.num 1) (.num 2)
+    (Tree.fromRaw ambient (.call "f" [argument, argument, .num 0])).routeMode
+      (fun path => (origins path).map (1 :: ·)) fallback =
+    (Tree.fromRaw ambient (.named "f" ["x"] [argument])).routeMode
+      (fun path => (origins path).map (0 :: ·)) fallback := by
+  exact named_selected_routeMode ambient "f" ["x"] [.binop .addW (.num 1) (.num 2)]
+    ["x", "x", "missing"] 1 "x" rfl origins fallback
+
+/-- The selected default has its own zero subtree rather than an invented original
+argument, and all absent descendants retain the supplied fallback flags. -/
+example (ambient : Bool) (origins : List Nat → Option (List Nat)) (fallback : Mode) :
+    let argument : RawExpr := .binop .addW (.num 1) (.num 2)
+    (Tree.fromRaw ambient (.call "f" [argument, argument, .num 0])).routeMode
+      (fun path => (origins path).map (2 :: ·)) fallback =
+    (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  exact named_selected_routeMode ambient "f" ["x"] [.binop .addW (.num 1) (.num 2)]
+    ["x", "x", "missing"] 2 "missing" rfl origins fallback
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
