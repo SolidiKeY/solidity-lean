@@ -114,4 +114,128 @@ theorem restore_other (s : HeapSpaces E) (saved id : Nat) (h : id ≠ s.active) 
     (s.restoreSpace saved).get id = s.get id :=
   lookupSpace_filter_other s.heaps id s.active h
 
+/-- Install an already reached heap at the active identity; no operand evaluation. -/
+def HeapSpaces.replaceActive (s : HeapSpaces E) (heap : HeapView E) : HeapSpaces E :=
+  { s with heaps := (s.active, heap) :: s.heaps }
+
+/-- Outer absence is an invalid registry lookup, not a Source error or annotation refusal. -/
+def HeapSpaces.allocActive (s : HeapSpaces E) (x : HeapObject E) :
+    Option (Nat × HeapSpaces E) :=
+  match s.get s.active with
+  | none => none
+  | some heap =>
+      let reached := heap.alloc x
+      some (reached.2, s.replaceActive reached.1)
+
+/-- A failed heap write retains the complete registry, including its shadow history. -/
+def HeapSpaces.putActive (s : HeapSpaces E) (a : Nat) (x : HeapObject E) :
+    Option (Source.R Unit × HeapSpaces E) :=
+  match s.get s.active with
+  | none => none
+  | some heap =>
+      let reached := heap.put a x
+      match reached.1 with
+      | .ok _ => some (.ok (), s.replaceActive reached.2)
+      | .error err => some (.error err, s)
+
+theorem replace_active (s : HeapSpaces E) (heap : HeapView E) :
+    (s.replaceActive heap).get s.active = some heap := by
+  simp only [HeapSpaces.replaceActive, HeapSpaces.get, lookupSpace, ite_true]
+
+theorem replace_other (s : HeapSpaces E) (heap : HeapView E) (id : Nat)
+    (h : id ≠ s.active) : (s.replaceActive heap).get id = s.get id := by
+  simp only [HeapSpaces.replaceActive, HeapSpaces.get, lookupSpace, if_neg (Ne.symm h)]
+
+theorem replace_ids (s : HeapSpaces E) (heap : HeapView E) :
+    (s.replaceActive heap).active = s.active ∧ (s.replaceActive heap).next = s.next :=
+  ⟨rfl, rfl⟩
+
+theorem active_bound (s : HeapSpaces E) (heap : HeapView E) (h : s.get s.active = some heap)
+    (hb : s.Bounded) : s.active < s.next := by
+  by_cases ha : s.active < s.next
+  · exact ha
+  · have hz : s.get s.active = none := by
+      apply lookupSpace_absent
+      intro entry he
+      have hk : entry.1 < s.next := hb entry he
+      omega
+    rw [h] at hz
+    cases hz
+
+theorem replace_bounded (s : HeapSpaces E) (heap : HeapView E) (hb : s.Bounded)
+    (ha : s.active < s.next) : (s.replaceActive heap).Bounded := by
+  intro entry he
+  simp only [HeapSpaces.replaceActive, List.mem_cons] at he
+  rcases he with he | he
+  · subst entry
+    exact ha
+  · exact hb entry he
+
+theorem restore_replace (s : HeapSpaces E) (heap : HeapView E) (saved : Nat) :
+    (s.replaceActive heap).restoreSpace saved = s.restoreSpace saved := by
+  simp only [HeapSpaces.replaceActive, HeapSpaces.restoreSpace, List.filter_cons,
+    bne_self_eq_false, Bool.false_eq_true, if_false]
+
+theorem restore_reached_child (s : HeapSpaces E) (heap : HeapView E) (hb : s.Bounded) :
+    ((s.installEmpty).1.replaceActive heap).restoreSpace (s.installEmpty).2 =
+      { s with next := s.next + 1 } := by
+  rw [restore_replace, restore_install s hb]
+
+theorem allocActive_run (s : HeapSpaces E) (heap : HeapView E) (x : HeapObject E)
+    (h : s.get s.active = some heap) :
+    s.allocActive x = some ((heap.alloc x).2, s.replaceActive (heap.alloc x).1) := by
+  simp only [HeapSpaces.allocActive, h]
+
+theorem allocActive_absent (s : HeapSpaces E) (x : HeapObject E)
+    (h : s.get s.active = none) : s.allocActive x = none := by
+  simp only [HeapSpaces.allocActive, h]
+
+theorem putActive_success (s : HeapSpaces E) (heap : HeapView E) (a : Nat)
+    (x : HeapObject E) (h : s.get s.active = some heap) (ht : heap.ty a = some x.1) :
+    s.putActive a x = some (.ok (),
+      s.replaceActive { heap with objects := (a, x) :: heap.objects }) := by
+  simp only [HeapSpaces.putActive, h, put_success heap a x ht]
+
+theorem putActive_failure (s : HeapSpaces E) (heap : HeapView E) (a : Nat)
+    (x : HeapObject E) (h : s.get s.active = some heap) (ht : heap.ty a ≠ some x.1) :
+    s.putActive a x = some (.error (.stuck "memory write type"), s) := by
+  simp only [HeapSpaces.putActive, h, put_failure heap a x ht]
+
+theorem putActive_absent (s : HeapSpaces E) (a : Nat) (x : HeapObject E)
+    (h : s.get s.active = none) : s.putActive a x = none := by
+  simp only [HeapSpaces.putActive, h]
+
+/-- Registry invariants for every returned allocation; heap-local bounds remain separate. -/
+theorem allocActive_state (s t : HeapSpaces E) (x : HeapObject E) (a : Nat)
+    (hb : s.Bounded) (hr : s.allocActive x = some (a, t)) :
+    t.active = s.active ∧ t.next = s.next ∧ t.Bounded ∧
+      ∀ id, id ≠ s.active → t.get id = s.get id := by
+  cases hg : s.get s.active with
+  | none => simp only [HeapSpaces.allocActive, hg, reduceCtorEq] at hr
+  | some heap =>
+    rw [allocActive_run s heap x hg] at hr
+    simp only [Option.some.injEq, Prod.mk.injEq] at hr
+    rcases hr with ⟨rfl, rfl⟩
+    exact ⟨rfl, rfl, replace_bounded s _ hb (active_bound s heap hg hb),
+      fun id h => replace_other s _ id h⟩
+
+/-- Both successful and failed writes retain space identities and every other lookup. -/
+theorem putActive_state (s t : HeapSpaces E) (x : HeapObject E) (a : Nat)
+    (r : Source.R Unit) (hb : s.Bounded) (hr : s.putActive a x = some (r, t)) :
+    t.active = s.active ∧ t.next = s.next ∧ t.Bounded ∧
+      ∀ id, id ≠ s.active → t.get id = s.get id := by
+  cases hg : s.get s.active with
+  | none => simp only [HeapSpaces.putActive, hg, reduceCtorEq] at hr
+  | some heap =>
+    by_cases ht : heap.ty a = some x.1
+    · rw [putActive_success s heap a x hg ht] at hr
+      simp only [Option.some.injEq, Prod.mk.injEq] at hr
+      rcases hr with ⟨rfl, rfl⟩
+      exact ⟨rfl, rfl, replace_bounded s _ hb (active_bound s heap hg hb),
+        fun id h => replace_other s _ id h⟩
+    · rw [putActive_failure s heap a x hg ht] at hr
+      simp only [Option.some.injEq, Prod.mk.injEq] at hr
+      rcases hr with ⟨rfl, rfl⟩
+      exact ⟨rfl, rfl, hb, fun _ _ => rfl⟩
+
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
