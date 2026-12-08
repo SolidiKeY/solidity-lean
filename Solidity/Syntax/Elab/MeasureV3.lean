@@ -1,3 +1,5 @@
+import Solidity.Correctness.Elab.CaptureAtoms
+import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.HoistSliceCopyCongruence
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 
@@ -338,5 +340,325 @@ theorem bytesLit_potential_le (w : ExprWeights) (bs : List Nat) :
       omega
   simpa only [RawExpr.bytesLit, exprPotential] using
     Nat.add_le_add_left nums (w.call bytesLitName)
+
+/-- Actual captured operands have bounded potential, including negative numeric
+and byte literals. No positivity or fixed fresh-name instance is required. -/
+theorem captureAtom_potential_le (w : ExprWeights) (e : RawExpr)
+    (h : ElabCaptureProof.CaptureAtom e) :
+    exprPotential w e ≤ max w.unary (w.call bytesLitName) + w.atom := by
+  rcases ElabCaptureProof.captureAtom_cases e h with
+    ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨b, rfl⟩ | ⟨x, rfl⟩ | ⟨bs, rfl⟩
+  · simp only [exprPotential]; omega
+  · simp only [exprPotential]; omega
+  · simp only [exprPotential]; omega
+  · simp only [exprPotential]; omega
+  · have hb := bytesLit_potential_le w bs
+    omega
+
+/-- The production capture computation supplies the atom premise at its actual
+scope, context and memo, rather than assuming anything about the hoist output. -/
+theorem forceArg_potential_le [FreshNames] (w : ExprWeights) (C : Contract)
+    (e : RawExpr) (p : PrimTy) (sc : ElabScope) (st st' : ECtx × Nat)
+    (m m' : CallMemo) (out : SProg C × RawExpr)
+    (h : (((forceArg C e (some p)).run sc).run st).run m = .ok ((out, st'), m')) :
+    exprPotential w out.2 ≤ max w.unary (w.call bytesLitName) + w.atom :=
+  captureAtom_potential_le w out.2
+    (ElabCaptureProof.forceArg_captureAtom C e p sc st st' m m' out h)
+
+/-- The exact guarded power body has zero expression potential when the
+operations it introduces have zero reserves. The source power reserve is free. -/
+theorem powerBody_potential_zero (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hb : w.call bytesLitName = 0)
+    (hle : w.binary .le = 0) (heq : w.binary .eqB = 0)
+    (hlt : w.binary .lt = 0) (hmul : w.binary .mul = 0)
+    (hadd : w.binary .add = 0) (ht : w.ternary = 0)
+    (a b : RawExpr) (ss : List RawStmt)
+    (hatom : ElabCaptureProof.CaptureAtom a) (hbatom : ElabCaptureProof.CaptureAtom b)
+    (hbody : ElabAgree.PowerBody a b ss) :
+    exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0 := by
+  have ea := captureAtom_potential_le w a hatom
+  have eb := captureAtom_potential_le w b hbatom
+  have ep := bytesLit_potential_le w ((Semantics.encodePanic 0x11).map UInt8.toNat)
+  simp only [ha, hu, hb, Nat.max_self, Nat.zero_add] at ea eb ep
+  have ea : exprPotential w a = 0 := Nat.eq_zero_of_le_zero ea
+  have eb : exprPotential w b = 0 := Nat.eq_zero_of_le_zero eb
+  have ep : exprPotential w (.bytesLit ((Semantics.encodePanic 0x11).map UInt8.toNat)) = 0 :=
+    Nat.eq_zero_of_le_zero ep
+  cases hbody
+  simp only [List.flatMap_cons, List.flatMap_nil, RawStmt.flatMapDeep,
+    RawStmt.exprs, RawLoopSpec.exprs, Option.toList, List.nil_append,
+    List.cons_append, List.append_nil, exprPotentials, exprPotential,
+    ha, hle, heq, hlt, hmul, hadd, ht, ea, eb, ep,
+    Nat.zero_add, Nat.max_self]
+
+/-- Actual successful operand capture pays for the guarded power body's one
+loop and zero expression potential, in either evaluation order. This is a local
+syntax budget; it does not assert global knot-rank or prelude preservation. -/
+theorem powerBody_budget_lt_of_capture [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hb : w.call bytesLitName = 0)
+    (hle : w.binary .le = 0) (heq : w.binary .eqB = 0)
+    (hlt : w.binary .lt = 0) (hmul : w.binary .mul = 0)
+    (hadd : w.binary .add = 0) (ht : w.ternary = 0) (reserve : 1 < w.binary .pow)
+    (C : Contract) (rc : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (captured : SProg C × List RawExpr) (first last : RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss) :
+    ElabLoopMeasure.listCount ss +
+      exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+      exprPotential w (.binop .pow a b) := by
+  obtain ⟨st, m, st', m', hrun⟩ := hout
+  have atoms : ∃ x y, captured.2 = [x, y] ∧
+      ElabCaptureProof.CaptureAtom x ∧ ElabCaptureProof.CaptureAtom y := by
+    split at hrun
+    · exact ElabCaptureProof.eagerArgs_pair_captureAtoms C rc.hoist a b .uint .uint
+        sc st st' m m' captured hrun
+    · exact ElabCaptureProof.eagerArgs_pair_captureAtoms C rc.hoist b a .uint .uint
+        sc st st' m m' captured hrun
+  obtain ⟨x, y, hxy, hx, hy⟩ := atoms
+  rw [hpair] at hxy
+  simp only [List.cons.injEq, and_true] at hxy
+  obtain ⟨rfl, rfl⟩ := hxy
+  dsimp only at hbody
+  split at hbody
+  · have count := hbody.loopCount
+    have pot := powerBody_potential_zero w ha hu hb hle heq hlt hmul hadd ht
+      first last ss hx hy hbody
+    simp only [exprPotential]
+    omega
+  · have count := hbody.loopCount
+    have pot := powerBody_potential_zero w ha hu hb hle heq hlt hmul hadd ht
+      last first ss hy hx hbody
+    simp only [exprPotential]
+    omega
+
+/-- Either original binary operand decreases in potential followed by node
+count, even when the operator reserve is zero. This local syntactic edge does
+not cover transformed callback inputs or instantiate the full knot rank. -/
+theorem binary_operand_potential_nodes_lt (w : ExprWeights) (op : BinOp)
+    (a b child : RawExpr) (hchild : child = a ∨ child = b) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w (.binop op a b), (RawExpr.binop op a b).nodes) := by
+  have hp : exprPotential w child ≤ exprPotential w (.binop op a b) := by
+    rcases hchild with rfl | rfl <;> simp only [exprPotential] <;> omega
+  have hn : child.nodes < (RawExpr.binop op a b).nodes := by
+    rcases hchild with rfl | rfl <;> simp only [RawExpr.nodes] <;> omega
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
+/-- An original call argument decreases in potential followed by node count,
+including calls with zero reserve and duplicated arguments. This is a local
+syntax fact, not a bound for transformed arguments or reached callback states. -/
+theorem call_argument_potential_nodes_lt (w : ExprWeights) (f : String)
+    (args : List RawExpr) (child : RawExpr) (hchild : child ∈ args) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w (.call f args), (RawExpr.call f args).nodes) := by
+  have ha := argument_le w hchild
+  have hn : child.nodes < (RawExpr.call f args).nodes := by
+    have hmem := RawExpr.nodes_lt_of_mem hchild
+    simp only [RawExpr.nodes]
+    omega
+  have hp : exprPotential w child ≤ exprPotential w (.call f args) := by
+    simp only [exprPotential]; omega
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
+/-- Every immediate original syntax child has at most its parent's potential.
+Reserves may be zero; no transformed callback output is covered. -/
+theorem part_potential_le (w : ExprWeights) (e child : RawExpr)
+    (h : child ∈ e.parts) : exprPotential w child ≤ exprPotential w e := by
+  cases e <;> simp [RawExpr.parts] at h <;>
+    first
+    | (have := argument_le w h; simp only [exprPotential]; omega)
+    | (rcases h with rfl | rfl | rfl <;> simp only [exprPotential] <;> omega)
+    | (rcases h with rfl | rfl <;> simp only [exprPotential] <;> omega)
+    | (subst h; simp only [exprPotential]; omega)
+
+/-- Immediate original syntax children decrease lexicographically for arbitrary
+natural reserves. This does not assert decrease for rewritten recursive inputs. -/
+theorem part_potential_nodes_lt (w : ExprWeights) (e child : RawExpr)
+    (h : child ∈ e.parts) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w e, e.nodes) := by
+  have hp := part_potential_le w e child h
+  have hn := RawExpr.measure_nodes.part e child h
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
+/-- A member statement's source-loop and deep-expression budget is bounded
+by the whole list budget; no reserve or production-run assumptions are needed. -/
+theorem stmt_budget_le_list (w : ExprWeights) (ss : List RawStmt)
+    (s : RawStmt) (hs : s ∈ ss) :
+    ElabLoopMeasure.stmtCount s + exprPotentials w (s.flatMapDeep RawStmt.exprs) ≤
+      ElabLoopMeasure.listCount ss +
+        exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) := by
+  have count := (ElabV2.mem_le hs).1
+  have exprs := potentials_le w (s.flatMapDeep RawStmt.exprs)
+    (exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)))
+    (fun e he => argument_le w (List.mem_flatMap.mpr ⟨s, hs, he⟩))
+  omega
+
+/-- Each statement of the exact generated power body inherits the strict local
+budget after the actual successful capture, in either evaluation order. This
+excludes capture preludes and does not instantiate the global knot rank. -/
+theorem powerBody_member_budget_lt_of_capture [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hb : w.call bytesLitName = 0)
+    (hle : w.binary .le = 0) (heq : w.binary .eqB = 0)
+    (hlt : w.binary .lt = 0) (hmul : w.binary .mul = 0)
+    (hadd : w.binary .add = 0) (ht : w.ternary = 0) (reserve : 1 < w.binary .pow)
+    (C : Contract) (rc : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (captured : SProg C × List RawExpr) (first last : RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss)
+    (s : RawStmt) (hs : s ∈ ss) :
+    ElabLoopMeasure.stmtCount s + exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      exprPotential w (.binop .pow a b) :=
+  Nat.lt_of_le_of_lt (stmt_budget_le_list w ss s hs)
+    (powerBody_budget_lt_of_capture w ha hu hb hle heq hlt hmul hadd ht reserve
+      C rc sc a b captured first last ss hout hpair hbody)
+
+/-- Ordinary capture preserves potential when names have zero reserve.
+This bounds its returned expression, not its emitted program. -/
+theorem captureExpr_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) :
+    ElabControlProof.Obs (captureExpr C e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  intro sc st m out st' m' h
+  rcases ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' h with h | ⟨x, h⟩
+  · rw [h]; exact Nat.le_refl _
+  · rw [h]; simp only [exprPotential, ha]; exact Nat.zero_le _
+
+/-- Effect-aware capture preserves returned-expression potential at zero atom
+reserve, without constraining the later effects or operator reserves. -/
+theorem captureBefore_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) (later : List RawExpr) :
+    ElabControlProof.Obs (captureBefore C e later)
+      (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  intro sc st m out st' m' h
+  rcases ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' h with h | ⟨x, h⟩
+  · rw [h]; exact Nat.le_refl _
+  · rw [h]; simp only [exprPotential, ha]; exact Nat.zero_le _
+
+open ElabControlProof in
+/-- Narrow capture preserves returned-expression potential at zero atom reserve.
+The successful observation keeps the actual scope, state and memo. -/
+theorem narrowCapture_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) :
+    Obs (narrowCapture C e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  unfold narrowCapture
+  repeat' first
+    | (apply obs_pure; exact Nat.le_refl _)
+    | (apply obs_pure; simp only [exprPotential, ha]; exact Nat.zero_le _)
+    | exact obs_throw
+    | (with_reducible apply obs_any; intro x)
+    | split
+
+/-- Forced argument capture preserves returned-expression potential, including
+its unannotated fallback. Successful observations retain actual state and memo. -/
+theorem forceArg_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) (expected : Option PrimTy) :
+    ElabControlProof.Obs (forceArg C e expected)
+      (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  open ElabControlProof in
+    simp only [forceArg]
+    change Obs (if (e.isLit || e.bytesLit?.isSome || (e matches .bool _)) = true
+      then _ else _) _
+    by_cases he : (e.isLit || e.bytesLit?.isSome || (e matches .bool _)) = true
+    · rw [if_pos he]
+      apply obs_pure
+      exact Nat.le_refl _
+    · rw [if_neg he]
+      simp only [pure_bind]
+      apply obs_any
+      intro ⟨Γ, t⟩
+      cases t <;> try (rename_i T _; cases T)
+      all_goals
+        repeat' first
+        | exact captureExpr_potential_bound w ha C e
+        | (apply obs_pure; simp only [exprPotential, ha]; exact Nat.zero_le _)
+        | (with_reducible apply obs_any; intro value)
+        | split
+
+open ElabControlProof in
+/-- Operand preparation composes hoist-output nonincrease with actual capture.
+Only returned expressions are bounded; emitted programs remain separate. -/
+theorem pair_output_potentials [FreshNames] (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (a b : RawExpr)
+    (ha : Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : Obs (H b) (fun out => exprPotential w out.2 ≤ exprPotential w b)) :
+    Obs (hoistPairWith C H a b)
+      (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+  unfold hoistPairWith
+  refine obs_bind ha ?_
+  rintro ⟨P, first⟩ hfirst
+  apply obs_any
+  intro scope
+  apply obs_any
+  intro context
+  extract_lets powerData finish
+  have hf : ∀ out : SProg C × RawExpr, exprPotential w out.2 ≤ exprPotential w first →
+      Obs (finish out) (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+    rintro ⟨Pc, held⟩ hheld
+    simp -zeta only [finish]
+    apply obs_any
+    intro context
+    extract_lets tail
+    have ht : ∀ out : SProg C × RawExpr, exprPotential w out.2 ≤ exprPotential w b →
+        Obs (tail out) (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+      rintro ⟨Q, last⟩ hlast
+      apply obs_pure
+      exact ⟨Nat.le_trans hheld hfirst, hlast⟩
+    clear_value tail
+    split
+    · exact obs_bind hb ht
+    · exact obs_bind (obs_pure (Nat.le_refl _)) ht
+  clear_value finish
+  split
+  · exact obs_bind (captureExpr_potential_bound w hz C first) hf
+  · exact obs_bind (captureBefore_potential_bound w hz C first [b]) hf
+
+open ElabControlProof in
+/-- Binary preparation preserves potential under either evaluation order,
+assuming each operand hoist preserves its own returned-expression potential. -/
+theorem binop_output_potential [FreshNames] (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (op : BinOp) (a b : RawExpr)
+    (ha : Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : Obs (H b) (fun out => exprPotential w out.2 ≤ exprPotential w b)) :
+    Obs (hoistBinopWith C H op a b)
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.binop op a b)) := by
+  unfold hoistBinopWith
+  extract_lets ltr finish
+  split
+  · rename_i he
+    refine obs_bind (pair_output_potentials w hz C H a b ha hb) ?_
+    rintro ⟨P, first, last⟩ ⟨hf, hl⟩
+    simp only [finish, he, ↓reduceIte]
+    apply obs_pure
+    simp only at hf hl
+    simp only [exprPotential]
+    omega
+  · rename_i he
+    refine obs_bind (pair_output_potentials w hz C H b a hb ha) ?_
+    rintro ⟨P, first, last⟩ ⟨hf, hl⟩
+    simp only [finish, he]
+    apply obs_pure
+    simp only at hf hl
+    simp only [Bool.false_eq_true, ↓reduceIte, exprPotential]
+    omega
+
 
 end Solidity.ElabV3

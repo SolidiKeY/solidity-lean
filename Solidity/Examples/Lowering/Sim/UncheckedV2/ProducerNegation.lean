@@ -228,4 +228,21 @@ theorem alias_minimum_result :
 #print axioms minimum_result
 #print axioms alias_result
 #print axioms alias_minimum_result
+/-- The raw spelling `se01` selects its own signed slot despite the earlier
+parsed-name collision `se1` of a different type. Mapping is a conclusion. -/
+theorem collision_slot_mapped (E : Source.Env) :
+    ∃ input : Idx [.val .int, .val .uint, .val .int] (.val .int),
+      UncheckedNegationProducerV2.rawFind
+        [("z", .val .int 256), ("se1", .val .uint 256), ("se01", .val .int 256)] "se01" =
+          some ⟨.val .int 256,input⟩ ∧
+      (Correctness.Lowering.Total.Simulation.primitiveMap [.int,.uint,.int]).slot
+        (.there (.there .here)) = ⟨.val .int,input⟩ :=
+  Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.raw_local_mapped E
+    ["z","se1","se01"] none
+    [("z", .val .int 256), ("se1", .val .uint 256), ("se01", .val .int 256)]
+    (Correctness.Lowering.Total.Simulation.primitiveMap [.int,.uint,.int])
+    (Correctness.Lowering.Sim.aligned_primitiveMap [.int,.uint,.int]) rfl
+    (.there (.there .here)) "se01" rfl 256 [] rfl
+
+#print axioms collision_slot_mapped
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation

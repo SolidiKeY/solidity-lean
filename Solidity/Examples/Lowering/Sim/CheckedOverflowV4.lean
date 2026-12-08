@@ -3,6 +3,22 @@ import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Syntax.Elab.Panic
 import Solidity.Correctness.Panic.Capture
 
+/-!
+Regression evidence boundaries:
+* `empty_production` and `caller_production` prove actual public production,
+  retaining the complete caller state and checked-overflow scope.
+* `arithmeticReceiptControl` evaluates partial public elaboration at runtime;
+  its Boolean result is not a kernel `ProductionV2` or `ElabReceipt` proof.
+* Boolean, narrow/mixed-width, ordered-sequence and shadowed-caller producer
+  theorems prove their stated decoder/Source contracts. Body-association
+  controls retain their explicit production premises; structural body equality
+  alone does not discharge those premises.
+* Narrowing and overflow controls concern their stated substeps or model runs,
+  not universal Source/target simulation. Negative policy and width controls
+  remain restrictions of the existing encoding, not impossibility results for
+  an additive Source representation.
+-/
+
 namespace Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 open Solidity.Correctness.Lowering
 open Solidity.Correctness.Lowering.Sim
