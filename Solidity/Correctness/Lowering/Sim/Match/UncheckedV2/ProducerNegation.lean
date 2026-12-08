@@ -119,7 +119,6 @@ theorem captures_matching {E : Source.Env} {srcΓ : Source.RCtx}
     (.drop (.drop .refl) : Thin Γ (.val .int :: .val .uint :: Γ))
     (integerValue (SignedWidthCasts.ty bits valid) z hz,u,
       (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz)).env) i
-
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
 /-- Compose published negation simulation with the exact two-capture execution.
 The conversion is explicit and unchanged; this typed-index theorem does not
@@ -186,10 +185,8 @@ theorem captures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     exact ⟨matched.1,matched.2.1⟩
   · intro n
     exact ⟨_,targetRun n,matched.2.2⟩
-
 #print axioms captures_matching
 #print axioms captures_simulates
-
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
   .assign .assign (.ident dest) (.unaryPrefix .neg (.ident operand))
