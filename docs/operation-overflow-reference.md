@@ -779,6 +779,25 @@ Effective account/transient lookup chooses the newest address override, otherwis
 embeds the corresponding backing account/store. This is the only backing fallback:
 it is justified by absence of a matching entry, never by failure to project one.
 
+The proposed pure lookup boundary distinguishes three results explicitly:
+`lookupPatch p patches : Option (Option (SVal E.layout (E.cellTy p)))`.
+Outer `none` means no matching path; `some none` means the newest matching
+entry clears the cell; `some (some v)` returns that exact staged value. The
+path equality transports the stored dependent value to `E.cellTy p`. Search
+stops at the first matching path even when its payload is `none`. Thus clearing
+an integer cell backed by a nonzero value reads the Source integer default zero,
+not the old backing value; clearing a type without a default still reads `none`.
+
+For this pure boundary, require empty-overlay agreement with `Storage.cell` and
+`Storage.read`, first-match and unequal-head equations, and controls for duplicate
+paths, explicit clearing and unprojectable values. Heap lookup analogously retains
+an unprojectable newest object rather than falling back to backing storage.
+Typed heap access must report exactly `"dangling memory reference"` for an absent
+object and `"memory object type"` for a present object of the wrong type, in that
+order. These are proposed read-helper obligations, not implemented exports or
+proofs of allocation freshness, active heap ownership, journaling, rollback,
+complete state projection or recursive execution.
+
 Closed mutation inputs are `setPersistentCell address path optionalValue`,
 `setTransientCell address path optionalValue`, and `setBalance address balance`.
 Their fields are values, not `Source.Op.account`'s arbitrary update function.
