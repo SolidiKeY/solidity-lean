@@ -329,6 +329,7 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | Candidate uint256 quotient public-route controls. |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean` | Closed signed quotient capture computations through the existing producer actions. |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | Signed widening capture queries, scheduling and selected outer conversion laws. |
+| `Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean` | Signed widening assignment hoisting and preprocessing laws; public receipt composition remains open. |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
 

@@ -1,11 +1,12 @@
 import Solidity.Source.ModelWidthV2.Typing
 import Solidity.Source.Eval
 import Solidity.Source.Agreement.Primitive
+import Solidity.Source.Hoare
 
 /-!
-Provisional local-state transport for the model-width review.
-This preserves actual Source computations and their complete failure post-state;
-it is not an arithmetic evaluator or a consumer adoption theorem.
+Provisional state transport and native-carrier evaluation for model-width review.
+This preserves actual Source computations and their complete failure post-state.
+Metadata-width checks, model mode dispatch and consumer adoption remain separate.
 -/
 namespace Solidity.Source.ModelWidthV2
 
@@ -280,5 +281,719 @@ theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
     (v : Source.Val D (.int t)) :
     Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key := by
   rw [toModel_observe, legacyInteger_key]
+
+/-- A wholly legacy context erases without changing its positions or types. -/
+theorem eraseCtx_source (Γ : Source.RCtx) : eraseCtx (Γ.map Ty.source) = Γ := by
+  induction Γ with
+  | nil => rfl
+  | cons τ Γ ih => exact congrArg (List.cons τ) ih
+
+/-- Administrative context equality transports the complete execution. -/
+def transportAction {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) : Source.EM E Δ α := h ▸ m
+
+theorem transportAction_run {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) (locals : Source.Locals E.layout Γ)
+    (state : Source.St E) :
+    (transportAction h m).run (h ▸ locals, state) =
+      let (result, (post, state')) := m.run (locals, state)
+      (result, (h ▸ post, state')) := by cases h; rfl
+
+def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (f : α → β) (m : Source.EM E Γ α) : Source.EM E Γ β :=
+  ExceptT.mk fun initial =>
+    let (result, post) := m.run initial
+    (result.map f, post)
+
+/-- The extra pair horizon and child order match the native Source pair step. -/
+def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
+    (left : Nat → Source.EM E Γ α) (right : Nat → Source.EM E Γ β) :
+    Source.EM E Γ (α × β) :=
+  match fuel with
+  | 0 => Source.EM.halt .timeout
+  | n + 1 => match pipeline with
+    | .legacy => do let y ← right n; let x ← left n; pure (x, y)
+    | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
+
+/-- Ordinary constructors retain Source's horizon and calldata wrapper. -/
+def carrierStep {E : Source.Env} {Γ : Source.RCtx} (τ : Source.STy)
+    (known : Bool) (fuel : Nat)
+    (run : Nat → Source.EM E Γ (Source.RVal E.layout τ)) :
+    Source.EM E Γ (Source.RVal E.layout τ) :=
+  match fuel with
+  | 0 => Source.EM.halt .timeout
+  | n + 1 => Source.withLibraryCalldata known τ (run n)
+
+/-- Executable native-carrier interpretation. Width metadata remains intrinsic,
+but this function does not implement metadata checks or ignoring-mode dispatch.
+Legacy delegation and widening are administrative, at the exact supplied fuel.
+`F.checked` here has only its frozen Source meaning. -/
+def evalCarrier {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    {Γ : Ctx} {τ : Ty} (e : Expr E Γ τ)
+    (plan : Source.FailureExecution.RuntimePlan := none) (known : Bool := true) :
+    Source.EM E (eraseCtx Γ) (Source.RVal E.layout τ.erase) :=
+  match e with
+  | .legacy e => transportAction (eraseCtx_source _).symm (Source.evalE G F fuel e plan known)
+  | .fromSourceInteger a => mapCarrierResult legacyRValue (evalCarrier G F fuel a plan known)
+  | .local i => carrierStep _ known fuel fun _ => do
+      return .val ((← Source.EM.locals).get i.erase)
+  | .integer v => carrierStep _ known fuel fun _ => pure (.val v)
+  | .boolean b => carrierStep _ known fuel fun _ => pure (.val (.bool b))
+  | .binary op a b => carrierStep _ known fuel fun n => do
+      let (x, y) ← carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known) (fun k => evalCarrier G F k b plan known)
+      return .val (← Source.EM.lift (Source.binVal F.checked op.toSource
+        (← Source.getV x) (← Source.getV y)))
+  | .compare op a b => carrierStep _ known fuel fun n => do
+      let (x, y) ← carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known) (fun k => evalCarrier G F k b plan known)
+      return .val (.bool (← Source.EM.lift (Source.cmpVal op.toSource
+        (← Source.getV x) (← Source.getV y))))
+  | .logical op a b => carrierStep _ known fuel fun n => do
+      let x ← Source.getV (← evalCarrier G F n a plan known)
+      match x.key with
+      | some k =>
+        if (op = .and && k = 0) || (op = .or && k = 1) then return .val x
+        else return .val (← Source.getV (← evalCarrier G F n b plan known))
+      | none => Source.EM.halt (.stuck "logical operand")
+  | .shift op a b _ => carrierStep _ known fuel fun n => do
+      let (x, k) ← carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known) (fun k => evalCarrier G F k b plan known)
+      return .val (← Source.EM.lift (Source.shiftVal F.checked op.toSource
+        (← Source.EM.lift k.amount) (← Source.getV x)))
+  | .power a b _ => carrierStep _ known fuel fun n => do
+      let (x, k) ← carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known) (fun k => evalCarrier G F k b plan known)
+      return .val (← Source.EM.lift (Source.shiftVal F.checked .exp
+        (← Source.EM.lift k.amount) (← Source.getV x)))
+  | .unary op a => carrierStep _ known fuel fun n => do
+      let x ← Source.getV (← evalCarrier G F n a plan known)
+      return .val (← Source.EM.lift (Source.unaryVal F.checked op.toSource x))
+  | .assign i rhs => carrierStep _ known fuel fun n => do
+      let value ← evalCarrier G F n rhs plan known
+      let loc ← Source.evalLoc G F n (.local i.erase) plan known
+      let x ← Source.getV value
+      Source.writeLoc F n loc x
+      return .val x
+termination_by structural e
+
+/-- Actual legacy typing reaches the existing evaluator with exact complete
+run-pair transport, including failures and all state fields. -/
+theorem liftTyped_evalCarrier {C : Source.Ctx} {term : Source.Syn .expr} {τ : Source.STy}
+    (d : Source.Typed C term τ) (G : Source.Glob C.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (locals : Source.Locals C.env.layout C.tys) (state : Source.St C.env) :
+    (evalCarrier G F fuel (liftTyped d) plan known).run
+      ((eraseCtx_source C.tys).symm ▸ locals, state) =
+      let (result, (post, state')) := (Source.evalE G F fuel d.toR plan known).run (locals, state)
+      (result, ((eraseCtx_source C.tys).symm ▸ post, state')) :=
+  transportAction_run _ _ _ _
+
+/-- Widening adds no recursive fuel step and preserves every error/post-state. -/
+theorem evalCarrier_widen_run {E : Source.Env} {Γ : Ctx} {t : Source.IntTy}
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (a : Expr E Γ (.source (.int t)))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F fuel (.fromSourceInteger a) plan known).run initial =
+      let (result, post) := (evalCarrier G F fuel a plan known).run initial
+      (result.map legacyRValue, post) := rfl
+
+/-- Local integer assignment preserves the RHS failure state, or writes its
+returned value at the exact intrinsic slot. No success premise or rollback. -/
+theorem evalCarrier_assign_integer_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (i : Idx Γ (.integer t))
+    (rhs : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F (n + 2) (.assign i rhs) plan known).run initial =
+      let (result, (locals, state)) := (evalCarrier G F (n + 1) rhs plan known).run initial
+      match result with
+      | .error h => (.error h, (locals, state))
+      | .ok (.val v) => (.ok (.val v), (locals.set i.erase v, state)) := by
+  cases known <;>
+    simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+      Source.STy.containsCalldata, Bool.false_eq_true, if_false, Source.evalLoc]
+  all_goals
+    generalize h : (evalCarrier G F (n + 1) rhs plan _).run initial = result
+    rcases result with ⟨result, locals, state⟩
+    cases result with
+    | error halt => rw [Source.Hoare.run_bind, h]
+    | ok value => cases value with
+      | val v => rw [Source.Hoare.run_bind, h]; rfl
+
+/-- Neutral scalar caller metadata. Shape and names are retained verbatim;
+this is not a conversion of non-scalar elaborator locals. -/
+structure ScalarRow where
+  name : String
+  prim : Solidity.PrimTy
+  bits : Nat
+  shape : List (String × Nat)
+
+def ScalarRow.ty (r : ScalarRow) : Ty :=
+  match r.prim with
+  | .bool => .source .bool
+  | .uint => .integer ⟨false, r.bits⟩
+  | .int => .integer ⟨true, r.bits⟩
+
+def scalarCtx (rows : List ScalarRow) : Ctx := rows.map ScalarRow.ty
+
+def scalarModelCtx (rows : List ScalarRow) : Solidity.Ctx :=
+  rows.map fun r => .val r.prim
+
+/-- Metadata travels with each positional row, including duplicate names. -/
+def scalarDeclarations (rows : List ScalarRow) :
+    List (String × Solidity.PrimTy × Nat × List (String × Nat)) :=
+  rows.map fun r => (r.name, r.prim, r.bits, r.shape)
+
+theorem scalarDeclarations_names (rows : List ScalarRow) :
+    (scalarDeclarations rows).map Prod.fst = rows.map ScalarRow.name := by
+  simp only [scalarDeclarations, List.map_map]
+  rfl
+
+theorem scalarDeclarations_shapes (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => r.2.2.2) = rows.map ScalarRow.shape := by
+  simp only [scalarDeclarations, List.map_map]
+  rfl
+
+/-- Reconstruct every row; no name uniqueness, shape or width premise. -/
+theorem scalarDeclarations_reconstruct (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => ScalarRow.mk r.1 r.2.1 r.2.2.1 r.2.2.2) =
+      rows := by
+  induction rows with
+  | nil => rfl
+  | cons r rs ih =>
+    cases r
+    simpa only [scalarDeclarations, List.map_cons] using congrArg (List.cons _) ih
+
+def ScalarRow.toModel {D : Source.Layout} (r : ScalarRow)
+    (v : Value D r.ty) : r.prim.Denote := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.toModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.toModel ⟨true, bits⟩ v
+    | bool => cases v with
+      | bool b => exact b
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+
+def ScalarRow.ofModel {D : Source.Layout} (r : ScalarRow)
+    (v : r.prim.Denote) : Value D r.ty := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.ofModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.ofModel ⟨true, bits⟩ v
+    | bool => exact .bool v
+
+theorem ScalarRow.toModel_ofModel {D : Source.Layout} (r : ScalarRow)
+    (v : r.prim.Denote) : r.toModel (D := D) (r.ofModel v) = v := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | bool => rfl
+    | uint => exact ModelWidthV2.toModel_ofModel (D := D) ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.toModel_ofModel (D := D) ⟨true, bits⟩ v
+
+theorem ScalarRow.ofModel_toModel {D : Source.Layout} (r : ScalarRow)
+    (v : Value D r.ty) : r.ofModel (r.toModel v) = v := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.ofModel_toModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.ofModel_toModel ⟨true, bits⟩ v
+    | bool => cases v with
+      | bool b => rfl
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+
+/-- Actual model environments, not a surrogate list of numeric observations. -/
+def scalarToModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
+    (rows : List ScalarRow) → Source.Locals D (eraseCtx (scalarCtx rows)) →
+      Solidity.TEnv C H (scalarModelCtx rows)
+  | [], .nil => ()
+  | r :: rs, .cons v vs => (r.toModel v, scalarToModel rs vs)
+
+def scalarOfModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
+    (rows : List ScalarRow) → Solidity.TEnv C H (scalarModelCtx rows) →
+      Source.Locals D (eraseCtx (scalarCtx rows))
+  | [], _ => .nil
+  | r :: rs, vs => .cons (r.ofModel vs.1) (scalarOfModel rs vs.2)
+
+theorem scalarToModel_ofModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    (rows : List ScalarRow) (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
+    scalarToModel (D := D) rows (scalarOfModel rows vs) = vs := by
+  induction rows with
+  | nil => cases vs; rfl
+  | cons r rs ih =>
+    simp only [scalarToModel, scalarOfModel, ScalarRow.toModel_ofModel, ih]
+    cases vs; rfl
+
+theorem scalarOfModel_toModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    (rows : List ScalarRow) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarOfModel rows (scalarToModel (C := C) (H := H) rows vs) = vs := by
+  induction rows with
+  | nil => cases vs; rfl
+  | cons r rs ih =>
+    cases vs with
+    | cons v vs =>
+      simp only [scalarToModel, scalarOfModel, ScalarRow.ofModel_toModel, ih]
+
+/-- A position retains the complete caller row, not just its erased value type. -/
+inductive ScalarIdx : List ScalarRow → ScalarRow → Type where
+  | here {r rs} : ScalarIdx (r :: rs) r
+  | there {r s rs} : ScalarIdx rs r → ScalarIdx (s :: rs) r
+
+def ScalarIdx.source {rows r} : ScalarIdx rows r → Idx (scalarCtx rows) r.ty
+  | .here => .here
+  | .there i => .there i.source
+
+def ScalarIdx.model {rows r} : ScalarIdx rows r → Solidity.Idx (scalarModelCtx rows) (.val r.prim)
+  | .here => .here
+  | .there i => .there i.model
+
+/-- Actual model lookup commutes with transport at the exact position. -/
+theorem scalarToModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    Solidity.TEnv.get i.model (scalarToModel (C := C) (H := H) rows vs) =
+      r.toModel (vs.get i.source.erase) := by
+  induction i with
+  | here => cases vs; rfl
+  | there i ih => cases vs with | cons v vs => exact ih vs
+
+/-- Actual model update commutes with the intrinsic Source slot update. -/
+theorem scalarToModel_set {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (v : Value D r.ty) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarToModel (C := C) (H := H) rows (vs.set i.source.erase v) =
+      Solidity.TEnv.set i.model (r.toModel v) (scalarToModel rows vs) := by
+  induction i with
+  | here => cases vs; rfl
+  | there i ih =>
+    cases vs with
+    | cons w ws => exact congrArg (Prod.mk _) (ih v ws)
+
+/-- Run actual carrier evaluation with model scalar locals. The remaining state
+is still the complete Source state, not a claimed model-state correspondence. -/
+def evalScalarCarrier {E : Source.Env} {C : Solidity.Contract} {H : Solidity.HTy}
+    (rows : List ScalarRow) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    {τ : Ty} (e : Expr E (scalarCtx rows) τ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Solidity.TEnv C H (scalarModelCtx rows) × Source.St E) :=
+  let (result, (post, state)) :=
+    (evalCarrier G F fuel e plan known).run (scalarOfModel rows initial.1, initial.2)
+  (result, (scalarToModel (C := C) (H := H) rows post, state))
+
+/-- Total complete-run transport, including every error and the actual final
+Source state. No successful evaluation or metadata-range premise. -/
+theorem evalScalarCarrier_fromSource {E : Source.Env} {C : Solidity.Contract}
+    {H : Solidity.HTy} (rows : List ScalarRow) (G : Source.Glob E) (F : Source.Fr)
+    (fuel : Nat) {τ : Ty} (e : Expr E (scalarCtx rows) τ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (locals : Source.Locals E.layout (eraseCtx (scalarCtx rows))) (state : Source.St E) :
+    evalScalarCarrier rows G F fuel e plan known
+      (scalarToModel (C := C) (H := H) rows locals, state) =
+      let (result, (post, state')) := (evalCarrier G F fuel e plan known).run (locals, state)
+      (result, (scalarToModel (C := C) (H := H) rows post, state')) := by
+  simp only [evalScalarCarrier, scalarOfModel_toModel]
+
+/-- Explicit guard behavior, not an inferred raw-region or arithmetic mode.
+Consumer dispatch must derive the policy at each actual check phase. -/
+inductive GuardPolicy where
+  | require | assert | panicData | assume
+
+/-- Ordinary Source failures remain intact. Assumption rejection is neither
+Source timeout nor revert, and does not fabricate a legacy refusal receipt. -/
+inductive GuardFailure where
+  | source (why : Source.Halt)
+  | rejected (policy : GuardPolicy)
+
+abbrev GuardM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT GuardFailure (StateM (Source.Locals E.layout Γ × Source.St E))
+
+/-- Transport an existing computation; this is not an expression admission rule. -/
+def liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) : GuardM E Γ α :=
+  ExceptT.mk fun initial =>
+    let (result, post) := action.run initial
+    (result.mapError GuardFailure.source, post)
+
+/-- An operational check: evaluate once and keep every success/failure post-state. -/
+def checkGuard {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool) : GuardM E Γ Unit :=
+  ExceptT.mk fun initial =>
+    let (result, post) := condition.run initial
+    (match result with
+      | .error why => .error (.source why)
+      | .ok true => .ok ()
+      | .ok false => .error (.rejected policy), post)
+
+/-- Extract the intrinsically Boolean value; there is no numeric truthiness cast. -/
+def guardBool {D : Source.Layout} (v : Source.Val D .bool) : Bool := by
+  cases v with
+  | bool b => exact b
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual intrinsic condition evaluation, with no administrative fuel tick. -/
+def evalGuard {E : Source.Env} {Γ : Ctx} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.source .bool))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit :=
+  checkGuard policy do
+    let v ← Source.getV (← evalCarrier G F fuel e plan known)
+    pure (guardBool v)
+
+/-- Exact full run, without success, range or termination assumptions. -/
+theorem checkGuard_run {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (checkGuard policy condition).run initial =
+      let (result, post) := condition.run initial
+      (match result with
+        | .error why => .error (.source why)
+        | .ok true => .ok ()
+        | .ok false => .error (.rejected policy), post) := rfl
+
+/-- Explicit observation only for guard rejection. Ordinary Source stuck/timeout
+are not silently mapped into target exhaustion or divergence. -/
+def GuardPolicy.rejection : GuardPolicy → Solidity.THalt
+  | .require => .revert
+  | .assert => .panic
+  | .panicData => .ofData (Solidity.Semantics.encodePanic 0x11)
+  | .assume => .exhausted
+
+/-- Actual intrinsic model statements; raw elaborator dispatch is downstream. -/
+def GuardPolicy.target {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool) : Solidity.Stmt C Γ Γ :=
+  match policy with
+  | .require => .require condition
+  | .assert => .assert condition
+  | .panicData => .ite condition .nil
+      (.cons (.revertData [.bytes (Solidity.Semantics.encodePanic 0x11)]) .nil)
+  | .assume => .ite condition .nil (.cons .assumeFalse .nil)
+
+/-- Total behavior of the actual model guard, including condition errors.
+No observation premise is added to an accepted-request contract. -/
+theorem GuardPolicy.target_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (policy.target condition).runR state =
+      match condition.evalT state with
+      | .error why => .error why
+      | .ok true => .ok ⟨state, List.prefix_refl _⟩
+      | .ok false => .error policy.rejection := by
+  rw [Solidity.Stmt.runR_eq]
+  cases policy <;>
+    simp only [GuardPolicy.target, Solidity.Stmt.runC, Solidity.TRun.require,
+      Solidity.TRun.assert, Solidity.TRun.ite, Solidity.Prog.runC,
+      Solidity.TRun.nil, Solidity.TRun.seq, Solidity.TRun.revertData]
+  all_goals
+    generalize h : condition.evalT state = result
+    cases result with
+    | error why => rfl
+    | ok b => cases b <;> rfl
+
+/-- Total two-level observation: ordinary Source errors remain outside the
+model guard outcome instead of being assigned an invented target halt. -/
+def observeGuard : Except GuardFailure Unit → Source.R (Solidity.TRes Unit)
+  | .ok () => .ok (.ok ())
+  | .error (.source why) => .error why
+  | .error (.rejected policy) => .ok (.error policy.rejection)
+
+theorem observeGuard_checkGuard {E : Source.Env} {Γ : Source.RCtx}
+    (policy : GuardPolicy) (condition : Source.EM E Γ Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    observeGuard ((checkGuard policy condition).run initial).1 =
+      match (condition.run initial).1 with
+      | .error why => .error why
+      | .ok b => .ok (if b then .ok () else .error policy.rejection) := by
+  rw [checkGuard_run]
+  generalize h : condition.run initial = result
+  rcases result with ⟨result, post⟩
+  cases result with
+  | error why => rfl
+  | ok b => cases b <;> rfl
+
+/-- The arithmetic payload is exactly the existing Source panic payload. -/
+theorem guard_arithmetic_bytes :
+    Source.panicData .arithmetic = Solidity.Semantics.encodePanic 0x11 := by decide
+
+/-- Retraction is defined only for injected Source runs, not guard rejection. -/
+def forgetGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (result : Except GuardFailure α × (Source.Locals E.layout Γ × Source.St E)) :
+    Option (Source.R α × (Source.Locals E.layout Γ × Source.St E)) :=
+  match result with
+  | (.ok value, post) => some (.ok value, post)
+  | (.error (.source why), post) => some (.error why, post)
+  | (.error (.rejected _), _) => none
+
+theorem forgetGuard_liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    forgetGuard ((liftGuard action).run initial) = some (action.run initial) := by
+  change forgetGuard (let (result, post) := action.run initial;
+    (result.mapError GuardFailure.source, post)) = some (action.run initial)
+  generalize h : action.run initial = result
+  rcases result with ⟨result, post⟩
+  cases result <;> rfl
+
+/-- Reverse positional lookup uses the actual model environment. -/
+theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
+    (scalarOfModel (D := D) rows vs).get i.source.erase =
+      r.ofModel (Solidity.TEnv.get i.model vs) := by
+  induction i with
+  | here => rfl
+  | there i ih => exact ih vs.2
+
+/-- A local guard retains the complete Source state in every policy outcome. -/
+theorem evalGuard_local_run {E : Source.Env} {Γ : Ctx}
+    (i : Idx Γ (.source .bool)) (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalGuard policy G F (n + 1) (.local i) plan known).run initial =
+      (match guardBool (initial.1.get i.erase) with
+        | true => .ok ()
+        | false => .error (.rejected policy), initial) := by
+  have localRun : (evalCarrier G F (n + 1) (.local i) plan known).run initial =
+      (.ok (.val (initial.1.get i.erase)), initial) := by
+    cases known <;> rfl
+  unfold evalGuard
+  rw [checkGuard_run]
+  simp only [Source.Hoare.run_bind, localRun]
+  change ((match (Except.ok (guardBool (initial.1.get i.erase)) : Source.R Bool) with
+    | .error why => .error (.source why)
+    | .ok true => .ok ()
+    | .ok false => .error (.rejected policy) : Except GuardFailure Unit), initial) = _
+  cases guardBool (initial.1.get i.erase) <;> rfl
+
+/-- Actual Boolean-local condition correspondence, for every fuel and policy.
+Only locals are transported here; no global model/Source state equivalence is claimed. -/
+theorem evalGuard_local_model {E : Source.Env} {C : Solidity.Contract}
+    {rows : List ScalarRow} {name : String} {bits : Nat} {shape : List (String × Nat)}
+    (i : ScalarIdx rows ⟨name, .bool, bits, shape⟩)
+    (policy : GuardPolicy) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (model : Solidity.State C (scalarModelCtx rows)) (state : Source.St E) :
+    observeGuard ((evalGuard policy G F fuel (.local i.source) plan known).run
+      (scalarOfModel rows model.env, state)).1 =
+      match fuel with
+      | 0 => .error .timeout
+      | _ + 1 => .ok (((policy.target (.simple (.local i.model))).runR model).map (fun _ => ())) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    rw [evalGuard_local_run, scalarOfModel_get, GuardPolicy.target_run]
+    simp only [Solidity.Val.evalT, Solidity.Simple.evalT]
+    generalize h : Solidity.TEnv.get i.model model.env = b
+    cases b <;> rfl
+
+/-- The actual model operator corresponding to each typed comparison family. -/
+def Comparison.toModel : Comparison → Solidity.BinOp
+  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eqB | .ne => .neB
+
+theorem Comparison.model_accepts (op : Comparison) (t : Integer) :
+    op.toModel.accepts t.prim = true := by
+  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
+
+theorem Comparison.model_result (op : Comparison) (t : Integer) :
+    op.toModel.ret t.prim = .bool := by cases op <;> rfl
+
+/-- Actual model operation, with its intrinsic Boolean result transported. -/
+def Comparison.evalModel (op : Comparison) (t : Integer) (a b : t.prim.Denote) : Option Bool :=
+  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
+    (op.toModel.evalT (op.model_accepts t) a b)
+
+/-- Both actual endpoints return exactly the same Boolean for every carrier
+value. Metadata widths impose no operand-range or spelling premise. -/
+theorem comparison_agrees {D : Source.Layout} (op : Comparison) (t : Integer)
+    (a b : Value D (.integer t)) :
+    ∃ value : Bool, Source.cmpVal op.toSource a b = .ok value ∧
+      op.evalModel t (toModel t a) (toModel t b) = some value := by
+  cases a with
+  | int x hx =>
+    cases b with
+    | int y hy =>
+      cases t with
+      | mk signed bits =>
+        cases signed <;> cases op <;> refine ⟨_, rfl, ?_⟩ <;>
+          first | rfl | exact congrArg some (decide_not (p := x = y)).symm
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Complete comparison evaluation: the real pair evaluator determines order,
+fuel and child effects; errors retain its entire post-state. -/
+theorem evalCarrier_compare_run {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : Comparison) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F (n + 1) (.compare op a b) plan known).run initial =
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (.error why, post)
+      | .ok (.val x, .val y) =>
+        ((Source.cmpVal op.toSource x y).map (fun v => Source.RVal.val (.bool v)), post) := by
+  cases known <;>
+    simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+      Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+  all_goals
+    rw [Source.Hoare.run_bind]
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan _) (fun k => evalCarrier G F k b plan _)).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hv, _⟩ := comparison_agrees op t x y
+          simp only [Source.Hoare.run_bind]
+          have readRun (z : Value E.layout (.integer t)) :
+              (Source.getV (.val z) : Source.EM E (eraseCtx Γ) _).run post = (.ok z, post) := rfl
+          simp only [readRun]
+          have compareRun :
+              (Source.EM.lift (Source.cmpVal op.toSource x y) :
+                Source.EM E (eraseCtx Γ) Bool).run post = (.ok v, post) := by rw [hv]; rfl
+          rw [compareRun, hv]
+          rfl
+
+/-- Complete actual expression-to-model-operator bridge. Child failures and
+post-states are retained; successful comparison is derived, never assumed. -/
+theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
+    (op : Comparison) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why =>
+        (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ value : Bool, op.evalModel t (toModel t x) (toModel t y) = some value ∧
+          (evalCarrier G F fuel (.compare op a b) plan known).run initial =
+            (.ok (.val (.bool value)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    dsimp only
+    have run := evalCarrier_compare_run op G F n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
+          exact ⟨v, hm, by simpa only [hv] using run⟩
+
+/-- The comparison family also constructs an actual intrinsically typed model expression. -/
+def Comparison.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim) : Solidity.Val C Γ .bool :=
+  .binop op.toModel (op.model_accepts t) (op.model_result t) a b
+
+/-- Actual model expression evaluation, including either operand's error.
+This does not assert correspondence of arbitrary Source/model operand effects. -/
+theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
+    (state : Solidity.State C Γ) :
+    (op.modelExpr t a b).evalT state = (do
+      let x ← a.evalT state
+      let y ← b.evalT state
+      Solidity.TRes.ofOpt (op.evalModel t x y)) := by
+  cases op <;> rfl
+
+/-- Metadata range test on an existing full carrier, with Nat subtraction at
+signed width zero. This never narrows or replaces the input value. -/
+def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
+  cases v with
+  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Unsigned callers already have the lower bound intrinsically; the metadata
+check is exactly the upper-bound comparison, without a new input premise. -/
+theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
+    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
+    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
+      decide (n ≤ Source.bitsHi false bits) := by
+  have lower : (0 : Int) ≤ n := range.1
+  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
+
+/-- Existing byte-aligned Source values fit their retained metadata after the
+proved widening. This is derived from their constructors, not a caller restriction. -/
+theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
+  cases v with
+  | int n h =>
+      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
+      exact decide_eq_true h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- A guard-phase operation only. Widths at least 256 generate no guard and
+therefore do not evaluate its expression; capture/write placement is downstream. -/
+def evalWidthGuard {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : GuardM E (eraseCtx Γ) Unit :=
+  if 256 ≤ t.bits then pure () else
+    checkGuard policy do
+      let v ← Source.getV (← evalCarrier G F fuel e plan known)
+      pure (t.fits v)
+
+/-- Exact whole-run metadata check, with every native expression failure and
+complete post-state retained. Width validity and successful evaluation are not premises. -/
+theorem evalWidthGuard_run {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : GuardPolicy)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (e : Expr E Γ (.integer t))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalWidthGuard policy G F fuel e plan known).run initial =
+      if 256 ≤ t.bits then (.ok (), initial) else
+        let (result, post) := (evalCarrier G F fuel e plan known).run initial
+        match result with
+        | .error why => (.error (.source why), post)
+        | .ok (.val value) =>
+          (if t.fits value then .ok () else .error (.rejected policy), post) := by
+  unfold evalWidthGuard
+  split
+  · rfl
+  · rw [checkGuard_run]
+    simp only [Source.Hoare.run_bind]
+    generalize h : (evalCarrier G F fuel e plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val value =>
+        have readRun : (Source.getV (.val value) : Source.EM E (eraseCtx Γ) _).run post =
+            (.ok value, post) := rfl
+        simp only [readRun]
+        change ((match (Except.ok (t.fits value) : Source.R Bool) with
+          | .error why => .error (.source why)
+          | .ok true => .ok ()
+          | .ok false => .error (.rejected policy) : Except GuardFailure Unit), post) = _
+        cases t.fits value <;> rfl
 
 end Solidity.Source.ModelWidthV2

@@ -169,6 +169,44 @@ theorem narrow_unsigned_word :
 #print axioms narrow_signed_alias
 #print axioms narrow_unsigned_word
 
+private def aliasWordNames : NCtx := [(Var.ofName "x", .val .uint)]
+
+private def checkedAlias (bits : Nat) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :=
+  check C aliasWordNames .int (signedAt bits (.binop (rawOp op) (.name "x") (.name "x")))
+
+/-- Actual checking followed by evaluation observes signed overflow with aliased operands. -/
+theorem checked_signed_add_overflow :
+    ((checkedAlias 8 .add).toOption.bind fun v =>
+      (v.evalT ((State.init C).push (t := .val .uint) ⟨64, by decide⟩)).toOption.map
+        fun x => x.val) = some (-128) := by
+  unfold checkedAlias
+  rw [signedAt_ring_check C aliasWordNames 8 .add "x" "x" .here .here rfl rfl rfl rfl]
+  decide +kernel
+
+/-- The actual checked multiplication readback truncates the overflowing product. -/
+theorem checked_signed_mul_overflow :
+    ((checkedAlias 8 .mul).toOption.bind fun v =>
+      (v.evalT ((State.init C).push (t := .val .uint) ⟨16, by decide⟩)).toOption.map
+        fun x => x.val) = some 0 := by
+  unfold checkedAlias
+  rw [signedAt_ring_check C aliasWordNames 8 .mul "x" "x" .here .here rfl rfl rfl rfl]
+  decide +kernel
+
+/-- The native-width branch uses the actual checked word readback without narrowing. -/
+theorem checked_signed_word_alias :
+    ((checkedAlias 256 .sub).toOption.bind fun v =>
+      (v.evalT ((State.init C).push (t := .val .uint) ⟨1, by decide⟩)).toOption.map
+        fun x => x.val) = some 0 := by
+  unfold checkedAlias
+  rw [signedAt_ring_check C aliasWordNames 256 .sub "x" "x" .here .here rfl rfl rfl rfl]
+  decide +kernel
+
+#print axioms word_ring_synth
+#print axioms signedAt_ring_check
+#print axioms checked_signed_add_overflow
+#print axioms checked_signed_mul_overflow
+#print axioms checked_signed_word_alias
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing

@@ -175,4 +175,354 @@ example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
 #print axioms toModel_ofModel
 #print axioms toModel_observe
 
+/-- Actual new syntax: the right operand fails by native division by zero. -/
+def nativeDivZero (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 :=
+  .binary .div (.integer (.int 1 (by decide))) (.integer (.int 0 (by decide)))
+
+def nativeOrder (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 :=
+  .binary .add (.assign .here (.integer (.int 200 (by decide)))) (nativeDivZero E)
+
+/-- Legacy order reaches the failing right child before the left assignment. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 10 (nativeOrder E)).run
+      (.cons v .nil, s) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, s)) := by
+  rfl
+
+/-- viaIR retains the left assignment even though the right child fails. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 10 (nativeOrder E)).run
+      (.cons v .nil, s) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, s)) := by rfl
+
+/-- Both logical families short-circuit before a failing comparison. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier G F 4 (.logical .and (.boolean false)
+      (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run (.cons v .nil, s) =
+      (.ok (.val (.bool false)), (.cons v .nil, s)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier G F 4 (.logical .or (.boolean true)
+      (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run (.cons v .nil, s) =
+      (.ok (.val (.bool true)), (.cons v .nil, s)) := by rfl
+
+/-- The extra pair step times out even though both operands are literals. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier G F 1 (nativeDivZero E)).run (.cons v .nil, s) =
+      (.error .timeout, (.cons v .nil, s)) := by rfl
+
+#print axioms liftTyped_evalCarrier
+#print axioms evalCarrier_widen_run
+#print axioms evalCarrier_assign_integer_run
+
+/-- Native-carrier overflow is still the frozen Source arithmetic panic. -/
+def nativeOverflow (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 :=
+  .binary .add (.integer (.int ((2 ^ 256 - 1 : Nat) : Int) (by decide))) (.integer (.int 1 (by decide)))
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } { F with checked := true } 3
+      (nativeOverflow E)).run (.cons v .nil, s) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)), (.cons v .nil, s)) := by rfl
+
+/-- The same native operation wraps under Source unchecked evaluation. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } { F with checked := false } 3
+      (nativeOverflow E)).run (.cons v .nil, s) =
+      (.ok (.val (.int 0 (by decide))), (.cons v .nil, s)) := by rfl
+
+/-- Comparisons have Boolean results; amounts retain their own intrinsic type. -/
+def nativeOne (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 := .integer (.int 1 (by decide))
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 3
+      (.compare .eq (nativeOne E) (nativeOne E))).run (.cons v .nil, s) =
+      (.ok (.val (.bool true)), (.cons v .nil, s)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 3
+      (.shift .shl (nativeOne E) (nativeOne E) rfl)).run (.cons v .nil, s) =
+      (.ok (.val (.int 2 (by decide))), (.cons v .nil, s)) := by rfl
+
+/-- Power uses the frozen Source endpoint, without a new exponent bound. -/
+def nativePower (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 :=
+  .power (.integer (.int 2 (by decide)))
+    (show Solidity.Source.ModelWidthV2.Expr E [uint7] uint7 from
+      .integer (.int 3 (by decide))) rfl
+
+/-- The nontrivial native power computes two cubed. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } { F with checked := true } 3
+      (nativePower E)).run (.cons v .nil, s) =
+      (.ok (.val (.int 8 (by decide))), (.cons v .nil, s)) := by rfl
+
+/-- Bitwise unary operations are distinct from logical operations. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (s : Solidity.Source.St E) :
+    (evalCarrier G F 2 (.unary .bitNot (nativeOne E))).run (.cons v .nil, s) =
+      (.ok (.val (.int ((2 ^ 256 - 2 : Nat) : Int) (by decide))), (.cons v .nil, s)) := by rfl
+
+/-- Duplicate names and repeated shape entries are retained, for every width. -/
+def shapedRows (unsignedBits signedBits : Nat) : List ScalarRow :=
+  [⟨"x", .uint, unsignedBits, [("element", 7), ("element", 0)]⟩,
+   ⟨"x", .int, signedBits, []⟩, ⟨"flag", .bool, 0, [("", 257)]⟩]
+
+example (u s : Nat) :
+    (scalarDeclarations (shapedRows u s)).map Prod.fst = ["x", "x", "flag"] :=
+  scalarDeclarations_names _
+
+example (u s : Nat) :
+    (scalarDeclarations (shapedRows u s)).map (fun r => r.2.2.2) =
+      [[("element", 7), ("element", 0)], [], [("", 257)]] :=
+  scalarDeclarations_shapes _
+
+example (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => ScalarRow.mk r.1 r.2.1 r.2.2.1 r.2.2.2) = rows :=
+  scalarDeclarations_reconstruct rows
+
+/-- Actual model values survive every metadata width, including zero and seven. -/
+def shapedValues (C : Solidity.Contract) (H : Solidity.HTy) (u s : Nat) :
+    Solidity.TEnv C H (scalarModelCtx (shapedRows u s)) :=
+  (⟨200, by decide⟩, ⟨-129, by decide⟩, true, ())
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy) (u s : Nat) :
+    scalarToModel (D := D) (shapedRows u s) (scalarOfModel _ (shapedValues C H u s)) =
+      shapedValues C H u s := scalarToModel_ofModel _ _
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarOfModel rows (scalarToModel (C := C) (H := H) rows vs) = vs :=
+  scalarOfModel_toModel rows vs
+
+/-- Lookup and update commute at a position, without searching by name. -/
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (r : ScalarRow) (i : ScalarIdx rows r)
+    (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    Solidity.TEnv.get i.model (scalarToModel (C := C) (H := H) rows vs) =
+      r.toModel (vs.get i.source.erase) := scalarToModel_get i vs
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (r : ScalarRow) (i : ScalarIdx rows r)
+    (v : Value D r.ty) (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarToModel (C := C) (H := H) rows (vs.set i.source.erase v) =
+      Solidity.TEnv.set i.model (r.toModel v) (scalarToModel rows vs) := scalarToModel_set i v vs
+
+#print axioms scalarToModel_ofModel
+#print axioms scalarOfModel_toModel
+#print axioms scalarToModel_get
+#print axioms scalarToModel_set
+
+/-- Scalar transport retains the actual error and preceding assignment effect. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (C : Solidity.Contract) (H : Solidity.HTy)
+    (v : Solidity.PrimTy.uint.Denote) (state : Solidity.Source.St E) :
+    evalScalarCarrier (C := C) (H := H) [⟨"x", .uint, 7, [("tag", 0)]⟩]
+      { G with pipeline := .viaIR } F 5 (nativeOrder E) none true ((v, ()), state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        ((⟨200, by decide⟩, ()), state)) := by rfl
+
+example (rows : List ScalarRow) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (C : Solidity.Contract) (H : Solidity.HTy) (fuel : Nat)
+    (e : Solidity.Source.ModelWidthV2.Expr E (scalarCtx rows) τ)
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (locals : Solidity.Source.Locals E.layout (eraseCtx (scalarCtx rows)))
+    (state : Solidity.Source.St E) :
+    evalScalarCarrier rows G F fuel e plan known
+      (scalarToModel (C := C) (H := H) rows locals, state) =
+      let (result, (post, state')) := (evalCarrier G F fuel e plan known).run (locals, state)
+      (result, (scalarToModel (C := C) (H := H) rows post, state')) :=
+  evalScalarCarrier_fromSource rows G F fuel e plan known locals state
+
+#print axioms evalScalarCarrier_fromSource
+
+/-- A check placed after a write retains the write on rejection; rollback is
+not performed by the expression/check operation. -/
+def postWriteGuard (policy : GuardPolicy) (G : Solidity.Source.Glob E)
+    (F : Solidity.Source.Fr) : GuardM E (eraseCtx [uint7]) Unit := do
+  let _ ← liftGuard (evalCarrier G F 3
+    (.assign .here (.integer (.int 200 (by decide)))))
+  evalGuard policy G F 3
+    (.compare .le (.local .here) (.integer (.int 127 (by decide)))) none true
+
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (postWriteGuard policy { G with pipeline := .viaIR } F).run (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalGuard (Γ := [uint7]) .assume G F 0 (.boolean false) none true).run (.cons v .nil, state) =
+      (.error (.source .timeout), (.cons v .nil, state)) := by rfl
+
+example : (GuardFailure.rejected .assume) ≠ .source .timeout := by
+  intro h; cases h
+
+example : observeGuard (.error (.rejected .assume)) = .ok (.error .exhausted) := rfl
+example : observeGuard (.error (.rejected .assert)) = .ok (.error .panic) := rfl
+example : observeGuard (.error (.rejected .require)) = .ok (.error .revert) := rfl
+example : observeGuard (.error (.rejected .panicData)) =
+    .ok (.error (.ofData (Solidity.Source.panicData .arithmetic))) := by
+  rw [guard_arithmetic_bytes]; rfl
+
+example (policy : GuardPolicy) (condition : Solidity.Val C Γ .bool)
+    (state : Solidity.State C Γ) :
+    (policy.target condition).runR state =
+      match condition.evalT state with
+      | .error why => .error why
+      | .ok true => .ok ⟨state, List.prefix_refl _⟩
+      | .ok false => .error policy.rejection := policy.target_run condition state
+
+example (policy : GuardPolicy) (condition : Solidity.Source.EM E Γ Bool)
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    observeGuard ((checkGuard policy condition).run initial).1 =
+      match (condition.run initial).1 with
+      | .error why => .error why
+      | .ok b => .ok (if b then .ok () else .error policy.rejection) :=
+  observeGuard_checkGuard policy condition initial
+
+example (action : Solidity.Source.EM E Γ α)
+    (initial : Solidity.Source.Locals E.layout Γ × Solidity.Source.St E) :
+    forgetGuard ((liftGuard action).run initial) = some (action.run initial) :=
+  forgetGuard_liftGuard action initial
+
+#print axioms GuardPolicy.target_run
+#print axioms observeGuard_checkGuard
+#print axioms guard_arithmetic_bytes
+#print axioms forgetGuard_liftGuard
+
+/-- The actual local guard agrees with the actual model statement for all fuel,
+policies, width metadata and shapes; timeout remains a separate observation. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (rows : List ScalarRow) (name : String) (bits : Nat) (shape : List (String × Nat))
+    (i : ScalarIdx rows ⟨name, .bool, bits, shape⟩) (policy : GuardPolicy) (fuel : Nat)
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (model : Solidity.State C (scalarModelCtx rows)) (state : Solidity.Source.St E) :
+    observeGuard ((evalGuard policy G F fuel (.local i.source) plan known).run
+      (scalarOfModel rows model.env, state)).1 =
+      match fuel with
+      | 0 => .error .timeout
+      | _ + 1 => .ok (((policy.target (.simple (.local i.model))).runR model).map (fun _ => ())) :=
+  evalGuard_local_model i policy G F fuel plan known model state
+
+#print axioms evalGuard_local_run
+#print axioms evalGuard_local_model
+
+/-- Numeric comparisons agree for all carrier values, not just narrow inputs. -/
+example (D : Solidity.Source.Layout) (op : Comparison) (t : Integer)
+    (a b : Value D (.integer t)) :
+    ∃ value : Bool, Solidity.Source.cmpVal op.toSource a b = .ok value ∧
+      op.evalModel t (toModel t a) (toModel t b) = some value := comparison_agrees op t a b
+
+example (bits : Nat) : Comparison.le.evalModel ⟨false, bits⟩
+    ⟨200, by decide⟩ ⟨127, by decide⟩ = some false := rfl
+
+example (bits : Nat) : Comparison.ne.evalModel ⟨true, bits⟩
+    ⟨-129, by decide⟩ ⟨200, by decide⟩ = some true := rfl
+
+/-- A failing comparison child preserves the pipeline's actual earlier effects. -/
+def effectfulComparison (E : Solidity.Source.Env) :
+    Solidity.Source.ModelWidthV2.Expr E [uint7] (.source .bool) :=
+  .compare .le (.assign .here (.integer (.int 200 (by decide)))) (nativeDivZero E)
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 10 (effectfulComparison E)).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := by rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 10 (effectfulComparison E)).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := by rfl
+
+/-- Actual model expression evaluation retains its own operand errors. -/
+example (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
+    (state : Solidity.State C Γ) :
+    (op.modelExpr t a b).evalT state = (do
+      let x ← a.evalT state
+      let y ← b.evalT state
+      Solidity.TRes.ofOpt (op.evalModel t x y)) := op.modelExpr_run t a b state
+
+/-- Complete bridge control includes zero fuel and every child failure. -/
+example (op : Comparison) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a b : Solidity.Source.ModelWidthV2.Expr E Γ (.integer t))
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why =>
+        (evalCarrier G F fuel (.compare op a b) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ value : Bool, op.evalModel t (toModel t x) (toModel t y) = some value ∧
+          (evalCarrier G F fuel (.compare op a b) plan known).run initial =
+            (.ok (.val (.bool value)), post) :=
+  evalCarrier_compare_model op G F fuel a b plan known initial
+
+#print axioms comparison_agrees
+#print axioms evalCarrier_compare_run
+#print axioms evalCarrier_compare_model
+#print axioms Comparison.modelExpr_run
+
+/-- Width zero uses the model's Nat-subtraction bounds, with no carrier restriction. -/
+example (D : Solidity.Source.Layout) :
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 1 (by decide)) = false ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-1) (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-2) (by decide)) = false := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The guard is after this explicit write: rejection retains the written 200. -/
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard policy G F 3
+      (.assign .here (.integer (.int 200 (by decide))) :
+        Solidity.Source.ModelWidthV2.Expr E [uint7] uint7) none true).run
+      (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- No guard is emitted at full width or above, even with zero expression fuel.
+This says nothing about omitting the operation preceding the guard phase. -/
+example (bits : Nat) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (state : Solidity.Source.St E) :
+    (evalWidthGuard (Γ := []) .assume G F 0
+      (.integer (.int 200 (by change (0 : Int) ≤ 200 ∧ 200 ≤ ((2^256 - 1 : Nat) : Int); decide)) :
+        Solidity.Source.ModelWidthV2.Expr E [] (.integer ⟨false, 256 + bits⟩)) none true).run
+      (.nil, state) = (.ok (), (.nil, state)) := by
+  rw [evalWidthGuard_run, if_pos (Nat.le_add_right 256 bits)]
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard .assume G F 0 (nativeDivZero E) none true).run
+      (.cons v .nil, state) = (.error (.source .timeout), (.cons v .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val D (.int t)) :
+    (Integer.ofSource t).fits (legacyInteger v) = true := legacyInteger_fits v
+
+#print axioms Integer.fits_unsigned
+#print axioms legacyInteger_fits
+#print axioms evalWidthGuard_run
+
 end Solidity.Examples.Source.ModelWidthV2
