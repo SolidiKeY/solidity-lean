@@ -36,7 +36,18 @@ theorem repeated_positions (E : Source.Env) :
     Packet.selected (packet E .memory) .caller 1 = [⟨.caller, 1, .memory⟩] ∧
     Packet.selected (packet E .memory) .caller 3 = [⟨.caller, 3, .memory⟩] ∧
     Packet.read (packet E .memory) .caller 1 = some .memory ∧
-    Packet.read (packet E .memory) .caller 3 = some .memory := ⟨rfl, rfl, rfl, rfl⟩
+    Packet.read (packet E .memory) .caller 3 = some .memory := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact (SourceLocationProjection.selected_eq_singleton base _ _ _ _).mpr
+      ⟨rfl, rfl, rfl, .array .memory .bool none, rfl, rfl⟩
+  · exact (SourceLocationProjection.selected_eq_singleton base _ _ _ _).mpr
+      ⟨rfl, rfl, rfl, .array .memory .bool none, rfl, rfl⟩
+  · exact (SourceLocationProjection.read_eq_some base _ _ _ _).mpr
+      ⟨rfl, locals, "same", .mem (.array .bool), .array .memory .bool none,
+        rfl, rfl, rfl, rfl, rfl⟩
+  · exact (SourceLocationProjection.read_eq_some base _ _ _ _).mpr
+      ⟨rfl, locals, "same", .mem (.array .bool), .array .memory .bool none,
+        rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The identical actual request accepts independently supplied calldata locations. -/
 theorem calldata_positions (E : Source.Env) :
@@ -48,7 +59,15 @@ theorem calldata_positions (E : Source.Env) :
 theorem primitive_refusal (E : Source.Env) :
     Packet.selected (packet E .memory) .caller 0 = [] ∧
     Packet.read (packet E .memory) .caller 0 = none ∧
-    Packet.read (packet E .memory) .caller 2 = none := ⟨rfl, rfl, rfl⟩
+    Packet.read (packet E .memory) .caller 2 = none := by
+  refine ⟨?_, ?_, ?_⟩
+  · apply (SourceLocationProjection.selected_eq_nil base _ _ _).mpr
+    rintro ⟨_, ty, loc, hi, hl⟩
+    have he : Source.STy.bool = ty := Option.some.inj hi
+    subst ty
+    cases hl
+  · exact SourceLocationProjection.read_without_location base _ _ _ .bool rfl rfl
+  · exact SourceLocationProjection.read_without_location base _ _ _ .bool rfl rfl
 
 /-- Absent indices are refused; no position is synthesized by filtering. -/
 theorem absent_both (E : Source.Env) :
@@ -60,16 +79,22 @@ theorem absent_original (E : Source.Env) :
     let i := SourceLocationProjection.input (ReferenceLocation.input .memory)
       (frame E (types .memory))
     Packet.selected i .caller 3 = [⟨.caller, 3, .memory⟩] ∧
-    Packet.read i .caller 3 = none := ⟨rfl, rfl⟩
+    Packet.read i .caller 3 = none := by
+  refine ⟨rfl, ?_⟩
+  exact SourceLocationProjection.read_absent_local _ _ _ _ _ rfl rfl
 
 /-- An actual local at 3 cannot fill a Source frame that ends at 0. -/
 theorem absent_source (E : Source.Env) :
-    Packet.read (SourceLocationProjection.input base (frame E [.bool])) .caller 3 = none := rfl
+    Packet.read (SourceLocationProjection.input base (frame E [.bool])) .caller 3 = none :=
+  SourceLocationProjection.read_absent_source _ _ _ _ rfl
 
 /-- Memory locals reject storage locations even when Source selection succeeds. -/
 theorem incompatible_storage (E : Source.Env) :
     Packet.selected (packet E .storage) .caller 1 = [⟨.caller, 1, .storage⟩] ∧
-    Packet.read (packet E .storage) .caller 1 = none := ⟨rfl, rfl⟩
+    Packet.read (packet E .storage) .caller 1 = none := by
+  refine ⟨rfl, ?_⟩
+  exact SourceLocationProjection.read_incompatible base _ _ _ locals "same"
+    (.mem (.array .bool)) (.array .storage .bool none) .storage rfl rfl rfl rfl rfl
 
 /-- A primitive original local rejects a located Source type at the same index. -/
 theorem incompatible_primitive (E : Source.Env) :
@@ -87,10 +112,13 @@ theorem wrong_owner_with_tables (E : Source.Env) :
     localTable calleeBase.request .callee = some locals ∧
     Packet.selected i .caller 1 = [] ∧
     Packet.read i .caller 1 = none ∧
-    Packet.read i .callee 1 = some .memory := ⟨rfl, rfl, rfl, rfl, rfl⟩
+    Packet.read i .callee 1 = some .memory := by
+  refine ⟨rfl, rfl, rfl, ?_, rfl⟩
+  exact SourceLocationProjection.read_wrong_owner _ _ _ _ (by decide)
 
 /-- Missing callee tables are refused as well. -/
 theorem absent_table (E : Source.Env) :
-    Packet.read (packet E .memory) .callee 1 = none := rfl
+    Packet.read (packet E .memory) .callee 1 = none :=
+  SourceLocationProjection.read_no_table _ _ _ _ rfl
 
 end Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
