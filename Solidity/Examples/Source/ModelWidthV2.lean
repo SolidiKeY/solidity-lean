@@ -929,4 +929,28 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms signedComplement_agrees
 #print axioms evalCarrier_signedComplement_model
 
+/-- Actual model bitwise results on full words, including values above uint7 range. -/
+example : Bitwise.and.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨128, by decide⟩ := rfl
+example : Bitwise.or.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨200, by decide⟩ := rfl
+example : Bitwise.xor.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨72, by decide⟩ := rfl
+
+/-- Bitwise children retain the actual pipeline-dependent failure effects. -/
+def bitwiseOrder (E : Solidity.Source.Env) : Expr E [uint7] uint7 :=
+  .binary .bitXor (.assign .here (.integer (.int 200 (by decide))))
+    (.binary .div (.integer (.int 1 (by decide))) (.integer (.int 0 (by decide))))
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms unsignedBitwise_agrees
+#print axioms evalCarrier_unsignedBitwise_model
+
 end Solidity.Examples.Source.ModelWidthV2
