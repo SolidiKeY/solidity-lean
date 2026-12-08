@@ -615,4 +615,123 @@ theorem LocalRing.unsigned_hoisted_component_simulates :
 
 end
 
+/-- The resolved ring block attached to the exact standalone request input.
+Spelling and context representation remain separate explicit obligations. -/
+def LocalRing.requestBody {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp) (r : Total.Request) : Body :=
+  ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L,
+    ⟨r.input.raw, .block (member.derivation op).toR, r.input.returnSlots,
+      r.input.scope, r.input.before⟩, .loop⟩
+
+/-- Retain the actual pipeline output, including its existential output context,
+placement names, elaboration parts and both complete state layers. -/
+def requestEmitted (r : Total.Request) (o : Total.ProductionOutput)
+    (after : Checker.Snapshot) (parts : SProg r.contract)
+    (program : Blk r.contract r.context.ctx) : Emitted :=
+  ⟨r.contract, r.context.ctx,
+    ⟨o.raw, o.after, r.elabScope o, r.elabState o, after, parts,
+      r.context.names, program⟩⟩
+
+/-- An actual standalone pipeline receipt gives the frozen production relation
+for this Source body. Raw/Source compatibility is a separate association obligation.
+This does not identify the emitted program with either simulated helper output:
+that identification still requires the unconditional public elaborator bridge. -/
+theorem LocalRing.request_pipeline {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp)
+    (r : Total.Request) (o : Total.ProductionOutput) (after : Checker.Snapshot)
+    (parts : SProg r.contract) (program : Blk r.contract r.context.ctx)
+    (names : r.input.names = productionNames) (standalone : r.callee = none)
+    (slots : r.input.returnSlots = none)
+    (receipt : r.pipeline o after parts program) :
+    Production (member.requestBody op r) (requestEmitted r o after parts program) := by
+  have lowered : Lowered (member.requestBody op r) (requestEmitted r o after parts program) := by
+    refine ⟨slots, ?_⟩
+    have h := receipt.1
+    simpa [Total.Request.success, standalone, Total.SuccessfulProductionRun,
+      slots, names, LocalRing.requestBody, requestEmitted, lowerAt] using h
+  have elaborated : Checker.ElaborationReceipt
+      (requestEmitted r o after parts program).output := by
+    simpa [Total.SuccessfulElaboration, names, requestEmitted,
+      Checker.ElaborationReceipt] using receipt.2
+  have threaded : Threaded (member.requestBody op r) (requestEmitted r o after parts program) := by
+    simp [Threaded, LocalRing.requestBody, requestEmitted, Total.Request.elabState,
+      Total.Request.elabScope, standalone]
+  exact ⟨lowered, elaborated, threaded⟩
+
+/-- An actual standalone pipeline receipt gives the frozen production relation
+for this Source body and preserves the wrapped ring input through lowering.
+This does not identify the emitted program with either simulated helper output:
+that identification still requires the unconditional public elaborator bridge. -/
+theorem LocalRing.request_production {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp)
+    (r : Total.Request) (o : Total.ProductionOutput) (after : Checker.Snapshot)
+    (parts : SProg r.contract) (program : Blk r.contract r.context.ctx)
+    (names : r.input.names = productionNames) (standalone : r.callee = none)
+    (slots : r.input.returnSlots = none)
+    (raw : r.input.raw = [.unchecked [originalAssignment op dest left right]])
+    (receipt : r.pipeline o after parts program) :
+    Production (member.requestBody op r) (requestEmitted r o after parts program) ∧
+      o.raw = r.input.raw ∧ o.after = r.input.before := by
+  have produced := member.request_pipeline op r o after parts program names standalone slots receipt
+  exact ⟨produced,
+    lowered_unchecked_assignment _ _ op dest left right rfl raw produced.1⟩
+
+/-- Association for an already-unchecked caller, not the distinct checked
+caller with an explicit raw unchecked wrapper. Complete decoder context,
+placement and storage representations are explicit; spelling and the resolved
+block are derived from fragment membership. No emitted-program shape is assumed. -/
+theorem LocalRing.unchecked_request_association {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp) (r : Total.Request)
+    (u : Emitted) (m : ContextMap (Source.tysOf L) u.Γ)
+    (unchecked : r.input.scope.unchecked = true)
+    (raw : r.input.raw = [rawAssignment op dest left right])
+    (placement : u.Γ = (request (member.requestBody op r) u).context.ctx)
+    (placementNames : u.output.names = (request (member.requestBody op r) u).context.names)
+    (aligned : Aligned m) (storage : StorageTyped C.env u.C)
+    (plain : Total.Decode.plain (wrapped (request (member.requestBody op r) u)
+      [originalAssignment op dest left right]) = true)
+    (context : Total.Decode.tables1.context (wrapped (request (member.requestBody op r) u)
+      [originalAssignment op dest left right]) = some C)
+    (locals : Total.Decode.tables1.locals r.input.before.locals.1 = some L) :
+    AssocV3 (member.requestBody op r) u m := by
+  refine Or.inr ⟨placement, placementNames, aligned, storage, unchecked, Or.inl ?_⟩
+  refine ⟨[originalAssignment op dest left right],
+    ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L,
+      (member.derivation op).toR⟩, ?_, ?_, rfl⟩
+  · change uncheckStmts _ = .ok r.input.raw
+    rw [raw]
+    exact uncheck_assignment op dest left right
+  · exact member.spells_request op Total.Decode.tables1 _ plain context locals rfl
+
+/-- The same actual standalone pipeline supplies production and association for
+an already-unchecked caller. Placement is derived from the receipt adapter;
+only Source representation conditions remain hypotheses. This still does not
+select the public elaborator's emitted assignment or prove its simulation. -/
+theorem LocalRing.unchecked_pipeline_associated {C L t dest left right}
+    (member : LocalRing C L t dest left right) (op : RingOp)
+    (r : Total.Request) (o : Total.ProductionOutput) (after : Checker.Snapshot)
+    (parts : SProg r.contract) (program : Blk r.contract r.context.ctx)
+    (names : r.input.names = productionNames) (standalone : r.callee = none)
+    (slots : r.input.returnSlots = none) (unchecked : r.input.scope.unchecked = true)
+    (raw : r.input.raw = [rawAssignment op dest left right])
+    (receipt : r.pipeline o after parts program)
+    (m : ContextMap (Source.tysOf L) r.context.ctx)
+    (aligned : Aligned m) (storage : StorageTyped C.env r.contract)
+    (plain : Total.Decode.plain (wrapped r [originalAssignment op dest left right]) = true)
+    (context : Total.Decode.tables1.context (wrapped r [originalAssignment op dest left right]) = some C)
+    (locals : Total.Decode.tables1.locals r.input.before.locals.1 = some L) :
+    Production (member.requestBody op r) (requestEmitted r o after parts program) ∧
+      AssocV3 (member.requestBody op r) (requestEmitted r o after parts program) m := by
+  have same : request (member.requestBody op r) (requestEmitted r o after parts program) = r := by
+    cases r with | mk contract input callee =>
+      cases input
+      simp_all [request, LocalRing.requestBody, requestEmitted, siteCallee]
+  refine ⟨member.request_pipeline op r o after parts program names standalone slots receipt,
+    member.unchecked_request_association op r (requestEmitted r o after parts program) m
+      unchecked raw ?_ ?_ aligned storage ?_ ?_ locals⟩
+  · rw [same]; rfl
+  · rw [same]; rfl
+  · simpa only [same] using plain
+  · simpa only [same] using context
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
