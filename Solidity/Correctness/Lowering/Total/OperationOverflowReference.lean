@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
@@ -10,7 +11,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 
 The complete interface proposal and remaining obligations are preserved in
 `docs/operation-overflow-reference.md`. This root re-exports checked experimental
-carrier, local, return, literal-conversion and original-operation helpers, plus write-receipt data with their original
+carrier, local, return, literal/integer-cast and original-operation helpers, plus write-receipt data with their original
 `Candidate` names. It does not deliver H8208/H8221/H8637, approve decoder adoption,
 or close `Solidity.Goals.lowerLoopsCorrect`. Complete staged execution and its
 universal correspondence laws remain unfinished.

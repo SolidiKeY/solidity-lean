@@ -2,7 +2,7 @@
 
 H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
 and unfrozen**. The experimental companion modules have local carrier, projection, extraction,
-scope, return and literal-conversion laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
+scope, return, literal-conversion and explicit integer-value cast laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
@@ -125,7 +125,11 @@ uses effective overlay reads; same-location reference transport preserves the
 reference; other branches follow their exact staged implicit conversions.
 String literals and other non-value forms retain the original implicit fallback
 dispatch, implemented with staged helpers rather than underlying execution.
-These are required separate equations, not proved conversion exports. Any conversion helper reading
+The candidate `explicitInteger` helper implements only the integer-value-to-integer
+explicit-cast case. Its original-value law preserves the complete Source returned state
+at arbitrary helper horizon; its pending-value projectability law is an output property.
+Neither proves reached pending execution, implicit transport or general conversion dispatch.
+The remaining branches still require separate equations. Any conversion helper reading
 memory/storage must use effective overlay reads while entries are live. Fixed,
 enum, byte, literal allocation, reference and aggregate conversion cases still
 need exact staged equations, including their effects and failures. None may use a
@@ -1136,3 +1140,8 @@ pure lifting, including errors. Its projection is diagnostic only, never staged 
 The [write receipt carriers](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Writes.lean)
 keep ordinary, selected numeric and reference-copy results separate. Constructor/accessor equations
 prove neither that a write happened nor that numeric metadata agrees with its result.
+
+The [explicit integer-value cast leaf](../Solidity/Correctness/Lowering/Total/OperationOverflowReference/ValueConversions.lean)
+uses `intWrap` at the explicit target boundary without consulting input projection.
+Its unsigned-high-bit signed-cast control does not settle implicit cross-signedness transport.
+Literal, reference, fixed-point, enum and other dispatch requirements above remain unchanged.
