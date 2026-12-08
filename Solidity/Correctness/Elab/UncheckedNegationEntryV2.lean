@@ -2,6 +2,7 @@ import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 
@@ -538,6 +539,89 @@ theorem functional_opAssign_rank_agree (C : Contract)
   subst s
   simp only [ElabV2.cut,
     if_pos (opAssign_rank C sc op l r), ReaderT.run]
+
+open ElabV3 ElabCaptureProof
+
+/-- Local weights for the generated-power bound, not an installed global rank. -/
+def powerBodyWeights : ExprWeights :=
+  { v2Weights with binary := fun op => if op == .pow then 5 else 1 }
+
+private theorem powerNumerals (ns : List Nat) :
+    exprPotentials powerBodyWeights (ns.map RawExpr.num) ≤ 1 := by
+  induction ns with
+  | nil => decide
+  | cons n ns ih =>
+    simp only [List.map_cons, exprPotentials, exprPotential, powerBodyWeights, v2Weights] at ih ⊢
+    omega
+
+private theorem powerBytes (bs : List Nat) :
+    exprPotential powerBodyWeights (.bytesLit bs) ≤ 2 := by
+  simpa only [RawExpr.bytesLit, exprPotential, powerBodyWeights, v2Weights,
+    show ElabCallHeight.cost bytesLitName = 1 from rfl] using
+    Nat.add_le_add_left (powerNumerals bs) 1
+
+private theorem powerAtom {e : RawExpr} (h : CaptureAtom e) :
+    exprPotential powerBodyWeights e ≤ 2 := by
+  rcases captureAtom_cases e h with
+    ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨bs, rfl⟩
+  all_goals first
+    | exact powerBytes _
+    | simp [exprPotential, powerBodyWeights, v2Weights]
+
+private theorem powerBodyBound {a b : RawExpr} {ss : List RawStmt}
+    (body : ElabAgree.PowerBody a b ss) (ha : CaptureAtom a) (hb : CaptureAtom b) :
+    exprPotentials powerBodyWeights (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) ≤ 4 := by
+  have ha := powerAtom ha
+  have hb := powerAtom hb
+  have hp := powerBytes ((Semantics.encodePanic 0x11).map UInt8.toNat)
+  cases body
+  simp only [List.flatMap_cons, List.flatMap_nil, RawStmt.flatMapDeep,
+    RawStmt.exprs, RawLoopSpec.exprs, Option.toList, List.cons_append,
+    List.nil_append, List.append_nil, exprPotentials]
+  generalize exprPotential powerBodyWeights
+    (.bytesLit ((Semantics.encodePanic 0x11).map UInt8.toNat)) = panicPotential at hp ⊢
+  simp [exprPotential, powerBodyWeights, v2Weights] at ha hb ⊢
+  omega
+
+/-- The actual guarded-power capture and generated body have a strict local
+potential gap in either evaluation order. No global ordering is selected. -/
+theorem powerBody_capture_potential_lt (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (sc : ElabScope)
+    (a b : RawExpr) (P : SProg C) (first last : RawExpr) (n : Nat) (r i : String)
+    (run : ElabAgree.Out sc (eagerArgsWith C H
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a])
+      false [some .uint, some .uint]) (P, [first, last])) :
+    let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+    exprPotentials powerBodyWeights
+      ((ElabAgree.HoistPowerConditional.selectedBody operands.1 operands.2 n r i).flatMap
+        (RawStmt.flatMapDeep RawStmt.exprs)) <
+      exprPotential powerBodyWeights (.binop .pow a b) := by
+  obtain ⟨st, memo, st', memo', run⟩ := run
+  have atoms : CaptureAtom first ∧ CaptureAtom last := by
+    have pair : ∃ x y, [first, last] = [x, y] ∧ CaptureAtom x ∧ CaptureAtom y := by
+      split at run
+      · exact eagerArgs_pair_captureAtoms C H a b .uint .uint
+          sc st st' memo memo' (P, [first, last]) run
+      · exact eagerArgs_pair_captureAtoms C H b a .uint .uint
+          sc st st' memo memo' (P, [first, last]) run
+    obtain ⟨x, y, same, hx, hy⟩ := pair
+    simp only [List.cons.injEq, and_true] at same
+    obtain ⟨rfl, rfl⟩ := same
+    exact ⟨hx, hy⟩
+  dsimp only
+  split
+  · have bound := powerBodyBound
+      (ElabAgree.HoistPowerConditional.selectedBody_power first last n r i) atoms.1 atoms.2
+    dsimp only
+    change _ < 5 + max (exprPotential powerBodyWeights a) (exprPotential powerBodyWeights b)
+    omega
+  · have bound := powerBodyBound
+      (ElabAgree.HoistPowerConditional.selectedBody_power last first n r i) atoms.2 atoms.1
+    dsimp only
+    change _ < 5 + max (exprPotential powerBodyWeights a) (exprPotential powerBodyWeights b)
+    omega
+
+#print axioms powerBody_capture_potential_lt
 
 #print axioms opAssign_rank
 #print axioms functional_opAssign_rank_agree

@@ -41,6 +41,8 @@ variable [FreshNames] (C : Contract)
 #check functional_unchecked_rank_agree
 #check opAssign_rank
 #check functional_opAssign_rank_agree
+#check powerBodyWeights
+#check powerBody_capture_potential_lt
 
 /-- A preprocessing error propagates through the entire closed statement. -/
 example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt)
