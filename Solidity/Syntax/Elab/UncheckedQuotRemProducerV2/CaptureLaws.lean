@@ -1426,3 +1426,20 @@ end Solidity.UncheckedQuotRemProducerV2
 /-- info: 'Solidity.UncheckedQuotRemProducerV2.callback_assignment_run' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.UncheckedQuotRemProducerV2.callback_assignment_run
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+theorem chain_two_guards_capture (Γ : NCtx) (x : Var) (p : PrimTy)
+    (g₁ g₂ : Val C Γ.ctx .bool) (v : Val C Γ.ctx p) :
+    SProg.chain Γ.names Γ.ctx
+      [SStmt.of Γ (panicStmt 0x12 g₁), SStmt.of Γ (panicStmt 0x12 g₂),
+        SStmt.of Γ (.declLocal p x (some v))] =
+      .ok ⟨.val p :: Γ.ctx, .cons (panicStmt 0x12 g₁)
+        (.cons (panicStmt 0x12 g₂) (.cons (.declLocal p x (some v)) .nil))⟩ := by
+  have ng (g : Val C Γ.ctx .bool) : (panicStmt 0x12 g).outNames Γ.names = Γ.names := rfl
+  simp [SProg.chain, SStmt.place, ng]
+  rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_two_guards_capture' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms chain_two_guards_capture
+end Solidity.UncheckedQuotRemProducerV2

@@ -1,4 +1,4 @@
-import Solidity.Source.Hoare
+import Solidity.Source.MonetaryRollback
 
 /-!
 Controls for existing Source primitives needed by the proposed operation overlay.
@@ -34,5 +34,63 @@ theorem missingCell_write_without_read {E : Env} {Γ : RCtx}
     rfl
   · simp [writeAt, setCell, hp, applyOp, hs, EM.modSt]
     rfl
+
+/-- A failing Solidity callee restores the caller's local frame, but retains
+all of the callee's returned global state and its exact failure payload. -/
+theorem sub_failure_keeps_returned_state {E : Env} {Γ Δ : RCtx} {α : Type}
+    (outer : Locals E.layout Γ) (inner returned : Locals E.layout Δ)
+    (before after : St E) (body : EM E Δ α) (h : Halt)
+    (run : body.run (inner, before) = (.error h, (returned, after))) :
+    (EM.sub (Γ := Γ) inner body).run (outer, before) =
+      (.error h, (outer, after)) := by
+  simp only [EM.sub, ExceptT.run, ExceptT.mk] at *
+  rw [run]
+
+/-- A failing Solidity call followed by journal/log rollback keeps its returned
+heap; restoring a saved heap is a separate call-boundary operation. -/
+theorem sub_attempt_rollback_keeps_returned_heap {E : Env} {Γ Δ : RCtx} {α : Type}
+    (outer : Locals E.layout Γ) (inner returned : Locals E.layout Δ)
+    (before after : St E) (body : EM E Δ α) (h : Halt)
+    (saved : Nat × Nat × Heap E.layout)
+    (run : body.run (inner, before) = (.error h, (returned, after))) :
+    ((do
+      let outcome ← EM.attempt (EM.sub inner body)
+      rollbackTo saved
+      pure outcome) : EM E Γ (Except Halt (α × Locals E.layout Δ))).run
+        (outer, before) =
+      (.ok (.error h), (outer, {after with
+        ex := after.ex.undoN (after.ex.journal.length - saved.1),
+        logs := after.logs.drop (after.logs.length - saved.2.1)})) := by
+  simp only [Hoare.run_bind, MonetaryExecution.attempt_run,
+    sub_failure_keeps_returned_state outer inner returned before after body h run,
+    MonetaryExecution.rollback_run]
+  rfl
+
+/-- The actual placeholder evaluator rejects a mismatched retained function-local
+context before zeroing return slots or resuming a modifier. This primitive control
+preserves the complete input state; it adds no Request admission condition. -/
+theorem placeholder_frame_mismatch {E : Env} {Γ : RCtx} {R : List STy} {k : SCtx}
+    (G : Glob E) (F : Fr) (n nps : Nat) (ph : Ph E)
+    (locals : Locals E.layout Γ) (x : EMState E [])
+    (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (mismatch : x.2.fnLocals.1 ≠ ph.body.locals) :
+    (execS G F (n + 1) nps (some ph) (R := R) (M := true) (k := k)
+      (.placeholder rfl) locals plan known).run x =
+      (.error (.stuck "placeholder frame"), x) := by
+  simp only [execS, Hoare.run_bind, EM.st]
+  change ((if h : x.2.fnLocals.1 = ph.body.locals then _ else _) :
+    EM E [] (Out E.layout Γ Γ)).run x = _
+  rw [dif_neg mismatch]
+  rfl
+
+/-- Zero recursion fuel times out before placeholder lookup or frame validation.
+In particular, a mismatched frame at this horizon does not produce the stuck
+payload of `placeholder_frame_mismatch`. -/
+theorem placeholder_zero_fuel_timeout {E : Env} {Γ : RCtx} {R : List STy} {k : SCtx}
+    (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
+    (locals : Locals E.layout Γ) (x : EMState E [])
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (execS G F 0 nps ph (R := R) (M := true) (k := k)
+      (.placeholder rfl) locals plan known).run x = (.error .timeout, x) := rfl
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
