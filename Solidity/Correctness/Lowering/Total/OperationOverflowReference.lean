@@ -49,6 +49,115 @@ panic bytes, Source assert Panic(0x01), empty revert, refusal, stuck and timeout
 Equal-looking labels do not prove byte correspondence. Finite timeout is not
 annotation exhaustion and does not by itself establish external divergence.
 
+## Recursive staged values: revised carrier contract
+
+The successor's substantive review is REVISE, not approval. This section specifies
+carrier and integer cases; it does not claim the still-missing closed state,
+conversion coverage, observation adapter or universal laws are implemented.
+
+```lean
+def native256 (signed : Bool) : Source.IntTy := ⟨signed, 256, by decide⟩
+
+inductive SVal (D : Source.Layout) : Source.STy → Type where
+  | original {τ} : Source.Val D τ → SVal D τ
+  | wideInt {declared : Source.IntTy} (signed : Bool) :
+      Source.Val D (.int (native256 signed)) → SVal D (.int declared)
+  | udvt {d} : SVal D (D.underlying d) → SVal D (.udvt d)
+
+mutual
+inductive SRVal (D : Source.Layout) : Source.STy → Type where
+  | val {τ} : SVal D τ → SRVal D τ
+  | const (q : Source.Q) : SRVal D (.rational q)
+  | strLit (bs : List UInt8) : SRVal D (.stringLit bs)
+  | hex (q : Source.Q) (len : Nat) : SRVal D (.hexConst q len)
+  | tuple {τs} : SRVals D τs → SRVal D (.tuple τs)
+inductive SRVals (D : Source.Layout) : List Source.STy → Type where
+  | nil : SRVals D []
+  | cons {τ τs} : SRVal D τ → SRVals D τs → SRVals D (τ :: τs)
+end
+
+get : SRVal D τ → Source.R (SVal D τ)
+amount : SRVal D τ → Source.R Nat
+convert (F : Source.Fr) (n : Nat) (τ : Source.STy) :
+  SRVal E.layout σ → SM E Γ (SRVal E.layout τ)
+convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
+  SRVal E.layout σ → SM E Γ (SRVal E.layout τ)
+```
+
+`SM E Γ α` is proposed to be `StageState E Γ →
+(Except (StageHalt E) α × StageState E Γ)`: every branch returns its complete
+state. `StageState`/`StageHalt` are not yet closed definitions. `SVals` and
+`SLocals` have indexed nil/cons spines of `SVal`, mirroring `Vals`/`Locals`;
+`SData`/`SDataList` must carry staged values through aggregate contents. They live
+in the overlay alongside original `EMState`, not in a changed Source environment.
+References retain Source's address/path semantics; the effective read uses the
+active heap space, including actual fresh-heap call boundaries, not an invented
+per-value address-space rule. Mapping-key encoding remains a concrete missing
+case: it must consume staged keys without first fabricating an original narrow key.
+
+`get (.val v) = .ok v`; every other constructor gives the original
+`stuck "not a plain value"`. `amount` on an original value reuses the unchanged
+`RVal.amount`; on `.val (.wideInt _ (.int z _))` it is `.ok z.toNat`; literals
+use `q.toInt.toNat`; other forms give `stuck "not an amount"`. Neither operation
+narrows a pending integer. `mkRet`/`unRet` preserve empty, single and tuple returns
+using staged spines, with the original error alternatives. Their exact equations
+and the aggregate/key cases remain to be supplied before contract approval.
+
+Embedding `RVal` recurses through its tuple spine and embeds each scalar as
+`.original`; scalar projection sends `.original v` to `some v`, recursively
+projects `.udvt`, and sends `.wideInt _ (.int z _)` to `some (.int z bounds)`
+exactly when the declared bounds hold, otherwise `none`. Tuple projection is
+componentwise. Prove `project (embed v) = some v` for every original value, and
+full-result injection for every original halt/state, not just successful values.
+Partial projection is a diagnostic/stable-boundary operation, never permission to
+drop an unprojectable pending failure or add a normalization admission premise.
+
+Same-type implicit conversion is identity, including pending values, because
+`Source.convRV` tests type equality before inspecting its value. Original scalars
+retain the exact original conversion dispatch: an original uint16 value 256
+converted to uint8 by `convRV` still fails `mkInt`. Do not replace that case with
+retagging. For a reached `.wideInt` integer conversion, the proposed same-native-
+signedness case retains its mathematical value while changing the original index;
+it must not prematurely narrow via `mkInt`. Cross-signedness transport still needs
+a closed conversion rule and reachable-state proof: a static `Conv` witness alone
+does not justify retaining the pending representation. No equal-width/signedness
+parent premise is added, and this remaining case cannot be excluded. An explicit
+integer cast performs its specified `intWrap` at the cast width and returns an
+original typed scalar at that cast boundary. Any conversion helper reading
+memory/storage must use effective overlay reads while entries are live. Fixed,
+enum, byte, literal allocation, reference and aggregate conversion cases still
+need exact staged equations, including their effects and failures. None may use a
+catch-all underlying-Source fallback to make the integer cases appear complete.
+
+The recursive pair/argument/builtin/call routes return `SRVal`/`SRVals`/`SVals`.
+In particular, `callInternal` consumes staged parameter values and returns
+`SRVal E.layout (Source.STy.ret rs)`. Construct these routes from one closed mutual
+evaluator indexed by original syntax/body lookup. The existing
+`AssumptionV2.ExpressionCalls` record returns original values and cannot be reused
+unchanged or exposed as a caller-supplied equivalence callback.
+
+The proposed assignment equation must include the complete successor-horizon
+wrapper: at `n+1`, apply `withLibraryCalldata known τ` to the interior below, using
+predecessor `n` and unchanged `plan`/`known` at every recursive operand/location
+call. At zero, return Source timeout with the unchanged complete state before
+that wrapper. The staged wrapper returns the original unsupported-calldata stuck
+error when `known = false` and `τ.containsCalldata`, and otherwise runs its body.
+
+The required interior is
+`eval rhs >>= fun v => evalLoc lhs >>= fun loc => liftSource (get v) >>= fun scalar =>
+stageWrite loc scalar >>= fun receipt => checkWritten receipt >>= fun result =>
+return (.val result)`.
+`liftSource` lifts a pure `Source.R` result, preserving state and mapping its halt
+to the ordinary Source-halt branch. `checkWritten` runs only the actually selected
+post-write check; absent that annotation it adds no guard or narrowing. Its return
+is the value at that actual boundary, including the applicable normalization.
+Each bind preserves its exact failed state and skips later stages. The native RHS
+survives effectful/failing destination resolution; no RHS reevaluation, early
+location resolution or extra old-value read is introduced. Casts and explicit
+capture checks retain their own reached positions inside this chain. Compound
+and bump equations use their distinct order below, not this assignment equation.
+These are required equations of an as-yet undefined evaluator, not proved exports.
+
 ## Evaluated-value boundary: proposed type shapes
 
 These are review signatures, not Lean declarations or assumed laws. The arithmetic
@@ -64,8 +173,14 @@ inductive Operation (D : Source.Layout) : Source.STy → Type where
 Operation.source (checked : Bool) (op : Operation D t) : Source.R (Source.Val D t)
 def nativeTy (t : Source.IntTy) : Source.IntTy := ⟨t.signed, 256, by decide⟩
 
+inductive StageOperation (D : Source.Layout) : Source.STy → Type where
+  | binary {t} : Source.BinOp → SVal D t → SVal D t → StageOperation D t
+  | unary {t} : Source.PrefixOp → SVal D t → StageOperation D t
+  | bump {t} : Bool → SVal D t → StageOperation D t
+  | shift {t} : Source.BinOp → Nat → SVal D t → StageOperation D t
+
 structure OrdinaryInput (D : Source.Layout) (declared : Source.IntTy) where
-  operands : Operation D (.int declared)
+  operands : StageOperation D (.int declared)
   lexicalChecked : Bool
   installed : Option OFMode
   panicData : Bool
@@ -81,7 +196,8 @@ structure NarrowInput (D : Source.Layout) (declared : Source.IntTy)
   panicData : Bool
 ```
 
-`Operation.source` uses unchanged `binVal`, `unaryVal`, `incDecVal`, `shiftVal`,
+`Operation` is the original-value compatibility leaf; `StageOperation` consumes
+effective staged reads and already evaluated staged operands. `Operation.source` uses unchanged `binVal`, `unaryVal`, `incDecVal`, `shiftVal`,
 not staged narrow evaluation. Widen evaluated integer operands deterministically
 to `nativeTy`, with a value-preservation proof, never a supplied result/agreement
 premise. Ordinary ranges/arithmetic use native bounds; narrow validation uses the
@@ -130,7 +246,7 @@ structure PreparedValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) wh
 inductive PendingSite (E : Source.Env) (Γ : Source.RCtx)
     (τ : Source.STy) (nativeKind : Source.IntTy) where
   | write (destination : Source.Loc E.layout Γ τ)
-      (operandOld : Option (Source.Val E.layout τ))
+      (operandOld : Option (SVal E.layout τ))
   | capture (syntheticCtx : Source.RCtx)
       (slot : Source.Idx syntheticCtx (.int (nativeTy nativeKind)))
 
@@ -138,7 +254,7 @@ def PendingSite.placement : PendingSite E Γ τ nativeKind → Placement
   | .write _ _ => .afterWrite
   | .capture _ _ => .afterCapture
 
-structure PendingSeed (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+structure ReachedStage (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
   prepared : PreparedValue E Γ τ
   site : PendingSite E Γ τ prepared.nativeKind
   checkType : Source.IntTy
@@ -156,7 +272,13 @@ permits narrow-only validation (including `narrowPost`'s non-arithmetic branch),
 not an identity/fake arithmetic operation. `some` retains the actual arithmetic
 operation, whether or not an ordinary guard was installed.
 
-Transition construction must derive provenance from recursive evaluation; a seed
+`ReachedStage` is an output receipt, not executable input to `stageWrite` or
+`stageCapture`. Their inputs are the reached prepared value, resolved destination
+(or fresh capture slot), and value-free narrow policy. They compute the effective
+written/captured value and construct `narrow.value` themselves. No caller supplies
+that value or an agreement certificate.
+
+Transition construction must derive provenance from recursive evaluation; a record
 alone proves no reachability and `original` is never reevaluated to produce its
 receipt. Invocation IDs and synthetic-slot allocation are computed by execution,
 not labels supplied as evidence. Captures use a separate intrinsically indexed
@@ -286,6 +408,35 @@ condition. Cover narrow destinations/aliases, temporaries, compound and pre/post
 increments, nested operations, loops and calls. Source identity, frame coherence
 and recorded-thunk correspondence remain the decoder's existing obligations.
 
+### Append-arithmetic protocols are separate required cases
+
+The staged constructor family must include append arithmetic, not encode it as
+an already existing scalar destination. `Arms.lean` emits `pushOpAssign` or
+`pushIncDec`, followed by `narrowCheck` on `pushedSlot`. Required complete-result
+laws are `stage_pushOpAssign_exact` and `stage_pushIncDec_exact`.
+
+The bare compound-append sequence is: evaluated RHS, resolved receiver, capacity
+check, `pushPlace` reset/length/slot effects, arithmetic/write at the new slot,
+then the actual post-append narrow check. Bump-append omits the RHS, retains the
+same capacity/reset/length order, and discards its prefix/postfix expression value
+in the statement case. A receiver/RHS failure skips append; capacity failure skips
+reset/arithmetic; arithmetic failure follows append effects in the reference
+history; narrow failure follows the arithmetic write. Keep complete checkpoints
+at each cut and preserve the real reset/length/element journal order.
+
+The installed `withOF` guard is outside that bare step: its range calculation
+uses the newly appended element's zero value, and the composed guard may fail
+before capacity is checked. Derive and expose the guard/append/narrow sequence
+from the associated construction; do not move the ordinary guard into the bare
+step or reevaluate operands to run it. `Semantics/Run.pushOpAssign` and
+`pushIncDec` return target `exhausted` on capacity, independently of ignoring
+annotations. This label is not evidence of annotation refusal. The concrete
+original-Source append association, capacity-producing reference transition and
+lossless failure bridge are still missing; no new capacity halt is approved by
+listing the target's behavior. Neither successful-Request exclusion nor target
+output may fill this gap. Required controls cover capacity, receiver/RHS failure,
+arithmetic failure and post-append narrow failure, with and without installed guards.
+
 ## Recursive syntax, erasure and execution laws still required
 
 Opaque original operands/callees cannot deliver this prerequisite. Expose expressions,
@@ -354,6 +505,27 @@ success and failure. For checkpoint `m`, `rollbackTo m` changes exactly
 Library/instance boundaries restore the saved heap separately. Preserve actual
 dispatch, calldata, depth, events, resource cursor and plan preflights, including
 failures during cleanup. New tag cleanup/catch equations remain unproved.
+
+The existing refusal precedent has a specific cleanup boundary: `AM.attempt`
+returns ordinary Source halts as values but propagates refusal. Consequently
+`AssumptionV2.EntryStep` and `LibraryStep` can propagate refusal before saved-heap
+restoration; `AM.frame` can skip `resource.leaveFrame`; modifier restoration can
+also be skipped. `AM.sub` separately restores outer locals even on refusal.
+These facts forbid an unconditional cleanup rule for all new tags. New operation
+refusal rules must either reproduce the applicable boundary with exact equations
+or receive explicit semantic review for a difference; no difference is adopted here.
+
+For assertion handling, investigate the invariant route before inventing catch
+semantics: derive from actual associated `withOF` self scopes and narrow
+`selfFrame || retainFailureData` that a recoverable self-call overflow uses encoded
+panic data. The desired conclusion is that an intrinsic annotation assertion
+cannot reach that self-catch boundary; it is not an allowed input hypothesis.
+If the derivation fails, retain the failure and return a concrete catch model for
+review. Target `tryCall` catches intrinsic panic using `selfPanicCode` (default 1),
+not automatically 0x11; encoded reverts decode Error, then Panic, then catch-all.
+Failure branches restart at the target caller state; `TRes.error` carries no failed
+callee state. The reference must retain its own full failed state and relate the
+actual cleanup/observation boundary, not manufacture a target error state.
 
 Source's zero horizon times out before its calldata wrapper. Unary/bump/compound
 at `n+1` use predecessor `n` for their recursive evaluator/location/conversion/write
