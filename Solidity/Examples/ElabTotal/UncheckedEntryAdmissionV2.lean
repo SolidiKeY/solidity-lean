@@ -581,7 +581,7 @@ private theorem original_signed_condition_checks [FreshNames] :
       List.map_cons, List.map_nil, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find,
       h, if_pos, if_neg, dite_true, dite_false, RawExpr.isLit, RawExpr.constRat?,
       Bool.false_eq_true, Bool.false_and, if_false, pure_bind, bind, Except.bind,
-      Except.map, pure, Except.pure, TExpr.toVal?] 
+      Except.map, pure, Except.pure, TExpr.toVal?]
     all_goals
       generalize ha : Var.ofName "a" = va at *
       generalize hb : Var.ofName "b" = vb at *
