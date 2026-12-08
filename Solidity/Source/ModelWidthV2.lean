@@ -1095,4 +1095,59 @@ theorem unsignedShiftLeft_nat_agrees {D : Source.Layout} (bits : Nat) (checked :
   obtain ⟨v, hm, hs⟩ := unsignedShiftLeft_agrees bits checked a (leftShiftAmount k)
   exact ⟨v, hm, (unsignedShiftLeft_count bits checked a k).symm.trans hs⟩
 
+/-- Actual model right shift on unsigned carriers. -/
+def unsignedShiftRightModel (a k : Solidity.PrimTy.uint.Denote) :
+    Option Solidity.PrimTy.uint.Denote := Solidity.BinOp.evalT .shr rfl a k
+
+/-- Unsigned right shift agrees at full carrier width, for every intrinsic
+unsigned amount and arbitrary metadata. Success is derived from carrier bounds. -/
+theorem unsignedShiftRight_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftRightModel (toModel ⟨false, bits⟩ a) k = some v ∧
+      Source.shiftVal checked .shr k.val.toNat a = .ok (ofModel ⟨false, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    let t : Integer := ⟨false, bits⟩
+    have nonneg : 0 ≤ x := hx.1
+    have amountNonneg : 0 ≤ k.val := (of_decide_eq_true k.property).1
+    have wrapped : Source.wrapBits false 256 x = x := carrier_wrap_of_range t x hx
+    by_cases small : k.val < 256
+    · have smallNat : ¬ k.val.toNat ≥ 256 := by omega
+      have lower : 0 ≤ x / 2^k.val.toNat := Int.ediv_nonneg nonneg (Int.pow_nonneg (by decide))
+      have upper := Int.ediv_le_self (2^k.val.toNat) nonneg
+      have range : t.carrier.lo ≤ x / 2^k.val.toNat ∧ x / 2^k.val.toNat ≤ t.carrier.hi :=
+        ⟨lower, Int.le_trans upper hx.2⟩
+      let w : Value D (.integer t) := .int (x / 2^k.val.toNat) range
+      refine ⟨toModel t w, ?_, ?_⟩
+      · have hr := (carrier_range_iff t (x / 2^k.val.toNat)).mpr range
+        change Solidity.PrimTy.uint.inRange (x / 2^k.val.toNat) = true at hr
+        change (Solidity.BinOp.arithInt .shr x k.val).bind Solidity.PrimTy.uint.ofInt? = _
+        simp only [Solidity.BinOp.arithInt, if_pos small, Option.bind_some,
+          Solidity.PrimTy.ofInt?, dif_pos hr]
+        rfl
+      · rw [ofModel_toModel]
+        change Except.ok (Source.intWrap t.carrier
+          (if k.val.toNat ≥ 256 then 0 else ((Source.wrapBits false 256 x).toNat / 2^k.val.toNat : Nat))) = _
+        rw [wrapped]
+        simp only [if_neg smallNat, Int.natCast_ediv, Int.toNat_of_nonneg nonneg, Int.natCast_pow]
+        change Except.ok (Source.intWrap t.carrier (x / 2^k.val.toNat)) = Except.ok w
+        simp only [Source.intWrap, carrier_wrap_of_range t _ range]
+        rfl
+    · have largeNat : k.val.toNat ≥ 256 := by omega
+      have notneg : ¬ x < 0 := by omega
+      let w : Value D (.integer t) := Source.intWrap t.carrier 0
+      refine ⟨toModel t w, ?_, ?_⟩
+      · change (Solidity.BinOp.arithInt .shr x k.val).bind Solidity.PrimTy.uint.ofInt? = _
+        simp only [Solidity.BinOp.arithInt, if_neg small, if_neg notneg, Option.bind_some]
+        rfl
+      · rw [ofModel_toModel]
+        change Except.ok (Source.intWrap t.carrier
+          (if k.val.toNat ≥ 256 then 0 else ((Source.wrapBits false 256 x).toNat / 2^k.val.toNat : Nat))) = _
+        simp only [if_pos largeNat]
+        rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2

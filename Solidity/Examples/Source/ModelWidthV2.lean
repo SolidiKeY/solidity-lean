@@ -1024,4 +1024,21 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_unsignedShiftLeft_nat_model
 
+/-- Actual unsigned right shift divides the full carrier, independent of metadata. -/
+example : unsignedShiftRightModel ⟨200, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨100, by decide⟩ := rfl
+
+/-- The actual operator returns zero at the carrier-width threshold. -/
+example : unsignedShiftRightModel ⟨200, by decide⟩ ⟨256, by decide⟩ =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata does not restrict the carrier or amount. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (a : Value D (.integer ⟨false, 0⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v, unsignedShiftRightModel (toModel ⟨false, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shr k.val.toNat a =
+        .ok (ofModel ⟨false, 0⟩ v) := unsignedShiftRight_agrees 0 checked a k
+
+#print axioms unsignedShiftRight_agrees
+
 end Solidity.Examples.Source.ModelWidthV2
