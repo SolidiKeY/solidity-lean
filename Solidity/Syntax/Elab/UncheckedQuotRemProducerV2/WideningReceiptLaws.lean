@@ -441,7 +441,7 @@ theorem int_assignment_after_three (Γ : ECtx) (d x y z : String) (n k : Nat)
 end Solidity.UncheckedQuotRemProducerV2
 namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
-theorem closed_int_div_widening_run (stmt : RawStmt → ElabM (SProg C))
+variable (stmt : RawStmt → ElabM (SProg C))
     (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
     (hd : Semantics.lookupBy d Γ = some (.val .int n))
     (ha : Semantics.lookupBy a Γ = some (.val .int n))
@@ -454,7 +454,9 @@ theorem closed_int_div_widening_run (stmt : RawStmt → ElabM (SProg C))
     (id : Idx Γ.toNCtx.ctx (.val .int))
     (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
     (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
-    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true) :
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+include valid hd ha hb hta hia htb hib htd hid unc
+theorem closed_int_div_widening_run :
     let ltr := C.evalOrder.binaryLeftToRight
     let first := if ltr then ia else ib
     let last := if ltr then ib else ia
@@ -556,25 +558,8 @@ theorem closed_int_div_widening_run (stmt : RawStmt → ElabM (SProg C))
  Quot.sound] -/
 #guard_msgs in
 #print axioms closed_int_div_widening_run
-end Solidity.UncheckedQuotRemProducerV2
-
-namespace Solidity.UncheckedQuotRemProducerV2
-variable (C : Contract) [FreshNames]
 /-- Complete actual public result, including all closed refusals and generated guard mapping. -/
-theorem public_int_div_widening_run
-    (Γ : ECtx) (d a b : String) (n k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (narrow : n < 256)
-    (hd : Semantics.lookupBy d Γ = some (.val .int n))
-    (ha : Semantics.lookupBy a Γ = some (.val .int n))
-    (hb : Semantics.lookupBy b Γ = some (.val .int n))
-    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
-    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
-    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
-    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
-    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
-    (id : Idx Γ.toNCtx.ctx (.val .int))
-    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
-    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
-    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true) :
+theorem public_int_div_widening_run :
     let ltr := C.evalOrder.binaryLeftToRight
     let first := if ltr then ia else ib
     let last := if ltr then ib else ia
