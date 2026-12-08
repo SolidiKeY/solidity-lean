@@ -35,7 +35,9 @@ through the assembled branch with no replacement by a default callback. -/
 theorem checked_observer_error (Γ : ECtx) (n : Nat) (memo : CallMemo) :
     (callbacks C inputs).elabBranch [.eval [.num 0]]
       { funs := [], top := true, unchecked := false } (Γ,n) memo =
-      .error "wrong callback scope" := rfl
+      .error "wrong callback scope" := by
+  rw [(callback_routes C inputs).2.2.1]
+  rfl
 
 /-- An empty unchecked body restores the complete caller state and memo. -/
 theorem empty_unchecked (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
@@ -59,7 +61,9 @@ counter together with the caller context and arbitrary memo. -/
 theorem placed_observer (Γ : ECtx) (n : Nat) (memo : CallMemo) :
     (callbacks C inputs).elabScope Γ.toNCtx [.eval [.num 0]]
       { funs := [], top := true, unchecked := true } (Γ,n) memo =
-      .ok ((⟨Γ.toNCtx.ctx, .nil⟩, (Γ,n+3)), memo) := rfl
+      .ok ((⟨Γ.toNCtx.ctx, .nil⟩, (Γ,n+3)), memo) := by
+  rw [scope_run]
+  rfl
 
 /-- A syntax-sensitive callback records entry and emits a nonempty sentinel. -/
 private def preparedInputs : Callbacks C := { inputs with statement := fun s => do
@@ -97,6 +101,45 @@ theorem nonempty_placement (n : Nat) (memo : CallMemo) :
       { funs := [], unchecked := true } ([],n) memo =
       .ok ((⟨[], .cons .assumeFalse .nil⟩, ([],n+5)),
         {memo with starts := ("prepared",n) :: memo.starts}) := by
+  rfl
+
+/-- The assembled functional, rather than a detached statement helper, has
+the guarded closed-self equation. Recursive fixed-point existence is separate. -/
+theorem functional_closed_self (k : Callbacks C) :
+    (step C k).statement = UncheckedNegationProducerV2.statementRaw C
+      {callbacks C k with elabStmtP := (step C k).statement} :=
+  statementWith_closed_self C k
+
+/-- Checked execution through the functional agrees with both frozen arm
+applications, for every statement and full input state. -/
+theorem checked_two_step (s : RawStmt) (sc : ElabScope) (Γ : ECtx)
+    (n : Nat) (memo : CallMemo) (h : sc.unchecked = false) :
+    (step C inputs).statement s sc (Γ,n) memo =
+      elabStmtPWith C {callbacks C inputs with
+        elabStmtP := elabStmtPWith C (callbacks C inputs)} s sc (Γ,n) memo := by
+  rw [closure C inputs, ← elabStmtPClosedWith_eq]
+  exact statementWith_checked C inputs s sc Γ n memo h
+
+/-- A caller-written signed conversion remains a whole frozen closed action. -/
+theorem caller_conversion (args : List RawExpr) :
+    (step C inputs).statement (.assign (.name "x") (.call "int8" args)) =
+      elabStmtPClosedWith C (callbacks C inputs) (.assign (.name "x") (.call "int8" args)) :=
+  statementWith_cast C inputs (.name "x") "int8" args
+
+/-- Unmatched block dispatch preserves the whole closed action and its errors. -/
+theorem unmatched_block (ss : List RawStmt) (sc : ElabScope) (Γ : ECtx)
+    (n : Nat) (memo : CallMemo) :
+    (step C inputs).statement (.block ss) sc (Γ,n) memo =
+      elabStmtPClosedWith C (callbacks C inputs) (.block ss) sc (Γ,n) memo :=
+  statementWith_dispatch C inputs (.block ss) sc Γ n memo
+
+/-- The panic producer invokes the supplied call-return callback, including
+its exact error, rather than substituting the old recursive call entry. -/
+theorem panic_call_error (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    (panicProducerWithCallbacks C inputs.statement inputs.callRet).elabCallRet
+      "callee" [] none 8 false false false false sc (Γ,n) memo =
+      .error "unexpected call callback" := by
+  rw [(panic_routes C inputs).1]
   rfl
 
 end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
