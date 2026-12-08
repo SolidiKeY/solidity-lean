@@ -113,6 +113,25 @@ theorem Tree.routeMode_at {e child} (t : Tree e) (subtree : Tree child)
   simp only [AnnotatedExpr.Mode.at, Tree.routeMode, routing]
   cases childOrigins suffix <;> simp [Tree.at_append, found]
 
+/-- Complete suffix equality requires fallback agreement at every failed query,
+including helper and nonexistent expression paths, not just operational occurrences. -/
+theorem Tree.routeMode_fallback_at {raw} (tree : Tree raw)
+    (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode) (path : List Nat)
+    (agree : ∀ suffix, (origins (path ++ suffix)).bind tree.at = none →
+      before (path ++ suffix) = after (path ++ suffix)) :
+    (tree.routeMode origins before).at path = (tree.routeMode origins after).at path := by
+  funext suffix
+  cases mapped : origins (path ++ suffix) with
+  | none =>
+    have same := agree suffix (by simp [mapped])
+    simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, same]
+  | some origin =>
+    cases queried : tree.at origin with
+    | none =>
+      have same := agree suffix (by simp [mapped, queried])
+      simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, queried, same]
+    | some child => simp [AnnotatedExpr.Mode.at, Tree.routeMode, mapped, queried]
+
 /-- Fallback flags matter only at actual expression occurrences whose raw query fails.
 Successful origins fix their own flag; no injectivity or raw-child typing is needed. -/
 theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
@@ -262,6 +281,19 @@ def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
   tree := link.tree
   origin := link.origin
   checked := link.checked
+/-- Reannotate a routed parent while preserving the child's entire annotation and
+raw provenance. Successful origins supply their flags; failed suffix queries require
+local fallback agreement. No whole-parent evaluation claim is made. -/
+def Placement.reannotateRouted {e E Δ τ σ} (raw : Tree e)
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw (AnnotatedExpr.Expr.mk root (raw.routeMode origins before)) child)
+    (agree : ∀ suffix, (origins (link.path ++ suffix)).bind raw.at = none →
+      before (link.path ++ suffix) = after (link.path ++ suffix)) :
+    Placement raw (AnnotatedExpr.Expr.mk root (raw.routeMode origins after)) child :=
+  link.reannotate _ ((raw.routeMode_fallback_at origins before after link.path agree).symm.trans
+    (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
+
 /-- Installing on a divergent branch preserves an established placement in full.
 The explicit path split proves disjointness; no whole-parent evaluation equality is claimed. -/
 def Placement.replaceElsewhere {e E Δ τ σ} {raw : Tree e}
@@ -544,6 +576,26 @@ theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames
     next program out sc st' memo') = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Continuation equality is needed only at actual successful hoist results, for
+any raw input. Producer errors are unchanged; successful results retain the exact
+program, output provenance, context, counter and memo at the continuation boundary. -/
+theorem Tree.hoistSyntax_continuation_congr {e α} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_bind_run, Tree.hoistSyntax_bind_run]
+  cases run : hoistWith C rc e sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, middle⟩, middleMemo⟩
+    exact agree program out middle middleMemo run
+
 /-- Successful continuation recovers an actual intermediate producer receipt and exact final run.
 No independently assumed decomposition or equality of intermediate and initial states is needed. -/
 theorem Tree.hoistSyntax_bind_ok_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)

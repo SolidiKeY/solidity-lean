@@ -146,4 +146,63 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
       _ _ castOneMode (castOnePlacement Γ) (by funext rest; rfl) (castOneModes Γ)
   exact ⟨rfl, t, folded, ⟨moved⟩, evaluated⟩
 
+private def defaultZeroChosen (Γ : Source.Ctx) :=
+  (Source.Typed.inferN 1 Γ (Decode.num 0)).get (by rfl)
+private def defaultZeroExpr (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 0)) :=
+  ⟨(defaultZeroChosen Γ).2.toR, fun _ => true⟩
+/-- A declared name without a zipped value selects zero and has no original origin. -/
+example : (namedSelections ["x"] [] ["x"]).map Prod.snd = [.num 0] ∧
+    namedOrigins ["x"] [] ["x"] [0] = none := ⟨rfl, rfl⟩
+/-- Actual zero inference is placed in selected synthetic provenance. The constructed
+mode routes through the original named tree, without claiming an original zero child. -/
+example (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "f" [.num 0]))
+      (defaultZeroExpr Γ) (defaultZeroExpr Γ)) := by
+  let link : Decode.AnnotatedExpr.ChildLink (defaultZeroExpr Γ) (defaultZeroExpr Γ) := ⟨[], rfl⟩
+  exact ⟨Placement.ofNamedSelectedRouted (ambient := true) (f := "f")
+    (ns := ["x"]) (args := []) (ps := ["x"]) link (Tree.fromRaw true (.num 0))
+    (fun _ => some [0]) [0] rfl
+    (Tree.fromRaw_at_child (raw := .call "f" [.num 0]) true (i := 0) rfl [])⟩
+/-- The selected zero's actual chosen derivation evaluates at every positive horizon;
+this is not a named-callback or parent-call admission claim. -/
+example (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (defaultZeroExpr Γ).eval G F (n + 1) p known = pure (.const (Source.Q.ofInt 0)) := by
+  cases known <;> rfl
+
+/-- Actual inference and folding of one plus one tolerate opposite fallback flags:
+the supplied raw origin exists, so the complete computation uses its stored flag. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (pairTyped Γ).toR
+          ((Tree.fromRaw true pairRaw).routeMode (fun _ => some []) (fun _ => false))).eval
+          G F fuel plan known =
+        (Expr.mk folded.toR
+          ((Tree.fromRaw true pairRaw).routeMode (fun _ => some []) (fun _ => true))).eval
+          G F fuel plan known := by
+  obtain ⟨t, folded, _, inferred, evaluated⟩ :=
+    foldInput_routed_eval (T := T) (R := R) (d := pairTyped Γ) (out := .num 2) C 0
+      (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl
+      (Tree.fromRaw true pairRaw) (fun _ => some []) (fun _ => false) (fun _ => true)
+      (by intro path σ child found absent; simp [Tree.at] at absent)
+  exact ⟨t, folded, inferred, evaluated⟩
+
+/-- Every routed suffix uses a present raw root, so even arbitrary fallback changes
+preserve the complete placed child annotation, including its nonoperational paths. -/
+example {E : Source.Env} {Γ : Source.RCtx} (before after : Mode) :
+    let raw := Tree.fromRaw true (.num 1)
+    let term : Source.RExpr E Γ (.rational (Source.Q.ofInt 1)) := .const (Source.Q.ofInt 1)
+    Nonempty (Placement raw (Expr.mk term (raw.routeMode (fun _ => some []) after))
+      (Expr.mk term ((raw.routeMode (fun _ => some []) before).at []))) := by
+  dsimp only
+  let root : Expr E Γ (.rational (Source.Q.ofInt 1)) := ⟨.const (Source.Q.ofInt 1), fun _ => true⟩
+  let link : Decode.AnnotatedExpr.ChildLink root root := ⟨[], rfl⟩
+  have placed := Placement.ofRouted link (Tree.fromRaw true (.num 1)) (Tree.fromRaw true (.num 1))
+    (fun _ => some []) before [] rfl rfl
+  exact ⟨Placement.reannotateRouted _ _ _ before after placed
+    (by intro suffix absent; simp [Tree.at] at absent)⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

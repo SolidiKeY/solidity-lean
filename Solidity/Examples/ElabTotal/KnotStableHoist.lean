@@ -570,4 +570,103 @@ theorem encodeCall_ignoredIncrement (μ : ElabV2.Call → ElabScope → α) (sc 
   apply ElabKnotLaws.Hoist.selectorCallBadArity_dispatch
   exact ⟨rfl, rfl, by decide⟩
 
+/-- The actual `abi.encodeCall(0, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_numericCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.num 0, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- The actual `abi.encodeCall(true, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_booleanCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.bool true, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- The actual `abi.encodeCall(x++, ())` entry refuses before evaluating its callee.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem encodeCall_effectfulCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.incDec .postInc (.name "x"), .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `abi.encodeCall(true.f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_booleanField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.bool true) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `abi.encodeCall(().f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_emptyTupleField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.tuple []) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `abi.encodeCall((x++,).f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_effectfulTupleField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.tuple [.incDec .postInc (.name "x")]) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `erc7201()` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_emptyArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" []
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
+/-- `erc7201(0, 1)` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_twoArguments (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" [.num 0, .num 1]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
+/-- `erc7201(x++, 0)` refuses before callbacks or argument effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem erc7201_effectfulWrongArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "erc7201" [.incDec .postInc (.name "x"), .num 0]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
+  exact ⟨rfl, rfl, by decide⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

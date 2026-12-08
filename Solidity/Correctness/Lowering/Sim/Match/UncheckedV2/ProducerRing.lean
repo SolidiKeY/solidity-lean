@@ -455,6 +455,241 @@ theorem castCapture_signed_operand (K : Contract) (Γ : ECtx)
   rfl
 
 
+/-- The second signed operand retains its original slot after a word capture.
+Parsed-name noncollision is explicit: raw-name freshness alone does not state
+this representation property. The next freshness error and full states remain exact. -/
+theorem castCapture_signed_operand_after_word (K : Contract) (Γ : ECtx)
+    (capture a : String) (bits k : Nat)
+    (separate : Var.ofName capture ≠ Var.ofName a)
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (capture, .val .uint 256) :: Γ
+    castCapture K "uint" (.name a) sc (after, k) memo =
+      (do let x := Var.fresh "se" k
+          checkFresh K after (toString x)
+          pure ((([SStmt.of after.toNCtx (.declLocal .uint x (some
+            (.unop .toUint rfl rfl (.simple (.local (.there ia))))))],
+            .name (toString x)),
+            ((toString x, .val .uint 256) :: after, k + 1)), memo)) := by
+  have different : a ≠ capture := fun h => separate (congrArg Var.ofName h.symm)
+  have raw : Semantics.lookupBy a ((capture, .val .uint 256) :: Γ) =
+      some (.val .int bits) := by simp [Semantics.lookupBy, different, ha]
+  have typed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).lookupTy
+      (Var.ofName a) = some (.val .int) := by
+    change (if Var.ofName capture = Var.ofName a then _ else _) = _
+    simp only [separate, ↓reduceIte]
+    exact hta
+  have indexed : (ECtx.toNCtx ((capture, .val .uint 256) :: Γ)).idx
+      (Var.ofName a) (.val .int) = .ok (.there ia) := by
+    change NCtx.idx ((Var.ofName capture, .val .uint) :: Γ.toNCtx)
+      (Var.ofName a) (.val .int) = _
+    simp only [NCtx.idx, NCtx.find, separate, ↓reduceDIte, ↓reduceIte] at hia ⊢
+    cases h : Γ.toNCtx.find (Var.ofName a) (.val .int) <;> simp_all [Except.map]
+  exact castCapture_signed_operand K ((capture, .val .uint 256) :: Γ)
+    a bits k raw (.there ia) typed indexed sc memo
+
+/-- The outer signed capture reads the two actual generated word slots. Their
+lookup and index equations are derived from production-name round trips, for
+both operand schedules and every supported signed width. Original locals may
+alias; the next generated-name refusal is retained rather than assumed away. -/
+theorem castCapture_signed_ring_after_words (K : Contract) (Γ : ECtx)
+    (bits k : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (op : RingOp) (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" k)
+    let y := toString (Var.fresh "se" (k + 1))
+    let after : ECtx := (y, .val .uint 256) :: (x, .val .uint 256) :: Γ
+    castCapture K (tyName .int bits)
+      (.binop (rawOp op) (.name (if ltr then x else y))
+        (.name (if ltr then y else x))) sc (after, k + 2) memo =
+      (do let z := Var.fresh "se" (k + 2)
+          checkFresh K after (toString z)
+          pure ((([SStmt.of after.toNCtx (.declLocal .int z (some
+            (signedAtValue bits (wrappingValue .u256 op
+              (.simple (.local (if ltr then .there .here else .here)))
+              (.simple (.local (if ltr then .here else .there .here)))))))],
+            .name (toString z)),
+            ((toString z, .val .int bits) :: after, k + 2 + 1)), memo)) := by
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  have distinct : toString (Var.fresh "se" k) ≠ toString (Var.fresh "se" (k + 1)) := by
+    intro eq
+    have := congrArg Var.ofName eq
+    rw [parse k, parse (k + 1)] at this
+    cases this
+  dsimp only
+  cases ltr <;>
+    apply castCapture_signed_ring K _ _ _ _ bits (k + 2) op
+      (signed_ring_cast_type bits valid)
+  all_goals
+    simp [Semantics.lookupBy, distinct, Ne.symm distinct, ECtx.toNCtx,
+      LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, parse, Except.map]
+
+/-- Actual final writeback between same-width primitive locals. This includes
+name aliasing and preserves the complete elaborator state and memo. No emitted
+assignment or intermediate checking result is a premise. -/
+theorem elabStmt1_named_assign (K : Contract) (Γ : ECtx)
+    (destination value : String) (p : PrimTy) (bits k : Nat)
+    (hd : Semantics.lookupBy destination Γ = some (.val p bits))
+    (hv : Semantics.lookupBy value Γ = some (.val p bits))
+    (id iv : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val p) = .ok id)
+    (htv : Γ.toNCtx.lookupTy (Var.ofName value) = some (.val p))
+    (hiv : Γ.toNCtx.idx (Var.ofName value) (.val p) = .ok iv)
+    (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 K (.assign (.name destination) (.name value)) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id (.simple (.local iv)))], (Γ, k)), memo) := by
+  have typed (a : String) (ha : Semantics.lookupBy a Γ = some (.val p bits)) :
+      intTyOf K Γ (.name a) = some (p, bits) := by
+    change (match Semantics.lookupBy a Γ with
+      | some (.val q n _) => some (q, n)
+      | some _ => some (.uint, 256)
+      | none => match K.rootType a with
+        | some (.prim q) => some (q, (Semantics.lookupBy a K.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [ha]
+  have named (a : String) (i : Idx Γ.toNCtx.ctx (.val p))
+      (ht : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val p))
+      (hi : Γ.toNCtx.idx (Var.ofName a) (.val p) = .ok i) :
+      synth K Γ.toNCtx (.name a) = .ok (.val p (.simple (.local i))) := by
+    rw [synth, ht]
+    simp only [hi, bind, Except.bind, pure, Except.pure]
+  have checked : check K Γ.toNCtx p (.name value) = .ok (.simple (.local iv)) := by
+    rw [check, checkVia, named value iv htv hiv]
+    simp only [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+    all_goals first | rfl | simp only [reduceCtorEq, imp_self, implies_true]
+  have fit : fitCheck K Γ p bits (.name value) = .ok () := by
+    unfold fitCheck
+    simp only [typed value hv, RawExpr.litVal?, Nat.lt_irrefl, decide_false,
+      Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+    split <;> rfl
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  unfold elabStmt1 elabRecCore elabRecWithCallbacks elabStmt1ClosedWith elabStmt1With
+  simp only [narrowPost, ctx, nctx, synthM, checkIn, bind_assoc, pure_bind,
+    get_bind, lift_bind, typed destination hd, typed value hv, checkedNarrow?,
+    RawExpr.litVal?, fit, named destination id htd hid]
+  simp only [bind, Except.bind]
+  simp only [lift_bind, checked, pure_bind]
+  rfl
+
+/-- Actual unsigned preprocessing and public assignment elaboration emit the
+width-specific wrapping value. All destination/operand aliases are admitted;
+the context, counter and memo are returned unchanged. -/
+theorem preprocess_unsigned_assignment (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (hd : Semantics.lookupBy destination Γ = some (.val .uint bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    (narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+      elabStmt1 K (.assign (.name destination) r) sc (Γ, k) memo) =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local ia)) (.simple (.local ib))))], (Γ, k)), memo) := by
+  rw [narrow_unsigned_local_ring K Γ op a b bits ha hb]
+  let r : RawExpr := if 256 ≤ bits then .binop (rawOp op) (.name a) (.name b)
+    else .binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2^bits))
+  change elabStmt1 K (.assign (.name destination) r) sc (Γ, k) memo = _
+  have td : intTyOf K Γ (.name destination) = some (.uint, bits) := by
+    change (match Semantics.lookupBy destination Γ with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match K.rootType destination with
+        | some (.prim p) => some (p, (Semantics.lookupBy destination K.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [hd]
+  have tr : intTyOf K Γ r = some (.uint, bits) := by
+    have ht := local_ring_type K Γ op a b .uint bits ha hb
+    dsimp only [r]
+    split
+    · exact ht
+    · change joinIT (intTyOf K Γ (.binop (rawOp op) (.name a) (.name b))) none = _
+      rw [ht]; rfl
+  have nonlit : r.litVal? = none := by dsimp only [r]; split <;> rfl
+  have unchecked : checkedNarrow? K Γ r = none := by
+    unfold checkedNarrow?
+    rw [tr]
+    by_cases wide : 256 ≤ bits <;> simp only [r, wide, ↓reduceIte]
+    all_goals cases op <;> simp only [rawOp,
+      show (PrimTy.uint == PrimTy.int) = false from rfl, Bool.and_false,
+      Bool.false_or, Bool.false_eq_true, ↓reduceIte]
+  have fit : fitCheck K Γ .uint bits r = .ok () := by
+    unfold fitCheck
+    simp only [tr, nonlit, Nat.lt_irrefl, decide_false, Bool.and_false,
+      Bool.false_eq_true, ↓reduceIte]
+    split <;> rfl
+  have named : synth K Γ.toNCtx (.name destination) =
+      .ok (.val .uint (.simple (.local id))) := by
+    rw [synth, htd]
+    simp only [hid, bind, Except.bind, pure, Except.pure]
+  have checked := unsigned_ring_check K Γ.toNCtx bits valid op a b ia ib hta hia htb hib
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  by_cases wide : 256 ≤ bits
+  all_goals
+    dsimp only [r] at *
+    simp only [wide, ↓reduceIte] at *
+    unfold elabStmt1 elabRecCore elabRecWithCallbacks elabStmt1ClosedWith elabStmt1With
+    simp only [narrowPost, ctx, nctx, synthM, checkIn, bind_assoc, pure_bind,
+      get_bind, lift_bind, td, tr, unchecked, nonlit, fit, named]
+    simp only [bind, Except.bind]
+    simp only [lift_bind, checked, pure_bind]
+    rfl
+
+/-- Placement is computed by actual SProg.chain after preprocessing and public
+assignment elaboration, retaining the returned compiler state and memo. -/
+theorem preprocess_unsigned_assignment_chain (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (hd : Semantics.lookupBy destination Γ = some (.val .uint bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+      elabStmt1 K (.assign (.name destination) r) sc (Γ, k) memo) >>= fun out => do
+        let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+        pure ((program, out.1.2), out.2)) =
+      .ok ((⟨Γ.toNCtx.ctx, .cons (.assignLocal id
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local ia)) (.simple (.local ib)))) .nil⟩, (Γ, k)), memo) := by
+  rw [preprocess_unsigned_assignment K Γ destination a b bits k valid op
+    hd ha hb id ia ib htd hid hta hia htb hib sc memo]
+  change (do
+    let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx
+      [SStmt.of Γ.toNCtx (.assignLocal id
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local ia)) (.simple (.local ib))))]
+    pure ((program, (Γ, k)), memo)) = _
+  rw [chain_assignment]
+  rfl
+
 end
 
 /-- The shifted-modulus formula used in production reads back the wrapped
@@ -1179,5 +1414,73 @@ theorem chain_scopedCaptures {C : Contract} (names : NCtx) (ltr : Bool)
       NCtx.ctx, NCtx.names, List.map_cons, declNames, Bool.false_eq_true,
       and_self, ↓reduceIte, ↓reduceDIte,
       bind, Except.bind, Pure.pure, Except.pure, signedCaptures, signedCapturesLTR] <;> rfl
+
+/-- The actual unsigned preprocessing/assignment/placement component agrees
+with the resolved Source block at complete states. Its program is derived,
+not assumed. Public elabStmtP receipt selection remains a separate obligation. -/
+theorem LocalRing.unsigned_component_simulates (C : Source.Ctx)
+    (L : List (String × Source.STy)) (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+    (member : LocalRing C L (UnsignedNarrowing.ty bits valid) destination a b)
+    (hd : Semantics.lookupBy destination Γ = some (.val .uint bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo)
+    (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
+    (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
+    (m : ContextMap (Source.tysOf L) Γ.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (destMap : m.slot (Source.Idx.ofGet? _ member.destIndex member.destType) = ⟨.val .uint, id⟩)
+    (leftMap : m.slot (Source.Idx.ofGet? _ member.leftIndex member.leftType) = ⟨.val .uint, ia⟩)
+    (rightMap : m.slot (Source.Idx.ofGet? _ member.rightIndex member.rightType) = ⟨.val .uint, ib⟩)
+    (x y : Int)
+    (hx : (UnsignedNarrowing.ty bits valid).lo ≤ x ∧ x ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
+    (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy) :
+    ∃ program : Prog K Γ.toNCtx.ctx Γ.toNCtx.ctx,
+      ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+        elabStmt1 K (.assign (.name destination) r) sc (Γ, k) memo) >>= fun out => do
+          let placed ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+          pure ((placed, out.1.2), out.2)) =
+        .ok ((⟨Γ.toNCtx.ctx, program⟩, (Γ, k)), memo) ∧
+      (let run := fun n => (Source.execS G F n nps ph
+        (.block (member.derivation op).toR) src.1).run (.nil, src.2)
+       (∀ n, (run n).1 ≠ .error .timeout →
+         diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+       (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+       (∀ n, program.runF n tgt ≠ .error .diverge →
+         ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+       FrameRel G F (tgt.setLocal id (integerValue (UnsignedNarrowing.ty bits valid)
+         ((UnsignedNarrowing.ty bits valid).wrap (op.calculate x y))
+         ((UnsignedNarrowing.ty bits valid).wrap_mem (op.calculate x y))))) := by
+  let program : Prog K Γ.toNCtx.ctx Γ.toNCtx.ctx := .cons (.assignLocal id
+    (wrappingValue (UnsignedNarrowing.ty bits valid) op
+      (.simple (.local ia)) (.simple (.local ib)))) .nil
+  refine ⟨program, preprocess_unsigned_assignment_chain K Γ destination a b bits k valid op
+    hd ha hb id ia ib htd hid hta hia htb hib sc memo, ?_⟩
+  rw [member.resolved]
+  let si := fun choose : Bool => if choose then
+    Source.Idx.ofGet? _ member.leftIndex member.leftType else
+    Source.Idx.ofGet? _ member.rightIndex member.rightType
+  let ti := fun choose : Bool => if choose then ia else ib
+  have mapped (choose : Bool) :
+      m.slot (si choose) = ⟨.val (integerPrim (UnsignedNarrowing.ty bits valid)), ti choose⟩ := by
+    cases choose
+    · exact rightMap
+    · exact leftMap
+  exact converted_arithmetic_simulates G F nps ph src tgt m related glob frame
+    (UnsignedNarrowing.ty bits valid) op si ti mapped
+    (Source.Idx.ofGet? _ member.destIndex member.destType) id destMap true false
+    x y hx hy readA readB program rfl (.inl (integer_implicit C _))
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
