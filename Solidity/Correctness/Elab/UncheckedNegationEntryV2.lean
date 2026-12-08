@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
-import Solidity.Syntax.Elab.MeasureV3.Foundation
+import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -562,11 +562,9 @@ private theorem powerBytes (bs : List Nat) :
 
 private theorem powerAtom {e : RawExpr} (h : CaptureAtom e) :
     exprPotential powerBodyWeights e ≤ 2 := by
-  rcases captureAtom_cases e h with
-    ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨bs, rfl⟩
-  all_goals first
-    | exact powerBytes _
-    | simp [exprPotential, powerBodyWeights, v2Weights]
+  simpa only [powerBodyWeights, v2Weights,
+    show ElabCallHeight.cost bytesLitName = 1 from rfl] using
+    ElabV3.captureAtom_potential_le powerBodyWeights e h
 
 private theorem powerBodyBound {a b : RawExpr} {ss : List RawStmt}
     (body : ElabAgree.PowerBody a b ss) (ha : CaptureAtom a) (hb : CaptureAtom b) :
