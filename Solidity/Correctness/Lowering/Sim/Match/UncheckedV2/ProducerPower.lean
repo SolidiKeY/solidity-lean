@@ -421,4 +421,166 @@ theorem hoist_unsigned_local_power [FreshNames] (K : Contract)
         simp [narrowCapture, ctx_run, checkedNarrow?, ht]
         rfl
 
+private def isMemoryLocation {K : Contract} {Γ : Ctx} : Except String (TExpr K Γ) → Bool
+  | .ok (.mpath (.ref _) (.loc _)) => true
+  | _ => false
+
+private theorem isMemoryLocation_bind {K : Contract} {Γ : Ctx} {α : Type}
+    (result : Except String α) (next : α → Except String (TExpr K Γ))
+    (absent : ∀ value, isMemoryLocation (next value) = false) :
+    isMemoryLocation (result >>= next) = false := by
+  cases result with
+  | error err => rfl
+  | ok value => exact absent value
+
+/-- A named target is never a computed memory location. In particular, even a
+failed lookup cannot activate the assignment helper's storage-to-memory copy. -/
+private theorem named_target_not_location [FreshNames] (K : Contract)
+    (Γ : NCtx) (destination : String) :
+    isMemoryLocation (synth K Γ (.name destination)) = false := by
+  cases lookup : Γ.lookupTy (Var.ofName destination) with
+  | none =>
+    rw [synth, lookup]
+    dsimp only
+    split
+    · rfl
+    · apply isMemoryLocation_bind
+      intro value
+      cases value with
+      | none => rfl
+      | some t =>
+        apply isMemoryLocation_bind
+        intro value
+        rfl
+  | some ty =>
+    cases ty with
+    | val p =>
+      rw [synth, lookup]
+      apply isMemoryLocation_bind
+      intro value
+      rfl
+    | alias R =>
+      rw [synth, lookup]
+      apply isMemoryLocation_bind
+      intro value
+      rfl
+    | mem R =>
+      rw [synth, lookup]
+      dsimp only
+      split
+      · apply isMemoryLocation_bind
+        intro value
+        rfl
+      · rfl
+    | old => rw [synth, lookup]; rfl
+    | oldNet => rw [synth, lookup]; rfl
+    | kint => rw [synth, lookup]; rfl
+
+private theorem hoistTop_unsigned [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
+    hoistTopWith K (hoist K) (lowBits width (.binop .powW (.name base) (.name exponent)))
+        scope (names, counter) memo =
+      .ok ((([], lowBits width (.binop .powW (.name base) (.name exponent))),
+        (names, counter)), memo) := by
+  have leaf (x : String) : hoist K (.name x) = pure ([], .name x) := rfl
+  have power : hoist K (.binop .powW (.name base) (.name exponent)) =
+      pure ([], .binop .powW (.name base) (.name exponent)) := by
+    funext sc st m
+    rcases st with ⟨Γ, k⟩
+    exact hoist_wrapping_local_power K Γ base exponent sc k m
+  have numeral (n : Nat) : hoist K (.num n) = pure ([], .num n) := by
+    rw [ElabHoist.hoist_structural_eq K _ rfl]
+    have fold : (RawExpr.num n).foldConst = pure (.num n) := by
+      simp [RawExpr.foldConst, RawExpr.constRat?, pure, Except.pure]
+    unfold hoistWith
+    rw [fold]
+    rfl
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) scope (names, counter) memo =
+        f scope scope (names, counter) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) scope (names, counter) memo = f names scope (names, counter) memo := rfl
+  have hn (Γ : ECtx) (x : String) : hasNarrow K Γ (.name x) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have hnnum (Γ : ECtx) (n : Nat) : hasNarrow K Γ (.num n) = false := by
+    simp [hasNarrow, RawExpr.any, checkedNarrow?]
+  have hnPower (Γ : ECtx) : hasNarrow K Γ (.binop .powW (.name base) (.name exponent)) = false := by
+    cases ht : intTyOf K Γ (.binop .powW (.name base) (.name exponent)) with
+    | none => simp [hasNarrow, RawExpr.any, checkedNarrow?, ht]
+    | some pn => rcases pn with ⟨p, n⟩; simp [hasNarrow, RawExpr.any, checkedNarrow?, ht]
+  have foldPower : (liftM (RawExpr.binop .powW (.name base) (.name exponent)).foldConst :
+      ElabM RawExpr) = pure (.binop .powW (.name base) (.name exponent)) := rfl
+  have foldLow : (liftM (RawExpr.binop .mod (.binop .powW (.name base) (.name exponent))
+      (.num (2 ^ width))).foldConst : ElabM RawExpr) =
+      pure (.binop .mod (.binop .powW (.name base) (.name exponent)) (.num (2 ^ width))) := rfl
+  unfold lowBits
+  split
+  all_goals
+    simp only [hoistTopWith, foldPower, foldLow, pure_bind, read_run, ctx_run,
+      BinOp.shortCircuits, Bool.false_or]
+    cases order : K.evalOrder.binaryLeftToRight <;>
+      simp only [hoistBinopWith, hoistPairWith, order, Bool.false_eq_true, ↓reduceIte,
+        leaf, power, numeral, pure_bind]
+    all_goals
+      simp [powerDataNeeded, captureBefore, hn, hnnum, hnPower, read_run, ctx_run,
+        RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any] <;> rfl
+
+/-- Actual public assignment hoisting preserves unsigned local power, its
+operand positions and the entire elaboration state. No successful synthesis,
+freshness or separation of parsed names is assumed. -/
+theorem hoist_unsigned_assignment [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width : Nat) (scope : ElabScope)
+    (counter : Nat) (memo : CallMemo) :
+    hoistStmt K (.assign (.name destination)
+        (lowBits width (.binop .powW (.name base) (.name exponent)))) scope (names, counter) memo =
+      .ok ((([], .assign (.name destination)
+        (lowBits width (.binop .powW (.name base) (.name exponent)))), (names, counter)), memo) := by
+  have form : hoistStmt K (.assign (.name destination)
+      (lowBits width (.binop .powW (.name base) (.name exponent)))) =
+      (do let _ ← nctx
+          hoistAssignWith K (hoist K) (.name destination)
+            (lowBits width (.binop .powW (.name base) (.name exponent)))) := by
+    unfold lowBits
+    split <;> rfl
+  rw [form]
+  simp only [nctx, bind_assoc, pure_bind]
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  have leaf (x : String) : hoist K (.name x) = pure ([], .name x) := rfl
+  simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, leaf]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) sc st m :
+      (x >>= f) sc st m = (do let ((v, st'), m') ← x sc st m; f v sc st' m') := rfl
+  have get_run (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      (get : ElabM (ECtx × Nat)) sc st m = .ok ((st, st), m) := rfl
+  have nctx_run (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+      nctx sc st m = .ok ((st.1.toNCtx, st), m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  simp only [run_bind, get_run, hoistTop_unsigned, nctx_run, bind_ok,
+    Bool.or_self, Bool.false_eq_true, ↓reduceIte]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  have noLocation := named_target_not_location K names.toNCtx destination
+  dsimp only
+  cases selected : synth K names.toNCtx (.name destination) with
+  | error err => rfl
+  | ok target =>
+    cases target with
+    | path T path => rfl
+    | val p value => rfl
+    | mpath T path =>
+      cases T with
+      | prim p => rfl
+      | ref R =>
+        cases path with
+        | var index free => rfl
+        | loc location => simp only [selected, isMemoryLocation, Bool.true_eq_false] at noLocation
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

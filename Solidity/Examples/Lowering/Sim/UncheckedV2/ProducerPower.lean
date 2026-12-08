@@ -263,4 +263,25 @@ example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
   ProducerPower.hoist_unsigned_local_power _ collisionEC "se1" "se1" width scope counter memo
 
 #print axioms ProducerPower.hoist_unsigned_local_power
+
+/-- The actual public assignment hoister retains the known collision context;
+this does not repair the later intrinsic selection of the wrong operand. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistStmt C (.assign (.name "z")
+        (lowBits 8 (.binop .powW (.name "se1") (.name "b")))) scope (collisionEC, 7) memo =
+      .ok ((([], .assign (.name "z")
+        (lowBits 8 (.binop .powW (.name "se1") (.name "b")))), (collisionEC, 7)), memo) :=
+  ProducerPower.hoist_unsigned_assignment C collisionEC "z" "se1" "b" 8 scope 7 memo
+
+/-- Even unsuccessful name synthesis is included. Hoisting alone does not
+claim acceptance of this assignment with no declared locals. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
+    hoistStmt { C with evalOrder := .viaIR } (.assign (.name "missing")
+        (lowBits width (.binop .powW (.name "missing") (.name "missing"))))
+        scope ([], counter) memo =
+      .ok ((([], .assign (.name "missing")
+        (lowBits width (.binop .powW (.name "missing") (.name "missing")))), ([], counter)), memo) :=
+  ProducerPower.hoist_unsigned_assignment _ [] "missing" "missing" "missing" width scope counter memo
+
+#print axioms ProducerPower.hoist_unsigned_assignment
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
