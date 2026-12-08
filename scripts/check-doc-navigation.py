@@ -31,6 +31,29 @@ def fragment(path):
                 and len(Path(path).parts) > 3 and Path(path).parts[2].endswith('.d')))
 
 
+def area_fragment(path):
+    return (path.startswith('docs/module-map/') and len(Path(path).parts) > 3
+            and Path(path).parts[2].endswith('.d'))
+
+
+def area_fragment_errors(paths, graph, texts=None):
+    errors = []
+    for path in sorted(p for p in paths if area_fragment(p)):
+        area = 'docs/module-map/' + Path(path).parts[2][:-2] + '.md'
+        if path not in graph.get(area, set()):
+            errors.append(f'{area}: missing canonical fragment link: {path}')
+    for area, text in (texts or {}).items():
+        if not (area.startswith('docs/module-map/') and len(Path(area).parts) == 3):
+            continue
+        for ref in re.findall(r'\]\(<?([^\s)>]+)', visible_markdown(text)):
+            if '://' in ref:
+                continue
+            dest = posixpath.normpath(posixpath.join(posixpath.dirname(area), unquote(ref.split('#', 1)[0])))
+            if area_fragment(dest) and dest not in paths:
+                errors.append(f'{area}: missing indexed canonical fragment: {dest}')
+    return errors
+
+
 def group(path):
     if 'vendor/' in path or 'THIRD_PARTY_NOTICES' in path:
         return 'Vendored packages and attribution'
@@ -103,6 +126,11 @@ def visible_markdown(text):
                   flags=re.DOTALL)
 
 
+def source_links(text):
+    """Inline clickable links, excluding examples and code-like syntax."""
+    return re.findall(r'\[[^\]\n]*\]\([^\)\n]+\)', visible_markdown(text))
+
+
 def links(path, text, paths):
     text = visible_markdown(text)
     refs = re.findall(r'\]\(<?([^\s)>]+)', text)
@@ -135,8 +163,13 @@ def main():
     if not catalog.is_file() or catalog.read_text() != expected:
         print('doc-navigation: stale catalog; run python3 scripts/check-doc-navigation.py --write', file=sys.stderr)
         return 1
-    graph = {p: set(links(p, (ROOT / p).read_text(), paths)) for p in paths}
-    required = {p for p in paths if not fragment(p)}
+    texts = {p: (ROOT / p).read_text() for p in paths}
+    graph = {p: set(links(p, texts[p], paths)) for p in paths}
+    errors = area_fragment_errors(paths, graph, texts)
+    if errors:
+        print('\n'.join('doc-navigation: ' + e for e in errors), file=sys.stderr)
+        return 1
+    required = {p for p in paths if not fragment(p) or area_fragment(p)}
     for entry in ('AGENTS.md', 'CLAUDE.md'):
         if entry not in paths:
             print(f'doc-navigation: missing entry point {entry}', file=sys.stderr)
