@@ -1012,4 +1012,16 @@ example : leftShiftAmount 1 = ⟨1, by decide⟩ := rfl
 #print axioms unsignedShiftLeft_count
 #print axioms unsignedShiftLeft_nat_agrees
 
+/-- Actual legacy constant evaluation admits a count beyond the uint carrier;
+the resulting left shift is zero in both pipelines. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [] uint7)
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_unsignedShiftLeft_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2
