@@ -670,4 +670,106 @@ theorem capture_signed_readback [FreshNames] (K : Contract) (names : ECtx)
     Bool.false_and, Bool.false_eq_true, ↓reduceIte, checked,
     bind, Except.bind, pure, Except.pure]
 
+open UncheckedQuotRemProducerV2 in
+/-- After the first word capture, the actual signed power cast uses the newly
+captured base. A parsed-equal exponent selects that same head; otherwise its
+original slot shifts once. Neither branch is excluded, and freshness executes. -/
+theorem capture_signed_after_word [FreshNames] (K : Contract) (names : ECtx)
+    (exponent : String) (width counter : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (scope : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" counter)
+    let after : ECtx := (x, .val .uint 256) :: names
+    let selected : Idx after.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    castCapture K (tyName .int width) (.binop .powW (.name x) (.name exponent))
+        scope (after, counter + 1) memo = (do
+      checkFresh K after (toString (Var.fresh "se" (counter + 1)))
+      pure ((([SStmt.of after.toNCtx (.declLocal .int (.fresh "se" (counter + 1))
+        (some (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+          (.simple (.local .here)) (.simple (.local selected))))))],
+        .name (toString (Var.fresh "se" (counter + 1)))),
+        ((toString (Var.fresh "se" (counter + 1)), .val .int width) :: after,
+          counter + 1 + 1)), memo)) := by
+  dsimp only
+  let x := toString (Var.fresh "se" counter)
+  have baseType : (ECtx.toNCtx ((x, .val .uint 256) :: names)).lookupTy
+      (Var.ofName x) = some (.val .uint) := by
+    rw [scalar_capture_lookup]
+    simp only [↓reduceIte]
+  have exponentType' : (ECtx.toNCtx ((x, .val .uint 256) :: names)).lookupTy
+      (Var.ofName exponent) = some (.val .uint) := by
+    rw [scalar_capture_lookup, exponentType]
+    split <;> rfl
+  have exponentIndex' : (ECtx.toNCtx ((x, .val .uint 256) :: names)).idx
+      (Var.ofName exponent) (.val .uint) =
+        .ok (if Var.ofName x = Var.ofName exponent then .here else .there power) := by
+    by_cases same : Var.ofName x = Var.ofName exponent
+    · simpa only [same, ↓reduceIte] using
+        scalar_capture_idx_same names x exponent .uint 256 same
+    · rw [scalar_capture_idx_ne names x exponent .uint .uint 256 same, exponentIndex]
+      simp only [same, ↓reduceIte, Except.map]
+  exact capture_signed_readback K ((x, .val .uint 256) :: names) x exponent
+    256 width (counter + 1) [] valid (by simp [Semantics.lookupBy]) .here _ baseType
+    (scalar_capture_idx_same names x x .uint 256 rfl) exponentType' exponentIndex' scope memo
+
+/-- Sequential actual primitive casts for signed local power retain capture
+order, both freshness checks, both contexts, the counter and arbitrary memo.
+This binds the two actions, without asserting public hoisting selects them. -/
+theorem capture_pair_run [FreshNames] (K : Contract) (names : ECtx)
+    (base exponent : String) (width counter : Nat) (rows : List (String × Nat))
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rawBase : Semantics.lookupBy base names = some (.val .int width rows))
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .int))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .int) = .ok input)
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (scope : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" counter)
+    let y := toString (Var.fresh "se" (counter + 1))
+    let after : ECtx := (x, .val .uint 256) :: names
+    let selected : Idx after.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    (do
+      let (firstCode, word) ← castCapture K "uint" (.name base)
+      let (secondCode, result) ← castCapture K (tyName .int width)
+        (.binop .powW word (.name exponent))
+      pure (firstCode ++ secondCode, result) : ElabM (SProg K × RawExpr))
+        scope (names, counter) memo = (do
+      checkFresh K names x
+      checkFresh K after y
+      pure ((([SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter)
+        (some (.unop .toUint rfl rfl (.simple (.local input))))),
+        SStmt.of after.toNCtx (.declLocal .int (.fresh "se" (counter + 1))
+          (some (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+            (.simple (.local .here)) (.simple (.local selected))))))], .name y),
+        ((y, .val .int width) :: after, counter + 1 + 1)), memo)) := by
+  have run_two (f : ElabM (SProg K × RawExpr))
+      (g : RawExpr → ElabM (SProg K × RawExpr)) :
+      (do let (P, u) ← f
+          let (Q, z) ← g u
+          pure (P ++ Q, z) : ElabM (SProg K × RawExpr)) scope (names, counter) memo = (do
+        let (((P, u), st), m) ← f scope (names, counter) memo
+        let (((Q, z), st'), m') ← g u scope st m
+        pure (((P ++ Q, z), st'), m')) := rfl
+  rw [run_two (castCapture K "uint" (.name base))
+    (fun word => castCapture K (tyName .int width) (.binop .powW word (.name exponent))),
+    UncheckedNegationProducerV2.uint_capture K names base width counter rows
+      rawBase input baseType baseIndex]
+  dsimp only
+  cases first : checkFresh K names (toString (Var.fresh "se" counter)) with
+  | error err => rfl
+  | ok success =>
+    cases success
+    simp only [bind, Except.bind, pure, Except.pure]
+    rw [capture_signed_after_word K names exponent width counter valid power
+      exponentType exponentIndex]
+    cases checkFresh K ((toString (Var.fresh "se" counter), .val .uint 256) :: names)
+      (toString (Var.fresh "se" (counter + 1))) <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

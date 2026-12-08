@@ -312,4 +312,62 @@ example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
 #print axioms ProducerPower.word_power_checks
 #print axioms ProducerPower.signed_power_check
 #print axioms ProducerPower.capture_signed_readback
+/-- A noncanonical exponent spelling can select the newly captured base.
+The checked readback retains that actual collision instead of shifting its slot. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (scope : ElabScope) (memo : CallMemo) :
+    castCapture C (tyName .int width) (.binop .powW (.name "se7") (.name "se07"))
+        scope ([("se7", .val .uint 256), ("se07", .val .uint 8)], 8) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)])
+        (.declLocal .int (.fresh "se" 8) (some (PowerCaptureTransport.signedReadback width
+          (.binop .powW rfl rfl (.simple (.local .here)) (.simple (.local .here))))))],
+        .name "se8"), ([("se8", .val .int width), ("se7", .val .uint 256),
+          ("se07", .val .uint 8)], 9)), memo) := by
+  have h := ProducerPower.capture_signed_after_word C [("se07", .val .uint 8)] "se07"
+    width 7 valid .here rfl rfl scope memo
+  simpa only [show toString (Var.fresh "se" 7) = "se7" from rfl,
+    show 7 + 1 = 8 from rfl] using h
+
+/-- The actual two primitive casts retain two declarations and both allocations,
+for every supported signed width and arbitrary memo. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (P, u) ← castCapture C "uint" (.name "a")
+      let (Q, z) ← castCapture C (tyName .int width) (.binop .powW u (.name "b"))
+      pure (P ++ Q, z) : ElabM (SProg C × RawExpr))
+        scope ([("a", .val .int width), ("b", .val .uint 8)], 7) memo).map
+        (fun (((code, result), st), m) => ((code.length, result), st, m)) =
+      .ok ((2, .name "se8"), ([("se8", .val .int width), ("se7", .val .uint 256),
+        ("a", .val .int width), ("b", .val .uint 8)], 9), memo) := by
+  rw [ProducerPower.capture_pair_run C [("a", .val .int width), ("b", .val .uint 8)]
+    "a" "b" width 7 [] valid rfl .here rfl rfl (.there .here) rfl rfl scope memo]
+  rfl
+
+/-- First-capture freshness refusal is preserved by the sequential action. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (P, u) ← castCapture C "uint" (.name "se7")
+      let (Q, z) ← castCapture C (tyName .int 8) (.binop .powW u (.name "b"))
+      pure (P ++ Q, z) : ElabM (SProg C × RawExpr))
+        scope ([("se7", .val .int 8), ("b", .val .uint 8)], 7) memo =
+      .error "se7 is already declared, or names a state variable" := by
+  rw [ProducerPower.capture_pair_run C [("se7", .val .int 8), ("b", .val .uint 8)]
+    "se7" "b" 8 7 [] (by decide) rfl .here rfl rfl (.there .here) rfl rfl scope memo]
+  rfl
+
+/-- Second-capture freshness refusal follows a successful first allocation. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let (P, u) ← castCapture C "uint" (.name "a")
+      let (Q, z) ← castCapture C (tyName .int 8) (.binop .powW u (.name "se8"))
+      pure (P ++ Q, z) : ElabM (SProg C × RawExpr))
+        scope ([("a", .val .int 8), ("se8", .val .uint 8)], 7) memo =
+      .error "se8 is already declared, or names a state variable" := by
+  rw [ProducerPower.capture_pair_run C [("a", .val .int 8), ("se8", .val .uint 8)]
+    "a" "se8" 8 7 [] (by decide) rfl .here rfl rfl (.there .here) rfl rfl scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_signed_after_word
+#print axioms ProducerPower.capture_pair_run
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
