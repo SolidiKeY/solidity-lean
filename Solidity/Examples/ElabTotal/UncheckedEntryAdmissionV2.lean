@@ -1158,4 +1158,17 @@ private theorem prepared_actual_entry [FreshNames] (body : List RawStmt)
   rw [UncheckedQuotRemProducerV2.elabStmtP_eq]
   exact prepared_actual_step _ _ counter memo
 
+/-- Actual public Solidity comparison hoisting retains the complete public conversion action.
+This does not unfold the private partial call core or determine its outcome. -/
+private theorem prepared_public_hoist [FreshNames] (counter : Nat) (memo : CallMemo) :
+    Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    (do let (P, e) ← Solidity.hoist probeContract preparedConversion
+        pure (P, RawExpr.binop .lt e (.num 0)))
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  unfold Solidity.hoist
+  exact prepared_condition_hoist _ _
+    (panicProducerWithCallbacks probeContract (Solidity.elabStmtP probeContract)
+      (@Solidity.elabCallRet probeContract _)) counter memo
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
