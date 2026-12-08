@@ -161,21 +161,26 @@ exact-theorem review H7326 requires before binding; it binds nothing and no modu
 (only the generated root `SolidityExamples.lean`).
 
 **Census.** `census` has one entry per corpus module under `Solidity.Examples.Benchmark`
-and, for every function of a corpus contract with a `requires`/`ensures`/`assignable` clause
-(`specifiedFns`), its recorded verdict: `f ✓ t` proved by the theorem `t` (`spec_f` when `t` is
-omitted), `f ✗ t` refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of
-its obligation `spec[C]{f}` where one exists (checked by `rfl` when the entry elaborates).  A
-module with an unknown carries its module-map fragment row verbatim, which records the stuck goal
-and the missing closer or rule.  The proved statement is `⊢ spec[C]{f}` and the refuted one
-`¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation solkey synthesizes,
-never restated or weakened.  Verdicts concern the modelled contracts only.
+and, for every specified function of a corpus contract, its recorded verdict.  A function is
+specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`) or when its
+module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
+invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
+refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
+where one exists (checked by `rfl` when the entry elaborates).  A module with an unknown carries
+its module-map fragment row verbatim (`docs/module-map/examples.d/bc-*.md`), which records the
+stuck goal and the missing closer or rule.  `Coin` has no row (its docstring is quoted), and
+`RoleMint`'s row gives no verdict for `getRoleAdmin` (appended to the row).  The proved statement is `⊢ spec[C]{f}`
+and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
+solkey synthesizes, never restated or weakened.  Verdicts concern the modelled contracts only.
 
 **Candidate.** `CorpusVerdictsClosed`: every proved and every refuted entry holds at exactly that
 type.  `corpusVerdictsClosed` proves it by citing each named theorem (`bench_close` checks the
 theorem's type against the entry).  `#bench_census` fails unless the census modules are exactly
-the imported corpus modules and, for every corpus contract, the census functions are exactly its
-specified functions, each once: proved, refuted and unknown partition them.  The governance
-UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
+the imported corpus modules and, for every corpus contract, the census lists each function at
+most once, every function with clauses, and every function whose obligation a declaration of its
+module states: proved, refuted and unknown partition the specified functions.  A refutation by an
+unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; its function stays unknown
+(`WrappedEther`).  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
 
 namespace Solidity.Examples.Benchmark.CorpusStatement
 
@@ -227,13 +232,17 @@ def Spec.Holds (s : Spec) : Prop := s.verdict.Holds
 def ContractEntry.Holds (c : ContractEntry) : Prop := AllHold Spec.Holds c.specs
 def Entry.Holds (e : Entry) : Prop := AllHold ContractEntry.Holds e.contracts
 
-/-- A function is specified when it has a clause and no `skip`. -/
+/-- A function has clauses when it has a `requires`, `ensures` or `assignable` and no `skip`. -/
 def specified (d : FunDecl) : Bool :=
   !d.spec.skip && (!d.spec.requires.isEmpty || !d.spec.ensures.isEmpty || d.spec.assignable.isSome)
 
-/-- The specified functions of a contract, the constructor first. -/
+/-- The functions of a contract with clauses, the constructor first. -/
 def specifiedFns (C : Contract) : List String :=
   (if C.ctor.any specified then ["constructor"] else []) ++ (C.funs.filter (specified ·.2)).map (·.1)
+
+/-- Every function of a contract, the constructor first. -/
+def allFns (C : Contract) : List String :=
+  (if C.ctor.isSome then ["constructor"] else []) ++ C.funs.map (·.1)
 
 declare_syntax_cat bench_verdict
 syntax ident " ✓" (ppSpace ident)? : bench_verdict
@@ -293,7 +302,9 @@ def census : List Entry := [
   md% Algorithms.Reverse "In-place storage-array reversal; entry-state element and length specification." {
   Reverse: [reverse ⁇ correctnessTarget] }, md% Algorithms.Sum { }, md% Bytes.ByteAt { ByteAt: [byteAt ✓] },
   md% Bytes.Bytes32Cast { Bytes32Cast: [toBytes32 ✓, toUint256 ✓, uintRoundTrip ✓, bytesRoundTrip ✓] },
-  md% Bytes.ConcatLength { }, md% Bytes.EncodePackedLength { EncodePackedLength: [documented ✓, packedValues ✓] },
+  md% Bytes.ConcatLength "Solidity 0.8.28 docs `bytes.concat`/`string.concat` contract `C`; its two length `assert`s unknown (`sol_prove` exhausts heartbeats over byte-wise copies; needs a concat length rule)." {
+  ConcatLength: [f ⁇ concatTarget] }, md% Bytes.EncodePackedLength { EncodePackedLength: [documented ✓,
+  packedValues ✓] },
   md% Bytes.HexDigit "OpenZeppelin 5.3.0 `HEX_DIGITS[value & 0xf]` lookup; ASCII digit clauses unknown (closer lacks mask-as-modulo and symbolic `bytes16` byte); two lookups proved concretely." {
   HexDigit: [hexDigit ⁇ hexDigitTarget] },
   md% Bytes.SliceCopy "Calldata `bytes` slice copied to storage (Solidity 0.8.28 docs \"Array Slices\" and data-location copies): stored length clause unknown (`sol_prove` exhausts heartbeats; elementwise clause unstatable over calldata)." {
@@ -369,7 +380,7 @@ def census : List Entry := [
   md% Inheritance.ExplicitBase { Derived: [BaseBase_g ✓, Base_g ✓, f ✓, g ✓] }, md% Inheritance.ModifierOrder {
   D: [constructor ✓, f ✓] }, md% Inheritance.ModifierOverride { C: [constructor ✓, A_f3 ✓, getData ✓] },
   md% Inheritance.ModifierStacking { C: [f ✓] }, md% Inheritance.SuperInConstructor { D: [constructor ✓, A_f ✓, B_f ✓,
-  C_f ✓, f ✓] }, md% Inheritance.UsingFor { C: [D_double ✓, f ✓] }, md% Mapping { Mapping: [set ✓, remove ✓],
+  C_f ✓, f ✓] }, md% Inheritance.UsingFor { C: [D_double ✓, f ✓] }, md% Mapping { Mapping: [set ✓, remove ✓, get ✓],
   NestedMapping: [set ✓ spec_nested_set, remove ✓ spec_nested_remove] },
   md% MathLib.Average "OpenZeppelin v4.9.6 `Math.average` (`(a & b) + (a ^ b) / 2`): exact floor-average target, overflow-free form. Unknown: bitwise carry identity over `uintBitwise` missing." {
   Average: [average ⁇ averageTarget] },
@@ -408,11 +419,19 @@ def census : List Entry := [
   md% Patterns.Withdrawal "Solidity docs WithdrawalContract pull payments: constructor and withdraw proved; becomeRichest retained as unknown (quantified mapping-save leaf against the snapshot)." {
   WithdrawalContract: [constructor ✓, becomeRichest ⁇ becomeRichest_obligation, withdraw ✓] }, md% Purchase { },
   md% SimpleStorage { SimpleStorage: [set ✓, get ✓] }, md% SolcVerify.CaseAnalysisSimple {
-  CaseAnalysisSimple: [correct ✓ correct_spec, wrongdefault ✗ wrongdefault_refuted] }, md% SolcVerify.DoWhile { },
-  md% SolcVerify.LoopInvar { }, md% SolcVerify.OldExpr { OldExpr: [changeOwnerCorrect ✓ changeOwnerCorrect_spec,
-  changeOwnerIncorrect ✗ changeOwnerIncorrect_refuted, increment ✓ increment_spec] }, md% SolcVerify.OverflowSpec { },
-  md% SolcVerify.Simple { }, md% SolcVerify.Storage { Storage: [changeOwner ✓ changeOwner_spec, set ✓ set_spec,
-  update ✓ update_spec, clear ✓ clear_spec] }, md% SolcVerify.StructMapping { },
+  CaseAnalysisSimple: [correct ✓ correct_spec, wrongdefault ✗ wrongdefault_refuted] },
+  md% SolcVerify.DoWhile "solc-verify `do … while` invariants; all four unknown (invariant not inductive, or needs an inferred bound)." {
+  DoWhile: [f1 ⁇ f1_target, f2 ⁇ f2_target, f3 ⁇ f3_target, f4 ⁇ f4_target] },
+  md% SolcVerify.LoopInvar "solc-verify loop invariants with `assert`; two proved, two refuted (`sol_refute`), `forLoop` unknown." {
+  LoopInvar: [correct ✓ correct_spec, cannotProveWithoutInvariant ✓ cannotProveWithoutInvariant_spec,
+  doesNotHoldOnEntry ✗ doesNotHoldOnEntry_refuted, isNotMaintainedByLoop ✗ isNotMaintainedByLoop_refuted,
+  forLoop ⁇ forLoop_target] }, md% SolcVerify.OldExpr { OldExpr: [changeOwnerCorrect ✓ changeOwnerCorrect_spec,
+  changeOwnerIncorrect ✗ changeOwnerIncorrect_refuted, increment ✓ increment_spec, constructor ✓ constructor_spec] },
+  md% SolcVerify.OverflowSpec { Overflow: [inc ✓ inc_spec, set ✗ set_refuted] }, md% SolcVerify.Simple {
+  Simple: [constructor ✓ constructor_spec, add ✓ add_spec, add_incorrect ✗ add_incorrect_refuted,
+  add_incorrect_2 ✓ add_incorrect_2_spec] }, md% SolcVerify.Storage { Storage: [changeOwner ✓ changeOwner_spec,
+  set ✓ set_spec, update ✓ update_spec, clear ✓ clear_spec, constructor ✓ constructor_spec] },
+  md% SolcVerify.StructMapping { C: [f ✓ f_spec] },
   md% SolkeyBench.AccessRestriction "solkey 50a1469 `benchmark/AccessRestriction.sol`, modifiers inlined: `changeOwner` proved. `disown` unknown: owner = 0 after `delAt` (delete) not closed. `forceOwnerChange` unknown: `x & 0 == 1` branch not refuted (bitwise-and closer missing) and refund needs the pay ledger rule." {
   AccessRestriction: [changeOwner ✓, disown ⁇ disown_obligation, forceOwnerChange ⁇ forceOwnerChange_obligation] },
   md% SolkeyBench.Fund "solkey 50a1469 `benchmark/Fund.sol`: `withdraw` unknown: cleared share, oldNet debit and mapping frame after save/pay; mapping-frame closure and pay ledger rule missing." {
@@ -428,11 +447,12 @@ def census : List Entry := [
   md% SolkeyBench.WithdrawalContract "solkey 50a1469 `benchmark/WithdrawalContract.sol`: constructor proved. `becomeRichest` unknown: credit to old richest and mapping frame; `withdraw` unknown: as Fund." {
   WithdrawalContract: [constructor ✓, becomeRichest ⁇ becomeRichest_obligation, withdraw ⁇ withdraw_obligation] },
   md% SolkeyData.ArrayRemoveByShifting "solkey real-world shift-remove with its bounds clause and concrete `test`; both unknown at the loop leaves." {
-  ArrayRemoveByShifting: [remove ⁇ removeTarget] },
+  ArrayRemoveByShifting: [remove ⁇ removeTarget, test ⁇ testTarget] },
   md% SolkeyData.ArrayRemoveByShiftingOpen "solkey's open variant: full shift specification, unknown (the invariant cannot read the entry state)." {
   ArrayRemoveByShifting: [remove ⁇ removeTarget] },
   md% SolkeyData.ArrayReplaceFromEnd "Swap-with-last removal; length clause and `test` proved, element clauses unknown past `delAt`." {
-  ArrayReplaceFromEnd: [remove ⁇ removeTarget] }, md% SolkeyData.Enum { Enum: [get ✓, set ✓, cancel ✓, reset ✓] },
+  ArrayReplaceFromEnd: [remove ⁇ removeTarget, test ✓] }, md% SolkeyData.Enum { Enum: [get ✓, set ✓, cancel ✓,
+  reset ✓] },
   md% SolkeyData.IterableMapping "Struct-of-array-and-mappings with three class invariants; every clause by hand, obligations unknown." {
   IterableMapping: [setInMapping ⁇ setInMappingTarget, getFromMap ⁇ getFromMapTarget,
   getKeyAtIndex ⁇ getKeyAtIndexTarget, sizeOfMapping ⁇ sizeOfMappingTarget,
@@ -462,8 +482,8 @@ def census : List Entry := [
   OZOwnable2Step: [constructor ✓, owner ✓, renounceOwnership ✓, pendingOwner ✓, transferOwnership ✓,
   acceptOwnership ✓] }, md% SolkeyOz.OZPausable { OZPausable: [constructor ✓, paused ✓, normalProcess ✓,
   drasticMeasure ✓, pause ✓, unpause ✓] }, md% SolkeyOz.OZReentrancyGuard { OZReentrancyGuard: [callback ✓,
-  countLocalRecursive ✓, guardedCheckEntered ✓, unguardedCheckNotEntered ✓] }, md% SolkeyOz.SolmateOwned {
-  SolmateOwned: [constructor ✓, setOwner ✓] },
+  countLocalRecursive ✓, guardedCheckEntered ✓, unguardedCheckNotEntered ✓, constructor ✓] },
+  md% SolkeyOz.SolmateOwned { SolmateOwned: [constructor ✓, setOwner ✓] },
   md% Swc.HashForEther "SWC-100 `visibility_not_set.sol`, default visibility written `public`: `_sendWinnings` (pays only a winner, `uint32(msg.sender) == 0`) refuted by a run paying account 1. `withdrawWinnings` proved." {
   HashForEther: [_sendWinnings ⁇ sendWinnings_obligation, withdrawWinnings ✓] }, md% Swc.HashForEtherFixed {
   HashForEther: [withdrawWinnings ✓] },
@@ -559,16 +579,47 @@ theorem corpusVerdictsClosed : CorpusVerdictsClosed := by bench_close
 
 /-! ## The census check -/
 
-/-- The census functions of the contract constant `c`, empty when it is not listed. -/
-def censusFns (c : Lean.Name) : List String :=
-  census.flatMap fun e => e.contracts.flatMap fun u => if u.name == c then u.specs.map (·.fn) else []
+/-- The census entries of the contract constant `c`, empty when it is not listed. -/
+def censusSpecs (c : Lean.Name) : List Spec :=
+  census.flatMap fun e => e.contracts.flatMap fun u => if u.name == c then u.specs else []
+
+/-- The census lists each function of `C` (constant `c`) at most once, every function with
+clauses, and otherwise only functions of `C` whose verdict names a corpus declaration. -/
+def contractOk (C : Contract) (c : Lean.Name) : Bool :=
+  let fns := (censusSpecs c).map (·.fn)
+  fns.eraseDups.length == fns.length && (specifiedFns C).all fns.contains &&
+    (censusSpecs c).all fun s => (allFns C).contains s.fn &&
+      ((specifiedFns C).contains s.fn || !(s.verdict matches .unknown none))
+
+/-- Fails when a function of `c` that the census omits has a declaration in `c`'s module stating
+its obligation: a theorem of type `⊢ spec[c]{f}` or `¬ ⊢ spec[c]{f}`, or a definition equal to
+`spec[c]{f}`. A function whose obligation does not elaborate has no such declaration. -/
+def unlistedCheck (c : Lean.Name) (fns : List String) : TermElabM Unit := do
+  let env ← getEnv
+  let some i := env.getModuleIdxFor? c | throwError "{c} is not imported"
+  let decls := env.header.moduleData[i.toNat]!.constNames.filterMap fun n =>
+    match env.find? n with
+    | some (.thmInfo t) => some (n, t.type) | some (.defnInfo d) => some (n, d.value) | _ => none
+  for f in fns.filter fun f => !((censusSpecs c).map (·.fn)).contains f do
+    let (cid, fid) := (mkCIdent c, mkIdent (.mkSimple f))
+    let saved ← getThe Core.State
+    let r ← try
+        let φ ← elabTerm (← `(spec[$cid]{ $fid })) none
+        let p ← elabTerm (← `(⊢ spec[$cid]{ $fid })) none
+        synthesizeSyntheticMVarsNoPostponing
+        pure (some (← instantiateMVars φ, ← instantiateMVars p))
+      catch _ => pure none
+    let failed := (← getThe Core.State).messages.hasErrors
+    modifyThe Core.State fun s => { s with messages := saved.messages }
+    let some (φ, p) := r | continue
+    if failed then continue
+    for (n, e) in decls do
+      if (← isDefEq e p) || (← isDefEq e (mkNot p)) || (← isDefEq e φ) then
+        throwError "{c}: `{f}` is not in the census but {n} states its obligation"
 
 /-- `a` and `b` hold the same elements, each once. -/
 def sameOnce (a b : List Lean.Name) : Bool :=
   a.length == b.length && a.eraseDups.length == a.length && a.all b.contains
-
-/-- `a` and `b` hold the same strings, each once. -/
-def sameOnceS (a b : List String) : Bool := sameOnce (a.map .mkSimple) (b.map .mkSimple)
 
 /-- The recorded verdict kind of `f` in the contract `c`. -/
 def verdictOf (c : Lean.Name) (f : String) : String :=
@@ -581,20 +632,24 @@ def censusCounts : Nat × Nat × Nat × Nat :=
   (census.length, vs.count "proved", vs.count "refuted", vs.count "unknown")
 
 /-- Fails unless the census modules are exactly the imported corpus modules, each census contract
-is a contract constant of its module, every corpus contract's specified functions are exactly
-its census functions, each once, and `corpusVerdictsClosed` rests on the standard axioms only. -/
+is a contract constant of its module, every corpus contract passes `contractOk` and
+`unlistedCheck`, and `corpusVerdictsClosed` rests on the standard axioms only. -/
 elab "#bench_census" : command => do
   let env ← getEnv
   let corpus := env.header.moduleNames.toList.filter fun m =>
     (`Solidity.Examples.Benchmark).isPrefixOf m && m != `Solidity.Examples.Benchmark.CorpusStatement
   elabCommand (← `(#guard sameOnce (census.map (·.module)) $(quote corpus)))
   let mut pairs : List (Lean.Name × Lean.Name) := []
+  let mut fns : Array Term := #[]
   for m in corpus do
     let some i := env.getModuleIdx? m | throwError "no module {m}"
     for c in env.header.moduleData[i.toNat]!.constNames do
       if (env.find? c).any (·.type == .const ``Contract []) then
         pairs := (m, c) :: pairs
-        elabCommand (← `(#guard sameOnceS (specifiedFns $(mkCIdent c)) (censusFns $(quote c))))
+        elabCommand (← `(#guard contractOk $(mkCIdent c) $(quote c)))
+        fns := fns.push (← `(($(quote c), allFns $(mkCIdent c))))
+  elabCommand (← `(#eval ([$fns,*] : List (Lean.Name × List String)).forM fun (c, fs) =>
+    unlistedCheck c fs))
   elabCommand (← `(#guard census.all fun e => e.contracts.all fun u =>
     ($(quote pairs) : List (Lean.Name × Lean.Name)).contains (e.module, u.name)))
   let axs ← liftCoreM <| collectAxioms ``corpusVerdictsClosed
@@ -603,7 +658,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (154, 266, 8, 145)
+#guard censusCounts == (154, 278, 12, 152)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 
