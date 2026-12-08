@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
