@@ -2278,6 +2278,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -2464,6 +2465,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocatedFrameLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwnerLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
@@ -2565,6 +2567,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
