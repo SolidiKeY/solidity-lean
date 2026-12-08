@@ -19,13 +19,20 @@ solc keeps a `transient` state variable there (`TSTORE`/`TLOAD`), never in persi
 This module is the bank alone: `TBank` (a word store keyed like persistent storage, by the
 machine's slot terms, so a transient mapping hashes its keys as a persistent one does), its
 operations, a frame journal (`TState`) and the representation of the typed model's transient
-roots in it (`ReprTransient`, the transient half of `ReprStore`: the same layout, another bank).
-The machine's `TLOAD`/`TSTORE` and the compiler's use of them are built on these exports.
+roots in it (`ReprTransient`: `ReprStore`'s layout, read in this bank).
+The machine's `TLOAD`/`TSTORE`, the compiler's use of them, and the split of `ReprStore` into
+its persistent roots alone (which `Repr.lean` today asks of every root, transient ones included)
+are built on these exports; this module changes none of them.
+
+The bank is the executing contract's: EIP-1153 keys transient storage by account and key, and a
+snapshot covers every account; one account is what the machine models.  `TSTORE` in a static
+context (which fails) is the machine's concern, not the bank's.
 
 The laws: read after write at the same and at another key (`tload_tstore_same`,
 `tload_tstore_other`), the banks' independence (`Banks.tstore_persistent`,
 `Banks.sstore_transient`), rollback restores the snapshot (`TState.rollback_begin`,
-`TState.rollback_of_snaps`), reset reads zero (`tload_reset`), and the representation is kept
+`TState.rollback_of_snaps`, nested: `TState.Frame.rollback_begin`), reset reads zero
+(`tload_reset`), and the representation is kept
 by a transient root write (`ReprTransient.write`) and established by reset
 (`ReprTransient.reset`, and `ReprTransient.init` for a fresh contract).
 
@@ -137,16 +144,22 @@ structure TState where
 
 namespace TState
 
-/-- A transaction's start: an empty bank, no frame open. -/
+/-- An empty bank, no frame open: the state before the transaction's top-level message. -/
 def init : TState := ⟨.empty, []⟩
 
 /-- A call frame begins: snapshot the bank. -/
 def begin (t : TState) : TState := ⟨t.bank, t.bank :: t.snaps⟩
 
-/-- A call frame returns: keep the bank, drop its snapshot. -/
+/-- A transaction's start: the top-level message is a frame too (the specs' `process_message`
+snapshots for every message), so its revert gives back the empty bank. -/
+def start : TState := init.begin
+
+/-- A call frame returns: keep the bank, drop its snapshot.  With no frame open (`snaps = []`,
+which `start` and balanced frames never reach) it changes nothing. -/
 def commit (t : TState) : TState := ⟨t.bank, t.snaps.tail⟩
 
-/-- A call frame reverts: the bank as it was when the frame began. -/
+/-- A call frame reverts: the bank as it was when the frame began.  With no frame open it
+changes nothing; `start` opens the top-level one. -/
 def rollback (t : TState) : TState :=
   match t.snaps with
   | [] => t
@@ -163,6 +176,30 @@ revert gives back the state at the frame's entry. -/
 theorem rollback_of_snaps (t t' : TState) (h : t'.snaps = t.bank :: t.snaps) :
     t'.rollback = t := by
   cases t'; simp only at h; subst h; rfl
+
+/-- `Frame t t'`: running inside the current frame (writes, nested frames that return or
+revert) leads from `t` to `t'` and leaves the open frames' snapshots as they were. -/
+inductive Frame : TState → TState → Prop
+  | refl (t : TState) : Frame t t
+  | tstore {t t' : TState} (s : Slot) (v : Nat) : Frame t t' → Frame t (t'.tstore s v)
+  | commit {t t' t'' : TState} : Frame t t' → Frame t'.begin t'' → Frame t t''.commit
+  | rollback {t t' t'' : TState} : Frame t t' → Frame t'.begin t'' → Frame t t''.rollback
+
+/-- A frame's run keeps the snapshot stack. -/
+theorem Frame.snaps {t t' : TState} (h : Frame t t') : t'.snaps = t.snaps := by
+  induction h with
+  | refl => rfl
+  | tstore _ _ _ ih => exact ih
+  | commit _ _ ih₁ ih₂ =>
+    show (_ : TState).snaps.tail = _; rw [ih₂]; exact ih₁
+  | rollback _ _ ih₁ ih₂ =>
+    rename_i t₂ t₃ _ _
+    rw [rollback_of_snaps t₂ t₃ (by rw [ih₂]; rfl)]; exact ih₁
+
+/-- **Nested frames.**  A frame that begins, runs any balanced code (writes, inner frames that
+return or revert) and reverts gives back the state at its entry. -/
+theorem Frame.rollback_begin {t t' : TState} (h : Frame t.begin t') : t'.rollback = t :=
+  rollback_of_snaps t t' h.snaps
 
 /-- A frame that begins and reverts changes nothing. -/
 @[simp] theorem rollback_begin (t : TState) : t.begin.rollback = t := rfl

@@ -6,7 +6,8 @@ import Solidity.Semantics.RunFuel
 
 The RedTeam witness `Examples/RedTeam/Backend/TransientSstore.lean` compiles `t = 7;` for
 `uint transient t;` to an `SSTORE`.  Here the same contract and statement go through the bank of
-`Evm/Transient.lean`, as EIP-1153 and solc place them: the write is a `TSTORE` at `t`'s slot,
+`Evm/Transient.lean`, as EIP-1153 and solc place them: the write is taken to be a `TSTORE` at
+`t`'s slot (`after`, written here by hand: the compiler does not emit it yet),
 `TLOAD` reads `7` back, persistent slot `0` still reads `0`, the representation holds after the
 root write, and the value does not outlive the transaction.  The revert control: a frame that
 writes `7` and reverts leaves the bank as it found it.
@@ -91,12 +92,25 @@ example : (TState.init.begin.tstore (rootSlot C "t") 7).commit.bank.tload
     (rootSlot C "t") = 7 := by
   rw [TState.commit_begin_tstore]; decide
 
+/-- The top-level message is a frame: its revert gives back the empty bank. -/
+example : (TState.start.tstore (rootSlot C "t") 7).rollback = TState.init := rfl
+
+/-- Nested control: an inner frame writes `7` and returns, an outer frame then reverts; the
+outer revert undoes the inner write too (the specs' snapshot per message). -/
+example : ((TState.start.begin.begin.tstore (rootSlot C "t") 7).commit.rollback.bank.tload
+    (rootSlot C "t")) = 0 := rfl
+
+/-- The same through `Frame`: any balanced run inside the outer frame is undone. -/
+example : (TState.start.begin.begin.tstore (rootSlot C "t") 7).commit.rollback = TState.start :=
+  TState.Frame.rollback_begin (.commit (.refl _) (.tstore _ _ (.refl _)))
+
 -- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``P_through_bank, ``repr_after_reset, ``ReprTransient.init,
       ``ReprTransient.write, ``ReprTransient.reset,
-      ``ReprTransient.rollback, ``TState.rollback_of_snaps, ``TBank.tload_tstore_same,
+      ``ReprTransient.rollback, ``TState.rollback_of_snaps, ``TState.Frame.rollback_begin,
+      ``TBank.tload_tstore_same,
       ``TBank.tload_tstore_other, ``Banks.tstore_persistent, ``Banks.sstore_transient,
       ``TBank.tload_reset, ``TState.endTx_tload] do
     let dependencies ← collectAxioms target
