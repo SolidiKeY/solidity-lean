@@ -1,3 +1,4 @@
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 
@@ -187,6 +188,31 @@ theorem captures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     exact ⟨_,targetRun n,matched.2.2⟩
 #print axioms captures_matching
 #print axioms captures_simulates
+open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
+/-- Exact raw producer lookup and actual Source resolution select the same
+aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
+the mapping is derived from the retained spelling order, not assumed. -/
+theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
+    (resolved : E.resolve names scope x = some (.loc source.toNat))
+    (bits : Nat) (metadata : List (String × Nat))
+    (found : Semantics.lookupBy x locals = some (.val .int bits metadata)) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals x = some ⟨.val .int bits metadata,input⟩ ∧
+      m.slot source = ⟨.val .int,input⟩ := by
+  obtain ⟨input, selected⟩ := UncheckedNegationProducerV2.rawFind_exists locals x _ found
+  have atSource : names.idxOf? x = some source.toNat := by
+    cases Source.Env.resolve_sound resolved with
+    | inLocals i index => exact index
+  have position := UncheckedNegationProducerV2.rawFind_position locals x
+  rw [selected, Option.map_some, retained, atSource] at position
+  exact ⟨input, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 input
+    ((aligned.positional source).trans (Option.some.inj position).symm)⟩
+
+#print axioms raw_local_mapped
+
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
   .assign .assign (.ident dest) (.unaryPrefix .neg (.ident operand))
