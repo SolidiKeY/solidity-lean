@@ -393,4 +393,231 @@ theorem continue_post_slots [FreshNames] (outer : LoopFlags) (sc : ElabScope)
   have post := seen.outgoing_world
   exact ⟨post.2.2.1, post.2.2.2⟩
 
+/-- A visited outer block expands into a child with both actually reached
+finishing guards, after two allocations, with arbitrary reader and memo. -/
+theorem block_child_guards [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let b := FreshNames.name "brk" n
+    let c := FreshNames.name "cnt" (n + 1)
+    let final := { entry outer with brk := some b, cnt := some c }
+    ∃ child : ListSpine none sc names start
+        [.block [.brk], .block [.cont], .setBool "tick" true] (entry outer) (locals, n) memo
+        [.block [.setBool b true], .ite (.unop .not (.name b))
+          [.block [.setBool c true], .ite (.unop .not (.name c)) [.setBool "tick" true] []] []]
+        [.brk, .cnt] final (locals, n + 1 + 1) memo,
+      GuardVisit child [b] ∧ GuardVisit child [c] ∧
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin (entry outer) n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let b := FreshNames.name "brk" n
+  let c := FreshNames.name "cnt" (n + 1)
+  let final := { entry outer with brk := some b, cnt := some c }
+  let body : List RawStmt := [.block [.brk], .block [.cont], .setBool "tick" true]
+  let lowered : List RawStmt := [.block [.setBool b true], .ite (.unop .not (.name b))
+    [.block [.setBool c true], .ite (.unop .not (.name c)) [.setBool "tick" true] []] []]
+  have grow : n ≤ n + 1 + 1 := Nat.le_trans (Nat.le_succ n) (Nat.le_succ (n + 1))
+  have child := guarded_spine outer sc locals memo extra start
+  have run := (block_run_success_iff none body (.block lowered) [.brk, .cnt]
+    (entry outer) final sc (locals, n) (locals, n + 1 + 1) memo memo).mpr
+      ⟨lowered, [.brk, .cnt], child.run, rfl, rfl⟩
+  have headR : SpineHead none sc names start (.block body) (.block lowered) [.brk, .cnt]
+      (entry outer) final (locals, n) (locals, n + 1 + 1) memo memo :=
+    ⟨run, rfl, rfl, grow, Nat.le_refl _, grow⟩
+  let tail : ListSpine none sc names start [] final (locals, n + 1 + 1) memo
+      [] [] final (locals, n + 1 + 1) memo := .nil grow
+  let parent : ListSpine none sc names start [.block body] (entry outer) (locals, n) memo
+      [.block lowered] [.brk, .cnt] final (locals, n + 1 + 1) memo :=
+    .emptyTail headR rfl rfl tail
+  have seen : HeadVisit parent headR := .hereEmpty (abrupt := rfl) (notJump := rfl) headR tail
+  obtain ⟨actual, kinds, shape, metadata, expanded, origins⟩ := seen.block_body_spine
+  have same : actual = lowered := (RawStmt.block.inj shape).symm
+  subst actual
+  have kindsEq : kinds = [.brk, .cnt] := metadata.symm
+  subst kinds
+  exact ⟨expanded, (guarded_concrete_visits outer sc locals memo extra start).1,
+    (guarded_concrete_visits outer sc locals memo extra start).2, origins⟩
+
+/-- Checked wrappers expand even outside loops: empty child worlds and arbitrary
+held flags, return slots, checked mode, scope and memo are all threaded exactly. -/
+theorem checked_empty_child [FreshNames] (mode : OFMode) (inside : Bool)
+    (rs : Option (List String)) (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := inside }
+    ∃ child : ListSpine rs sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
+      ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := inside }
+  have body : ListSpine rs sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo :=
+    .nil (Nat.le_refl _)
+  have metadata : ([] : List Abrupt) = (if fl.inLoop then [] else []) := by cases inside <;> rfl
+  have run := (checked_run_success_iff mode rs [] (.checked mode []) [] fl fl sc
+    (locals, n) (locals, n) memo memo).mpr ⟨[], [], body.run, rfl, metadata⟩
+  have headR : SpineHead rs sc names start (.checked mode []) (.checked mode []) [] fl fl
+      (locals, n) (locals, n) memo memo :=
+    ⟨run, rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩
+  let parent : ListSpine rs sc names start [.checked mode []] fl (locals, n) memo
+      [.checked mode []] [] fl (locals, n) memo := .quiet headR rfl body
+  have seen : HeadVisit parent headR := .hereQuiet (quiet := rfl) headR body
+  obtain ⟨actual, kinds, shape, metadata, expanded, origins⟩ := seen.checked_body_spine
+  have same : actual = [] := (RawStmt.checked.inj shape).2.symm
+  subst actual
+  have kindsEq : kinds = [] := by
+    have actualRun := expanded.run
+    rw [LowerKernel.fixed.1] at actualRun
+    change Except.ok ((((([] : List RawStmt), []), fl), (locals, n)), memo) = _ at actualRun
+    cases actualRun
+    rfl
+  subst kinds
+  exact ⟨expanded, origins⟩
+
+/-- A visited unchecked body really reaches a guard reusing any held alias,
+including aliases shared with other slots, without changing its complete world. -/
+theorem unchecked_alias_child_guard [FreshNames] (alias : String) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with brk := some alias, inLoop := true }
+    ∃ child : ListSpine none sc names start [.block [.brk], .setBool "tick" true]
+        fl (locals, n) memo
+        [.block [.setBool alias true], .ite (spineGuard [alias]) [.setBool "tick" true] []]
+        [.brk] fl (locals, n) memo,
+      GuardVisit child [alias] ∧
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with brk := some alias, inLoop := true }
+  let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+  let lowered : List RawStmt :=
+    [.block [.setBool alias true], .ite (spineGuard [alias]) [.setBool "tick" true] []]
+  have headB : SpineHead none sc names start (.block [.brk]) (.block [.setBool alias true])
+      [.brk] fl fl (locals, n) (locals, n) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tick : SpineHead none sc names start (.setBool "tick" true) (.setBool "tick" true)
+      [] fl fl (locals, n) (locals, n) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  let tail : ListSpine none sc names start [.setBool "tick" true] fl (locals, n) memo
+      [.setBool "tick" true] [] fl (locals, n) memo :=
+    .quiet tick rfl (.nil (Nat.le_refl _))
+  have guardR : SpineGuard [.brk] fl sc (locals, n) memo names start [alias] fl n := by
+    refine ⟨rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  let child : ListSpine none sc names start body fl (locals, n) memo
+      lowered [.brk] fl (locals, n) memo := .guardedTail headB rfl rfl tail rfl guardR
+  have reached : GuardVisit child [alias] :=
+    .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) headB tail guardR
+  have run := (unchecked_run_success_iff none body (.unchecked lowered) [.brk]
+    fl fl sc (locals, n) (locals, n) memo memo).mpr ⟨lowered, [.brk], child.run, rfl, rfl⟩
+  have headR : SpineHead none sc names start (.unchecked body) (.unchecked lowered) [.brk]
+      fl fl (locals, n) (locals, n) memo memo :=
+    ⟨run, rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩
+  let empty : ListSpine none sc names start [] fl (locals, n) memo
+      [] [] fl (locals, n) memo := .nil (Nat.le_refl _)
+  let parent : ListSpine none sc names start [.unchecked body] fl (locals, n) memo
+      [.unchecked lowered] [.brk] fl (locals, n) memo := .emptyTail headR rfl rfl empty
+  have seen : HeadVisit parent headR := .hereEmpty (abrupt := rfl) (notJump := rfl) headR empty
+  obtain ⟨actual, kinds, shape, metadata, expanded, origins⟩ := seen.unchecked_body_spine
+  have same : actual = lowered := (RawStmt.unchecked.inj shape).symm
+  subst actual
+  have kindsEq : kinds = [.brk] := metadata.symm
+  subst kinds
+  exact ⟨expanded, reached, origins⟩
+
+/-- A preceding allocating sibling advances the wrapper's entry counter;
+its child's reached guard is still attributed to the original earlier caller. -/
+theorem shifted_block_child_guard [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let b := FreshNames.name "brk" n
+    let c := FreshNames.name "cnt" (n + 1)
+    let mid := { entry outer with brk := some b }
+    let final := { entry outer with brk := some b, cnt := some c }
+    n < n + 1 ∧ ∃ child : ListSpine none sc names start
+        [.block [.cont], .setBool "tick" true] mid (locals, n + 1) memo
+        [.block [.setBool c true], .ite (spineGuard [c]) [.setBool "tick" true] []]
+        [.cnt] final (locals, n + 1 + 1) memo,
+      GuardVisit child [c] ∧
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin (entry outer) n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let b := FreshNames.name "brk" n
+  let c := FreshNames.name "cnt" (n + 1)
+  let mid := { entry outer with brk := some b }
+  let final := { entry outer with brk := some b, cnt := some c }
+  let body : List RawStmt := [.block [.cont], .setBool "tick" true]
+  let lowered : List RawStmt :=
+    [.block [.setBool c true], .ite (spineGuard [c]) [.setBool "tick" true] []]
+  have floor : ValuesV2.nextIndex names start ≤ n + 1 + 1 :=
+    Nat.le_trans (Nat.le_succ n) (Nat.le_succ (n + 1))
+  obtain ⟨headB, _, _⟩ := allocating_refusal_prefix outer sc locals memo extra start
+  have headC : SpineHead none sc names start (.block [.cont]) (.block [.setBool c true])
+      [.cnt] mid final (locals, n + 1) (locals, n + 1 + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_succ _, floor⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tick : SpineHead none sc names start (.setBool "tick" true) (.setBool "tick" true)
+      [] final final (locals, n + 1 + 1) (locals, n + 1 + 1) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_refl _, floor, floor⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  let tickTail : ListSpine none sc names start [.setBool "tick" true] final
+      (locals, n + 1 + 1) memo [.setBool "tick" true] [] final (locals, n + 1 + 1) memo :=
+    .quiet tick rfl (.nil floor)
+  have guardC : SpineGuard [.cnt] final sc (locals, n + 1 + 1) memo names start
+      [c] final (n + 1 + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.cnt, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  let child : ListSpine none sc names start body mid (locals, n + 1) memo
+      lowered [.cnt] final (locals, n + 1 + 1) memo :=
+    .guardedTail headC rfl rfl tickTail rfl guardC
+  have reached : GuardVisit child [c] :=
+    .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) headC tickTail guardC
+  have run := (block_run_success_iff none body (.block lowered) [.cnt] mid final sc
+    (locals, n + 1) (locals, n + 1 + 1) memo memo).mpr ⟨lowered, [.cnt], child.run, rfl, rfl⟩
+  have headR : SpineHead none sc names start (.block body) (.block lowered) [.cnt]
+      mid final (locals, n + 1) (locals, n + 1 + 1) memo memo :=
+    ⟨run, rfl, rfl, Nat.le_succ _, Nat.le_succ _, floor⟩
+  let empty : ListSpine none sc names start [] final (locals, n + 1 + 1) memo
+      [] [] final (locals, n + 1 + 1) memo := .nil floor
+  let wrapperTail : ListSpine none sc names start [.block body] mid (locals, n + 1) memo
+      [.block lowered] [.cnt] final (locals, n + 1 + 1) memo := .emptyTail headR rfl rfl empty
+  have guardB : SpineGuard [.brk] final sc (locals, n + 1 + 1) memo names start
+      [b] final (n + 1 + 1) := by
+    refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  let parent : ListSpine none sc names start [.block [.brk], .block body] (entry outer)
+      (locals, n) memo [.block [.setBool b true], .ite (spineGuard [b]) [.block lowered] []]
+      [.brk, .cnt] final (locals, n + 1 + 1) memo :=
+    .guardedTail headB rfl rfl wrapperTail rfl guardB
+  have seen : HeadVisit parent headR :=
+    .guardedTail headB (abrupt := rfl) (notJump := rfl) (tailR := wrapperTail)
+      (nonempty := rfl) (guardR := guardB) (.hereEmpty (abrupt := rfl) (notJump := rfl) headR empty)
+  obtain ⟨actual, kinds, shape, metadata, expanded, origins⟩ := seen.block_body_spine
+  have same : actual = lowered := (RawStmt.block.inj shape).symm
+  subst actual
+  have kindsEq : kinds = [.cnt] := metadata.symm
+  subst kinds
+  exact ⟨Nat.lt_succ_self _, expanded, reached, origins⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples

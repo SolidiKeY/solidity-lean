@@ -507,4 +507,73 @@ theorem HeadVisit.outgoing_world [FreshNames] {rs : Option (List String)} {sc : 
   exact ⟨visit.locals, visit.cache, Nat.le_trans incoming.1 visit.grows,
     fun k x held => origin_lift incoming.2 incoming.1 (origins k x held)⟩
 
+/-- A visited block exposes its actual child spine and attributes every
+reached child guard to the original caller, even when outer metadata is erased. -/
+theorem HeadVisit.block_body_spine [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {body : List RawStmt} {head : RawStmt} {ah : List Abrupt}
+    {incoming outgoing : LoopFlags} {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.block body) head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    ∃ lowered kinds, head = RawStmt.block lowered ∧
+      ah = (if incoming.inLoop then kinds else []) ∧
+      ∃ child : ListSpine rs sc names start body incoming pre m lowered kinds outgoing post m',
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x := by
+  obtain ⟨lowered, kinds, run, shape, metadata⟩ :=
+    (block_run_success_iff rs body head ah incoming outgoing sc pre post m m').mp visit.run
+  let child := list_spine_of_run rs body lowered kinds incoming outgoing sc pre post m m'
+    names start visit.entryFloor run
+  refine ⟨lowered, kinds, shape, metadata, child, ?_⟩
+  intro xs reached x member
+  exact origin_lift seen.incoming_origins.2 seen.incoming_origins.1
+    (reached.root_origins x member)
+
+/-- A visited unchecked exposes its actual child spine and attributes every
+reached child guard to the original caller, even when outer metadata is erased. -/
+theorem HeadVisit.unchecked_body_spine [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {body : List RawStmt} {head : RawStmt} {ah : List Abrupt}
+    {incoming outgoing : LoopFlags} {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.unchecked body) head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    ∃ lowered kinds, head = RawStmt.unchecked lowered ∧
+      ah = (if incoming.inLoop then kinds else []) ∧
+      ∃ child : ListSpine rs sc names start body incoming pre m lowered kinds outgoing post m',
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x := by
+  obtain ⟨lowered, kinds, run, shape, metadata⟩ :=
+    (unchecked_run_success_iff rs body head ah incoming outgoing sc pre post m m').mp visit.run
+  let child := list_spine_of_run rs body lowered kinds incoming outgoing sc pre post m m'
+    names start visit.entryFloor run
+  refine ⟨lowered, kinds, shape, metadata, child, ?_⟩
+  intro xs reached x member
+  exact origin_lift seen.incoming_origins.2 seen.incoming_origins.1
+    (reached.root_origins x member)
+
+/-- A visited checked exposes its actual child spine and attributes every
+reached child guard to the original caller, even when outer metadata is erased. -/
+theorem HeadVisit.checked_body_spine [FreshNames] {rs : Option (List String)} {sc : ElabScope} {mode : OFMode}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {body : List RawStmt} {head : RawStmt} {ah : List Abrupt}
+    {incoming outgoing : LoopFlags} {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.checked mode body) head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    ∃ lowered kinds, head = RawStmt.checked mode lowered ∧
+      ah = (if incoming.inLoop then kinds else []) ∧
+      ∃ child : ListSpine rs sc names start body incoming pre m lowered kinds outgoing post m',
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x := by
+  obtain ⟨lowered, kinds, run, shape, metadata⟩ :=
+    (checked_run_success_iff mode rs body head ah incoming outgoing sc pre post m m').mp visit.run
+  let child := list_spine_of_run rs body lowered kinds incoming outgoing sc pre post m m'
+    names start visit.entryFloor run
+  refine ⟨lowered, kinds, shape, metadata, child, ?_⟩
+  intro xs reached x member
+  exact origin_lift seen.incoming_origins.2 seen.incoming_origins.1
+    (reached.root_origins x member)
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
