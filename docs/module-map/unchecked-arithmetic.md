@@ -276,6 +276,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerPower/Readback.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerQuotRem.lean` | [ls3u-unchecked-quotrem-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-quotrem-producer-binding.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
