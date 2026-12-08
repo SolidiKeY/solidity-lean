@@ -304,13 +304,7 @@ private theorem local_loop_prefix_complete (C : Contract) [FreshNames] (rc : Ela
           have hu : (fun _ : Unit => (pure () : ElabM Unit)) = pure := by
             funext u; cases u; rfl
           simp only [hu, bind_pure] at hw
-          have hm (o : Option RawExpr) (yes : RawExpr → ElabM (ForInStep PUnit))
-              (no : Option RawExpr → ElabM (ForInStep PUnit)) :
-              elabStmtPWith.match_32 (fun _ => ElabM (ForInStep PUnit)) o yes no =
-                local_loop_whole.match_1 (fun _ => ElabM (ForInStep PUnit)) o yes no := by
-            cases o <;> rfl
-          simp only [hm]
-          rw [hw]
+          erw [hw]
           cases hv : local_loop_whole (m := Except String) C st.1 (a3.exprs ++ [c3]) with
           | error err => rfl
           | ok value =>
@@ -406,5 +400,30 @@ private theorem comparison_lift_complete (C : Contract) [FreshNames]
       (comparison_value C Γ a b).map (fun v => ((v, st), memo)) := by
   rw [checkIn, comparison_value_complete]
   cases comparison_value C Γ a b <;> rfl
+
+/-- The actual comparison probe threads its returned memo through the entire continuation. -/
+private theorem comparison_probe_then_complete (C : Contract) [FreshNames] {α : Type}
+    (hoist : RawExpr → ElabM (SProg C × RawExpr))
+    (Γ : NCtx) (a b : RawExpr) (next : Val C Γ.ctx .bool → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (loopExprWith C hoist Γ .bool (.binop .lt a b) "condition" >>= next) sc st memo =
+      match hoist (.binop .lt a b) sc st memo with
+      | .error err => .error err
+      | .ok (((P, _), _), afterMemo) =>
+        if P.isEmpty then
+          match comparison_value C Γ a b with
+          | .error err => .error err
+          | .ok value => next value sc st afterMemo
+        else
+          .error s!"{(RawExpr.binop .lt a b).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+            a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [loop_probe_complete_run, comparison_value_complete]
+  cases h : hoist (.binop .lt a b) sc st memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P, rewritten⟩, after⟩, afterMemo⟩
+    cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
+    cases comparison_value C Γ a b <;> rfl
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
