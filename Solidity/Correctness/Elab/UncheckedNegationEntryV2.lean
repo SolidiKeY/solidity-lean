@@ -621,6 +621,59 @@ theorem powerBody_capture_potential_lt (C : Contract)
 
 #print axioms powerBody_capture_potential_lt
 
+/-- The actual compound-assignment action retains its target refusal, exact
+child errors and complete state/memo threading through the supplied callback. -/
+theorem functional_opAssign (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (op : BinOp) (l r : RawExpr) :
+    functional C k (.hoist (.opAssign op l r)) = (do
+      if l.hasIncDec then
+        throw s!"{(RawExpr.opAssign op l r).toStr}: a compound assignment's value, its target with an effect"
+      let Q ← k (.stmt (.opAssign op l r))
+      pure (Q, l)) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.opAssign op l r).foldConst : ElabM RawExpr) =
+      pure (.opAssign op l r) := rfl
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  change (do
+    if l.hasIncDec then
+      throw s!"{(RawExpr.opAssign op l r).toStr}: a compound assignment's value, its target with an effect"
+    let Q ← elabStmtsPWith C (fun s => k (.stmt s)) [.opAssign op l r]
+    pure (Q, l)) = _
+  rw [stmts_single]
+  simp only [pure_bind]
+
+/-- Every successful compound-assignment hoist returns the original target,
+independently of the callback's program and its returned context and memo. -/
+theorem functional_opAssign_output (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.opAssign op l r)))
+      (fun out => out.2 = l) := by
+  rw [functional_opAssign]
+  repeat first
+    | (with_reducible apply ElabControlProof.obs_pure; rfl)
+    | (with_reducible exact ElabControlProof.obs_throw)
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Compound-assignment output does not increase any nonnegative constructor
+potential. No output invariant or equation is assumed for the child callback. -/
+theorem functional_opAssign_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.opAssign op l r)))
+      (fun out => ElabV3.exprPotential w out.2 ≤
+        ElabV3.exprPotential w (.opAssign op l r)) := by
+  intro sc st memo out st' memo' run
+  rw [functional_opAssign_output C k op l r sc st memo out st' memo' run]
+  simp only [ElabV3.exprPotential]
+  omega
+
+#print axioms functional_opAssign
+#print axioms functional_opAssign_output
+#print axioms functional_opAssign_output_potential
+
 #print axioms opAssign_rank
 #print axioms functional_opAssign_rank_agree
 

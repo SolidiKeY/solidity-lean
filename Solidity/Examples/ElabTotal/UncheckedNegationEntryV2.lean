@@ -41,6 +41,9 @@ variable [FreshNames] (C : Contract)
 #check functional_unchecked_rank_agree
 #check opAssign_rank
 #check functional_opAssign_rank_agree
+#check functional_opAssign
+#check functional_opAssign_output
+#check functional_opAssign_output_potential
 #check powerBodyWeights
 #check powerBody_capture_potential_lt
 
