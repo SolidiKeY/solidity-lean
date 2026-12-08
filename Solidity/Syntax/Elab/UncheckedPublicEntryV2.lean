@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.UncheckedNegationProducerV2
+import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 /-!
 # PN3 closed callback functional
@@ -312,5 +313,108 @@ theorem unchecked_negation_placed (C : Contract) (k : Callbacks C) (Γ : ECtx)
   rw [singleton, unchecked_negation C k Γ d a m n counter rd ra _ memo hd ha,
     UncheckedNegationProducerV2.uncheckedScope_run]
   simp only [UncheckedNegationProducerV2.placedRaw, bind_assoc, pure_bind]
+
+namespace ComputationTransfer
+
+/-- The exact spelling lookup retains metadata and its dependent physical index. -/
+theorem rawFind_eq (Γ : ECtx) (x : String) : UncheckedNegationProducerV2.rawFind Γ x = UncheckedNegationComputationV2.rawFind Γ x := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    simp only [UncheckedNegationProducerV2.rawFind, UncheckedNegationComputationV2.rawFind, ih]
+
+/-- The lower capture preserves allocation, checking and exact failures. -/
+theorem uintCaptureRaw_eq (C : Contract) (a : String) :
+    UncheckedNegationProducerV2.uintCaptureRaw C a = UncheckedNegationComputationV2.uintCaptureRaw C a := by
+  simp only [UncheckedNegationProducerV2.uintCaptureRaw, UncheckedNegationComputationV2.uintCaptureRaw, rawFind_eq]
+  rfl
+
+/-- The lower raw writeback preserves width checks and their ordering. -/
+theorem assignRaw_eq (C : Contract) (rc : ElabRec C) (d r : String) :
+    UncheckedNegationProducerV2.assignRaw C rc d r = UncheckedNegationComputationV2.assignRaw C rc d r := by
+  simp only [UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignRaw, rawFind_eq]
+  rfl
+
+/-- Every capture result retains the same assignment or primitive fallback. -/
+theorem assignCapturedRaw_eq (C : Contract) (rc : ElabRec C) (d : String) (r : RawExpr) :
+    UncheckedNegationProducerV2.assignCapturedRaw C rc d r = UncheckedNegationComputationV2.assignCapturedRaw C rc d r := by
+  cases r <;> simp only [UncheckedNegationProducerV2.assignCapturedRaw, UncheckedNegationComputationV2.assignCapturedRaw, assignRaw_eq]
+
+/-- The lower producer preserves every reader, state and error of the reviewed action. -/
+theorem produceRaw_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.produceRaw C rc n d a = UncheckedNegationComputationV2.produceRaw C rc n d a := by
+  simp only [UncheckedNegationProducerV2.produceRaw, UncheckedNegationComputationV2.produceRaw, uintCaptureRaw_eq, assignCapturedRaw_eq]
+  rfl
+
+/-- Internal record equality; guarded statementRaw remains the installation boundary. -/
+theorem withRawHook_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.withRawHook C rc n d a = UncheckedNegationComputationV2.withRawHook C rc n d a := by
+  simp only [UncheckedNegationProducerV2.withRawHook, UncheckedNegationComputationV2.withRawHook, produceRaw_eq]
+  rfl
+
+/-- Guarded endpoint equality on every source input, including unmatched whole actions. -/
+theorem statementRaw_eq (C : Contract) (rc : ElabRec C) (s : RawStmt) :
+    UncheckedNegationProducerV2.statementRaw C rc s = UncheckedNegationComputationV2.statementRaw C rc s := by
+  simp only [UncheckedNegationProducerV2.statementRaw, UncheckedNegationComputationV2.statementRaw, withRawHook_eq]
+  rfl
+
+/-- The existing functional uses the exact lower guarded endpoint. -/
+theorem statementWith_eq (C : Contract) (k : Callbacks C) :
+    statementWith C k = UncheckedNegationComputationV2.statementRaw C
+      {callbacks C k with elabStmtP := elabStmtPClosedWith C (callbacks C k)} := by
+  funext s
+  exact statementRaw_eq C _ s
+
+/-- The lower guarded endpoint supports the derived closed direct-self callback.
+This does not close the three unrestricted recursive inputs. -/
+theorem statementWith_closed_self (C : Contract) (k : Callbacks C) :
+    statementWith C k = UncheckedNegationComputationV2.statementRaw C
+      {callbacks C k with elabStmtP := statementWith C k} := by
+  exact (Solidity.UncheckedPublicEntryV2.statementWith_closed_self C k).trans
+    (funext fun s => statementRaw_eq C
+      {callbacks C k with elabStmtP := statementWith C k} s)
+
+/-- Callback independence transfers as equality of complete lower producer actions. -/
+theorem producer_callback_independent (C : Contract) (rc other : ElabRec C)
+    (n : Nat) (d a : String) :
+    UncheckedNegationComputationV2.produceRaw C rc n d a =
+      UncheckedNegationComputationV2.produceRaw C other n d a := by
+  rw [← produceRaw_eq, ← produceRaw_eq]
+  exact Solidity.UncheckedPublicEntryV2.producer_callback_independent C rc other n d a
+
+/-- Actual unchecked preprocessing and branch restoration reach the lower producer.
+This retains the finite functional boundary of the original receipt. -/
+theorem unchecked_negation (C : Contract) (k : Callbacks C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    statementWith C (step C k) (.unchecked [.assign (.name d) (.unop .neg (.name a))])
+      sc (Γ,counter) memo =
+    UncheckedNegationProducerV2.uncheckedScope
+      (UncheckedNegationComputationV2.produceRaw C (callbacks C k) n d a)
+      sc (Γ,counter) memo := by
+  rw [Solidity.UncheckedPublicEntryV2.unchecked_negation C k Γ d a m n counter rd ra sc memo hd ha,
+    produceRaw_eq]
+
+
+/-- The finite unchecked placement receipt transfers through actual SProg.chain.
+Both chain errors and the restored context with final counter/memo are retained. -/
+theorem unchecked_negation_placed (C : Contract) (k : Callbacks C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    (callbacks C (step C (step C k))).elabScope Γ.toNCtx
+      [.unchecked [.assign (.name d) (.unop .neg (.name a))]] sc (Γ,counter) memo = (do
+      let ((out,st),mm) ← UncheckedNegationComputationV2.produceRaw C (callbacks C k)
+        n d a {sc with unchecked := true, top := false} (Γ,counter) memo
+      let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out
+      pure ((program,(Γ,st.2)),mm)) := by
+  rw [Solidity.UncheckedPublicEntryV2.unchecked_negation_placed C k Γ d a m n counter rd ra sc memo hd ha]
+  simp only [UncheckedNegationProducerV2.placedRaw, produceRaw_eq, bind_assoc, pure_bind]
+
+end ComputationTransfer
 
 end Solidity.UncheckedPublicEntryV2

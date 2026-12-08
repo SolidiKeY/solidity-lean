@@ -187,47 +187,38 @@ namespace Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.ComputationCompatib
 variable [FreshNames]
 
 /-- The extracted lookup preserves exact caller spelling, metadata and physical slot. -/
-theorem rawFind_eq (Γ : ECtx) (x : String) : UncheckedNegationProducerV2.rawFind Γ x = UncheckedNegationComputationV2.rawFind Γ x := by
-  induction Γ with
-  | nil => rfl
-  | cons row Γ ih =>
-    rcases row with ⟨y,t⟩
-    simp only [UncheckedNegationProducerV2.rawFind, UncheckedNegationComputationV2.rawFind, ih]
+theorem rawFind_eq (Γ : ECtx) (x : String) : UncheckedNegationProducerV2.rawFind Γ x = UncheckedNegationComputationV2.rawFind Γ x :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.rawFind_eq Γ x
 
 /-- The raw capture preserves its complete action, including allocation errors. -/
 theorem uintCaptureRaw_eq (C : Contract) (a : String) :
-    UncheckedNegationProducerV2.uintCaptureRaw C a = UncheckedNegationComputationV2.uintCaptureRaw C a := by
-  simp only [UncheckedNegationProducerV2.uintCaptureRaw, UncheckedNegationComputationV2.uintCaptureRaw, rawFind_eq]
-  rfl
+    UncheckedNegationProducerV2.uintCaptureRaw C a = UncheckedNegationComputationV2.uintCaptureRaw C a :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.uintCaptureRaw_eq C a
 
 /-- The extracted writeback preserves width checks, errors and both state layers. -/
 theorem assignRaw_eq (C : Contract) (rc : ElabRec C) (d r : String) :
-    UncheckedNegationProducerV2.assignRaw C rc d r = UncheckedNegationComputationV2.assignRaw C rc d r := by
-  simp only [UncheckedNegationProducerV2.assignRaw, UncheckedNegationComputationV2.assignRaw, rawFind_eq]
-  rfl
+    UncheckedNegationProducerV2.assignRaw C rc d r = UncheckedNegationComputationV2.assignRaw C rc d r :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.assignRaw_eq C rc d r
 
 /-- All returned expression forms preserve the original assignment fallback. -/
 theorem assignCapturedRaw_eq (C : Contract) (rc : ElabRec C) (d : String) (r : RawExpr) :
-    UncheckedNegationProducerV2.assignCapturedRaw C rc d r = UncheckedNegationComputationV2.assignCapturedRaw C rc d r := by
-  cases r <;> simp only [UncheckedNegationProducerV2.assignCapturedRaw, UncheckedNegationComputationV2.assignCapturedRaw, assignRaw_eq]
+    UncheckedNegationProducerV2.assignCapturedRaw C rc d r = UncheckedNegationComputationV2.assignCapturedRaw C rc d r :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.assignCapturedRaw_eq C rc d r
 
 /-- Extraction preserves the full negation action for every width and callback record. -/
 theorem produceRaw_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
-    UncheckedNegationProducerV2.produceRaw C rc n d a = UncheckedNegationComputationV2.produceRaw C rc n d a := by
-  simp only [UncheckedNegationProducerV2.produceRaw, UncheckedNegationComputationV2.produceRaw, uintCaptureRaw_eq, assignCapturedRaw_eq]
-  rfl
+    UncheckedNegationProducerV2.produceRaw C rc n d a = UncheckedNegationComputationV2.produceRaw C rc n d a :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.produceRaw_eq C rc n d a
 
 /-- The internal hook is identical; this equation does not authorize unguarded installation. -/
 theorem withRawHook_eq (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) :
-    UncheckedNegationProducerV2.withRawHook C rc n d a = UncheckedNegationComputationV2.withRawHook C rc n d a := by
-  simp only [UncheckedNegationProducerV2.withRawHook, UncheckedNegationComputationV2.withRawHook, produceRaw_eq]
-  rfl
+    UncheckedNegationProducerV2.withRawHook C rc n d a = UncheckedNegationComputationV2.withRawHook C rc n d a :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.withRawHook_eq C rc n d a
 
 /-- The guarded endpoint preserves the complete action on all accepted and unmatched inputs. -/
 theorem statementRaw_eq (C : Contract) (rc : ElabRec C) (s : RawStmt) :
-    UncheckedNegationProducerV2.statementRaw C rc s = UncheckedNegationComputationV2.statementRaw C rc s := by
-  simp only [UncheckedNegationProducerV2.statementRaw, UncheckedNegationComputationV2.statementRaw, withRawHook_eq]
-  rfl
+    UncheckedNegationProducerV2.statementRaw C rc s = UncheckedNegationComputationV2.statementRaw C rc s :=
+  Solidity.UncheckedPublicEntryV2.ComputationTransfer.statementRaw_eq C rc s
 
 example : @UncheckedNegationProducerV2.occupied = @UncheckedNegationComputationV2.occupied := rfl
 example : @UncheckedNegationProducerV2.start = @UncheckedNegationComputationV2.start := rfl
