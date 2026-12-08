@@ -565,4 +565,54 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms evalAssignGuard_sequence_run
 #print axioms evalAssignGuard_run
 
+/-- Actual model checked addition admits values outside metadata bounds. -/
+example (bits : Nat) : CheckedArithmetic.add.evalModel ⟨false, bits⟩
+    ⟨200, by decide⟩ ⟨1, by decide⟩ = some ⟨201, by decide⟩ := rfl
+
+/-- Model failure and Source's exact panic payload remain distinct observations. -/
+example : CheckedArithmetic.div.evalModel ⟨true, 7⟩
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨-1, by decide⟩ = none := rfl
+
+example (D : Solidity.Source.Layout) :
+    Solidity.Source.binVal true IntegerOp.div.toSource
+      (.int (-((2^255 : Nat) : Int)) (by decide) : Value D (.integer ⟨true, 7⟩))
+      (.int (-1) (by decide)) =
+      .error (.revert (Solidity.Source.panicData .arithmetic)) := rfl
+
+example (D : Solidity.Source.Layout) :
+    Solidity.Source.binVal true IntegerOp.div.toSource
+      (.int 200 (by decide) : Value D uint7) (.int 0 (by decide)) =
+      .error (.revert (Solidity.Source.panicData .divZero)) := rfl
+
+example (D : Solidity.Source.Layout) (op : CheckedArithmetic) (t : Integer)
+    (a b : Value D (.integer t)) :
+    Solidity.Source.binVal true op.toInteger.toSource a b =
+      match op.evalModel t (toModel t a) (toModel t b) with
+      | some v => .ok (ofModel t v)
+      | none => .error (op.failure b) := checkedArithmetic_agrees op t a b
+
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} {t : Integer}
+    (op : CheckedArithmetic) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a b : Solidity.Source.ModelWidthV2.Expr E Γ (.integer t)) (plan : Solidity.Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.binary op.toInteger a b) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (carrierPair G.pipeline n
+          (fun k => evalCarrier G { F with checked := true } k a plan known)
+          (fun k => evalCarrier G { F with checked := true } k b plan known)).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val x, .val y) =>
+          (match op.evalModel t (toModel t x) (toModel t y) with
+            | some v => .ok (.val (ofModel t v))
+            | none => .error (op.failure y), post) :=
+  evalCarrier_checkedArithmetic_model op G F fuel a b plan known initial
+
+#print axioms intRes_model
+#print axioms checkedArithmetic_agrees
+#print axioms evalCarrier_binary_run
+#print axioms evalCarrier_checkedArithmetic_model
+
 end Solidity.Examples.Source.ModelWidthV2
