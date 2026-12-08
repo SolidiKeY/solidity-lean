@@ -1171,4 +1171,13 @@ private theorem prepared_public_hoist [FreshNames] (counter : Nat) (memo : CallM
     (panicProducerWithCallbacks probeContract (Solidity.elabStmtP probeContract)
       (@Solidity.elabCallRet probeContract _)) counter memo
 
+/-- H8916 result selection retains exact success union and the prepared error on joint failure. -/
+private theorem prepared_priority_policy {α : Type} (O P : Except String α) :
+    let F : Except String α := match P with
+      | .ok x => .ok x
+      | .error ep => match O with | .ok x => .ok x | .error _ => .error ep
+    ((∃ x, F = .ok x) ↔ (∃ x, O = .ok x) ∨ (∃ x, P = .ok x)) ∧
+      (∀ eo ep, O = .error eo → P = .error ep → F = .error ep) := by
+  cases O <;> cases P <;> simp_all
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
