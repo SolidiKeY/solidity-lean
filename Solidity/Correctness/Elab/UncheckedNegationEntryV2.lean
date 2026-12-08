@@ -270,7 +270,8 @@ theorem assignRaw_independent (C : Contract) (rc other : ElabRec C) (d r : Strin
       UncheckedNegationProducerV2.assignRaw C other d r := by
   have named := ElabAgree.StmtConditional.nonCall_assign_independent
     C rc other (.name d) (.name r) rfl
-  simp only [UncheckedNegationProducerV2.assignRaw, named]
+  simp only [UncheckedNegationProducerV2.assignRaw,
+    UncheckedNegationComputationV2.assignRaw, named]
 
 /-- The selected producer is independent of every callback for all widths.
 This preserves complete successful outputs and errors, not only emitted code. -/
