@@ -35,8 +35,8 @@ class Presentation(unittest.TestCase):
         self.output = 'docs/module-map/sample.md'
         self.inputs = {
             self.directory + '/00-base.md': '# Sample\n\n| Modules | Purpose |\n|---|---|\n'
-                '| `A.lean`, `A.lean` | Exact first description [source](../../source.md). |\n'
-                '| `B/{C,D}.lean` | Second description with `E.lean` mentioned. |\n',
+                '| `KeySort.lean`, `KeySort.lean` | Exact first description [source](../../source.md). |\n'
+                '| `B/{C,D}.lean` | Second description with `Signature.lean` mentioned. |\n',
             self.directory + '/nested/z.md': '| `F/*.lean` | Third description. |\n',
             self.directory + '/a.md': 'A canonical paragraph with no rows.\n',
         }
@@ -70,7 +70,7 @@ class Presentation(unittest.TestCase):
         after = [line.split('|', 2)[1].strip() for line in projected.splitlines()
                  if line.startswith('|') and '`' in line.split('|', 2)[1]]
         self.assertCountEqual(before, after)
-        self.assertEqual(projected.count('`A.lean`'), 2)
+        self.assertEqual(projected.count('`KeySort.lean`'), 2)
         self.assertNotIn('Exact first description', projected)
         before_urls = [url for text in self.inputs.values()
                        for url in re.findall(r'\]\(([^)]+)\)', text)]
@@ -82,20 +82,20 @@ class Presentation(unittest.TestCase):
         original_names = admission.named(''.join(self.inputs.values()))
         combined_names = admission.named(projected + ''.join(Path(p).read_text() for p in self.inputs))
         self.assertEqual(original_names, combined_names)
-        for module in ('A', 'B/C', 'B/D', 'E', 'F/G'):
+        for module in ('KeySort', 'B/C', 'B/D', 'Signature', 'F/G'):
             self.assertTrue(admission.covered(module, combined_names))
 
     def test_only_visible_source_links_are_projected_once(self):
         path = self.directory + '/a.md'
         Path(path).write_text('`new T[](n)` <!-- [hidden](hidden.md) -->\n'
                              '```\n[example](example.md)\n```\n'
-                             '| [`Linked.lean`](../../Linked.lean) | Description. |\n')
+                             '| [`KeySort.lean`](../../KeySort.lean) | Description. |\n')
         self.assertEqual(self.run_generator().returncode, 0)
         projected = Path(self.output).read_text()
         self.assertNotIn('[](n)', projected)
         self.assertNotIn('(hidden.md)', projected)
         self.assertNotIn('(example.md)', projected)
-        self.assertEqual(projected.count('(../../Linked.lean)'), 1)
+        self.assertEqual(projected.count('(../../KeySort.lean)'), 1)
 
     def test_determinism_idempotence_and_stale_check(self):
         self.assertEqual(self.run_generator('--check').returncode, 1)
@@ -108,11 +108,11 @@ class Presentation(unittest.TestCase):
         errors = []
         self.assertEqual(fragments.generate(tree, self.output, self.directory, 'md', errors).encode(), first)
         self.assertEqual(errors, [])
-        Path(self.directory + '/a.md').write_text('| `New.lean` | New canonical description. |\n')
+        Path(self.directory + '/a.md').write_text('| `Semantics.lean` | New canonical description. |\n')
         self.assertEqual(self.run_generator('--check').returncode, 1)
         self.assertEqual(Path(self.output).read_bytes(), first)
         self.assertEqual(self.run_generator().returncode, 0)
-        self.assertIn('`New.lean`', Path(self.output).read_text())
+        self.assertIn('`Semantics.lean`', Path(self.output).read_text())
 
     def test_reject_direct_aggregate_edits(self):
         for projected in (False, True):
@@ -157,26 +157,26 @@ class Presentation(unittest.TestCase):
         main = self.git('branch', '--show-current').strip()
         self.git('checkout', '-qb', 'side')
         path = self.directory + '/00-base.md'
-        changed = self.inputs[path].replace('`A.lean`', '`Changed.lean`')
+        changed = self.inputs[path].replace('`KeySort.lean`', '`Source/World.lean`')
         Path(path).write_text(changed)
         self.commit_all('canonical change with stale projected output')
         self.git('checkout', main)
         extra = self.directory + '/extra.md'
-        Path(extra).write_text('| `Extra.lean` | Independent canonical description. |\n')
+        Path(extra).write_text('| `Source/State.lean` | Independent canonical description. |\n')
         self.commit_all('independent canonical addition')
         self.assertEqual(self.merge('side').returncode, 0)
         canonical = {str(p): p.read_bytes() for p in Path(self.directory).rglob('*.md')}
         result = self.run_generator('--resolve', '--lane', 'side', '--ours-lane', 'main')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(canonical, {str(p): p.read_bytes() for p in Path(self.directory).rglob('*.md')})
-        self.assertIn('`Changed.lean`', Path(self.output).read_text())
+        self.assertIn('`Source/World.lean`', Path(self.output).read_text())
         self.assertEqual(self.run_generator('--check').returncode, 0)
 
     def test_resolve_mixed_legacy_projection_and_direct_edit(self):
         main = self.git('branch', '--show-current').strip()
         self.git('checkout', '-qb', 'legacy')
         with Path(self.output).open('a') as handle:
-            handle.write('| `Recovered.lean` | Recover this direct description verbatim. |\n')
+            handle.write('| `Source/Typing.lean` | Recover this direct description verbatim. |\n')
         self.commit_all('legacy direct edit')
         self.git('checkout', main)
         self.assertEqual(self.run_generator().returncode, 0)
@@ -190,7 +190,7 @@ class Presentation(unittest.TestCase):
         recovered_paths = list(Path(self.directory).rglob('legacy.md'))
         self.assertEqual(len(recovered_paths), 1)
         recovered = recovered_paths[0].read_text()
-        self.assertEqual(recovered, '| `Recovered.lean` | Recover this direct description verbatim. |\n')
+        self.assertEqual(recovered, '| `Source/Typing.lean` | Recover this direct description verbatim. |\n')
         self.assertEqual(self.run_generator('--check').returncode, 0)
 
     def test_resolve_refuses_conflicted_canonical_fragment(self):
