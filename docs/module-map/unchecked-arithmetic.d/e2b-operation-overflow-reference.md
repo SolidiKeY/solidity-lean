@@ -19,6 +19,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/Rollback.lean` | Undo counts, local reachability, oversized/current marks, prepended logs and complete original Source rollback state controls. Saved-heap restoration remains separate. |
 | `Correctness/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Experimental space registry, fresh installation and matching saved-ID restoration metadata. No arbitrary-token validity, active-frame ownership or call-execution claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Fresh IDs, retained pending caller heaps, distinct space lookups and nested restoration with monotone counter controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Experimental typed local/capture frames, capture retention and intrinsic updates; no call ownership or cleanup claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Typed slot shifting, invocation retention and pending capture projection controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;

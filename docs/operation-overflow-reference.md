@@ -496,6 +496,17 @@ inductive OverlayUndo (E : Source.Env) where
   | transients : Solidity.Roadmap.Address → Transients E → OverlayUndo E
 ```
 
+The experimental `LocalFrames` companion implements the proposed `CaptureFrame`
+and `LocalFrame` carriers with pure `push`, `capture`, current-local `set`, and
+context-changing `withValues`. Their exact laws retain invocation and reached
+capture contents, expose new/shifted capture slots intrinsically, and preserve
+pending values without projection. `frame_original` concerns current-local
+projection only; it is not whole-frame Source association. A failed projection
+of a pending capture neither rejects its insertion nor selects backing data.
+`withValues` is a typed replacement operation, not a `sub` or call cleanup policy.
+Capture lifetime, correct invocation ownership and complete frame transitions
+remain obligations of the closed evaluator.
+
 All tables are newest-first. The staged aggregate indices and length witnesses
 match `Source.Data`. The candidate `Aggregates` companion implements these carriers,
 scalar extraction (`SData.asVal`) and indexed field lookup/update
