@@ -971,4 +971,48 @@ theorem capture_writeback_run [FreshNames] (K : Contract) (names : ECtx)
           · simp only [latest, earlier, ↓reduceIte, bind, Except.bind]
           · simp only [latest, earlier, ↓reduceIte, bind, Except.bind, pure, Except.pure]
 
+open UncheckedQuotRemProducerV2 in
+/-- Place the three statements from successful capture/writeback composition.
+The destination may be the latest capture or an original local beneath both
+captures; placement imposes no extra name-separation premise. -/
+theorem capture_writeback_chain [FreshNames] (K : Contract) (names : ECtx)
+    (width counter : Nat) (exponent : String)
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (destination : Idx (.val .int :: .val .uint :: names.toNCtx.ctx) (.val .int)) :
+    let x := toString (Var.fresh "se" counter)
+    let y := toString (Var.fresh "se" (counter + 1))
+    let first : ECtx := (x, .val .uint 256) :: names
+    let after : ECtx := (y, .val .int width) :: first
+    let selected : Idx first.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    let a : Val K names.toNCtx.ctx .uint := .unop .toUint rfl rfl (.simple (.local input))
+    let b := PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local selected)))
+    SProg.chain names.toNCtx.names names.toNCtx.ctx
+      [SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter) (some a)),
+       SStmt.of first.toNCtx (.declLocal .int (.fresh "se" (counter + 1)) (some b)),
+       SStmt.of after.toNCtx (.assignLocal destination (.simple (.local .here)))] =
+      .ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" counter) (some a))
+          (.cons (.declLocal .int (.fresh "se" (counter + 1)) (some b))
+            (.cons (.assignLocal destination (.simple (.local .here))) .nil))⟩ := by
+  dsimp only
+  simp only [ECtx.toNCtx, List.map_cons, LocalTy.toLTy]
+  erw [UncheckedNegationProducerV2.se_identity counter,
+    UncheckedNegationProducerV2.se_identity (counter + 1)]
+  rw [chain_decl_prefix]
+  have next := chain_decl_prefix K ((Var.fresh "se" counter, .val .uint) :: names.toNCtx)
+    .int (Var.fresh "se" (counter + 1))
+    (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local
+        (if Var.fresh "se" counter = Var.ofName exponent then .here else .there power)))))
+    [SStmt.of ((Var.fresh "se" (counter + 1), .val .int) ::
+      (Var.fresh "se" counter, .val .uint) :: names.toNCtx)
+      (.assignLocal destination (.simple (.local .here)))]
+  dsimp only [NCtx.names, NCtx.ctx, List.map_cons] at next
+  erw [next]
+  simp only [SProg.chain, SStmt.place, SStmt.of, NCtx.ctx, NCtx.names, List.map_cons]
+  rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

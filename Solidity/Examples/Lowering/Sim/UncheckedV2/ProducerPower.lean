@@ -478,4 +478,22 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
   rfl
 
 #print axioms ProducerPower.capture_writeback_run
+/-- A raw-distinct destination selecting the latest capture retains three statements and complete elaboration state. -/
+example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
+    ((do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture C "uint" (.name "a")
+        let (Q, result) ← castCapture C (tyName .int 8)
+          (.binop .powW word (.name "b"))
+        pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
+      let writeback ← elabStmt1With C rc (.assign (.name "se08") result)
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, ([("se8", .val .int 8), ("se7", .val .uint 256),
+        ("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 9)), memo) := by
+  rw [ProducerPower.capture_writeback_run C [("se08", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    "se08" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
+    (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
+  rfl
+
+#print axioms ProducerPower.capture_writeback_chain
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
