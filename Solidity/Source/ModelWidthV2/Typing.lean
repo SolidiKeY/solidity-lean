@@ -85,6 +85,9 @@ inductive Expr (E : Source.Env) : Ctx → Ty → Type where
       (amount : σ.erase.isAmount = true) : Expr E Γ (.integer t)
   | unary {Γ : Ctx} {t : Integer} (op : IntegerUnary)
       (a : Expr E Γ (.integer t)) : Expr E Γ (.integer t)
+  /-- Full-carrier sign conversion; metadata width is retained, not narrowed. -/
+  | carrierSign {Γ : Ctx} {t : Integer} (signed : Bool)
+      (a : Expr E Γ (.integer t)) : Expr E Γ (.integer ⟨signed, t.bits⟩)
   | assign {Γ : Ctx} {τ : Ty} (i : Idx Γ τ) (e : Expr E Γ τ) : Expr E Γ τ
 
 /-- Actual intrinsic Source typing enters through its existing resolver.

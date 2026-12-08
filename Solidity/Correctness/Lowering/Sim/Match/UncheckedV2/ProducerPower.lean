@@ -807,4 +807,212 @@ theorem capture_pair_chain [FreshNames] (K : Contract) (names : ECtx)
   erw [next]
   rfl
 
+open UncheckedQuotRemProducerV2 in
+/-- Actual signed-result writeback at arbitrary raw widths retains the fit
+check before every parsed-name collision branch. Freshness facts describe the
+successful preceding allocations, not an admission restriction on the producer. -/
+theorem writeback_after_signed_captures [FreshNames] (K : Contract) (names : ECtx)
+    (destination x y : String) (destinationWidth resultWidth counter : Nat)
+    (rows : List (String × Nat))
+    (rawDestination : Semantics.lookupBy destination names = some (.val .int destinationWidth rows))
+    (firstFresh : checkFresh K names x = .ok ())
+    (secondFresh : checkFresh K ((x, .val .uint 256) :: names) y = .ok ())
+    (out : Idx names.toNCtx.ctx (.val .int))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .int) = .ok out)
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo) :
+    let after : ECtx := (y, .val .int resultWidth) :: (x, .val .uint 256) :: names
+    elabStmt1With K rc (.assign (.name destination) (.name y)) scope (after, counter) memo = (do
+      fitCheck K after .int destinationWidth (.name y)
+      if Var.ofName y = Var.ofName destination then
+        pure (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],
+          (after, counter)), memo)
+      else if Var.ofName x = Var.ofName destination then
+        .error "a int where a uint is expected"
+      else pure (([SStmt.of after.toNCtx
+        (.assignLocal (.there (.there out)) (.simple (.local .here)))], (after, counter)), memo)) := by
+  dsimp only
+  let after : ECtx := (y, .val .int resultWidth) :: (x, .val .uint 256) :: names
+  have rawDestination' : Semantics.lookupBy destination after =
+      some (.val .int destinationWidth rows) :=
+    lookup_after_fresh K _ y destination _ _
+      (lookup_after_fresh K names x destination _ _ rawDestination firstFresh) secondFresh
+  have rawResult : Semantics.lookupBy y after = some (.val .int resultWidth) := by
+    simp [after, Semantics.lookupBy]
+  have resultType : after.toNCtx.lookupTy (Var.ofName y) = some (.val .int) := by
+    simp only [after, scalar_capture_lookup, ↓reduceIte]
+  have resultIndex : after.toNCtx.idx (Var.ofName y) (.val .int) = .ok .here :=
+    scalar_capture_idx_same _ y y .int resultWidth rfl
+  have run (p : PrimTy) (i : Idx after.toNCtx.ctx (.val p))
+      (ht : after.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+      (hi : after.toNCtx.idx (Var.ofName destination) (.val p) = .ok i) :=
+    UncheckedNegationProducerV2.name_assignment_run K after destination y .int .int p
+      destinationWidth resultWidth counter rows [] rawDestination' rawResult i ht hi rc scope memo
+  by_cases latest : Var.ofName y = Var.ofName destination
+  · simp only [latest, ↓reduceIte]
+    rw [run .int .here (by simp only [after, scalar_capture_lookup, latest, ↓reduceIte])
+      (scalar_capture_idx_same _ y destination .int resultWidth latest),
+      name_check K after.toNCtx y .int .here resultType resultIndex]
+    rfl
+  · simp only [latest, ↓reduceIte]
+    by_cases earlier : Var.ofName x = Var.ofName destination
+    · simp only [earlier, ↓reduceIte]
+      have ht : after.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint) := by
+        simp only [after, scalar_capture_lookup, latest, earlier, ↓reduceIte]
+      have hi : after.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok (.there .here) := by
+        rw [scalar_capture_idx_ne _ y destination .int .uint resultWidth latest,
+          scalar_capture_idx_same names x destination .uint 256 earlier]
+        rfl
+      rw [run .uint (.there .here) ht hi,
+        name_check_other K after.toNCtx y .uint .int .here resultType resultIndex (by decide)]
+      rfl
+    · simp only [earlier, ↓reduceIte]
+      have ht : after.toNCtx.lookupTy (Var.ofName destination) = some (.val .int) := by
+        simp only [after, scalar_capture_lookup, latest, earlier, destinationType, ↓reduceIte]
+      have hi : after.toNCtx.idx (Var.ofName destination) (.val .int) =
+          .ok (.there (.there out)) := by
+        rw [scalar_capture_idx_ne _ y destination .int .int resultWidth latest,
+          scalar_capture_idx_ne names x destination .uint .int 256 earlier, destinationIndex]
+        rfl
+      rw [run .int (.there (.there out)) ht hi,
+        name_check K after.toNCtx y .int .here resultType resultIndex]
+      rfl
+
+/-- Compose the actual two casts and signed writeback. Both freshness checks
+and the width check execute in order; no successful allocation is assumed.
+This equation does not identify this action with public producer selection. -/
+theorem capture_writeback_run [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth counter : Nat)
+    (baseRows destinationRows : List (String × Nat))
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rawBase : Semantics.lookupBy base names = some (.val .int width baseRows))
+    (rawDestination : Semantics.lookupBy destination names = some (.val .int destinationWidth destinationRows))
+    (input out : Idx names.toNCtx.ctx (.val .int))
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .int))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .int) = .ok input)
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .int) = .ok out)
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo) :
+    let x := toString (Var.fresh "se" counter)
+    let y := toString (Var.fresh "se" (counter + 1))
+    let first : ECtx := (x, .val .uint 256) :: names
+    let after : ECtx := (y, .val .int width) :: first
+    let selected : Idx first.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    let captures : SProg K :=
+      [SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter)
+        (some (.unop .toUint rfl rfl (.simple (.local input))))),
+       SStmt.of first.toNCtx (.declLocal .int (.fresh "se" (counter + 1))
+        (some (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+          (.simple (.local .here)) (.simple (.local selected))))))]
+    (do
+      let (captures, result) ← (do
+        let (P, word) ← castCapture K "uint" (.name base)
+        let (Q, result) ← castCapture K (tyName .int width)
+          (.binop .powW word (.name exponent))
+        pure (P ++ Q, result) : ElabM (SProg K × RawExpr))
+      let writeback ← elabStmt1With K rc (.assign (.name destination) result)
+      pure (captures ++ writeback) : ElabM (SProg K)) scope (names, counter) memo = (do
+      checkFresh K names x
+      checkFresh K first y
+      fitCheck K after .int destinationWidth (.name y)
+      if Var.ofName y = Var.ofName destination then
+        pure ((captures ++ [SStmt.of after.toNCtx
+          (.assignLocal .here (.simple (.local .here)))], (after, counter + 1 + 1)), memo)
+      else if Var.ofName x = Var.ofName destination then
+        .error "a int where a uint is expected"
+      else pure ((captures ++ [SStmt.of after.toNCtx
+        (.assignLocal (.there (.there out)) (.simple (.local .here)))],
+          (after, counter + 1 + 1)), memo)) := by
+  have run (f : ElabM (SProg K × RawExpr)) (g : RawExpr → ElabM (SProg K)) :
+      (do let (P, r) ← f
+          let Q ← g r
+          pure (P ++ Q) : ElabM (SProg K)) scope (names, counter) memo = (do
+        let (((P, r), st), m) ← f scope (names, counter) memo
+        let ((Q, st'), m') ← g r scope st m
+        pure ((P ++ Q, st'), m')) := rfl
+  rw [run (do
+      let (P, word) ← castCapture K "uint" (.name base)
+      let (Q, result) ← castCapture K (tyName .int width)
+        (.binop .powW word (.name exponent))
+      pure (P ++ Q, result))
+    (fun result => elabStmt1With K rc (.assign (.name destination) result)),
+    capture_pair_run K names base exponent width counter baseRows valid
+    rawBase input baseType baseIndex power exponentType exponentIndex]
+  dsimp only
+  cases firstFresh : checkFresh K names (toString (Var.fresh "se" counter)) with
+  | error err => rfl
+  | ok success =>
+    cases success
+    cases secondFresh : checkFresh K
+        ((toString (Var.fresh "se" counter), .val .uint 256) :: names)
+        (toString (Var.fresh "se" (counter + 1))) with
+    | error err => rfl
+    | ok success =>
+      cases success
+      simp only [bind, Except.bind, pure, Except.pure]
+      rw [writeback_after_signed_captures K names destination
+        (toString (Var.fresh "se" counter)) (toString (Var.fresh "se" (counter + 1)))
+        destinationWidth width (counter + 1 + 1) destinationRows rawDestination
+        firstFresh secondFresh out destinationType destinationIndex rc scope memo]
+      cases fitCheck K ((toString (Var.fresh "se" (counter + 1)), .val .int width) ::
+        (toString (Var.fresh "se" counter), .val .uint 256) :: names)
+        .int destinationWidth (.name (toString (Var.fresh "se" (counter + 1)))) with
+      | error err => rfl
+      | ok success =>
+        cases success
+        by_cases latest : Var.ofName (toString (Var.fresh "se" (counter + 1))) =
+            Var.ofName destination
+        · simp only [latest, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+        · by_cases earlier : Var.ofName (toString (Var.fresh "se" counter)) = Var.ofName destination
+          · simp only [latest, earlier, ↓reduceIte, bind, Except.bind]
+          · simp only [latest, earlier, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+
+open UncheckedQuotRemProducerV2 in
+/-- Place the three statements from successful capture/writeback composition.
+The destination may be the latest capture or an original local beneath both
+captures; placement imposes no extra name-separation premise. -/
+theorem capture_writeback_chain [FreshNames] (K : Contract) (names : ECtx)
+    (width counter : Nat) (exponent : String)
+    (input : Idx names.toNCtx.ctx (.val .int))
+    (power : Idx names.toNCtx.ctx (.val .uint))
+    (destination : Idx (.val .int :: .val .uint :: names.toNCtx.ctx) (.val .int)) :
+    let x := toString (Var.fresh "se" counter)
+    let y := toString (Var.fresh "se" (counter + 1))
+    let first : ECtx := (x, .val .uint 256) :: names
+    let after : ECtx := (y, .val .int width) :: first
+    let selected : Idx first.toNCtx.ctx (.val .uint) :=
+      if Var.ofName x = Var.ofName exponent then .here else .there power
+    let a : Val K names.toNCtx.ctx .uint := .unop .toUint rfl rfl (.simple (.local input))
+    let b := PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local selected)))
+    SProg.chain names.toNCtx.names names.toNCtx.ctx
+      [SStmt.of names.toNCtx (.declLocal .uint (.fresh "se" counter) (some a)),
+       SStmt.of first.toNCtx (.declLocal .int (.fresh "se" (counter + 1)) (some b)),
+       SStmt.of after.toNCtx (.assignLocal destination (.simple (.local .here)))] =
+      .ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" counter) (some a))
+          (.cons (.declLocal .int (.fresh "se" (counter + 1)) (some b))
+            (.cons (.assignLocal destination (.simple (.local .here))) .nil))⟩ := by
+  dsimp only
+  simp only [ECtx.toNCtx, List.map_cons, LocalTy.toLTy]
+  erw [UncheckedNegationProducerV2.se_identity counter,
+    UncheckedNegationProducerV2.se_identity (counter + 1)]
+  rw [chain_decl_prefix]
+  have next := chain_decl_prefix K ((Var.fresh "se" counter, .val .uint) :: names.toNCtx)
+    .int (Var.fresh "se" (counter + 1))
+    (PowerCaptureTransport.signedReadback width (.binop .powW rfl rfl
+      (.simple (.local .here)) (.simple (.local
+        (if Var.fresh "se" counter = Var.ofName exponent then .here else .there power)))))
+    [SStmt.of ((Var.fresh "se" (counter + 1), .val .int) ::
+      (Var.fresh "se" counter, .val .uint) :: names.toNCtx)
+      (.assignLocal destination (.simple (.local .here)))]
+  dsimp only [NCtx.names, NCtx.ctx, List.map_cons] at next
+  erw [next]
+  simp only [SProg.chain, SStmt.place, SStmt.of, NCtx.ctx, NCtx.names, List.map_cons]
+  rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
