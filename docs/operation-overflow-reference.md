@@ -853,6 +853,20 @@ bounds, element/field-type and heap-type checks in their actual order. Where the
 aliasing and storage-copy paths retain their original behavior. No copy helper may
 bypass applicable patches via backing heap.
 
+The experimental `HeapUpdates` companion implements heap-local `HeapView.ofHeap`,
+`ty`, `alloc` and `put`. A failed `put` returns the exact error and unchanged heap;
+a successful one retains the backing heap and allocation counter. `put_ty`
+preserves every effective object type. `alloc_original_get`, `ty_original` and
+`put_original_get` give pointwise compatibility with original heap operations;
+they do not equate the different heap representations or prove whole-state execution.
+`HeapReachable` is the inductive closure of original heaps under these local
+allocation and write functions, including failed writes. `reachable_bounded` and
+`reachable_alloc_fresh` derive bounds and freshness for that closure. The later
+closed evaluator must prove its heaps belong to this closure; no external
+reachability certificate or parent admission premise is introduced. Active-space
+identity, call ownership, snapshots, rollback and recursive execution are still
+unimplemented here. This helper does not establish the observation bridge.
+
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved
 boundary token. It changes no account/transient/local/log/resource field.

@@ -702,4 +702,37 @@ theorem concat_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : Elab
   apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
   exact ⟨rfl, Or.inr (Or.inr rfl)⟩
 
+/-- `abi.encode(())` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encode((0,))` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encode((x++,))` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
