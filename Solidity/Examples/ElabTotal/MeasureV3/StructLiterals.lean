@@ -76,4 +76,31 @@ example (w : ExprWeights) (C : Contract) (n f x se mv : String) (a b : RawExpr)
     exact ⟨(captured_writes_bounds w C f x [se, mv] s hs).2.2,
       captured_writes_budget w C f x [a, b] [se, mv] s hs reserve⟩
 
+/-- Each capture callback spends its own initializer budget before final writes. -/
+example (w : ExprWeights) (n f y : String) (fields : List (Name × Ty))
+    (args : List RawExpr) (m : Name × Ty) (a : RawExpr)
+    (hm : (m, a) ∈ fields.zip args) (reserve : 1 < w.call f) :
+    CalleeKernel.stmtWeight (capture n (m, a) y) + potential w (capture n (m, a) y) <
+      exprPotential w (.call f args) :=
+  capture_budget w n f y fields args m a hm reserve
+
+/-- Allocation also consumes its structural leaf, even with no arguments. -/
+example (w : ExprWeights) (f x : String) (reserve : 1 < w.call f) :
+    CalleeKernel.stmtWeight (.declMemory (.named f) x none) +
+      potential w (.declMemory (.named f) x none) < exprPotential w (.call f []) :=
+  allocation_budget w f x [] reserve
+
+/-- Appending the reference capture after the primitive capture preserves order. -/
+example (se mv : String) :
+    ([se] ++ [mv]).map RawExpr.name = [.name se] ++ [.name mv] :=
+  captured_append [se] mv
+
+/-- A completed source-length check lets every captured final callback use the
+original argument node bound, via same-index source recovery. -/
+example (w : ExprWeights) (C : Contract) (f x : String) (args : List RawExpr)
+    (ys : List String) (s : RawStmt) (hlen : (C.structFields f).length = args.length)
+    (hs : s ∈ writes C f (ys.map RawExpr.name) x) :
+    nodes s ≤ 2 + RawExpr.nodesList args :=
+  (captured_original_bounds w C f x args ys s hlen hs).2.2
+
 end Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
