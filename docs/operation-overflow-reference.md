@@ -859,6 +859,18 @@ membership, never require it as a new parent admission condition. Static/type
 checks, ordered transfers, log rollback, whole-state cleanup, journal materialization
 and correspondence to actual Source execution remain separate unfinished work.
 
+The experimental `Rollback` companion adds `JournalView.run`, `undoN` and
+`rollback`, plus `rollbackFields` for the journal/log pair. Its run-length and
+undo laws restore the exact prior `JournalView`; local reachability is preserved.
+`rollback_original_fields` matches original counted undo and log dropping, and
+`rollback_fields_run` restores older logs after newly prepended logs and updates.
+Oversized marks use truncated subtraction without inventing an error or undo step.
+A kernel control equates the complete original `Source.rollbackTo` EM result with
+these fields and preserves the current heap, events, locals and resource cursor.
+This does not restore the heap saved by `mark`, run staged refusal cleanup, or
+prove correspondence for the complete staged evaluator. Undo counts are neither
+fuel nor annotation exhaustion; their resource laws remain separate.
+
 **Heap equations.** `heapGet space a` selects the newest object override at `a`,
 otherwise embeds `space.base.get a`. `alloc object` returns `space.next`, prepends
 that exact staged object, and increments next by one. `write a object` checks
@@ -883,6 +895,45 @@ closed evaluator must prove its heaps belong to this closure; no external
 reachability certificate or parent admission premise is introduced. Active-space
 identity, call ownership, snapshots, rollback and recursive execution are still
 unimplemented here. This helper does not establish the observation bridge.
+
+The experimental `HeapSpaces` companion now implements the registry metadata
+operations `ofHeap`, `get`, `installEmpty` and `restoreSpace`. `install_exact`,
+`install_other`, `restore_other` and `restore_install` prove their exact local
+lookup/restoration behavior; `install_bounded`, `restore_bounded` and
+`install_fresh` track registry-key bounds and freshness. Restoration removes all
+shadow entries for the completed active child, preserves every other lookup,
+and never rewinds the counter. Controls retain a pending caller object across
+nested spaces and distinguish identical numeric addresses in different spaces.
+These are total metadata operations: `Bounded` constrains registry keys only,
+not active-space membership or saved-token validity. The closed evaluator must
+derive actual saved-token provenance and integrate heap updates, call boundaries,
+errors and cleanup. No new runtime error, parent premise, complete-state law or
+approved consumer export follows from this component.
+
+The same companion now connects concrete heap operations through `allocActive`
+and `putActive`. They select the effective active heap, then invoke its existing
+allocation/write function once on already evaluated data. `putActive_failure`
+retains the entire original registry, including shadows. Successful operations
+prepend the reached heap under the same active ID. `allocActive_state` and
+`putActive_state` preserve registry bounds, both space-identity fields and every
+other space lookup for all returned outcomes; heap-local allocation bounds remain
+separate. `restore_reached_child` restores the exact predecessor registry after
+an arbitrary reached child replacement, with only the space counter advanced.
+Outer `none` is solely missing active registry membership, not a Source halt,
+timeout, annotation refusal or exhaustion. The closed evaluator must derive
+membership at actual reached operations; these helpers add no parent premise.
+
+`HeapSpaceReachable` records only the concrete local transitions: original heap,
+returned allocation/write outcomes (including failed writes), entry pushing the
+actual saved active ID, and restoration consuming the stack head. There is no
+empty-stack restoration constructor. `space_reachable_wf` derives registry bounds,
+distinct live space IDs and a reachable heap at every active/suspended ID;
+`space_reachable_active` then derives active membership and heap-local bounds.
+`space_reachable_operations` excludes missing-registry results for this closure.
+A nested control retains pending parent data through child allocation, failed
+write and two matching returns. This is not a Source call-provenance relation:
+the closed evaluator must prove its actual transitions belong to this closure,
+including any further registry operation, without adding a parent premise.
 
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved

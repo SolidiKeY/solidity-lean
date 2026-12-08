@@ -15,6 +15,10 @@
 | `Examples/Lowering/Total/OperationOverflowReference/HeapUpdates.lean` | Pending allocation, missing/wrong-type failure-state, successful replacement, disjoint reads, reachability and original-allocation compatibility controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Typed storage patches, closed account/transient/balance operations and exact prior-table undo snapshots. Local laws only; no static/type dispatch, logs or complete rollback/execution claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Storage compatibility, disjoint preservation, clearing, same-value journaling, mixed undo and inherited-journal boundary controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/Rollback.lean` | Local journal sequences, counted undo and log-field rollback with exact restoration/Source-field laws. No full staged cleanup/evaluator claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/Rollback.lean` | Undo counts, local reachability, oversized/current marks, prepended logs and complete original Source rollback state controls. Saved-heap restoration remains separate. |
+| `Correctness/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Experimental space registry, fresh installation and matching saved-ID restoration metadata. No arbitrary-token validity, active-frame ownership or call-execution claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Fresh IDs, retained pending caller heaps, distinct space lookups and nested restoration with monotone counter controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
