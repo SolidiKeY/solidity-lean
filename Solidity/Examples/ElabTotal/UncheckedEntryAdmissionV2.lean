@@ -1218,4 +1218,22 @@ private theorem prepared_first_then {α β : Type} (original prepared : ElabM α
     rcases out with ⟨⟨value, after⟩, afterMemo⟩
     simp [prepared_first, hp, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
 
+/-- A selected complete success comes from prepared, or from original after prepared failed. -/
+private theorem prepared_first_success_iff {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (out : (α × (ECtx × Nat)) × CallMemo) :
+    prepared_first original prepared sc st memo = .ok out ↔
+      prepared sc st memo = .ok out ∨
+        ((∃ ep, prepared sc st memo = .error ep) ∧ original sc st memo = .ok out) := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
+/-- An exact selected error requires joint failure and equals the prepared error. -/
+private theorem prepared_first_error_iff {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (err : String) :
+    prepared_first original prepared sc st memo = .error err ↔
+      prepared sc st memo = .error err ∧ ∃ eo, original sc st memo = .error eo := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
