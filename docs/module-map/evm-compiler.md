@@ -267,6 +267,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/InternalFlow/RuntimeFrameP1V2ValueBridge.lean` | [mrs-p1-v2.md](evm-compiler.d/mrs-p1-v2.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1V2ValueBridgeControls.lean` | [mrs-p1-v2.md](evm-compiler.d/mrs-p1-v2.md) |  |
 | `Backend/PrimitivePackets/PanicBytes.lean` | [packet-panic.md](evm-compiler.d/packet-panic.md) |  |
+| `Evm/WideStack.lean` | [sf5-wide-stack-legal-emitter.md](evm-compiler.d/sf5-wide-stack-legal-emitter.md) |  |
+| `Evm/WideStackExamples.lean` | [sf5-wide-stack-legal-emitter.md](evm-compiler.d/sf5-wide-stack-legal-emitter.md) |  |
 | `Backend/Payments/CoreExact.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
 | `Backend/Payments/CompilerExact.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
 | `Backend/Payments/Versioned.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
