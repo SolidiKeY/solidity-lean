@@ -1452,4 +1452,33 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
     cases run
     simp
 
+/-- The selected call advances the counter under two callbacks that differ on
+noncalls; the replacement continuation only agrees at the returned counter. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let changed : ElabRec C := {rc with
+      hoist := fun _ _ state cache => .ok ((([], .num 0), (state.1, state.2 + 1)), cache)}
+    let restricted : ElabRec C := {changed with hoist := fun raw => match raw with
+      | .call _ _ => changed.hoist raw
+      | _ => fun _ _ _ => .error "unselected callback"}
+    (do let (program, out) ← t.hoistSyntax C changed ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C restricted ambient
+          (fun scope state cache => if state.2 = st.2 + 1 then next program out scope state cache
+            else .error "unreached counter")) sc st memo := by
+  dsimp only
+  refine Tree.hoistSyntax_named_bind_congr C _ _ "Pair" ["b", "a"] [.num 2] t ambient next
+    (fun program out scope state cache => if state.2 = st.2 + 1 then next program out scope state cache
+      else .error "unreached counter") ?_ ?_ ?_ sc st memo rfl ?_
+  · simp [fields]
+  · simp [fields]
+  · simp [fields, RawExpr.hasIncDec, RawExpr.any]
+  · intro program out middle middleMemo run
+    change Except.ok ((([], .num 0), (st.1, st.2 + 1)), memo) =
+      Except.ok (((program, out), middle), middleMemo) at run
+    cases run
+    simp
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

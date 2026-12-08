@@ -46,6 +46,53 @@ theorem exponent_error {C : Contract} {Γ : Ctx} (s : State C Γ)
   simp only [TRun.seq, TRun.declLocal, captured, bind, Except.bind,
     pure, Except.pure, readback, Except.map]
 
+/-- Execute the production-shaped prefix before any continuation. Both captures
+remain available to the continuation, and a failure prevents all later steps. -/
+theorem prefix_then {C : Contract} {Γ Δ : Ctx} (s : State C Γ)
+    (baseName resultName : Var) (dest : Idx Γ (.val .int))
+    (base : Val C Γ .int) (exponent half modulus : Val C (.val .uint :: Γ) .uint)
+    (tail : Prog C (.val .int :: .val .uint :: Γ) Δ) :
+    (Prog.cons (.declLocal .uint baseName (some (.unop .toUint rfl rfl base)))
+      (.cons (.declLocal .int resultName (some (.unop .toInt rfl rfl
+        (.binop .subW rfl rfl (.binop .mod rfl rfl
+          (.binop .addW rfl rfl
+            (.binop .powW rfl rfl (.simple (.local .here)) exponent) half) modulus) half))))
+        (.cons (.assignLocal (.there (.there dest)) (.simple (.local .here))) tail))).run s =
+      (do
+        let word ← (Val.unop .toUint rfl rfl base).evalT s
+        let value ← (Val.unop .toInt rfl rfl
+          (.binop .subW rfl rfl (.binop .mod rfl rfl
+            (.binop .addW rfl rfl
+              (.binop .powW rfl rfl (.simple (.local .here)) exponent) half) modulus) half)).evalT
+                (s.push (t := .val .uint) word)
+        tail.run (((s.setLocal dest value).push (t := .val .uint) word).push
+          (t := .val .int) value)) := by
+  change TRun.seq (TRun.declLocal .uint (some (.unop .toUint rfl rfl base)))
+    (TRun.seq (TRun.declLocal .int (some _))
+      (TRun.seq (TRun.assignLocal (.there (.there dest)) (.simple (.local .here))) tail.runR)) s = _
+  cases first : (Val.unop .toUint rfl rfl base).evalT s with
+  | error e => simp only [TRun.seq, TRun.declLocal, first]; rfl
+  | ok word =>
+    cases second : (Val.unop .toInt rfl rfl
+      (.binop .subW rfl rfl (.binop .mod rfl rfl
+        (.binop .addW rfl rfl
+          (.binop .powW rfl rfl (.simple (.local .here)) exponent) half) modulus) half)).evalT
+            (s.push (t := .val .uint) word) with
+    | error e =>
+      simp only [TRun.seq, TRun.declLocal, first, second, bind, Except.bind,
+        pure, Except.pure]
+      rfl
+    | ok value =>
+      simp only [TRun.seq, TRun.declLocal, first, second, bind, Except.bind,
+        pure, Except.pure]
+      simp only [TRun.assignLocal, Val.evalT, Simple.evalT, bind, Except.bind,
+        pure, Except.pure]
+      change Except.map id (Except.map id (Except.map id
+        (tail.run (((s.setLocal dest value).push (t := .val .uint) word).push
+          (t := .val .int) value)))) = _
+      cases tail.run (((s.setLocal dest value).push (t := .val .uint) word).push
+        (t := .val .int) value) <;> rfl
+
 /-- The selected caller slot survives both captures at its original value.
 This derives the lookup from the original context relation, not from a new
 readback assumption; source aliases are unchanged. -/
