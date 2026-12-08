@@ -16,7 +16,7 @@ example (n y : String) (t : RefTy) (m : Name) (a : RawExpr) :
     capture n ((m, .ref t), a) y =
       .declMemory (rawTyW (structWidths n) (.ref t) m) y (some a) := rfl
 
-/-- `uint8 a = a0 + 1`: the nominal width and non-atomic initializer survive. -/
+/-- A primitive member capture preserves its nominal width and non-atomic initializer. -/
 example (w : ExprWeights) (a0 : RawExpr) (y : String) :
     potential w (.decl (rawTyW (structWidths "Packed") (.prim .uint) "a") y
       (some (.binop .add a0 (.num 1)))) = exprPotential w (.binop .add a0 (.num 1)) ∧

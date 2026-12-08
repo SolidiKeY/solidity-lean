@@ -1247,149 +1247,6 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) (ambient : Bool) :
         (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) :=
   Registered.inferSyntax_named_records T [dataEntry] Γ "#data" ["x", "y"]
     [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"] n ambient
-/-- Every actual chosen derivation of the numeral has the same complete annotated
-constant computation, including arbitrary mode, plan and calldata flag. -/
-example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
-    (d : Source.Typed Γ (Decode.num 2) τ) :
-    ∃ typeEq : τ = .rational (Source.Q.ofInt 2),
-      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
-          pure (.const (Source.Q.ofInt 2)) := by
-  obtain ⟨q, typeEq, constant, evaluation⟩ :=
-    constRat_typed_annotate (T := T) (R := R) (e := .num 2) (.num 2) rfl d
-  change some (Source.Q.ofInt 2) = some q at constant
-  cases constant
-  exact ⟨typeEq, evaluation⟩
-/-- A negative raw denominator remains valid and is related by cross multiplication
- to the reduced Source value, retaining the actual chosen derivation's full computation. -/
-example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
-    (d : Source.Typed Γ (.mulDivMod .div (Decode.num 1)
-      (.unaryPrefix .neg (Decode.num 2))) τ) :
-    (-2 : Int) ≠ 0 ∧ ∃ (q : Source.Q) (typeEq : τ = .rational q),
-      q.num * (-2) = (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 ∧
-      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known = pure (.const q) := by
-  obtain ⟨valid, q, typeEq, _, value, reduced, evaluated⟩ :=
-    constRat_typed_value_annotate (T := T) (R := R)
-      (e := .binop .div (.num 1) (.unop .neg (.num 2)))
-      (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl d
-  exact ⟨valid, q, typeEq, by simpa using value, reduced, evaluated⟩
-
-private def negativeHalfRaw : RawExpr := .binop .div (.num 1) (.unop .neg (.num 2))
-private def negativeHalfSource : Source.Syn .expr :=
-  .mulDivMod .div (Decode.num 1) (.unaryPrefix .neg (Decode.num 2))
-private def negativeHalfChosen (Γ : Source.Ctx) :=
-  (Source.Typed.inferN 1 Γ negativeHalfSource).get (by rfl)
-/-- The nonintegral raw fraction is refused by integer folding, while actual Source
-inference already succeeds at horizon one. Neither success is assumed by this fixture. -/
-example (Γ : Source.Ctx) :
-    negativeHalfRaw.constRat? = some (1, -2) ∧
-    negativeHalfRaw.foldConst = .error "a non-integral rational constant" ∧
-    Source.Typed.inferN 1 Γ negativeHalfSource = some (negativeHalfChosen Γ) := by
-  exact ⟨rfl, rfl, rfl⟩
-/-- The actual inferred derivation evaluates to minus one half under every complete
-mode, runtime plan, frame and calldata flag; the rational value is not truncated. -/
-example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (mode : Mode)
-    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
-    (Expr.mk (negativeHalfChosen Γ).2.toR mode).eval G F (n + 1) plan known =
-      pure (.const (Source.Q.mk (-1) 2 (by decide))) := by
-  obtain ⟨_, q, typeEq, constant, _, _, evaluated⟩ :=
-    constRat_typed_value_annotate (T := T) (R := R) (e := negativeHalfRaw)
-      (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl (negativeHalfChosen Γ).2
-  change some (Source.Q.mk (-1) 2 (by decide)) = some q at constant
-  cases constant
-  simpa using evaluated mode G F n plan known
-/-- Even this constant returned by successful inference requires positive runtime fuel. -/
-example (Γ : Source.Ctx) (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
-    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
-    (Expr.mk (negativeHalfChosen Γ).2.toR mode).eval G F 0 plan known =
-      Source.EM.halt .timeout := rfl
-
-private def pairRaw : RawExpr := .binop .add (.num 1) (.num 1)
-private def pairSource : Source.Syn .expr := .addSub .add (Decode.num 1) (Decode.num 1)
-private def pairTyped (Γ : Source.Ctx) : Source.Typed Γ pairSource (.rational (Source.Q.ofInt 2)) :=
-  .const rfl rfl rfl
-private def pairRoot (Γ : Source.Ctx) (ambient : Bool) :
-    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) := ⟨(pairTyped Γ).toR, fun _ => ambient⟩
-private def pairPlacement (Γ : Source.Ctx) (ambient : Bool) :
-    Placement (Tree.fromRaw ambient pairRaw) (pairRoot Γ ambient) (pairRoot Γ ambient) where
-  path := []
-  occurrence := rfl
-  rawPath := []
-  original := pairRaw
-  tree := Tree.fromRaw ambient pairRaw
-  origin := rfl
-  checked := by
-    exact (Tree.checked_fromRaw ambient pairRaw).symm
-/-- One actual folded inference result supports both the original provenance placement
-and full evaluation equality, including zero fuel; its output raw tree is not substituted. -/
-example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
-    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
-      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
-      Nonempty (Placement (Tree.fromRaw ambient pairRaw)
-        (Expr.mk folded.toR (fun _ => ambient)) (pairRoot Γ ambient)) ∧
-      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (pairRoot Γ ambient).eval G F fuel plan known =
-          (Expr.mk folded.toR (fun _ => ambient)).eval G F fuel plan known := by
-  obtain ⟨t, folded, _, inferred, moved, _, _, _, evaluated⟩ :=
-    Placement.foldInput_eval (T := T) (R := R) (d := pairTyped Γ) (out := .num 2) C 0
-      (.existing (.binop rfl (.num 1) (.num 1) rfl)) rfl rfl _ _ (pairPlacement Γ ambient)
-  exact ⟨t, folded, inferred, ⟨moved⟩, evaluated⟩
-
-private def castOneSource : Source.Syn .expr :=
-  .call (.elemType Decode.uintElem (by decide)) (.positional (.cons (Decode.num 1) .nil))
-private def castOneTyped (Γ : Source.Ctx) : Source.Typed Γ castOneSource (.int Source.IntTy.u256) :=
-  ((Source.Typed.inferN 2 Γ castOneSource).get (by rfl)).2
-private def castOneMode : Mode
-  | [] => true
-  | 0 :: _ => true
-  | _ => false
-private def castOneChild (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 1)) :=
-  ⟨.const (Source.Q.ofInt 1), fun _ => true⟩
-private def castOnePlacement (Γ : Source.Ctx) :
-    Placement (Tree.fromRaw true (.unop .toUint (.num 1)))
-      (Expr.mk (castOneTyped Γ).toR (fun _ => true)) (castOneChild Γ) where
-  path := [0]
-  occurrence := rfl
-  rawPath := [0]
-  original := .num 1
-  tree := Tree.fromRaw true (.num 1)
-  origin := Tree.fromRaw_at_child true (i := 0) rfl []
-  checked := (Tree.checked_fromRaw true (.num 1)).symm
-private theorem castOneModes (Γ : Source.Ctx) :
-    (Decode.AnnotatedExpr.Term.expr (castOneTyped Γ).toR).ModesAgree (fun _ => true) castOneMode := by
-  intro path τ term found
-  cases path with
-  | nil => rfl
-  | cons i rest =>
-    cases i with
-    | zero => rfl
-    | succ i =>
-      change (Decode.AnnotatedExpr.Term.expr
-        (.convExplicit (.const (Source.Q.ofInt 1)) (by rfl) :
-          Source.RExpr Γ.env Γ.tys (.int Source.IntTy.u256))).at ((i + 1) :: rest) = _ at found
-      simp [Decode.AnnotatedExpr.Term.at, Decode.AnnotatedExpr.Term.parts] at found
-/-- The placed constant retains every suffix flag while a nonexistent sibling flag
-changes. Actual cast inference and unchanged folding preserve the complete computation. -/
-example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) :
-    castOneMode [1] = false ∧
-    ∃ t, ∃ folded : Source.Typed Γ t (.int Source.IntTy.u256),
-      Nonempty (Placement (Tree.fromRaw true (.unop .toUint (.num 1)))
-        (Expr.mk folded.toR castOneMode) (castOneChild Γ)) ∧
-      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (Expr.mk (castOneTyped Γ).toR (fun _ => true)).eval G F fuel plan known =
-          (Expr.mk folded.toR castOneMode).eval G F fuel plan known := by
-  obtain ⟨t, folded, _, _, moved, _, _, _, evaluated⟩ :=
-    Placement.foldInput_reannotate (T := T) (R := R) (d := castOneTyped Γ)
-      (out := .unop .toUint (.num 1)) C 1 (.existing (.toUint (.num 1))) rfl rfl
-      _ _ castOneMode (castOnePlacement Γ) (by funext rest; rfl) (castOneModes Γ)
-  exact ⟨rfl, t, folded, ⟨moved⟩, evaluated⟩
-
 private def wrapOrigins (path : List Nat) : Option (List Nat) :=
   if path = [1, 0] then some [0] else none
 private def routedWrapMode : Mode :=
@@ -1437,5 +1294,133 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
 example (fallback : Mode) :
     (Tree.fromRaw true (.num 1)).routeMode (fun _ => some [7]) fallback [2] = fallback [2] :=
   Tree.routeMode_fallback _ _ _ _ (by simp [Tree.at, children, RawExpr.parts])
+
+private def routedWrapLink (T : Decode.Tables) (Γ : Source.Ctx) :
+    Decode.AnnotatedExpr.ChildLink ((active T Γ).2.val.annotate (fun _ => true))
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) where
+  path := [1, 0]
+  occurrence := by
+    change (Expr.mk (active T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+    rw [active_term]
+    rfl
+/-- Actual registered inference, raw lookup and routing construct the wrapped child's
+placement with its complete suffix mode; checkedness is derived rather than assumed. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (routedWrapMode.at [1, 0]))) := by
+  exact ⟨Placement.ofRouted (routedWrapLink T Γ) (Tree.fromRaw true (.call "#wrap" wrapArgs))
+    (Tree.fromRaw true wrapArgs[0]) wrapOrigins (fun _ => true) [0] rfl
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl [])⟩
+
+/-- The wrapped child mode is constructed from its local map, not supplied as an
+arbitrary suffix equality. Every unmapped descendant keeps the checked fallback. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Nonempty (Placement (Tree.fromRaw true (.call "#wrap" wrapArgs))
+      ((active T Γ).2.val.annotate routedWrapMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false))
+        ((Tree.fromRaw true wrapArgs[0]).routeMode
+          (fun suffix => if suffix = [] then some [] else none) (fun _ => true)))) := by
+  refine ⟨Placement.ofRoutedSubtree (routedWrapLink T Γ)
+    (Tree.fromRaw true (.call "#wrap" wrapArgs)) (Tree.fromRaw true wrapArgs[0])
+    wrapOrigins (fun suffix => if suffix = [] then some [] else none) (fun _ => true) [0]
+    (Tree.fromRaw_at_child (raw := .call "#wrap" wrapArgs) true (i := 0) rfl []) rfl ?_⟩
+  intro suffix
+  simp [routedWrapLink, wrapOrigins]
+
+/-- Repeated selections route to the same original; a name missing from the zip
+and an absent declaration position have no origin, including their descendants. -/
+example : let origins := namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+    origins [0, 1] = some [0, 1] ∧ origins [1, 1] = some [0, 1] ∧
+      origins [2] = none ∧ origins [3, 0] = none := by
+  decide
+/-- The routed mode equals the full selected-call mode without assuming valid callback guards. -/
+example (ambient : Bool) (f : String) :
+    (Tree.fromRaw ambient (.named f ["x", "y"] [.binop .addW (.num 1) (.num 2)])).routeMode
+      (namedOrigins ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"])
+      (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f [.binop .addW (.num 1) (.num 2),
+        .binop .addW (.num 1) (.num 2), .num 0])).mode ambient :=
+  namedOrigins_selected_mode ambient f ["x", "y"] [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"]
+
+/-- The actual constant root is mapped: arbitrary fallback functions, including
+opposite root flags, give the same entire computation at every horizon. -/
+example {E : Source.Env} {Γ : Source.RCtx} (fallback fallback' : Mode)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let tree := Tree.fromRaw true (.num 1)
+    let root : Decode.AnnotatedExpr.Term E Γ := .expr (.const (Source.Q.ofInt 1))
+    root.eval G F n (tree.routeMode (fun _ => some []) fallback) p known reverse =
+      root.eval G F n (tree.routeMode (fun _ => some []) fallback') p known reverse := by
+  apply Tree.eval_routeMode_fallback
+  intro path τ e found absent
+  simp [Tree.at] at absent
+
+/-- Resolved prefixes may skip a helper slot and duplicate a selected argument.
+The composed map retains nested wrapping and synthetic-zero fallback modes. -/
+example (ambient : Bool) (f : String) :
+    let args : List RawExpr := [.binop .addW (.num 1) (.num 2)]
+    let selected : List Nat → Option (List Nat) := fun path => match path with
+      | 0 :: suffix => some (0 :: suffix)
+      | 1 :: 0 :: suffix => some (1 :: suffix)
+      | 2 :: suffix => some (2 :: suffix)
+      | _ => none
+    (Tree.fromRaw ambient (.named f ["x", "y"] args)).routeMode
+      (fun path => (selected path).bind (namedOrigins ["x", "y"] args ["x", "x", "y"]))
+      (fun _ => ambient) =
+    (Tree.fromRaw ambient (.call f [.binop .addW (.num 1) (.num 2),
+      .binop .addW (.num 1) (.num 2), .num 0])).routeMode selected (fun _ => ambient) :=
+  namedOrigins_route_mode ambient f ["x", "y"] _ ["x", "x", "y"] _
+
+private def namedBuiltinArgs : List RawExpr := [.num 1, wrapArgs[0], .num 3]
+private def namedBuiltinOrigins (path : List Nat) : Option (List Nat) :=
+  (if path = [0, 0] then some [0] else none).bind
+    (namedOrigins ["b", "a", "m"] namedBuiltinArgs ["a", "b", "m"])
+private def namedBuiltinFallback (path : List Nat) : Bool :=
+  if path = [0, 0] then true else (Expr.builtin true .addmod builtinArgs (by rfl)).mode path
+private def namedBuiltinMode : Mode :=
+  (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs)).routeMode
+    namedBuiltinOrigins namedBuiltinFallback
+/-- The selected list is the actual registered fixture's input, not a new spelling assumption. -/
+example : (namedSelections ["b", "a", "m"] namedBuiltinArgs ["a", "b", "m"]).map Prod.snd =
+    builtinRaw := rfl
+/-- The real builtin helper prefix routes to the original second named argument. -/
+example : namedBuiltinOrigins [0, 0] = some [1] := by decide
+private theorem namedBuiltinMode_eq :
+    namedBuiltinMode = (Expr.builtin true .addmod builtinArgs (by rfl)).mode := by
+  funext path
+  by_cases same : path = [0, 0]
+  · subst path
+    change (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs)).routeMode
+      namedBuiltinOrigins namedBuiltinFallback [0, 0] = false
+    simpa only [Tree.checked_fromRaw, wrapArgs, List.getElem_cons_zero, rootMode] using
+      (Tree.routeMode_found (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs))
+        (Tree.fromRaw true wrapArgs[0]) namedBuiltinOrigins namedBuiltinFallback [0, 0] [1] rfl
+        (Tree.fromRaw_at_child (raw := .named "#mod" ["b", "a", "m"] namedBuiltinArgs)
+          true (i := 1) rfl []))
+  · simp [namedBuiltinMode, namedBuiltinOrigins, Tree.routeMode, namedBuiltinFallback, same]
+/-- Placement uses actual chosen registered inference and the original named tree.
+The routed child retains its complete suffix; no named callback run is asserted. -/
+example (T : Decode.Tables) :
+    Nonempty (Placement (Tree.fromRaw true (.named "#mod" ["b", "a", "m"] namedBuiltinArgs))
+      ((builtinActual T).2.val.annotate namedBuiltinMode)
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (namedBuiltinMode.at [0, 0]))) := by
+  let link : Decode.AnnotatedExpr.ChildLink
+      ((builtinActual T).2.val.annotate (fun _ => true))
+      (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) := ⟨[0, 0], rfl⟩
+  exact ⟨Placement.ofRouted link _ (Tree.fromRaw true wrapArgs[0])
+    namedBuiltinOrigins namedBuiltinFallback [1] (by rfl)
+    (Tree.fromRaw_at_child (raw := .named "#mod" ["b", "a", "m"] namedBuiltinArgs)
+      true (i := 1) rfl [])⟩
+/-- The same routed annotation executes the wrapping argument and returns one
+under both Source pipelines, after actual selected registered inference. -/
+example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    ((builtinActual T).2.val.annotate namedBuiltinMode).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u256 1)) := by
+  rw [namedBuiltinMode_eq]
+  change (Expr.builtin true .addmod builtinArgs (by rfl)).eval G F 8 = _
+  rw [Expr.eval_builtin]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

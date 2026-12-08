@@ -496,4 +496,146 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
   rfl
 
 #print axioms ProducerPower.capture_writeback_chain
+private def wordEnum : Contract := { vars := [], enums := [("uint", ["A"])] }
+private def resultEnum : Contract := { vars := [], enums := [("int8", ["A"])] }
+
+/-- The actual transparent arm refuses a signed operand when an enum shadows
+uint. This is not a trace of the opaque public ordinary-call fallback. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("a", .val .int 8)]
+    "a" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Enum refusal precedes the fresh-name refusal that the integer cast would
+otherwise produce for se7 at counter7. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "se7"])
+      scope ([("se7", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("se7", .val .int 8)]
+    "se7" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Without an enum collision, the selected arm derives one declaration and
+its complete state for arbitrary raw signed widths. -/
+example (width : Nat) (scope : ElabScope) (memo : CallMemo) :
+    hoistWith C (elabRecCore C ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int width)], 7) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("a", .val .int width)])
+        (.declLocal .uint (.fresh "se" 7)
+          (some (.unop .toUint rfl rfl (.simple (.local .here)))))], .name "se7"),
+        ([("se7", .val .uint 256), ("a", .val .int width)], 8)), memo) := by
+  rw [ProducerPower.base_conversion_arm_run C [("a", .val .int width)]
+    "a" width 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- An enum named int8 selects the enum capture of the actual wrapping power,
+including the operand alias, rather than the signed integer capture. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith resultEnum (elabRecCore resultEnum ())
+      (.call (tyName .int 8) [.binop .powW (.name "a") (.name "a")])
+      scope ([("a", .val .uint 8)], 7) memo =
+    enumCapture resultEnum 1 (.binop .powW (.name "a") (.name "a"))
+      scope ([("a", .val .uint 8)], 7) memo := by
+  rw [ProducerPower.hoist_signed_power_arm resultEnum 8 (by decide)]
+  rfl
+
+/-- Every originally supported signed width retains the integer capture when
+there is no enum collision; arbitrary names, locals, counter and memo remain. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (base exponent : String) (scope : ElabScope) (names : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    hoistWith C (elabRecCore C ())
+      (.call (tyName .int width) [.binop .powW (.name base) (.name exponent)])
+      scope (names, counter) memo =
+    castCapture C (tyName .int width) (.binop .powW (.name base) (.name exponent))
+      scope (names, counter) memo := by
+  rw [ProducerPower.hoist_signed_power_arm C width valid]
+  rfl
+
+#print axioms ProducerPower.hoist_uint_name_arm
+#print axioms ProducerPower.hoist_signed_conversion_arm
+#print axioms ProducerPower.base_conversion_arm_run
+#print axioms ProducerPower.hoist_signed_power_arm
+/-- A refusing observation callback identifies the exact narrow generated
+syntax passed by actual preprocessing; it does not assert public acceptance. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rd ra rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "z") (.call "int8" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed signed power syntax"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "z") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed signed power syntax" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("z", .val .int 8 rd), ("a", .val .int 8 ra), ("b", .val .uint 8 rb)]
+    "z" "a" "b" 8 8 8 rd ra rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+/-- The full-width spelling and destination/base alias survive preprocessing
+with arbitrary metadata and all other scope fields. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rows rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "a") (.call "int" [.binop .powW (.call "uint" [.name "a"]) (.name "b")]) =>
+        throw "observed aliased full-width power"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "a") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("a", .val .int 256 rows), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed aliased full-width power" := by
+  dsimp only
+  rw [ProducerPower.preprocess_signed_power C _
+    [("a", .val .int 256 rows), ("b", .val .uint 8 rb)]
+    "a" "a" "b" 256 256 8 rows rows rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.preprocess_signed_power
+/-- A state-effect observation callback checks wrapping respelling and both
+scope flags. The real branch restores caller locals while retaining the body's
+code, counter and arbitrary memo. This is not a public-body acceptance claim. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (code : SProg C) :
+    let observe : RawStmt → ElabM (SProg C) := fun s => do
+      let sc ← read
+      if sc.unchecked && !sc.top then
+        match s with
+        | .assign (.name "a") (.binop .powW (.name "a") (.name "b")) =>
+          set (introduced, next)
+          modifyThe CallMemo fun _ => changed
+          pure code
+        | _ => throw "unexpected unchecked syntax"
+      else throw "unexpected unchecked scope"
+    elabStmt1With C {rc with elabBranch := elabBranchWith C observe}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .ok ((code, (names, next)), changed) := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  change Except.ok ((code ++ [], (names, next)), changed) = _
+  rw [List.append_nil]
+
+/-- A branch failure propagates exactly, even after the callback changes both
+state layers. Except failure exposes no state snapshot to restore or compare. -/
+example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
+    (counter next : Nat) (memo changed : CallMemo) (err : String) :
+    let fail : RawStmt → ElabM (SProg C) := fun _ => do
+      set (introduced, next)
+      modifyThe CallMemo fun _ => changed
+      throw err
+    elabStmt1With C {rc with elabBranch := elabBranchWith C fail}
+      (.unchecked [.assign (.name "a") (.binop .pow (.name "a") (.name "b"))])
+      scope (names, counter) memo = .error err := by
+  dsimp only
+  rw [ProducerPower.unchecked_power_branch]
+  rfl
+
+#print axioms ProducerPower.entry_raw
+#print axioms ProducerPower.unchecked_power_branch
+#print axioms ProducerPower.unchecked_power_arm
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

@@ -113,6 +113,39 @@ theorem Tree.routeMode_at {e child} (t : Tree e) (subtree : Tree child)
   simp only [AnnotatedExpr.Mode.at, Tree.routeMode, routing]
   cases childOrigins suffix <;> simp [Tree.at_append, found]
 
+/-- Fallback flags matter only at actual expression occurrences whose raw query fails.
+Successful origins fix their own flag; no injectivity or raw-child typing is needed. -/
+theorem Tree.routeMode_fallback_agree {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (fallback fallback' : AnnotatedExpr.Mode)
+    (agree : ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+      (origins path).bind tree.at = none → fallback path = fallback' path) :
+    root.ModesAgree (tree.routeMode origins fallback) (tree.routeMode origins fallback') := by
+  intro path τ e found
+  cases mapped : origins path with
+  | none =>
+    have same := agree path e found (by simp [mapped])
+    simp [Tree.routeMode, mapped, same]
+  | some origin =>
+    cases queried : tree.at origin with
+    | none =>
+      have same := agree path e found (by simp [mapped, queried])
+      simp [Tree.routeMode, mapped, queried, same]
+    | some child => simp [Tree.routeMode, mapped, queried]
+/-- Routed fallback locality preserves the complete computation for expressions and
+all helper kinds, at every horizon, plan, calldata flag and argument direction. -/
+theorem Tree.eval_routeMode_fallback {raw E Γ} (tree : Tree raw)
+    (root : AnnotatedExpr.Term E Γ) (origins : List Nat → Option (List Nat))
+    (fallback fallback' : AnnotatedExpr.Mode)
+    (agree : ∀ path {τ} (e : Source.RExpr E Γ τ), root.at path = some (.expr e) →
+      (origins path).bind tree.at = none → fallback path = fallback' path)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    root.eval G F n (tree.routeMode origins fallback) p known reverse =
+      root.eval G F n (tree.routeMode origins fallback') p known reverse :=
+  AnnotatedExpr.Term.eval_congr_modes n root G F _ _ p known reverse
+    (tree.routeMode_fallback_agree root origins fallback fallback' agree)
+
 /-- A successful prefix transports the complete derived mode, including absent suffixes. -/
 theorem Tree.mode_at {e child} (fallback : Bool) (t : Tree e) (subtree : Tree child) (path : List Nat)
     (found : t.at path = some ⟨child, subtree⟩) :
@@ -176,6 +209,46 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Construct a placement from actual raw and resolved occurrences under an explicit
+origin map. The complete routed suffix is installed on the child, and root agreement
+is derived from lookup. This is structural construction, not semantic correspondence. -/
+def Placement.ofRouted {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ τ}
+    {child : AnnotatedExpr.Expr E Δ σ} (link : AnnotatedExpr.ChildLink root child)
+    (raw : Tree e) (subtree : Tree original) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) (rawPath : List Nat)
+    (mapped : origins link.path = some rawPath)
+    (found : raw.at rawPath = some ⟨original, subtree⟩) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (raw.routeMode origins fallback))
+      (AnnotatedExpr.Expr.mk child.term ((raw.routeMode origins fallback).at link.path)) where
+  path := link.path
+  occurrence := AnnotatedExpr.Expr.at_reannotate link.occurrence _
+  rawPath := rawPath
+  original := original
+  tree := subtree
+  origin := found
+  checked := by
+    change raw.routeMode origins fallback (link.path ++ []) = subtree.checked
+    rw [List.append_nil]
+    exact Tree.routeMode_found raw subtree origins fallback link.path rawPath mapped found
+
+/-- Construct the placed child's complete mode from a local origin map. Prefix
+compatibility is required for every suffix, including unmapped/generated paths;
+root mapping alone would not justify this whole-mode conclusion. -/
+def Placement.ofRoutedSubtree {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ τ}
+    {child : AnnotatedExpr.Expr E Δ σ} (link : AnnotatedExpr.ChildLink root child)
+    (raw : Tree e) (subtree : Tree original)
+    (origins childOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (rawPath : List Nat) (found : raw.at rawPath = some ⟨original, subtree⟩)
+    (rootMapped : childOrigins [] = some [])
+    (routing : ∀ suffix, origins (link.path ++ suffix) = (childOrigins suffix).map (rawPath ++ ·)) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (raw.routeMode origins fallback))
+      (AnnotatedExpr.Expr.mk child.term (subtree.routeMode childOrigins (fallback.at link.path))) := by
+  have mapped : origins link.path = some rawPath := by
+    simpa only [List.append_nil, rootMapped, Option.map_some] using routing []
+  have placed := Placement.ofRouted link raw subtree origins fallback rawPath mapped found
+  simpa only [Tree.routeMode_at raw subtree origins childOrigins fallback link.path rawPath found routing]
+    using placed
+
 /-- Preserve exact raw provenance when a resolved reannotation keeps this child's whole mode.
 No agreement outside the selected child or whole-parent evaluator equality is asserted. -/
 def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
