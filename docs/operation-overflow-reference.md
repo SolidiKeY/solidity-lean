@@ -635,7 +635,7 @@ Source result, not an arbitrary Source state computation. Generic bind algebra
 is not the closed evaluator: actual transitions must compute their inputs.
 No `attempt`, catch behavior, assertion policy or cleanup is implemented here.
 
-### RHS bookkeeping: proposed closed value operations
+### RHS bookkeeping: candidate saved-value operations
 
 The following draft records the current post-RHS state without appending history,
 extracting a scalar or inspecting later destination records. `RememberedRhs` is
@@ -682,6 +682,16 @@ theorem prepareWrite_run (saved : RememberedRhs E Γ τ) (scalar : SVal E.layout
              value := scalar
              arithmetic := saved.arithmetic }, st) := rfl
 ```
+
+The experimental `RememberedRhs` companion implements this carrier and both
+bookkeeping functions. Its additional `prepareSaved` helper extracts directly
+from `saved.value` using `Candidate.get`, then calls `prepareWrite` with that
+actual scalar, or propagates the exact Source extraction error. It returns the
+later current state unchanged on both paths; it neither restores the saved
+snapshot nor inspects current history. `prepareWrite` alone remains a metadata
+constructor whose scalar argument has no established connection to the saved
+raw value. Pending scalar extraction does not project or narrow it, and literal
+extraction preserves the existing error instead of inventing a conversion.
 
 These equations specify bookkeeping only; they do not prove the actual evaluator
 calls these helpers at the required cut. The recursive assignment equation must
