@@ -1038,4 +1038,81 @@ theorem structWritten_callBudget_lt {α : Type} (loopCost : Nat) (w : ExprWeight
       RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
       exprPotentials, exprPotential] <;> omega
 
+
+/-- Requirement wrappers reserve one ternary step for their generated branch.
+The earlier call-root extractor remains unchanged. -/
+def requirementExprs (s : RawStmt) : List RawExpr :=
+  match s with
+  | .requireReason c m => .ternary c m m :: statementCallExprs s
+  | .requireMsg c _ => .ternary c (.bool true) (.bool false) :: statementCallExprs s
+  | _ => statementCallExprs s
+
+/-- An additive statement component for requirement helper re-entry.
+This is not yet a measure for all entries of the elaborator knot. -/
+def requirementRank (loopCost : Nat) (w : ExprWeights) (C : Contract)
+    (sc : ElabScope) (s : RawStmt) : (Nat × Nat × Nat) × Nat × Nat :=
+  (sc.callRank C, loopCost * ElabLoopMeasure.stmtCount s +
+    exprPotentials w (s.flatMapDeep requirementExprs), CalleeKernel.stmtWeight s)
+
+/-- Deep requirement credit preserves every block-child descent, including
+zero loop cost and zero expression reserves. -/
+theorem requirementRank_child (loopCost : Nat) (w : ExprWeights)
+    (C : Contract) {sc sc' : ElabScope} {s child : RawStmt} {b : List RawStmt}
+    (hs : sc'.callRank C = sc.callRank C ∨
+      WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
+    (hb : b ∈ s.blocks) (hc : child ∈ b) :
+    WellFoundedRelation.rel (requirementRank loopCost w C sc' child)
+      (requirementRank loopCost w C sc s) := by
+  have hp : exprPotentials w (child.flatMapDeep requirementExprs) ≤
+      exprPotentials w (s.flatMapDeep requirementExprs) := by
+    apply potentials_le
+    intro e he
+    apply argument_le
+    rw [RawStmt.flatMapDeep_eq]
+    exact List.mem_append.mpr (.inr (List.mem_flatMap.mpr
+      ⟨b, hb, List.mem_flatMap.mpr ⟨child, hc, he⟩⟩))
+  have hm := ElabV2.mem_le hc
+  have hb' := ElabV2.block_le hb
+  have count := Nat.mul_le_mul_left loopCost (Nat.le_trans hm.1 hb'.1)
+  have budget := Nat.add_le_add count hp
+  unfold requirementRank
+  rcases hs with hs | hs
+  · rw [hs]
+    apply Prod.Lex.right
+    rcases Nat.lt_or_eq_of_le budget with hbudget | hbudget
+    · exact Prod.Lex.left _ _ hbudget
+    · rw [hbudget]
+      exact Prod.Lex.right _ (Nat.lt_of_le_of_lt hm.2.2 hb'.2.2)
+  · exact Prod.Lex.left _ _ hs
+
+/-- The exact reason-preserving requirement rewrite consumes its reserve.
+This compares the helper's input, not an earlier preprocessed knot input. -/
+theorem requirementRank_reason (loopCost : Nat) (w : ExprWeights)
+    (reserve : 0 < w.ternary) (C : Contract) (sc : ElabScope) (c m : RawExpr) :
+    WellFoundedRelation.rel
+      (requirementRank loopCost w C sc (.ite c [] [.revertReason m]))
+      (requirementRank loopCost w C sc (.requireReason c m)) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  simp [requirementRank, requirementExprs, statementCallExprs,
+    ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+    RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential] <;> omega
+
+/-- Both frame-sensitive message rewrites consume the same requirement reserve.
+No choice of frame flags is excluded. -/
+theorem requirementRank_message (loopCost : Nat) (w : ExprWeights)
+    (reserve : 0 < w.ternary) (C : Contract) (sc : ElabScope)
+    (c : RawExpr) (m : String) (s : RawStmt)
+    (hs : s = .ite c [] [.revertMsg m] ∨ s = .require c) :
+    WellFoundedRelation.rel (requirementRank loopCost w C sc s)
+      (requirementRank loopCost w C sc (.requireMsg c m)) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  rcases hs with rfl | rfl <;>
+    simp [requirementRank, requirementExprs, statementCallExprs,
+      ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+      RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential] <;> omega
+
 end Solidity.ElabV3

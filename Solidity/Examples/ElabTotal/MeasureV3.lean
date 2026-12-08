@@ -1,6 +1,7 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.KnotEdges
+import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.HoistPowerCongruence
 import Solidity.Correctness.Elab.HoistArrayCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
@@ -1328,5 +1329,38 @@ example (loopCost : Nat) (w : ElabV3.ExprWeights) (f : String)
   · intro s hs
     exact ElabV3.structWritten_callBudget_lt loopCost w f reserve C sc
       (C.structFields f) args x s hs
+
+
+/-- The actual reason-preserving helper site consumes requirement credit.
+No claim is made here about the earlier preprocessing or hoist outputs. -/
+example [FreshNames] (C : Contract) (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (reserve : 0 < w.ternary) (sc : ElabScope) (c m : RawExpr) (child : RawStmt)
+    (hsite : ElabAgree.Stmt1Site C sc (.requireReason c m) (.stmt1 child)) :
+    WellFoundedRelation.rel (ElabV3.requirementRank loopCost w C sc child)
+      (ElabV3.requirementRank loopCost w C sc (.requireReason c m)) := by
+  cases hsite <;> simp_all
+  exact ElabV3.requirementRank_reason loopCost w reserve C sc _ _
+
+/-- Both frame-sensitive message helper sites decrease; their actual routing
+conditions are retained by Stmt1Site rather than replaced by a frame assumption. -/
+example [FreshNames] (C : Contract) (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (reserve : 0 < w.ternary) (sc : ElabScope) (c : RawExpr) (m : String)
+    (child : RawStmt)
+    (hsite : ElabAgree.Stmt1Site C sc (.requireMsg c m) (.stmt1 child)) :
+    WellFoundedRelation.rel (ElabV3.requirementRank loopCost w C sc child)
+      (ElabV3.requirementRank loopCost w C sc (.requireMsg c m)) := by
+  cases hsite <;> simp_all
+  all_goals first
+    | exact ElabV3.requirementRank_message loopCost w reserve C sc _ _ _ (.inl rfl)
+    | exact ElabV3.requirementRank_message loopCost w reserve C sc _ _ _ (.inr rfl)
+
+/-- A block still strictly dominates each selected child under requirement
+credit, without requiring positive loop or expression reserves. -/
+example (C : Contract) (loopCost : Nat) (w : ElabV3.ExprWeights)
+    (sc : ElabScope) (ss : List RawStmt) (child : RawStmt) (h : child ∈ ss) :
+    WellFoundedRelation.rel (ElabV3.requirementRank loopCost w C sc child)
+      (ElabV3.requirementRank loopCost w C sc (.block ss)) := by
+  exact ElabV3.requirementRank_child loopCost w C (.inl rfl)
+    (by simp [RawStmt.blocks]) h
 
 end Solidity.Examples.ElabTotalMeasureV3
