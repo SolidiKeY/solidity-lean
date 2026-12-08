@@ -184,6 +184,46 @@ def namedOrigins (ns : List String) (args : List RawExpr) (ps : List String) :
     List Nat → Option (List Nat)
   | [] => none
   | j :: suffix => (ps[j]?).bind fun key => (namedOrigin key ns args).map (· :: suffix)
+/-- A successful named-origin query transports the actual complete subtree query.
+This includes descendant suffixes and repeated selections, before any callbacks. -/
+theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (path origin : List Nat)
+    (mapped : namedOrigins ns args ps path = some origin) :
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at path =
+      (Tree.fromRaw ambient (.named f ns args)).at origin := by
+  cases path with
+  | nil => simp [namedOrigins] at mapped
+  | cons j suffix =>
+    cases keyAt : ps[j]? with
+    | none => simp [namedOrigins, keyAt] at mapped
+    | some key =>
+      cases selected : namedOrigin key ns args with
+      | none => simp [namedOrigins, keyAt, selected] at mapped
+      | some i =>
+        have equal : i :: suffix = origin := by
+          simpa [namedOrigins, keyAt, selected] using mapped
+        subst origin
+        have same := named_selected_subtrees ambient f ns args ps j key keyAt
+        simp only [selected] at same
+        exact same suffix
+/-- Construct an original named placement from an actual typed child and a selected
+raw lookup. The original lookup is derived from first-match selection, not assumed. -/
+def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (selectedPath rawPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (mapped : namedOrigins ns args ps selectedPath = some rawPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) fallback
+    Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) :=
+  Placement.ofRouted link _ subtree _ fallback rawPath (by simp [selected, mapped])
+    ((namedOrigins_at ambient f ns args ps selectedPath rawPath mapped).symm.trans found)
+
 /-- The selected mode is routed from actual first-match origins, with ambient fallback
 for generated/default/absent paths. No uniqueness or raw argument typing is required. -/
 theorem namedCallMode_route (ambient : Bool) (f : String) (ns : List String)

@@ -1408,10 +1408,13 @@ example (T : Decode.Tables) :
   let link : Decode.AnnotatedExpr.ChildLink
       ((builtinActual T).2.val.annotate (fun _ => true))
       (Expr.mk (.binary .add (castArg true) (castArg false)) (fun _ => true)) := ⟨[0, 0], rfl⟩
-  exact ⟨Placement.ofRouted link _ (Tree.fromRaw true wrapArgs[0])
-    namedBuiltinOrigins namedBuiltinFallback [1] (by rfl)
-    (Tree.fromRaw_at_child (raw := .named "#mod" ["b", "a", "m"] namedBuiltinArgs)
-      true (i := 1) rfl [])⟩
+  exact ⟨Placement.ofNamedRouted (ambient := true) (f := "#mod")
+    (ns := ["b", "a", "m"]) (args := namedBuiltinArgs) (ps := ["a", "b", "m"])
+    link (Tree.fromRaw true wrapArgs[0])
+    (fun path => if path = [0, 0] then some [0] else none) namedBuiltinFallback [0] [1]
+    rfl rfl (Tree.fromRaw_at_child
+      (raw := .call "#mod" ((namedSelections ["b", "a", "m"] namedBuiltinArgs ["a", "b", "m"]).map Prod.snd))
+      true (i := 0) rfl [])⟩
 /-- The same routed annotation executes the wrapping argument and returns one
 under both Source pipelines, after actual selected registered inference. -/
 example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
