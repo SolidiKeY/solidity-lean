@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Session.Binding
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 
 /-! Residual obligations for the exact accepted callee fixtures. These results
 retain producer refusals and context obstructions; they add no association branch.
@@ -25,8 +26,8 @@ The following are exact `CoverageV3.Callee` fixtures, all producing the accepted
 
 | Fixture | Existing producer export and remaining obligation |
 | --- | --- |
-| `metadataFreeBody` / `metadataFreeDeclaration` | `produce_missing_metadata` refuses `sourceDecl = none` at every site. `metadataFree_refused` and `metadataFree_no_witness` preserve this refusal even after SameInput rebinding. They exclude the existing ordinary Witness, not every diagram branch. |
-| `unusedParameterBody` / `unusedParameterDeclaration` | Conditional `produce_function` and `produce_body_frame` retain the unused Boolean parameter. `unusedParameter_nonempty` and `unusedParameter_no_binding_map` expose the singleton Source/empty target obstruction; `unusedParameter_no_witness` uses `Session.Reads.before` to bind it to the exact ordinary Witness. No executed reconstruction success is claimed. Header erasure or an invented target slot is not authorized. |
+| `metadataFreeBody` / `metadataFreeDeclaration` | `produce_missing_metadata` refuses `sourceDecl = none` at every site. `metadataFree_refused` and `metadataFree_no_witness` preserve this refusal even after SameInput rebinding. The witness refusal is lifted to every current diagram branch by `metadataFree_no_association`. |
+| `unusedParameterBody` / `unusedParameterDeclaration` | Conditional `produce_function` and `produce_body_frame` retain the unused Boolean parameter. `unusedParameter_nonempty` and `unusedParameter_no_binding_map` expose the singleton Source/empty target obstruction; `unusedParameter_no_witness` uses `Session.Reads.before` to bind it to the exact ordinary Witness. `unusedParameter_no_association` excludes every current diagram branch. No executed reconstruction success is claimed. Header erasure or an invented target slot is not authorized. |
 | `constructorBody` / `constructorDeclaration` | Definitional identity controls allow reuse of the constructed `constructor_witness` through `DiagramV4.constructor_associated`. `constructor_correspondence` proves this concrete association only, not arbitrary constructor reconstruction or simulation. |
 
 `residual_receipts` reuses each fixture's actual lowering receipt under the original
@@ -126,5 +127,51 @@ theorem unusedParameter_no_witness (b : Body)
   apply unusedParameter_no_binding_map produced
   rw [before]
   exact ⟨m⟩
+
+/-- At the exact empty-table ordinary site, all previously retained branches
+are impossible. The remaining ordinary witness obligation is explicit. -/
+theorem ordinary_empty_no_association (b : Body) (d : FunDecl)
+    (site : b.site = .callee d [] false false [] [] 0)
+    (m : ContextMap b.ctx CoverageV3.Callee.constructorEmitted.Γ)
+    (refused : ¬ Nonempty (OrdinaryCalleeV4.Witness b
+      CoverageV3.Callee.constructorEmitted m)) :
+    ¬ diagramV4Ordinary.Assoc b CoverageV3.Callee.constructorEmitted m := by
+  intro assoc
+  rcases DiagramV4.assocOrdinary_iff.mp assoc with widths | ordinary
+  · rcases widths with previous | width
+    · rcases DiagramV4.assoc_iff.mp previous with old | checked | ctor
+      · exact CoverageV3.Callee.empty_functions_unassociated b
+          CoverageV3.Callee.constructorEmitted d [] false false [] [] 0 site rfl m old
+      · have loop := checked.1
+        rw [site] at loop
+        cases loop
+      · obtain ⟨w⟩ := ctor
+        have selected := w.selected
+        simp only [site, siteCallee, Option.some.injEq] at selected
+        have flag := w.constructor
+        rw [← selected] at flag
+        cases flag
+    · have loop := width.1
+      rw [site] at loop
+      cases loop
+  · exact refused ordinary
+
+/-- The actual metadata-free fixture has no association in the current complete
+ordinary diagram, even after an allowed SameInput source rebinding. -/
+theorem metadataFree_no_association (b : Body)
+    (same : b.SameInput CoverageV3.Callee.metadataFreeBody)
+    (m : ContextMap b.ctx CoverageV3.Callee.constructorEmitted.Γ) :
+    ¬ diagramV4Ordinary.Assoc b CoverageV3.Callee.constructorEmitted m :=
+  ordinary_empty_no_association b CoverageV3.Callee.metadataFreeDeclaration same.1 m
+    (metadataFree_no_witness b same m)
+
+/-- The retained unused header obstructs every current diagram branch without
+removing the accepted fixture from the universal same-input domain. -/
+theorem unusedParameter_no_association (b : Body)
+    (same : b.SameInput CoverageV3.Callee.unusedParameterBody)
+    (m : ContextMap b.ctx CoverageV3.Callee.constructorEmitted.Γ) :
+    ¬ diagramV4Ordinary.Assoc b CoverageV3.Callee.constructorEmitted m :=
+  ordinary_empty_no_association b CoverageV3.Callee.unusedParameterDeclaration same.1 m
+    (unusedParameter_no_witness b same m)
 
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4

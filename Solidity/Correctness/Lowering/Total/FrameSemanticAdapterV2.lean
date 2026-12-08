@@ -1,4 +1,10 @@
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
+import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Semantics.FrameExecution.Assignment
+import Solidity.Semantics.RunFrame
+import Solidity.Correctness.Lowering.Sim.CoverageControl
+import Solidity.Correctness.Lowering.Sim.CoverageBranch
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
 
 /-!
 Proposed Source observation obligations for the additive frame adapter.
@@ -151,3 +157,175 @@ theorem sourceSnapshot_failure {E : Source.Env} {S T : Source.RCtx}
       (.error (.source halt), st) := rfl
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Missing state-authority obligation for `lowerLoopsCorrect`: the actual
+production/elaboration receipt and its exact execution observation admit a
+true Boolean local. This is a choice of runtime input, not an inserted program
+operation or a claim that a particular emitted read reaches this prestate.
+Thus this witness does not refute synchronization under a separately proved
+initialization/reachability invariant, nor discharge the five parent subjects. -/
+theorem pipeline_allows_true_local {r : Request} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} (hp : r.pipeline o after parts p)
+    (s : State r.contract r.context.ctx) (i : Idx r.context.ctx (.val .bool)) :
+    ∃ st : State r.contract r.context.ctx,
+      PipelineObservation r o after parts p st (execute p.2 st) ∧
+      (Simple.local i).evalT st = true ∧
+      (Val.simple (Simple.local i)).evalT st ≠ .ok false := by
+  refine ⟨s.setLocal i true, pipelineObservation_execute hp _, ?_, ?_⟩
+  · change TEnv.get i (TEnv.set i true s.env) = true
+    exact TEnv.get_set i true s.env
+  · change Except.ok (TEnv.get i (TEnv.set i true s.env)) ≠ Except.ok false
+    rw [TEnv.get_set]
+    intro h
+    cases h
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- The public synthesizer really selects the leading caller slot; no seed
+read or Source observation is a premise. The caller tail and names are arbitrary. -/
+theorem named_bool_operand [FreshNames] (C : Contract) (tail : ECtx) :
+    synth C (ECtx.toNCtx (("b", .val .bool) :: tail)) (.name "b") =
+      .ok (.val .bool (.simple (.local .here))) := by
+  simp [synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+  rfl
+
+namespace CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+private def names : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+local instance : FreshNames := names
+private def contract : Contract := { vars := [] }
+private def caller : ECtx := [("b", .val .bool)]
+private def scope : ElabScope := { funs := [] }
+private def raw : RawStmt := .ite (.name "b") [] []
+private def condition : Val contract [.val .bool] .bool := .simple (.local .here)
+private def branch : Blk contract [.val .bool] := ⟨_, .nil⟩
+private def parts : SProg contract := [.of (ECtx.toNCtx caller) (.ite condition .nil .nil)]
+private def program : Blk contract [.val .bool] :=
+  ⟨_, .cons (.ite condition .nil .nil) .nil⟩
+private def before : Checker.Snapshot := ⟨(caller, 0), {}⟩
+private def request : Request := ⟨contract, ⟨names, none, [raw], scope, before⟩, none⟩
+private def output : ProductionOutput := ⟨[raw], before⟩
+
+private theorem lowered : request.success output := by
+  have nil : lowerList none [] = pure ([], []) := by rw [lowerList.eq_def]
+  change (((lowerLoops none [raw]).run scope).run (caller, 0)).run {} = _
+  unfold lowerLoops raw
+  rw [lowerList.eq_def]
+  dsimp only
+  rw [lowerStmt.eq_def]
+  dsimp only
+  simp only [nil]
+  rfl
+
+private theorem checked : check contract (ECtx.toNCtx caller) .bool (.name "b") =
+    .ok condition := by
+  rw [check, checkVia, show synth contract (ECtx.toNCtx caller) (.name "b") =
+    .ok (.val .bool (.simple (.local .here))) from named_bool_operand contract []]
+  all_goals first | rfl | (intros; contradiction)
+
+private theorem empty_branch :
+    elabScope contract (ECtx.toNCtx caller) [] scope (caller, 0) {} =
+      .ok ((branch, (caller, 0)), {}) :=
+  Sim.CoverageBranch.actual_scope (.nil _ _) rfl
+
+private theorem arm (kernel : Goals.elabKernelTotal) :
+    elabStmt1 contract raw scope (caller, 0) {} = .ok ((parts, (caller, 0)), {}) :=
+  Sim.CoverageControl.producer_ite_success contract kernel (.name "b") [] [] scope
+    (caller, 0) (caller, 0) (caller, 0) (caller, 0) {} {} {} {} condition branch branch
+    (by simp only [checkIn, checked]; rfl) empty_branch empty_branch
+
+private theorem emitted (kernel : Goals.elabKernelTotal) :
+    elabStmtP contract raw scope (caller, 0) {} = .ok ((parts, (caller, 0)), {}) := by
+  have fix := (kernel.1 contract).1
+  have single : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
+    fix.2.2.1
+  have whole : narrowWhole contract caller (.name "b") = false := rfl
+  rw [single]
+  unfold raw
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM]
+  conv => lhs; whnf
+  simp only [fnPure_other]
+  conv => lhs; whnf
+  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
+  conv => lhs; whnf
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+    Bool.false_eq_true, if_false, narrowWholeUse?_name, whole]
+  conv => lhs; whnf
+  simp only [narrowPure_other]
+  conv => lhs; whnf
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
+    ReaderT.pure, StateT.pure, Except.pure]
+  rw [fix.2.2.2.1, ← (Sim.CoverageControl.producer_equations contract kernel).1]
+  rw [show elabStmt1 contract (.ite (.name "b") [] []) scope (caller, 0) {} =
+    .ok ((parts, (caller, 0)), {}) from arm kernel]
+  rfl
+
+private theorem pipeline (kernel : Goals.elabKernelTotal) :
+    request.pipeline output before parts program := by
+  refine ⟨lowered, ?_, ?_⟩
+  · change elabStmtsP contract [raw] scope (caller, 0) {} = _
+    rw [elabStmtsP_cons, elabStmtsP_nil]
+    dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    rw [emitted kernel]
+    rfl
+  · rfl
+
+private def sourceEnv : Source.Env :=
+  (Source.Syn.unit
+    (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env
+
+private def source : SourceProgram :=
+  ⟨sourceEnv, [], false, .body, [.bool], [.bool],
+    .stmt (.ifThen (.local .here) (.block .nil)) .nil⟩
+
+private theorem decoded : Decode.decode request = some source := rfl
+
+private theorem source_local_true
+    (G : Source.Glob sourceEnv) (F : Source.Fr) (st : Source.St sourceEnv) (n : Nat) :
+    (Source.evalE G F (n + 1) (.local (.here : Source.Idx [.bool] .bool))).run
+      (.cons (.bool true) .nil, st) =
+      (.ok (.val (.bool true)), (.cons (.bool true) .nil, st)) := rfl
+
+private def seed : State contract [.val .bool] :=
+  FrameExecution.LiteralSeed.state contract [.val .bool]
+
+/-- A concrete missing synchronization obligation at the first emitted read.
+The request is `if (b) {}` with one caller Boolean. Actual production, full
+elaboration and placement emit that same local as the first condition; decoding
+selects the same Source caller slot. The retained native seed reads false while
+Source's true caller reads true. Only the existing producer kernel hypothesis
+is retained. No read equality or execution result is assumed.
+
+This refutes agreement for this seed/caller pair, not compiler correctness:
+the empty branches have identical results, and no global state relation or
+adapter refinement is claimed. In particular the pipeline does not establish
+that this independently seeded state represents the true Source caller. -/
+theorem first_read_seed_obstruction (kernel : Goals.elabKernelTotal)
+    (G : Source.Glob sourceEnv) (F : Source.Fr) (st : Source.St sourceEnv) (n : Nat) :
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    program.2 = .cons (.ite condition .nil .nil) .nil ∧
+    PipelineObservation request output before parts program seed
+      (execute program.2 seed) ∧
+    (Source.evalE G F (n + 1) (.local (.here : Source.Idx [.bool] .bool))).run
+      (.cons (.bool true) .nil, st) =
+      (.ok (.val (.bool true)), (.cons (.bool true) .nil, st)) ∧
+    (Simple.local (.here : Idx [.val .bool] (.val .bool))).evalT seed = false ∧
+    condition.evalT seed = .ok false ∧ condition.evalT seed ≠ .ok true := by
+  refine ⟨pipeline kernel, decoded, rfl,
+    pipelineObservation_execute (pipeline kernel) seed, source_local_true G F st n,
+    rfl, rfl, ?_⟩
+  intro h
+  cases h
+
+end CallerCondition
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
