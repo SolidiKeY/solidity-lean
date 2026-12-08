@@ -85,6 +85,19 @@ constructs a mode, not a proof that the supplied map relates semantic occurrence
 def Tree.routeMode {e} (t : Tree e) (origins : List Nat → Option (List Nat))
     (fallback : AnnotatedExpr.Mode) : AnnotatedExpr.Mode := fun path =>
   ((origins path).bind fun origin => (t.at origin).map fun child => child.2.checked).getD (fallback path)
+/-- Equal complete routed subtree queries give equal modes under the same fallback,
+even across distinct raw roots and path spaces. This transports supplied query facts;
+it does not establish that either occurrence map describes semantic production. -/
+theorem Tree.routeMode_congr_queries {a b} (left : Tree a) (right : Tree b)
+    (leftOrigins rightOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (same : ∀ path, (leftOrigins path).bind left.at = (rightOrigins path).bind right.at) :
+    left.routeMode leftOrigins fallback = right.routeMode rightOrigins fallback := by
+  funext path
+  have flags := congrArg (fun query : Option (Σ raw, Tree raw) =>
+    (query.map fun child => child.2.checked).getD (fallback path)) (same path)
+  cases leftOrigins path <;> cases rightOrigins path <;>
+    simpa [Tree.routeMode] using flags
+
 /-- A mapped, actually present raw occurrence supplies its own checked flag. -/
 theorem Tree.routeMode_found {e child} (t : Tree e) (subtree : Tree child)
     (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
