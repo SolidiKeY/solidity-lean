@@ -713,6 +713,285 @@ def statementHook (C : Contract) (rc : ElabRec C) (origin : RawStmt) : ElabM (SP
 theorem withHook_final (C : Contract) (rc : ElabRec C) (origin : RawStmt) :
     (withHook C rc origin).elabStmt1 = rc.elabStmt1 := rfl
 
+/-- Resolve the first exact caller spelling, retaining its physical slot.
+Interpreted-name collisions never affect this search; metadata is retained. -/
+def rawFind (Γ : ECtx) (x : String) :
+    Option ((t : LocalTy) × Idx Γ.toNCtx.ctx t.toLTy) :=
+  match Γ with
+  | [] => none
+  | (y,t)::rest =>
+    if x = y then some ⟨t,.here⟩
+    else (rawFind rest x).map fun ⟨u,i⟩ => ⟨u,.there i⟩
+
+/-- The selected type is precisely the existing raw lookup, including failure
+and first-match shadowing; no canonical spelling premise is imposed. -/
+theorem rawFind_type (Γ : ECtx) (x : String) :
+    (rawFind Γ x).map (fun r => r.1) = Semantics.lookupBy x Γ := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    by_cases h : x = y
+    · simp [rawFind,Semantics.lookupBy,h]
+    · simp only [rawFind,Semantics.lookupBy,h,↓reduceIte]
+      rw [← ih]
+      cases rawFind Γ x <;> rfl
+
+/-- Exact raw lookup agrees with Source's first-string position, rather than
+with the possibly aliased intrinsic name lookup. -/
+theorem rawFind_position (Γ : ECtx) (x : String) :
+    (rawFind Γ x).map (fun r => r.2.toNat) = (Γ.map Prod.fst).idxOf? x := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    by_cases h : x = y
+    · subst y; simp [rawFind,Idx.toNat,List.idxOf?_cons]
+    · simp only [rawFind,h,↓reduceIte,List.map_cons,List.idxOf?_cons]
+      simp only [show (y == x) = false from beq_eq_false_iff_ne.mpr (Ne.symm h),↓reduceIte]
+      rw [← ih]
+      cases rawFind Γ x <;> rfl
+
+/-- The first conversion reads the exact signed caller slot, then uses the
+existing declaration/allocation helper. Other operand forms retain the old cast. -/
+def uintCaptureRaw (C : Contract) (a : String) : ElabM (SProg C × RawExpr) := do
+  let Γ ← ctx
+  match rawFind Γ a with
+  | some ⟨.val .int _ _,ia⟩ =>
+    let x ← captureAs C "se" (.val .uint 256)
+    pure ([.of Γ.toNCtx (.declLocal .uint x
+      (some (.unop .toUint rfl rfl (.simple (.local ia)))))],.name (toString x))
+  | _ => castCapture C "uint" (.name a)
+
+/-- Named writeback uses the exact raw destination slot. The original width
+postprocessing runs before RHS checking; its checks remain after the write.
+Non-scalar/unavailable raw destinations retain the original assignment helper. -/
+def assignRaw (C : Contract) (rc : ElabRec C) (d r : String) : ElabM (SProg C) := do
+  let Γ ← ctx
+  match rawFind Γ d with
+  | some ⟨.val p _ _,id⟩ =>
+    let post ← narrowPost C (.name d) (.name r)
+    let v ← checkIn C Γ.toNCtx p (.name r)
+    pure ([.of Γ.toNCtx (.assignLocal id v)] ++ post)
+  | _ => elabStmt1With C rc (.assign (.name d) (.name r))
+
+/-- Consume the actual returned capture name without using the diagnostic
+printer. The non-name fallback retains the primitive statement computation. -/
+def assignCapturedRaw (C : Contract) (rc : ElabRec C) (d : String) : RawExpr → ElabM (SProg C)
+  | .name r => assignRaw C rc d r
+  | r => elabStmt1With C rc (.assign (.name d) r)
+
+/-- Corrected local production: raw caller resolution on both sides, actual
+captures, executed width refusal, and the retained signed conversion helper. -/
+def produceRaw (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) : ElabM (SProg C) :=
+  reserved C d a do
+    let (P,u) ← uintCaptureRaw C a
+    let (Q,z) ← castCapture C (tyName .int n) (.binop .subW (.num 0) u)
+    let R ← assignCapturedRaw C rc d z
+    pure (P ++ Q ++ R)
+
+/-- Actual raw first-capture computation, including executed declaration
+freshness, physical operand, full context, counter and memo. -/
+theorem uintCaptureRaw_run (C : Contract) (Γ : ECtx) (a : String) (n k : Nat)
+    (rows : List (String × Nat)) (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (found : rawFind Γ a = some ⟨.val .int n rows,ia⟩)
+    (sc : ElabScope) (memo : CallMemo) :
+    uintCaptureRaw C a sc (Γ,k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" k)
+        (some (.unop .toUint rfl rfl (.simple (.local ia)))))],
+        .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k),.val .uint 256)::Γ,k+1)),memo)) := by
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  unfold uintCaptureRaw
+  rw [hc,found]
+  dsimp only
+  cases hf : checkFresh C Γ (toString (Var.fresh "se" k)) <;>
+    simp only [captureAs,freshCapture,declare,bind,pure,get,set,liftM,
+      ReaderT.bind,StateT.bind,StateT.get,StateT.set,ReaderT.pure,
+      StateT.pure,StateT.lift,Except.bind,Except.pure,getThe,
+      MonadStateOf.get,monadLift,MonadLift.monadLift,hf]
+
+/-- Actual raw writeback retains the original width refusal before checking
+its RHS. Raw destination lookup alone determines the physical write slot. -/
+theorem assignRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d r : String)
+    (p q : PrimTy) (nd nr k : Nat) (rd rr : List (String × Nat))
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (found : rawFind Γ d = some ⟨.val p nd rd,id⟩)
+    (hr : Semantics.lookupBy r Γ = some (.val q nr rr))
+    (sc : ElabScope) (memo : CallMemo) :
+    assignRaw C rc d r sc (Γ,k) memo = (do
+      fitCheck C Γ p nd (.name r)
+      let v ← check C Γ.toNCtx p (.name r)
+      pure (([SStmt.of Γ.toNCtx (.assignLocal id v)],(Γ,k)),memo)) := by
+  have hd : Semantics.lookupBy d Γ = some (.val p nd rd) := by
+    simpa only [found,Option.map_some] using (rawFind_type Γ d).symm
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← x sc (Γ,k) memo; f v sc st m) := rfl
+  unfold assignRaw
+  rw [hc,found]
+  dsimp only
+  rw [run_bind,narrowPost_names C Γ d r p q nd nr k rd rr hd hr sc memo]
+  cases fitCheck C Γ p nd (.name r) <;> try rfl
+  cases hv : check C Γ.toNCtx p (.name r) <;>
+    simp only [checkIn,ElabM.lift,bind,ReaderT.bind,StateT.bind,StateT.lift,
+      pure,ReaderT.pure,StateT.pure,Except.bind,Except.pure,hv,List.append_nil]
+
+/-- Reservation also protects exact raw-name resolution under both captures.
+It neither coalesces nor rejects original caller spellings. -/
+theorem rawFind_after_captures (C : Contract) (Γ : ECtx) (sc : ElabScope)
+    (d a : String) (k n : Nat) (t : LocalTy) (id : Idx Γ.toNCtx.ctx t.toLTy)
+    (found : rawFind Γ d = some ⟨t,id⟩) :
+    let j := start C Γ sc d a k
+    rawFind ((toString (Var.fresh "se" (j+1)),.val .int n)::
+      (toString (Var.fresh "se" j),.val .uint 256)::Γ) d =
+      some ⟨t,.there (.there id)⟩ := by
+  dsimp only
+  have member : d ∈ occupied C Γ sc d a := by simp [occupied]
+  have distinct (j : Nat) (hj : start C Γ sc d a k ≤ j) :
+      d ≠ toString (Var.fresh "se" j) := by
+    intro h
+    exact allocation_ne C Γ sc d a d "se" k j member hj (by rw [h,se_identity])
+  simp only [rawFind,distinct _ (Nat.le_succ _),distinct _ (Nat.le_refl _),
+    ↓reduceIte,found,Option.map_some]
+
+/-- A raw binding always supplies its physical index. This derives the
+resolver witness from existing raw lookup, without a new admission premise. -/
+theorem rawFind_exists (Γ : ECtx) (a : String) (t : LocalTy)
+    (ha : Semantics.lookupBy a Γ = some t) :
+    ∃ i, rawFind Γ a = some ⟨t,i⟩ := by
+  have h := rawFind_type Γ a
+  cases hf : rawFind Γ a with
+  | none => simp [hf,ha] at h
+  | some result =>
+    rcases result with ⟨u,i⟩
+    simp only [hf,Option.map_some,ha,Option.some.injEq] at h
+    subst u
+    exact ⟨i,rfl⟩
+
+open UncheckedQuotRemProducerV2 in
+/-- After both actual captures, exact raw writeback selects the original slot
+and reads the new signed head. Width refusal is still executed. -/
+theorem assignRaw_after_captures (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (sc : ElabScope) (d a : String) (m n k : Nat)
+    (rows : List (String × Nat)) (id : Idx Γ.toNCtx.ctx (.val .int))
+    (found : rawFind Γ d = some ⟨.val .int m rows,id⟩) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    assignRaw C rc d y sc (after,j+2) memo = (do
+      fitCheck C after .int m (.name y)
+      pure (([SStmt.of after.toNCtx
+        (.assignLocal (.there (.there id)) (.simple (.local .here)))],(after,j+2)),memo)) := by
+  dsimp only
+  let j := start C Γ sc d a k
+  let y := toString (Var.fresh "se" (j+1))
+  let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+  have hd := rawFind_after_captures C Γ sc d a k n (.val .int m rows) id found
+  have hr : Semantics.lookupBy y after = some (.val .int n) := by simp [after,Semantics.lookupBy]
+  have ht : after.toNCtx.lookupTy (Var.ofName y) = some (.val .int) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hi : after.toNCtx.idx (Var.ofName y) (.val .int) = .ok .here :=
+    scalar_capture_idx_same _ y y .int n rfl
+  rw [assignRaw_run C rc after d y .int .int m n (j+2) rows [] (.there (.there id)) hd hr sc memo,
+    name_check C after.toNCtx y .int .here ht hi]
+  rfl
+
+/-- Total stage equation: every actual error stops before subsequent stages;
+all successful contexts, counters and complete memos feed the continuation. -/
+theorem produceRaw_stages (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    produceRaw C rc n d a sc (Γ,k) memo = (do
+      let (((P,u),st₁),m₁) ← uintCaptureRaw C a sc (Γ,start C Γ sc d a k) memo
+      let (((Q,z),st₂),m₂) ← castCapture C (tyName .int n) (.binop .subW (.num 0) u) sc st₁ m₁
+      let ((R,st₃),m₃) ← assignCapturedRaw C rc d z sc st₂ m₂
+      pure ((P++Q++R,st₃),m₃)) := by
+  have run_three (f : ElabM (SProg C × RawExpr))
+      (g : RawExpr → ElabM (SProg C × RawExpr)) (h : RawExpr → ElabM (SProg C))
+      (st : ECtx × Nat) :
+      (do let (P,u) ← f
+          let (Q,z) ← g u
+          let R ← h z
+          pure (P++Q++R) : ElabM (SProg C)) sc st memo = (do
+        let (((P,u),st₁),m₁) ← f sc st memo
+        let (((Q,z),st₂),m₂) ← g u sc st₁ m₁
+        let ((R,st₃),m₃) ← h z sc st₂ m₂
+        pure ((P++Q++R,st₃),m₃)) := rfl
+  rw [produceRaw,reserved_run]
+  exact run_three (uintCaptureRaw C a)
+    (fun u => castCapture C (tyName .int n) (.binop .subW (.num 0) u))
+    (fun z => assignCapturedRaw C rc d z) _
+
+/-- Complete corrected production from actual raw lookups: declarations,
+writeback, metadata, counter and memo. No interpreted caller-name lookup is a
+premise; `rawFind_position` identifies each input index with Source's position. -/
+theorem produceRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a : String)
+    (n m k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat)) (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    produceRaw C rc n d a sc (Γ,k) memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((emitted C Γ n j ia id,(after,j+2)),memo)) := by
+  dsimp only [emitted]
+  rw [produceRaw_stages,uintCaptureRaw_run C Γ a n _ ra ia ha,
+    checkFresh_reserved C Γ sc d a k _ (Nat.le_refl _)]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [int_capture_after_uint C Γ sc d a n k valid memo]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [assignCapturedRaw,assignRaw_after_captures C rc Γ sc d a m n k rd id hd memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1)))) <;> rfl
+
+/-- Place the actual raw-resolving helper and retain every elaboration output. -/
+def placedRaw (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    Except String ((Blk C Γ.toNCtx.ctx × (ECtx × Nat)) × CallMemo) := do
+  let ((ss,st),memo') ← produceRaw C rc n d a sc (Γ,k) memo
+  let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss
+  pure ((program,st),memo')
+
+/-- Placement is bound to the actual repaired producer, not an independently
+constructed program. Both temporary slots and all elaboration outputs remain. -/
+theorem placedRaw_run (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (d a : String) (n m k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩)
+    (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::
+      (toString (Var.fresh "se" j),.val .uint 256)::Γ
+    placedRaw C rc n d a sc Γ k memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((⟨.val .int::.val .uint::Γ.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" j)
+          (some (.unop .toUint rfl rfl (.simple (.local ia)))))
+          (.cons (.declLocal .int (.fresh "se" (j+1))
+            (some (UncheckedEntryV2.signedWord n (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))))
+            (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩,
+        (after,j+2)),memo)) := by
+  dsimp only
+  rw [placedRaw,produceRaw_run C rc Γ d a n m k valid ra rd ia id ha hd sc memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1))))
+  all_goals simp only [bind,Except.bind,pure,Except.pure]
+  rw [chain_emitted]
+
 /-- Scope exit follows the existing unchecked-branch protocol: restore the
 caller locals, retain the final counter, and pass the complete memo through. -/
 def uncheckedScope {α : Type} (action : ElabM α) : ElabM α := do
