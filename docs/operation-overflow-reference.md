@@ -8,6 +8,13 @@ unimplemented and unproved. Proposed names belong to
 approved decoder export. The earlier single-site/native-Source-width candidate
 is insufficient and must not be adopted. Recursive coverage is required.
 
+H8930 accepts the specific OOR3 carrier/conversion/provenance corrections as
+contract requirements only. This does not deliver the closed evaluator/state/cleanup,
+universal frozen parent observation bridge, recursive association, frames/thunks,
+both refinements or full `Request.Succeeds` obligations. H8923 authorizes designing
+and substantively reviewing an additive pending-failure matcher; neither route is
+adopted, and frozen V2 and `ProposedContract` remain unchanged and still owed.
+
 ## Fixed semantics and separate annotation inputs
 
 Reuse read-only `LoopExhaustionReference` and Source execution/assumption interfaces.
@@ -1106,6 +1113,68 @@ before substantive semantic-owner and live-consumer review. Equal error labels a
 results have no failed post-state to invent or compare with a fabricated Source
 uint8 value. Targets occur only in correspondence propositions, never reference
 execution, annotation selection, projection or receipt construction.
+
+### Additive pending-revert matcher candidate (H8923)
+
+The first explicit candidate is `PendingFailureV3Matches`, a correspondence
+proposition over the complete raw result and target result. It is not an execution
+rule, replacement observation, approved export or sufficient parent contract.
+Its unprojectable Source-revert extension is exactly the existing `Simulation.Final` revert
+payload relation; it introduces no target post-state:
+
+```lean
+PendingFailureV3Matches r t :=
+  ProjectedMatches r t ∨
+    (projectOriginal r = none ∧
+      ∃ d h, r.1 = .error (.source (.revert d)) ∧ t = .error h ∧
+        (h = THalt.ofData d ∨ (h = .panic ∧ ∃ c, d = Source.panicData c)))
+```
+
+Projection failure alone does not establish that a pending arithmetic cell caused
+it: the extra clause covers any unprojectable Source revert. The required
+`project_exact` law must characterize all structural projection failures.
+
+This displayed signature is a proposal over the preceding unimplemented stage
+carriers, not a Lean declaration or proved theorem. Its `none` test classifies
+which correspondence clause applies; it cannot be consulted by the evaluator,
+resource readiness, admission, annotation association or guard selection.
+The entire `r.2`, including unprojectable pending cells, journals, heaps, locals,
+receipts and cleanup effects, remains in the raw observation. The relation is
+intentionally many-to-one on failed states because `TRes.error` carries no state;
+this is not permission to erase that state from execution or intermediate stages.
+The second clause compares payloads by the existing predicate, not merely error
+labels. In particular it does not invent a narrow integer or normalize storage.
+
+Required local laws are `projected_implies_v3`, equivalence with
+`ProjectedMatches` whenever `projectOriginal r = some s`, and inversion of the
+new branch to its exact raw Source revert and payload relation. An ordinary
+representable revert must continue through the existing projection branch.
+Controls must include two distinct failed raw states with the same revert payload,
+an out-of-range stored integer, empty revert data, encoded arithmetic panic data,
+an ordinary nonpanic payload, a mismatched target payload, panic without a
+panic-data witness, divergence and exhaustion. The last four must be rejected
+by the added clause. Retain the distinct
+raw observations even when both satisfy the same terminal error predicate.
+
+This extension deliberately supplies no new clause for timeout, stuck, escaping
+jumps, annotation refusal, annotation assertion, successful completion or capacity
+exhaustion. Their existing obligations remain; this is not an input exclusion or
+a claim that such outcomes are unreachable. Exhaustion matching remains separate.
+Any extension for another constructor must specify its own exact payload and
+boundary behavior for substantive review, rather than relabeling it as a revert.
+
+Before adoption, derive terminal matching from actual closed execution and its
+independent Source association, not a caller-supplied reached-state certificate.
+For nested catches, prove correspondence at every actual catch/cleanup transition;
+the terminal error clause cannot justify continuing from arbitrary pending state.
+Prove exact production staging and observation, both refinements, readiness and
+resource correspondence on the full original domain. Separately discharge frozen
+V2 `Matches` and every `ProposedContract` field, including the ordinary projection
+at each required non-exhausted boundary. `PendingFailureV3Matches` does not imply
+that frozen matcher: its extra clause explicitly lacks an ordinary projection.
+No normalization theorem, equivalence of the two routes, parent premise or route
+selection follows from this proposal. Semantic-owner and live decoder-consumer
+review of this concrete clause and these boundaries is required before adoption.
 
 For every original s, execution e, plan, known flag and horizon n, require
 `executeProgram (Decoration.legacy s e) n = inject (e.result n)`, its observation
