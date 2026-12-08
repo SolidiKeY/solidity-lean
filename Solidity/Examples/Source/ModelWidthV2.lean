@@ -277,4 +277,77 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
     (evalCarrier G F 2 (.unary .bitNot (nativeOne E))).run (.cons v .nil, s) =
       (.ok (.val (.int ((2 ^ 256 - 2 : Nat) : Int) (by decide))), (.cons v .nil, s)) := by rfl
 
+/-- Duplicate names and repeated shape entries are retained, for every width. -/
+def shapedRows (unsignedBits signedBits : Nat) : List ScalarRow :=
+  [⟨"x", .uint, unsignedBits, [("element", 7), ("element", 0)]⟩,
+   ⟨"x", .int, signedBits, []⟩, ⟨"flag", .bool, 0, [("", 257)]⟩]
+
+example (u s : Nat) :
+    (scalarDeclarations (shapedRows u s)).map Prod.fst = ["x", "x", "flag"] :=
+  scalarDeclarations_names _
+
+example (u s : Nat) :
+    (scalarDeclarations (shapedRows u s)).map (fun r => r.2.2.2) =
+      [[("element", 7), ("element", 0)], [], [("", 257)]] :=
+  scalarDeclarations_shapes _
+
+example (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => ScalarRow.mk r.1 r.2.1 r.2.2.1 r.2.2.2) = rows :=
+  scalarDeclarations_reconstruct rows
+
+/-- Actual model values survive every metadata width, including zero and seven. -/
+def shapedValues (C : Solidity.Contract) (H : Solidity.HTy) (u s : Nat) :
+    Solidity.TEnv C H (scalarModelCtx (shapedRows u s)) :=
+  (⟨200, by decide⟩, ⟨-129, by decide⟩, true, ())
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy) (u s : Nat) :
+    scalarToModel (D := D) (shapedRows u s) (scalarOfModel _ (shapedValues C H u s)) =
+      shapedValues C H u s := scalarToModel_ofModel _ _
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarOfModel rows (scalarToModel (C := C) (H := H) rows vs) = vs :=
+  scalarOfModel_toModel rows vs
+
+/-- Lookup and update commute at a position, without searching by name. -/
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (r : ScalarRow) (i : ScalarIdx rows r)
+    (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    Solidity.TEnv.get i.model (scalarToModel (C := C) (H := H) rows vs) =
+      r.toModel (vs.get i.source.erase) := scalarToModel_get i vs
+
+example (D : Solidity.Source.Layout) (C : Solidity.Contract) (H : Solidity.HTy)
+    (rows : List ScalarRow) (r : ScalarRow) (i : ScalarIdx rows r)
+    (v : Value D r.ty) (vs : Solidity.Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarToModel (C := C) (H := H) rows (vs.set i.source.erase v) =
+      Solidity.TEnv.set i.model (r.toModel v) (scalarToModel rows vs) := scalarToModel_set i v vs
+
+#print axioms scalarToModel_ofModel
+#print axioms scalarOfModel_toModel
+#print axioms scalarToModel_get
+#print axioms scalarToModel_set
+
+/-- Scalar transport retains the actual error and preceding assignment effect. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (C : Solidity.Contract) (H : Solidity.HTy)
+    (v : Solidity.PrimTy.uint.Denote) (state : Solidity.Source.St E) :
+    evalScalarCarrier (C := C) (H := H) [⟨"x", .uint, 7, [("tag", 0)]⟩]
+      { G with pipeline := .viaIR } F 5 (nativeOrder E) none true ((v, ()), state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        ((⟨200, by decide⟩, ()), state)) := by rfl
+
+example (rows : List ScalarRow) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (C : Solidity.Contract) (H : Solidity.HTy) (fuel : Nat)
+    (e : Solidity.Source.ModelWidthV2.Expr E (scalarCtx rows) τ)
+    (plan : Solidity.Source.FailureExecution.RuntimePlan) (known : Bool)
+    (locals : Solidity.Source.Locals E.layout (eraseCtx (scalarCtx rows)))
+    (state : Solidity.Source.St E) :
+    evalScalarCarrier rows G F fuel e plan known
+      (scalarToModel (C := C) (H := H) rows locals, state) =
+      let (result, (post, state')) := (evalCarrier G F fuel e plan known).run (locals, state)
+      (result, (scalarToModel (C := C) (H := H) rows post, state')) :=
+  evalScalarCarrier_fromSource rows G F fuel e plan known locals state
+
+#print axioms evalScalarCarrier_fromSource
+
 end Solidity.Examples.Source.ModelWidthV2
