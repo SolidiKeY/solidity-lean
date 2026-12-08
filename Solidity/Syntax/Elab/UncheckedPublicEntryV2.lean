@@ -1,0 +1,240 @@
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
+
+/-!
+# PN3 closed callback functional
+
+This module constructs the rank-independent functional above frozen `Stmt`.
+The recursive callbacks are explicit inputs: this is not yet a recursive
+public entry or a certificate for `elabKernelTotal`.
+-/
+namespace Solidity.UncheckedPublicEntryV2
+
+variable [FreshNames]
+
+/-- The three recursive inputs, without an admission condition or measure cut. -/
+structure Callbacks (C : Contract) where
+  hoistCall : RawExpr → ElabM (SProg C × RawExpr)
+  statement : RawStmt → ElabM (SProg C)
+  callRet : String → List RawExpr → Option (Var × PrimTy) → Nat →
+    Bool → Bool → Bool → Bool →
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy))
+
+/-- Every helper is assembled around the same recursive inputs. -/
+def callbacks (C : Contract) (k : Callbacks C) : ElabRec C :=
+  elabRecWithProducers C
+    (elabRecWithCallbacks C
+      (hoistWithCallbacks C k.hoistCall k.statement k.callRet) k.statement k.callRet)
+    (panicProducerWithCallbacks C k.statement k.callRet)
+
+/-- Guarded producer installed with the closed direct self callback. -/
+def statementWith (C : Contract) (k : Callbacks C) : RawStmt → ElabM (SProg C) :=
+  UncheckedNegationProducerV2.statementRaw C
+    { callbacks C k with elabStmtP := elabStmtPClosedWith C (callbacks C k) }
+
+/-- Plain assignment does not use the direct statement-self field. -/
+private theorem assign_self_update (C : Contract) (rc : ElabRec C)
+    (f : RawStmt → ElabM (SProg C)) (d : String) (r : RawExpr) :
+    elabStmt1With C {rc with elabStmtP := f} (.assign (.name d) r) =
+      elabStmt1With C rc (.assign (.name d) r) := by
+  cases r <;> unfold elabStmt1With <;> rfl
+
+/-- The selected producer's writeback is independent of direct self recursion. -/
+private theorem produce_self_update (C : Contract) (rc : ElabRec C)
+    (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.produceRaw C {rc with elabStmtP := f} n d a =
+      UncheckedNegationProducerV2.produceRaw C rc n d a := by
+  simp only [UncheckedNegationProducerV2.produceRaw,
+    UncheckedNegationProducerV2.assignCapturedRaw,
+    UncheckedNegationProducerV2.assignRaw, assign_self_update]
+
+/-- The guarded hook leaves direct statement-self recursion untouched. This
+commutation is a proof about the internal hook, not an unguarded installation. -/
+private theorem hook_self_update (C : Contract) (rc : ElabRec C)
+    (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
+    UncheckedNegationProducerV2.withRawHook C {rc with elabStmtP := f} n d a =
+      {UncheckedNegationProducerV2.withRawHook C rc n d a with elabStmtP := f} := by
+  unfold UncheckedNegationProducerV2.withRawHook
+  rw [produce_self_update]
+
+/-- The guarded endpoint observes precisely the same three direct slice
+continuations as the frozen statement body. -/
+private theorem raw_self_congr (C : Contract) (rc : ElabRec C)
+    (f g : RawStmt → ElabM (SProg C))
+    (ha : ∀ T x e, f (.declMemory (.array T) x (some e)) = g (.declMemory (.array T) x (some e)))
+    (ht : ∀ ts args, f (.tupleAssign ts (.call "abi.decode" args)) = g (.tupleAssign ts (.call "abi.decode" args)))
+    (hd : ∀ ts args, f (.tupleDecl ts (.call "abi.decode" args)) = g (.tupleDecl ts (.call "abi.decode" args))) :
+    UncheckedNegationProducerV2.statementRaw C {rc with elabStmtP := f} =
+      UncheckedNegationProducerV2.statementRaw C {rc with elabStmtP := g} := by
+  have body (r : ElabRec C) := elabStmtPWith_self_congr C r f g ha ht hd
+  funext s sc st memo
+  rcases st with ⟨Γ,n⟩
+  simp only [UncheckedNegationProducerV2.statementRaw_dispatch, hook_self_update, body]
+
+/-- The installed guarded functional has its own closed direct self callback;
+this equation does not assume any equality of the supplied recursive inputs. -/
+theorem statementWith_closed_self (C : Contract) (k : Callbacks C) :
+    statementWith C k = UncheckedNegationProducerV2.statementRaw C
+      {callbacks C k with elabStmtP := statementWith C k} := by
+  change UncheckedNegationProducerV2.statementRaw C
+    {callbacks C k with elabStmtP := elabStmtPClosedWith C (callbacks C k)} = _
+  apply raw_self_congr
+  all_goals intros
+  all_goals funext sc st memo
+  all_goals rcases st with ⟨Γ,n⟩
+  all_goals rw [statementWith, UncheckedNegationProducerV2.statementRaw_dispatch]
+  all_goals rw [← elabStmtPClosedWith_eq]
+
+/-- One complete application of the three-entry functional. Closing its
+recursive inputs remains a separate obligation. -/
+def step (C : Contract) (k : Callbacks C) : Callbacks C where
+  hoistCall := hoistWith C (callbacks C k)
+  statement := statementWith C k
+  callRet := fun f args res w t c rn sf =>
+    elabCallRetWith C (callbacks C k) f args res w t c rn sf
+
+/-- Complete dispatch: every unmatched whole action is the frozen two-step
+closure, with all state and errors retained. The selected arm is exactly the
+guarded producer's hook; this equation does not install an unguarded hook. -/
+theorem statementWith_dispatch (C : Contract) (k : Callbacks C) (origin : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    let rc := callbacks C k
+    let closed := {rc with elabStmtP := elabStmtPClosedWith C rc}
+    statementWith C k origin sc (Γ,n) memo =
+      (match origin with
+      | .assign (.name d) (.unop .neg (.name a)) =>
+        match Semantics.lookupBy a Γ, Semantics.lookupBy d Γ with
+        | some (.val .int w _), some (.val .int _ _) =>
+          if sc.unchecked then elabStmtPWith C
+            (UncheckedNegationProducerV2.withRawHook C closed w d a) origin
+          else elabStmtPClosedWith C rc origin
+        | _, _ => elabStmtPClosedWith C rc origin
+      | _ => elabStmtPClosedWith C rc origin) sc (Γ,n) memo := by
+  dsimp only
+  rw [statementWith, UncheckedNegationProducerV2.statementRaw_dispatch]
+  rw [← elabStmtPClosedWith_eq C (callbacks C k)]
+  rfl
+
+/-- Checked mode preserves every whole closed statement action, including
+all failures and the complete returned state, for arbitrary source syntax. -/
+theorem statementWith_checked (C : Contract) (k : Callbacks C) (s : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo)
+    (checked : sc.unchecked = false) :
+    statementWith C k s sc (Γ,n) memo =
+      elabStmtPClosedWith C (callbacks C k) s sc (Γ,n) memo := by
+  rw [statementWith, UncheckedNegationProducerV2.statementRaw_dispatch]
+  simp only [checked, Bool.false_eq_true, if_false, ← elabStmtPClosedWith_eq]
+  split
+  · rename_i origin d a
+    cases ha : Semantics.lookupBy a Γ with
+    | none => rfl
+    | some ty =>
+      cases ty <;> try rfl
+      rename_i p width shape
+      cases p <;> try rfl
+      cases hd : Semantics.lookupBy d Γ with
+      | none => rfl
+      | some ty =>
+        cases ty <;> try rfl
+        rename_i p width shape
+        cases p <;> rfl
+  · rfl
+
+/-- The unmodified arm's two applications and closed self equation coincide. -/
+theorem closure (C : Contract) (k : Callbacks C) :
+    elabStmtPWith C { callbacks C k with
+      elabStmtP := elabStmtPWith C (callbacks C k) } =
+    elabStmtPWith C { callbacks C k with
+      elabStmtP := elabStmtPClosedWith C (callbacks C k) } :=
+  elabStmtPClosedWith_eq C (callbacks C k)
+
+/-- Caller-written conversions preserve the whole closed action, hence all
+reader, context, counter, memo and error behavior. -/
+theorem statementWith_cast (C : Contract) (k : Callbacks C)
+    (l : RawExpr) (f : String) (args : List RawExpr) :
+    statementWith C k (.assign l (.call f args)) =
+      elabStmtPClosedWith C (callbacks C k) (.assign l (.call f args)) := by
+  rw [statementWith, UncheckedNegationProducerV2.statementRaw_cast]
+  exact (congrFun (elabStmtPClosedWith_eq C (callbacks C k)) _).symm
+
+/-- Branch, scope and statement-list callbacks are all the supplied callback. -/
+theorem callback_routes (C : Contract) (k : Callbacks C) :
+    (callbacks C k).elabStmtP = k.statement ∧
+    (callbacks C k).elabStmtsP = elabStmtsPWith C k.statement ∧
+    (callbacks C k).elabBranch = elabBranchWith C k.statement ∧
+    (callbacks C k).elabScope = elabScopeWith C (elabBranchWith C k.statement) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The panic producer routes call returns, lists, scopes and external
+branches through the same supplied callbacks. -/
+theorem panic_routes (C : Contract) (k : Callbacks C) :
+    let pr := panicProducerWithCallbacks C k.statement k.callRet
+    @PanicProducerRec.elabCallRet C pr = k.callRet ∧
+    pr.elabStmtsP = elabStmtsPWith C k.statement ∧
+    pr.elabScope = elabScopeWith C (elabBranchWith C k.statement) ∧
+    pr.extDispatch = extDispatchWith C (elabBranchWith C k.statement) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The actual closed primitive unchecked arm performs preprocessing before
+calling the supplied branch. No successful callback result is assumed. -/
+theorem unchecked_arm (C : Contract) (k : Callbacks C) (ss : List RawStmt) :
+    (callbacks C k).elabStmt1 (.unchecked ss) =
+      withReader (fun sc => { sc with unchecked := true }) (do
+        let prepared ← ElabM.lift (uncheckStmts ss)
+        elabBranchWith C k.statement prepared) := rfl
+
+/-- The guarded closed statement entry actually reaches the unchecked arm;
+none of the statement preprocessing prefix is assumed away. -/
+theorem statementWith_unchecked (C : Contract) (k : Callbacks C) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    statementWith C k (.unchecked ss) sc (Γ,n) memo =
+      (callbacks C k).elabStmt1 (.unchecked ss) sc (Γ,n) memo := by
+  rw [statementWith, UncheckedNegationProducerV2.statementRaw_dispatch]
+  have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+      RawStmt.mapExprsM f (.unchecked ss) = pure (.unchecked ss) := rfl
+  have hbytes (Γ : ECtx) : bytesStmt C Γ (.unchecked ss) = pure (.unchecked ss) := rfl
+  have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+  have hh : (callbacks C k).hoistStmt (.unchecked ss) = pure ([], .unchecked ss) := rfl
+  simp only [elabStmtPWith, hmap, lift_pure, beq_iff_eq, pure_bind, Option.isNone_iff_eq_none,
+    Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_true, List.contains_eq_mem,
+    List.mem_cons, List.not_mem_nil, or_false, Bool.decide_or, decide_eq_true_eq, List.all_eq_true,
+    bne_iff_ne, ne_eq, Prod.forall, bind_pure, List.append_nil, Int.add_emod_right, Int.dvd_refl,
+    Int.emod_emod_of_dvd, List.nil_append, List.cons_append, bind_pure_comp, map_pure,
+    List.forIn_nil, ite_self, List.forIn_cons, ↓reduceIte, bind_assoc, RawStmt.exprs,
+    List.forIn_map, Bool.false_eq_true, hbytes, hh]
+  rfl
+
+/-- Complete execution of the actual unchecked arm, including preprocessing
+failure, branch failure, context restoration, counter and memo. -/
+theorem unchecked_run (C : Contract) (k : Callbacks C) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    (callbacks C k).elabStmt1 (.unchecked ss) sc (Γ,n) memo = (do
+      let prepared ← uncheckStmts ss
+      let ((out, finalState), finalMemo) ←
+        elabStmtsPWith C k.statement prepared
+          { sc with unchecked := true, top := false } (Γ,n) memo
+      pure ((out, (Γ, finalState.2)), finalMemo)) := by
+  rw [unchecked_arm]
+  cases h : uncheckStmts ss <;> rfl
+
+/-- Actual scope placement around the supplied callback, retaining the entire
+result state; chain failures remain errors rather than an assumed equation. -/
+theorem scope_run (C : Contract) (k : Callbacks C) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    (callbacks C k).elabScope Γ.toNCtx ss sc (Γ,n) memo = (do
+      let ((out, finalState), finalMemo) ←
+        elabStmtsPWith C k.statement ss { sc with top := false } (Γ,n) memo
+      let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out
+      pure ((program, (Γ, finalState.2)), finalMemo)) := by
+  change (elabBranchWith C k.statement ss sc (Γ,n) memo >>= fun ((out, st), m) =>
+    ElabM.lift (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out) sc st m) = _
+  change ((do
+    let ((out, st), m) ← elabStmtsPWith C k.statement ss { sc with top := false } (Γ,n) memo
+    pure ((out, (Γ, st.2)), m)) >>= fun ((out, st), m) =>
+      ElabM.lift (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out) sc st m) = _
+  simp only [bind_assoc, pure_bind]
+  congr 1
+  funext result
+  rcases result with ⟨⟨out, st⟩, m⟩
+  cases SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out <;> rfl
+
+end Solidity.UncheckedPublicEntryV2
