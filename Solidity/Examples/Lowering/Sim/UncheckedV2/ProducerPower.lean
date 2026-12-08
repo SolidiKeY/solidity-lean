@@ -1053,4 +1053,24 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
 
 #print axioms ProducerPower.capture_writeback_result
 
+private def captureAliasLocals : List (String × Source.STy) :=
+  [("se08", .int (SignedWidthCasts.ty 8 (by decide))),
+    ("a", .int (SignedWidthCasts.ty 8 (by decide))), ("se07", .int u8)]
+
+private def captureAliasTyped : ProducerPower.Locals source captureAliasLocals
+    (SignedWidthCasts.ty 8 (by decide)) 8 (by decide) "se08" "a" "se07" :=
+  ⟨0, 1, 2, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Source exact-name execution writes 16 for the alias fixture above, where
+explicit primitive composition instead leaves the original destination at 0.
+This diagnoses Source/primitive disagreement, not public producer selection. -/
+example (G : Source.Glob source.env) (F : Source.Fr) (st : Source.St source.env) :
+    (Source.execS G F 20 0 none (.block captureAliasTyped.derivation.toR)
+      (.cons (.int 0 (by decide)) (.cons (.int 4 (by decide))
+        (.cons (.int 2 (by decide)) .nil)))).run (.nil, st) =
+      (.ok (.normal (.cons (.int 16 (by decide)) (.cons (.int 4 (by decide))
+        (.cons (.int 2 (by decide)) .nil)))), (.nil, st)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
