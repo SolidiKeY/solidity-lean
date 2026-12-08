@@ -207,6 +207,66 @@ theorem checked_signed_word_alias :
 #print axioms checked_signed_mul_overflow
 #print axioms checked_signed_word_alias
 
+private theorem parsed_int8 : castTy? "int8" = some (.int, 8) :=
+  signed_ring_cast_type 8 (by decide)
+
+/-- Actual unsigned preprocessing and checking retain overflow with aliased operands. -/
+theorem unsigned_preprocess_add_overflow :
+    ((narrowPure C true [("x", .val .uint 8)]
+        (.binop .addW (.name "x") (.name "x")) >>=
+        check C (ECtx.toNCtx [("x", .val .uint 8)]) .uint).toOption.bind
+      fun v => (v.evalT ((State.init C).push (t := .val .uint) ⟨128, by decide⟩)).toOption.map
+        fun x => x.val) = some 0 := by
+  have h := unsigned_ring_preprocess_check C [("x", .val .uint 8)] 8 (by decide) .add
+    "x" "x" rfl rfl .here .here rfl rfl rfl rfl
+  simp only [rawOp] at h
+  rw [h]
+  decide +kernel
+
+/-- The native-width branch composes both actual stages without adding a modulus. -/
+theorem unsigned_preprocess_word_alias :
+    ((narrowPure C true [("x", .val .uint 256)]
+        (.binop .subW (.name "x") (.name "x")) >>=
+        check C (ECtx.toNCtx [("x", .val .uint 256)]) .uint).toOption.bind
+      fun v => (v.evalT ((State.init C).push (t := .val .uint) ⟨7, by decide⟩)).toOption.map
+        fun x => x.val) = some 0 := by
+  have h := unsigned_ring_preprocess_check C [("x", .val .uint 256)] 256 (by decide) .sub
+    "x" "x" rfl rfl .here .here rfl rfl rfl rfl
+  simp only [rawOp] at h
+  rw [h]
+  decide +kernel
+
+/-- Actual capture emits the declaration and retains the complete arbitrary memo. -/
+theorem signed_capture_alias (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "int8" (.binop .addW (.name "x") (.name "x")) sc
+      ([("x", .val .uint 256)], 7) memo =
+      .ok ((([SStmt.of aliasWordNames (.declLocal .int (.fresh "se" 7) (some
+        (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+          (.simple (.local .here)) (.simple (.local .here))))))], .name "se7"),
+        ([("se7", .val .int 8), ("x", .val .uint 256)], 8)), memo) := by
+  have h := castCapture_signed_ring C [("x", .val .uint 256)] "int8" "x" "x" 8 7 .add
+    parsed_int8 rfl rfl .here .here rfl rfl rfl rfl sc memo
+  simpa only [rawOp] using h
+
+/-- A generated-name collision retains the exact production refusal. -/
+theorem signed_capture_collision (sc : ElabScope) (memo : CallMemo) :
+    castCapture C "int8" (.binop .mulW (.name "x") (.name "x")) sc
+      ([("se7", .val .bool), ("x", .val .uint 256)], 7) memo =
+      .error "se7 is already declared, or names a state variable" := by
+  have h := castCapture_signed_ring C [("se7", .val .bool), ("x", .val .uint 256)]
+    "int8" "x" "x" 8 7 .mul parsed_int8 rfl rfl (.there .here) (.there .here)
+    rfl rfl rfl rfl sc memo
+  simpa only [rawOp] using h
+
+#print axioms unsigned_ring_check
+#print axioms unsigned_ring_preprocess_check
+#print axioms signed_ring_cast_type
+#print axioms castCapture_signed_ring
+#print axioms unsigned_preprocess_add_overflow
+#print axioms unsigned_preprocess_word_alias
+#print axioms signed_capture_alias
+#print axioms signed_capture_collision
+
 #print axioms name_shadow_selection
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
