@@ -890,4 +890,23 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_checkedUnsignedNegation_model
 
+/-- Bit-not uses the full carrier even for uint7 metadata and retains the RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 201 : Nat) : Int) (by decide))),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- The model complement bridge permits width zero and every intrinsic caller value. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (v : Value D (.integer ⟨false, 0⟩)) :
+    ∃ w : Solidity.PrimTy.uint.Denote,
+      Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, 0⟩ v) = some w ∧
+      Solidity.Source.unaryVal checked .bitNot v = .ok (ofModel ⟨false, 0⟩ w) :=
+  unsignedComplement_agrees 0 checked v
+
+#print axioms unsignedComplement_agrees
+#print axioms evalCarrier_unsignedComplement_model
+
 end Solidity.Examples.Source.ModelWidthV2

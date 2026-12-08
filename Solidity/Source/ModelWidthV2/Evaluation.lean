@@ -1447,4 +1447,40 @@ theorem evalCarrier_checkedUnsignedNegation_model {E : Source.Env} {Γ : Ctx} (b
               (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
               (toModel ⟨false, bits⟩ v) <;> rfl
 
+/-- Actual model unsigned complement after one Source child execution, with
+all fuel, exact child failures and complete post-state. Ambient checkedness is
+preserved; this is a full-carrier law, not metadata-width truncation. -/
+theorem evalCarrier_unsignedComplement_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+        (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G F n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+          (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : Solidity.PrimTy.uint.Denote,
+          Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, bits⟩ v) = some w ∧
+          (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+            (.ok (.val (ofModel ⟨false, bits⟩ w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .bitNot G F (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G F n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := unsignedComplement_agrees bits F.checked v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
+
 end Solidity.Source.ModelWidthV2

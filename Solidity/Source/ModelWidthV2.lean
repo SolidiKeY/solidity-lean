@@ -719,4 +719,39 @@ theorem uncheckedNegation_agrees {D : Source.Layout} (t : Integer)
       | storRef h _ => cases h
       | cdRef h _ _ => cases h
 
+/-- Actual model word complement agrees with native Source bit-not at every
+metadata width and checkedness, without requiring the operand to fit metadata. -/
+theorem unsignedComplement_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (v : Value D (.integer ⟨false, bits⟩)) :
+    ∃ w : Solidity.PrimTy.uint.Denote,
+      Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, bits⟩ v) = some w ∧
+      Source.unaryVal checked .bitNot v = .ok (ofModel ⟨false, bits⟩ w) := by
+  cases v with
+  | int x hx =>
+    have wrap : (Integer.carrier ⟨false, bits⟩).wrap (Source.Int.bitNot x) =
+        Solidity.Semantics.uintBound - 1 - x := by
+      change 0 ≤ x ∧ x ≤ ((2^256-1 : Nat) : Int) at hx
+      change (-x-1) % Solidity.Semantics.uintBound = _
+      rw [← Int.add_emod_left Solidity.Semantics.uintBound (-x-1)]
+      have h : Solidity.Semantics.uintBound + (-x-1) =
+          Solidity.Semantics.uintBound-1-x := by omega
+      rw [h]
+      apply Int.emod_eq_of_lt <;> unfold Solidity.Semantics.uintBound <;> omega
+    let value : Value D (.integer ⟨false, bits⟩) :=
+      Source.intWrap (Integer.carrier ⟨false, bits⟩) (Source.Int.bitNot x)
+    refine ⟨toModel ⟨false, bits⟩ value, ?_, ?_⟩
+    · have range := (carrier_range_iff ⟨false, bits⟩ _).mpr
+        ((Integer.carrier ⟨false, bits⟩).wrap_mem (Source.Int.bitNot x))
+      rw [wrap] at range
+      change Solidity.PrimTy.uint.ofInt? (Solidity.Semantics.uintBound-1-x) = _
+      rw [show Solidity.PrimTy.uint.ofInt? (Solidity.Semantics.uintBound-1-x) =
+        some ⟨_, range⟩ from dif_pos range]
+      congr 1
+      exact Subtype.ext wrap.symm
+    · rw [ofModel_toModel]
+      rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
