@@ -426,4 +426,259 @@ private theorem comparison_probe_then_complete (C : Contract) [FreshNames] {α :
     cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
     cases comparison_value C Γ a b <;> rfl
 
+/-- Source primitive composition for `(maxInt256 + 1) < 0`, retaining checked panic data. -/
+private def source_signed_boundary (D : Source.Layout) (checked : Bool) : Source.R Bool := do
+  let t : Source.IntTy := ⟨true, 256, by decide⟩
+  let sum ← Source.intBin (D := D) t checked .add (2^255 - 1) 1
+  Source.cmpVal .lt sum (.int 0 (by decide +kernel))
+
+/-- The signed boundary wraps in Source and target; checked Source retains its arithmetic
+panic payload while ordinary intrinsic addition has an empty revert. No entry receipt follows. -/
+private theorem source_target_signed_boundary (D : Source.Layout)
+    {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    source_signed_boundary D false = .ok true ∧
+    source_signed_boundary D true = .error (.revert (Source.panicData .arithmetic)) ∧
+    (signed_loop_boundary true).evalT σ = .ok true ∧
+    (signed_loop_boundary false).evalT σ = .error .revert := by
+  have overflow : ¬ ((Source.IntTy.lo ⟨true, 256, by decide⟩ ≤ (2^255 - 1 : Int) + 1) ∧
+      (2^255 - 1 : Int) + 1 ≤ Source.IntTy.hi ⟨true, 256, by decide⟩) := by decide +kernel
+  refine ⟨?_, ?_, signed_loop_boundary_run σ⟩
+  · simp only [source_signed_boundary, Source.intBin, Source.intRes, overflow, dif_neg,
+      Bool.false_eq_true, if_false]
+    change (Except.ok (decide (Source.IntTy.wrap ⟨true, 256, by decide⟩
+      ((2^255 - 1 : Int) + 1) < 0)) : Source.R Bool) = .ok true
+    apply congrArg Except.ok
+    decide +kernel
+  · simp only [source_signed_boundary, Source.intBin, Source.intRes, overflow, dif_neg,
+      if_true]
+    rfl
+
+/-- Empty Solidity contract used by the original signed-condition probe. -/
+private def probeContract : Contract := { vars := [] }
+
+/-- The existing finite structural hoister leaves this call-free signed condition intact. -/
+private theorem structural_condition_hoist [FreshNames]
+    (record : (RawExpr → ElabM (SProg probeContract × RawExpr)) → ElabRec probeContract)
+    (stmts : List RawStmt → ElabM (SProg probeContract))
+    (fb : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (counter : Nat) (memo : CallMemo) :
+    ElabHoist.hoistFuel probeContract record stmts fb 5
+      (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0))
+      { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo =
+      .ok ((([], .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)),
+        ([("a", .val .int), ("b", .val .int)], counter)), memo) := by
+  have leaf (rc : ElabRec probeContract) :
+      hoistWith probeContract rc (.num 0) = pure ([], .num 0) := by
+    have fold : (RawExpr.num 0).foldConst = .ok (.num 0) := by
+      simp [RawExpr.foldConst, RawExpr.constRat?, pure, Except.pure]
+    unfold hoistWith
+    rw [fold]
+    rfl
+  rw [ElabHoist.hoistFuel]
+  change (do
+    let (P, e) ← hoistBinopWith probeContract (ElabHoist.hoistFuel probeContract record stmts fb 4)
+      .lt (.binop .add (.name "a") (.name "b")) (.num 0)
+    let (Q, e) ← narrowCapture probeContract e
+    pure (P ++ Q, e)) _ _ _ = _
+  have hn : ElabHoist.hoistFuel probeContract record stmts fb 4 (.num 0) = pure ([], .num 0) := by
+    rw [ElabHoist.hoistFuel]
+    exact leaf _
+  have order : probeContract.evalOrder.binaryLeftToRight = false := rfl
+  simp only [hoistBinopWith, order, Bool.false_eq_true, if_false, hoistPairWith, hn,
+    pure_bind]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift, StateT.lift]
+  simp only [powerDataNeeded, Bool.not_true, Bool.and_false, Bool.false_and,
+    Bool.false_eq_true, if_false]
+  simp only [captureBefore, RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast,
+    RawExpr.any, List.any_cons, List.any_nil, Bool.or_false, Bool.false_or,
+    Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    read, readThe, MonadReader.read, MonadReaderOf.read, ReaderT.read,
+    ctx, get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    Pure.pure, StateT.pure, ReaderT.pure, Except.pure,
+    liftM, monadLift, MonadLift.monadLift]
+  simp only [Option.isSome, Bool.false_and, Bool.false_eq_true, if_false,
+    ReaderT.pure]
+  have nh : hasNarrow probeContract [("a", .val .int), ("b", .val .int)]
+      (.binop .add (.name "a") (.name "b")) = false := by
+    let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
+      change (match lookupBy "a" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "a" with
+          | some (.prim p) => some (p, (lookupBy "a" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
+      change (match lookupBy "b" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "b" with
+          | some (.prim p) => some (p, (lookupBy "b" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have ts : intTyOf probeContract Γ (.binop .add (.name "a") (.name "b")) = some (.int, 256) := by
+      change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
+      rw [ta, tb]; rfl
+    have ns : checkedNarrow? probeContract Γ (.binop .add (.name "a") (.name "b")) = none := by
+      simp only [checkedNarrow?, ts]; rfl
+    have na : checkedNarrow? probeContract Γ (.name "a") = none := by
+      simp only [checkedNarrow?]
+    have nb : checkedNarrow? probeContract Γ (.name "b") = none := by
+      simp only [checkedNarrow?]
+    change hasNarrow probeContract Γ _ = false
+    simp only [hasNarrow, RawExpr.any, ns, na, nb, Option.isSome, Bool.or_false]
+  dsimp only [pure, Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  rw [nh]
+  simp only [Bool.false_eq_true, if_false, ReaderT.pure]
+  rfl
+
+/-- Actual Solidity callback assembly for the original signed condition; no fallback is used. -/
+private theorem original_signed_condition_hoist [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (counter : Nat) (memo : CallMemo) :
+    hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet
+      (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0))
+      { funs := [], unchecked := true }
+      ([("a", .val .int), ("b", .val .int)], counter) memo =
+      .ok ((([], .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)),
+        ([("a", .val .int), ("b", .val .int)], counter)), memo) := by
+  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+  exact structural_condition_hoist _ _ _ counter memo
+
+/-- The original Solidity condition probe reaches checking with the identical full snapshot.
+This closed-arm equation does not establish a public entry or prepared-family receipt. -/
+private theorem original_signed_condition_probe [FreshNames] {α : Type}
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (Γ : NCtx) (next : Val probeContract Γ.ctx .bool → ElabM α)
+    (counter : Nat) (memo : CallMemo) :
+    (loopExprWith probeContract (hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet)
+      Γ .bool (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) "condition" >>= next)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+      match comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) with
+      | .error err => .error err
+      | .ok value => next value { funs := [], unchecked := true }
+          ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  rw [comparison_probe_then_complete, original_signed_condition_hoist]
+  simp only [List.isEmpty_nil, if_true]
+  cases comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) <;> rfl
+
+/-- Checking succeeds in the intrinsic context computed from the fixture's raw locals. -/
+private theorem original_signed_condition_checks [FreshNames] :
+    ∃ value, comparison_value probeContract
+      (ECtx.toNCtx [("a", .val .int), ("b", .val .int)])
+      (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value := by
+  by_cases h : Var.ofName "a" = Var.ofName "b"
+  all_goals
+    simp [comparison_value, synth, check, checkVia, ECtx.toNCtx,
+      List.map_cons, List.map_nil, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find,
+      h, if_pos, if_neg, dite_true, dite_false, RawExpr.isLit, RawExpr.constRat?,
+      Bool.false_eq_true, Bool.false_and, if_false, pure_bind, bind, Except.bind,
+      Except.map, pure, Except.pure, TExpr.toVal?]
+    all_goals
+      generalize ha : Var.ofName "a" = va at *
+      generalize hb : Var.ofName "b" = vb at *
+      first | (cases h; exact ⟨_, rfl⟩) | exact ⟨_, rfl⟩
+
+/-- The actual-context original probe reaches every continuation with its checked value.
+This fixture supplies no prepared/public receipt or distinct-name semantic claim. -/
+private theorem original_signed_condition_probe_success [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract)
+    (counter : Nat) (memo : CallMemo) :
+    ∃ value : Val probeContract
+        (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]).ctx .bool,
+      comparison_value probeContract (ECtx.toNCtx [("a", .val .int), ("b", .val .int)])
+        (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      ∀ {α : Type} (next : Val probeContract
+          (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]).ctx .bool → ElabM α),
+        (loopExprWith probeContract
+          (hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet)
+          (ECtx.toNCtx [("a", .val .int), ("b", .val .int)]) .bool
+          (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) "condition" >>= next)
+          { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        next value { funs := [], unchecked := true }
+          ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  obtain ⟨value, checked⟩ := original_signed_condition_checks
+  refine ⟨value, checked, ?_⟩
+  intro α next
+  rw [original_signed_condition_probe, checked]
+
+/-- The prepared fixture's wrapping spelling and subsequent signed conversion syntax.
+These are preprocessing equations, not a prepared entry outcome. -/
+private theorem prepared_signed_condition_syntax [FreshNames] :
+    UncheckedEntryV2.prepareExpr
+        (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) =
+      .binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0) ∧
+    narrowPure probeContract true [("a", .val .int), ("b", .val .int)]
+        (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) =
+      .ok (.binop .lt
+        (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])])
+        (.num 0)) := by
+  constructor
+  · rfl
+  · let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
+      change (match lookupBy "a" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "a" with
+          | some (.prim p) => some (p, (lookupBy "a" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
+      change (match lookupBy "b" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "b" with
+          | some (.prim p) => some (p, (lookupBy "b" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have ts : intTyOf probeContract Γ (.binop .addW (.name "a") (.name "b")) =
+        some (.int, 256) := by
+      change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
+      rw [ta, tb]; rfl
+    have hn : narrowWrapNode probeContract true Γ (.binop .addW (.name "a") (.name "b")) =
+        .ok (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) := by
+      simp only [narrowWrapNode, ts]
+      rfl
+    have outer (l : RawExpr) : narrowWrapNode probeContract true Γ (.binop .lt l (.num 0)) =
+        .ok (.binop .lt l (.num 0)) := by
+      have ty : intTyOf probeContract Γ (.binop .lt l (.num 0)) = some (.bool, 256) := by
+        change (if !BinOp.lt.isArith then some (PrimTy.bool, 256) else _) = _
+        rfl
+      simp only [narrowWrapNode, ty]
+      rfl
+    change narrowPure probeContract true Γ _ = _
+    simp only [narrowPure, pure_bind, hn, outer]
+    rfl
+
+/-- Entry preparation preserves this loop's specification and recursively prepares its body. -/
+private theorem prepared_signed_loop_entry (annotation : RawLoopSpec) (body : List RawStmt) :
+    UncheckedEntryV2.prepareEntry true
+      [.loop annotation (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body] =
+    [.loop annotation (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0))
+      (UncheckedEntryV2.prepareList body)] := by
+  simp only [UncheckedEntryV2.prepareEntry, if_true, UncheckedEntryV2.prepareList,
+    UncheckedEntryV2.prepareStmt]
+  rfl
+
+/-- The generated signed conversion reaches the supplied fallback unchanged.
+This equation retains its complete action; it does not assert refusal or success. -/
+private theorem prepared_signed_conversion_fallback [FreshNames]
+    (fallback : RawExpr → ElabM (SProg probeContract × RawExpr))
+    (stmt : RawStmt → ElabM (SProg probeContract)) (calls : PanicProducerRec probeContract) :
+    hoistWithCallbacks probeContract fallback stmt @calls.elabCallRet
+      (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) =
+    fallback (.call "int"
+      [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) := by
+  rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2

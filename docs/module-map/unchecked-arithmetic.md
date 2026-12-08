@@ -91,6 +91,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/IntrinsicExhaustionSites` | [e2b-intrinsic-exhaustion-sites.md](unchecked-arithmetic.d/e2b-intrinsic-exhaustion-sites.md) |  |
 | `Correctness/Lowering/Total/ExecutionObservation/LegacySplice.lean` | [e2b-legacy-segment-completion.md](unchecked-arithmetic.d/e2b-legacy-segment-completion.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/LegacySplice.lean` | [e2b-legacy-segment-completion.md](unchecked-arithmetic.d/e2b-legacy-segment-completion.md) |  |
+| `Solidity/Correctness/Lowering/Total/Decode/FullDomain/LocatedFrameLaws.lean` | [e2b-located-frame-laws.md](unchecked-arithmetic.d/e2b-located-frame-laws.md) |  |
+| `Solidity/Examples/Lowering/Total/FullDomain/LocatedFrameLaws.lean` | [e2b-located-frame-laws.md](unchecked-arithmetic.d/e2b-located-frame-laws.md) |  |
 | `Correctness/Lowering/Total/Main.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Decode.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Spells.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
@@ -98,7 +100,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/ObservationRefinement.lean`, `Examples/Lowering/Total/ObservationRefinement.lean` | [e2b-observation-refinement.md](unchecked-arithmetic.d/e2b-observation-refinement.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowReference.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) | [interface proposal](../operation-overflow-reference.md) |
 | `Examples/Lowering/Total/OperationOverflowReference.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
-| `Correctness/Lowering/Total/OperationOverflowReference/{Values,Locals,Returns,Literals}.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/{Values,Locals,Returns,Literals,Operations,Writes,ValueConversions}.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/Writes.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/ValueConversions.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/Aggregates.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/Aggregates.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/ReadViews.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/ReadViews.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Examples/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | [e2b-recursive-observation-policy-rest.md](unchecked-arithmetic.d/e2b-recursive-observation-policy-rest.md) |  |
@@ -257,6 +265,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/NegationCastTransport.lean` | [ls3u-negation-cast-execution.md](unchecked-arithmetic.d/ls3u-negation-cast-execution.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport.lean` | [ls3u-power-capture-execution.md](unchecked-arithmetic.d/ls3u-power-capture-execution.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureRelationalControls.lean` | [ls3u-power-capture-relational-controls.md](unchecked-arithmetic.d/ls3u-power-capture-relational-controls.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrow.lean` | [ls3u-power-capture-signed-narrow-transpo.md](unchecked-arithmetic.d/ls3u-power-capture-signed-narrow-transpo.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Signed256.lean` | [ls3u-power-capture-signed256-transport.md](unchecked-arithmetic.d/ls3u-power-capture-signed256-transport.md) |  |
@@ -269,7 +278,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerPower/Readback.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerQuotRem.lean` | [ls3u-unchecked-quotrem-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-quotrem-producer-binding.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing.lean` | [ls3u-unchecked-ring-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | [ls3u-unchecked-spelling.md](unchecked-arithmetic.d/ls3u-unchecked-spelling.md) |  |
@@ -279,6 +291,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/DiagramV4.lean` | [ls3v-additive-diagram-association.md](unchecked-arithmetic.d/ls3v-additive-diagram-association.md) |  |
 | `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
 | `Examples/Lowering/Sim/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
+| `Correctness/Lowering/Sim/Match/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
+| `Examples/Lowering/Sim/CalleeResidualV4/Constructor.lean` | [ls3v-callee-residual-constructor-coverage.md](unchecked-arithmetic.d/ls3v-callee-residual-constructor-coverage.md) |  |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Examples/Lowering/Sim/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |

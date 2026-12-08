@@ -178,6 +178,68 @@ def namedCallMode (ambient : Bool) (f : String) (ns : List String) (args : List 
     | none => ambient
     | some key => namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient)
         ambient (namedOrigin key ns args) suffix
+/-- Actual declaration-position origins extended to every suffix. The generated call
+root, synthetic zero arguments and absent declaration positions have no original path. -/
+def namedOrigins (ns : List String) (args : List RawExpr) (ps : List String) :
+    List Nat → Option (List Nat)
+  | [] => none
+  | j :: suffix => (ps[j]?).bind fun key => (namedOrigin key ns args).map (· :: suffix)
+/-- A successful named-origin query transports the actual complete subtree query.
+This includes descendant suffixes and repeated selections, before any callbacks. -/
+theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (path origin : List Nat)
+    (mapped : namedOrigins ns args ps path = some origin) :
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at path =
+      (Tree.fromRaw ambient (.named f ns args)).at origin := by
+  cases path with
+  | nil => simp [namedOrigins] at mapped
+  | cons j suffix =>
+    cases keyAt : ps[j]? with
+    | none => simp [namedOrigins, keyAt] at mapped
+    | some key =>
+      cases selected : namedOrigin key ns args with
+      | none => simp [namedOrigins, keyAt, selected] at mapped
+      | some i =>
+        have equal : i :: suffix = origin := by
+          simpa [namedOrigins, keyAt, selected] using mapped
+        subst origin
+        have same := named_selected_subtrees ambient f ns args ps j key keyAt
+        simp only [selected] at same
+        exact same suffix
+/-- Construct an original named placement from an actual typed child and a selected
+raw lookup. The original lookup is derived from first-match selection, not assumed. -/
+def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (selectedPath rawPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (mapped : namedOrigins ns args ps selectedPath = some rawPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) fallback
+    Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) :=
+  Placement.ofRouted link _ subtree _ fallback rawPath (by simp [selected, mapped])
+    ((namedOrigins_at ambient f ns args ps selectedPath rawPath mapped).symm.trans found)
+
+/-- The selected mode is routed from actual first-match origins, with ambient fallback
+for generated/default/absent paths. No uniqueness or raw argument typing is required. -/
+theorem namedCallMode_route (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    namedCallMode ambient f ns args ps =
+      (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) := by
+  funext path
+  cases path with
+  | nil => rfl
+  | cons j suffix =>
+    cases position : ps[j]? with
+    | none => simp [namedCallMode, namedOrigins, Tree.routeMode, position]
+    | some key =>
+      cases origin : namedOrigin key ns args <;>
+        simp [namedCallMode, namedOrigins, Tree.routeMode, position, origin,
+          namedMode, Tree.mode, AnnotatedExpr.Mode.child]
 /-- The constructed mode is exactly the complete pre-recursion selected-call mode,
 including nonexistent paths. No callback or resolved expression is substituted. -/
 theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
@@ -199,6 +261,48 @@ theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args 
         intro h
         simp [h] at position
       simp [namedCallMode, Tree.mode, Tree.at, children, RawExpr.parts, namedSelections, bound]
+/-- Complete routed original modes equal the actual selected raw call's modes,
+including repeated first matches and missing zipped values; callbacks have not run. -/
+theorem namedOrigins_selected_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
+  rw [← namedCallMode_route, namedCallMode_eq]
+/-- A second occurrence map composes with actual named selections without losing
+complete descendant modes. Synthetic defaults, generated roots and absent paths keep
+ambient fallback. This is pre-recursion routing, not a typing or callback theorem. -/
+theorem namedOrigins_route_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (selectedOrigins : List Nat → Option (List Nat)) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient) =
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+      selectedOrigins (fun _ => ambient) := by
+  funext path
+  cases mapped : selectedOrigins path with
+  | none => simp [Tree.routeMode, mapped]
+  | some selected =>
+    have same := congrFun (namedOrigins_selected_mode ambient f ns args ps) selected
+    cases origin : namedOrigins ns args ps selected <;>
+      simpa [Tree.routeMode, Tree.mode, mapped, origin] using same
+
+/-- Routed placement in the actual selected tree also covers synthetic defaults.
+Its mode is constructed through original named routing, but no original occurrence is
+invented for a generated zero. `namedSource` can retain that separate provenance. -/
+def Placement.ofNamedSelectedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (selectedPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient)
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) := by
+  dsimp only
+  rw [namedOrigins_route_mode]
+  exact Placement.ofRouted link _ subtree selectedOrigins (fun _ => ambient) selectedPath selected found
+
 /-- The whole selected raw provenance tree is constructed from original named modes,
 retaining repeated origins and synthetic zeros before any recursive callback. -/
 theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
@@ -325,6 +429,29 @@ theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
     Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
+/-- Continuations need agree only after actual successful selected callback runs.
+Callback failure is retained, and returned context/counter/memo are never replaced
+by the caller's state. This is a local sequencing rule, not callback correctness. -/
+theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  apply Tree.hoistSyntax_continuation_congr t C rc ambient next next' sc st memo
+  intro program out middle middleMemo run
+  apply agree program out middle middleMemo
+  rw [named_struct_eq] at run
+  simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
@@ -554,6 +681,61 @@ theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ
   have modes := AnnotatedExpr.Term.eval_congr_modes fuel (.expr d.toR) G F
     before after plan known false agree
   exact modes.trans (evaluated G F fuel plan known)
+
+/-- Routed inferred folding keeps one chosen folded derivation for both full
+placement preservation and evaluator equality. Whole child suffix agreement and
+operational agreement are separately derived from their actual failed raw queries. -/
+theorem Placement.foldInput_routed {T R Γ e out s τ σ} {d : Typed Γ s τ}
+    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
+    (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode)
+    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)) child)
+    (suffix : ∀ tail, (origins (link.path ++ tail)).bind raw.at = none →
+      before (link.path ++ tail) = after (link.path ++ tail))
+    (agree : ∀ path {ρ} (term : Source.RExpr Γ.env Γ.tys ρ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr term) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)) child,
+        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
+        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+            (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known :=
+  Placement.foldInput_reannotate C n input inference run raw _ _ link
+    ((raw.routeMode_fallback_at origins before after link.path suffix).symm.trans
+      (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
+    (raw.routeMode_fallback_agree (.expr d.toR) origins before after agree)
+
+/-- Actual inferred folding preserves routed evaluation even when fallback modes
+change away from unresolved operational origins. Original raw provenance is retained;
+raw fold success alone is not substituted for the required actual Source inference. -/
+theorem foldInput_routed_eval {T R Γ e out s τ} {d : Typed Γ s τ}
+    (C : Contract) (n : Nat) (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode)
+    (agree : ∀ path {σ} (child : Source.RExpr Γ.env Γ.tys σ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr child) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  refine ⟨t, folded, carrier, inferred, ?_⟩
+  intro G F fuel plan known
+  have modes := raw.eval_routeMode_fallback (.expr d.toR) origins before after agree
+    G F fuel plan known false
+  exact modes.trans (evaluated (raw.routeMode origins after) G F fuel plan known)
 
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
