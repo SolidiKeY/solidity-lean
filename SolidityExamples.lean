@@ -377,7 +377,9 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
+import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
 import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
+import Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
