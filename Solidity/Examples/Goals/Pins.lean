@@ -171,6 +171,15 @@ run_cmd withoutModifyingEnv do
   let entryName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Entry
   unless (← getEnv).contains entryName do throwError "missing private helper {entryName}"
   let entry := mkIdent entryName
+  let projection (field : Name) : CommandElabM Ident := do
+    let name := entryName ++ field
+    unless (← getEnv).contains name do throwError "missing private projection {name}"
+    pure (mkIdent name)
+  let entryFuel ← projection `fuel
+  let entryTask ← projection `task
+  let entrySupport ← projection `selfSupport
+  let entryResult ← projection `result
+  let entryProof ← projection `proof
   let countedName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Counted
   unless (← getEnv).contains countedName do throwError "missing private helper {countedName}"
   let counted := mkIdent countedName
@@ -194,20 +203,20 @@ run_cmd withoutModifyingEnv do
         List (($entry:ident) env) → Option (($counted:ident) env fuel task)
       | [] => none
       | entry :: rest =>
-        if hf : fuel = entry.fuel then
-          match ($same:ident) (($forget:ident) task) (($forget:ident) entry.task) entry.selfSupport with
+        if hf : fuel = (($entryFuel:ident) entry) then
+          match ($same:ident) (($forget:ident) task) (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
           | none => findBefore env fuel task rest
-          | some ⟨ht⟩ => some ⟨entry.result, by
+          | some ⟨ht⟩ => some ⟨(($entryResult:ident) entry), by
               cases hf
-              exact (($transport:ident) env entry.fuel task entry.task ht).trans entry.proof⟩
-        else if hle : entry.fuel ≤ fuel then
-          match hr : entry.result with
+              exact (($transport:ident) env (($entryFuel:ident) entry) task (($entryTask:ident) entry) ht).trans (($entryProof:ident) entry)⟩
+        else if hle : (($entryFuel:ident) entry) ≤ fuel then
+          match hr : (($entryResult:ident) entry) with
           | .ok (some n) =>
-            match ($same:ident) (($forget:ident) task) (($forget:ident) entry.task) entry.selfSupport with
+            match ($same:ident) (($forget:ident) task) (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
             | none => findBefore env fuel task rest
             | some ⟨ht⟩ => some ⟨.ok (some n), by
-                have hs := ($mono:ident) env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
-                exact (($transport:ident) env fuel task entry.task ht).trans hs⟩
+                have hs := ($mono:ident) env (($entryFuel:ident) entry) fuel (($entryTask:ident) entry) n hle ((($entryProof:ident) entry).trans hr)
+                exact (($transport:ident) env fuel task (($entryTask:ident) entry) ht).trans hs⟩
           | _ => findBefore env fuel task rest
         else findBefore env fuel task rest
   ))
