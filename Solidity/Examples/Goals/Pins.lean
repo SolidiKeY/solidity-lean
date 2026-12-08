@@ -229,29 +229,30 @@ run_cmd withoutModifyingEnv do
       induction entries with
       | nil => rfl
       | cons entry rest ih =>
-        by_cases hf : fuel = (($entryFuel:ident) entry)
+        rcases entry with ⟨ef, et, es, er, ep⟩
+        by_cases hf : fuel = ef
         · cases hc : ($same:ident) (($forget:ident) task)
-              (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+              (($forget:ident) et) es with
           | none =>
             simpa only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
           | some witness =>
             cases witness
             simp only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte]
-        · by_cases hle : (($entryFuel:ident) entry) ≤ fuel
-          · cases hr : (($entryResult:ident) entry) with
+        · by_cases hle : ef ≤ fuel
+          · cases er with
             | error err =>
-              simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceIte, ↓reduceDIte] using ih
+              simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
             | ok result =>
               cases result with
               | none =>
-                simpa only [$current:ident, findBefore, hf, hle, hr, ↓reduceIte, ↓reduceDIte] using ih
+                simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
               | some n =>
                 cases hc : ($same:ident) (($forget:ident) task)
-                    (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+                    (($forget:ident) et) es with
                 | none =>
-                  simpa only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceIte, ↓reduceDIte] using ih
+                  simpa only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
                 | some witness =>
                   cases witness
-                  simp only [$current:ident, findBefore, hf, hle, hr, hc, ↓reduceIte, ↓reduceDIte]
+                  simp only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
           · simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
