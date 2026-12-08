@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames

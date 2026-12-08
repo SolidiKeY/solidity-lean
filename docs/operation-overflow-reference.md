@@ -542,7 +542,7 @@ views separate from the immutable entry snapshot. `core_rollback_original`
 compares the complete initialized rollback result while explicitly retaining the
 entry snapshot, and a control checks the actual Source helper. Setters alone do
 not prove reachability or coherence; no heap projection or backing fallback is
-introduced. Outcome, execution and observation signatures remain
+introduced. Execution and observation transitions remain
 unimplemented, and none of these are approved consumer exports.
 
 ```lean
@@ -625,6 +625,15 @@ inductive StageOut (E : Source.Env) (Γ Δ : Source.RCtx) where
 abbrev SM (E : Source.Env) (Γ : Source.RCtx) :=
   ExceptT (StageHalt E) (StateM (StageState E Γ))
 ```
+
+The experimental `Outcomes` companion implements these `CheckFailure`,
+`StageHalt`, `StageOut` and `SM` carriers. Constructor-disjointness laws keep
+Source timeout distinct from refusal and assertion; no exhaustion outcome is
+added. Pure/halt/lift/bind run laws retain the complete reached state and exact
+Source error payload. `SM.liftSource` injects only an already computed pure
+Source result, not an arbitrary Source state computation. Generic bind algebra
+is not the closed evaluator: actual transitions must compute their inputs.
+No `attempt`, catch behavior, assertion policy or cleanup is implemented here.
 
 ### RHS bookkeeping: proposed closed value operations
 
