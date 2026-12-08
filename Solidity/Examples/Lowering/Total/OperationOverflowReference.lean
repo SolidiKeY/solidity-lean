@@ -1,4 +1,5 @@
 import Solidity.Source.MonetaryRollback
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 
 /-!
 Controls for existing Source primitives needed by the proposed operation overlay.
@@ -92,5 +93,196 @@ theorem placeholder_zero_fuel_timeout {E : Env} {Γ : RCtx} {R : List STy} {k : 
     (plan : FailureExecution.RuntimePlan) (known : Bool) :
     (execS G F 0 nps ph (R := R) (M := true) (k := k)
       (.placeholder rfl) locals plan known).run x = (.error .timeout, x) := rfl
+
+/-- The original explicit literal conversion rejects an out-of-range constant,
+with its exact payload and complete unchanged state. This is a helper control,
+not a claim that the corresponding source expression passes Request admission. -/
+theorem explicit_literal_256_to_u8_rejects {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (x : EMState E Γ) :
+    (convExplicitRV F n (.int IntTy.u8) (.const (Q.ofInt 256))).run x =
+      (.error (.stuck "constant explicit integer"), x) := rfl
+
+/-- The same explicit destination type wraps an already evaluated integer.
+Unlike the literal branch above, it succeeds without changing any state field. -/
+theorem explicit_value_256_to_u8_wraps {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (x : EMState E Γ) :
+    (convExplicitRV F n (.int IntTy.u8)
+      (.val (intWrap IntTy.u256 256))).run x =
+      (.ok (.val (intWrap IntTy.u8 0)), x) := rfl
+
+/-- The experimental carrier retains native 256 at declared uint8, but its
+partial scalar projection cannot manufacture an original uint8 value. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 256)) = none :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_wide_out_of_range
+    IntTy.u8 false 256 (by decide) (by decide)
+
+/-- The same declared boundary projects its largest representable value unchanged. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 255)) =
+      some (intWrap IntTy.u8 255) :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_wide_in_range
+    IntTy.u8 false 255 (by decide) (by decide)
+
+/-- Ordinary Boolean values require no numeric guard or invented arithmetic. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (Correctness.Lowering.Total.OperationOverflowReference.Candidate.embed
+        (Val.bool (D := D) true)) = some (.bool true) :=
+  Correctness.Lowering.Total.OperationOverflowReference.Candidate.project_embed _
+
+open Correctness.Lowering.Total.OperationOverflowReference.Candidate
+
+/-- The raw carrier preserves hex length and tuple structure, including an empty tail. -/
+example {D : Layout} :
+    projectR (embedR (RVal.tuple (D := D)
+      (.cons (.hex (Q.ofInt 256) 2) (.cons (.strLit [0, 255]) .nil)))) =
+      some (.tuple (.cons (.hex (Q.ofInt 256) 2) (.cons (.strLit [0, 255]) .nil))) :=
+  projectR_embedR _
+
+/-- A heterogeneous return spine round-trips with its types and order intact. -/
+example {D : Layout} :
+    projectRs (embedRs (RVals.cons (D := D) (.val (.bool true))
+      (.cons (.const (Q.ofInt 3)) .nil))) =
+      some (.cons (.val (.bool true)) (.cons (.const (Q.ofInt 3)) .nil)) :=
+  projectRs_embedRs _
+
+/-- A literal remains a literal: extracting a scalar preserves the exact error. -/
+example {D : Layout} : get (embedR (RVal.hex (D := D) (Q.ofInt 256) 2)) =
+    .error (.stuck "not a plain value") := get_embedR _
+
+/-- Negative rational amounts follow Source's toNat behavior rather than wrapping. -/
+example {D : Layout} : amount (embedR (RVal.const (D := D) (Q.ofInt (-1)))) =
+    .ok 0 := amount_embedR _
+
+/-- Pending wide integers are read without narrowing to their declared width. -/
+example {D : Layout} : amount (SRVal.val (D := D)
+    (.wideInt (declared := IntTy.u8) false (intWrap IntTy.u256 256))) = .ok 256 := rfl
+
+/-- A pending value outside its declared bounds propagates projection failure
+through nested tuple spines; this is not a runtime refusal or observation law. -/
+example {D : Layout} : projectR (SRVal.tuple (D := D)
+    (.cons (.tuple (.cons (.val (.wideInt (declared := IntTy.u8) false
+      (intWrap IntTy.u256 256))) .nil)) .nil)) = none := rfl
+
+/-- Staged UDVTs do not acquire an implicit amount-unwrapping rule. -/
+example {D : Layout} {d : DeclName} (v : SVal D (D.underlying d)) :
+    amount (SRVal.val (.udvt v)) = .error (.stuck "not an amount") := rfl
+
+
+/-- Original heterogeneous locals retain their types, values and order. -/
+example {D : Layout} : projectLocals (embedLocals (Locals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))) =
+    some (.cons (.bool true) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  projectLocals_embedLocals _
+
+/-- Parameter-vector projection preserves the original spine before installation. -/
+example {D : Layout} : projectVals (embedVals (Vals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))) =
+    some (.cons (.bool true) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  projectVals_embedVals _
+
+/-- Ordinary Boolean access and replacement need no numeric metadata. -/
+example {D : Layout} : SLocals.get
+    (embedLocals (Locals.cons (D := D) (.bool true) .nil)) .here =
+    embed (.bool true) := get_embedLocals _ _
+
+example {D : Layout} : SLocals.set
+    (embedLocals (Locals.cons (D := D) (.bool true) (.cons (intWrap IntTy.u8 7) .nil)))
+    .here (embed (.bool false)) =
+    embedLocals (.cons (.bool false) (.cons (intWrap IntTy.u8 7) .nil)) :=
+  set_embedLocals _ _ _
+
+/-- Dropping an original scope prefix retains the exact suffix. -/
+example {D : Layout} : SLocals.drop 1 (embedLocals (Locals.cons (D := D)
+    (.bool true) (.cons (.bool false) .nil))) =
+    embedLocals (.cons (.bool false) .nil) := drop_embedLocals _ _
+
+/-- An incompatible suffix keeps Source's scope failure, not a projection error. -/
+example {D : Layout} : SLocals.restore
+    (embedLocals (Locals.cons (D := D) (.bool true) .nil)) [.int IntTy.u8] =
+    .error (.stuck "scope") := restore_embedLocals _ _
+
+/-- Installation reverses argument accumulation onto the existing locals. -/
+example {D : Layout} : (embedVals (Vals.cons (D := D)
+    (.bool true) (.cons (intWrap IntTy.u8 7) .nil))).onto
+    (embedLocals (.cons (.bool false) .nil)) =
+    embedLocals (.cons (intWrap IntTy.u8 7) (.cons (.bool true) (.cons (.bool false) .nil))) :=
+  onto_embedVals _ _
+
+/-- A typed local can retain a pending integer beyond its original declared range. -/
+example {D : Layout} : SLocals.get (SLocals.set
+    (SLocals.cons (D := D) (embed (.bool true)) (.cons (embed (intWrap IntTy.u8 0)) .nil))
+    (.there .here) (.wideInt false (intWrap IntTy.u256 256))) (.there .here) =
+    .wideInt false (intWrap IntTy.u256 256) := get_set _ _ _
+
+/-- Whole-local projection cannot commute with every drop: the discarded pending
+head may be the only unrepresentable value. No runtime refusal is inferred. -/
+example {D : Layout} :
+    let l : SLocals D [.int IntTy.u8, .bool] :=
+      .cons (.wideInt false (intWrap IntTy.u256 256)) (.cons (embed (.bool true)) .nil)
+    projectLocals l = none ∧
+      projectLocals (SLocals.drop 1 l) = some (.cons (.bool true) .nil) := by
+  constructor <;> rfl
+
+/-- Restoration may discard a pending prefix without inspecting its projection. -/
+example {D : Layout} : SLocals.restore
+    (SLocals.cons (D := D) (.wideInt (declared := IntTy.u8) false (intWrap IntTy.u256 256))
+      (.cons (embed (.bool true)) .nil)) [.bool] =
+    .ok (.cons (embed (.bool true)) .nil) := rfl
+
+
+open Correctness.Lowering.Total.OperationOverflowReference
+
+/-- Empty returns use the empty tuple and empty return spine. -/
+example {D : Layout} : Candidate.mkRet (D := D) [] .nil = .tuple .nil := rfl
+example {D : Layout} : Candidate.unRet (D := D) [] (.tuple .nil) = .ok .nil := rfl
+
+/-- A singleton literal is returned directly, with no tuple wrapper or conversion. -/
+example {D : Layout} : Candidate.mkRet [.rational (Q.ofInt 3)]
+    (embedRs (RVals.cons (D := D) (.const (Q.ofInt 3)) .nil)) =
+    .const (Q.ofInt 3) := mkRet_embedRs _ _
+
+/-- Unpacking retains the hex literal's exact value and length. -/
+example {D : Layout} : Candidate.unRet [.hexConst (Q.ofInt 256) 2]
+    (embedR (RVal.hex (D := D) (Q.ofInt 256) 2)) =
+    .ok (.cons (.hex (Q.ofInt 256) 2) .nil) := unRet_embedR _ _
+
+/-- A single result whose own type is a tuple stays a single tuple-valued result. -/
+example {D : Layout} (vs : SRVals D τs) :
+    Candidate.unRet [.tuple τs] (Candidate.mkRet [.tuple τs] (.cons (.tuple vs) .nil)) =
+      .ok (.cons (.tuple vs) .nil) := Candidate.unRet_mkRet _ _
+
+/-- Multiple heterogeneous results retain their order and pending value. -/
+example {D : Layout} :
+    let vs : SRVals D [.bool, .int IntTy.u8] :=
+      .cons (.val (embed (.bool true)))
+        (.cons (.val (.wideInt false (intWrap IntTy.u256 256))) .nil)
+    Candidate.unRet [.bool, .int IntTy.u8] (Candidate.mkRet [.bool, .int IntTy.u8] vs) = .ok vs :=
+  Candidate.unRet_mkRet _ _
+
+/-- Return packaging does not use scalar projectability as an admission check. -/
+example {D : Layout} :
+    let v : SRVal D (.int IntTy.u8) := .val (.wideInt false (intWrap IntTy.u256 256))
+    projectR v = none ∧
+      Candidate.unRet [.int IntTy.u8] (Candidate.mkRet [.int IntTy.u8] (.cons v .nil)) = .ok (.cons v .nil) := by
+  constructor
+  · rfl
+  · exact Candidate.unRet_mkRet _ _
+
+/-- Tuple extraction retains a pending component even when projection fails. -/
+example {D : Layout} :
+    let vs : SRVals D [.int IntTy.u8] :=
+      .cons (.val (.wideInt false (intWrap IntTy.u256 256))) .nil
+    projectRs vs = none ∧ SRVal.untuple (.tuple vs) = .ok vs := by
+  constructor <;> rfl
+
+/-- Original heterogeneous tuples retain both literal and evaluated forms. -/
+example {D : Layout} (q : Q) (b : Bool) :
+    SRVal.untuple (embedR (RVal.tuple (D := D)
+      (.cons (.const q) (.cons (.val (.bool b)) .nil)))) =
+    .ok (.cons (.const q) (.cons (.val (embed (.bool b))) .nil)) := untuple_embedR _
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference
