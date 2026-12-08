@@ -459,9 +459,10 @@ theorem decoded_entry_read {r : Request} {s : SourceProgram} {o : ProductionOutp
   intro i n
   obtain ⟨j, slot, position, read⟩ := reads i
   refine ⟨j, TEnv.get j env, slot, position, ?_, rfl, rfl⟩
-  change ((Except.ok (.val (e.initial.1.get i)) :
-    Source.R (Source.RVal s.env.layout .bool)), e.initial) = _
-  rw [read]
+  cases known : e.calldataKnown <;>
+    change ((Except.ok (.val (e.initial.1.get i)) :
+      Source.R (Source.RVal s.env.layout .bool)), e.initial) = _
+  all_goals rw [read]
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 
