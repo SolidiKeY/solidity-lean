@@ -865,4 +865,146 @@ theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
       Solidity.TRes.ofOpt (op.evalModel t x y)) := by
   cases op <;> rfl
 
+/-- Integer bitwise operations, separate from arithmetic and comparisons. -/
+inductive Bitwise where
+  | and | or | xor
+
+def Bitwise.toInteger : Bitwise → IntegerOp
+  | .and => .bitAnd | .or => .bitOr | .xor => .bitXor
+
+def Bitwise.raw : Bitwise → Nat → Nat → Nat
+  | .and => (· &&& ·) | .or => (· ||| ·) | .xor => (· ^^^ ·)
+
+/-- Actual model unsigned operators, retaining their intrinsic value types. -/
+def Bitwise.evalModel : Bitwise → Solidity.PrimTy.uint.Denote →
+    Solidity.PrimTy.uint.Denote → Option Solidity.PrimTy.uint.Denote
+  | .and => Solidity.BinOp.evalT .band rfl
+  | .or => Solidity.BinOp.evalT .bor rfl
+  | .xor => Solidity.BinOp.evalT .bxor rfl
+
+def Bitwise.toModel : Bitwise → Solidity.BinOp
+  | .and => .band | .or => .bor | .xor => .bxor
+
+/-- Expose the actual model arithmetic step without unfolding bitwise recursion. -/
+theorem Bitwise.eval_step (op : Bitwise) (a b : Solidity.PrimTy.uint.Denote) :
+    op.evalModel a b = (op.toModel.arithInt a.val b.val).bind Solidity.PrimTy.uint.ofInt? := by
+  cases op <;> rfl
+
+theorem Bitwise.arithmetic_nat (op : Bitwise) (x y : Nat) :
+    op.toModel.arithInt (x : Int) (y : Int) = some (op.raw x y : Int) := by
+  cases op <;> exact congrArg some (Solidity.Semantics.uintBitwise_natCast _ x y)
+
+/-- Bitwise results retain the bound already supplied by their input words. -/
+theorem Bitwise.raw_lt (op : Bitwise) {n x y : Nat} (hx : x < 2^n) (hy : y < 2^n) :
+    op.raw x y < 2^n := by
+  cases op with
+  | and => exact Nat.and_lt_two_pow x hy
+  | or => exact Nat.or_lt_two_pow hx hy
+  | xor => exact Nat.xor_lt_two_pow hx hy
+
+/-- Convert an intrinsic unsigned upper bound without expanding a word-sized numeral. -/
+theorem Bitwise.nat_lt_of_upper {n x : Nat} (h : (x : Int) ≤ ((2^n-1 : Nat) : Int)) :
+    x < 2^n := by
+  have positive := Nat.two_pow_pos n
+  omega
+
+/-- Exact native Source step on nonnegative carrier operands. -/
+theorem Bitwise.source_nat {D : Source.Layout} (op : Bitwise) (bits : Nat) (checked : Bool)
+    (x y : Nat)
+    (hx : (Integer.carrier ⟨false, bits⟩).lo ≤ (x : Int) ∧ (x : Int) ≤ (Integer.carrier ⟨false, bits⟩).hi)
+    (hy : (Integer.carrier ⟨false, bits⟩).lo ≤ (y : Int) ∧ (y : Int) ≤ (Integer.carrier ⟨false, bits⟩).hi) :
+    Source.binVal checked op.toInteger.toSource (.int x hx : Value D (.integer ⟨false, bits⟩)) (.int y hy) =
+      .ok (Source.intWrap (Integer.carrier ⟨false, bits⟩) (op.raw x y : Int)) := by
+  cases op <;> rfl
+
+/-- A model range conversion at an abstract integer avoids unfolding its expression. -/
+theorem Bitwise.ofInt_run (z : Int) (h : Solidity.PrimTy.uint.inRange z = true) :
+    Solidity.PrimTy.uint.ofInt? z = some ⟨z, h⟩ := by
+  simp only [Solidity.PrimTy.ofInt?, dif_pos h]
+
+/-- An abstract arithmetic-result equation suffices for actual model execution. -/
+theorem Bitwise.word_of_arithmetic (op : Bitwise) (x y : Solidity.PrimTy.uint.Denote)
+    (z : Int) (h : Solidity.PrimTy.uint.inRange z = true)
+    (computed : op.toModel.arithInt x.val y.val = some z) :
+    op.evalModel x y = some ⟨z, h⟩ := by
+  rw [Bitwise.eval_step, computed]
+  simpa only [Option.bind_some] using Bitwise.ofInt_run z h
+
+/-- Model bitwise execution at intrinsic natural-number carriers. -/
+theorem Bitwise.word_nat (op : Bitwise) (x y : Nat)
+    (hx : Solidity.PrimTy.uint.inRange (x : Int) = true)
+    (hy : Solidity.PrimTy.uint.inRange (y : Int) = true)
+    (hr : Solidity.PrimTy.uint.inRange (op.raw x y : Int) = true) :
+    op.evalModel ⟨(x : Int), hx⟩ ⟨(y : Int), hy⟩ = some ⟨(op.raw x y : Int), hr⟩ := by
+  exact Bitwise.word_of_arithmetic op ⟨(x : Int), hx⟩ ⟨(y : Int), hy⟩
+    (op.raw x y : Int) hr (Bitwise.arithmetic_nat op x y)
+
+/-- Natural-operand form of the intrinsic unsigned bitwise bridge. -/
+theorem Bitwise.agrees_nat {D : Source.Layout} (op : Bitwise) (bits : Nat) (checked : Bool)
+    (x y : Nat)
+    (hx : (Integer.carrier ⟨false, bits⟩).lo ≤ (x : Int) ∧ (x : Int) ≤ (Integer.carrier ⟨false, bits⟩).hi)
+    (hy : (Integer.carrier ⟨false, bits⟩).lo ≤ (y : Int) ∧ (y : Int) ≤ (Integer.carrier ⟨false, bits⟩).hi) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      op.evalModel (ModelWidthV2.toModel (D := D) ⟨false, bits⟩ (.int x hx))
+        (ModelWidthV2.toModel (D := D) ⟨false, bits⟩ (.int y hy)) = some v ∧
+      Source.binVal checked op.toInteger.toSource (.int x hx : Value D (.integer ⟨false, bits⟩)) (.int y hy) =
+        .ok (ofModel ⟨false, bits⟩ v) := by
+  have left : x < 2^256 := Bitwise.nat_lt_of_upper hx.2
+  have right : y < 2^256 := Bitwise.nat_lt_of_upper hy.2
+  have bound := op.raw_lt left right
+  have sourceRange : (Integer.carrier ⟨false, bits⟩).lo ≤ (op.raw x y : Int) ∧
+      (op.raw x y : Int) ≤ (Integer.carrier ⟨false, bits⟩).hi :=
+    ⟨Int.natCast_nonneg _, Int.ofNat_le.mpr (Nat.le_pred_of_lt bound)⟩
+  have range := (carrier_range_iff ⟨false, bits⟩ (op.raw x y : Int)).mpr sourceRange
+  change Solidity.PrimTy.uint.inRange (op.raw x y : Int) = true at range
+  refine ⟨⟨(op.raw x y : Int), range⟩, ?_, ?_⟩
+  · exact Bitwise.word_nat op x y _ _ range
+  · have wrapped := carrier_wrap_of_range ⟨false, bits⟩ (op.raw x y : Int)
+      ((carrier_range_iff ⟨false, bits⟩ _).mp range)
+    rw [Bitwise.source_nat]
+    simp only [Source.intWrap, wrapped]
+    rfl
+
+/-- Actual unsigned AND/OR/XOR agree with native Source at every metadata
+width and checkedness. Result success and range are derived, not premises. -/
+theorem unsignedBitwise_agrees {D : Source.Layout} (op : Bitwise) (bits : Nat)
+    (checked : Bool) (a b : Value D (.integer ⟨false, bits⟩)) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      op.evalModel (toModel ⟨false, bits⟩ a) (toModel ⟨false, bits⟩ b) = some v ∧
+      Source.binVal checked op.toInteger.toSource a b = .ok (ofModel ⟨false, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    cases x with
+    | negSucc x => have h : 0 ≤ Int.negSucc x := hx.1; omega
+    | ofNat x =>
+      cases b with
+      | int y hy =>
+        cases y with
+        | negSucc y => have h : 0 ≤ Int.negSucc y := hy.1; omega
+        | ofNat y => exact Bitwise.agrees_nat op bits checked x y hx hy
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Metadata range test on an existing full carrier, with Nat subtraction at
+signed width zero. This never narrows or replaces the input value. -/
+def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
+  cases v with
+  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Unsigned callers already have the lower bound intrinsically; the metadata
+check is exactly the upper-bound comparison, without a new input premise. -/
+theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
+    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
+    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
+      decide (n ≤ Source.bitsHi false bits) := by
+  have lower : (0 : Int) ≤ n := range.1
+  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
+
 end Solidity.Source.ModelWidthV2

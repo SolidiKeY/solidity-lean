@@ -805,6 +805,18 @@ order. These are proposed read-helper obligations, not implemented exports or
 proofs of allocation freshness, active heap ownership, journaling, rollback,
 complete state projection or recursive execution.
 
+The experimental `ReadViews` companion now implements `CellPatch`, `lookupPatch`,
+`StoreView.cell/read`, `HeapObject`, `lookupObject` and `HeapView.get/at`.
+Its checked original-read laws are `cell_original`, `read_original` and
+`heap_original`; first-match, unequal-head and clearing laws are `lookupPatch_head`,
+`lookupPatch_other`, `cell_head`, `read_cleared`, `heap_head` and
+`lookupObject_other`. Its pure `HeapView.at` retains the exact Source error order.
+The integer controls quantify over paths with the required derived `E.cellTy`;
+they are helper laws, not independently assembled `Request.Succeeds` witnesses.
+`HeapView.next` is retained without a freshness/boundedness assertion. None of
+these definitions implements mutation, active heap ownership, cleanup, full-state
+projection, a recursive evaluator or the frozen parent observation bridge.
+
 Closed mutation inputs are `setPersistentCell address path optionalValue`,
 `setTransientCell address path optionalValue`, and `setBalance address balance`.
 Their fields are values, not `Source.Op.account`'s arbitrary update function.
@@ -830,6 +842,23 @@ journal rollback. Materialization must convert effective views and all undo
 entries together; normalizing a value may not add a write or journal entry or
 mutate backing storage while retaining snapshots relative to its previous value.
 
+The experimental `StorageUpdates` companion implements typed `StoreView.set`,
+`AccountView`, `Accounts`, `Transients`, `OverlayUndo` and a local `JournalView`
+bundling backing execution state with the effective tables and their snapshots.
+`StorageOp` has only persistent-cell, transient-cell and balance constructors with
+evaluated values. `JournalView.apply/undoOne/journalLength` satisfy exact undo,
+unchanged backing, journal growth, address-disjointness and effective-update laws;
+`set_original_cell` proves pointwise original storage compatibility. Same-value
+writes still snapshot the table and increment the effective journal length.
+`JournalReachable` starts at `ofExec` and closes under these local updates;
+`reachable_undo` derives closure under undo. `reachable_empty_tables` and
+`reachable_inherited_undo` derive the absence of stale tables and exact inherited
+undo at the empty-overlay boundary. Arbitrary manually constructed views do not
+satisfy that boundary theorem automatically. The eventual evaluator must derive
+membership, never require it as a new parent admission condition. Static/type
+checks, ordered transfers, log rollback, whole-state cleanup, journal materialization
+and correspondence to actual Source execution remain separate unfinished work.
+
 **Heap equations.** `heapGet space a` selects the newest object override at `a`,
 otherwise embeds `space.base.get a`. `alloc object` returns `space.next`, prepends
 that exact staged object, and increments next by one. `write a object` checks
@@ -840,6 +869,20 @@ so aggregate reads and copies see staged descendants. Preserve object-kind,
 bounds, element/field-type and heap-type checks in their actual order. Where the original helper allocates a copy, it copies the effective source object;
 aliasing and storage-copy paths retain their original behavior. No copy helper may
 bypass applicable patches via backing heap.
+
+The experimental `HeapUpdates` companion implements heap-local `HeapView.ofHeap`,
+`ty`, `alloc` and `put`. A failed `put` returns the exact error and unchanged heap;
+a successful one retains the backing heap and allocation counter. `put_ty`
+preserves every effective object type. `alloc_original_get`, `ty_original` and
+`put_original_get` give pointwise compatibility with original heap operations;
+they do not equate the different heap representations or prove whole-state execution.
+`HeapReachable` is the inductive closure of original heaps under these local
+allocation and write functions, including failed writes. `reachable_bounded` and
+`reachable_alloc_fresh` derive bounds and freshness for that closure. The later
+closed evaluator must prove its heaps belong to this closure; no external
+reachability certificate or parent admission premise is introduced. Active-space
+identity, call ownership, snapshots, rollback and recursive execution are still
+unimplemented here. This helper does not establish the observation bridge.
 
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved

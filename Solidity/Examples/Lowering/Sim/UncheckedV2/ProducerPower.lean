@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback
 
 /-! Preliminary producer-shape and typing checks. The executable trace is not
 kernel evidence of the opaque elaborator's receipt or a simulation theorem. -/
@@ -812,5 +812,77 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
         ((SignedWidthCasts.ty 8 (by decide)).wrap_mem n) = (⟨0, by decide⟩ : PrimTy.int.Denote) :=
     Subtype.ext zero
   exact congrArg Except.ok (congrArg Except.ok (lifted _ normalized))
+
+#print axioms ProducerPower.signed_readback_after_word
+
+/-- For `unchecked { z = a ** b; }` with int8 base -3 and uint8 exponent 3,
+the actual signed-to-word conversion feeds the pushed-state checker and returns
+-27 over any prior context and state. The explicit push is not a public capture
+receipt. All three error layers remain. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (outer : ECtx) (prior : State C outer.toNCtx.ctx) :
+    let names : ECtx := (("a", .val .int 8) :: ("b", .val .uint 8) :: outer)
+    let state : State C names.toNCtx.ctx :=
+      (prior.push (t := .val .uint) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨-3, by decide⟩
+    ((Val.unop .toUint rfl rfl (.simple (.local .here))).evalT state).map
+      (fun word =>
+        (check C (ECtx.toNCtx (("se7", .val .uint 256) :: names)) .int
+          (signedAt 8 (.binop .powW (.name "se7") (.name "b")))).map
+          (fun value => value.evalT (state.push (t := .val .uint) word))) =
+      .ok (.ok (.ok ⟨-27, by decide⟩)) := by
+  dsimp only
+  rw [WordCasts.to_uint_run _ _ (-3) (by decide) rfl]
+  have checked := ProducerPower.signed_readback_after_word G F st C
+    (("a", .val .int 8) :: ("b", .val .uint 8) :: outer) "b" 7 8 8 (by decide) (by decide)
+    (.there .here) rfl rfl
+    ((prior.push (t := .val .uint) ⟨3, by decide⟩).push
+      (t := .val .int) ⟨-3, by decide⟩)
+    (Source.IntTy.u256.wrap (-3)) 3 (Source.IntTy.u256.wrap_mem (-3)) (by decide) rfl
+  exact congrArg Except.ok checked
+
+#print axioms ProducerPower.signed_power_conversion
+
+/-- For signed full-word `a = -1`, actual conversion and checked `a ** 2`
+return 1 over any prior state. The explicit push is not a public capture receipt. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (outer : ECtx) (prior : State C outer.toNCtx.ctx) :
+    let names : ECtx := ("a", .val .int 256) :: ("b", .val .uint 8) :: outer
+    let state : State C names.toNCtx.ctx :=
+      (prior.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨-1, by decide⟩
+    ((Val.unop .toUint rfl rfl (.simple (.local .here))).evalT state).map
+      (fun word =>
+        (check C (ECtx.toNCtx (("se7", .val .uint 256) :: names)) .int
+          (signedAt 256 (.binop .powW (.name "se7") (.name "b")))).map
+          (fun value => value.evalT (state.push (t := .val .uint) word))) =
+      .ok (.ok (.ok ⟨1, by decide⟩)) := by
+  dsimp only
+  erw [ProducerPower.signed_conversion_readback G F st C
+    (("a", .val .int 256) :: ("b", .val .uint 8) :: outer) "b" 7 256 8
+    (by decide) (by decide) .here (.there .here) rfl rfl _ (-1) 2
+    (by decide) (by decide) rfl rfl]
+  rfl
+
+/-- For signed `a = 3`, a parsed-equal exponent name redirects checked readback
+from the caller's 2 to the converted 3, giving 27. No public capture is assumed. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (outer : ECtx) (prior : State C outer.toNCtx.ctx) :
+    let names : ECtx := ("a", .val .int 8) :: ("se07", .val .uint 8) :: outer
+    let state : State C names.toNCtx.ctx :=
+      (prior.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩
+    ((Val.unop .toUint rfl rfl (.simple (.local .here))).evalT state).map
+      (fun word =>
+        (check C (ECtx.toNCtx (("se7", .val .uint 256) :: names)) .int
+          (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
+          (fun value => value.evalT (state.push (t := .val .uint) word))) =
+      .ok (.ok (.ok ⟨27, by decide⟩)) := by
+  dsimp only
+  erw [ProducerPower.signed_conversion_readback G F st C
+    (("a", .val .int 8) :: ("se07", .val .uint 8) :: outer) "se07" 7 8 8
+    (by decide) (by decide) .here (.there .here) rfl rfl _ 3 2
+    (by decide) (by decide) rfl rfl]
+  rfl
+
+#print axioms ProducerPower.signed_conversion_readback
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

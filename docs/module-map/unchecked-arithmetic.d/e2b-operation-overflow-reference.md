@@ -9,6 +9,12 @@
 | `Examples/Lowering/Total/OperationOverflowReference/ValueConversions.lean` | Explicit integer-cast controls distinguish literal rejection from evaluated wrapping, preserve complete Source state, and produce a projectable target from pending values. Signed high-bit wrapping concerns explicit casts only; no implicit transport or general dispatch claim. |
 | `Correctness/Lowering/Total/OperationOverflowReference/Aggregates.lean` | Checked aggregate carriers, scalar extraction and typed field helpers with original-data embedding laws; no heap/storage transition or complete projection claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/Aggregates.lean` | Aggregate helper controls retain pending fields through extraction, lookup and update, preserve missing/type/aggregate-kind errors, and exercise original embedding laws. No heap/storage transition or complete projection claim. |
+| `Correctness/Lowering/Total/OperationOverflowReference/ReadViews.lean` | Experimental pure effective storage/heap reads and original-read laws; no mutation, allocation, ownership or cleanup claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/ReadViews.lean` | Read controls for clearing versus absence/defaults, pending values, duplicate keys and exact heap errors. |
+| `Correctness/Lowering/Total/OperationOverflowReference/HeapUpdates.lean` | Experimental heap-local allocation/typed writes, exact failure heap and bounds derived from heap-local reachability. No call ownership, rollback or complete evaluator claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/HeapUpdates.lean` | Pending allocation, missing/wrong-type failure-state, successful replacement, disjoint reads, reachability and original-allocation compatibility controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Typed storage patches, closed account/transient/balance operations and exact prior-table undo snapshots. Local laws only; no static/type dispatch, logs or complete rollback/execution claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/StorageUpdates.lean` | Storage compatibility, disjoint preservation, clearing, same-value journaling, mixed undo and inherited-journal boundary controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
