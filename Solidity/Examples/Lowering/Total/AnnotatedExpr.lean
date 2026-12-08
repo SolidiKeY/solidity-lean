@@ -1426,4 +1426,30 @@ example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
 
+/-- A real callback advances the counter. Continuations may disagree elsewhere,
+including at the input counter, while agreeing at this actual returned state. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (fields : C.structFields "Pair" = [("a", .prim .uint), ("b", .prim .uint)])
+    (t : Tree (.named "Pair" ["b", "a"] [.num 2]))
+    (next : SProg C → (Σ out, Tree (.named "Pair" ["b", "a"] [.num 2]) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let changed : ElabRec C := {rc with
+      hoist := fun _ _ state cache => .ok ((([], .num 0), (state.1, state.2 + 1)), cache)}
+    (do let (program, out) ← t.hoistSyntax C changed ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C changed ambient
+          (fun scope state cache => if state.2 = st.2 + 1 then next program out scope state cache
+            else .error "unreached counter")) sc st memo := by
+  dsimp only
+  refine Tree.hoistSyntax_named_continuation_congr C _ "Pair" ["b", "a"] [.num 2] t ambient next
+    (fun program out scope state cache => if state.2 = st.2 + 1 then next program out scope state cache
+      else .error "unreached counter") ?_ ?_ ?_ sc st memo ?_
+  · simp [fields]
+  · simp [fields]
+  · simp [fields, RawExpr.hasIncDec, RawExpr.any]
+  · intro program out middle middleMemo run
+    change Except.ok ((([], .num 0), (st.1, st.2 + 1)), memo) =
+      Except.ok (((program, out), middle), middleMemo) at run
+    cases run
+    simp
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

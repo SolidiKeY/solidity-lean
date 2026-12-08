@@ -714,4 +714,45 @@ example :
 
 #print axioms ProducerPower.unsigned_power_check
 #print axioms ProducerPower.unsigned_power_preprocess_check
+/-- Actual checked signed readback retains the aliased zero-exponent case: 0^0 = 1. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) :
+    let names := ECtx.toNCtx [("x", .val .uint 256)]
+    let state := (State.init C).push (t := .val .uint) ⟨0, by decide⟩
+    (check C names .int (signedAt 8 (.binop .powW (.name "x") (.name "x")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨1, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("x", .val .uint 256)]) "x" "x" 8 (by decide) 8 (by decide)
+    .here .here rfl rfl rfl rfl _ 0 0 (by decide) (by decide) rfl rfl]
+  rfl
+
+/-- The captured word representation of -1 squares to signed 1 after actual checking. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) :
+    let names := ECtx.toNCtx [("x", .val .uint 256), ("y", .val .uint 8)]
+    let state := ((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push
+      (t := .val .uint) ⟨Semantics.uintBound - 1, by decide⟩
+    (check C names .int (signedAt 8 (.binop .powW (.name "x") (.name "y")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨1, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("x", .val .uint 256), ("y", .val .uint 8)]) "x" "y"
+    8 (by decide) 8 (by decide) .here (.there .here) rfl rfl rfl rfl _
+    (Semantics.uintBound - 1) 2 (by decide) (by decide) rfl rfl]
+  rfl
+
+/-- Odd power of the same captured word reads back as -1 at the full signed width. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) :
+    let names := ECtx.toNCtx [("x", .val .uint 256), ("y", .val .uint 8)]
+    let state := ((State.init C).push (t := .val .uint) ⟨3, by decide⟩).push
+      (t := .val .uint) ⟨Semantics.uintBound - 1, by decide⟩
+    (check C names .int (signedAt 256 (.binop .powW (.name "x") (.name "y")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨-1, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_result G F st C
+    (ECtx.toNCtx [("x", .val .uint 256), ("y", .val .uint 8)]) "x" "y"
+    256 (by decide) 8 (by decide) .here (.there .here) rfl rfl rfl rfl _
+    (Semantics.uintBound - 1) 3 (by decide) (by decide) rfl rfl]
+  rfl
+
+#print axioms ProducerPower.signed_power_check_result
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

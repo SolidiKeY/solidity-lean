@@ -429,6 +429,29 @@ theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
     Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
+/-- Continuations need agree only after actual successful selected callback runs.
+Callback failure is retained, and returned context/counter/memo are never replaced
+by the caller's state. This is a local sequencing rule, not callback correctness. -/
+theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  apply Tree.hoistSyntax_continuation_congr t C rc ambient next next' sc st memo
+  intro program out middle middleMemo run
+  apply agree program out middle middleMemo
+  rw [named_struct_eq] at run
+  simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
@@ -658,6 +681,32 @@ theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ
   have modes := AnnotatedExpr.Term.eval_congr_modes fuel (.expr d.toR) G F
     before after plan known false agree
   exact modes.trans (evaluated G F fuel plan known)
+
+/-- Actual inferred folding preserves routed evaluation even when fallback modes
+change away from unresolved operational origins. Original raw provenance is retained;
+raw fold success alone is not substituted for the required actual Source inference. -/
+theorem foldInput_routed_eval {T R Γ e out s τ} {d : Typed Γ s τ}
+    (C : Contract) (n : Nat) (input : SuccessfulExpr.Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
+    (raw : Tree e) (origins : List Nat → Option (List Nat))
+    (before after : AnnotatedExpr.Mode)
+    (agree : ∀ path {σ} (child : Source.RExpr Γ.env Γ.tys σ),
+      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr child) →
+      (origins path).bind raw.at = none → before path = after path) :
+    ∃ t, ∃ folded : Typed Γ t τ,
+      Nonempty (SuccessfulExpr.Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known := by
+  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
+    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
+  refine ⟨t, folded, carrier, inferred, ?_⟩
+  intro G F fuel plan known
+  have modes := raw.eval_routeMode_fallback (.expr d.toR) origins before after agree
+    G F fuel plan known false
+  exact modes.trans (evaluated (raw.routeMode origins after) G F fuel plan known)
 
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
