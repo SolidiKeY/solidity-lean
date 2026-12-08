@@ -1,4 +1,5 @@
 import Solidity.Source.MonetaryRollback
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 
 /-!
 Controls for existing Source primitives needed by the proposed operation overlay.
@@ -92,5 +93,27 @@ theorem placeholder_zero_fuel_timeout {E : Env} {Γ : RCtx} {R : List STy} {k : 
     (plan : FailureExecution.RuntimePlan) (known : Bool) :
     (execS G F 0 nps ph (R := R) (M := true) (k := k)
       (.placeholder rfl) locals plan known).run x = (.error .timeout, x) := rfl
+
+/-- The original explicit literal conversion rejects an out-of-range constant,
+with its exact payload and complete unchanged state. This is a helper control,
+not a claim that the corresponding source expression passes Request admission. -/
+theorem explicit_literal_256_to_u8_rejects {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (x : EMState E Γ) :
+    (convExplicitRV F n (.int IntTy.u8) (.const (Q.ofInt 256))).run x =
+      (.error (.stuck "constant explicit integer"), x) := rfl
+
+/-- The same explicit destination type wraps an already evaluated integer.
+Unlike the literal branch above, it succeeds without changing any state field. -/
+theorem explicit_value_256_to_u8_wraps {E : Env} {Γ : RCtx}
+    (F : Fr) (n : Nat) (x : EMState E Γ) :
+    (convExplicitRV F n (.int IntTy.u8)
+      (.val (intWrap IntTy.u256 256))).run x =
+      (.ok (.val (intWrap IntTy.u8 0)), x) := rfl
+
+/-- The experimental carrier retains native 256 at declared uint8, but its
+partial scalar projection cannot manufacture an original uint8 value. -/
+example {D : Layout} :
+    Correctness.Lowering.Total.OperationOverflowReference.Candidate.project
+      (.wideInt (D := D) (declared := IntTy.u8) false (intWrap IntTy.u256 256)) = none := rfl
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference

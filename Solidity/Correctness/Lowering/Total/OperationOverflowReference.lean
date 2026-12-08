@@ -1,8 +1,12 @@
+import Solidity.Source.Value
+
 /-!
 # Operation overflow reference: contract under review
 
-H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **unimplemented,
-unproved and unfrozen**. Proposed names belong to
+H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
+and unfrozen**. The experimental scalar carrier at the end has local projection
+laws; the operation evaluator and required universal correspondence remain
+unimplemented and unproved. Proposed names belong to
 `Solidity.Correctness.Lowering.Total.OperationOverflowReference`; none is an
 approved decoder export. The earlier single-site/native-Source-width candidate
 is insufficient and must not be adopted. Recursive coverage is required.
@@ -1134,3 +1138,44 @@ frame coherence, recorded-thunk correspondence, all parent obligations, exclusio
 axioms and budgets remain unchanged. No completion or adoption follows from this
 proposal, erasure alone, or a partial checkpoint.
 -/
+
+/-! Experimental scalar representation from the proposal under review. These local
+laws neither approve the interface nor project a complete pending state. -/
+namespace Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
+
+def native256 (signed : Bool) : Source.IntTy := ⟨signed, 256, by decide⟩
+
+inductive SVal (D : Source.Layout) : Source.STy → Type where
+  | original {τ} : Source.Val D τ → SVal D τ
+  | wideInt {declared : Source.IntTy} (signed : Bool) :
+      Source.Val D (.int (native256 signed)) → SVal D (.int declared)
+  | udvt {d} : SVal D (D.underlying d) → SVal D (.udvt d)
+
+def embed (v : Source.Val D τ) : SVal D τ := .original v
+
+def project : {τ : Source.STy} → SVal D τ → Option (Source.Val D τ)
+  | _, .original v => some v
+  | .int t, .wideInt _ (.int z _) =>
+      if h : t.lo ≤ z ∧ z ≤ t.hi then some (.int z h) else none
+  | .udvt _, .udvt v => (project v).map Source.Val.udvt
+
+/-- Original values round-trip without inspecting or changing their contents. -/
+theorem project_embed (v : Source.Val D τ) : project (embed v) = some v := by
+  cases τ <;> rfl
+
+/-- Projection preserves the mathematical integer when its declared bounds hold. -/
+theorem project_wide_in_range (t : Source.IntTy) (signed : Bool) (z : Int)
+    (native : (native256 signed).lo ≤ z ∧ z ≤ (native256 signed).hi)
+    (declared : t.lo ≤ z ∧ z ≤ t.hi) :
+    project (.wideInt (declared := t) signed (.int (D := D) z native)) =
+      some (.int z declared) := by
+  simp only [project, dif_pos declared]
+
+/-- Failure to project is not annotation refusal, timeout or an input exclusion. -/
+theorem project_wide_out_of_range (t : Source.IntTy) (signed : Bool) (z : Int)
+    (native : (native256 signed).lo ≤ z ∧ z ≤ (native256 signed).hi)
+    (outside : ¬ (t.lo ≤ z ∧ z ≤ t.hi)) :
+    project (.wideInt (declared := t) signed (.int (D := D) z native)) = none := by
+  simp only [project, dif_neg outside]
+
+end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
