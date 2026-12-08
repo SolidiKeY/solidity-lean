@@ -217,6 +217,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/Admission/LocationFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
 | `Frontend/Admission/StructuralFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
 | `Frontend/Admission/ExclusionFeatures.lean` | [declaration-occurrences.md](frontend.d/declaration-occurrences.md) |  |
+| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [df2-external-return-admission-v2.md](frontend.d/df2-external-return-admission-v2.md) |  |
+| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [df2-external-return-admission-v2.md](frontend.d/df2-external-return-admission-v2.md) |  |
 | `Frontend/ExecutableCounterexampleMetadataV2.lean` | [executable-candidate-retention.md](frontend.d/executable-candidate-retention.md) |  |
 | `Frontend/ExecutableAst/Shared/ObligationCapture.lean` | [executable-obligation-capture.md](frontend.d/executable-obligation-capture.md) |  |
 | `Frontend/ExpressionUniqueness/Accepted.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
