@@ -1246,4 +1246,18 @@ example : ∃ w : ElabV3.ExprWeights,
     call := fun f => if f == "#sliceCopy" then 5 else 1, named := 0, tuple := 0 }, ?_⟩
   decide
 
+/-- Each selected statement in the exact power template is below the power
+on its captured operands. This consumes the atom-level list bound separately
+from the raw-input capture theorem; capture preludes remain outside the claim. -/
+example (w : ElabV3.ExprWeights)
+    (reserve : 1 + ElabV3.powerBodyPotentialBudget w < w.binary .pow)
+    (C : Contract) (sc : ElabScope) (a b : RawExpr) (ss : List RawStmt)
+    (ha : ElabCaptureProof.CaptureAtom a) (hb : ElabCaptureProof.CaptureAtom b)
+    (hbody : ElabAgree.PowerBody a b ss) :
+    ∀ s ∈ ss, (ElabV3.statementBudgetRank w C sc s).2.1 <
+      ElabV3.exprPotential w (.binop .pow a b) := by
+  intro s hs
+  exact Nat.lt_of_le_of_lt (ElabV3.stmt_budget_le_list w ss s hs)
+    (ElabV3.powerBody_budget_lt_of_atoms w reserve a b ss ha hb hbody)
+
 end Solidity.Examples.ElabTotalMeasureV3
