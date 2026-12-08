@@ -485,4 +485,134 @@ example (op : Comparison) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) 
 #print axioms evalCarrier_compare_model
 #print axioms Comparison.modelExpr_run
 
+/-- Width zero uses the model's Nat-subtraction bounds, with no carrier restriction. -/
+example (D : Solidity.Source.Layout) :
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨false, 0⟩ (.int 1 (by decide)) = false ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-1) (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int 0 (by decide)) = true ∧
+    Integer.fits (D := D) ⟨true, 0⟩ (.int (-2) (by decide)) = false := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The guard is after this explicit write: rejection retains the written 200. -/
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard policy G F 3
+      (.assign .here (.integer (.int 200 (by decide))) :
+        Solidity.Source.ModelWidthV2.Expr E [uint7] uint7) none true).run
+      (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- No guard is emitted at full width or above, even with zero expression fuel.
+This says nothing about omitting the operation preceding the guard phase. -/
+example (bits : Nat) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (state : Solidity.Source.St E) :
+    (evalWidthGuard (Γ := []) .assume G F 0
+      (.integer (.int 200 (by change (0 : Int) ≤ 200 ∧ 200 ≤ ((2^256 - 1 : Nat) : Int); decide)) :
+        Solidity.Source.ModelWidthV2.Expr E [] (.integer ⟨false, 256 + bits⟩)) none true).run
+      (.nil, state) = (.ok (), (.nil, state)) := by
+  rw [evalWidthGuard_run, if_pos (Nat.le_add_right 256 bits)]
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalWidthGuard .assume G F 0 (nativeDivZero E) none true).run
+      (.cons v .nil, state) = (.error (.source .timeout), (.cons v .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (t : Solidity.Source.IntTy)
+    (v : Solidity.Source.Val D (.int t)) :
+    (Integer.ofSource t).fits (legacyInteger v) = true := legacyInteger_fits v
+
+#print axioms Integer.fits_unsigned
+#print axioms legacyInteger_fits
+#print axioms evalWidthGuard_run
+
+/-- A post-write guard rejects without undoing the intrinsic-slot write. -/
+example (policy : GuardPolicy) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [uint7]) policy G F 3 1 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.error (.rejected policy), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Insufficient guard fuel also retains the already completed assignment. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [uint7]) .assume G F 3 0 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.error (.source .timeout), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- RHS failure stops before the outer write and retains earlier child effects. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard .assume { G with pipeline := .viaIR } F 11 1 .here
+      (nativeOrder E) none true).run (.cons v .nil, state) =
+      (.error (.source (.revert (Solidity.Source.panicData .divZero))),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalAssignGuard .assume { G with pipeline := .legacy } F 11 1 .here
+      (nativeOrder E) none true).run (.cons v .nil, state) =
+      (.error (.source (.revert (Solidity.Source.panicData .divZero))),
+        (.cons v .nil, state)) := rfl
+
+/-- Full-width bypass skips only the guard, not the actual assignment. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨false, 256⟩)) (state : Solidity.Source.St E) :
+    (evalAssignGuard (Γ := [.integer ⟨false, 256⟩]) .assume G F 3 0 .here
+      (.integer (.int 200 (by decide))) none true).run (.cons v .nil, state) =
+      (.ok (), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms evalWidthGuard_local_run
+#print axioms evalAssignGuard_sequence_run
+#print axioms evalAssignGuard_run
+
+/-- Actual model checked addition admits values outside metadata bounds. -/
+example (bits : Nat) : CheckedArithmetic.add.evalModel ⟨false, bits⟩
+    ⟨200, by decide⟩ ⟨1, by decide⟩ = some ⟨201, by decide⟩ := rfl
+
+/-- Model failure and Source's exact panic payload remain distinct observations. -/
+example : CheckedArithmetic.div.evalModel ⟨true, 7⟩
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨-1, by decide⟩ = none := rfl
+
+example (D : Solidity.Source.Layout) :
+    Solidity.Source.binVal true IntegerOp.div.toSource
+      (.int (-((2^255 : Nat) : Int)) (by decide) : Value D (.integer ⟨true, 7⟩))
+      (.int (-1) (by decide)) =
+      .error (.revert (Solidity.Source.panicData .arithmetic)) := rfl
+
+example (D : Solidity.Source.Layout) :
+    Solidity.Source.binVal true IntegerOp.div.toSource
+      (.int 200 (by decide) : Value D uint7) (.int 0 (by decide)) =
+      .error (.revert (Solidity.Source.panicData .divZero)) := rfl
+
+example (D : Solidity.Source.Layout) (op : CheckedArithmetic) (t : Integer)
+    (a b : Value D (.integer t)) :
+    Solidity.Source.binVal true op.toInteger.toSource a b =
+      match op.evalModel t (toModel t a) (toModel t b) with
+      | some v => .ok (ofModel t v)
+      | none => .error (op.failure b) := checkedArithmetic_agrees op t a b
+
+example {E : Solidity.Source.Env} {Γ : Solidity.Source.ModelWidthV2.Ctx} {t : Integer}
+    (op : CheckedArithmetic) (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr) (fuel : Nat)
+    (a b : Solidity.Source.ModelWidthV2.Expr E Γ (.integer t)) (plan : Solidity.Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.binary op.toInteger a b) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (carrierPair G.pipeline n
+          (fun k => evalCarrier G { F with checked := true } k a plan known)
+          (fun k => evalCarrier G { F with checked := true } k b plan known)).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val x, .val y) =>
+          (match op.evalModel t (toModel t x) (toModel t y) with
+            | some v => .ok (.val (ofModel t v))
+            | none => .error (op.failure y), post) :=
+  evalCarrier_checkedArithmetic_model op G F fuel a b plan known initial
+
+#print axioms intRes_model
+#print axioms checkedArithmetic_agrees
+#print axioms evalCarrier_binary_run
+#print axioms evalCarrier_checkedArithmetic_model
+
 end Solidity.Examples.Source.ModelWidthV2
