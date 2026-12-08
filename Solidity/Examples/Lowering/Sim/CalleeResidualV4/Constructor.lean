@@ -220,6 +220,50 @@ theorem mem_no_related (R : RefTy) (shape : List (String × Nat))
 #print axioms unsupported_contexts
 #print axioms caller_no_related
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.unsupported_no_related
+namespace ParsedNames
+local instance : FreshNames := productionNames
+
+/-- F4's actual caller context retains both raw spellings and their types. -/
+def locals : ECtx := [("se01", .val .uint 256 []), ("se1", .val .bool 256 [])]
+
+/-- The genuine empty constructor remains produced and accepted at this placement.
+No alias-free or source-inference premise is added to production. -/
+theorem receipt :
+    ProductionV2 (callerBody locals) (callerEmitted locals) ∧ Accepted (callerEmitted locals) :=
+  ⟨caller_production locals, caller_accepted locals⟩
+
+/-- Both actual target slots remain present despite their parsed-name collision. -/
+theorem placement :
+    (callerEmitted locals).Γ = [.val .uint, .val .bool] ∧
+    (callerEmitted locals).output.names = [.fresh "se" 1, .fresh "se" 1] := ⟨rfl, rfl⟩
+
+/-- Intrinsic lookup selects the first parsed name; raw metadata lookup differs. -/
+theorem first_match :
+    Var.ofName "se01" = Var.ofName "se1" ∧
+    NCtx.lookupTy (Var.ofName "se1") locals.toNCtx = some (.val .uint) ∧
+    (NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .uint)).map Idx.toNat = .ok 0 ∧
+    Semantics.lookupBy "se1" locals = some (.val .bool 256 []) := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- Synthesis succeeds as uint at the first slot; it does not skip to bool. -/
+theorem synthesized :
+    synth (callerEmitted locals).C locals.toNCtx (.name "se1") =
+      .ok (.val .uint (.simple (.local .here))) := by
+  rw [synth]
+  rfl
+
+/-- Requesting a Boolean index fails at that first match, with the actual error.
+This lookup refusal is not a full elaboration refusal or a coverage theorem. -/
+theorem bool_index_refused :
+    NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .bool) =
+      .error "se1 is declared as uint, used as bool" := rfl
+
+#print axioms receipt
+#print axioms placement
+#print axioms first_match
+#print axioms synthesized
+#print axioms bool_index_refused
+end ParsedNames
+
 end Diagnostics
 
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
