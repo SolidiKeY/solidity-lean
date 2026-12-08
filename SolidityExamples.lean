@@ -536,6 +536,7 @@ import Solidity.Examples.Lowering.Total.CalleeInference
 import Solidity.Examples.Lowering.Total.CalleeResolution
 import Solidity.Examples.Lowering.Total.CalleeSelection
 import Solidity.Examples.Lowering.Total.CaptureComponents.Function
+import Solidity.Examples.Lowering.Total.CaptureFixedArray
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
 import Solidity.Examples.Lowering.Total.CaptureReferenceIndex
