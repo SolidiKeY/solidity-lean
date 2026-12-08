@@ -455,6 +455,58 @@ theorem castCapture_signed_operand (K : Contract) (Γ : ECtx)
   rfl
 
 
+/-- Actual final writeback between same-width primitive locals. This includes
+name aliasing and preserves the complete elaborator state and memo. No emitted
+assignment or intermediate checking result is a premise. -/
+theorem elabStmt1_named_assign (K : Contract) (Γ : ECtx)
+    (destination value : String) (p : PrimTy) (bits k : Nat)
+    (hd : Semantics.lookupBy destination Γ = some (.val p bits))
+    (hv : Semantics.lookupBy value Γ = some (.val p bits))
+    (id iv : Idx Γ.toNCtx.ctx (.val p))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val p) = .ok id)
+    (htv : Γ.toNCtx.lookupTy (Var.ofName value) = some (.val p))
+    (hiv : Γ.toNCtx.idx (Var.ofName value) (.val p) = .ok iv)
+    (sc : ElabScope) (memo : CallMemo) :
+    elabStmt1 K (.assign (.name destination) (.name value)) sc (Γ, k) memo =
+      .ok (([SStmt.of Γ.toNCtx (.assignLocal id (.simple (.local iv)))], (Γ, k)), memo) := by
+  have typed (a : String) (ha : Semantics.lookupBy a Γ = some (.val p bits)) :
+      intTyOf K Γ (.name a) = some (p, bits) := by
+    change (match Semantics.lookupBy a Γ with
+      | some (.val q n _) => some (q, n)
+      | some _ => some (.uint, 256)
+      | none => match K.rootType a with
+        | some (.prim q) => some (q, (Semantics.lookupBy a K.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [ha]
+  have named (a : String) (i : Idx Γ.toNCtx.ctx (.val p))
+      (ht : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val p))
+      (hi : Γ.toNCtx.idx (Var.ofName a) (.val p) = .ok i) :
+      synth K Γ.toNCtx (.name a) = .ok (.val p (.simple (.local i))) := by
+    rw [synth, ht]
+    simp only [hi, bind, Except.bind, pure, Except.pure]
+  have checked : check K Γ.toNCtx p (.name value) = .ok (.simple (.local iv)) := by
+    rw [check, checkVia, named value iv htv hiv]
+    simp only [bind, Except.bind, TExpr.toVal?, pure, Except.pure]
+    all_goals first | rfl | simp only [reduceCtorEq, imp_self, implies_true]
+  have fit : fitCheck K Γ p bits (.name value) = .ok () := by
+    unfold fitCheck
+    simp only [typed value hv, RawExpr.litVal?, Nat.lt_irrefl, decide_false,
+      Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+    split <;> rfl
+  have lift_bind {α β : Type} (x : Except String α) (g : α → ElabM β) :
+      (ElabM.lift x >>= g) sc (Γ, k) memo =
+        (x >>= fun v => g v sc (Γ, k) memo) := by cases x <;> rfl
+  have get_bind {α : Type} (g : (ECtx × Nat) → ElabM α) :
+      (get >>= g) sc (Γ, k) memo = g (Γ, k) sc (Γ, k) memo := rfl
+  unfold elabStmt1 elabRecCore elabRecWithCallbacks elabStmt1ClosedWith elabStmt1With
+  simp only [narrowPost, ctx, nctx, synthM, checkIn, bind_assoc, pure_bind,
+    get_bind, lift_bind, typed destination hd, typed value hv, checkedNarrow?,
+    RawExpr.litVal?, fit, named destination id htd hid]
+  simp only [bind, Except.bind]
+  simp only [lift_bind, checked, pure_bind]
+  rfl
+
 end
 
 /-- The shifted-modulus formula used in production reads back the wrapped
