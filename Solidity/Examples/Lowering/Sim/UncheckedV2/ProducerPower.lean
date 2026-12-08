@@ -841,4 +841,6 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     (Source.IntTy.u256.wrap (-3)) 3 (Source.IntTy.u256.wrap_mem (-3)) (by decide) rfl
   exact congrArg Except.ok checked
 
+#print axioms ProducerPower.signed_power_conversion
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
