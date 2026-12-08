@@ -201,3 +201,9 @@ theorem productionV2_iff [FreshNames] {b' b : Body} {u : Emitted}
   simp only [ProductionV2, Lowered, ThreadedV2, Threaded, site, raw, returns, scope, before]
 
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
+namespace Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement
+theorem decoded_locals {T : Total.Decode.Tables} {L : List (String × Source.STy)}
+    (decoded : T.locals [] = some L) : L = [] ∧ Source.tysOf L = [] := by
+  have eq : L = [] := Option.some.inj decoded.symm
+  exact ⟨eq, by rw [eq]; rfl⟩
+end Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement
