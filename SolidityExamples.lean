@@ -482,6 +482,7 @@ import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
 import Solidity.Examples.Lowering.Sim.CalleeResidualV4
+import Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
@@ -512,6 +513,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedShortCircuit
 import Solidity.Examples.Lowering.Sim.UncheckedV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureRelationalControls
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
@@ -523,6 +525,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
 import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
+import Solidity.Examples.Lowering.Total.AnnotatedExpr.ConstantTransport
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.ExternalCall
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.IndexedAccess
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.Projections

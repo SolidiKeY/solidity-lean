@@ -739,4 +739,99 @@ example {D : Solidity.Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
 #print axioms carrierSign_toInt_modelRun
 #print axioms carrierSign_toUint_modelRun
 
+/-- Negative callers use the full signed carrier, irrespective of metadata. -/
+example : WrappingArithmetic.add.evalSigned ⟨-1, by decide⟩ ⟨2, by decide⟩ =
+    some ⟨1, by decide⟩ := rfl
+
+example : WrappingArithmetic.sub.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨((2^255 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.add.evalSigned
+    ⟨((2^255 - 1 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.mul.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨-1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example (D : Solidity.Source.Layout) (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨true, bits⟩)) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      op.evalSigned (toModel ⟨true, bits⟩ a) (toModel ⟨true, bits⟩ b) = some v ∧
+      Solidity.Source.binVal false op.toInteger.toSource a b =
+        .ok (ofModel ⟨true, bits⟩ v) := signedWrapping_agrees op bits a b
+
+#print axioms signedWrappingComposition_agrees
+#print axioms signedWrapping_source
+#print axioms signedWrapping_agrees
+#print axioms evalCarrier_signedWrapping_model
+
+/-- A left-hand write survives short-circuit success; the failing right is skipped. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20
+      (.logical .or
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.ok (.val (.bool true)), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- When the right child is selected, its error retains the left-hand write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20
+      (.logical .and
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Logical constructors use no pair tick: two units suffice for literals. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 2
+      (.logical .and (.boolean true) (.boolean false))).run (.cons v .nil, state) =
+      (.ok (.val (.bool false)), (.cons v .nil, state)) := rfl
+
+example {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (op.modelExpr a b).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok value => if op.short value then .ok value else b.evalT state :=
+  op.modelExpr_run a b state
+
+#print axioms evalCarrier_logical_run
+#print axioms Logical.modelExpr_run
+
+example : Solidity.UnOp.evalT .neg (p := .int) rfl (⟨-200, by decide⟩ : Solidity.PrimTy.int.Denote) =
+    some ⟨200, by decide⟩ := rfl
+
+example : Solidity.UnOp.evalT .neg (p := .int) rfl
+    (⟨-((2^255 : Nat) : Int), by decide⟩ : Solidity.PrimTy.int.Denote) = none := rfl
+
+/-- The arithmetic error retains the actual child's write of the signed minimum. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int (-((2^255 : Nat) : Int)) (by decide)))))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int (-((2^255 : Nat) : Int)) (by decide)) .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (bits : Nat) (v : Value D (.integer ⟨true, bits⟩)) :
+    Solidity.Source.unaryVal true .neg v =
+      match Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) with
+      | some w => .ok (ofModel ⟨true, bits⟩ w)
+      | none => .error (.revert (Solidity.Source.panicData .arithmetic)) :=
+  checkedSignedNegation_agrees bits v
+
+#print axioms checkedSignedNegation_agrees
+#print axioms evalCarrier_unary_run
+#print axioms evalCarrier_checkedSignedNegation_model
+
 end Solidity.Examples.Source.ModelWidthV2
