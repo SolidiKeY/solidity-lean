@@ -1333,4 +1333,49 @@ theorem unchecked_power_arm [FreshNames] (K : Contract)
     {scope with unchecked := true} (names, counter) memo = _
   exact branch_single_run K _ _ _ _ _ _
 
+private theorem signed_readback_eval {K : Contract} {Γ : Ctx} (state : State K Γ)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (word : Val K Γ .uint) :
+    (PowerCaptureTransport.signedReadback width word).evalT state =
+      (word.evalT state).map (fun value =>
+        integerValue (SignedWidthCasts.ty width valid)
+          ((SignedWidthCasts.ty width valid).wrap value.val)
+          ((SignedWidthCasts.ty width valid).wrap_mem value.val)) := by
+  cases evaluated : word.evalT state with
+  | error halt =>
+    by_cases narrow : width < 256 <;>
+      simp only [PowerCaptureTransport.signedReadback, narrow, ↓reduceDIte,
+        Val.evalT, evaluated, bind, Except.bind, Except.map]
+  | ok value =>
+    have bounds : Source.IntTy.u256.lo ≤ value.val ∧ value.val ≤ Source.IntTy.u256.hi := by
+      have range : 0 ≤ value.val ∧ value.val < Semantics.uintBound :=
+        of_decide_eq_true value.property
+      change 0 ≤ value.val ∧ value.val ≤ Semantics.uintBound - 1
+      omega
+    have read : word.evalT state = .ok (integerValue .u256 value.val bounds) := evaluated
+    exact PowerCaptureTransport.signedReadback_run state width valid word value.val bounds read
+
+/-- The actual signed-readback checker followed by evaluation wraps the actual
+word-power result at every supported signed width and propagates its exact halt.
+No successful evaluation, emitted program or Source-slot agreement is assumed. -/
+theorem signed_power_check_eval [FreshNames] (K : Contract) (names : NCtx)
+    (base exponent : String) (width : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (state : State K names.ctx) :
+    (check K names .int (signedAt width (.binop .powW (.name base) (.name exponent)))).map
+      (fun value => value.evalT state) =
+      .ok (((Val.binop .powW rfl rfl (.simple (.local input))
+        (.simple (.local power))).evalT state).map (fun value =>
+          integerValue (SignedWidthCasts.ty width valid)
+            ((SignedWidthCasts.ty width valid).wrap value.val)
+            ((SignedWidthCasts.ty width valid).wrap_mem value.val))) := by
+  rw [signed_power_check K names base exponent width input power
+    baseType baseIndex exponentType exponentIndex]
+  exact congrArg Except.ok (signed_readback_eval state width valid _)
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

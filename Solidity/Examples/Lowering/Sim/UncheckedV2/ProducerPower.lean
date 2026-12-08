@@ -638,4 +638,41 @@ example (rc : ElabRec C) (scope : ElabScope) (names introduced : ECtx)
 #print axioms ProducerPower.entry_raw
 #print axioms ProducerPower.unchecked_power_branch
 #print axioms ProducerPower.unchecked_power_arm
+/-- Actual checked int8 readback maps the word result 2^7 to -128. -/
+example :
+    let names : NCtx := ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]
+    let state := ((State.init C).push (t := .val .uint) ⟨7, by decide⟩).push
+      (t := .val .uint) ⟨2, by decide⟩
+    (check C names .int (signedAt 8 (.binop .powW (.name "a") (.name "b")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨-128, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_eval C
+    (ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]) "a" "b" 8 (by decide)
+    .here (.there .here) rfl rfl rfl rfl]
+  rfl
+
+/-- The same word result remains positive in the checked full-width readback. -/
+example :
+    let names : NCtx := ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]
+    let state := ((State.init C).push (t := .val .uint) ⟨7, by decide⟩).push
+      (t := .val .uint) ⟨2, by decide⟩
+    (check C names .int (signedAt 256 (.binop .powW (.name "a") (.name "b")))).map
+      (fun value => value.evalT state) = .ok (.ok ⟨128, by decide⟩) := by
+  dsimp only
+  rw [ProducerPower.signed_power_check_eval C
+    (ECtx.toNCtx [("a", .val .uint 256), ("b", .val .uint 256)]) "a" "b" 256 (by decide)
+    .here (.there .here) rfl rfl rfl rfl]
+  rfl
+
+/-- Checked signed readback retains parsed-name collision behavior; this is
+an intrinsic evaluation control, not a Source correspondence assertion. -/
+example :
+    (check C collisionEC.toNCtx .int
+      (signedAt 8 (.binop .powW (.name "se1") (.name "b")))).map
+      (fun value => value.evalT collisionTarget) = .ok (.ok ⟨4, by decide⟩) := by
+  rw [ProducerPower.signed_power_check_eval C collisionEC.toNCtx "se1" "b" 8 (by decide)
+    (.there .here) (.there (.there (.there .here))) rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.signed_power_check_eval
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
