@@ -25,7 +25,7 @@ def emptyEmitted : Emitted :=
 private def emptySource : Total.SourceProgram :=
   ⟨sourceContext.env, [], false, .body, [], [], .nil⟩
 
-/-- H7535: the accepted empty loop retains `some .checking` in actual production. -/
+/-- The accepted empty loop retains `some .checking` in actual production. -/
 theorem empty_production : @ProductionV2 productionNames emptyBody emptyEmitted := by
   refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
   · simp only [emptyBody, Coverage.body, emptyEmitted, Coverage.uncheckedEmitted,

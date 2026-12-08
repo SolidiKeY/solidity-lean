@@ -8,6 +8,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoist_widening_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistBinop_int_quotient_run": [
   "Classical.choice",
   "Quot.sound",

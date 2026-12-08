@@ -235,4 +235,30 @@ theorem narrow_unsigned_local_power (K : Contract) (names : ECtx) (a b : String)
     simp [narrowPure, narrowWrapNode, typed, wide,
       pure, Except.pure, bind, Except.bind]
 
+open Solidity.Goals.Shrink.Lowering in
+/-- Actual standalone lowering selects this raw power fragment and preserves
+its full snapshot, including the counter and arbitrary memo contents. -/
+theorem lowered_receipt [FreshNames] (b : Body) (u : Emitted)
+    (destination base exponent : String) (site : b.site = .loop)
+    (input : b.input.raw = raw destination base exponent) (receipt : Lowered b u) :
+    u.output.raw = b.input.raw ∧ u.output.afterLower = b.input.before := by
+  rw [Lowered, site] at receipt
+  have run := receipt.2
+  rw [input, lowered] at run
+  obtain ⟨parts, memo⟩ := Prod.mk.inj (Except.ok.inj run)
+  obtain ⟨output, locals⟩ := Prod.mk.inj parts
+  refine ⟨output.symm.trans input.symm, ?_⟩
+  change Checker.Snapshot.mk u.output.afterLower.locals u.output.afterLower.memo =
+    Checker.Snapshot.mk b.input.before.locals b.input.before.memo
+  rw [locals, memo]
+
+open Solidity.Goals.Shrink.Lowering in
+/-- The actual raw fragment spells the typed derivation's Source input for
+any decoder table; ordinary power remains inside the explicit unchecked block. -/
+theorem source_spelling (tables : Total.Decode.Tables) (destination base exponent : String) :
+    Total.Spells.ItemsT tables .body (raw destination base exponent)
+      (sourceSyntax destination base exponent) := by
+  exact .unchecked (.stmt (.simple (.assign (.name destination)
+    (.binop rfl (.name base) (.name exponent) rfl))) .nil) .nil
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
