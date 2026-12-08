@@ -1,3 +1,9 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RememberedRhs
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
