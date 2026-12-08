@@ -815,4 +815,30 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
 
 #print axioms ProducerPower.signed_readback_after_word
 
+/-- For `unchecked { z = a ** b; }` with int8 base -3 and uint8 exponent 3,
+the actual signed-to-word conversion feeds the pushed-state checker and returns
+-27 over any prior context and state. The explicit push is not a public capture
+receipt. All three error layers remain. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (outer : ECtx) (prior : State C outer.toNCtx.ctx) :
+    let names : ECtx := (("a", .val .int 8) :: ("b", .val .uint 8) :: outer)
+    let state : State C names.toNCtx.ctx :=
+      (prior.push (t := .val .uint) ⟨3, by decide⟩).push
+        (t := .val .int) ⟨-3, by decide⟩
+    ((Val.unop .toUint rfl rfl (.simple (.local .here))).evalT state).map
+      (fun word =>
+        (check C (ECtx.toNCtx (("se7", .val .uint 256) :: names)) .int
+          (signedAt 8 (.binop .powW (.name "se7") (.name "b")))).map
+          (fun value => value.evalT (state.push (t := .val .uint) word))) =
+      .ok (.ok (.ok ⟨-27, by decide⟩)) := by
+  dsimp only
+  rw [WordCasts.to_uint_run _ _ (-3) (by decide) rfl]
+  have checked := ProducerPower.signed_readback_after_word G F st C
+    (("a", .val .int 8) :: ("b", .val .uint 8) :: outer) "b" 7 8 8 (by decide) (by decide)
+    (.there .here) rfl rfl
+    ((prior.push (t := .val .uint) ⟨3, by decide⟩).push
+      (t := .val .int) ⟨-3, by decide⟩)
+    (Source.IntTy.u256.wrap (-3)) 3 (Source.IntTy.u256.wrap_mem (-3)) (by decide) rfl
+  exact congrArg Except.ok checked
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
