@@ -158,6 +158,56 @@ theorem sourceSnapshot_failure {E : Source.Env} {S T : Source.RCtx}
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.Proposal.Snapshot
 
+/-!
+## Source/runtime authority contract (H8926; design before implementation)
+
+The selected contract is entry construction followed by reached-prestate
+preservation, indexed by the actual request, decoded Source body, production
+output, elaboration snapshots, placed program and emitted operand occurrence.
+It is an obligation to prove, not a supplied agreement or a new shared interface.
+
+* Entry: for every successful decoded pipeline and every Source execution
+  admitted by the original parent contract, construct a target entry state
+  from that execution's actual initial data. Bind caller slots positionally
+  using the decoding/elaboration map. For primitives use `Relation.val` and
+  `Source.Agreement.PrimitiveRel`; in particular a Source Boolean `b` initializes
+  its corresponding target slot to `b`, for both Boolean values. The landed
+  `Simulation.decode_locals_matching` supplies the decoded primitive-locals
+  component, not the complete state relation. Compiler-created slots instead
+  obtain their values from their actual executed initializers and context
+  extensions; they are not initialized by an arbitrary all-default environment.
+* State authority: the entry relation must account for the actual storage,
+  heap and reference correspondence, ledger/balance and transaction fields.
+  Keep the complete Source state, frame, globals and execution parameters in
+  the relation's domain, including fields without a native representation.
+  Their preservation/observation obligations remain explicit; they cannot be
+  erased by projecting to locals or event prefixes. Inherited static mode is
+  retained. `loopRel.glob` is not this relation: it requires `F.static = false`
+  and leaves many state fields unconstrained. Its initial-matching theorem
+  therefore cannot serve as the static-frame authority certificate.
+* Reachability: derive the prestate at each emitted operand from the actual
+  placed program's execution prefix and the corresponding Source prefix.
+  Preserve the entry relation through each reached operation, scope extension,
+  call frame and possible failure, using the existing pipeline hypotheses.
+  A supplied prestate equality, read agreement or desired execution outcome
+  is not an allowed replacement for this preservation proof.
+* Read conclusion: extract the operand and its typed index from the actual
+  elaboration/placement receipt, then derive Simple and Val read/value
+  agreement from the reached relation. A false result needs a proved false
+  Source value or executed false initializer; caller values remain arbitrary.
+  Retain complete failures and all five original subjects. No seed-only lemma
+  discharges any of these synchronization obligations.
+
+Ownership: additive definitions and proofs belong in this module; controls
+belong to the parent's `Solidity/Examples/Lowering/Total/ExecutionObservation/FrameStatic.lean`.
+`Boundary`, `Contract`, `Decode`, Source, QMemo, SemanticAdapter and core runtime
+modules are read-only dependencies. Any missing representational operation
+requires an owner-scoped follow-up, not a local semantic choice or new input
+exclusion. The parent retains both refinements, canonical binding and aggregate
+acceptance. This design does not instantiate the relation or prove its entry,
+reachability or read obligations; synchronization remains UNPROVED.
+-/
+
 namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 
 open Solidity.ExecutionObservation IntrinsicExhaustionSites
