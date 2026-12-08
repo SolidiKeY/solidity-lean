@@ -442,8 +442,6 @@ theorem signed_outer_reverse_sub (sc : ElabScope) (memo : CallMemo) :
   exact castCapture_signed_ring_after_words C [] 8 3 (by decide) .sub false sc memo
 
 #print axioms castCapture_signed_operand_after_word
-#print axioms hoistPair_uint_names
-#print axioms hoistBinop_uint_names
 #print axioms castCapture_signed_ring_after_words
 #print axioms signed_second_operand_alias
 #print axioms signed_second_operand_collision

@@ -491,64 +491,6 @@ theorem castCapture_signed_operand_after_word (K : Contract) (Γ : ECtx)
   exact castCapture_signed_operand K ((capture, .val .uint 256) :: Γ)
     a bits k raw (.there ia) typed indexed sc memo
 
-/-- Actual operand scheduling inserts no extra capture between the two uint
-conversions generated for signed ring arithmetic. This is an equation of the
-existing helper for any callback, including the public hoister; it does not
-identify the opaque public call callback with a replacement. -/
-theorem hoistPair_uint_names (K : Contract)
-    (h : RawExpr → ElabM (SProg K × RawExpr))
-    (a b : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    hoistPairWith K h (.call "uint" [.name a]) (.call "uint" [.name b]) sc st memo =
-      (do let (P, a') ← h (.call "uint" [.name a])
-          let (Q, b') ← h (.call "uint" [.name b])
-          pure (P ++ Q, a', b')) sc st memo := by
-  have hc : castTy? "uint" = some (.uint, 256) := by
-    unfold castTy?
-    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
-    decide +kernel
-  have power (sc' : ElabScope) (Γ : ECtx) :
-      powerDataNeeded K sc' Γ (.call "uint" [.name b]) = false := by
-    simp [powerDataNeeded, RawExpr.any]
-  have narrow (Γ : ECtx) : hasNarrow K Γ (.call "uint" [.name b]) = false := by
-    simp [hasNarrow, RawExpr.any, checkedNarrow?]
-  have inc : (RawExpr.call "uint" [.name b]).hasIncDec = false := by
-    simp [RawExpr.hasIncDec, RawExpr.any, hc]
-  have cast : (RawExpr.call "uint" [.name b]).hasCast = true := by
-    simp [RawExpr.hasCast, RawExpr.any, hc]
-  simp only [hoistPairWith, power, captureBefore, narrow, inc, cast,
-    List.any_cons, List.any_nil, List.append_nil, Bool.or_false, Bool.false_or,
-    Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or,
-    Bool.false_eq_true, Bool.true_eq, ↓reduceIte,
-    bind, pure, read, readThe, MonadReaderOf.read, ReaderT.read,
-    ctx, get, getThe, MonadStateOf.get, ReaderT.bind, StateT.bind,
-    ReaderT.pure, StateT.pure, StateT.get, StateT.lift, liftM,
-    monadLift, MonadLift.monadLift, Except.bind, Except.pure]
-
-/-- The actual binary helper follows the contract's evaluation order while
-retaining subtraction's left/right positions. All callback errors and states
-are preserved by the equation; no callback success premise is imposed. -/
-theorem hoistBinop_uint_names (K : Contract)
-    (h : RawExpr → ElabM (SProg K × RawExpr)) (op : RingOp) (a b : String) :
-    hoistBinopWith K h (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b]) =
-      (if K.evalOrder.binaryLeftToRight then
-        do let (P, a') ← h (.call "uint" [.name a])
-           let (Q, b') ← h (.call "uint" [.name b])
-           pure (P ++ Q, .binop (rawOp op) a' b')
-      else
-        do let (P, b') ← h (.call "uint" [.name b])
-           let (Q, a') ← h (.call "uint" [.name a])
-           pure (P ++ Q, .binop (rawOp op) a' b')) := by
-  have pair (a b : String) :
-      hoistPairWith K h (.call "uint" [.name a]) (.call "uint" [.name b]) =
-        (do let (P, a') ← h (.call "uint" [.name a])
-            let (Q, b') ← h (.call "uint" [.name b])
-            pure (P ++ Q, a', b')) := by
-    funext sc st memo
-    exact hoistPair_uint_names K h a b sc st memo
-  unfold hoistBinopWith
-  cases K.evalOrder.binaryLeftToRight <;>
-    simp only [Bool.false_eq_true, Bool.true_eq, ↓reduceIte, pair, bind_assoc, pure_bind]
-
 /-- The outer signed capture reads the two actual generated word slots. Their
 lookup and index equations are derived from production-name round trips, for
 both operand schedules and every supported signed width. Original locals may
