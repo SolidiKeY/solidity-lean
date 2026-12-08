@@ -748,6 +748,21 @@ primitive operations do not record history cuts or define statement-successor
 locals, scope/call cleanup, capture lifetime, guard policy or general location
 dispatch. The closed evaluator must supply that sequencing and provenance.
 
+The experimental `StoragePrimitives` companion reads the effective persistent or
+transient store selected by `E.transientRoot` at `F.this`. `SM.readCell` applies
+the existing default-value semantics; explicit raw clearing is not automatically
+a failed read. `readAt` reads before testing the requested type. `writeAt` tests
+the supplied value type before static-frame rejection and never reads the old
+cell. Successful `setCell` invokes exactly one closed `StorageOp`, even for
+clearing or an identical repeated value; readback retains pending values without
+projection. Complete run laws preserve every field outside the journal update,
+including snapshots, captures, heap, resource cursor and current history.
+`applyStorage` exposes only the existing closed operation datatype, not arbitrary
+account-update functions. Original-read compatibility compares the actual Source
+helper; successful overlay writes are not structurally equated to Source backing
+updates. Journal materialization, recursive reference copying, guard sequencing,
+recorded provenance and evaluator composition remain required.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.
