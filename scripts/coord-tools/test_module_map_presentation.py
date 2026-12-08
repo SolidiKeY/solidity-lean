@@ -85,6 +85,31 @@ class Presentation(unittest.TestCase):
         for module in ('KeySort', 'B/C', 'B/D', 'Signature', 'F/G'):
             self.assertTrue(admission.covered(module, combined_names))
 
+    def test_admission_delimiter_runs_do_not_shift_later_rows(self):
+        path = self.directory + '/a.md'
+        Path(path).write_text(
+            '| ``Theory/GovernanceLeaves/Snapshots.lean``, '
+            '``Examples/Benchmark/Governance/ModelLeaves.lean`` | Canonical description. |\n'
+            '| `Examples/Tactics/OpenLoops/RowsNine.lean` | Keep this row. |\n'
+            '| `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint1,Checkpoint2}.lean` | Keep both. |\n'
+            '| ``Triple/Before.lean`` | A malformed ` prose span. |\n'
+            '| ```Triple/After.lean``` | Keep this row too. |\n')
+        canonical = ''.join(Path(p).read_text() for p in sorted(self.inputs))
+        legacy = fragments.generate(fragments.Tree(), self.output, self.directory,
+                                    'md', [], project=False) + canonical
+        before = admission.named(legacy)
+        self.assertEqual(self.run_generator().returncode, 0)
+        projected = Path(self.output).read_text() + canonical
+        self.assertEqual(admission.named(projected), before)
+        for name in ('Theory/GovernanceLeaves/Snapshots',
+                     'Examples/Benchmark/Governance/ModelLeaves',
+                     'Examples/Tactics/OpenLoops/RowsNine',
+                     'Examples/Tactics/OpenLoops/RowsNine/Checkpoint1',
+                     'Examples/Tactics/OpenLoops/RowsNine/Checkpoint2',
+                     'Triple/Before', 'Triple/After'):
+            self.assertTrue(admission.covered(name, before), name)
+        self.assertNotIn('fake', admission.named('``embedded `fake` text``'))
+
     def test_only_visible_source_links_are_projected_once(self):
         path = self.directory + '/a.md'
         Path(path).write_text('`new T[](n)` <!-- [hidden](hidden.md) -->\n'
@@ -232,6 +257,59 @@ class Presentation(unittest.TestCase):
             Path(directory + '/00-base.md').write_text('Unchanged description.\n')
             self.assertEqual(fragments.generate(fragments.Tree(), output, directory, 'md', []),
                              fragments.marker(directory) + 'Unchanged description.\n')
+
+
+class CorpusAdmission(unittest.TestCase):
+    def test_existing_module_coverage_survives_projection(self):
+        # Exercise main()'s aggregate-plus-sorted-fragments construction on the
+        # real corpus, including the double-backtick labels missed by fixtures.
+        original = Path.cwd()
+        try:
+            os.chdir(ROOT)
+            tree = fragments.Tree()
+            modules = [admission.stem(p) for p in tree.files
+                       if p.endswith('.lean') and
+                       p.startswith(('Solidity/', 'Bridge/SolidityBridge/')) and
+                       not p.startswith('Solidity/Scratch/')]
+            before_all, after_all = set(), set()
+            for output, directory, kind in fragments.specs(tree):
+                if not fragments.area_directory(directory):
+                    continue
+                canonical = ''.join(p.read_text() for p in
+                                    sorted(Path(directory).rglob('*.md')))
+                legacy = fragments.generate(tree, output, directory, kind, [],
+                                            project=False) + canonical
+                projected = fragments.generate(tree, output, directory, kind, []) + canonical
+                # Frozen pre-repair delimiter rule, with the unchanged naming
+                # grammar applied to each capture, provides the old coverage.
+                before = set().union(*(admission.named('`' + code + '`')
+                                       for code in re.findall(r'`([^`]+)`', legacy)))
+                after = admission.named(projected)
+                # Coverage is a union of name patterns: only removed patterns
+                # can cause a loss, so unchanged names need no repeated scans.
+                removed = before - after
+                lost = [m for m in modules if admission.covered(m, removed)
+                        and not admission.covered(m, after)] if removed else []
+                self.assertEqual(lost, [], output)
+                self.assertEqual(admission.named(legacy), after, output)
+                before_all.update(before)
+                after_all.update(after)
+            reported = ('Examples/Tactics/OpenLoops/RowsNine',
+                        'Examples/Tactics/Recursion/CallbackMemoryAndNonlinear',
+                        'Correctness/Lowering/Total/ExecutionObservation/SegmentEventHorizon',
+                        'Examples/Lowering/Total/ExecutionObservation/SegmentEventHorizon')
+            for module in reported:
+                self.assertIn(module, modules)
+                self.assertTrue(admission.covered(module, before_all), module)
+                self.assertTrue(admission.covered(module, after_all), module)
+            checkpoints = [m for m in modules if
+                           m.startswith('Examples/Tactics/OpenLoops/RowsNine/')]
+            self.assertTrue(checkpoints)
+            for module in checkpoints:
+                self.assertTrue(admission.covered(module, before_all), module)
+                self.assertTrue(admission.covered(module, after_all), module)
+        finally:
+            os.chdir(original)
 
 
 if __name__ == '__main__':
