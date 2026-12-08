@@ -533,7 +533,17 @@ locals in the staged spine. Do not invent a narrow default for a new local.
 
 The following replaces the mandatory `base : Source.EMState E Γ` proposal.
 It preserves the previously specified overlay-undo/inherited-journal model.
-These are review signatures, not implemented definitions or approved exports.
+The experimental `StateCore` companion now implements the core record below
+(using the explicit locals/state pair underlying `Source.EMState`), `ofSource`,
+journal/heap-space adapters and journal/log rollback. Original initialization
+embeds function locals at their own existential context and uses fresh ID zero
+with next counters one. Exact roundtrip/commutation laws keep current effective
+views separate from the immutable entry snapshot. `core_rollback_original`
+compares the complete initialized rollback result while explicitly retaining the
+entry snapshot, and a control checks the actual Source helper. Setters alone do
+not prove reachability or coherence; no heap projection or backing fallback is
+introduced. History, outcome, execution and observation signatures remain
+unimplemented, and none of these are approved consumer exports.
 
 ```lean
 structure StateCore (E : Source.Env) (Γ : Source.RCtx) where

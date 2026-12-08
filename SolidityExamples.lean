@@ -599,6 +599,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes

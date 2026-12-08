@@ -21,6 +21,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/HeapSpaces.lean` | Fresh IDs, retained pending caller heaps, distinct space lookups and nested restoration with monotone counter controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Experimental typed local/capture frames, capture retention and intrinsic updates; no call ownership or cleanup claim. |
 | `Examples/Lowering/Total/OperationOverflowReference/LocalFrames.lean` | Typed slot shifting, invocation retention and pending capture projection controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/StateCore.lean` | Experimental complete core fields, journal/heap adapters and immutable-entry-snapshot rollback law; no full evaluator/observation claim. |
+| `Examples/Lowering/Total/OperationOverflowReference/StateCore.lean` | Exact adapter roundtrips, actual Source rollback compatibility and pending-capture/resource retention controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
