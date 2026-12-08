@@ -1261,4 +1261,20 @@ example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
   change some (Source.Q.ofInt 2) = some q at constant
   cases constant
   exact ⟨typeEq, evaluation⟩
+/-- A negative raw denominator remains valid and is related by cross multiplication
+ to the reduced Source value, retaining the actual chosen derivation's full computation. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
+    (d : Source.Typed Γ (.mulDivMod .div (Decode.num 1)
+      (.unaryPrefix .neg (Decode.num 2))) τ) :
+    (-2 : Int) ≠ 0 ∧ ∃ (q : Source.Q) (typeEq : τ = .rational q),
+      q.num * (-2) = (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 ∧
+      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known = pure (.const q) := by
+  obtain ⟨valid, q, typeEq, _, value, reduced, evaluated⟩ :=
+    constRat_typed_value_annotate (T := T) (R := R)
+      (e := .binop .div (.num 1) (.unop .neg (.num 2)))
+      (.binop rfl (.num 1) (.neg (.num 2)) rfl) rfl d
+  exact ⟨valid, q, typeEq, by simpa using value, reduced, evaluated⟩
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
