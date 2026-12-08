@@ -447,15 +447,11 @@ theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshName
         next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
     (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
       (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
-  rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
-    Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next' nonempty names effects]
-  cases run : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
-      sc st memo with
-  | error msg => rfl
-  | ok result =>
-    rcases result with ⟨⟨⟨program, out⟩, middle⟩, middleMemo⟩
-    exact agree program out middle middleMemo run
-
+  apply Tree.hoistSyntax_continuation_congr t C rc ambient next next' sc st memo
+  intro program out middle middleMemo run
+  apply agree program out middle middleMemo
+  rw [named_struct_eq] at run
+  simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
 /-- The original argument effect guard refuses before selection's callback or continuation.
 Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
 theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
