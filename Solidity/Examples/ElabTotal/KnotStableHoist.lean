@@ -603,4 +603,37 @@ theorem encodeCall_effectfulCallee (μ : ElabV2.Call → ElabScope → α) (sc :
   apply ElabKnotLaws.Hoist.selectorCallCalleeRefusal_dispatch
   exact ⟨rfl, rfl, True.intro⟩
 
+/-- `abi.encodeCall(true.f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_booleanField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.bool true) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `abi.encodeCall(().f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_emptyTupleField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.tuple []) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- `abi.encodeCall((x++,).f, ())` refuses before receiver or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem encodeCall_effectfulTupleField (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeCall" [.field (.tuple [.incDec .postInc (.name "x")]) "f", .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorCallFieldRefusal_dispatch
+  exact ⟨rfl, rfl, True.intro⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
