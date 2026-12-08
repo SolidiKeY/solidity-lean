@@ -681,4 +681,63 @@ private theorem prepared_signed_conversion_fallback [FreshNames]
       [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])]) := by
   rfl
 
+/-- The complete prepared local-loop prefix reaches the proved conversion syntax. -/
+private theorem prepared_signed_prefix [FreshNames] :
+    local_loop_prefix probeContract { funs := [], unchecked := true }
+      [("a", .val .int), ("b", .val .int)] {}
+      (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) =
+    .ok (({}, .binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)),
+      ({}, .binop .lt
+        (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])])
+        (.num 0))) := by
+  let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+  let c : RawExpr := .binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)
+  have ho : map_loop_pair (RawExpr.orderNamed []) {} c = .ok ({}, c) := by rfl
+  have hf : map_loop_pair (fnPure probeContract Γ) {} c = .ok ({}, c) := by
+    simp [map_loop_pair, RawLoopSpec.mapM, c, fnPure]
+    rfl
+  have hb : map_loop_pair (bytesPure probeContract Γ) {} c = .ok ({}, c) := by
+    simp [map_loop_pair, RawLoopSpec.mapM, c, bytesPure, bytesOf?_binop, bytesOf?_other, toBytesAt?, joinBytes]
+    rfl
+  have hw : local_loop_whole (m := Except String) probeContract Γ [c] = .ok () := by
+    simp [local_loop_whole, c, narrowWholeUse?, narrowWhole, placeShape, widthPath?, Γ, probeContract]
+    rfl
+  unfold local_loop_prefix
+  change (do
+    let (a, c) ← map_loop_pair (RawExpr.orderNamed []) {} c
+    let (a, c) ← map_loop_pair (fnPure probeContract Γ) a c
+    let (a, c) ← map_loop_pair (bytesPure probeContract Γ) a c
+    local_loop_whole probeContract Γ (a.exprs ++ [c])
+    let post ← map_loop_pair (narrowPure probeContract true Γ) a c
+    pure ((a,c),post)) = _
+  rw [ho]
+  simp only [bind, Except.bind]
+  rw [hf]
+  simp only [bind, Except.bind]
+  rw [hb]
+  simp only [bind, Except.bind]
+  change (do
+    local_loop_whole (m := Except String) probeContract Γ [c]
+    let post ← map_loop_pair (narrowPure probeContract true Γ) {} c
+    pure ((({} : RawLoopSpec),c),post)) = _
+  rw [hw]
+  simp only [bind, Except.bind]
+  simp only [map_loop_pair, RawLoopSpec.mapM, List.mapM_nil, Option.mapM_none, pure_bind]
+  rw [prepared_signed_condition_syntax.2]
+  rfl
+
+/-- Actual prepared local-loop preprocessing reaches its final callback in the same full snapshot.
+No success, refusal, placement or public-entry result is assumed for that callback. -/
+private theorem prepared_signed_loop_callback [FreshNames] (rc : ElabRec probeContract)
+    (body : List RawStmt) (counter : Nat) (memo : CallMemo) :
+    elabStmtPWith probeContract { rc with hoistStmt := hoistStmtWith probeContract rc }
+      (.loop {} (.binop .lt (.binop .addW (.name "a") (.name "b")) (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+    rc.elabStmt1 (.loop {} (.binop .lt
+      (.call "int" [.binop .addW (.call "uint" [.name "a"]) (.call "uint" [.name "b"])])
+      (.num 0)) body)
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  rw [local_loop_prefix_complete, prepared_signed_prefix]
+  rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
