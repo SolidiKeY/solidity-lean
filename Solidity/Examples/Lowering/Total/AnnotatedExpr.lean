@@ -1247,4 +1247,18 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) (ambient : Bool) :
         (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" selected τ)) :=
   Registered.inferSyntax_named_records T [dataEntry] Γ "#data" ["x", "y"]
     [.binop .addW (.num 1) (.num 2)] ["x", "x", "y"] n ambient
+/-- Every actual chosen derivation of the numeral has the same complete annotated
+constant computation, including arbitrary mode, plan and calldata flag. -/
+example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) {τ : Source.STy}
+    (d : Source.Typed Γ (Decode.num 2) τ) :
+    ∃ typeEq : τ = .rational (Source.Q.ofInt 2),
+      ∀ (mode : Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
+          pure (.const (Source.Q.ofInt 2)) := by
+  obtain ⟨q, typeEq, constant, evaluation⟩ :=
+    constRat_typed_annotate (T := T) (R := R) (e := .num 2) (.num 2) rfl d
+  change some (Source.Q.ofInt 2) = some q at constant
+  cases constant
+  exact ⟨typeEq, evaluation⟩
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
