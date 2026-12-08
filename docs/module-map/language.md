@@ -315,6 +315,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | [is1-storage-accounting.md](language.d/is1-storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [is1-storage-accounting.md](language.d/is1-storage-accounting.md) |  |
 | `Correctness/IntrinsicSession/Main.lean` | [is2-session-semantics-close.md](language.d/is2-session-semantics-close.md) |  |
+| `Syntax/Elab/UncheckedPublicEntryV2.lean` | [ls3u-negation-additive-v2-public-entry.md](language.d/ls3u-negation-additive-v2-public-entry.md) |  |
+| `Examples/ElabTotal/UncheckedPublicEntryV2.lean` | [ls3u-negation-additive-v2-public-entry.md](language.d/ls3u-negation-additive-v2-public-entry.md) |  |
 | `Examples/ElabTotal/UncheckedNegationProducerV2.lean` | [ls3u-negation-producer-semantic-repair.md](language.d/ls3u-negation-producer-semantic-repair.md) |  |
 | `Syntax/Elab/UncheckedNegationProducerV2.lean` | [ls3u-negation-producer-semantic-repair.md](language.d/ls3u-negation-producer-semantic-repair.md) |  |
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
