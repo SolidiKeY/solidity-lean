@@ -340,6 +340,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
+| `Examples/ElabTotal/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
 | — | [v08-audit-stream.md](language.d/v08-audit-stream.md) |  |
 | `tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean` | [v08-width-v2.md](language.d/v08-width-v2.md) |  |
 | `Syntax/NumericV2.lean` | [vy1-words-numeric-v2.md](language.d/vy1-words-numeric-v2.md) |  |
