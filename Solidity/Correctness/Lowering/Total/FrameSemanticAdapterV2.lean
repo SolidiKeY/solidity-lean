@@ -422,3 +422,76 @@ theorem decoded_bool_entry_locals {r : Request} {s : SourceProgram}
   | kint => exact False.elim value
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Read the constructed caller environment through the literal evaluators.
+The runtime globals are preserved from the given base state, not related to
+Source by this theorem. The pipeline observation is of the actual placed
+program, but occurrence and reachability of these caller reads remain separate
+obligations. No state/read/result equality is supplied as a premise. -/
+theorem decoded_entry_read {r : Request} {s : SourceProgram} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx}
+    (decoded : Decode.decode r = some s) (hp : r.pipeline o after parts p) :
+    ∃ m : Lowering.V07.ContextMap s.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (base : State r.contract []) (e : SourceExecution s),
+        ∃ st : State r.contract r.context.ctx,
+          st.glob = base.glob ∧
+          m.Related (Relation.val s.env r.contract st.H) e.initial.1 st.env ∧
+          PipelineObservation r o after parts p st (execute p.2 st) ∧
+          ∀ (i : Source.Idx s.before .bool) (n : Nat),
+            ∃ (j : Idx r.context.ctx (.val .bool)) (b : Bool),
+              m.slot i = ⟨.val .bool, j⟩ ∧ j.toNat = i.toNat ∧
+              (Source.evalE e.glob e.frame (n + 1) (.local i)
+                (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
+                (.ok (.val (.bool b)), e.initial) ∧
+              (Simple.local j).evalT st = b ∧
+              (Val.simple (Simple.local j)).evalT st = .ok b := by
+  obtain ⟨m, positional, initial⟩ := decoded_bool_entry_locals decoded
+  refine ⟨m, positional, ?_⟩
+  intro base e
+  obtain ⟨env, related, reads⟩ := initial base.H e.initial.1
+  let st : State r.contract r.context.ctx := { base with env := env }
+  refine ⟨st, rfl, related, pipelineObservation_execute hp st, ?_⟩
+  intro i n
+  obtain ⟨j, slot, position, read⟩ := reads i
+  refine ⟨j, TEnv.get j env, slot, position, ?_, rfl, rfl⟩
+  change ((Except.ok (.val (e.initial.1.get i)) :
+    Source.R (Source.RVal s.env.layout .bool)), e.initial) = _
+  rw [read]
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- Actual `if (b) {}` entry-read control for arbitrary Source caller data.
+The condition is the first operation of the placed program. This checks local
+initialization against the emitted operand for both Boolean values, while
+leaving global Source/native authority and general prefix preservation open. -/
+example (kernel : Goals.elabKernelTotal) (base : State contract [])
+    (e : SourceExecution source) (n : Nat) :
+    ∃ st : State contract [.val .bool],
+      st.glob = base.glob ∧
+      request.pipeline output before parts program ∧
+      program.2 = .cons (.ite condition .nil .nil) .nil ∧
+      PipelineObservation request output before parts program st
+        (execute program.2 st) ∧
+      ∃ b : Bool,
+        (Source.evalE e.glob e.frame (n + 1)
+          (.local (.here : Source.Idx [.bool] .bool))
+          (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
+          (.ok (.val (.bool b)), e.initial) ∧
+        (Simple.local (.here : Idx [.val .bool] (.val .bool))).evalT st = b ∧
+        condition.evalT st = .ok b := by
+  obtain ⟨m, _, initial⟩ := decoded_entry_read decoded (pipeline kernel)
+  obtain ⟨st, globals, _, observation, reads⟩ := initial base e
+  obtain ⟨j, b, _, _, read, simple, value⟩ := reads .here n
+  cases j with
+  | here => exact ⟨st, globals, pipeline kernel, rfl, observation, b, read, simple, value⟩
+  | there j => cases j
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
