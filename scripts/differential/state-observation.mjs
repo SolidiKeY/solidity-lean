@@ -4,12 +4,6 @@ import {createHash} from 'node:crypto';
 
 export const schemaV2 = 'df2-observation/2.1.0';
 export const comparisonPolicyV2 = 'allreads-transaction/2';
-export const packetHashesV2 = Object.freeze([
-  '7cce55ca171936d60c899ebc949764ab89f54453f208f3cffba4c960b2967f04',
-  '5056208f35e23cdcc75bc9a1fb919815c591cbf3ee190540a145525aea2de4c8',
-  'da4f52777682f86a85ddc12a058c2bdafd4c2019a29ec94716857e056a5fad7b',
-  '3f80059fa7bf275ff1760c43acfb8d0dbb057bd43d0935cd84a53cec56afff8d',
-]);
 
 function check(ok, message) {
   if (!ok) throw new Error('observation v2 wire: ' + message);

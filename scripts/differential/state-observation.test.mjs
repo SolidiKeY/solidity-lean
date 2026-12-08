@@ -2,13 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonicalWireV2, parseCanonicalWireV2, wireDigestV2,
-  schemaV2, comparisonPolicyV2, packetHashesV2, parseCanonicalBytesV2} from './state-observation.mjs';
+  schemaV2, comparisonPolicyV2, parseCanonicalBytesV2} from './state-observation.mjs';
 
-test('approved profile identities are exact and immutable', () => {
+test('versioned wire and comparison profiles are explicit', () => {
   assert.equal(schemaV2, 'df2-observation/2.1.0');
   assert.equal(comparisonPolicyV2, 'allreads-transaction/2');
-  assert.equal(packetHashesV2.length, 4);
-  assert.throws(() => packetHashesV2.reverse());
 });
 
 test('canonical bytes use code point key order, preserve array order and exact strings', () => {
