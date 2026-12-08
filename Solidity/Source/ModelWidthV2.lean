@@ -610,4 +610,113 @@ theorem checkedUnsignedNegation_agrees {D : Source.Layout} (bits : Nat)
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- Actual intrinsically typed model sign cast, including the child's own failure.
+This does not identify arbitrary Source/model child executions or global states. -/
+theorem carrierSign_toInt_modelRun {D : Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (bits : Nat) (a : Solidity.Val C Γ .uint) (state : Solidity.State C Γ) :
+    (Solidity.Val.unop .toInt rfl rfl a).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok v => .ok (toModel ⟨true, bits⟩
+          (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ v))) := by
+  rw [Solidity.Val.evalT]
+  generalize h : a.evalT state = result
+  cases result with
+  | error why => rfl
+  | ok v =>
+    have cast := carrierSign_toInt bits (ofModel (D := D) ⟨false, bits⟩ v)
+    rw [toModel_ofModel] at cast
+    change Solidity.TRes.ofOpt (Solidity.UnOp.evalT .toInt rfl v) = _
+    rw [cast]
+    rfl
+
+theorem carrierSign_toUint_modelRun {D : Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
+    (bits : Nat) (a : Solidity.Val C Γ .int) (state : Solidity.State C Γ) :
+    (Solidity.Val.unop .toUint rfl rfl a).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok v => .ok (toModel ⟨false, bits⟩
+          (carrierSignValue false (ofModel (D := D) ⟨true, bits⟩ v))) := by
+  rw [Solidity.Val.evalT]
+  generalize h : a.evalT state = result
+  cases result with
+  | error why => rfl
+  | ok v =>
+    have cast := carrierSign_toUint bits (ofModel (D := D) ⟨true, bits⟩ v)
+    rw [toModel_ofModel] at cast
+    change Solidity.TRes.ofOpt (Solidity.UnOp.evalT .toUint rfl v) = _
+    rw [cast]
+    rfl
+
+/-- Actual intrinsically typed model Boolean operation, not a surrogate truth
+function. Child failures keep their original model outcome. -/
+def Logical.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) : Solidity.Val C Γ .bool :=
+  .binop op.toModel (by cases op <;> rfl) (by cases op <;> rfl) a b
+
+/-- Model short-circuit dispatch uses the same Boolean choice. This endpoint
+makes no assumption equating arbitrary Source/model children or their states. -/
+theorem Logical.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (op.modelExpr a b).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok value => if op.short value then .ok value else b.evalT state := by
+  cases op <;> simp only [Logical.modelExpr, Logical.toModel, Solidity.Val.evalT]
+  all_goals
+    generalize ha : a.evalT state = result
+    cases result with
+    | error why => rfl
+    | ok value =>
+      cases value <;> first | rfl | skip
+      generalize hb : b.evalT state = result
+      cases result with
+      | error why => rfl
+      | ok value => cases value <;> rfl
+
+/-- Actual model word negation: unsigned wrapping subtraction from zero,
+with the existing signed cast composition when the carrier is signed. -/
+def uncheckedNegationModel (t : Integer) (v : t.prim.Denote) : Option t.prim.Denote := by
+  cases t with
+  | mk signed bits =>
+    cases signed
+    · exact WrappingArithmetic.sub.evalModel ⟨0, by decide⟩ v
+    · exact WrappingArithmetic.sub.evalSigned ⟨0, by decide⟩ v
+
+/-- Native unchecked negation and actual model word negation always return
+the same full carrier. This is not metadata-width wrapping or raw-mode dispatch. -/
+theorem uncheckedNegation_agrees {D : Source.Layout} (t : Integer)
+    (v : Value D (.integer t)) :
+    ∃ w : t.prim.Denote, uncheckedNegationModel t (toModel t v) = some w ∧
+      Source.unaryVal false .neg v = .ok (ofModel t w) := by
+  cases t with
+  | mk signed bits =>
+    cases signed with
+    | false =>
+      cases v with
+      | int x hx =>
+        obtain ⟨w, hm, hs⟩ := unsignedWrapping_agrees .sub bits
+          (ofModel (D := D) ⟨false, bits⟩ ⟨0, by decide⟩) (.int x hx)
+        rw [toModel_ofModel] at hm
+        refine ⟨w, hm, ?_⟩
+        change Source.intRes (Integer.carrier ⟨false, bits⟩) false (-x) = _
+        change Source.intRes (Integer.carrier ⟨false, bits⟩) false (0 - x) = _ at hs
+        simpa only [Int.zero_sub] using hs
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+    | true =>
+      cases v with
+      | int x hx =>
+        obtain ⟨w, hm, hs⟩ := signedWrapping_agrees .sub bits
+          (ofModel (D := D) ⟨true, bits⟩ ⟨0, by decide⟩) (.int x hx)
+        rw [toModel_ofModel] at hm
+        refine ⟨w, hm, ?_⟩
+        change Source.intRes (Integer.carrier ⟨true, bits⟩) false (-x) = _
+        change Source.intRes (Integer.carrier ⟨true, bits⟩) false (0 - x) = _ at hs
+        simpa only [Int.zero_sub] using hs
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
