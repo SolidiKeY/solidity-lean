@@ -757,6 +757,34 @@ theorem Tree.hoistSyntax_neg_callback_congr {e α k} (t : Tree e) (C : Contract)
       (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
   rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
     Tree.hoistSyntax_neg_bind_run t C rc' ambient next sc st memo folded, callback]
+/-- A negative-fold continuation need agree only after both actual successful child
+and narrowing runs, at the latter's returned states. Either earlier refusal is
+preserved without any continuation agreement or success assumption. -/
+theorem Tree.hoistSyntax_neg_continuation_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (agree : ∀ P a st₁ memo₁ Q out st₂ memo₂,
+      rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) →
+      narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) →
+      next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ =
+        next' (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_neg_bind_run t C rc ambient next sc st memo folded,
+    Tree.hoistSyntax_neg_bind_run t C rc ambient next' sc st memo folded]
+  cases child : rc.hoist (.num k) sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨P, a⟩, st₁⟩, memo₁⟩
+    simp only [bind, Except.bind]
+    cases capture : narrowCapture C (.unop .neg a) sc st₁ memo₁ with
+    | error msg => rfl
+    | ok result =>
+      rcases result with ⟨⟨⟨Q, out⟩, st₂⟩, memo₂⟩
+      exact agree P a st₁ memo₁ Q out st₂ memo₂ child capture
+
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]

@@ -910,6 +910,31 @@ derive actual saved-token provenance and integrate heap updates, call boundaries
 errors and cleanup. No new runtime error, parent premise, complete-state law or
 approved consumer export follows from this component.
 
+The same companion now connects concrete heap operations through `allocActive`
+and `putActive`. They select the effective active heap, then invoke its existing
+allocation/write function once on already evaluated data. `putActive_failure`
+retains the entire original registry, including shadows. Successful operations
+prepend the reached heap under the same active ID. `allocActive_state` and
+`putActive_state` preserve registry bounds, both space-identity fields and every
+other space lookup for all returned outcomes; heap-local allocation bounds remain
+separate. `restore_reached_child` restores the exact predecessor registry after
+an arbitrary reached child replacement, with only the space counter advanced.
+Outer `none` is solely missing active registry membership, not a Source halt,
+timeout, annotation refusal or exhaustion. The closed evaluator must derive
+membership at actual reached operations; these helpers add no parent premise.
+
+`HeapSpaceReachable` records only the concrete local transitions: original heap,
+returned allocation/write outcomes (including failed writes), entry pushing the
+actual saved active ID, and restoration consuming the stack head. There is no
+empty-stack restoration constructor. `space_reachable_wf` derives registry bounds,
+distinct live space IDs and a reachable heap at every active/suspended ID;
+`space_reachable_active` then derives active membership and heap-local bounds.
+`space_reachable_operations` excludes missing-registry results for this closure.
+A nested control retains pending parent data through child allocation, failed
+write and two matching returns. This is not a Source call-provenance relation:
+the closed evaluator must prove its actual transitions belong to this closure,
+including any further registry operation, without adding a parent premise.
+
 `installEmpty` allocates the fresh heap-space ID, installs an empty HeapView and
 makes it active; it retains the previous space and returns its ID as a saved
 boundary token. It changes no account/transient/local/log/resource field.

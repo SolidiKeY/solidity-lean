@@ -391,4 +391,34 @@ example (Γ : Source.Ctx) (fallback : Mode) :
     (ps := ["x"]) (j := 0) (key := "x") (defaultZeroExpr Γ).term
     (fun _ => some []) fallback rfl rfl inner⟩
 
+/-- Actual negative constant folding reaches its positive-numeral callback first.
+A callback refusal survives verbatim and prevents narrowing and every continuation,
+independently of scope, context, counter, memo and supplied provenance modes. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.unop .neg (.num 1)))
+    (next : SProg C → (Σ out, Tree (.unop .neg (.num 1)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let failing : ElabRec C := {rc with hoist := fun raw => match raw with
+      | .num 1 => fun _ _ _ => .error msg
+      | _ => rc.hoist raw}
+    (do let (program, out) ← t.hoistSyntax C failing ambient; next program out) sc st memo =
+      .error msg := by
+  dsimp only
+  rw [Tree.hoistSyntax_neg_bind_run t C _ ambient next sc st memo (by rfl)]
+  rfl
+
+/-- When the actual numeral callback refuses, even unrelated continuations give
+identical complete actions: no successful child/narrowing pair can reach them. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg : String)
+    (t : Tree (.unop .neg (.num 1)))
+    (next next' : SProg C → (Σ out, Tree (.unop .neg (.num 1)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let failing : ElabRec C := {rc with hoist := fun _ _ _ _ => .error msg}
+    (do let (program, out) ← t.hoistSyntax C failing ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C failing ambient; next' program out) sc st memo := by
+  dsimp only
+  apply Tree.hoistSyntax_neg_continuation_congr t C _ ambient next next' sc st memo (by rfl)
+  intro P a st₁ memo₁ Q out st₂ memo₂ child capture
+  cases child
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
