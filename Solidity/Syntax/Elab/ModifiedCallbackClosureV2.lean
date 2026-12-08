@@ -57,4 +57,61 @@ theorem close_eq_of_representation (μ : ι → ElabScope → α)
     close μ body = F (close μ body) :=
   (close_eq μ body).trans (represents (close μ body))
 
+/-- A callback carries a proved invariant of its complete action. The invariant
+may constrain successful outputs, refusals, or either returned state layer. -/
+abbrev CertifiedKnot (Q : (i : ι) → ElabScope → Action (β := β) i → Prop) :=
+  (i : ι) → (sc : ElabScope) → {action : Action (β := β) i // Q i sc action}
+
+/-- A body can use the invariant of a smaller callback when constructing its
+next request. Its own output certificate must be proved, not assumed globally. -/
+abbrev CertifiedBody (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop) :=
+  (i : ι) → (sc : ElabScope) →
+    ((j : ι) → (sc' : ElabScope) → WellFoundedRelation.rel (μ j sc') (μ i sc) →
+      {action : Action (β := β) j // Q j sc' action}) →
+    {action : Action (β := β) i // Q i sc action}
+
+/-- Construct the action and its invariant together by well-founded recursion. -/
+def closeCertified (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (body : CertifiedBody μ Q) : CertifiedKnot Q := fun i sc =>
+  body i sc (fun j sc' _h => closeCertified μ Q body j sc')
+termination_by i sc => μ i sc
+
+/-- Forget only proof fields; the complete action is unchanged. -/
+def erase (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (k : CertifiedKnot Q) : ElabV2.Knot ι β := fun i sc => (k i sc).val
+
+/-- One body application on a certified family. -/
+def applyCertified (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (body : CertifiedBody μ Q) (k : CertifiedKnot Q) : CertifiedKnot Q :=
+  fun i sc => body i sc (fun j sc' _ => k j sc')
+
+/-- The invariant follows from construction for every reader and whole action. -/
+theorem closeCertified_spec (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (body : CertifiedBody μ Q) (i : ι) (sc : ElabScope) :
+    Q i sc ((erase Q (closeCertified μ Q body) i).run sc) :=
+  (closeCertified μ Q body i sc).property
+
+/-- Certified recursion has its defining equation without a cutoff action. -/
+theorem closeCertified_eq (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (body : CertifiedBody μ Q) :
+    closeCertified μ Q body = applyCertified μ Q body (closeCertified μ Q body) := by
+  funext i sc
+  rw [closeCertified]
+  rfl
+
+/-- A concrete representation need only handle callbacks carrying the proved
+invariant. This is a transport lemma, not a certificate for any particular F. -/
+theorem closeCertified_eq_of_representation (μ : ι → ElabScope → α)
+    (Q : (i : ι) → ElabScope → Action (β := β) i → Prop)
+    (body : CertifiedBody μ Q) (F : ElabV2.Knot ι β → ElabV2.Knot ι β)
+    (represents : ∀ k, erase Q (applyCertified μ Q body k) = F (erase Q k)) :
+    erase Q (closeCertified μ Q body) = F (erase Q (closeCertified μ Q body)) :=
+  (congrArg (erase Q) (closeCertified_eq μ Q body)).trans
+    (represents (closeCertified μ Q body))
+
 end Solidity.ModifiedCallbackClosureV2

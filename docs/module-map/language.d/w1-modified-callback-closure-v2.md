@@ -1,3 +1,3 @@
-| `Syntax/Elab/ModifiedCallbackClosureV2.lean` | Descent-certified recursive callback construction with whole-action equations; concrete modified-functional representation remains separate. |
-| `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | Generic closing controls and actual modified-statement aliasing, unchecked preprocessing-error and context/counter/memo restoration controls. |
+| `Syntax/Elab/ModifiedCallbackClosureV2.lean` | Descent-certified recursive callback construction with internal action invariants and whole-action equations; concrete modified-functional representation remains separate. |
+| `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | Generic value-dependent recursive closing controls and actual modified-statement aliasing, unchecked preprocessing-error and context/counter/memo restoration controls. |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | Whole-action independence of the guarded modified negation statement and successful hoist-output height preservation; recursive closure remains separate. |

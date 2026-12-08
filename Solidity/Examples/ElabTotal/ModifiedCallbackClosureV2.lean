@@ -118,4 +118,69 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) (e 
   intro a
   exact ElabControlProof.obs_pure (ElabCallHeight.height_pos a)
 
+/-- A successful recursive answer is bounded by the requested index. -/
+private def ResultBound (i : Nat) (_ : ElabScope)
+    (action : Action (β := fun _ : Nat => Nat) i) : Prop :=
+  ∀ st memo out st' memo', action st memo = .ok ((out,st'),memo') → out ≤ i
+
+/-- The second recursive request is chosen from the first returned value.
+Its descent uses the first callback's certificate, not an external premise. -/
+private def dynamicBody : CertifiedBody (fun n _ => n) ResultBound := fun i sc recur => by
+  cases i with
+  | zero =>
+    refine ⟨fun st memo => .ok ((0,st),memo), ?_⟩
+    intro st memo out st' memo' h
+    cases h
+    exact Nat.le_refl 0
+  | succ n =>
+    let first := recur n sc (Nat.lt_succ_self n)
+    let run : Action (β := fun _ : Nat => Nat) (n + 1) := fun st memo =>
+      match h : first.val st memo with
+      | .error err => .error err
+      | .ok ((v,next),nextMemo) =>
+        (recur v sc (Nat.lt_succ_of_le (first.property st memo v next nextMemo h))).val
+          next nextMemo
+    refine ⟨run, ?_⟩
+    intro st memo out st' memo' hrun
+    dsimp only [run] at hrun
+    split at hrun
+    · cases hrun
+    · rename_i v next nextMemo returned
+      have hv : v ≤ n := first.property st memo v next nextMemo returned
+      have hout : out ≤ v :=
+        (recur v sc (Nat.lt_succ_of_le hv)).property next nextMemo out st' memo' hrun
+      exact Nat.le_trans hout (Nat.le_trans hv (Nat.le_succ n))
+
+/-- An unrestricted functional can request an index returned by its callback. -/
+private def dynamicStep (k : ElabV2.Knot Nat (fun _ => Nat)) :
+    ElabV2.Knot Nat (fun _ => Nat)
+  | 0 => pure 0
+  | n + 1 => do
+    let v ← k n
+    k v
+
+/-- The internal certificate closes this value-dependent recursion. The
+unrestricted functional equation has no supplied callback-bound hypothesis. -/
+example : erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody) =
+    dynamicStep (erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody)) := by
+  apply closeCertified_eq_of_representation
+  intro k
+  funext n sc st memo
+  cases n with
+  | zero => rfl
+  | succ n =>
+    dsimp only [erase, applyCertified, dynamicBody, dynamicStep,
+      bind, ReaderT.bind, StateT.bind, Except.bind]
+    cases returned : (k n sc).val st memo with
+    | error err => rfl
+    | ok result =>
+      rcases result with ⟨⟨v,next⟩,nextMemo⟩
+      rfl
+
+/-- Bounds of the constructed family follow for every reader and both states. -/
+example (n : Nat) (sc : ElabScope) :
+    ResultBound n sc
+      ((erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody) n).run sc) :=
+  closeCertified_spec _ _ _ n sc
+
 end Solidity.ModifiedCallbackClosureV2.Controls
