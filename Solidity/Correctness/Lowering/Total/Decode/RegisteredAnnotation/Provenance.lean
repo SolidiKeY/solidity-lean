@@ -544,6 +544,26 @@ theorem Tree.hoistSyntax_bind_run {e α} (t : Tree e) (C : Contract) [FreshNames
     next program out sc st' memo') = _
   rw [Tree.hoistSyntax_run]
   cases hoistWith C rc e sc st memo <;> rfl
+/-- Continuation equality is needed only at actual successful hoist results, for
+any raw input. Producer errors are unchanged; successful results retain the exact
+program, output provenance, context, counter and memo at the continuation boundary. -/
+theorem Tree.hoistSyntax_continuation_congr {e α} (t : Tree e) (C : Contract) [FreshNames]
+    (rc : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      hoistWith C rc e sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  rw [Tree.hoistSyntax_bind_run, Tree.hoistSyntax_bind_run]
+  cases run : hoistWith C rc e sc st memo with
+  | error msg => rfl
+  | ok result =>
+    rcases result with ⟨⟨⟨program, out⟩, middle⟩, middleMemo⟩
+    exact agree program out middle middleMemo run
+
 /-- Successful continuation recovers an actual intermediate producer receipt and exact final run.
 No independently assumed decomposition or equality of intermediate and initial states is needed. -/
 theorem Tree.hoistSyntax_bind_ok_iff {e α} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)

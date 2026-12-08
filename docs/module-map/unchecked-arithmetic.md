@@ -91,6 +91,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/IntrinsicExhaustionSites` | [e2b-intrinsic-exhaustion-sites.md](unchecked-arithmetic.d/e2b-intrinsic-exhaustion-sites.md) |  |
 | `Correctness/Lowering/Total/ExecutionObservation/LegacySplice.lean` | [e2b-legacy-segment-completion.md](unchecked-arithmetic.d/e2b-legacy-segment-completion.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/LegacySplice.lean` | [e2b-legacy-segment-completion.md](unchecked-arithmetic.d/e2b-legacy-segment-completion.md) |  |
+| `Solidity/Correctness/Lowering/Total/Decode/FullDomain/LocatedFrameLaws.lean` | [e2b-located-frame-laws.md](unchecked-arithmetic.d/e2b-located-frame-laws.md) |  |
+| `Solidity/Examples/Lowering/Total/FullDomain/LocatedFrameLaws.lean` | [e2b-located-frame-laws.md](unchecked-arithmetic.d/e2b-located-frame-laws.md) |  |
 | `Correctness/Lowering/Total/Main.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Decode.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Spells.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
