@@ -101,6 +101,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/OperationOverflowReference/{Values,Locals,Returns,Literals,Operations,Writes,ValueConversions}.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Examples/Lowering/Total/OperationOverflowReference/Writes.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Examples/Lowering/Total/OperationOverflowReference/ValueConversions.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/Aggregates.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/Aggregates.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Examples/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | [e2b-recursive-observation-policy-rest.md](unchecked-arithmetic.d/e2b-recursive-observation-policy-rest.md) |  |

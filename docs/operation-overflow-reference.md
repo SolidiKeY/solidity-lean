@@ -74,7 +74,7 @@ convertExplicit (F : Source.Fr) (n : Nat) (τ : Source.STy) :
 state. Review shapes for `StageState`/`StageHalt` appear below; their transitions
 and the recursive evaluator are not implemented. `SVals` and
 `SLocals` have indexed nil/cons spines of `SVal`, mirroring `Vals`/`Locals`;
-`SData`/`SDataList` must carry staged values through aggregate contents. They live
+`SData`/`SDataList` carry staged values through aggregate contents. They live
 in the overlay alongside original `EMState`, not in a changed Source environment.
 References retain Source's address/path semantics; the effective read uses the
 active heap space, including actual fresh-heap call boundaries, not an invented
@@ -490,7 +490,12 @@ inductive OverlayUndo (E : Source.Env) where
 ```
 
 All tables are newest-first. The staged aggregate indices and length witnesses
-match `Source.Data`; original mapping data is retained as data,
+match `Source.Data`. The candidate `Aggregates` companion implements these carriers,
+scalar extraction (`SData.asVal`) and indexed field lookup/update
+(`SDataList.nth`, `SDataList.setNth`). Their original-data laws are
+`asVal_embedData`, `nth_embedDataList` and `setNth_embedDataList`.
+These helpers neither project unrelated pending fields nor implement heap/storage
+transitions or complete aggregate projection. Original mapping data is retained as data,
 not replaced by an arbitrary evaluation function. Memory aggregate access still
 rejects a mapping object where the original helper rejects it. Storage mappings
 are accessed by encoded paths: staged integer keys use the native value's word
