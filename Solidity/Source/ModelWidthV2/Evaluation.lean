@@ -1,6 +1,5 @@
 import Solidity.Source.ModelWidthV2.Typing
 import Solidity.Source.Eval
-import Solidity.Source.Agreement.Primitive
 import Solidity.Source.Hoare
 
 /-!
@@ -215,66 +214,6 @@ theorem evalSourceInteger_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.In
     (evalSourceInteger G F fuel e plan calldataKnown).run initial =
       let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
       (result.map legacyRValue, post) := rfl
-
-/-- Actual model primitive type; metadata width does not restrict its values. -/
-def Integer.prim (t : Integer) : Solidity.PrimTy :=
-  if t.signed then .int else .uint
-
-theorem carrier_eq_sourceTy (t : Integer) :
-    .int t.carrier = Source.Agreement.sourceTy t.prim := by
-  cases t with | mk signed bits => cases signed <;> rfl
-
-theorem carrier_range_iff (t : Integer) (n : Int) :
-    t.prim.inRange n = true ↔ t.carrier.lo ≤ n ∧ n ≤ t.carrier.hi := by
-  cases t with
-  | mk signed bits =>
-    cases signed
-    · exact Source.Agreement.uint_range n
-    · exact Source.Agreement.int_range n
-
-/-- Total carrier-to-model transport, independent of the metadata width. -/
-def toModel {D : Source.Layout} (t : Integer)
-    (v : Value D (.integer t)) : t.prim.Denote := by
-  cases v with
-  | int n h =>
-    have range := (carrier_range_iff t n).mpr h
-    cases t with
-    | mk signed bits => cases signed <;> exact ⟨n, range⟩
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-/-- Total model-to-carrier transport reuses the existing primitive embedding. -/
-def ofModel {D : Source.Layout} (t : Integer) (v : t.prim.Denote) :
-    Value D (.integer t) := by
-  cases t with
-  | mk signed bits =>
-    cases signed
-    · exact Source.Agreement.ofModel D .uint v
-    · exact Source.Agreement.ofModel D .int v
-
-theorem ofModel_toModel {D : Source.Layout} (t : Integer)
-    (v : Value D (.integer t)) : ofModel t (toModel t v) = v := by
-  cases v with
-  | int n h => cases t with
-    | mk signed bits => cases signed <;> rfl
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-theorem toModel_ofModel {D : Source.Layout} (t : Integer) (v : t.prim.Denote) :
-    toModel (D := D) t (ofModel (D := D) t v) = v := by
-  cases t with
-  | mk signed bits => cases signed <;> cases v <;> rfl
-
-theorem toModel_observe {D : Source.Layout} (t : Integer)
-    (v : Value D (.integer t)) : Solidity.PrimTy.num? (toModel t v) = v.key := by
-  cases v with
-  | int n h => cases t with
-    | mk signed bits => cases signed <;> rfl
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
 
 /-- Legacy widening has the same model observation, without inverse narrowing. -/
 theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
