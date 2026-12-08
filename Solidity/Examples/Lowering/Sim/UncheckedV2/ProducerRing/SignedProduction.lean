@@ -81,4 +81,54 @@ theorem signed_pair_second_refusal (sc : ElabScope) (memo : CallMemo) :
 #print axioms signed_writeback_shape
 #print axioms produced_signed_writeback
 #print axioms result_name_is_not_separate
+private def aliasComponent (op : Solidity.Lowering.G16.Arithmetic.RingOp) (ltr : Bool)
+    (sc : ElabScope) (memo : CallMemo) :=
+  ((do let (P, u, v) ← (do
+         let (P, u) ← castCapture C "uint" (.name "x")
+         let (Q, v) ← castCapture C "uint" (.name "x")
+         pure (P ++ Q, u, v))
+       let (Q, r) ← castCapture C (tyName .int 8)
+         (.binop (rawOp op) (if ltr then u else v) (if ltr then v else u))
+       let R ← elabStmt1 C (.assign (.name "x") r)
+       pure (P ++ Q ++ R)) sc ([("x", .val .int 8)], 3) memo >>= fun out => do
+    let program ← SProg.chain [.user "x"] [.val .int] out.1.1
+    pure ((program, out.1.2), out.2))
+
+private theorem aliasComponent_eq (op : Solidity.Lowering.G16.Arithmetic.RingOp)
+    (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
+    aliasComponent op ltr sc memo =
+      .ok ((⟨after.toNCtx.ctx,
+        if ltr then signedCapturesLTR 8 op (.fresh "se" 3) (.fresh "se" 4) (.fresh "se" 5)
+          .here .here .here
+        else signedCaptures 8 op (.fresh "se" 3) (.fresh "se" 4) (.fresh "se" 5)
+          .here .here .here⟩, (after, 6)), memo) := by
+  have sep : ∀ j ∈ [3, 4, 5], Var.ofName (toString (Var.fresh "se" j)) ≠ Var.ofName "x" := by
+    intro j member
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl | rfl <;> decide
+  have second : Var.ofName (toString (Var.fresh "se" 3)) ≠
+      Var.ofName (if ltr then "x" else "x") := by simp only [ite_self]; decide
+  have h := signed_component_chain C [("x", .val .int 8)] "x" "x" "x" 8 3
+    (by decide) op ltr sep second rfl rfl rfl .here .here .here
+    rfl rfl rfl rfl rfl rfl sc memo
+  simpa only [ite_self] using h
+
+/-- The actual complete helper composition, for either schedule, captures the
+original signed input, overflows at int8 addition, and writes the aliased local.
+Public statement-receipt selection remains a separate obligation. -/
+theorem produced_signed_component_overflow (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
+    ∃ program : Prog C [.val .int] after.toNCtx.ctx,
+      aliasComponent .add ltr sc memo = .ok ((⟨after.toNCtx.ctx, program⟩, (after, 6)), memo) ∧
+      ((Prog.run ((State.init C).push (t := .val .int) ⟨64, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx after.toNCtx.ctx (.val .int)
+          from .there (.there (.there .here))) out.st.env).val) = some (-128) := by
+  refine ⟨if ltr then signedCapturesLTR 8 .add (.fresh "se" 3) (.fresh "se" 4) (.fresh "se" 5)
+      .here .here .here
+    else signedCaptures 8 .add (.fresh "se" 3) (.fresh "se" 4) (.fresh "se" 5)
+      .here .here .here, aliasComponent_eq .add ltr sc memo, ?_⟩
+  cases ltr <;> decide +kernel
+
+#print axioms signed_component_chain
+#print axioms produced_signed_component_overflow
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction

@@ -161,4 +161,102 @@ theorem elabStmt1_signed_writeback (K : Contract) (Γ : ECtx)
   all_goals simp [Semantics.lookupBy, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy,
     NCtx.idx, NCtx.find, Except.map]
 
+/-- Complete composition of the actual capture, writeback and placement helpers.
+The public receipt must still select these calls; this equation does not assume
+that selection or an emitted-program equality. Every freshness refusal and
+both returned compiler-state layers are retained exactly. -/
+theorem signed_component_chain (K : Contract) (Γ : ECtx)
+    (destination a b : String) (bits k : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp) (ltr : Bool)
+    (separateDest : ∀ j ∈ [k, k + 1, k + 2],
+      Var.ofName (toString (Var.fresh "se" j)) ≠ Var.ofName destination)
+    (separateSecond : Var.ofName (toString (Var.fresh "se" k)) ≠
+      Var.ofName (if ltr then b else a))
+    (hd : Semantics.lookupBy destination Γ = some (.val .int bits))
+    (ha : Semantics.lookupBy a Γ = some (.val .int bits))
+    (hb : Semantics.lookupBy b Γ = some (.val .int bits))
+    (id ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (htd : Γ.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName destination) (.val .int) = .ok id)
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (sc : ElabScope) (memo : CallMemo) :
+    let x := Var.fresh "se" k
+    let y := Var.fresh "se" (k + 1)
+    let z := Var.fresh "se" (k + 2)
+    let Γ1 : ECtx := (toString x, .val .uint 256) :: Γ
+    let Γ2 : ECtx := (toString y, .val .uint 256) :: Γ1
+    let Γ3 : ECtx := (toString z, .val .int bits) :: Γ2
+    ((do let (P, u, v) ← (do
+           let (P, u) ← castCapture K "uint" (.name (if ltr then a else b))
+           let (Q, v) ← castCapture K "uint" (.name (if ltr then b else a))
+           pure (P ++ Q, u, v))
+         let (Q, r) ← castCapture K (tyName .int bits)
+           (.binop (rawOp op) (if ltr then u else v) (if ltr then v else u))
+         let R ← elabStmt1 K (.assign (.name destination) r)
+         pure (P ++ Q ++ R)) sc (Γ, k) memo >>= fun out => do
+      let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+      pure ((program, out.1.2), out.2)) =
+      (do checkFresh K Γ (toString x)
+          checkFresh K Γ1 (toString y)
+          checkFresh K Γ2 (toString z)
+          pure ((⟨.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx,
+            if ltr then signedCapturesLTR bits op x y z id ia ib
+            else signedCaptures bits op x y z id ia ib⟩, (Γ3, k + 3)), memo)) := by
+  have pair := castCapture_signed_pair K Γ (if ltr then a else b) (if ltr then b else a)
+    bits k separateSecond (by cases ltr <;> assumption) (by cases ltr <;> assumption)
+    (if ltr then ia else ib) (if ltr then ib else ia)
+    (by cases ltr <;> assumption) (by cases ltr <;> assumption)
+    (by cases ltr <;> assumption) (by cases ltr <;> assumption) sc memo
+  have writeback := elabStmt1_signed_writeback K Γ destination
+    (toString (Var.fresh "se" k)) (toString (Var.fresh "se" (k + 1)))
+    (toString (Var.fresh "se" (k + 2))) bits (k + 3) (by
+      intro name member
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+      rcases member with rfl | rfl | rfl
+      · exact separateDest k (by simp)
+      · exact separateDest (k + 1) (by simp)
+      · exact separateDest (k + 2) (by simp)) hd id htd hid sc memo
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (base, n) => Var.fresh base n | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  dsimp only
+  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure] at pair ⊢
+  rw [pair]
+  cases checkFresh K Γ (toString (Var.fresh "se" k)) with
+  | error error => simp only [Except.bind]
+  | ok firstUnit =>
+    cases firstUnit
+    simp only [Except.bind, Except.pure]
+    cases checkFresh K ((toString (Var.fresh "se" k), .val .uint 256) :: Γ)
+        (toString (Var.fresh "se" (k + 1))) with
+    | error error => rfl
+    | ok secondUnit =>
+      cases secondUnit
+      dsimp only
+      have outer := castCapture_signed_ring_after_words K Γ bits k valid op ltr sc memo
+      dsimp only at outer
+      have name_ite (x y : String) : (RawExpr.name (if ltr then x else y)) =
+          (if ltr then RawExpr.name x else RawExpr.name y) := by cases ltr <;> rfl
+      rw [name_ite, name_ite] at outer
+      rw [outer]
+      cases checkFresh K
+          ((toString (Var.fresh "se" (k + 1)), .val .uint 256) ::
+            (toString (Var.fresh "se" k), .val .uint 256) :: Γ)
+          (toString (Var.fresh "se" (k + 2))) with
+      | error error => simp only [bind, Except.bind]
+      | ok thirdUnit =>
+        cases thirdUnit
+        simp only [bind, Except.bind, pure, Except.pure]
+        rw [writeback]
+        have chain := chain_scopedCaptures (C := K) Γ.toNCtx ltr bits op
+          (.fresh "se" k) (.fresh "se" (k + 1)) (.fresh "se" (k + 2)) id ia ib
+        simp only [scopedCaptures, SStmt.of, ECtx.toNCtx, List.map_cons, LocalTy.toLTy,
+          List.cons_append, List.nil_append] at chain ⊢
+        rw [parse k, parse (k + 1), parse (k + 2)]
+        rw [chain]
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
