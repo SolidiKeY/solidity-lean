@@ -1436,4 +1436,49 @@ theorem unsigned_power_preprocess_check [FreshNames] (K : Contract) (names : ECt
   exact unsigned_power_check K names.toNCtx width valid base exponent input power
     baseType baseIndex exponentType exponentIndex
 
+/-- Actual signed-readback checking evaluates the captured word's power to its
+signed representative at every supported result and exponent width. Operand reads
+identify actual intrinsic slots; no power-success or Source-slot equality is assumed. -/
+theorem signed_power_check_result [FreshNames] {E : Source.Env}
+    (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (K : Contract) (names : NCtx) (base exponent : String)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (bits : Nat) (exponentValid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (state : State K names.ctx) (x y : Int)
+    (hx : Source.IntTy.u256.lo ≤ x ∧ x ≤ Source.IntTy.u256.hi)
+    (hy : (UnsignedNarrowing.ty bits exponentValid).lo ≤ y ∧
+      y ≤ (UnsignedNarrowing.ty bits exponentValid).hi)
+    (readBase : TEnv.get input state.env = integerValue .u256 x hx)
+    (readExponent : TEnv.get power state.env =
+      integerValue (UnsignedNarrowing.ty bits exponentValid) y hy) :
+    (check K names .int (signedAt width (.binop .powW (.name base) (.name exponent)))).map
+      (fun value => value.evalT state) =
+      .ok (.ok (integerValue (SignedWidthCasts.ty width valid)
+        ((SignedWidthCasts.ty width valid).wrap (x^y.toNat))
+        ((SignedWidthCasts.ty width valid).wrap_mem (x^y.toNat)))) := by
+  let operands : Source.EMState E [.int .u256, .int (UnsignedNarrowing.ty bits exponentValid)] :=
+    (.cons (.int x hx) (.cons (.int y hy) .nil), st)
+  have arithmetic := (TypedPower.transport G F 0 operands state .u256 bits exponentValid
+    .here (.there .here) input power x y hx hy rfl rfl readBase readExponent).2.1
+  change (Val.binop .powW rfl rfl (.simple (.local input))
+    (.simple (.local power))).evalT state =
+      .ok (integerValue .u256 (Source.IntTy.u256.wrap (x^y.toNat))
+        (Source.IntTy.u256.wrap_mem (x^y.toNat))) at arithmetic
+  have wrapped : (SignedWidthCasts.ty width valid).wrap
+      (Source.IntTy.u256.wrap (x^y.toNat)) =
+      (SignedWidthCasts.ty width valid).wrap (x^y.toNat) := by
+    rw [SignedWidthCasts.wrap_eq, SignedWidthCasts.wrap_eq]
+    have residue : Source.IntTy.u256.wrap (x^y.toNat) % ((2^width : Nat) : Int) =
+        (x^y.toNat) % ((2^width : Nat) : Int) :=
+      UnsignedNarrowing.word_then_narrow width valid.2.2 _
+    rw [residue]
+  rw [signed_power_check_eval K names base exponent width valid input power
+    baseType baseIndex exponentType exponentIndex, arithmetic]
+  exact congrArg Except.ok (congrArg Except.ok (Subtype.ext wrapped))
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
