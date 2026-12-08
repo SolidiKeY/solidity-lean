@@ -1248,44 +1248,6 @@ theorem evalCarrier_sign_run {E : Source.Env} {Γ : Ctx} {t : Integer}
           rw [castRun]
           rfl
 
-/-- Actual intrinsically typed model sign cast, including the child's own failure.
-This does not identify arbitrary Source/model child executions or global states. -/
-theorem carrierSign_toInt_modelRun {D : Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (bits : Nat) (a : Solidity.Val C Γ .uint) (state : Solidity.State C Γ) :
-    (Solidity.Val.unop .toInt rfl rfl a).evalT state =
-      match a.evalT state with
-      | .error why => .error why
-      | .ok v => .ok (toModel ⟨true, bits⟩
-          (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ v))) := by
-  rw [Solidity.Val.evalT]
-  generalize h : a.evalT state = result
-  cases result with
-  | error why => rfl
-  | ok v =>
-    have cast := carrierSign_toInt bits (ofModel (D := D) ⟨false, bits⟩ v)
-    rw [toModel_ofModel] at cast
-    change Solidity.TRes.ofOpt (Solidity.UnOp.evalT .toInt rfl v) = _
-    rw [cast]
-    rfl
-
-theorem carrierSign_toUint_modelRun {D : Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (bits : Nat) (a : Solidity.Val C Γ .int) (state : Solidity.State C Γ) :
-    (Solidity.Val.unop .toUint rfl rfl a).evalT state =
-      match a.evalT state with
-      | .error why => .error why
-      | .ok v => .ok (toModel ⟨false, bits⟩
-          (carrierSignValue false (ofModel (D := D) ⟨true, bits⟩ v))) := by
-  rw [Solidity.Val.evalT]
-  generalize h : a.evalT state = result
-  cases result with
-  | error why => rfl
-  | ok v =>
-    have cast := carrierSign_toUint bits (ofModel (D := D) ⟨true, bits⟩ v)
-    rw [toModel_ofModel] at cast
-    change Solidity.TRes.ofOpt (Solidity.UnOp.evalT .toUint rfl v) = _
-    rw [cast]
-    rfl
-
 /-- Logical evaluation has one constructor tick, no pair tick, and always
 starts with the left child. Short-circuiting retains that child's complete
 post-state; otherwise the right child runs once from that state. -/
@@ -1339,32 +1301,6 @@ theorem evalCarrier_logical_run {E : Source.Env} {Γ : Ctx}
           | memRef h _ => cases h
           | storRef h _ => cases h
           | cdRef h _ _ => cases h
-
-/-- Actual intrinsically typed model Boolean operation, not a surrogate truth
-function. Child failures keep their original model outcome. -/
-def Logical.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
-    (a b : Solidity.Val C Γ .bool) : Solidity.Val C Γ .bool :=
-  .binop op.toModel (by cases op <;> rfl) (by cases op <;> rfl) a b
-
-/-- Model short-circuit dispatch uses the same Boolean choice. This endpoint
-makes no assumption equating arbitrary Source/model children or their states. -/
-theorem Logical.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
-    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
-    (op.modelExpr a b).evalT state =
-      match a.evalT state with
-      | .error why => .error why
-      | .ok value => if op.short value then .ok value else b.evalT state := by
-  cases op <;> simp only [Logical.modelExpr, Logical.toModel, Solidity.Val.evalT]
-  all_goals
-    generalize ha : a.evalT state = result
-    cases result with
-    | error why => rfl
-    | ok value =>
-      cases value <;> first | rfl | skip
-      generalize hb : b.evalT state = result
-      cases result with
-      | error why => rfl
-      | ok value => cases value <;> rfl
 
 /-- Unary carrier evaluation runs its child once at the predecessor fuel,
 then the actual frozen Source operator, preserving all errors and full state. -/
@@ -1437,5 +1373,41 @@ theorem evalCarrier_checkedSignedNegation_model {E : Source.Env} {Γ : Ctx} (bit
         simp only [IntegerUnary.toSource]
         rw [checkedSignedNegation_agrees bits v]
         cases Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) <;> rfl
+
+/-- Actual unchecked model negation after the actual Source child, for every
+fuel and carrier signedness. Child failures and complete post-state are retained;
+raw-region selection and metadata narrowing are not derived by this theorem. -/
+theorem evalCarrier_uncheckedNegation_model {E : Source.Env} {Γ : Ctx} (t : Integer)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer t)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G { F with checked := false } fuel (.unary .neg a)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G { F with checked := false } n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G { F with checked := false } fuel (.unary .neg a)
+          plan known).run initial = (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : t.prim.Denote, uncheckedNegationModel t (toModel t v) = some w ∧
+          (evalCarrier G { F with checked := false } fuel (.unary .neg a)
+            plan known).run initial = (.ok (.val (ofModel t w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .neg G { F with checked := false }
+      (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G { F with checked := false } n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := uncheckedNegation_agrees t v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
 
 end Solidity.Source.ModelWidthV2
