@@ -213,6 +213,35 @@ theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option 
 
 #print axioms raw_local_mapped
 
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Source resolution and representation derive the canonical read of the
+actual raw-selected producer operand. No mapped-index or target-read equality
+is assumed; arbitrary metadata and raw spelling collisions are retained. -/
+theorem raw_operand_run (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    (src : Source.EMState E srcΓ) (target : State C locals.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (source : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (name : String)
+    (resolved : E.resolve names scope name = some (.loc source.toNat))
+    (metadata : List (String × Nat))
+    (found : Semantics.lookupBy name locals = some (.val .int bits metadata))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : src.1.get source = .int x hx) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals name = some ⟨.val .int bits metadata,input⟩ ∧
+      (Val.simple (.local input) : Val C locals.toNCtx.ctx .int).evalT target =
+        .ok (integerValue (SignedWidthCasts.ty bits valid) x hx) := by
+  obtain ⟨input, selected, mapped⟩ := raw_local_mapped E names scope locals m
+    aligned retained source name resolved bits metadata found
+  have family := integerFamily m src.1 target.env related (SignedWidthCasts.ty bits valid)
+    (fun _ : Unit => source) (fun _ => input) (fun _ => mapped)
+  exact ⟨input, selected, congrArg Except.ok (family.read () x hx read)⟩
+
+#print axioms raw_operand_run
+
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
   .assign .assign (.ident dest) (.unaryPrefix .neg (.ident operand))
