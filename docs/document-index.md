@@ -243,6 +243,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/lifetime.md](lifetime.md)
 - [docs/loops.md](loops.md)
 - [docs/module-map.md](module-map.md)
+- [docs/operation-overflow-reference.md](operation-overflow-reference.md)
 - [docs/options.md](options.md)
 - [docs/p16-extension-registration.md](p16-extension-registration.md)
 - [docs/parallelism.md](parallelism.md)

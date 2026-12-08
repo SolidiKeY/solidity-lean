@@ -110,6 +110,28 @@ theorem runRaw_named [FreshNames] (C : Contract) (rc : ElabRec C)
   rw [transport]
   rfl
 
+/-- Run the real statement endpoint, including preprocessing, hook selection,
+placement and execution. This does not install it in the public elaborator. -/
+def runStatement [FreshNames] (C : Contract) (rc : ElabRec C) (origin : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo)
+    (target : State C Γ.toNCtx.ctx) (fuel : Nat) :
+    Except String (TRes ((Δ : Ctx) × Out C target.H Δ)) := do
+  let ((program,_),_) ← placedStatement C rc origin sc Γ k memo
+  pure ((program.2.runF fuel target).map fun out => ⟨program.1,out⟩)
+
+/-- Actual endpoint execution is the already proved helper execution for all
+caller states, widths, metadata and enum tables, without a generated-tree input. -/
+theorem runStatement_neg [FreshNames] (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra))
+    (target : State C Γ.toNCtx.ctx) (fuel : Nat) :
+    runStatement C rc (.assign (.name d) (.unop .neg (.name a))) sc Γ k memo target fuel =
+      runRaw C rc n d a sc Γ k memo target fuel := by
+  rw [runStatement,placedStatement_neg C rc Γ d a m n k rd ra sc memo unc hd ha]
+  rfl
+
 private def C : Contract := { vars := [] }
 private def locals : ECtx := [("z", .val .int 256), ("se01", .val .int 256)]
 
@@ -391,9 +413,196 @@ theorem caller_alias_source_run (Q : Source.Ctx) (G : Source.Glob Q.env)
 #print axioms caller_alias_source_run
 end SourceComparison
 
+/-- `unchecked { z = -a; }`, int8: actual repaired production, placement and
+execution update z to -7 and retain both generated values. -/
+theorem endpoint_ordinary_state (rc : ElabRec C) (fuel : Nat) :
+    runStatement C rc (.assign (.name "z") (.unop .neg (.name "a"))) {funs := [],unchecked := true} regular 0 {} (initial 7 (by decide)) fuel =
+      .ok (.ok (finished (initial 7 (by decide)) .here ⟨7,by decide⟩ ⟨-7,by decide⟩)) := by
+  rw [runStatement_neg C rc regular _ "a" 8 8 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named C rc regular "z" "a" 8 8 0 (by decide)
+    [] [] (.there .here) .here rfl rfl {funs := [],unchecked := true} {} (initial 7 (by decide)) fuel
+    7 (by decide) rfl
+  exact result
+
+/-- `unchecked { z = -a; }`, int8 minimum: the actual helper wraps -(-128)
+back to -128 and retains the unsigned word representation. -/
+theorem endpoint_minimum_state (rc : ElabRec C) (fuel : Nat) :
+    runStatement C rc (.assign (.name "z") (.unop .neg (.name "a"))) {funs := [],unchecked := true} regular 0 {} (initial (-128) (by decide)) fuel =
+      .ok (.ok (finished (initial (-128) (by decide)) .here
+        ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808,by decide⟩
+        ⟨-128,by decide⟩)) := by
+  rw [runStatement_neg C rc regular _ "a" 8 8 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named C rc regular "z" "a" 8 8 0 (by decide)
+    [] [] (.there .here) .here rfl rfl {funs := [],unchecked := true} {} (initial (-128) (by decide)) fuel
+    (-128) (by decide) rfl
+  have u : Source.IntTy.u256.wrap (-128) = 115792089237316195423570985008687907853269984665640564039457584007913129639808 := by decide +kernel
+  have v : (SignedWidthCasts.ty 8 (by decide)).wrap (128) = -128 := by decide +kernel
+  simpa only [u,v] using result
+
+/-- `unchecked { a = -a; }`: the actual helper reads the old operand and
+writes its existing slot, leaving z unchanged. -/
+theorem endpoint_self_alias_state (rc : ElabRec C) (fuel : Nat) :
+    runStatement C rc (.assign (.name "a") (.unop .neg (.name "a"))) {funs := [],unchecked := true} regular 0 {} (initial 7 (by decide)) fuel =
+      .ok (.ok (finished (initial 7 (by decide)) (.there .here) ⟨7,by decide⟩ ⟨-7,by decide⟩)) := by
+  rw [runStatement_neg C rc regular _ "a" 8 8 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named C rc regular "a" "a" 8 8 0 (by decide)
+    [] [] (.there .here) (.there .here) rfl rfl {funs := [],unchecked := true} {} (initial 7 (by decide)) fuel
+    7 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (7) = 7 := by decide +kernel
+  have v : (SignedWidthCasts.ty 8 (by decide)).wrap (-7) = -7 := by decide +kernel
+  simpa only [u,v] using result
+
+
+/-- R1 repair: the actual new helper reads 7 and writes -7 to the third caller
+slot, preserving se1=5 and both capture slots, for arbitrary callback and fuel. -/
+theorem endpoint_caller_alias (rc : ElabRec C) (fuel : Nat) :
+    runStatement C rc (.assign (.name "se01") (.unop .neg (.name "se01"))) {funs := [],unchecked := true} callerAliases 0 {} aliasState fuel =
+      .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .int,.val .int],
+        ⟨((aliasState.setLocal (.there (.there .here)) ⟨-7,by decide⟩).push
+          (t := .val .uint) ⟨7,by decide⟩).push (t := .val .int) ⟨-7,by decide⟩,
+          List.prefix_refl _⟩⟩) := by
+  rw [runStatement_neg C rc callerAliases "se01" "se01" 256 256 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named C rc callerAliases "se01" "se01" 256 256 0 (by decide)
+    [] [] (.there (.there .here)) (.there (.there .here)) rfl rfl
+    {funs := [],unchecked := true} {} aliasState fuel 7 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (7) = 7 := by decide +kernel
+  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-7) = -7 := by decide +kernel
+  simpa only [u,v] using result
+
+private def enumCollision : Contract :=
+  {vars := [],enums := [("uint",["A"]),("int",["B"]),("int8",["C"])]}
+private def enumAliasState : State enumCollision [.val .int,.val .int,.val .int] :=
+  (((State.init enumCollision).push (t := .val .int) ⟨7,by decide⟩).push
+    (t := .val .int) ⟨5,by decide⟩).push (t := .val .int) ⟨0,by decide⟩
+
+/-- R1 repair: the actual new helper reads 7 and writes -7 to the third caller
+slot, preserving se1=5 and both capture slots, for arbitrary callback and fuel. -/
+theorem endpoint_enum_alias (rc : ElabRec enumCollision) (fuel : Nat) :
+    runStatement enumCollision rc (.assign (.name "se01") (.unop .neg (.name "se01"))) {funs := [],unchecked := true} callerAliases 0 {} enumAliasState fuel =
+      .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .int,.val .int],
+        ⟨((enumAliasState.setLocal (.there (.there .here)) ⟨-7,by decide⟩).push
+          (t := .val .uint) ⟨7,by decide⟩).push (t := .val .int) ⟨-7,by decide⟩,
+          List.prefix_refl _⟩⟩) := by
+  rw [runStatement_neg enumCollision rc callerAliases "se01" "se01" 256 256 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named enumCollision rc callerAliases "se01" "se01" 256 256 0 (by decide)
+    [] [] (.there (.there .here)) (.there (.there .here)) rfl rfl
+    {funs := [],unchecked := true} {} enumAliasState fuel 7 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (7) = 7 := by decide +kernel
+  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-7) = -7 := by decide +kernel
+  simpa only [u,v] using result
+
+/-- A caller-written uint conversion retains the whole original body in a
+contract with a uint enum; this includes enum-before-cast errors and effects. -/
+theorem caller_enum_dispatch (rc : ElabRec enumCollision) (d a : String) :
+    statementRaw enumCollision rc (.assign (.name d) (.call "uint" [.name a])) =
+      elabStmtPWith enumCollision rc (.assign (.name d) (.call "uint" [.name a])) :=
+  statementRaw_cast enumCollision rc (.name d) "uint" [.name a]
+
+/-- Checked negation retains the original statement action, including all
+callback effects, counters, memo fields and errors. -/
+theorem endpoint_checked_fallback (rc : ElabRec C) (k : Nat) (memo : CallMemo) :
+    statementRaw C rc (.assign (.name "z") (.unop .neg (.name "a")))
+      {funs := [],unchecked := false} (regular,k) memo =
+    elabStmtPWith C rc (.assign (.name "z") (.unop .neg (.name "a")))
+      {funs := [],unchecked := false} (regular,k) memo := by
+  rw [statementRaw_dispatch]
+  rfl
+
+/-- The captured int16 value cannot be implicitly assigned to int8. -/
+private theorem captured_width_refusal (Γ : ECtx) (y : String)
+    (hy : Semantics.lookupBy y Γ = some (.val .int 16)) :
+    fitCheck C Γ .int 8 (.name y) =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  have ht := UncheckedQuotRemProducerV2.raw_name_type C Γ y .int 16 [] hy
+  simp [fitCheck,RawExpr.litVal?,ht]
+  rfl
+
+/-- The selected real endpoint still executes int16-to-int8 width refusal. -/
+theorem endpoint_width_refusal (rc : ElabRec C) (k : Nat) (memo : CallMemo) :
+    ∃ e, statementRaw C rc (.assign (.name "d") (.unop .neg (.name "a")))
+      {funs := [],unchecked := true} ([("d",.val .int 8),("a",.val .int 16)],k) memo = .error e := by
+  rw [statementRaw_run C rc _ "d" "a" 8 16 k [] [] _ memo rfl rfl rfl,
+    produceRaw_run C rc [("d",.val .int 8),("a",.val .int 16)] "d" "a" 16 8 k (by decide) [] [] (.there .here) .here rfl rfl]
+  refine ⟨"a int16 where a int8 is expected: write int8(…)", ?_⟩
+  rw [captured_width_refusal _ _ (by simp [Semantics.lookupBy])]
+  rfl
+
+/-- An int8 operand assigned to int16 still negates at int8 width: its minimum
+remains -128, rather than becoming +128 at the destination width. -/
+theorem endpoint_widening_minimum_state (rc : ElabRec C) (fuel : Nat) :
+    runStatement C rc (.assign (.name "z") (.unop .neg (.name "a"))) {funs := [],unchecked := true}
+      [("z",.val .int 16),("a",.val .int 8)] 0 {} (initial (-128) (by decide)) fuel =
+      .ok (.ok (finished (initial (-128) (by decide)) .here
+        ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808,by decide⟩
+        ⟨-128,by decide⟩)) := by
+  rw [runStatement_neg C rc [("z",.val .int 16),("a",.val .int 8)] "z" "a" 16 8 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named C rc [("z",.val .int 16),("a",.val .int 8)] "z" "a" 8 16 0 (by decide)
+    [] [] (.there .here) .here rfl rfl {funs := [],unchecked := true} {} (initial (-128) (by decide)) fuel
+    (-128) (by decide) rfl
+  have u : Source.IntTy.u256.wrap (-128) = 115792089237316195423570985008687907853269984665640564039457584007913129639808 := by decide +kernel
+  have v : (SignedWidthCasts.ty 8 (by decide)).wrap (128) = -128 := by decide +kernel
+  simpa only [u,v] using result
+
+/-- Actual legacy conversion dispatch selects the int enum before the cast,
+and refuses its signed operand before allocating a capture. -/
+theorem caller_enum_error (stmt : RawStmt → ElabM (SProg enumCollision))
+    (depth k : Nat) (sc : ElabScope) (memo : CallMemo) :
+    UncheckedQuotRemProducerV2.hoistDepth enumCollision stmt (depth+2)
+      (.call "int" [.name "a"]) sc (regular,k) memo =
+      .error "a int where a uint is expected" := by
+  exact UncheckedQuotRemProducerV2.hoistDepth_int_name_run enumCollision stmt depth
+    regular "a" 8 k [] (by decide) rfl (.there .here) (by decide) rfl sc memo
+
+private def mixedCaller : ECtx :=
+  [("z",.val .int 256),("se1",.val .uint 256),("se01",.val .int 256)]
+private def mixedState : State enumCollision [.val .int,.val .uint,.val .int] :=
+  (((State.init enumCollision).push (t := .val .int) ⟨7,by decide⟩).push
+    (t := .val .uint) ⟨5,by decide⟩).push (t := .val .int) ⟨0,by decide⟩
+
+/-- R1/R2 together: an original uint se1 cannot redirect signed se01, even
+with uint/int enum names. The actual endpoint writes z=-7 and preserves both. -/
+theorem endpoint_mixed_alias (rc : ElabRec enumCollision) (fuel : Nat) :
+    runStatement enumCollision rc (.assign (.name "z") (.unop .neg (.name "se01")))
+      {funs := [],unchecked := true} mixedCaller 0 {} mixedState fuel =
+      .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .uint,.val .int],
+        ⟨((mixedState.setLocal .here ⟨-7,by decide⟩).push
+          (t := .val .uint) ⟨7,by decide⟩).push (t := .val .int) ⟨-7,by decide⟩,
+          List.prefix_refl _⟩⟩) := by
+  rw [runStatement_neg enumCollision rc mixedCaller "z" "se01" 256 256 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named enumCollision rc mixedCaller "z" "se01" 256 256 0 (by decide)
+    [] [] (.there (.there .here)) .here rfl rfl
+    {funs := [],unchecked := true} {} mixedState fuel 7 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (7) = 7 := by decide +kernel
+  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-7) = -7 := by decide +kernel
+  simpa only [u,v] using result
+
+private def enumMinimum : State enumCollision [.val .int,.val .int] :=
+  ((State.init enumCollision).push (t := .val .int) ⟨-128,by decide⟩).push
+    (t := .val .int) ⟨0,by decide⟩
+
+/-- Generated int8 conversion wraps the minimum even when int8 and uint are
+enum names. Caller-written conversions retain their separate legacy route. -/
+theorem endpoint_enum_minimum (rc : ElabRec enumCollision) (fuel : Nat) :
+    runStatement enumCollision rc (.assign (.name "z") (.unop .neg (.name "a")))
+      {funs := [],unchecked := true} regular 0 {} enumMinimum fuel =
+      .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .int],
+        ⟨((enumMinimum.setLocal .here ⟨-128,by decide⟩).push (t := .val .uint)
+          ⟨115792089237316195423570985008687907853269984665640564039457584007913129639808,by decide⟩).push
+          (t := .val .int) ⟨-128,by decide⟩,List.prefix_refl _⟩⟩) := by
+  rw [runStatement_neg enumCollision rc regular "z" "a" 8 8 0 [] [] _ {} rfl rfl rfl]
+  have result := runRaw_named enumCollision rc regular "z" "a" 8 8 0 (by decide)
+    [] [] (.there .here) .here rfl rfl {funs := [],unchecked := true} {} enumMinimum fuel
+    (-128) (by decide) rfl
+  have u : Source.IntTy.u256.wrap (-128) = 115792089237316195423570985008687907853269984665640564039457584007913129639808 := by decide +kernel
+  have v : (SignedWidthCasts.ty 8 (by decide)).wrap (128) = -128 := by decide +kernel
+  simpa only [u,v] using result
+
 end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runProduced_named
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runRaw_named
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.caller_alias_repaired
+
+#print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runStatement_neg
+#print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.endpoint_mixed_alias
