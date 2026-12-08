@@ -496,4 +496,68 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
   rfl
 
 #print axioms ProducerPower.capture_writeback_chain
+private def wordEnum : Contract := { vars := [], enums := [("uint", ["A"])] }
+private def resultEnum : Contract := { vars := [], enums := [("int8", ["A"])] }
+
+/-- The actual transparent arm refuses a signed operand when an enum shadows
+uint. This is not a trace of the opaque public ordinary-call fallback. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("a", .val .int 8)]
+    "a" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Enum refusal precedes the fresh-name refusal that the integer cast would
+otherwise produce for se7 at counter7. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith wordEnum (elabRecCore wordEnum ()) (.call "uint" [.name "se7"])
+      scope ([("se7", .val .int 8)], 7) memo =
+      .error "a int where a uint is expected" := by
+  rw [ProducerPower.base_conversion_arm_run wordEnum [("se7", .val .int 8)]
+    "se7" 8 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- Without an enum collision, the selected arm derives one declaration and
+its complete state for arbitrary raw signed widths. -/
+example (width : Nat) (scope : ElabScope) (memo : CallMemo) :
+    hoistWith C (elabRecCore C ()) (.call "uint" [.name "a"])
+      scope ([("a", .val .int width)], 7) memo =
+      .ok ((([SStmt.of (ECtx.toNCtx [("a", .val .int width)])
+        (.declLocal .uint (.fresh "se" 7)
+          (some (.unop .toUint rfl rfl (.simple (.local .here)))))], .name "se7"),
+        ([("se7", .val .uint 256), ("a", .val .int width)], 8)), memo) := by
+  rw [ProducerPower.base_conversion_arm_run C [("a", .val .int width)]
+    "a" width 7 [] rfl .here rfl rfl scope memo]
+  rfl
+
+/-- An enum named int8 selects the enum capture of the actual wrapping power,
+including the operand alias, rather than the signed integer capture. -/
+example (scope : ElabScope) (memo : CallMemo) :
+    hoistWith resultEnum (elabRecCore resultEnum ())
+      (.call (tyName .int 8) [.binop .powW (.name "a") (.name "a")])
+      scope ([("a", .val .uint 8)], 7) memo =
+    enumCapture resultEnum 1 (.binop .powW (.name "a") (.name "a"))
+      scope ([("a", .val .uint 8)], 7) memo := by
+  rw [ProducerPower.hoist_signed_power_arm resultEnum 8 (by decide)]
+  rfl
+
+/-- Every originally supported signed width retains the integer capture when
+there is no enum collision; arbitrary names, locals, counter and memo remain. -/
+example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (base exponent : String) (scope : ElabScope) (names : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    hoistWith C (elabRecCore C ())
+      (.call (tyName .int width) [.binop .powW (.name base) (.name exponent)])
+      scope (names, counter) memo =
+    castCapture C (tyName .int width) (.binop .powW (.name base) (.name exponent))
+      scope (names, counter) memo := by
+  rw [ProducerPower.hoist_signed_power_arm C width valid]
+  rfl
+
+#print axioms ProducerPower.hoist_uint_name_arm
+#print axioms ProducerPower.hoist_signed_conversion_arm
+#print axioms ProducerPower.base_conversion_arm_run
+#print axioms ProducerPower.hoist_signed_power_arm
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
