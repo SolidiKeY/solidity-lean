@@ -36,7 +36,9 @@ def terminalPrefix {α : Type} (r : TRes α) (q : Prefix Event Outcome) :
 
 /-- Review condition on a legacy target policy: an exhausted run has one
 unfinished legacy prefix at every horizon. Without it no consistent rich
-policy can extend the legacy one with a terminal `exhausted`. -/
+policy can extend the legacy one with a terminal `exhausted` (`quiet_necessary`).
+For the V3 draft this is a condition on `i.target p` that the H3765 review must
+accept; this module does not establish it for any concrete interpretation. -/
 def ExhaustionQuiet {C : Contract} {Γ : Ctx} (p : Blk C Γ)
     (legacy : Total.ObservationPolicy (fun (e : State C Γ) (_ : Nat) => p.2.run e)) : Prop :=
   ∀ e, p.2.run e = .error .exhausted → ∀ n,
@@ -113,7 +115,7 @@ def policy {C : Contract} {Γ : Ctx} (p : Blk C Γ)
       exact Prefix.Le.refl _
     · exact terminalPrefix_le _ (legacy.consistent e n n' hn) hx
 
-/-- The policy satisfies the draft `targetProjection` law. -/
+/-- With `legacy := i.target p`, the draft `targetProjection` law. -/
 theorem policy_projection {C : Contract} {Γ : Ctx} (p : Blk C Γ)
     (legacy : Total.ObservationPolicy (fun (e : State C Γ) (_ : Nat) => p.2.run e))
     (quiet : ExhaustionQuiet p legacy) (e : State C Γ) (n : Nat) :
@@ -121,7 +123,7 @@ theorem policy_projection {C : Contract} {Γ : Ctx} (p : Blk C Γ)
       legacy.observe e n (fun _ => p.2.run e) :=
   forget_prefix _ _
 
-/-- The policy satisfies the draft `targetExhaustion` law. -/
+/-- With `legacy := i.target p`, the draft `targetExhaustion` law. -/
 theorem policy_exhausted {C : Contract} {Γ : Ctx} (p : Blk C Γ)
     (legacy : Total.ObservationPolicy (fun (e : State C Γ) (_ : Nat) => p.2.run e))
     (quiet : ExhaustionQuiet p legacy) (e : State C Γ) (n : Nat) :
@@ -162,6 +164,23 @@ theorem policy_unique {C : Contract} {Γ : Ctx} (p : Blk C Γ)
     rich.observe e n (fun _ => p.2.run e) =
       (policy p legacy quiet).observe e n (fun _ => p.2.run e) :=
   prefix_unique _ _ _ (hproj e n) (hexh e n)
+
+/-- `ExhaustionQuiet` is necessary: any consistent rich target policy meeting
+the two draft laws forces it on its legacy projection. -/
+theorem quiet_necessary {C : Contract} {Γ : Ctx} (p : Blk C Γ)
+    (legacy : Total.ObservationPolicy (fun (e : State C Γ) (_ : Nat) => p.2.run e))
+    (rich : Policy (fun (e : State C Γ) (_ : Nat) => p.2.run e))
+    (hproj : ∀ e n, forget (rich.observe e n (fun _ => p.2.run e)) =
+      legacy.observe e n (fun _ => p.2.run e))
+    (hexh : ∀ e n, (rich.observe e n (fun _ => p.2.run e)).final = some .exhausted ↔
+      p.2.run e = .error .exhausted) : ExhaustionQuiet p legacy := by
+  intro e hx n
+  have h0 := (hexh e 0).2 hx
+  have heq : rich.observe e n (fun _ => p.2.run e) = rich.observe e 0 (fun _ => p.2.run e) :=
+    (rich.consistent e 0 n (Nat.zero_le n)).final_eq h0
+  refine ⟨by rw [← hproj e n, ← hproj e 0, heq], ?_⟩
+  rw [← hproj e 0]
+  simp [forget, h0]
 
 end Solidity.Correctness.Lowering.Total.TargetTerminalDraft
 
