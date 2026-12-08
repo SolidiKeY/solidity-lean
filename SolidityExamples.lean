@@ -525,6 +525,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
 import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
+import Solidity.Examples.Lowering.Total.AnnotatedExpr.ConstantTransport
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.ExternalCall
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.IndexedAccess
 import Solidity.Examples.Lowering.Total.AnnotatedExpr.Projections
