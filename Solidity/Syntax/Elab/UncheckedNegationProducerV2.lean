@@ -11,8 +11,9 @@ The allocator reserves semantic variable indices, including noncanonical
 spellings such as `se01`; it does not reject or rename caller bindings.
 
 The helper computation and placement retain both actual captures and writeback.
-Runtime controls reuse the retained transport. The hook equations below do not
-yet prove preprocessing coverage; this interface is not frozen for adoption.
+Runtime controls reuse the retained transport. The original candidate hooks
+remain intact; `statementRaw` proves actual preprocessing and raw writeback.
+Public installation and consumer acceptance remain separate; this API is unfrozen.
 -/
 namespace Solidity.UncheckedNegationProducerV2
 
@@ -712,6 +713,533 @@ def statementHook (C : Contract) (rc : ElabRec C) (origin : RawStmt) : ElabM (SP
 /-- The final statement callback is preserved, rather than replaced or skipped. -/
 theorem withHook_final (C : Contract) (rc : ElabRec C) (origin : RawStmt) :
     (withHook C rc origin).elabStmt1 = rc.elabStmt1 := rfl
+
+/-- Resolve the first exact caller spelling, retaining its physical slot.
+Interpreted-name collisions never affect this search; metadata is retained. -/
+def rawFind (Γ : ECtx) (x : String) :
+    Option ((t : LocalTy) × Idx Γ.toNCtx.ctx t.toLTy) :=
+  match Γ with
+  | [] => none
+  | (y,t)::rest =>
+    if x = y then some ⟨t,.here⟩
+    else (rawFind rest x).map fun ⟨u,i⟩ => ⟨u,.there i⟩
+
+/-- The selected type is precisely the existing raw lookup, including failure
+and first-match shadowing; no canonical spelling premise is imposed. -/
+theorem rawFind_type (Γ : ECtx) (x : String) :
+    (rawFind Γ x).map (fun r => r.1) = Semantics.lookupBy x Γ := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    by_cases h : x = y
+    · simp [rawFind,Semantics.lookupBy,h]
+    · simp only [rawFind,Semantics.lookupBy,h,↓reduceIte]
+      rw [← ih]
+      cases rawFind Γ x <;> rfl
+
+/-- Exact raw lookup agrees with Source's first-string position, rather than
+with the possibly aliased intrinsic name lookup. -/
+theorem rawFind_position (Γ : ECtx) (x : String) :
+    (rawFind Γ x).map (fun r => r.2.toNat) = (Γ.map Prod.fst).idxOf? x := by
+  induction Γ with
+  | nil => rfl
+  | cons row Γ ih =>
+    rcases row with ⟨y,t⟩
+    by_cases h : x = y
+    · subst y; simp [rawFind,Idx.toNat,List.idxOf?_cons]
+    · simp only [rawFind,h,↓reduceIte,List.map_cons,List.idxOf?_cons]
+      simp only [show (y == x) = false from beq_eq_false_iff_ne.mpr (Ne.symm h),↓reduceIte]
+      rw [← ih]
+      cases rawFind Γ x <;> rfl
+
+/-- The first conversion reads the exact signed caller slot, then uses the
+existing declaration/allocation helper. Other operand forms retain the old cast. -/
+def uintCaptureRaw (C : Contract) (a : String) : ElabM (SProg C × RawExpr) := do
+  let Γ ← ctx
+  match rawFind Γ a with
+  | some ⟨.val .int _ _,ia⟩ =>
+    let x ← captureAs C "se" (.val .uint 256)
+    pure ([.of Γ.toNCtx (.declLocal .uint x
+      (some (.unop .toUint rfl rfl (.simple (.local ia)))))],.name (toString x))
+  | _ => castCapture C "uint" (.name a)
+
+/-- Named writeback uses the exact raw destination slot. The original width
+postprocessing runs before RHS checking; its checks remain after the write.
+Non-scalar/unavailable raw destinations retain the original assignment helper. -/
+def assignRaw (C : Contract) (rc : ElabRec C) (d r : String) : ElabM (SProg C) := do
+  let Γ ← ctx
+  match rawFind Γ d with
+  | some ⟨.val p _ _,id⟩ =>
+    let post ← narrowPost C (.name d) (.name r)
+    let v ← checkIn C Γ.toNCtx p (.name r)
+    pure ([.of Γ.toNCtx (.assignLocal id v)] ++ post)
+  | _ => elabStmt1With C rc (.assign (.name d) (.name r))
+
+/-- Consume the actual returned capture name without using the diagnostic
+printer. The non-name fallback retains the primitive statement computation. -/
+def assignCapturedRaw (C : Contract) (rc : ElabRec C) (d : String) : RawExpr → ElabM (SProg C)
+  | .name r => assignRaw C rc d r
+  | r => elabStmt1With C rc (.assign (.name d) r)
+
+/-- Corrected local production: raw caller resolution on both sides, actual
+captures, executed width refusal, and the retained signed conversion helper. -/
+def produceRaw (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) : ElabM (SProg C) :=
+  reserved C d a do
+    let (P,u) ← uintCaptureRaw C a
+    let (Q,z) ← castCapture C (tyName .int n) (.binop .subW (.num 0) u)
+    let R ← assignCapturedRaw C rc d z
+    pure (P ++ Q ++ R)
+
+/-- Actual raw first-capture computation, including executed declaration
+freshness, physical operand, full context, counter and memo. -/
+theorem uintCaptureRaw_run (C : Contract) (Γ : ECtx) (a : String) (n k : Nat)
+    (rows : List (String × Nat)) (ia : Idx Γ.toNCtx.ctx (.val .int))
+    (found : rawFind Γ a = some ⟨.val .int n rows,ia⟩)
+    (sc : ElabScope) (memo : CallMemo) :
+    uintCaptureRaw C a sc (Γ,k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" k)
+        (some (.unop .toUint rfl rfl (.simple (.local ia)))))],
+        .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k),.val .uint 256)::Γ,k+1)),memo)) := by
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  unfold uintCaptureRaw
+  rw [hc,found]
+  dsimp only
+  cases hf : checkFresh C Γ (toString (Var.fresh "se" k)) <;>
+    simp only [captureAs,freshCapture,declare,bind,pure,get,set,liftM,
+      ReaderT.bind,StateT.bind,StateT.get,StateT.set,ReaderT.pure,
+      StateT.pure,StateT.lift,Except.bind,Except.pure,getThe,
+      MonadStateOf.get,monadLift,MonadLift.monadLift,hf]
+
+/-- Actual raw writeback retains the original width refusal before checking
+its RHS. Raw destination lookup alone determines the physical write slot. -/
+theorem assignRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d r : String)
+    (p q : PrimTy) (nd nr k : Nat) (rd rr : List (String × Nat))
+    (id : Idx Γ.toNCtx.ctx (.val p))
+    (found : rawFind Γ d = some ⟨.val p nd rd,id⟩)
+    (hr : Semantics.lookupBy r Γ = some (.val q nr rr))
+    (sc : ElabScope) (memo : CallMemo) :
+    assignRaw C rc d r sc (Γ,k) memo = (do
+      fitCheck C Γ p nd (.name r)
+      let v ← check C Γ.toNCtx p (.name r)
+      pure (([SStmt.of Γ.toNCtx (.assignLocal id v)],(Γ,k)),memo)) := by
+  have hd : Semantics.lookupBy d Γ = some (.val p nd rd) := by
+    simpa only [found,Option.map_some] using (rawFind_type Γ d).symm
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) sc (Γ,k) memo = (do let ((v,st),m) ← x sc (Γ,k) memo; f v sc st m) := rfl
+  unfold assignRaw
+  rw [hc,found]
+  dsimp only
+  rw [run_bind,narrowPost_names C Γ d r p q nd nr k rd rr hd hr sc memo]
+  cases fitCheck C Γ p nd (.name r) <;> try rfl
+  cases hv : check C Γ.toNCtx p (.name r) <;>
+    simp only [checkIn,ElabM.lift,bind,ReaderT.bind,StateT.bind,StateT.lift,
+      pure,ReaderT.pure,StateT.pure,Except.bind,Except.pure,hv,List.append_nil]
+
+/-- Reservation also protects exact raw-name resolution under both captures.
+It neither coalesces nor rejects original caller spellings. -/
+theorem rawFind_after_captures (C : Contract) (Γ : ECtx) (sc : ElabScope)
+    (d a : String) (k n : Nat) (t : LocalTy) (id : Idx Γ.toNCtx.ctx t.toLTy)
+    (found : rawFind Γ d = some ⟨t,id⟩) :
+    let j := start C Γ sc d a k
+    rawFind ((toString (Var.fresh "se" (j+1)),.val .int n)::
+      (toString (Var.fresh "se" j),.val .uint 256)::Γ) d =
+      some ⟨t,.there (.there id)⟩ := by
+  dsimp only
+  have member : d ∈ occupied C Γ sc d a := by simp [occupied]
+  have distinct (j : Nat) (hj : start C Γ sc d a k ≤ j) :
+      d ≠ toString (Var.fresh "se" j) := by
+    intro h
+    exact allocation_ne C Γ sc d a d "se" k j member hj (by rw [h,se_identity])
+  simp only [rawFind,distinct _ (Nat.le_succ _),distinct _ (Nat.le_refl _),
+    ↓reduceIte,found,Option.map_some]
+
+/-- A raw binding always supplies its physical index. This derives the
+resolver witness from existing raw lookup, without a new admission premise. -/
+theorem rawFind_exists (Γ : ECtx) (a : String) (t : LocalTy)
+    (ha : Semantics.lookupBy a Γ = some t) :
+    ∃ i, rawFind Γ a = some ⟨t,i⟩ := by
+  have h := rawFind_type Γ a
+  cases hf : rawFind Γ a with
+  | none => simp [hf,ha] at h
+  | some result =>
+    rcases result with ⟨u,i⟩
+    simp only [hf,Option.map_some,ha,Option.some.injEq] at h
+    subst u
+    exact ⟨i,rfl⟩
+
+open UncheckedQuotRemProducerV2 in
+/-- After both actual captures, exact raw writeback selects the original slot
+and reads the new signed head. Width refusal is still executed. -/
+theorem assignRaw_after_captures (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (sc : ElabScope) (d a : String) (m n k : Nat)
+    (rows : List (String × Nat)) (id : Idx Γ.toNCtx.ctx (.val .int))
+    (found : rawFind Γ d = some ⟨.val .int m rows,id⟩) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    assignRaw C rc d y sc (after,j+2) memo = (do
+      fitCheck C after .int m (.name y)
+      pure (([SStmt.of after.toNCtx
+        (.assignLocal (.there (.there id)) (.simple (.local .here)))],(after,j+2)),memo)) := by
+  dsimp only
+  let j := start C Γ sc d a k
+  let y := toString (Var.fresh "se" (j+1))
+  let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+  have hd := rawFind_after_captures C Γ sc d a k n (.val .int m rows) id found
+  have hr : Semantics.lookupBy y after = some (.val .int n) := by simp [after,Semantics.lookupBy]
+  have ht : after.toNCtx.lookupTy (Var.ofName y) = some (.val .int) := by
+    simp only [after,scalar_capture_lookup,↓reduceIte]
+  have hi : after.toNCtx.idx (Var.ofName y) (.val .int) = .ok .here :=
+    scalar_capture_idx_same _ y y .int n rfl
+  rw [assignRaw_run C rc after d y .int .int m n (j+2) rows [] (.there (.there id)) hd hr sc memo,
+    name_check C after.toNCtx y .int .here ht hi]
+  rfl
+
+/-- Total stage equation: every actual error stops before subsequent stages;
+all successful contexts, counters and complete memos feed the continuation. -/
+theorem produceRaw_stages (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    produceRaw C rc n d a sc (Γ,k) memo = (do
+      let (((P,u),st₁),m₁) ← uintCaptureRaw C a sc (Γ,start C Γ sc d a k) memo
+      let (((Q,z),st₂),m₂) ← castCapture C (tyName .int n) (.binop .subW (.num 0) u) sc st₁ m₁
+      let ((R,st₃),m₃) ← assignCapturedRaw C rc d z sc st₂ m₂
+      pure ((P++Q++R,st₃),m₃)) := by
+  have run_three (f : ElabM (SProg C × RawExpr))
+      (g : RawExpr → ElabM (SProg C × RawExpr)) (h : RawExpr → ElabM (SProg C))
+      (st : ECtx × Nat) :
+      (do let (P,u) ← f
+          let (Q,z) ← g u
+          let R ← h z
+          pure (P++Q++R) : ElabM (SProg C)) sc st memo = (do
+        let (((P,u),st₁),m₁) ← f sc st memo
+        let (((Q,z),st₂),m₂) ← g u sc st₁ m₁
+        let ((R,st₃),m₃) ← h z sc st₂ m₂
+        pure ((P++Q++R,st₃),m₃)) := rfl
+  rw [produceRaw,reserved_run]
+  exact run_three (uintCaptureRaw C a)
+    (fun u => castCapture C (tyName .int n) (.binop .subW (.num 0) u))
+    (fun z => assignCapturedRaw C rc d z) _
+
+/-- Complete corrected production from actual raw lookups: declarations,
+writeback, metadata, counter and memo. No interpreted caller-name lookup is a
+premise; `rawFind_position` identifies each input index with Source's position. -/
+theorem produceRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a : String)
+    (n m k : Nat) (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat)) (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    produceRaw C rc n d a sc (Γ,k) memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((emitted C Γ n j ia id,(after,j+2)),memo)) := by
+  dsimp only [emitted]
+  rw [produceRaw_stages,uintCaptureRaw_run C Γ a n _ ra ia ha,
+    checkFresh_reserved C Γ sc d a k _ (Nat.le_refl _)]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [int_capture_after_uint C Γ sc d a n k valid memo]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [assignCapturedRaw,assignRaw_after_captures C rc Γ sc d a m n k rd id hd memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1)))) <;> rfl
+
+/-- Place the actual raw-resolving helper and retain every elaboration output. -/
+def placedRaw (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    Except String ((Blk C Γ.toNCtx.ctx × (ECtx × Nat)) × CallMemo) := do
+  let ((ss,st),memo') ← produceRaw C rc n d a sc (Γ,k) memo
+  let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss
+  pure ((program,st),memo')
+
+/-- Placement is bound to the actual repaired producer, not an independently
+constructed program. Both temporary slots and all elaboration outputs remain. -/
+theorem placedRaw_run (C : Contract) (rc : ElabRec C)
+    (Γ : ECtx) (d a : String) (n m k : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256)
+    (ra rd : List (String × Nat))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩)
+    (sc : ElabScope) (memo : CallMemo) :
+    let j := start C Γ sc d a k
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::
+      (toString (Var.fresh "se" j),.val .uint 256)::Γ
+    placedRaw C rc n d a sc Γ k memo = (do
+      fitCheck C after .int m (.name y)
+      pure ((⟨.val .int::.val .uint::Γ.toNCtx.ctx,
+        .cons (.declLocal .uint (.fresh "se" j)
+          (some (.unop .toUint rfl rfl (.simple (.local ia)))))
+          (.cons (.declLocal .int (.fresh "se" (j+1))
+            (some (UncheckedEntryV2.signedWord n (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))))
+            (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩,
+        (after,j+2)),memo)) := by
+  dsimp only
+  rw [placedRaw,produceRaw_run C rc Γ d a n m k valid ra rd ia id ha hd sc memo]
+  cases fitCheck C
+    ((toString (Var.fresh "se" (start C Γ sc d a k + 1)),.val .int n)::
+      (toString (Var.fresh "se" (start C Γ sc d a k)),.val .uint 256)::Γ)
+    .int m (.name (toString (Var.fresh "se" (start C Γ sc d a k + 1))))
+  all_goals simp only [bind,Except.bind,pure,Except.pure]
+  rw [chain_emitted]
+
+/-- Actual unchecked unary normalization uses the operand width, for every
+caller metadata table and contract, including enum-name collisions. -/
+theorem narrow_neg_name (C : Contract) (Γ : ECtx) (a : String) (n : Nat)
+    (rows : List (String × Nat))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n rows)) :
+    narrowPure C true Γ (.unop .neg (.name a)) =
+      .ok (.call (tyName .int n) [.binop .subW (.num 0) (.call "uint" [.name a])]) := by
+  have ht : intTyOf C Γ (.unop .neg (.name a)) = some (.int,n) :=
+    UncheckedQuotRemProducerV2.raw_name_type C Γ a .int n rows ha
+  rw [narrowPure_unop, (narrowPure_other C true Γ).2.1]
+  change narrowWrapNode C true Γ (.unop .neg (.name a)) = _
+  rw [narrowWrapNode,ht]
+  rfl
+
+/-- Byte preprocessing leaves named negation intact even with destination
+byte metadata; no metadata-emptiness premise is required. -/
+theorem bytes_neg_name (C : Contract) (Γ : ECtx) (d a : String) :
+    bytesStmt C Γ (.assign (.name d) (.unop .neg (.name a))) =
+      .ok (.assign (.name d) (.unop .neg (.name a))) := by
+  simp only [bytesStmt,RawStmt.mapExprsM,bytesPure_unop,bytesPure_other]
+  change (do
+    let r ← toBytesAt? C Γ (bytesOf? C Γ (.name d))
+      (.unop .neg (.name a)) (.unop .neg (.name a))
+    pure (RawStmt.assign (.name d) r)) = _
+  cases bytesOf? C Γ (.name d) <;> rfl
+
+/-- Actual preprocessing reaches the generated unary tree at the operand width and retains the complete existing
+post-hoist continuation. No hoist result, shape-check success or emission is assumed. -/
+theorem preprocess_neg_name (C : Contract) (rc : ElabRec C) (Γ : ECtx) (d a : String) (m n : Nat)
+    (rd ra : List (String × Nat))
+    (k : Nat) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    elabStmtPWith C rc (.assign (.name d) (.unop .neg (.name a))) sc (Γ, k) memo =
+      (do
+        let (P, s) ← rc.hoistStmt (.assign (.name d)
+          (.call (tyName .int n) [.binop .subW (.num 0) (.call "uint" [.name a])]))
+        let Γ' ← ctx
+        match s with
+        | .declStorage T _ (some e) | .declMemory T _ (some e) =>
+          ElabM.lift (shapeCheck C Γ' (← ElabM.lift (elabTyW C T)).2 e)
+        | .assign l r =>
+          if (widthPath? C Γ' l).any (fun (entry : List (String × Nat) × String × Ty) =>
+              match entry with | (_,_,t) => t matches .ref _) then
+            match synth C Γ'.toNCtx l with
+            | .ok (.path (.ref _) (.loc _)) => ElabM.lift (storageCopyShape C Γ' (placeShape C Γ' l) r)
+            | _ => ElabM.lift (shapeCheck C Γ' (placeShape C Γ' l) r)
+        | _ => pure ()
+        let P ← pure (P ++ (← rc.elabStmt1 s))
+        match s with
+        | .declStorage T x _ | .declMemory T x _ | .declStoragePush T x _ =>
+          declareShape x (← ElabM.lift (elabTyW C T)).2
+        | _ => pure ()
+        pure P) sc (Γ, k) memo := by
+  let raw := RawStmt.assign (.name d)
+    (.unop .neg (.name a))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ou (fs : List (Name × FunDecl)) :
+      RawExpr.orderNamed fs (.unop .neg (.name a)) = .ok (.unop .neg (.name a)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q,hq⟩ := fuel (.unop .neg (.name a))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ou]
+    rfl
+  have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_unop, fnPure_other]
+    rfl
+  have bytes : bytesStmt C Γ raw = .ok raw := bytes_neg_name C Γ d a
+  let rewritten := RawStmt.assign (.name d)
+    (.call (tyName .int n) [.binop .subW (.num 0) (.call "uint" [.name a])])
+  have narrowed : raw.mapExprsM (narrowPure C sc.unchecked Γ) = .ok rewritten := by
+    simp only [raw,rewritten,RawStmt.mapExprsM,unc,narrowPure_other,
+      narrow_neg_name C Γ a n ra ha,pure_bind]
+    rfl
+  have wp (x : String) (v : Nat) (rs : List (String × Nat))
+      (hx : Semantics.lookupBy x Γ = some (.val .int v rs)) :
+      widthPath? C Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d m rd hd
+  have ua : narrowWhole C Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a n ra ha]
+  have ud : narrowWhole C Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ, k) memo = f Γ sc (Γ, k) memo := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change elabStmtPWith C rc raw sc (Γ, k) memo = _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_unop, ud, ua, Option.orElse, pure_bind,
+    read_run, ctx_run, narrowed, lift_ok, bind_pure_comp]
+  apply congrArg (fun action : ElabM (SProg C) => action sc (Γ,k) memo)
+  apply congrArg (fun f => rc.hoistStmt rewritten >>= f)
+  funext out
+  rcases out with ⟨P,s⟩
+  apply congrArg (fun f => ctx >>= f)
+  funext next
+  cases s <;> try rfl
+  case assign l r =>
+    dsimp only
+    cases h : widthPath? C next l with
+    | none => rfl
+    | some row =>
+      rcases row with ⟨rows,key,t⟩
+      cases t <;> try rfl
+      case ref R =>
+        cases hs : synth C next.toNCtx l with
+        | error e => rfl
+        | ok e =>
+          cases e <;> try rfl
+          case path t path =>
+            cases t <;> try rfl
+            case ref R => cases path <;> rfl
+  case declStorage T x init => cases init <;> rfl
+  case declMemory T x init => cases init <;> rfl
+
+/-- Recognize only the generated conversion tree at the chosen operand width. -/
+def generatedNeg (d a : String) (n : Nat) : RawStmt → Bool
+  | .assign (.name d') (.call f [.binop .subW (.num 0) (.call "uint" [.name a'])]) =>
+    d' == d && a' == a && f == tyName .int n
+  | _ => false
+
+/-- The original unary statement, distinct from a caller-written conversion. -/
+def originalNeg (d a : String) : RawStmt → Bool
+  | .assign (.name d') (.unop .neg (.name a')) => d' == d && a' == a
+  | _ => false
+
+/-- Defer only generated negation to a raw-resolving final continuation.
+Internal per-origin record; install through `statementRaw`, whose guards
+are required. The record needs no memo marker or counter sentinel.
+Generated casts are primitive operations, not caller-written enum conversions. -/
+def withRawHook (C : Contract) (rc : ElabRec C) (n : Nat) (d a : String) : ElabRec C :=
+  {rc with
+    hoistStmt := fun s => if generatedNeg d a n s then
+      pure ([],.assign (.name d) (.unop .neg (.name a))) else rc.hoistStmt s
+    elabStmt1 := fun s => if originalNeg d a s then produceRaw C rc n d a else rc.elabStmt1 s}
+
+/-- Actual preprocessing and post-hoist checks reach the repaired helper once.
+All widths and metadata are retained, and enums are unrestricted. This is a
+repair of generated casts, not equivalence to their old enum dispatch. -/
+theorem withRawHook_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    elabStmtPWith C (withRawHook C rc n d a)
+      (.assign (.name d) (.unop .neg (.name a))) sc (Γ,k) memo =
+      produceRaw C rc n d a sc (Γ,k) memo := by
+  rw [preprocess_neg_name C _ Γ d a m n rd ra k sc memo unc hd ha]
+  simp only [withRawHook,generatedNeg,originalNeg,beq_self_eq_true,Bool.and_self,
+    ↓reduceIte,pure_bind]
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  rw [hc]
+  have wd : widthPath? C Γ (.name d) = none := by simp [widthPath?,hd]
+  simp only [wd,Option.any,Bool.false_eq_true,↓reduceIte,pure_bind,
+    List.nil_append,bind_pure]
+
+/-- Additive statement endpoint: install the corrected record for unchecked
+signed local negation; every other input retains the existing statement body.
+Neither enum names nor caller aliasing are grounds for rejecting an input. -/
+def statementRaw (C : Contract) (rc : ElabRec C) (origin : RawStmt) : ElabM (SProg C) := do
+  let sc ← read
+  let Γ ← ctx
+  match origin with
+  | .assign (.name d) (.unop .neg (.name a)) =>
+    match Semantics.lookupBy a Γ, Semantics.lookupBy d Γ with
+    | some (.val .int n _), some (.val .int _ _) =>
+      if sc.unchecked then elabStmtPWith C (withRawHook C rc n d a) origin
+      else elabStmtPWith C rc origin
+    | _, _ => elabStmtPWith C rc origin
+  | _ => elabStmtPWith C rc origin
+
+/-- Exact selected production endpoint, derived through the actual statement
+body. No generated-tree, callback-equality or emitted-program premise remains. -/
+theorem statementRaw_run (C : Contract) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    statementRaw C rc (.assign (.name d) (.unop .neg (.name a))) sc (Γ,k) memo =
+      produceRaw C rc n d a sc (Γ,k) memo := by
+  have hr {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ,k) memo = f sc sc (Γ,k) memo := rfl
+  have hc {α : Type} (f : ECtx → ElabM α) :
+      (ctx >>= f) sc (Γ,k) memo = f Γ sc (Γ,k) memo := rfl
+  unfold statementRaw
+  rw [hr,hc]
+  simp only [ha,hd,unc,↓reduceIte]
+  exact withRawHook_run C rc Γ d a m n k rd ra sc memo unc hd ha
+
+/-- Total dispatch contract, preserving the original statement action on all
+unmatched forms or contexts, with their complete effects and errors. -/
+theorem statementRaw_dispatch (C : Contract) (rc : ElabRec C) (origin : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    statementRaw C rc origin sc (Γ,k) memo =
+      (match origin with
+      | .assign (.name d) (.unop .neg (.name a)) =>
+        match Semantics.lookupBy a Γ, Semantics.lookupBy d Γ with
+        | some (.val .int n _), some (.val .int _ _) =>
+          if sc.unchecked then elabStmtPWith C (withRawHook C rc n d a) origin
+          else elabStmtPWith C rc origin
+        | _, _ => elabStmtPWith C rc origin
+      | _ => elabStmtPWith C rc origin) sc (Γ,k) memo := rfl
+
+/-- Caller-written conversions retain the entire existing body, including
+its enum-before-cast dispatch. Generated casts are selected only by origin. -/
+theorem statementRaw_cast (C : Contract) (rc : ElabRec C) (l : RawExpr)
+    (f : String) (args : List RawExpr) :
+    statementRaw C rc (.assign l (.call f args)) =
+      elabStmtPWith C rc (.assign l (.call f args)) := by
+  cases l <;> rfl
+
+/-- Place statements emitted by the actual corrected statement endpoint. -/
+def placedStatement (C : Contract) (rc : ElabRec C) (origin : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    Except String ((Blk C Γ.toNCtx.ctx × (ECtx × Nat)) × CallMemo) := do
+  let ((ss,st),memo'') ← statementRaw C rc origin sc (Γ,k) memo
+  let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx ss
+  pure ((program,st),memo'')
+
+/-- The selected statement endpoint inherits the proved actual placement,
+including full elaboration outputs, counter, memo and every failure. -/
+theorem placedStatement_neg (C : Contract) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n k : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    placedStatement C rc (.assign (.name d) (.unop .neg (.name a))) sc Γ k memo =
+      placedRaw C rc n d a sc Γ k memo := by
+  rw [placedStatement,statementRaw_run C rc Γ d a m n k rd ra sc memo unc hd ha]
+  rfl
 
 /-- Scope exit follows the existing unchecked-branch protocol: restore the
 caller locals, retain the final counter, and pass the complete memo through. -/

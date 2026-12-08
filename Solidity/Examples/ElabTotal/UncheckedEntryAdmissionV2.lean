@@ -203,4 +203,227 @@ private theorem signed_loop_boundary_run {C : Contract} {Γ : Ctx} (σ : State C
   rw [state_free true, state_free false]
   decide +kernel
 
+/-- Rewrite a local loop's specification expressions before its condition. -/
+private def map_loop_pair (f : RawExpr → Except String RawExpr)
+    (a : RawLoopSpec) (c : RawExpr) : Except String (RawLoopSpec × RawExpr) := do
+  let a' ← a.mapM f
+  let c' ← f c
+  pure (a', c')
+
+/-- Exact loop mapping, including either refusal; the body is not traversed. -/
+private theorem map_loop_complete (f : RawExpr → Except String RawExpr)
+    (a : RawLoopSpec) (c : RawExpr) (body : List RawStmt) :
+    (RawStmt.loop a c body).mapExprsM f =
+      (do let (a', c') ← map_loop_pair f a c; pure (.loop a' c' body)) := by
+  simp only [RawStmt.mapExprsM, map_loop_pair, bind_assoc, pure_bind]
+
+/-- Byte preprocessing has no extra local-loop wrapper or new refusal. -/
+private theorem bytes_loop_complete (C : Contract) [FreshNames] (Γ : ECtx)
+    (a : RawLoopSpec) (c : RawExpr) (body : List RawStmt) :
+    bytesStmt C Γ (.loop a c body) =
+      (do let (a', c') ← map_loop_pair (bytesPure C Γ) a c; pure (.loop a' c' body)) := by
+  simp only [bytesStmt, bind_pure]
+  exact map_loop_complete _ _ _ _
+
+/-- The concrete structural hoister leaves every local-loop input and state intact. -/
+private theorem hoist_loop_complete (C : Contract) [FreshNames] (rc : ElabRec C)
+    (a : RawLoopSpec) (c : RawExpr) (body : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistStmtWith C rc (.loop a c body) sc st memo =
+      .ok ((([], .loop a c body), st), memo) := rfl
+
+/-- The existing ordered whole-use refusal traversal, in either elaboration monad. -/
+private def local_loop_whole {m : Type → Type} [Monad m] [MonadExceptOf String m]
+    (C : Contract) [FreshNames] (Γ : ECtx) (es : List RawExpr) : m Unit := do
+  for e in es do
+    if let some w := narrowWholeUse? C Γ e then
+      throw s!"{w.toStr} has a narrow element, key or value: it is used through an index, \
+        `.length`, `.push`, `.pop` or `delete`, or whole where the same narrow positions are \
+        expected, not whole"
+
+/-- Whole-use validation returns the original complete state or its first exact error. -/
+private theorem local_loop_whole_run (C : Contract) [FreshNames] (Γ : ECtx)
+    (es : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    local_loop_whole (m := ElabM) C Γ es sc st memo =
+      (local_loop_whole (m := Except String) C Γ es).map (fun _ => (((), st), memo)) := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    cases h : narrowWholeUse? C Γ e <;>
+      simp only [local_loop_whole, List.forIn_cons, h]
+    all_goals first | exact ih | rfl
+
+/-- Existing local-loop prefix, retaining syntax on both sides of narrowing. -/
+private def local_loop_prefix (C : Contract) [FreshNames] (sc : ElabScope) (Γ : ECtx)
+    (a : RawLoopSpec) (c : RawExpr) :
+    Except String ((RawLoopSpec × RawExpr) × (RawLoopSpec × RawExpr)) := do
+  let (a, c) ← map_loop_pair (RawExpr.orderNamed sc.funs) a c
+  let (a, c) ← map_loop_pair (fnPure C Γ) a c
+  let (a, c) ← map_loop_pair (bytesPure C Γ) a c
+  local_loop_whole C Γ (a.exprs ++ [c])
+  let post ← map_loop_pair (narrowPure C sc.unchecked Γ) a c
+  pure ((a, c), post)
+
+/-- The actual local-loop prefix and continuation, without a successful-prefix premise. -/
+private theorem local_loop_prefix_complete (C : Contract) [FreshNames] (rc : ElabRec C)
+    (a : RawLoopSpec) (c : RawExpr) (body : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmtPWith C {rc with hoistStmt := hoistStmtWith C rc} (.loop a c body) sc st memo =
+      (do let (_, (a', c')) ← local_loop_prefix C sc st.1 a c
+          rc.elabStmt1 (.loop a' c' body) sc st memo) := by
+  unfold elabStmtPWith
+  conv => lhs; whnf
+  rw [map_loop_complete]
+  unfold local_loop_prefix
+  cases ho : map_loop_pair (RawExpr.orderNamed sc.funs) a c with
+  | error err => rfl
+  | ok pair =>
+    rcases pair with ⟨a1, c1⟩
+    conv => lhs; whnf
+    conv => rhs; dsimp only [bind, Except.bind, pure, Except.pure]
+    rw [map_loop_complete]
+    cases hf : map_loop_pair (fnPure C st.1) a1 c1 with
+    | error err => rfl
+    | ok pair =>
+      rcases pair with ⟨a2, c2⟩
+      conv => lhs; whnf
+      conv => rhs; dsimp only [bind, Except.bind, pure, Except.pure]
+      rw [bytes_loop_complete C st.1 a2 c2 body]
+      cases hb : map_loop_pair (bytesPure C st.1) a2 c2 with
+      | error err => rfl
+      | ok pair =>
+        rcases pair with ⟨a3, c3⟩
+        conv => lhs; whnf
+        conv => rhs; dsimp only [bind, Except.bind, pure, Except.pure]
+        cases hunc : sc.unchecked <;> simp only [Bool.false_eq_true, if_false]
+        all_goals conv => lhs; whnf
+        all_goals simp only [List.forIn_map, RawStmt.exprs, Bool.false_eq_true, if_false]
+        all_goals
+          have hw := local_loop_whole_run C st.1 (a3.exprs ++ [c3]) sc st memo
+          conv at hw => lhs; unfold local_loop_whole
+          have hu : (fun _ : Unit => (pure () : ElabM Unit)) = pure := by
+            funext u; cases u; rfl
+          simp only [hu, bind_pure] at hw
+          erw [hw]
+          cases hv : local_loop_whole (m := Except String) C st.1 (a3.exprs ++ [c3]) with
+          | error err => rfl
+          | ok value =>
+            cases value
+            conv => lhs; whnf
+            conv => rhs; dsimp only [bind, Except.bind, pure, Except.pure]
+            rw [map_loop_complete]
+            simp only [hunc]
+            cases hn : map_loop_pair (narrowPure C sc.unchecked st.1) a3 c3 with
+            | error err => simp only [hunc] at hn; rw [hn]; rfl
+            | ok pair =>
+              rcases pair with ⟨a4, c4⟩
+              simp only [hunc] at hn
+              rw [hn]
+              conv => lhs; whnf
+              conv => rhs; whnf
+              cases he : rc.elabStmt1 (.loop a4 c4 body) sc st memo <;> simp only [he]
+              all_goals rfl
+
+
+/-- The existing comparison checker, retaining literal-directed operand selection. -/
+private def comparison_value (C : Contract) [FreshNames] (Γ : NCtx) (a b : RawExpr) :
+    Except String (Val C Γ.ctx .bool) := do
+  let t ← if a.isLit then synth C Γ b else synth C Γ a
+  let some ⟨p, _⟩ := t.toVal? |
+    throw s!"{(if a.isLit then b else a).toStr}: an operand of reference type {t.ty}"
+  match h : BinOp.lt.accepts p with
+  | true => pure (.binop .lt h rfl (← check C Γ p a) (← check C Γ p b))
+  | false => throw s!"operator {BinOp.sym .lt} does not take {p.toStr}"
+
+/-- Less-than is never rational constant arithmetic, even with literal operands. -/
+private theorem comparison_not_constant (a b : RawExpr) :
+    (RawExpr.binop .lt a b).constRat? = none := by
+  simp only [RawExpr.constRat?]
+  cases a.constRat? <;> cases b.constRat? <;> rfl
+
+/-- Synthesis retains the comparison result and every operand refusal. -/
+private theorem comparison_synth_complete (C : Contract) [FreshNames]
+    (Γ : NCtx) (a b : RawExpr) :
+    synth C Γ (.binop .lt a b) =
+      (comparison_value C Γ a b).map (TExpr.val .bool) := by
+  have hp : (BinOp.lt == BinOp.pow) = false := rfl
+  have hr : (BinOp.lt == BinOp.shr) = false := rfl
+  have hl : (BinOp.lt == BinOp.shl) = false := rfl
+  rw [synth]
+  simp only [comparison_not_constant, Bool.not_false, Bool.and_true,
+    hp, hr, hl, Bool.and_false, Bool.false_eq_true, if_false, pure_bind]
+  unfold comparison_value
+  cases a.isLit <;> simp only [Bool.false_eq_true, if_false, if_true]
+  case false =>
+    cases hs : synth C Γ a with
+    | error err => rfl
+    | ok t =>
+      cases ht : t.toVal? with
+      | none => simp only [bind, Except.bind, ht, Except.map]; rfl
+      | some pv =>
+        rcases pv with ⟨p, v⟩
+        simp only [bind, Except.bind, ht, Except.map]
+        cases p with
+        | bool => rfl
+        | uint => cases check C Γ .uint a <;> cases check C Γ .uint b <;> rfl
+        | int => cases check C Γ .int a <;> cases check C Γ .int b <;> rfl
+  case true =>
+    cases hs : synth C Γ b with
+    | error err => rfl
+    | ok t =>
+      cases ht : t.toVal? with
+      | none => simp only [bind, Except.bind, ht, Except.map]; rfl
+      | some pv =>
+        rcases pv with ⟨p, v⟩
+        simp only [bind, Except.bind, ht, Except.map]
+        cases p with
+        | bool => rfl
+        | uint => cases check C Γ .uint a <;> cases check C Γ .uint b <;> rfl
+        | int => cases check C Γ .int a <;> cases check C Γ .int b <;> rfl
+
+  all_goals intro h; cases h
+
+/-- Exact comparison checking, including operand selection and every refusal. -/
+private theorem comparison_value_complete (C : Contract) [FreshNames]
+    (Γ : NCtx) (a b : RawExpr) :
+    check C Γ .bool (.binop .lt a b) = comparison_value C Γ a b := by
+  rw [check]
+  simp only [comparison_not_constant, BinOp.isArith, Bool.and_false,
+    Bool.false_eq_true, if_false, pure_bind]
+  rw [checkVia, comparison_synth_complete]
+  cases comparison_value C Γ a b <;> rfl
+
+/-- The comparison lift retains complete elaboration state on success and exact errors. -/
+private theorem comparison_lift_complete (C : Contract) [FreshNames]
+    (Γ : NCtx) (a b : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    checkIn (C := C) Γ .bool (.binop .lt a b) sc st memo =
+      (comparison_value C Γ a b).map (fun v => ((v, st), memo)) := by
+  rw [checkIn, comparison_value_complete]
+  cases comparison_value C Γ a b <;> rfl
+
+/-- The actual comparison probe threads its returned memo through the entire continuation. -/
+private theorem comparison_probe_then_complete (C : Contract) [FreshNames] {α : Type}
+    (hoist : RawExpr → ElabM (SProg C × RawExpr))
+    (Γ : NCtx) (a b : RawExpr) (next : Val C Γ.ctx .bool → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (loopExprWith C hoist Γ .bool (.binop .lt a b) "condition" >>= next) sc st memo =
+      match hoist (.binop .lt a b) sc st memo with
+      | .error err => .error err
+      | .ok (((P, _), _), afterMemo) =>
+        if P.isEmpty then
+          match comparison_value C Γ a b with
+          | .error err => .error err
+          | .ok value => next value sc st afterMemo
+        else
+          .error s!"{(RawExpr.binop .lt a b).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+            a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [loop_probe_complete_run, comparison_value_complete]
+  cases h : hoist (.binop .lt a b) sc st memo with
+  | error err => rfl
+  | ok output =>
+    rcases output with ⟨⟨⟨P, rewritten⟩, after⟩, afterMemo⟩
+    cases empty : P.isEmpty <;> simp only [empty, Bool.false_eq_true, if_false, if_true]
+    cases comparison_value C Γ a b <;> rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
