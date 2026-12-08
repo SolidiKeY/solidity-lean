@@ -44,7 +44,7 @@ theorem fresh (k : ScalarKind) :
     ScalarInitializerConversion C k S (source "x") "x" "z" u16 .uint 16 []
       (ec "x") 1 ([.of (ec "x").toNCtx (.declLocal .uint (.fresh "se" 1)
         (some (.simple (.local (.there .here)))))], .name "se1") after 2 := by
-  obtain ⟨σ, lookup, _, _, result⟩ := capture_scalar_initializer_conversion C k S
+  obtain ⟨σ, lookup, _, _, _, result⟩ := capture_scalar_initializer_conversion C k S
     (ec "x") (source "x") (context "x") "x" "z" .uint 16 [] rfl rfl fresh_capture
   cases Option.some.inj lookup
   exact result
@@ -53,7 +53,7 @@ theorem fresh (k : ScalarKind) :
 theorem kept (k : ScalarKind) :
     ScalarInitializerConversion C k S (source "se7") "se7" "z" u16 .uint 16 []
       (ec "se7") 9 ([], .name "se7") (ec "se7") 9 := by
-  obtain ⟨σ, lookup, _, _, result⟩ := capture_scalar_initializer_conversion C k S
+  obtain ⟨σ, lookup, _, _, _, result⟩ := capture_scalar_initializer_conversion C k S
     (ec "se7") (source "se7") (context "se7") "se7" "z" .uint 16 [] rfl rfl kept_capture
   cases Option.some.inj lookup
   exact result
@@ -133,4 +133,18 @@ theorem widening_boundary : ∃ sd, StmtD.inferSimple S (k := .body)
   rcases ((fresh (int false 32)).accepted C unchanged).2.2 with bad | ⟨_, inferred⟩
   · cases bad
   · exact inferred
+
+/-- Exact width and signedness: any slot read at `uint16` is an unsigned 16-bit primitive. -/
+theorem exact_slot {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    (binding : RetainedBinding (.val p bits rows) u16) : p = .uint ∧ bits = 16 :=
+  binding.int_exact
+
+/-- The widened `uint32` and the signed `int16` are not readings of the captured `se1` slot:
+Source accepts `uint32 z = se1`, but the capture itself corresponds only at `uint16`. -/
+theorem slot_not_converted :
+    ¬ RetainedBinding (.val .uint 16 []) (int false 32).ty ∧
+    ¬ RetainedBinding (.val .uint 16 []) (int true 16).ty := by
+  constructor <;> intro reading <;> have slot := reading.int_exact
+  · cases slot.2
+  · cases slot.1
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion

@@ -80,6 +80,50 @@ theorem ScalarDeclResult.refused {k : ScalarKind} {S : Source.Ctx}
 
 variable (C : Contract) [FreshNames]
 
+omit [FreshNames] in
+private theorem erased_int {S : Source.Ctx} {loc raw model canonical t τ}
+    (witness : ErasedWitness C S loc raw model canonical t τ) (i : Source.IntTy)
+    (type : τ = .int i) :
+    model = .prim (if i.signed then .int else .uint) ∧
+      canonical = if i.bits = 256 then [] else [("", i.bits)] := by
+  cases witness with
+  | existing structural =>
+    cases structural with
+    | atom spelling shape child => cases shape <;> cases type <;> exact ⟨rfl, rfl⟩
+    | _ => cases type
+  | _ => cases type
+
+omit [FreshNames] in
+/-- Exact width and signedness: a retained scalar slot read at a Source integer type has
+that type's primitive and bit width, whatever other rows it keeps. -/
+theorem RetainedBinding.int_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    {i : Source.IntTy} (binding : RetainedBinding (.val p bits rows) (.int i)) :
+    p = (if i.signed then .int else .uint) ∧ bits = i.bits := by
+  generalize slotEq : LocalTy.val p bits rows = slot at binding
+  generalize type : STy.int i = τ at binding
+  cases binding with
+  | existing relation =>
+    cases relation with
+    | scalar scalar =>
+      cases scalar with
+      | ofKind j ws markers =>
+        cases j with
+        | integer => cases type; cases slotEq; exact ⟨rfl, rfl⟩
+        | address payable => cases payable <;> cases type
+        | _ => cases type
+    | enumeration | function => cases type
+    | storage | memory => cases slotEq
+  | scalar C S witness retained =>
+    cases slotEq
+    obtain ⟨model, canonical⟩ := erased_int C witness i type.symm
+    cases model
+    subst canonical
+    have width := congrArg Prod.fst (retained "" (by simp [metadataPositions]))
+    refine ⟨rfl, ?_⟩
+    by_cases full : i.bits = 256 <;>
+      simpa [rowObservation, Semantics.lookupBy, full] using width.symm
+  | _ => cases slotEq
+
 /-- Postcondition of capturing the scalar initializer `x` of the unchanged `T z = x`.
 The passthrough branch leaves the declaration as written. The fresh branch records the exact
 statement, primitive, width, metadata rows, canonical name and counter; the slot's Source type
@@ -109,6 +153,7 @@ def ScalarInitializerConversion (k : ScalarKind) (S : Source.Ctx)
 /-- Actual scalar name capture preserves the unchanged declaration's conversion verdict.
 Child synthesis, Source child inference, width, rows and both verdicts are derived from the
 retained input context and the run; the declared kind `k` and name `z` are unconstrained.
+The slot keeps the input binding's interpretation (`RetainedBinding.int_exact` for integers).
 A parsed alias with a different primitive is outside this theorem (`selected` and `raw` agree). -/
 theorem capture_scalar_initializer_conversion (k : ScalarKind) (S : Source.Ctx)
     (locals : ECtx) (L : List (String × STy))
@@ -119,12 +164,14 @@ theorem capture_scalar_initializer_conversion (k : ScalarKind) (S : Source.Ctx)
     {sc next memo out locals1 next1 memo1}
     (run : captureExpr C (.name x) sc (locals, next) memo =
       .ok ((out, (locals1, next1)), memo1)) :
-    ∃ σ, Semantics.lookupBy x L = some σ ∧
+    ∃ σ, Semantics.lookupBy x L = some σ ∧ RetainedBinding (.val p bits rows) σ ∧
       (∃ d, Typed.infer (S.at L) (.ident x) = some ⟨σ, d⟩) ∧ memo1 = memo ∧
       ScalarInitializerConversion C k S L x z σ p bits rows locals next out locals1 next1 := by
   obtain ⟨σ, source, ⟨d, child⟩, memoEq, outcome⟩ :=
     capture_scalar_name_retained C S locals L context x p bits rows selected raw run
-  refine ⟨σ, source, ⟨d, child⟩, memoEq, k.decl_result S L z child, ?_⟩
+  obtain ⟨τ, selectedSource, binding⟩ := context.lookup x raw
+  cases Option.some.inj (selectedSource.symm.trans source)
+  refine ⟨σ, source, binding, ⟨d, child⟩, memoEq, k.decl_result S L z child, ?_⟩
   rcases outcome with ⟨output, same, counter, kept⟩ |
     ⟨v, output, bindings, counter, spelling, fresh, retained, d1, captured⟩
   · exact .inl ⟨output, same, counter, kept⟩
