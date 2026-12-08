@@ -471,4 +471,37 @@ theorem named_effectReorder (μ : ElabV2.Call → ElabScope → α) (sc : ElabSc
     simp only [List.any_cons, List.any_nil, RawExpr.any, Bool.false_or, Bool.true_or, Bool.and_true]
     decide))
 
+/-- The actual `keccak256(())` entry refuses its empty tuple argument.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_keccak_empty (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "keccak256" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [], rfl⟩
+
+/-- The actual `sha256((7,))` entry refuses its numeric tuple argument.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_sha_numeric (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "sha256" [.tuple [.num 7]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [.num 7], rfl⟩
+
+/-- The actual `ripemd160((x++,))` entry refuses before evaluating the ignored increment.
+The arbitrary measure and complete run equality retain refusal outcomes and state. -/
+theorem hashTuple_ripemd_effect (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "ripemd160" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.hashTupleRefusal_dispatch
+  exact ⟨rfl, rfl, by decide, [.incDec .postInc (.name "x")], rfl⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

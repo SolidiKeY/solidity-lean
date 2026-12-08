@@ -79,6 +79,40 @@ theorem Tree.fromRaw_at_child {raw child : RawExpr} (ambient : Bool)
 /-- Extract checkedness from actual provenance queries; nonexistent paths use an explicit fallback. -/
 def Tree.mode {e} (fallback : Bool) (t : Tree e) : AnnotatedExpr.Mode := fun path =>
   ((t.at path).map (fun child => child.2.checked)).getD fallback
+/-- Pull flags through an explicit occurrence map. Generated paths and failed raw
+queries retain their own fallback flag; repeated origins need no injectivity. This
+constructs a mode, not a proof that the supplied map relates semantic occurrences. -/
+def Tree.routeMode {e} (t : Tree e) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) : AnnotatedExpr.Mode := fun path =>
+  ((origins path).bind fun origin => (t.at origin).map fun child => child.2.checked).getD (fallback path)
+/-- A mapped, actually present raw occurrence supplies its own checked flag. -/
+theorem Tree.routeMode_found {e child} (t : Tree e) (subtree : Tree child)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (path origin : List Nat) (mapped : origins path = some origin)
+    (found : t.at origin = some ⟨child, subtree⟩) :
+    t.routeMode origins fallback path = subtree.checked := by
+  simp [Tree.routeMode, mapped, found]
+/-- No mapping and mappings to absent raw paths both preserve the explicit fallback. -/
+theorem Tree.routeMode_fallback {e} (t : Tree e) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) (path : List Nat)
+    (absent : (origins path).bind t.at = none) :
+    t.routeMode origins fallback path = fallback path := by
+  cases mapped : origins path with
+  | none => simp [Tree.routeMode, mapped]
+  | some origin =>
+    have missing : t.at origin = none := by simpa [mapped] using absent
+    simp [Tree.routeMode, mapped, missing]
+/-- Compatible prefix routing transports the complete suffix mode, including
+unmapped/generated slots and absent raw suffixes, without identifying path spaces. -/
+theorem Tree.routeMode_at {e child} (t : Tree e) (subtree : Tree child)
+    (origins childOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (path origin : List Nat) (found : t.at origin = some ⟨child, subtree⟩)
+    (routing : ∀ suffix, origins (path ++ suffix) = (childOrigins suffix).map (origin ++ ·)) :
+    (t.routeMode origins fallback).at path = subtree.routeMode childOrigins (fallback.at path) := by
+  funext suffix
+  simp only [AnnotatedExpr.Mode.at, Tree.routeMode, routing]
+  cases childOrigins suffix <;> simp [Tree.at_append, found]
+
 /-- A successful prefix transports the complete derived mode, including absent suffixes. -/
 theorem Tree.mode_at {e child} (fallback : Bool) (t : Tree e) (subtree : Tree child) (path : List Nat)
     (found : t.at path = some ⟨child, subtree⟩) :
@@ -142,6 +176,28 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Construct a placement from actual raw and resolved occurrences under an explicit
+origin map. The complete routed suffix is installed on the child, and root agreement
+is derived from lookup. This is structural construction, not semantic correspondence. -/
+def Placement.ofRouted {e original E Δ τ σ} {root : AnnotatedExpr.Expr E Δ τ}
+    {child : AnnotatedExpr.Expr E Δ σ} (link : AnnotatedExpr.ChildLink root child)
+    (raw : Tree e) (subtree : Tree original) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) (rawPath : List Nat)
+    (mapped : origins link.path = some rawPath)
+    (found : raw.at rawPath = some ⟨original, subtree⟩) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (raw.routeMode origins fallback))
+      (AnnotatedExpr.Expr.mk child.term ((raw.routeMode origins fallback).at link.path)) where
+  path := link.path
+  occurrence := AnnotatedExpr.Expr.at_reannotate link.occurrence _
+  rawPath := rawPath
+  original := original
+  tree := subtree
+  origin := found
+  checked := by
+    change raw.routeMode origins fallback (link.path ++ []) = subtree.checked
+    rw [List.append_nil]
+    exact Tree.routeMode_found raw subtree origins fallback link.path rawPath mapped found
+
 /-- Preserve exact raw provenance when a resolved reannotation keeps this child's whole mode.
 No agreement outside the selected child or whole-parent evaluator equality is asserted. -/
 def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
