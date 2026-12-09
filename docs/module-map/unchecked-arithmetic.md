@@ -74,6 +74,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | [e2b-flag-pipeline-receipt.md](unchecked-arithmetic.d/e2b-flag-pipeline-receipt.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | [e2b-flag-static-erasure.md](unchecked-arithmetic.d/e2b-flag-static-erasure.md) |  |
 | `Examples/Lowering/Total/FullDomain.lean` | [e2b-full-domain-binding.md](unchecked-arithmetic.d/e2b-full-domain-binding.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
+| `Examples/Lowering/Total/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomainCheckedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/ExpressionRoots.lean` | [e2b-full-domain-expression-roots.md](unchecked-arithmetic.d/e2b-full-domain-expression-roots.md) |  |
