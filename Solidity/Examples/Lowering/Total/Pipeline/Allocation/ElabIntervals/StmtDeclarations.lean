@@ -120,4 +120,39 @@ example :
   dsimp only [tupleRec]
   rfl
 
+-- Audit the exported floor obligations for the parent's remaining induction.
+#print axioms narrowPost_above
+#print axioms stmt_declStoragePush_above
+#print axioms stmt_declPush_above
+#print axioms stmt_assignPush_above
+#print axioms stmt_decl_call_above
+#print axioms stmt_declStorage_call_above
+#print axioms stmt_declMemory_call_above
+#print axioms stmt_decl_none_above
+#print axioms stmt_decl_init_above
+#print axioms stmt_declStorage_none_above
+#print axioms stmt_declStorage_init_above
+#print axioms stmt_declMemory_none_above
+#print axioms stmt_declMemory_init_above
+#print axioms stmt_declMemory_new_above
+#print axioms stmt_assign_new_above
+#print axioms stmt_assign_call_above
+#print axioms stmt_assign_plain_above
+#print axioms stmt_pushOpAssign_above
+#print axioms stmt_pushIncDec_above
+#print axioms stmt_push_above
+#print axioms stmt_callReceiver_push_empty_above
+#print axioms stmt_callReceiver_push_one_above
+#print axioms stmt_callReceiver_push_many_above
+#print axioms stmt_opAssign_above
+#print axioms stmt_incDec_above
+#print axioms stmt_assignIncDec_above
+#print axioms stmt_pop_above
+#print axioms stmt_callReceiver_pop_above
+#print axioms stmt_transfer_above
+#print axioms stmt_constructor_above
+#print axioms stmt_namedCall_above
+#print axioms stmt_tupleAssign_above
+#print axioms stmt_tupleDecl_above
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
