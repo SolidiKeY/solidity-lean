@@ -7,19 +7,21 @@ import Solidity.Syntax.Elab.MeasureV3.Foundation
 Toward `Solidity.Goals.hoistElabStmtTraceExists` (step `w1t-stmt-trace-weighted-cut`).
 The certificate is the existing `CrossPart.preparation_then_final_trace` of
 `if (condition()) { revert; } else { break; }`, with its selected sites `selectedSites`,
-reused through `open private` and not restated. The rank is
-`μ := ElabV3.weightedRank contract p` for an arbitrary well-founded potential `p`,
-and the level is `μ (.stmt root) scope`, the cut that `ElabV2.fix_eq` applies to the
-measured knot `knotWith μ contract` at this entry.
+is referenced by its private names (the `witness%` macro over `mkPrivateNameCore`)
+and not restated. The rank is `μ := ElabV3.weightedRank contract p` for an arbitrary
+well-founded potential `p`. The level is `μ (.stmt root) scope`. `ElabV2.fix_eq` cuts the
+measured knot `knotWith μ contract` at this level on entry (`weighted_knotWith_entry`).
+The certified run is `knotF` over the test callbacks `probe false`, not over
+`knotWith μ`; this file proves no result for the measured knot itself.
 
 The only assumption on `p` is `SitesDescend p` (`h_sites`): at those selected
 `(call, reached scope)` pairs whose `callRank` component equals the entry's, `p`
-strictly decreases. Only the preparation site qualifies. The two branch sites
+strictly decreases. Only the preparation site qualifies (`branch_sites_drop`). The two branch sites
 run at `top := false`, so their `callRank` decrease comes from
 `ElabScope.callRank_top`, never from `h_sites`.
 
-Step `w1t-stmt-trace-existence-rest` discharges `h_sites` with the landed
-concrete `rankV3` (or proves a named refutation) and does not edit this file.
+Step `w1t-stmt-trace-existence-rest` discharges `h_sites` with the concrete
+`rankV3` once it lands (or proves a named refutation) and does not edit this file.
 No rank, measure or `MeasureV3` definition is made or changed here.
 -/
 
@@ -47,6 +49,18 @@ def SitesDescend {α : Type} [WellFoundedRelation α] (p : Call → ElabScope �
       (ElabV3.weightedRank cutContract p (.stmt cutRoot) cutScope).1 →
     WellFoundedRelation.rel (p site.entry site.scope) (p (.stmt cutRoot) cutScope)
 
+/-- Both branch sites run at a strictly lower `callRank`, whatever `p` is, so
+`h_sites` assumes nothing there. -/
+theorem branch_sites_drop {α : Type} (p : Call → ElabScope → α) :
+    ∀ site ∈ cutSites, site.entry ≠ .hoist (.call "condition" []) →
+      (ElabV3.weightedRank cutContract p site.entry site.scope).1 ≠
+        (ElabV3.weightedRank cutContract p (.stmt cutRoot) cutScope).1 := by
+  intro site hs hne
+  rcases hs with _ | ⟨_, _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩⟩
+  · exact absurd rfl hne
+  all_goals exact (by decide : ({ cutScope with top := false } : ElabScope).callRank cutContract ≠
+    (cutScope).callRank cutContract)
+
 /-- Each of the three selected sites is strictly below the entry's weighted rank:
 preparation by `h_sites`, both branches by the scope's `callRank`. -/
 theorem selected_sites_descend {α : Type} [WellFoundedRelation α]
@@ -73,8 +87,8 @@ theorem weighted_cut {α : Type} [WellFoundedRelation α]
   exact CrossPart.preparation_then_final_cut _ _
     (h _ (.head _)) (h _ (.tail _ (.head _))) (h _ (.tail _ (.tail _ (.head _))))
 
-/-- The actual `knotF` computation, cut at the level `knotWith` uses for this entry,
-returns the complete intrinsic result of the certified run. -/
+/-- `knotF` over the certified callbacks, cut at the level `knotWith` uses for this
+entry, returns the complete intrinsic result of the certified run. -/
 theorem weighted_cut_result {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))]
     (p : Call → ElabScope → α) (h_sites : SitesDescend p) :
@@ -85,7 +99,8 @@ theorem weighted_cut_result {α : Type} [WellFoundedRelation α]
         (cutBool, 24)), cutReturned) :=
   (weighted_cut p h_sites).symm.trans CrossPart.preparation_then_final
 
-/-- The level above is the one `knotWith` cuts at when it enters this statement. -/
+/-- The level above is the one `knotWith` cuts at when it enters this statement.
+This fixes the level only; it does not relate `knotWith μ` to the certified callbacks. -/
 theorem weighted_knotWith_entry {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (p : Call → ElabScope → α) :
     (knotWith (ElabV3.weightedRank cutContract p) cutContract (.stmt cutRoot)).run cutScope =
@@ -132,6 +147,7 @@ theorem flat_cut_refuses :
   rw [cutRootEntry]
   rfl
 
+#print axioms branch_sites_drop
 #print axioms selected_sites_descend
 #print axioms stmtFirst_sites
 #print axioms weighted_cut
