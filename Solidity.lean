@@ -2631,6 +2631,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConve
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
@@ -3498,6 +3499,7 @@ import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
 import Solidity.Goals.FastModeAgrees
