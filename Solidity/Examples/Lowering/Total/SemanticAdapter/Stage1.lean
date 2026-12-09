@@ -93,6 +93,23 @@ example {C Γ} (t : State C Γ) (n : Nat) :
     ((Observe.target p).observe t n (fun _ => p.2.run t)).final = none :=
   (intrinsic_laws _).exhausted_forget rfl
 
+-- A completed intrinsic terminal stays ordinary and is not exhausted, and both
+-- families of the recursive policy have consistent ordered event prefixes.
+example {C Γ} (p : Blk C Γ) (t : State C Γ) (n : Nat) (o : Roadmap.Outcome)
+    (seen : ((intrinsicTarget p).observe t n (fun _ => p.2.run t)).final = some (.completed o)) :
+    ((Observe.target p).observe t n (fun _ => p.2.run t)).final = some o ∧
+      p.2.run t ≠ .error .exhausted :=
+  (intrinsic_laws p).completed seen
+
+example (s : SourceProgram)
+    (decorate : (e : SourceExecution s) → LoopExhaustionReference.Recursive.Decoration s e)
+    (e : SourceExecution s) :
+    Prefixes.Consistent (fun n => (SemanticAdapter.DraftV3.RecursiveObservation.policy s decorate).observe
+        e n (fun k => LoopExhaustionReference.Recursive.execute (decorate e) k)) ∧
+      Prefixes.Consistent (fun n => (recursiveOrdinary s decorate).observe
+        e n (fun k => LoopExhaustionReference.Recursive.execute (decorate e) k)) :=
+  ⟨(recursive_laws s decorate).richConsistent e, (recursive_laws s decorate).ordinaryConsistent e⟩
+
 #check @Statement.admission
 #check @Statement.legacyPolicy
 #check @Statement.refinement
