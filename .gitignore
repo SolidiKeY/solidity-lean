@@ -18,7 +18,7 @@ tests/cloud/runtime-checks.json
 
 # Generated compact verifier assets (packaged in the extension release)
 vscode/runtime/
-scripts/__pycache__/
+__pycache__/
 
 # H44: generated Dafny parity evidence is archived on the VM, not committed.
 /tests/editor-parity/recovery-*/
