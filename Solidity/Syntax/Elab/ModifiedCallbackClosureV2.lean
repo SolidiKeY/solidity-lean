@@ -357,4 +357,29 @@ theorem fieldWithBase_height [FreshNames] (C : Contract) (f : String)
   change ElabControlProof.Obs (hoistWith C rc (.field a f)) _
   exact ElabCallHeight.field_output_height C rc (.field a f) a f rfl bound
 
+/-- Successful hoist outputs preserve source height at the supplied reader. -/
+def OutputBound (C : Contract) (i : ElabV2.Call) (_sc : ElabScope)
+    (action : Action (β := ElabV2.Call.Res C) i) : Prop :=
+  match i with
+  | .hoist e => ElabControlProof.Obs (fun _ => action)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e)
+  | _ => True
+
+/-- The actual field arm constructs its certificate from its smaller callback. -/
+def fieldCallCertified [FreshNames] (C : Contract) (f g : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.field (.call g args) f)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i sc' action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.field (.call g args) f)) //
+      OutputBound C (.hoist (.field (.call g args) f)) sc action} := by
+  refine ⟨fieldCallAction C f g args sc (fun i sc' h => (recur i sc' h).val), ?_⟩
+  let child := recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))
+  have result := fieldWithBase_height C f (.call g args)
+    (fun _ => child.val) child.property
+  intro _ st memo out st' memo' run
+  exact result sc st memo out st' memo' run
+
 end Solidity.ModifiedCallbackClosureV2
