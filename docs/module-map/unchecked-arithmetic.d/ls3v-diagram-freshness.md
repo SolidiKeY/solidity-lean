@@ -22,5 +22,4 @@ constructor A393/B353/C226 integration; universal coverage and refusal
 elimination; nonempty semantics; full forward/backward simulation, fidelity,
 fuel and stability; CallerBound, SessionLift and B1 repair remain open.
 Existing accepted inputs, premises, exclusions, budgets and counterexamples
-are unchanged. Kept diagram 98c863668e22 and rescue ca6199154332 provenance
-remain relevant; missing historical evidence is UNVERIFIABLE and nonblocking.
+are unchanged.
