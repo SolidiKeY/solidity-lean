@@ -100,6 +100,11 @@ example (σ : STy) (input : RetainedBinding (.val .uint 256 rows) σ) :
       some ⟨("se1", wTy) :: source σ, sd⟩) ↔ σ = wTy :=
   (deep σ (wW _) input).1.udvt_iff
 
+/-- A `K` target accepts exactly the contract values `K` is a base of: no UDVT or address. -/
+example (σ : STy) : σ.implicit S.isBase S.mapFree kTy = true ↔
+    ∃ d0, σ = .contract d0 ∧ S.isBase d0 ⟨none, "K"⟩ = true :=
+  contract_target_iff _ _ σ _
+
 /-- `address(a)` on a `W` value: Source inference refuses to read through the UDVT. -/
 example : Typed.infer (S.at [("a", wTy)])
     (.call (.elemType .address (by decide)) (.positional (.cons (.ident "a") .nil))) = none :=
