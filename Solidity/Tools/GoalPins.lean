@@ -77,8 +77,7 @@ private theorem getD_toList (w : Array Nat) (i : Nat) :
   simp only [List.getD_eq_getElem?_getD, Array.getElem?_toList,
     Array.getD_eq_getD_getElem?]
 private theorem getD_toArray (w : List Nat) (i : Nat) :
-    w.toArray.getD i 0 = w.getD i 0 := by
-  exact (getD_toList w.toArray i).symm
+    w.toArray.getD i 0 = w.getD i 0 := (getD_toList w.toArray i).symm
 @[macro_inline] private def scheduleWord (get : Nat → Nat) (t : Nat) : Nat :=
   let i := t + 16
   let x := get (i - 15)
@@ -102,10 +101,12 @@ private theorem initialWords_eq (n : Nat) (blk : List Nat) :
   induction n generalizing blk with
   | zero => rfl
   | succ n ih =>
-      rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;>
-      simp only [initialWords, List.take_nil, List.drop_nil, ih, List.range_succ_eq_map,
-        List.map_cons, List.map_map, Function.comp_def, List.take_succ_cons, List.drop_succ_cons,
-        Nat.mul_zero, List.drop_zero, Nat.succ_eq_add_one, Nat.mul_succ, List.take_zero]
+      have hs : initialWords (n + 1) blk = ofBytes (blk.take 4) :: initialWords n (blk.drop 4) := by
+        rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;> rfl
+      rw [hs, ih]
+      simp only [List.range_succ_eq_map, List.map_cons, List.map_map, Function.comp_def,
+        Nat.mul_zero, List.drop_zero, Nat.succ_eq_add_one, Nat.mul_succ,
+        List.drop_drop, Nat.add_comm]
 private def scheduleArray (blk : List Nat) : Array Nat :=
   let w0 := initialWords 16 blk
   (List.range 48).foldl stepArray w0.toArray
@@ -212,9 +213,8 @@ private theorem fold_short (s : State) (xs : List Nat)
       simp only [List.length_cons] at bound
       omega
     have ht : (push s b).count + xs.length < 64 := by
-      simp only [push, if_neg hn]
-      simp only [List.length_cons] at bound
-      omega
+      simpa only [push, if_neg hn, List.length_cons, Nat.add_assoc, Nat.add_comm,
+        Nat.add_left_comm] using bound
     rw [List.foldl_cons, ih (push s b) ht]
     simp [push, hn, List.reverse_cons, List.append_assoc,
       Nat.add_comm, Nat.add_left_comm]
