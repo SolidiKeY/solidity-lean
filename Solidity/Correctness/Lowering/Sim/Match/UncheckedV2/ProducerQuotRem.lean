@@ -26,7 +26,7 @@ theorem raw_lower_returns (rem : Bool) (dest left right : String) (rs : List Str
     lowerReturns rs (raw rem dest left right) = .ok (raw rem dest left right) := by
   have leaf := lowerReturns_leaf (r := rs) (ss := [])
     (.assign (.name dest) (.binop (if rem then .mod else .div) (.name left) (.name right))) rfl
-  simp only [raw, lowerReturns_unchecked, leaf, lowerReturns_nil]
+  simp [raw, lowerReturns_unchecked, leaf, lowerReturns_nil]
   rfl
 
 #print axioms raw_lower
