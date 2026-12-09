@@ -40,8 +40,6 @@ import Solidity.Examples.Benchmark.Bytes.HexDigit
 import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
-import Solidity.Examples.Benchmark.CorpusCensus
-import Solidity.Examples.Benchmark.CorpusStatement
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
@@ -175,6 +173,8 @@ import Solidity.Examples.Benchmark.Tokens.ERC721
 import Solidity.Examples.Benchmark.Tokens.ERC721Burnable
 import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.Benchmark.Tokens.SolmateERC20
+import Solidity.Examples.BenchmarkCorpus.CorpusCensus
+import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
@@ -612,11 +612,13 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapRepresentation
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.History
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryElements
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
@@ -645,6 +647,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
@@ -689,6 +692,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional

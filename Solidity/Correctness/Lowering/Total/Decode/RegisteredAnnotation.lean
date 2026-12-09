@@ -1236,6 +1236,27 @@ theorem Registered.infer_compare {T R Γ f args entry s a b τa τb τ n}
     · exact ArithmeticInference.inferBin_eq kind both common allowed
   dsimp only
   cases equality <;> exact infer_project selected spelled inferred rawMode _
+/-- The constant-comparison branch precedes child inference and creates no runtime children. -/
+theorem Registered.infer_compareConst {T R f args entry s a b qa qb n} {Γ : Source.Ctx}
+    (equality : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (left : a.const = some qa) (right : b.const = some qb)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+      AnnotatedExpr.Expr.compareConst s.binOpName qa qb mode
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonConstTyped equality kind left right⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode mode
 /-- Actual conditional inference preserves both mobile and common-type conversions on each branch. -/
 theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
     {dc : Typed Γ c .bool} {da : Typed Γ a τa} {db : Typed Γ b τb}
