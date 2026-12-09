@@ -1212,4 +1212,6 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_embed_run
 
+#print axioms liftTyped_embed_evalCarrier
+
 end Solidity.Examples.Source.ModelWidthV2

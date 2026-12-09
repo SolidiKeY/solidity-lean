@@ -493,4 +493,16 @@ def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
     | .legacy => do let y ← right n; let x ← left n; pure (x, y)
     | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
 
+/-- Existing byte-aligned Source values fit their retained metadata after the
+proved widening. This is derived from their constructors, not a caller restriction. -/
+theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
+  cases v with
+  | int n h =>
+      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
+      exact decide_eq_true h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2

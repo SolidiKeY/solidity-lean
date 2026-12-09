@@ -389,18 +389,6 @@ theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
           obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
           exact ⟨v, hm, by simpa only [hv] using run⟩
 
-/-- Existing byte-aligned Source values fit their retained metadata after the
-proved widening. This is derived from their constructors, not a caller restriction. -/
-theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
-  cases v with
-  | int n h =>
-      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
-      exact decide_eq_true h
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
 /-- A guard-phase operation only. Widths at least 256 generate no guard and
 therefore do not evaluate its expression; capture/write placement is downstream. -/
 def evalWidthGuard {E : Source.Env} {Γ : Ctx} {t : Integer} (policy : GuardPolicy)
@@ -1483,5 +1471,27 @@ theorem evalCarrier_embed_run {E : Source.Env} {Γ Δ : Ctx} {τ : Ty}
       let (result, (post, state')) :=
         (evalCarrier G F fuel inner plan known).run (selection.project outer, state)
       (result, (selection.writeback outer post, state')) := rfl
+
+/-- Actual Source typing and evaluation transport through an exact mixed-context
+selection, with no administrative fuel tick and no success-only restriction. -/
+theorem liftTyped_embed_evalCarrier {C : Source.Ctx} {term : Source.Syn .expr}
+    {τ : Source.STy} {Δ : Ctx} (d : Source.Typed C term τ)
+    (selection : Embedding (C.tys.map Ty.source) Δ)
+    (G : Source.Glob C.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (outer : Source.Locals C.env.layout (eraseCtx Δ)) (state : Source.St C.env) :
+    (evalCarrier G F fuel (.embed selection (liftTyped d)) plan known).run (outer, state) =
+      let (result, (post, state')) := (Source.evalE G F fuel d.toR plan known).run
+        ((eraseCtx_source C.tys) ▸ selection.project outer, state)
+      (result, (selection.writeback outer ((eraseCtx_source C.tys).symm ▸ post), state')) := by
+  have cancel {Γ Λ : Source.RCtx} (h : Γ = Λ) (v : Source.Locals C.env.layout Γ) :
+      h.symm ▸ (h ▸ v) = v := by cases h; rfl
+  have run := liftTyped_evalCarrier d G F fuel plan known
+    ((eraseCtx_source C.tys) ▸ selection.project outer) state
+  simp only [cancel] at run
+  rw [evalCarrier_embed_run, run]
+  rcases (Source.evalE G F fuel d.toR plan known).run
+    ((eraseCtx_source C.tys) ▸ selection.project outer, state) with ⟨result, post, state'⟩
+  rfl
 
 end Solidity.Source.ModelWidthV2
