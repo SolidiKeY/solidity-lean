@@ -418,7 +418,7 @@ theorem final_four {E : Source.Env} {srcΓ : Source.RCtx} {C : Contract} {Γ : C
     all_goals first | exact ⟨lift _ matched.1, matched.2⟩ | exact matched
 
 /-- Effectful narrow signed power through the cast prefix, in both pipeline
-orders: the premises of `EffectPower.simulates` at a signed width below 256,
+orders: the premises of `EffectPower.simulates` at every admitted signed width,
 with no alias exclusion. Simulation, exact complete state and frame. -/
 theorem effect_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
