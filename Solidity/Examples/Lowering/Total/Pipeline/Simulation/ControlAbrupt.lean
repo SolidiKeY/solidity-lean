@@ -9,32 +9,24 @@ open Solidity.Source
 
 variable {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat) (x : EMState E Γ)
 
-/-- A passing `require(true)`. -/
-example : (evalBuiltin G F (n + 3) .require (.cons (.bool true) .nil) (.tuple [])).run x =
-    (.ok RVal.unit, x) :=
-  (Src.require_eq G F n none true (.bool true) (b := true) rfl rfl).trans rfl
-
-/-- A failing `require(false)`: empty data. -/
-example : (evalBuiltin G F (n + 3) .require (.cons (.bool false) .nil) (.tuple [])).run x =
-    (.error (.revert []), x) :=
-  (Src.require_eq G F n none true (.bool false) (b := false) rfl rfl).trans rfl
-
-/-- A passing `require(true, "m")`. -/
+/-- `require` passing and failing, without and with a message, and
+`assert(false)` with `Panic(0x01)`. -/
 example (bs : Roadmap.Bytes) :
+    (evalBuiltin G F (n + 3) .require (.cons (.bool true) .nil) (.tuple [])).run x =
+      (.ok RVal.unit, x) ∧
+    (evalBuiltin G F (n + 3) .require (.cons (.bool false) .nil) (.tuple [])).run x =
+      (.error (.revert []), x) ∧
     (evalBuiltin G F (n + 4) .require (.cons (.bool true) (.cons (.str bs) .nil)) (.tuple [])).run x =
-      (.ok RVal.unit, x) :=
-  (Src.requireMsg_eq G F n none true (.bool true) (.str bs) (b := true) rfl rfl rfl).trans rfl
-
-/-- A failing `require(false, "m")`: `Error(m)`. -/
-example (bs : Roadmap.Bytes) :
+      (.ok RVal.unit, x) ∧
     (evalBuiltin G F (n + 4) .require (.cons (.bool false) (.cons (.str bs) .nil)) (.tuple [])).run x =
-      (.error (.revert (errorData bs)), x) :=
-  Src.requireMsg_fail G F n none true (.bool false) (.str bs) rfl rfl rfl rfl
-
-/-- A failing `assert(false)`: `Panic(0x01)`. -/
-example : (evalBuiltin G F (n + 3) .assert (.cons (.bool false) .nil) (.tuple [])).run x =
+      (.error (.revert (errorData bs)), x) ∧
+    (evalBuiltin G F (n + 3) .assert (.cons (.bool false) .nil) (.tuple [])).run x =
       (.error (.revert (panicData .assert)), x) ∧ PanicCode.assert.code = 0x01 :=
-  ⟨(Src.assert_eq G F n none true (.bool false) (b := false) rfl rfl).trans rfl, rfl⟩
+  ⟨(Src.require_eq G F n none true (.bool true) (b := true) rfl rfl).trans rfl,
+    (Src.require_eq G F n none true (.bool false) (b := false) rfl rfl).trans rfl,
+    (Src.requireMsg_eq G F n none true (.bool true) (.str bs) (b := true) rfl rfl rfl).trans rfl,
+    Src.requireMsg_fail G F n none true (.bool false) (.str bs) rfl rfl rfl rfl,
+    (Src.assert_eq G F n none true (.bool false) (b := false) rfl rfl).trans rfl, rfl⟩
 
 /-- A reverting operand: `require(true, revert())` reverts while reading the
 reason, although the condition holds. -/
@@ -50,6 +42,45 @@ example {R : List STy} {M : Bool} {k : SCtx} (er : Decl) (h : er.paramTys E = so
     (execS G F (n + 2) 0 none (.revertError er h .nil : RStmt E R M k Γ Γ) l).run (lo, s) =
       (.error (.revert (G.selector (sigOf E.layout er.name []) ++ [])), (lo, s)) :=
   Src.revertError_eq G F (n + 1) none true 0 none er h .nil l l lo rfl rfl
+
+/-- `revert()`, `revert("m")`, `revert(revert())`, and the statement
+`require(false);` with the caller's locals restored. -/
+example (bs : Roadmap.Bytes) (h : Builtin.revert.callTy E.isBase E.mapFree [] = some (.tuple []))
+    {R : List STy} {M : Bool} {k : SCtx} (hr : Builtin.require.callTy E.isBase E.mapFree [.bool] =
+      some (.tuple [])) (l : Locals E.layout Γ) (lo : Locals E.layout []) (s : St E) :
+    (evalBuiltin G F (n + 2) .revert (.nil : RArgs E Γ []) (.tuple [])).run x = (.error (.revert []), x) ∧
+    (evalBuiltin G F (n + 3) .revert (.cons (.str bs) .nil) (.tuple [])).run x =
+      (.error (.revert (errorData bs)), x) ∧
+    (evalBuiltin G F (n + 5) .revert (.cons (.builtin .revert .nil h) .nil) (.tuple [])).run x =
+      (.error (.revert []), x) ∧
+    (execS G F (n + 5) 0 none (.expr (.builtin .require (.cons (.bool false) .nil) hr) :
+      RStmt E R M k Γ Γ) l).run (lo, s) = (.error (.revert []), (lo, s)) :=
+  ⟨Src.revert_eq G F n none true, Src.revertMsg_eq G F n none true (.str bs) rfl rfl,
+    Src.revertMsg_operand G F (n + 2) none true _ rfl,
+    Src.stmt_builtin G F (n + 3) none true 0 none .require _ hr l lo
+      ((Src.require_eq G F n none true (.bool false) (b := false) rfl rfl).trans rfl)⟩
+
+/-- Failing condition, argument and guard reads are the results. -/
+example {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ τ) {x' : EMState E Γ} {e : Halt}
+    (hc : (evalE G F (n + 1) c).run x = (.error e, x'))
+    (hc₂ : (evalE G F (n + 2) c).run x = (.error e, x')) {R : List STy} {M : Bool} {k : SCtx}
+    {ps : List STy} (er : Decl) (h : er.paramTys E = some ps) (args : RConvArgs E Γ ps)
+    (l l₁ : Locals E.layout Γ) (lo : Locals E.layout []) {s s₁ : St E}
+    (ha : (evalConvArgs G F n args).run (l, s) = (.error e, (l₁, s₁))) :
+    (evalBuiltin G F (n + 3) .require (.cons c .nil) (.tuple [])).run x = (.error e, x') ∧
+    (evalBuiltin G F (n + 3) .assert (.cons c .nil) (.tuple [])).run x = (.error e, x') ∧
+    (evalBuiltin G F (n + 4) .require (.cons c (.cons m .nil)) (.tuple [])).run x = (.error e, x') ∧
+    (execS G F (n + 1) 0 none (.revertError er h args : RStmt E R M k Γ Γ) l).run (lo, s) =
+      (.error e, (lo, s₁)) :=
+  ⟨(Src.check_operand G F n none true c hc).1, (Src.check_operand G F n none true c hc).2,
+    Src.requireMsg_cond_operand G F n none true c m hc₂,
+    Src.revertError_operand G F n none true 0 none er h args l l₁ lo ha⟩
+
+/-- `assume(false)` read in the assumption semantics is a refusal. -/
+example (ev : RExpr E Γ .bool → AssumptionV2.AM E Γ Bool) (p : AssumptionV2.Point E Γ)
+    (b a : AssumptionV2.State E Γ) (h : (ev p.site.guard.expression).run b = (.ok false, a)) :
+    (AssumptionV2.AM.check ev p).run b = (.error (.refused ⟨Γ, p, b, a⟩), a) :=
+  Src.assume_refused ev p b a h
 
 section Target
 variable {C : Contract} {Γ : Ctx} (t : State C Γ)
@@ -77,9 +108,44 @@ example : Stmt.run t (.ite (.simple (.bool false)) .nil
 /-- `assume(false)` exhausts; it does not diverge. -/
 example : Stmt.run t (.assumeFalse : Stmt C Γ Γ) ≠ .error .diverge := (Tgt.assumeFalse_eq t).2
 
+/-- Failing operand reads; a capture before a failure; the forms end. -/
+example (c : Val C Γ .bool) (d : List (RevPart C Γ)) {h : THalt} (hc : c.evalT t = .error h)
+    (hd : d.mapM (·.evalT t) = .error h) :
+    Stmt.run t (.require c) = .error h ∧ Stmt.run t (.assert c) = .error h ∧
+    Stmt.run t (.ite c .nil (.cons (.revertData d) .nil)) = .error h ∧
+    Stmt.run t (.revertData d) = .error h ∧
+    Prog.run t (.cons (.require (.simple (.bool true))) (.cons .revert .nil)) = .error .revert ∧
+    (Stmt.run t (.revertData d)).Ends :=
+  ⟨(Tgt.check_operand c t hc).1, (Tgt.check_operand c t hc).2, Tgt.guard_operand c _ t hc,
+    Tgt.revertData_operand d t hd,
+    (Tgt.capture_then _ _ t).2 _ ((Tgt.require_eq _ t (v := true) rfl).trans rfl) rfl,
+    (Tgt.abrupt_ends c d t).2.2.2⟩
+
 end Target
 
 /-- The recorded counterexample: a data-less revert for `require(c, "m")`. -/
 example : ¬ Agree.HaltAgrees (errorData [0x6d]) .revert := Agree.requireMsg_unretained _
+
+/-- Agreement: a retained reason, the code-less panic; a nonempty custom error
+dropped by the producer disagrees, so `Simulation.Final` fails. -/
+example {sp : Correctness.Lowering.Total.SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HTy}
+    (rel : Correctness.Lowering.Total.Simulation.StateRelation sp.env C)
+    (m : Lowering.V07.ContextMap sp.before Γ) (m' : Lowering.V07.ContextMap sp.after Δ)
+    (emb : Thin Γ Δ) (G : Glob sp.env) (F : Fr) (st : Locals sp.env.layout [] × St sp.env) :
+    Agree.HaltAgrees (errorData [0x6d]) (THalt.ofData (Semantics.encodeError [0x6d])) ∧
+    Agree.HaltAgrees (panicData .assert) .panic ∧
+    ¬ Correctness.Lowering.Total.Simulation.Final rel m m' emb G F
+      (.error (.revert ([0x01] ++ [])), st) (.error .revert : TRes (Out C H Δ)) :=
+  ⟨Agree.reason _ (by decide), Agree.assert_panic,
+    fun h => Agree.revertErr_unretained [0x01] [] nofun ((Agree.final_error_iff ..).1 h)⟩
+
+/-- The counterexample on the two runs of `require(false, "m")`. -/
+example {C : Contract} {Γc : Ctx} (t : State C Γc) (bs : Roadmap.Bytes) :
+    (evalBuiltin G F (n + 4) .require (.cons (.bool false) (.cons (.str bs) .nil)) (.tuple [])).run x =
+      (.error (.revert (errorData bs)), x) ∧
+    Stmt.run t (.require (.simple (.bool false))) = .error .revert ∧
+    ¬ Agree.HaltAgrees (errorData bs) .revert :=
+  ⟨Src.requireMsg_fail G F n none true (.bool false) (.str bs) rfl rfl rfl rfl,
+    (Tgt.require_eq _ t (v := false) rfl).trans rfl, Agree.requireMsg_unretained bs⟩
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt

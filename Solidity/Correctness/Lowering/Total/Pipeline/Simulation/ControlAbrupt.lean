@@ -10,14 +10,11 @@ enter only as named evaluation hypotheses. `Src` gives the Source results of
 (`RStmt.revertError`) and assumption refusal; `Tgt` those of the emitted
 statements (`Syntax/Elab/Arms.lean`, `elabStmt1`):
 
-| raw | emitted |
-|---|---|
-| `require`, `assert`, `revert`, `assumeFalse` | the like-named `Stmt` |
-| `requireMsg`, `revertMsg` | as `require`/`revert`, or with `Error(m)` data where retained |
-| `requireReason c m`, `requireErr` | `ite c [] [revertReason m]`, `RawStmt.requireWith` |
-| `assert` in a self-call | `ite c [] [revertData Panic(1)]` |
-| `revertReason`, `revertRaw`, `revertErr` | captures, then `revertData`, or `revert` |
-
+The emitted forms: `require`, `assert`, `revert`, `assumeFalse` as the
+like-named `Stmt`; `requireMsg`/`revertMsg` as `require`/`revert`, or with
+`Error(m)` data where retained; `requireReason c m` as `ite c [] [revertReason
+m]`; `assert` in a self-call as `ite c [] [revertData Panic(1)]`;
+`revertReason`, `revertRaw`, `revertErr` as captures then `revertData`, or `revert`.
 `Agree` states `Simulation.Final`'s error clause and records the named
 counterexamples `requireMsg_unretained` and `revertErr_unretained`. This
 module does not prove `Solidity.Goals.lowerLoopsCorrect`. -/
@@ -58,16 +55,15 @@ theorem require_eq (c : RExpr E Γ .bool) {x x' : EMState E Γ} {rv : RVal E.lay
     (hv : rv.get = .ok (.bool b)) :
     (evalBuiltin G F (n + 3) .require (.cons c .nil) (.tuple []) plan ck).run x =
       if b then (.ok RVal.unit, x') else (.error (.revert []), x') := by
-  unfold_builtin
-  rw [run_bind_ok hc]
+  unfold_builtin; rw [run_bind_ok hc]
   cases b <;> simp [hv, getV, EM.lift, EM.halt] <;> rfl
 
-theorem require_operand (c : RExpr E Γ .bool) {x x' : EMState E Γ} {h : Halt}
+/-- A failing condition read is the result of `require(c)` and `assert(c)`. -/
+theorem check_operand (c : RExpr E Γ .bool) {x x' : EMState E Γ} {h : Halt}
     (hc : (evalE G F (n + 1) c plan ck).run x = (.error h, x')) :
-    (evalBuiltin G F (n + 3) .require (.cons c .nil) (.tuple []) plan ck).run x =
-      (.error h, x') := by
-  unfold_builtin
-  rw [run_bind_err hc]
+    (evalBuiltin G F (n + 3) .require (.cons c .nil) (.tuple []) plan ck).run x = (.error h, x') ∧
+    (evalBuiltin G F (n + 3) .assert (.cons c .nil) (.tuple []) plan ck).run x = (.error h, x') := by
+  constructor <;> (unfold_builtin; rw [run_bind_err hc])
 
 /-- `require(c, m)`: both operands are read, left to right, before the test;
 a false condition reverts with `Error(bytes of m)`. -/
@@ -80,8 +76,7 @@ theorem requireMsg_eq {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ τ)
       if b then (.ok RVal.unit, x₂)
       else ((do halt (.revert (errorData (← bytesOfRV F (n + 3) mv))) :
         EM E Γ (RVal E.layout (.tuple []))).run x₂) := by
-  unfold_builtin
-  rw [run_bind_ok hc, run_bind_ok hm]
+  unfold_builtin; rw [run_bind_ok hc, run_bind_ok hm]
   cases b <;> simp [hv, getV, EM.lift] <;> rfl
 
 /-- The failing `require(c, m)` with the reason's bytes read. -/
@@ -92,16 +87,14 @@ theorem requireMsg_fail {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ τ)
     (hv : rv.get = .ok (.bool false)) (hb : (bytesOfRV F (n + 3) mv).run x₂ = (.ok bs, x₃)) :
     (evalBuiltin G F (n + 4) .require (.cons c (.cons m .nil)) (.tuple []) plan ck).run x =
       (.error (.revert (errorData bs)), x₃) := by
-  rw [requireMsg_eq G F n plan ck c m hc hm hv, if_neg Bool.false_ne_true, run_bind_ok hb]
-  rfl
+  rw [requireMsg_eq G F n plan ck c m hc hm hv, if_neg Bool.false_ne_true, run_bind_ok hb]; rfl
 
 /-- A failing read of the condition ends `require(c, m)` before `m` is read. -/
 theorem requireMsg_cond_operand {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ τ)
     {x x₁ : EMState E Γ} {h : Halt} (hc : (evalE G F (n + 2) c plan ck).run x = (.error h, x₁)) :
     (evalBuiltin G F (n + 4) .require (.cons c (.cons m .nil)) (.tuple []) plan ck).run x =
       (.error h, x₁) := by
-  unfold_builtin
-  rw [run_bind_err hc]
+  unfold_builtin; rw [run_bind_err hc]
 
 /-- A failing read of the reason ends `require(c, m)` even when `c` holds. -/
 theorem requireMsg_msg_operand {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ τ)
@@ -110,8 +103,7 @@ theorem requireMsg_msg_operand {τ : STy} (c : RExpr E Γ .bool) (m : RExpr E Γ
     (hm : (evalE G F (n + 1) m plan ck).run x₁ = (.error h, x₂)) :
     (evalBuiltin G F (n + 4) .require (.cons c (.cons m .nil)) (.tuple []) plan ck).run x =
       (.error h, x₂) := by
-  unfold_builtin
-  rw [run_bind_ok hc, run_bind_err hm]
+  unfold_builtin; rw [run_bind_ok hc, run_bind_err hm]
 
 /-- `assert(c)`: a false condition is `Panic(0x01)`'s revert. -/
 theorem assert_eq (c : RExpr E Γ .bool) {x x' : EMState E Γ} {rv : RVal E.layout .bool}
@@ -119,16 +111,8 @@ theorem assert_eq (c : RExpr E Γ .bool) {x x' : EMState E Γ} {rv : RVal E.layo
     (hv : rv.get = .ok (.bool b)) :
     (evalBuiltin G F (n + 3) .assert (.cons c .nil) (.tuple []) plan ck).run x =
       if b then (.ok RVal.unit, x') else (.error (.revert (panicData .assert)), x') := by
-  unfold_builtin
-  rw [run_bind_ok hc]
+  unfold_builtin; rw [run_bind_ok hc]
   cases b <;> simp [hv, getV, EM.lift, Source.panic] <;> rfl
-
-theorem assert_operand (c : RExpr E Γ .bool) {x x' : EMState E Γ} {h : Halt}
-    (hc : (evalE G F (n + 1) c plan ck).run x = (.error h, x')) :
-    (evalBuiltin G F (n + 3) .assert (.cons c .nil) (.tuple []) plan ck).run x =
-      (.error h, x') := by
-  unfold_builtin
-  rw [run_bind_err hc]
 
 /-- `revert()`: empty data, the state unchanged. -/
 theorem revert_eq {x : EMState E Γ} :
@@ -142,18 +126,13 @@ theorem revertMsg_eq {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
     (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.ok bs, x₂)) :
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x =
       (.error (.revert (errorData bs)), x₂) := by
-  unfold_builtin
-  rw [run_bind_ok hm]
-  simp only [pure_bind]
-  rw [run_bind_ok hb]
-  rfl
+  unfold_builtin; rw [run_bind_ok hm]; simp only [pure_bind]; rw [run_bind_ok hb]; rfl
 
 theorem revertMsg_operand {τ : STy} (m : RExpr E Γ τ) {x x₁ : EMState E Γ} {h : Halt}
     (hm : (evalE G F (n + 1) m plan ck).run x = (.error h, x₁)) :
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x =
       (.error h, x₁) := by
-  unfold_builtin
-  rw [run_bind_err hm]
+  unfold_builtin; rw [run_bind_err hm]
 
 /-- A unit builtin read as an expression is the builtin, whatever the
 calldata mode: the unit type holds no calldata. -/
@@ -233,31 +212,20 @@ the unchanged state or the empty revert. -/
 theorem require_eq (c : Val C Γ .bool) (s : State C Γ) {v : PrimTy.bool.Denote}
     (hc : c.evalT s = .ok v) :
     Stmt.run s (.require c) = if boolT v then .ok ⟨s, List.prefix_refl _⟩ else .error .revert := by
-  show TRun.require c s = _
-  simp only [TRun.require, hc, bind, Except.bind]
-  split <;> rfl
+  show TRun.require c s = _; simp only [TRun.require, hc, bind, Except.bind]; split <;> rfl
 
-theorem require_operand (c : Val C Γ .bool) (s : State C Γ) {h : THalt}
-    (hc : c.evalT s = .error h) : Stmt.run s (.require c) = .error h := by
-  show TRun.require c s = _
-  simp only [TRun.require, hc, bind, Except.bind]
+/-- A failing condition read is the result of `require` and `assert`. -/
+theorem check_operand (c : Val C Γ .bool) (s : State C Γ) {h : THalt} (hc : c.evalT s = .error h) :
+    Stmt.run s (.require c) = .error h ∧ Stmt.run s (.assert c) = .error h :=
+  ⟨by show TRun.require c s = _; simp only [TRun.require, hc, bind, Except.bind],
+    by show TRun.assert c s = _; simp only [TRun.assert, hc, bind, Except.bind]⟩
 
 /-- `assert(c)` as emitted outside a self-call (`Stmt.assert`): a false
 condition is the intrinsic panic, which carries no code. -/
 theorem assert_eq (c : Val C Γ .bool) (s : State C Γ) {v : PrimTy.bool.Denote}
     (hc : c.evalT s = .ok v) :
     Stmt.run s (.assert c) = if boolT v then .ok ⟨s, List.prefix_refl _⟩ else .error .panic := by
-  show TRun.assert c s = _
-  simp only [TRun.assert, hc, bind, Except.bind]
-  split <;> rfl
-
-theorem assert_operand (c : Val C Γ .bool) (s : State C Γ) {h : THalt}
-    (hc : c.evalT s = .error h) : Stmt.run s (.assert c) = .error h := by
-  show TRun.assert c s = _
-  simp only [TRun.assert, hc, bind, Except.bind]
-
-/-- `revert();` and every failure form emitted without its data. -/
-theorem revert_eq (s : State C Γ) : Stmt.run s (.revert : Stmt C Γ Γ) = .error .revert := rfl
+  show TRun.assert c s = _; simp only [TRun.assert, hc, bind, Except.bind]; split <;> rfl
 
 /-- `assume(false);`: exhaustion, never divergence. -/
 theorem assumeFalse_eq (s : State C Γ) :
@@ -270,19 +238,11 @@ a revert with their bytes. -/
 theorem revertData_eq (d : List (RevPart C Γ)) (s : State C Γ) {bss : List (List UInt8)}
     (hd : d.mapM (·.evalT s) = .ok bss) :
     Stmt.run s (.revertData d) = .error (THalt.ofData bss.flatten) := by
-  show TRun.revertData d s = _
-  simp only [TRun.revertData, hd, bind, Except.bind]
+  show TRun.revertData d s = _; simp only [TRun.revertData, hd, bind, Except.bind]
 
 theorem revertData_operand (d : List (RevPart C Γ)) (s : State C Γ) {h : THalt}
     (hd : d.mapM (·.evalT s) = .error h) : Stmt.run s (.revertData d) = .error h := by
-  show TRun.revertData d s = _
-  simp only [TRun.revertData, hd, bind, Except.bind]
-
-/-- Literal data (`revert("m")`, a literal reason, a self-frame `assert`). -/
-theorem revertBytes_eq (bs : List UInt8) (s : State C Γ) :
-    Stmt.run s (.revertData [.bytes bs]) = .error (THalt.ofData bs) := by
-  rw [revertData_eq [.bytes bs] s (bss := [bs]) rfl, List.flatten_cons, List.flatten_nil,
-    List.append_nil]
+  show TRun.revertData d s = _; simp only [TRun.revertData, hd, bind, Except.bind]
 
 /-- The guard `if (c) { } else { P }` (`requireMsg`, `requireReason` and the
 self-frame `assert`): a true condition leaves the state, a false one is `P`'s
@@ -352,16 +312,7 @@ theorem final_error_iff {s : SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HT
 
 /-- The plain revert agrees exactly with empty data. -/
 theorem revert_iff (d : Roadmap.Bytes) : HaltAgrees d .revert ↔ d = [] := by
-  constructor
-  · rintro (h | ⟨h, _⟩)
-    · cases d with
-      | nil => rfl
-      | cons _ _ => cases h
-    · cases h
-  · rintro rfl; exact Or.inl rfl
-
-/-- Data the target retains verbatim agrees. -/
-theorem data (d : Roadmap.Bytes) : HaltAgrees d (THalt.ofData d) := Or.inl rfl
+  cases d <;> simp [THalt.ofData] <;> exact Or.inl rfl
 
 /-- `assert` outside a self-call: `Panic(0x01)` against the code-less panic. -/
 theorem assert_panic : HaltAgrees (panicData .assert) .panic := Or.inr ⟨rfl, _, rfl⟩
@@ -389,24 +340,6 @@ without its data disagrees whenever the Source data is nonempty. -/
 theorem revertErr_unretained (sel data : Roadmap.Bytes) (hs : sel ≠ []) :
     ¬ HaltAgrees (sel ++ data) .revert := by
   rw [revert_iff]; intro h; exact hs (List.append_eq_nil_iff.mp h).1
-
-variable {E : Env} {Γs : RCtx} {C : Contract} {Γ : Ctx} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
-  (plan : FailureExecution.RuntimePlan) (ck : Bool)
-
-/-- `requireMsg_unretained` on the two runs: the Source's `Error(m)` revert
-and the emitted `require`'s data-less revert do not agree. -/
-theorem requireMsg_unretained_run {τ : STy} (c : RExpr E Γs .bool) (m : RExpr E Γs τ)
-    (c' : Val C Γ .bool) (t : State C Γ) {x x₁ x₂ x₃ : EMState E Γs} {rv : RVal E.layout .bool}
-    {mv : RVal E.layout τ} {bs : Roadmap.Bytes} {v : PrimTy.bool.Denote}
-    (hc : (evalE G F (n + 2) c plan ck).run x = (.ok rv, x₁))
-    (hm : (evalE G F (n + 1) m plan ck).run x₁ = (.ok mv, x₂))
-    (hv : rv.get = .ok (.bool false)) (hb : (bytesOfRV F (n + 3) mv).run x₂ = (.ok bs, x₃))
-    (hc' : c'.evalT t = .ok v) (hv' : boolT v = false) :
-    (evalBuiltin G F (n + 4) .require (.cons c (.cons m .nil)) (.tuple []) plan ck).run x =
-      (.error (.revert (errorData bs)), x₃) ∧ Stmt.run t (.require c') = .error .revert ∧
-      ¬ HaltAgrees (errorData bs) .revert :=
-  ⟨Src.requireMsg_fail G F n plan ck c m hc hm hv hb, by rw [Tgt.require_eq c' t hc', hv']; rfl,
-    requireMsg_unretained bs⟩
 
 end Agree
 
