@@ -5,10 +5,10 @@ import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 # PN3 additive public entry
 
 The rank-independent functional above frozen `Stmt`, with explicit recursive
-callbacks, and the public installation over a recursive triple (`statement`,
-`record`, `scope`) with its closed unchecked-negation receipts. Constructing
-the closed triple is not done here, and this module is not a certificate for
-`elabKernelTotal`.
+callbacks, and the public names over a supplied recursive triple (`statement`,
+`record`, `scope`) with premise-free unchecked-negation receipts. This is not
+yet a recursive public entry: no fixed-point triple is constructed here, and
+the module is not a certificate for `elabKernelTotal`.
 -/
 namespace Solidity.UncheckedPublicEntryV2
 
@@ -330,12 +330,13 @@ theorem unchecked_negation_placed (C : Contract) (k : Callbacks C) (Γ : ECtx)
 
 /-! ## Public installation
 
-The public names over a recursive triple `k`: two kernel-visible `step`s, so
-every branch, scope, statement-list, call and panic callback below them is a v2
-entry and never the v1 `elabStmtP`. Every equation here holds for each `k`
-without a premise; `installed` identifies the names with a closed triple's own
-entries. Supplying that triple (the unconditional modified-callback closure)
-is a separate obligation, as is `elabKernelTotal`. -/
+The public names over a supplied recursive triple `k`: two `step`s, so the
+first two levels of branch, scope and statement-list callbacks are the guarded
+v2 functional; below them the callbacks are `k`'s own. Every equation here
+holds for each `k` without a premise. `installed` identifies the names with the
+entries of a fixed-point triple (`step C k = k`), at which every level is v2.
+No such triple is constructed here: that is the unconditional
+modified-callback closure, a separate obligation, as is `elabKernelTotal`. -/
 
 /-- The callbacks of the public record: one `step` over the triple. -/
 def entry (C : Contract) (k : Callbacks C) : Callbacks C := step C k
@@ -356,7 +357,8 @@ def scope (C : Contract) (k : Callbacks C) (Γ : NCtx) (ss : List RawStmt) :
     ElabM (Blk C Γ.ctx) :=
   (record C k).elabScope Γ ss
 
-/-- Over a closed triple the public names are the triple's own entries. -/
+/-- Over a fixed-point triple the public names are the triple's own entries.
+The hypothesis is not discharged in this module. -/
 theorem installed (C : Contract) (k : Callbacks C) (closed : step C k = k) :
     entry C k = k ∧ statement C k = k.statement ∧ record C k = callbacks C k := by
   have h : entry C k = k := closed
@@ -371,8 +373,9 @@ theorem statement_closed_self (C : Contract) (k : Callbacks C) :
       {callbacks C (entry C k) with elabStmtP := statement C k} :=
   statementWith_closed_self C (entry C k)
 
-/-- Every statement, list, branch, scope, call and panic route of the public
-record is a v2 entry. -/
+/-- First-level routes of the public record: its statement, list, branch and
+scope callbacks and a panic producer over them use `statement`; its call and
+hoist callbacks are one `step` lower, over `statementWith C k`. -/
 theorem record_routes (C : Contract) (k : Callbacks C) :
     (record C k).elabStmtP = statement C k ∧
     statements C k = elabStmtsPWith C (statement C k) ∧
@@ -444,7 +447,7 @@ theorem scope_placed (C : Contract) (k : Callbacks C) (ss : List RawStmt)
       pure ((program, (Γ, finalState.2)), finalMemo)) :=
   scope_run C (step C (entry C k)) ss sc Γ n memo
 
-/-- **Closed public receipt.** An explicit unchecked signed negation at the
+/-- **Premise-free public receipt.** An explicit unchecked signed negation at the
 public statement entry is the published raw producer under the branch scope.
 The producer ignores its record, so `rc` is arbitrary: nothing about `k`,
 a callback result or the emitted program is assumed. -/
@@ -460,7 +463,7 @@ theorem statement_unchecked_negation (C : Contract) (k : Callbacks C) (rc : Elab
   rw [statement, entry, unchecked_negation C k Γ d a m n counter rd ra sc memo hd ha,
     producer_callback_independent C _ rc]
 
-/-- **Closed public placement receipt.** The public scope places the unchecked
+/-- **Premise-free public placement receipt.** The public scope places the unchecked
 negation by the actual `SProg.chain` over the published producer's output,
 restores the caller's context and keeps the final counter and memo. -/
 theorem scope_unchecked_negation (C : Contract) (k : Callbacks C) (rc : ElabRec C) (Γ : ECtx)

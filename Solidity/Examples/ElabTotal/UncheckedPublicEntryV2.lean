@@ -308,27 +308,30 @@ private theorem pair_run (D : Contract) (f : RawStmt → ElabM (SProg D)) (s t :
       Except.pure]
     cases f t sc st₁ m₁ <;> rfl
 
-/-- A statement-list route: the public scope threads the first statement's
-counter and memo into the unchecked negation that follows it. -/
+/-- A statement-list route: the unchecked negation's final counter and memo
+are threaded into the statement that follows it, which keeps them. -/
 theorem list_route (D : Contract) (k : Callbacks D) (rc : ElabRec D) (Γ : ECtx)
     (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
     (sc : ElabScope) (memo : CallMemo)
     (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
     (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
-    statements D k [.unchecked [], .unchecked [.assign (.name d) (.unop .neg (.name a))]]
+    statements D k [.unchecked [.assign (.name d) (.unop .neg (.name a))], .unchecked []]
       sc (Γ,counter) memo =
     uncheckedScope (produceRaw D rc n d a) sc (Γ,counter) memo := by
-  have empty : statement D k (.unchecked []) sc (Γ,counter) memo = .ok (([],(Γ,counter)),memo) := by
+  have empty (st : ECtx × Nat) (mm : CallMemo) :
+      statement D k (.unchecked []) sc st mm = .ok (([],st),mm) := by
+    rcases st with ⟨Δ,j⟩
     rw [statement_unchecked]; simp only [uncheckStmts]; rfl
-  have neg := statement_unchecked_negation D k rc Γ d a m n counter rd ra sc memo hd ha
-  rw [(record_routes D k).2.1, pair_run, empty]
-  simp only [bind, Except.bind]
-  rw [neg]
+  rw [(record_routes D k).2.1, pair_run,
+    statement_unchecked_negation D k rc Γ d a m n counter rd ra sc memo hd ha]
   generalize uncheckedScope (produceRaw D rc n d a) sc (Γ,counter) memo = r
-  rcases r with e | ⟨⟨out,st⟩,mm⟩ <;> simp [pure, Except.pure]
+  rcases r with e | ⟨⟨out,st⟩,mm⟩
+  · rfl
+  · simp [bind, Except.bind, empty, pure, Except.pure]
 
-/-- Recursive callback use: a nested unchecked block runs through the next
-v2 statement entry and restores the whole caller state. -/
+/-- A nested unchecked block runs through the second-level guarded functional
+`statementWith D k` and restores the whole caller state. Its body is empty, so
+`k.statement` itself is not reached. -/
 theorem nested_unchecked (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
     statement D k (.unchecked [.unchecked []]) sc (Γ,n) memo = .ok (([],(Γ,n)),memo) := by
   have inner (sc : ElabScope) :
@@ -380,7 +383,7 @@ theorem width_refusal (k : Callbacks C) (counter : Nat) (sc : ElabScope) (memo :
   rw [run, refusal]
   rfl
 
-/-- Unmatched: an unsigned operand keeps the whole frozen closed action, in
+/-- Unmatched (one shape): an unsigned operand keeps the whole frozen closed action, in
 unchecked mode too, with every state component and error. -/
 theorem unsigned_unmatched (D : Contract) (k : Callbacks D) (Γ : ECtx) (d a : String) (w n : Nat)
     (ra : List (String × Nat)) (sc : ElabScope) (memo : CallMemo)
@@ -401,7 +404,9 @@ theorem checked_and_cast (D : Contract) (k : Callbacks D) (d a : String) (args :
       elabStmtPClosedWith D (callbacks D (entry D k)) (.assign (.name d) (.call "int8" args)) :=
   ⟨statement_checked D k _ sc Γ n memo h, statement_cast D k (.name d) "int8" args⟩
 
-/-- Call and panic routes of the public record are the v2 entries. -/
+/-- Routing equations only: a panic producer over the public statement has
+the public scope, and the call-return callback is the frozen arm one `step`
+lower. No call or panic is executed here. -/
 theorem call_routes (D : Contract) (k : Callbacks D) :
     (panicProducerWithCallbacks D (statement D k) (step D (entry D k)).callRet).elabScope =
       scope D k ∧
@@ -409,8 +414,8 @@ theorem call_routes (D : Contract) (k : Callbacks D) :
       elabCallRetWith D (callbacks D (entry D k)) f args res w t c rn sf) :=
   ⟨(record_routes D k).2.2.2.2.1.2.1, (record_routes D k).2.2.2.2.2.2.1⟩
 
-/-- Over a closed triple the public scope is the triple's own scope, so the
-receipts above are receipts of that closure's entries. -/
+/-- Over a fixed-point triple the public scope is the triple's own scope. No
+such triple is exhibited here. -/
 theorem closed_scope (D : Contract) (k : Callbacks D) (closed : step D k = k) :
     statement D k = k.statement ∧ scope D k = (callbacks D k).elabScope := by
   refine ⟨(installed D k closed).2.1, ?_⟩
