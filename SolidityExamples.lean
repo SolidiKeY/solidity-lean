@@ -658,6 +658,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
