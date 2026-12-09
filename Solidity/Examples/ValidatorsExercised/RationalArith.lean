@@ -1,19 +1,21 @@
 import Solidity.Correctness.Frontend.ValidatorsExercised.RationalArith
 /-! Kernel controls for the rational arithmetic clauses: zero denominators, negative operands,
-`Q.pow` at the 4096-bit bound, negative exponents, and the word-for-word fit of the seven theorems
-into `RationalChecks`. -/
+`Q.pow` at the 4096-bit bound, negative exponents, and the assembly of `RationalChecks` from the seven
+theorems and its two remaining clauses. -/
 namespace Solidity.Examples.ValidatorsExercised.RationalArith
 open Solidity.Frontend Solidity.Frontend.ValidatorsExercised Solidity.Interfaces.FrontendValidation
 /-- Numerator and denominator of an optional result (`Q` has no decidable equality). -/
 def view (o : Option Q) : Option (Int × Nat) := o.map fun q => (q.num, q.den)
 
-/-! Zero denominators: refused by `make` and `div`, and by every operation on a zero-denominator operand. -/
+/-! Zero denominators: `make` refuses a zero denominator and `div` a zero divisor; `add`, `sub` and `mul`
+refuse a zero-denominator operand. -/
 theorem make_zero_den : view (Q.make 1 0) = none ∧ view (Q.make 0 0) = none := by decide
 theorem div_zero : view (Q.div (Q.ofInt 5) (Q.ofInt 0)) = none := by decide
 theorem zero_den_operand : view (Q.add ⟨1, 0⟩ (Q.ofInt 1)) = none ∧ view (Q.sub (Q.ofInt 1) ⟨1, 0⟩) = none ∧
     view (Q.mul ⟨1, 0⟩ ⟨1, 0⟩) = none := by decide
-/-- `Q.div` does accept a zero-denominator dividend: the clause is stated for it too. -/
-theorem div_zero_den_dividend : view (Q.div ⟨1, 0⟩ (Q.ofInt 2)) = none ∧ view (Q.div (Q.ofInt 2) ⟨1, 0⟩) = some (0, 1) := by decide
+/-- `Q.div` refuses a zero-denominator dividend but accepts a zero-denominator divisor (the result is
+`0`): the clause is stated for such operands too. -/
+theorem div_zero_den_operand : view (Q.div ⟨1, 0⟩ (Q.ofInt 2)) = none ∧ view (Q.div (Q.ofInt 2) ⟨1, 0⟩) = some (0, 1) := by decide
 
 /-! Negative operands: the sign moves to the numerator and the result is reduced. -/
 theorem make_negative : view (Q.make 6 (-4)) = some (-3, 2) ∧ view (Q.make (-6) (-4)) = some (3, 2) ∧
@@ -44,11 +46,23 @@ theorem pow_negative_exponent : view (Q.pow ⟨2, 3⟩ (Q.ofInt (-2))) = some (9
     view (Q.pow ⟨2, 4⟩ (Q.ofInt (-1))) = some (2, 1) ∧
     view (Q.pow ⟨3, 0⟩ (Q.ofInt (-2))) = some (0, 1) := by decide
 
-/-- The seven theorems are the interface clauses word for word: they fill clauses 1-6 and 8 of
-`RationalChecks`, leaving clause 7 and clause 9 to their own lanes. -/
-theorem fits_rationalChecks (h : RationalChecks) : RationalChecks :=
+/-- Assembly: the seven theorems are the interface clauses word for word, so `RationalChecks` follows
+from its two remaining clauses, 7 (`constVal`) and 9 (`parseRational`), taken here as hypotheses. -/
+theorem rationalChecks_of_rest (h7 : ∀ j q, constVal j = some q → Canonical q)
+    (h9 : ∀ s q, parseRational s = some q → Canonical q ∧ 0 ≤ q.num ∧
+      let t := s.replace "_" "";
+      if t.startsWith "0x" || t.startsWith "0X" then
+        ∃ ds : List Nat, ds.length = (t.toList.drop 2).length ∧ (∀ (c : Char) (d : Nat), (c, d) ∈ List.zip (t.toList.drop 2) ds →
+          d < 16 ∧ ((d < 10 ∧ c.toNat = 48 + d) ∨ (10 ≤ d ∧ (c.toNat = 87 + d ∨ c.toNat = 55 + d)))) ∧
+          q.den = 1 ∧ q.num = (ds.foldl (fun n d => n * 16 + d) 0 : Nat) else
+        ∃ m i f : String, ∃ e : Int, ∃ n : Nat,
+          (((t.replace "E" "e").splitOn "e" = [m] ∧ e = 0) ∨ ∃ x, (t.replace "E" "e").splitOn "e" = [m, x] ∧
+            (if x.startsWith "-" then (x.drop 1).toNat?.map (fun n => -(n : Int)) else x.toInt?) = some e) ∧
+          (m.splitOn "." = [i] ∧ f = "" ∨ m.splitOn "." = [i, f]) ∧ (i ++ f) ≠ "" ∧ (i ++ f).toNat? = some n ∧ (n = 0 ∨ e.natAbs ≤ 4096) ∧
+          q.num * (10 : Int) ^ (f.length + if e < 0 then e.natAbs else 0) = (n : Int) * 10 ^ (if e < 0 then 0 else e.natAbs) * q.den) :
+    RationalChecks :=
   ⟨rational_make, rational_add, rational_sub, rational_mul, rational_div, rational_int,
-    h.2.2.2.2.2.2.1, rational_pow, h.2.2.2.2.2.2.2.2⟩
+    h7, rational_pow, h9⟩
 
 /-- info: 'Solidity.Frontend.ValidatorsExercised.rational_make' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms rational_make

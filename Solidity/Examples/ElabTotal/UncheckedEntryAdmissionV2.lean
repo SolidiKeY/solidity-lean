@@ -1338,4 +1338,53 @@ private theorem prepared_entry_no_success [FreshNames] (body : List RawStmt)
     rcases output with ⟨⟨⟨P, e⟩, after⟩, afterMemo⟩
     cases h : P.isEmpty <;> simp only [h, Bool.false_eq_true, if_false, if_true] <;> exact ⟨_, rfl⟩
 
+/-- For this unchecked Solidity loop, candidate refusal forces private choice to the original entry.
+The original receives the initial snapshot; its success feeds the complete output to `next`,
+while its failure retains the candidate error. No original success or termination is asserted. -/
+private theorem signed_loop_choice_then [FreshNames] (body : List RawStmt)
+    {α : Type} (next : SProg probeContract → ElabM α) (counter : Nat) (memo : CallMemo) :
+    let ss : List RawStmt :=
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+    let sc : ElabScope := { funs := [], unchecked := true }
+    let st : ECtx × Nat := ([("a", .val .int), ("b", .val .int)], counter)
+    ∃ err, UncheckedQuotRemProducerV2.elabStmtsP probeContract ss sc st memo = .error err ∧
+      (entry_choice probeContract ss >>= next) sc st memo =
+        match Solidity.elabStmtsP probeContract ss sc st memo with
+        | .ok ((P, after), afterMemo) => next P sc after afterMemo
+        | .error _ => .error err := by
+  dsimp only
+  obtain ⟨err, refused⟩ := prepared_entry_no_success body counter memo
+  refine ⟨err, refused, ?_⟩
+  rw [entry_choice_then, refused]
+  cases Solidity.elabStmtsP probeContract
+    [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo <;> rfl
+
+/-- Public hoisting of the original Solidity condition reaches the actual loop-body continuation.
+The continuation's complete result is retained; this is not original public-entry admission. -/
+private theorem original_public_loop_callback [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    ∃ value : Val probeContract Γ.ctx .bool,
+      comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt).elabStmt1
+        (.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body)
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+      (do pure [SStmt.of Γ (.loop .auto value
+        (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)])
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo := by
+  dsimp only
+  obtain ⟨value, checked⟩ := original_signed_condition_checks
+  refine ⟨value, checked, ?_⟩
+  rw [callback_empty_loop]
+  let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+  change (loopExprWith probeContract (Solidity.hoist probeContract) Γ .bool
+    (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) "condition" >>= fun c => do
+      pure [SStmt.of Γ (.loop .auto c
+        (← elabScopeWith probeContract (elabBranchWith probeContract stmt) Γ body).2)])
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo = _
+  unfold Solidity.hoist
+  erw [original_signed_condition_probe (calls := Solidity.panicProducerRec probeContract ()), checked]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
