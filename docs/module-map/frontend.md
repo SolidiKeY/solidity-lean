@@ -312,6 +312,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/ExpressionUniqueness/YieldBalance.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
 | `Frontend/ExpressionUniqueness/YieldShape.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
 | `Frontend/ExpressionUniqueness/YieldSplit.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
+| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
+| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
 | `Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |

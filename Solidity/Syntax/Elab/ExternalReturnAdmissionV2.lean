@@ -217,6 +217,80 @@ theorem serialize_runV2 (C : Contract) (d : FunDecl) (sc : ElabScope)
     (fun ((original, st'), memo') => .ok ((assembledV2 d original, st'), memo')) = _
   cases calleeBody C d [] false false (frameV2 d) sc st memo <;> rfl
 
+-- Reference production's private helpers, as in LocatedFrameLaws; no decoder copy.
+local macro "abiTypeExprV2" : term => return Lean.mkIdent (Lean.mkPrivateNameCore
+  `Solidity.Tools.Upstream `Solidity.Tools.Upstream.ABI.typeExpr)
+local macro "abiDataNameV2" : term => return Lean.mkIdent (Lean.mkPrivateNameCore
+  `Solidity.Tools.Upstream `Solidity.Tools.Upstream.ABI.dataName)
+local macro "abiOutputNameV2" : term => return Lean.mkIdent (Lean.mkPrivateNameCore
+  `Solidity.Tools.Upstream `Solidity.Tools.Upstream.ABI.outputName)
+local macro "abiArgNameV2" : term => return Lean.mkIdent (Lean.mkPrivateNameCore
+  `Solidity.Tools.Upstream `Solidity.Tools.Upstream.ABI.argName)
+local macro "abiRetNameV2" : term => return Lean.mkIdent (Lean.mkPrivateNameCore
+  `Solidity.Tools.Upstream `Solidity.Tools.Upstream.ABI.retName)
+
+/-- Specification of the unchanged ABI.program prefix. The continuation receives
+prepared statements and arguments in declaration order. Every earlier failure
+is retained; this is neither an emitter nor a successful-preparation premise. -/
+def withPreparedInputsV2 {α : Type} (C : Contract) (d : FunDecl) (bytes : List Nat)
+    (next : List RawStmt → List RawExpr → Except String α) : Except String α := do
+  if bytes.any (· >= 256) then throw "invalid calldata byte"
+  let reserved := [abiDataNameV2, abiOutputNameV2] ++
+    (List.range d.params.length).map abiArgNameV2 ++
+    (List.range d.rets.length).map abiRetNameV2
+  if C.vars.any (fun (x, _) => reserved.contains x) then
+    throw "reserved ABI observer name collision"
+  if C.funs.any (fun (x, _) => [bytesLitName, abiDecodeName, "abi.encode"].contains x) then
+    throw "reserved ABI builtin name collision"
+  let ts ← d.params.mapM fun (x,T) => abiTypeExprV2 (abiRawTy T d.widths x)
+  let (_, decode) := abiDecodeHeads C abiDataNameV2 ts
+  let declarations ← d.params.zipIdx.mapM fun ((x,T),i) => do
+    let raw := abiRawTy T d.widths x
+    match T with
+    | .prim _ => pure (RawStmt.decl raw (abiArgNameV2 i) (some (decode i)))
+    | .ref _ =>
+      if lookupBy x d.paramLocs == some .storage then
+        throw "storage parameter is not an ABI value"
+      pure (RawStmt.declMemory raw (abiArgNameV2 i) (some (decode i)))
+  next ([.declMemory (.named "bytes") abiDataNameV2 (some (.bytesLit bytes))] ++ declarations)
+    ((List.range d.params.length).map fun i => RawExpr.name (abiArgNameV2 i))
+
+/-- Exact memory-wrapper route, including preparation and entryProgParts errors.
+No condition excludes function markers: memory wins when both selectors hold. -/
+theorem program_memoryV2 (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (hmemory : (!probe && !ctor && d.rets.length > 1 &&
+      d.rets.any (fun (_, T) => T matches .ref _)) = true) :
+    Tools.Upstream.ABI.program C d f ctor probe bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call Tools.EntryReturn.wrapperName args))]
+          [] (some (f, .memory)) funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  erw [hmemory]
+  simp only [reduceIte, bind_pure]
+  rfl
+
+/-- Exact function-tuple route only after the actual memory selector is false.
+The declaration, ordering, overrides and all errors are production's own. -/
+theorem program_functionTupleV2 (C : Contract) (d : FunDecl) (f : String)
+    (ctor probe : Bool) (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (hmemory : (!probe && !ctor && d.rets.length > 1 &&
+      d.rets.any (fun (_, T) => T matches .ref _)) = false)
+    (hfunction : (!probe && !ctor && d.rets.length > 1 &&
+      d.rets.any (fun (n, _) => (fnRow? d.widths n).isSome)) = true) :
+    Tools.Upstream.ABI.program C d f ctor probe bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call Tools.EntryReturn.wrapperName args))]
+          [] (some (f, .functionTuple)) funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  erw [hmemory, hfunction]
+  simp only [Bool.false_eq_true, reduceIte, bind_pure, pure_bind]
+  rfl
+
 /-- Keep elaboration refusal separate from the complete typed runtime outcome. -/
 abbrev ProducedOutcomeV2 {C : Contract} (σ : State C []) :=
   Except String ((Δ : Ctx) × TRes (Out C σ.H Δ))
