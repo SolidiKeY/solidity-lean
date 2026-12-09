@@ -92,6 +92,7 @@ theorem unchecked_above (n : Nat) (rc : ElabRec C)
   exact above_bind (above_of_keeps (keeps_lift _) n) fun ss' =>
     above_withReader _ (h ss')
 
+omit [FreshNames] in
 private theorem listMap_above {α β : Type} (n : Nat) (f : α → ElabM β)
     (h : ∀ a, Above n (f a)) (xs : List α) : Above n (xs.mapM f) := by
   induction xs with
@@ -100,6 +101,7 @@ private theorem listMap_above {α β : Type} (n : Nat) (f : α → ElabM β)
     rw [List.mapM_cons]
     exact above_bind (h a) fun _ => above_bind ih fun _ => above_pure _ _
 
+omit [FreshNames] in
 private theorem optionMap_above {α β : Type} (n : Nat) (f : α → ElabM β)
     (h : ∀ a, Above n (f a)) (x : Option α) : Above n (x.mapM f) := by
   cases x with

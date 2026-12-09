@@ -31,11 +31,23 @@ private def callbacks : ElabRec C :=
 private def counter (s : RawStmt) (sc : ElabScope := { funs := [] }) : Except String Nat :=
   (run (elabStmt1With C (callbacks C) s) sc ([], 7) {}).map fun r => r.1.2.2
 
+private theorem unchecked_nil (rc : ElabRec C) :
+    elabStmt1With C rc (.unchecked []) =
+      withReader (fun (sc : ElabScope) => { sc with unchecked := true }) (rc.elabBranch []) := by
+  change (do
+    let ss ← ElabM.lift (uncheckStmts [])
+    withReader (fun (sc : ElabScope) => { sc with unchecked := true }) (rc.elabBranch ss)) = _
+  rw [show uncheckStmts [] = .ok [] by rw [uncheckStmts]; rfl]
+  rfl
+
 /-- A successful block actually executes the allocating callback. -/
 example : counter C (.block []) = .ok 8 := rfl
 
 /-- Unchecked preprocessing and reader scoping retain the callback allocation. -/
-example : counter C (.unchecked []) = .ok 8 := rfl
+example : counter C (.unchecked []) = .ok 8 := by
+  unfold counter
+  rw [unchecked_nil]
+  rfl
 
 /-- Outermost checked handling executes the allocating callback. -/
 example : counter C (.checked .checking [])
@@ -91,15 +103,17 @@ private def overflowCallbacks : ElabRec C :=
       pure [.of Γ (.declLocal .uint (Var.ofName "x")
         (some (.binop .add rfl rfl (.simple (.lit 1 rfl)) (.simple (.lit 2 rfl)))))] }
 
--- Classify the generated first statement, distinguishing failure payloads.
+-- Classify the generated first statement, distinguishing failure forms.
+private def stmtTag {Γ Γ' : Ctx} : Stmt C Γ Γ' → Nat
+  | .assert _ => 1
+  | .ite _ _ (.cons .assumeFalse _) => 2
+  | .ite _ _ (.cons (.revertData _) _) => 3
+  | _ => 4
+
 private def guardTag (p : SProg C) : Nat :=
   match p with
   | [] => 0
-  | s :: _ => match s.s with
-    | .assert _ => 1
-    | .ite _ _ (.cons .assumeFalse _) => 2
-    | .ite _ _ (.cons (.revertData _) _) => 3
-    | _ => 4
+  | s :: _ => stmtTag C s.s
 
 private def overflowResult (s : RawStmt) (sc : ElabScope := { funs := [] }) :
     Except String (Nat × Nat × Nat) :=
@@ -121,7 +135,10 @@ example : overflowResult C (.checked .checking []) { funs := [], retainFailureDa
     .ok (8, 2, 3) := rfl
 
 /-- Unchecked propagates its reader flag without inserting an overflow guard. -/
-example : overflowResult C (.unchecked []) = .ok (8, 1, 4) := rfl
+example : overflowResult C (.unchecked []) = .ok (8, 1, 4) := by
+  unfold overflowResult
+  rw [unchecked_nil]
+  rfl
 
 /-- Same-mode nesting leaves guard insertion to the outermost checked block. -/
 example : overflowResult C (.checked .checking []) { funs := [], overflow := some .checking } =
