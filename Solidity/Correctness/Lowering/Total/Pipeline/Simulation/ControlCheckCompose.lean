@@ -98,6 +98,7 @@ theorem check_selected_total (assertion : Bool) {x y : EMState E Γ}
       (Stmt.run s (if assertion then .assert v else .require v)) := by
   cases assertion with
   | false =>
+    simp only [Bool.false_eq_true, if_false] at localResult ⊢
     rw [Src.require_eq G F n plan ck c hc hv]
     cases ht : v.evalT s with
     | error e =>
@@ -109,6 +110,7 @@ theorem check_selected_total (assertion : Bool) {x y : EMState E Γ}
       have h := localResult _ (by rw [ht])
       cases b <;> first | exact h.2 rfl | exact h.1 rfl
   | true =>
+    simp only [if_true] at localResult ⊢
     rw [Src.assert_eq G F n plan ck c hc hv]
     cases ht : v.evalT s with
     | error e =>

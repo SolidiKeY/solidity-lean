@@ -41,7 +41,8 @@ example (bs : Roadmap.Bytes) (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ)
   · intro h; cases h
   · intro _
     apply reason_compat F n s Rel (bs := bs) rfl
-    exact err
+    change Rel (.error (.revert (errorData bs)), x) (.error (THalt.ofData (Semantics.encodeError bs ++ [])))
+    simpa only [List.append_nil] using err
 
 /-- The selected self-call assert branch carries Panic(1), not the overflow
 panic code. -/
@@ -110,7 +111,7 @@ example :
 
 /-- The intrinsic Boolean expression `8 / 0 == 0` fails while reading its operand. -/
 private def badGuard : Solidity.Val C Δ .bool :=
-  .binop .eq (p := .uint) rfl rfl
+  .binop .eqB (p := .uint) rfl rfl
     (.binop .div rfl rfl (.simple (.lit 8 rfl)) (.simple (.lit 0 rfl)))
     (.simple (.lit 0 rfl))
 
