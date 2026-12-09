@@ -1445,8 +1445,9 @@ theorem wrapper_event_recorded_frame
 /-- Original callback-parametric success supplies the actual optional trace. Each
 present event records the frame input family used by the returned lazy thunk,
 the depth and below of its unrolled base, and the exact selected first-frame push
-(depth, below, function scope, self frame and start counter). An absent event
-carries nothing. -/
+(depth, below, function scope and self frame; its inlined entry pairs the recorded
+start counter with the actual after-lowering counter). The recorded start counter
+is not identified here with any caller counter. An absent event carries nothing. -/
 theorem caller_event_recorded_frame
     (C : Contract) [FreshNames] (rc : ElabRec C)
     (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))

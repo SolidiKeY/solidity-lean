@@ -506,8 +506,9 @@ example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
 
 /- Finite compiled control of the recorded first-frame push on the actual
 wrapper run: the base depth, the recursive function scope, the combined self
-frame, the start counter 50 at entry (memo entry keeps it) paired with the
-after-lowering counter, and the pushed frame's alias and depth. -/
+frame, the start counter (50 in this finite run; no theorem identifies it with
+the caller counter) paired with the after-lowering counter, and the pushed
+frame's alias and depth. -/
 #guard match linkedRun with
   | .ok (((_, some e), _), _) =>
       e.frameInput.depth == recDepth - 1 && e.frameInput.funs.map (·.1) == ["f"] &&
