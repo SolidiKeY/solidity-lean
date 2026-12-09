@@ -796,4 +796,109 @@ theorem RefusalVisit.checked_body_refusal [FreshNames] {rs : Option (List String
   exact ⟨seen.run, refusal_child_receipt seen body
     ((checked_error_iff mode rs body incoming sc pre childMemo why).mp seen.run)⟩
 
+/-- Actual loop refusal reaches its direct or rewritten body. Entry resets
+break/continue and conditionally shares return; every reached child input keeps
+its original caller's world facts. No returned error world is asserted. -/
+theorem RefusalVisit.loop_body_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {s : RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (shape : (s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) = true)
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    (seen : RefusalVisit receipt s incoming pre childMemo) :
+    let target := if LowerKernel.loopGuard s then LowerKernel.loopRewrite s else s
+    ((((lowerStmt rs s).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ((((lowerLoop rs target).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ child : ListRefusal rs sc names start (LowerKernel.loopBody target)
+        (entry incoming) pre childMemo why,
+      ((((lowerList rs (LowerKernel.loopBody target)).run (entry incoming)).run sc).run pre).run
+        childMemo = .error why ∧
+      ∀ bad flags state cache (_nested : RefusalVisit child bad flags state cache),
+        ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x := by
+  let target := if LowerKernel.loopGuard s then LowerKernel.loopRewrite s else s
+  have actual := seen.run
+  rw [loop_stmt_dispatch rs s shape] at actual
+  have targetRun : ((((lowerLoop rs target).run incoming).run sc).run pre).run childMemo = .error why := by
+    have cut := (loop_error_iff rs s incoming sc pre childMemo why).mp actual
+    cases guard : LowerKernel.loopGuard s with
+    | false => simpa only [target, guard, Bool.false_eq_true, ↓reduceIte] using actual
+    | true => simpa only [target, guard, ↓reduceIte] using cut
+  have direct : LowerKernel.loopGuard target = false := by
+    cases guard : LowerKernel.loopGuard s with
+    | false => simp only [target, guard, Bool.false_eq_true, ↓reduceIte]
+    | true => simpa only [target, guard, ↓reduceIte] using rewritten_loop_guard s
+  have bodyRun := (loop_error_iff rs target incoming sc pre childMemo why).mp targetRun
+  simp only [direct, Bool.false_eq_true, ↓reduceIte] at bodyRun
+  have outer := seen.incoming_world
+  let child := list_refusal_of_run rs _ (entry incoming) sc pre childMemo why
+    names start outer.2.2.2.1 bodyRun
+  have held : ∀ k x, selected k (entry incoming) = some x → ReservedOrigin fl before.2 names x := by
+    intro k x kept
+    cases k with
+    | brk => cases kept
+    | cnt => cases kept
+    | ret =>
+      cases mode : incoming.inLoop with
+      | false => simp [entry, selected, mode] at kept
+      | true => exact outer.2.2.2.2 .ret x (by simpa [entry, selected, mode] using kept)
+  refine ⟨seen.run, targetRun, child, bodyRun, ?_⟩
+  intro bad flags state cache nested
+  have inner := nested.incoming_world
+  exact ⟨nested.run, inner.1.trans outer.1, inner.2.1.trans outer.2.1,
+    Nat.le_trans outer.2.2.1 inner.2.2.1, inner.2.2.2.1,
+    fun k x kept => origin_lift held outer.2.2.1 (inner.2.2.2.2 k x kept)⟩
+
+/-- A refusing conditional visits either its then-list, or its else-list after
+an actual successful then-prefix. Both paths retain the original caller's world
+facts for every reached child refusal input. -/
+theorem RefusalVisit.ite_branch_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {c : RawExpr} {t e : List RawStmt} {incoming : LoopFlags}
+    {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.ite c t e) incoming pre childMemo) :
+    ((((lowerStmt rs (.ite c t e)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ body flags state cache,
+      ((body = t ∧ flags = incoming ∧ state = pre ∧ cache = childMemo) ∨
+        ∃ lowered kinds, body = e ∧
+          ((((lowerList rs t).run incoming).run sc).run pre).run childMemo =
+            .ok ((((lowered, kinds), flags), state), cache) ∧
+          ListSpine rs sc names start t incoming pre childMemo lowered kinds flags state cache) ∧
+      ∃ child : ListRefusal rs sc names start body flags state cache why,
+        ((((lowerList rs body).run flags).run sc).run state).run cache = .error why ∧
+        ∀ bad next siteState m (_nested : RefusalVisit child bad next siteState m),
+          ((((lowerStmt rs bad).run next).run sc).run siteState).run m = .error why ∧
+          siteState.1 = before.1 ∧ m = memo ∧ before.2 ≤ siteState.2 ∧
+          ValuesV2.nextIndex names start ≤ siteState.2 ∧
+          ∀ k x, selected k next = some x → ReservedOrigin fl before.2 names x := by
+  refine ⟨seen.run, ?_⟩
+  rcases (ite_error_iff rs c t e incoming sc pre childMemo why).mp seen.run with
+    failed | ⟨lowered, kinds, flags, state, cache, prefixRun, failed⟩
+  · exact ⟨t, incoming, pre, childMemo, Or.inl ⟨rfl, rfl, rfl, rfl⟩,
+      refusal_child_receipt seen t failed⟩
+  · have outer := seen.incoming_world
+    have floor := outer.2.2.2.1
+    have prefixR := list_spine_of_run rs t lowered kinds incoming flags sc pre state
+      childMemo cache names start floor prefixRun
+    obtain ⟨ctx, grows, threaded⟩ := LoopCounter.lowerList_preserves_flags
+      rs t lowered kinds incoming flags sc pre state childMemo cache prefixRun
+    have slots := Origins.lowerList_slot_origins_v2 rs t lowered kinds incoming flags sc
+      pre state childMemo cache names start floor prefixRun
+    let child := list_refusal_of_run rs e flags sc state cache why names start
+      (Nat.le_trans floor grows) failed
+    refine ⟨e, flags, state, cache, Or.inr ⟨lowered, kinds, rfl, prefixRun, prefixR⟩,
+      child, failed, ?_⟩
+    intro bad next siteState m nested
+    have inner := nested.incoming_world
+    have held : ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x :=
+      fun k x kept => origin_lift outer.2.2.2.2 outer.2.2.1 (slots k x kept)
+    exact ⟨nested.run, (inner.1.trans ctx).trans outer.1,
+      (inner.2.1.trans threaded).trans outer.2.1,
+      Nat.le_trans outer.2.2.1 (Nat.le_trans grows inner.2.2.1), inner.2.2.2.1,
+      fun k x kept => origin_lift held (Nat.le_trans outer.2.2.1 grows) (inner.2.2.2.2 k x kept)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
