@@ -1,0 +1,2 @@
+| `Syntax/Elab/SliceOpenTotal.lean` | Why `sliceOpen` / `sliceViewOf?` / `sliceNode` have no total family with the partial bodies and unconditional equations: at `cycleExpr` with a view whose offset holds it, `sliceNode`'s ternary arm maps `.name "x"`, whose copy reaches `cycleExpr` again at the same flags and state (`sliceNode_cycle`, `mapM_name_runs_cycle`). |
+| `Examples/ElabTotal/SliceOpenTotal.lean` | The partial `sliceNode` meets the obstruction's leaf hypotheses at `cycleSt`, by evaluation for every flag pair. |

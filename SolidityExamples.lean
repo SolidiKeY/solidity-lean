@@ -366,6 +366,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
+import Solidity.Examples.ElabTotal.SliceOpenTotal
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtArmConditional
 import Solidity.Examples.ElabTotal.StmtClosureCongruence

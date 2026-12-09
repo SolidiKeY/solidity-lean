@@ -365,6 +365,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | [w1-hoist-encode-congruence.md](language.d/w1-hoist-encode-congruence.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
+| `Syntax/Elab/SliceOpenTotal.lean` | [w1-kernel-total-v2-slice-open-defs.md](language.d/w1-kernel-total-v2-slice-open-defs.md) |  |
+| `Examples/ElabTotal/SliceOpenTotal.lean` | [w1-kernel-total-v2-slice-open-defs.md](language.d/w1-kernel-total-v2-slice-open-defs.md) |  |
 | `Correctness/Elab/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Examples/ElabTotal/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [w1t-call-body-cut-agreement.md](language.d/w1t-call-body-cut-agreement.md) |  |
