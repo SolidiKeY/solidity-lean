@@ -2,9 +2,10 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedPr
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 
-/-! The signed local ring fragment at the totalized producer `elabStmtPV2`, for every
-measure `μ`. A given successful run is traced through each measure cut to the capture
-helpers; no receipt is shown to exist, and nothing is claimed about the public `elabStmtP`. -/
+/-! The local ring fragment at the totalized producer `elabStmtPV2`, for every measure `μ`.
+A given successful run is traced through each measure cut to the capture helpers. The
+unsigned receipt exists at every measure; a completed signed helper run is a receipt, and
+the `unchecked` wrapper is entered, under named admissions of `μ`. Nothing is claimed about the public `elabStmtP`. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
 open Solidity.ElabAgree
@@ -263,6 +264,78 @@ theorem hoistStmt_name (rc : ElabRec K) (Γ : ECtx) (d : String) (r : RawExpr) (
   rcases q with _ | ⟨_, fd⟩ <;> simp only [hn, hs, read_run, shape, Bool.true_or,
     Bool.false_eq_true, ↓reduceIte]
 
+theorem bind_run {β γ : Type} (x : ElabM β) (f : β → ElabM γ) (sc : ElabScope)
+    (st : ECtx × Nat) (m : CallMemo) :
+    (x >>= f) sc st m = (x sc st m >>= fun p => f p.1.1 sc p.1.2 p.2) := rfl
+
+theorem bind_val {β γ : Type} {x : ElabM β} {f : β → ElabM γ} {sc : ElabScope}
+    {st st' : ECtx × Nat} {m m' : CallMemo} {a : β} (h : x sc st m = .ok ((a, st'), m')) :
+    (x >>= f) sc st m = f a sc st' m' := by
+  change (x sc st m >>= fun p => f p.1.1 sc p.1.2 p.2) = _
+  rw [h]
+  rfl
+theorem bind_eq {β γ : Type} {x y : ElabM β} {f g : β → ElabM γ}
+    {sc : ElabScope} {st : ECtx × Nat} {m : CallMemo} (h : x sc st m = y sc st m)
+    (hf : ∀ a st' m', y sc st m = .ok ((a, st'), m') → f a sc st' m' = g a sc st' m') :
+    (x >>= f) sc st m = (y >>= g) sc st m := by
+  change (x sc st m >>= fun p => f p.1.1 sc p.1.2 p.2) = (y sc st m >>= fun p => g p.1.1 sc p.1.2 p.2)
+  rw [h]
+  cases hy : y sc st m with
+  | error e => rfl
+  | ok p => exact hf _ _ _ hy
+
+/-- A measure cut keeps an entry below its level. -/
+theorem cut_eq (level : α) (k : DecodeKnot K) (i : ElabV2.Call) (sc : ElabScope)
+    (below : WellFoundedRelation.rel (μ i sc) level) : ElabV2.cut μ level k i sc = k i sc :=
+  if_pos below
+
+theorem binop_uint_eq (level : α) (op : RingOp) (a b : String) (sc : ElabScope)
+    (st : ECtx × Nat) (m : CallMemo) (plain : Semantics.lookupBy "uint" K.enums = none)
+    (wa : WellFoundedRelation.rel (μ (.hoist (.call "uint" [.name a])) sc) level)
+    (wb : WellFoundedRelation.rel (μ (.hoist (.call "uint" [.name b])) sc) level) :
+    hoistBinopWith K (callBodyRec K (ElabV2.cut μ level (knotWith μ K))).hoist (rawOp op)
+        (.call "uint" [.name a]) (.call "uint" [.name b]) sc st m =
+      (wordPair K a b >>= fun (P, u, v) => pure (P, RawExpr.binop (rawOp op)
+        (if K.evalOrder.binaryLeftToRight then u else v)
+        (if K.evalOrder.binaryLeftToRight then v else u))) sc st m := by
+  have leaf (x : String) (w : WellFoundedRelation.rel (μ (.hoist (.call "uint" [.name x])) sc)
+      level) (st : ECtx × Nat) (m : CallMemo) :
+      (callBodyRec K (ElabV2.cut μ level (knotWith μ K))).hoist
+        (.call "uint" [.name x]) sc st m = castCapture K "uint" (.name x) sc st m := by
+    rw [hoist_call, cut_eq μ K level _ _ sc w, knot_uint μ K x sc st m plain]
+  rw [hoistBinop_uint_names]
+  cases order : K.evalOrder.binaryLeftToRight <;>
+    simp only [wordPair, order, Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind]
+  · exact bind_eq (leaf b wb _ _) fun _ _ _ _ => bind_eq (leaf a wa _ _) fun _ _ _ _ => rfl
+  · exact bind_eq (leaf a wa _ _) fun _ _ _ _ => bind_eq (leaf b wb _ _) fun _ _ _ _ => rfl
+
+/-- The explicit `unchecked` wrapper, entered from any scope: when the measure puts the
+rewritten assignment (in the unchecked, non-top scope) below the wrapper, its V2 block run
+is the inner block run with the outer context restored. -/
+theorem wrapper_eq (op : RingOp) (d a b : String) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo)
+    (below : WellFoundedRelation.rel
+      (μ (.stmt (rawAssignment op d a b)) {sc with unchecked := true, top := false})
+      (μ (.stmt (.unchecked [originalAssignment op d a b])) sc)) :
+    elabStmtsPV2 μ K [.unchecked [originalAssignment op d a b]] sc st memo =
+      (elabStmtsPV2 μ K [rawAssignment op d a b] {sc with unchecked := true, top := false}
+        st memo >>= fun r => pure ((r.1.1 ++ [], (st.1, r.1.2.2)), r.2)) := by
+  change (elabStmtPV2 μ K _ sc st memo >>= fun p => _) = _
+  rw [elabStmtPV2, knot_eq, StmtConditional.knotF_unchecked,
+    show uncheckStmts [originalAssignment op d a b] = .ok [rawAssignment op d a b] from
+      uncheck_assignment op d a b]
+  have agree := elabBranchWith_agree K (fun t => ElabV2.cut μ _ (knotWith μ K) (.stmt t))
+    (elabStmtPV2 μ K) {sc with unchecked := true} [rawAssignment op d a b] (fun s hs st m => by
+      cases List.mem_singleton.mp hs
+      exact congrFun (congrFun (cut_eq μ K _ _ _ _ below) st) m) st memo
+  change (elabBranchWith K _ _ _ st memo >>= _) = _
+  rw [agree]
+  cases inner : elabStmtsPV2 μ K [rawAssignment op d a b]
+    {sc with unchecked := true, top := false} st memo <;>
+  · change ((elabStmtsPV2 μ K _ _ st memo >>= _) >>= _) = _
+    rw [inner]
+    rfl
+
 section Signed
 variable (Γ : ECtx) (d a b : String) (bits k : Nat)
   (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
@@ -339,6 +412,40 @@ theorem signed_hoist_le :
     simp only [order, Bool.false_eq_true, ↓reduceIte] at hn hr ⊢ <;>
     (rw [narrowCapture_ring] at hn; cases hn; rw [List.append_nil] at hr; exact hr)
 
+variable (wa : WellFoundedRelation.rel (μ (.hoist (.call "uint" [.name a])) sc)
+    (μ (.hoist (.call (tyName .int bits)
+      [.binop (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b])])) sc))
+  (wb : WellFoundedRelation.rel (μ (.hoist (.call "uint" [.name b])) sc)
+    (μ (.hoist (.call (tyName .int bits)
+      [.binop (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b])])) sc))
+
+include wa wb in
+/-- When the measure puts both word conversions below the generated cast, the V2 call
+dispatch is exactly the three signed captures. -/
+theorem signed_hoist_eq :
+    knotWith μ K (.hoist (.call (tyName .int bits)
+        [.binop (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b])])) sc (Γ, k) memo =
+      signedHoisted K bits op a b sc (Γ, k) memo := by
+  rw [knot_eq, Conversion.knotF_hoist_call,
+    Conversion.hoistWith_conversion_single K _ sc _ memo _ _ .cast
+      (by rw [UncheckedQuotRemProducerV2.select_signed_width K sc bits valid, plainI]),
+    hoist_ring K _ op _ _ (by cases op <;> rfl)]
+  simp only [bind_assoc, pure_bind]
+  unfold signedHoisted
+  refine bind_eq (binop_uint_eq μ K _ op a b sc _ memo plainU wa wb) ?_
+  rintro ⟨P, e⟩ st m run
+  obtain ⟨⟨P', u, v⟩, st', m', hw, hp⟩ := bind_ok run
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := wordPair_ok K Γ a b bits k separateSecond ha hb ia ib
+    hta hia htb hib sc memo P' u v st' m' hw
+  cases hp
+  clear hw run
+  cases order : K.evalOrder.binaryLeftToRight <;>
+    simp only [order, Bool.false_eq_true, ↓reduceIte] <;>
+    (refine (bind_val (narrowCapture_ring K op _ _ sc _ m)).trans ?_
+     dsimp only
+     rw [List.append_nil]
+     rfl)
+
 variable (hd : Semantics.lookupBy d Γ = some (.val .int bits)) (id : Idx Γ.toNCtx.ctx (.val .int))
   (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
   (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
@@ -389,6 +496,86 @@ theorem signed_stmt_le :
   change (signedHoisted K bits op a b sc (Γ, k) _ >>= fun p => _) = _
   rw [sh]
   exact ht
+
+variable (wc : WellFoundedRelation.rel (μ (.hoist (.call (tyName .int bits)
+    [.binop (rawOp op) (.call "uint" [.name a]) (.call "uint" [.name b])])) sc)
+    (μ (.stmt (rawAssignment op d a b)) sc))
+
+include wa wb wc in
+/-- When the measure also puts the generated cast below the statement, the V2 statement
+entry is exactly the capture helpers, then writeback. -/
+theorem signed_stmt_eq :
+    elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo =
+      (signedHoisted K bits op a b >>= fun (P, r) =>
+        elabStmt1 K (.assign (.name d) r) >>= fun R => pure (P ++ R)) sc (Γ, k) memo := by
+  have sep (j) (hj : j ∈ [k, k + 1, k + 2]) : d ≠ toString (Var.fresh "se" j) :=
+    fun h => separateDest j hj (congrArg Var.ofName h.symm)
+  rw [elabStmtPV2, knot_eq, StmtConditional.statementEntry_eq]
+  unfold elabStmtPClosedWith
+  obtain ⟨T, eq, spec⟩ := stmt_factor K _ Γ op d a b .int bits k _ sc memo unchecked hd ha hb
+    (narrow_signed_local_ring K Γ op a b bits ha hb)
+  rw [eq, bind_run]
+  dsimp only
+  rw [StmtConditional.statementPrepare_eq, hoistStmt_name K _ Γ d _ .int id sc k memo
+    (by rw [synth, htd]; simp only [hid, bind, Except.bind, pure, Except.pure])
+    (by show (castTy? _).isSome = true; rw [signed_ring_cast_type bits valid]; rfl)]
+  change (hoistAssignWith K (callBodyRec K _).hoist _ _ sc (Γ, k) memo >>= _) = _
+  obtain ⟨T', eq', spec'⟩ := hoistAssign_name K (callBodyRec K (ElabV2.cut μ _ (knotWith μ K))).hoist
+    d _ (hoistWithCallbacks_name K _ d)
+  rw [eq', bind_run, hoistTop_call K _ _ _ (by cases op <;> rfl), hoist_call,
+    cut_eq μ K _ _ _ sc wc, signed_hoist_eq μ K Γ a b bits k valid op separateSecond ha hb ia ib
+      hta hia htb hib sc memo plainU plainI wa wb, bind_run]
+  cases run : signedHoisted K bits op a b sc (Γ, k) memo with
+  | error e => rfl
+  | ok v =>
+    obtain ⟨⟨⟨P, e⟩, st⟩, m⟩ := v
+    obtain ⟨rfl, rfl, rfl⟩ := signedHoisted_ok K Γ a b bits k valid op separateSecond ha hb ia ib
+      hta hia htb hib sc memo _ _ _ _ run
+    have ty3 : (signedCtx Γ bits k).toNCtx.lookupTy (Var.ofName d) = some (.val .int) := by
+      change (if Var.ofName _ = Var.ofName d then _ else if Var.ofName _ = Var.ofName d then _
+        else if Var.ofName _ = Var.ofName d then _ else _) = _
+      simp only [separateDest _ (List.mem_cons_self), separateDest (k + 1) (by simp),
+        separateDest (k + 2) (by simp), ↓reduceIte]
+      exact htd
+    dsimp only [bind, Except.bind]
+    rw [spec' _ _ sc _ _ .int ty3]
+    dsimp only
+    rw [spec _ _ _ _ (by simp [widthPath?, Semantics.lookupBy, sep k (by simp),
+      sep (k + 1) (by simp), sep (k + 2) (by simp), hd]), stmt1_public K _ _ _ rfl]
+    rfl
+
+include wa wb wc in
+/-- Under the three measure admissions, a completed signed helper composition is a
+V2 receipt: same returned states, and the placed program is the helper's. -/
+theorem signed_exists (placed : (Δ : Ctx) × Prog K Γ.toNCtx.ctx Δ) (st : ECtx × Nat)
+    (m : CallMemo) (run : signedComponentRun K Γ d a b bits k op K.evalOrder.binaryLeftToRight
+      sc memo = .ok ((placed, st), m)) :
+    ∃ parts : SProg K,
+      elabStmtsPV2 μ K [rawAssignment op d a b] sc (Γ, k) memo = .ok ((parts, st), m) ∧
+      SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok placed := by
+  have block : signedComponentRun K Γ d a b bits k op K.evalOrder.binaryLeftToRight sc memo =
+      ((signedHoisted K bits op a b >>= fun (P, r) =>
+        elabStmt1 K (.assign (.name d) r) >>= fun R => pure (P ++ R)) sc (Γ, k) memo >>=
+        fun out => SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1 >>= fun program =>
+          pure ((program, out.1.2), out.2)) := by
+    unfold signedComponentRun
+    simp only [signedHoisted, wordPair, bind_assoc, pure_bind]
+  rw [block, ← signed_stmt_eq μ K Γ d a b bits k valid op separateSecond ha hb ia ib hta hia htb
+    hib sc memo plainU plainI wa wb hd id htd hid separateDest unchecked wc] at run
+  cases hX : elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo with
+  | error e => rw [hX] at run; cases run
+  | ok v =>
+    obtain ⟨⟨P, st'⟩, m'⟩ := v
+    rw [hX] at run
+    cases hc : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx P with
+    | error e => simp only [bind, Except.bind, hc] at run; cases run
+    | ok q =>
+      simp only [bind, Except.bind, hc, pure, Except.pure] at run
+      cases run
+      refine ⟨P ++ [], ?_, by rw [List.append_nil]; exact hc⟩
+      change (elabStmtPV2 μ K _ sc (Γ, k) memo >>= fun p => _) = _
+      rw [hX]
+      rfl
 
 variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (parts : SProg K)
   (placed : (Δ : Ctx) × Prog K Γ.toNCtx.ctx Δ)
@@ -461,5 +648,195 @@ theorem signed_production :
   exact ⟨program, rfl, rfl, rfl, sim⟩
 
 end Signed
+
+theorem hoistBinop_congr (H H' : RawExpr → ElabM (SProg K × RawExpr)) (o : BinOp) (x y : RawExpr)
+    (hx : H x = H' x) (hy : H y = H' y) :
+    hoistBinopWith K H o x y = hoistBinopWith K H' o x y := by
+  simp only [hoistBinopWith, hoistPairWith, hx, hy]
+
+/-- The cut record's top-level hoister keeps either unsigned preprocessing shape:
+no knot callback is reached, so this holds at every measure without a receipt. -/
+theorem hoistTop_unsigned (c : DecodeKnot K) (op : RingOp) (a b : String) (bits : Nat)
+    (sc : ElabScope) (Γ : ECtx) (k : Nat) (memo : CallMemo) :
+    let r : RawExpr := if 256 ≤ bits then .binop (rawOp op) (.name a) (.name b)
+      else .binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2 ^ bits))
+    hoistTopWith K (callBodyRec K c).hoist r sc (Γ, k) memo = .ok ((([], r), (Γ, k)), memo) := by
+  have name (x : String) : (callBodyRec K c).hoist (.name x) = hoist K (.name x) :=
+    hoistWithCallbacks_name K c x
+  have ringH : hoistBinopWith K (callBodyRec K c).hoist (rawOp op) (.name a) (.name b) =
+      hoistBinopWith K (hoist K) (rawOp op) (.name a) (.name b) :=
+    hoistBinop_congr K _ _ _ _ _ (name a) (name b)
+  have ring : (callBodyRec K c).hoist (.binop (rawOp op) (.name a) (.name b)) =
+      hoist K (.binop (rawOp op) (.name a) (.name b)) := by
+    funext sc ⟨Γ', k'⟩ m
+    rw [hoist_ring K c op _ _ (by cases op <;> rfl), ringH, hoist_ring_names K op a b sc Γ' k' m,
+      bind_run, hoistBinop_ring_names K op a b sc Γ' k' m]
+    change (narrowCapture K _ sc (Γ', k') m >>= _) = _
+    rw [narrowCapture_ring]
+    rfl
+  have num (n : Nat) : (callBodyRec K c).hoist (.num n) = hoist K (.num n) := by
+    rw [show (callBodyRec K c).hoist (.num n) = _ from hoistWithCallbacks_num K c n]
+    unfold hoist hoistWithCallbacks
+    rw [ElabHoist.namedStructural_eq]
+    exact (Solidity.Correctness.Lowering.Sim.hoist_num K _ n).symm
+  have top := hoistTop_unsigned_ring K op a b bits sc Γ k memo
+  dsimp only at top ⊢
+  by_cases wide : 256 ≤ bits <;> simp only [wide, ↓reduceIte] at top ⊢
+  · have e (H : RawExpr → ElabM (SProg K × RawExpr)) : hoistTopWith K H
+        (.binop (rawOp op) (.name a) (.name b)) =
+        hoistBinopWith K H (rawOp op) (.name a) (.name b) := by cases op <;> rfl
+    rw [e, ringH, ← e]
+    exact top
+  · have e (H : RawExpr → ElabM (SProg K × RawExpr)) : hoistTopWith K H
+        (.binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2 ^ bits))) =
+        hoistBinopWith K H .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2 ^ bits)) := by
+      have hf : (liftM (RawExpr.binop .mod (.binop (rawOp op) (.name a) (.name b))
+          (.num (2 ^ bits))).foldConst : ElabM RawExpr) =
+          pure (.binop .mod (.binop (rawOp op) (.name a) (.name b)) (.num (2 ^ bits))) := by
+        cases op <;> rfl
+      simp only [hoistTopWith, hf, pure_bind, BinOp.shortCircuits]
+      rfl
+    rw [e, hoistBinop_congr K _ (hoist K) _ _ _ ring (num _), ← e]
+    exact top
+section Unsigned
+variable (Γ : ECtx) (d a b : String) (bits k : Nat)
+  (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
+  (hd : Semantics.lookupBy d Γ = some (.val .uint bits))
+  (ha : Semantics.lookupBy a Γ = some (.val .uint bits))
+  (hb : Semantics.lookupBy b Γ = some (.val .uint bits))
+  (id ia ib : Idx Γ.toNCtx.ctx (.val .uint))
+  (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .uint))
+  (hid : Γ.toNCtx.idx (Var.ofName d) (.val .uint) = .ok id)
+  (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .uint))
+  (hia : Γ.toNCtx.idx (Var.ofName a) (.val .uint) = .ok ia)
+  (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .uint))
+  (hib : Γ.toNCtx.idx (Var.ofName b) (.val .uint) = .ok ib)
+  (sc : ElabScope) (memo : CallMemo) (unchecked : sc.unchecked = true)
+include hd ha hb htd hid unchecked
+
+/-- The V2 statement entry of the unsigned assignment is the public preprocessing,
+hoisting and final elaboration, at every measure and without a receipt. -/
+theorem unsigned_stmt :
+    elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo =
+      (narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+        (do let (P, s) ← hoistStmt K (.assign (.name d) r)
+            let Q ← elabStmt1 K s
+            pure (P ++ Q)) sc (Γ, k) memo) := by
+  have hs : synth K Γ.toNCtx (.name d) = .ok (.val .uint (.simple (.local id))) := by
+    rw [synth, htd]; simp only [hid, bind, Except.bind, pure, Except.pure]
+  have wd : widthPath? K Γ (.name d) = none := by simp [widthPath?, hd]
+  have narrow := narrow_unsigned_local_ring K Γ op a b bits ha hb
+  have pubH := hoistStmt_unsigned_ring K op d a b bits Γ id htd hid sc k memo
+  have top := hoistTop_unsigned K (ElabV2.cut μ (μ (.stmt (rawAssignment op d a b)) sc)
+    (knotWith μ K)) op a b bits sc Γ k memo
+  rw [elabStmtPV2, knot_eq, StmtConditional.statementEntry_eq]
+  unfold elabStmtPClosedWith
+  obtain ⟨T, eq, spec⟩ := stmt_factor K _ Γ op d a b .uint bits k _ sc memo unchecked hd ha hb narrow
+  rw [eq, narrow, bind_run]
+  dsimp only at pubH top ⊢
+  by_cases wide : 256 ≤ bits <;> simp only [wide, ↓reduceIte] at pubH top ⊢
+  all_goals
+    obtain ⟨T', eq', spec'⟩ := hoistAssign_name K (callBodyRec K (ElabV2.cut μ
+      (μ (.stmt (rawAssignment op d a b)) sc) (knotWith μ K))).hoist d _
+      (hoistWithCallbacks_name K _ d)
+    rw [StmtConditional.statementPrepare_eq, hoistStmt_name K _ Γ d _ .uint id sc k memo hs trivial]
+    change (hoistAssignWith K (callBodyRec K _).hoist _ _ sc (Γ, k) memo >>= _) = _
+    rw [eq', bind_run, top]
+    have okb {β γ : Type} (v : β) (f : β → Except String γ) : (Except.ok v >>= f) = f v := rfl
+    have s1 := fun P e => spec' P e sc (Γ, k) memo .uint htd
+    have s2 := fun P e => spec P e (Γ, k) memo wd
+    simp only [okb, s1, bind_run, pubH, s2]
+    rw [stmt1_public K _ _ _ rfl]
+
+include valid hta hia htb hib in
+/-- The unsigned V2 receipt exists at every measure, with unchanged states and the
+single wrapping assignment as its placed program. -/
+theorem unsigned_exists :
+    ∃ parts : SProg K,
+      elabStmtsPV2 μ K [rawAssignment op d a b] sc (Γ, k) memo = .ok ((parts, (Γ, k)), memo) ∧
+      SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok ⟨Γ.toNCtx.ctx, .cons (.assignLocal id
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local ia)) (.simple (.local ib)))) .nil⟩ := by
+  have h := preprocess_hoist_unsigned_assignment_chain K Γ d a b bits k valid op hd ha hb id ia ib
+    htd hid hta hia htb hib sc memo
+  rw [← unsigned_stmt μ K Γ d a b bits k op hd ha hb id htd hid sc memo unchecked] at h
+  cases hX : elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo with
+  | error e => rw [hX] at h; cases h
+  | ok v =>
+    obtain ⟨⟨P, st'⟩, m'⟩ := v
+    rw [hX] at h
+    cases hc : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx P with
+    | error e => simp only [bind, Except.bind, hc] at h; cases h
+    | ok q =>
+      simp only [bind, Except.bind, hc, pure, Except.pure] at h
+      cases h
+      refine ⟨P ++ [], ?_, by rw [List.append_nil]; exact hc⟩
+      change (elabStmtPV2 μ K _ sc (Γ, k) memo >>= fun p => _) = _
+      rw [hX]
+      rfl
+
+variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (parts : SProg K)
+  (placed : (Δ : Ctx) × Prog K Γ.toNCtx.ctx Δ)
+  (lowered : (((lowerAt none [rawAssignment op d a b]).run sc).run (Γ, k)).run memo =
+    .ok ((raw, after), memo'))
+  (receipt : elabStmtsPV2 μ K raw sc after memo' = .ok ((parts, st), m))
+  (chain : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok placed)
+include lowered receipt chain
+
+/-- Lowering result, V2 receipt and placement select the unsigned helper composition. -/
+theorem unsigned_receipt :
+    ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+      (do let (P, s) ← hoistStmt K (.assign (.name d) r)
+          let Q ← elabStmt1 K s
+          pure (P ++ Q)) sc (Γ, k) memo) >>= fun out => do
+        let placed ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+        pure ((placed, out.1.2), out.2)) = .ok ((placed, st), m) := by
+  cases Except.ok.inj ((lower_assignment op d a b sc ⟨(Γ, k), memo⟩).symm.trans lowered)
+  obtain ⟨P, st1, m1, hs, rest⟩ := bind_ok (f := fun P => pure (P ++ [])) receipt
+  cases rest
+  rw [unsigned_stmt μ K Γ d a b bits k op hd ha hb id htd hid sc memo unchecked] at hs
+  simp only [List.append_nil] at chain
+  rw [hs]
+  simp only [bind, Except.bind, chain, pure, Except.pure]
+
+variable (C : Source.Ctx) (L : List (String × Source.STy))
+  (member : LocalRing C L (UnsignedNarrowing.ty bits valid) d a b)
+  (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
+  (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
+  (cm : ContextMap (Source.tysOf L) Γ.toNCtx.ctx)
+  (related : cm.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+  (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+  (destMap : cm.slot (Source.Idx.ofGet? _ member.destIndex member.destType) = ⟨.val .uint, id⟩)
+  (leftMap : cm.slot (Source.Idx.ofGet? _ member.leftIndex member.leftType) = ⟨.val .uint, ia⟩)
+  (rightMap : cm.slot (Source.Idx.ofGet? _ member.rightIndex member.rightType) = ⟨.val .uint, ib⟩)
+  (x y : Int)
+  (hx : (UnsignedNarrowing.ty bits valid).lo ≤ x ∧ x ≤ (UnsignedNarrowing.ty bits valid).hi)
+  (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+  (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
+  (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy)
+include hta hia htb hib related glob frame destMap leftMap rightMap readA readB
+
+/-- V2 output of the unsigned ring assignment, at every measure: the emitted program and
+unchanged states, forward agreement, source-fuel stability, backward agreement and frame. -/
+theorem unsigned_production :
+    ∃ program : Prog K Γ.toNCtx.ctx Γ.toNCtx.ctx,
+      placed = ⟨_, program⟩ ∧ m = memo ∧ st = (Γ, k) ∧
+      (let run := fun n => (Source.execS G F n nps ph
+        (.block (member.derivation op).toR) src.1).run (.nil, src.2)
+       (∀ n, (run n).1 ≠ .error .timeout →
+         diagramV3.Final cm .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+       (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+       (∀ n, program.runF n tgt ≠ .error .diverge →
+         ∃ j, diagramV3.Final cm .refl (run j) (program.runF n tgt)) ∧
+       FrameRel G F (tgt.setLocal id (integerValue (UnsignedNarrowing.ty bits valid)
+         ((UnsignedNarrowing.ty bits valid).wrap (op.calculate x y))
+         ((UnsignedNarrowing.ty bits valid).wrap_mem (op.calculate x y))))) := by
+  obtain ⟨program, produced, sim⟩ := LocalRing.unsigned_hoisted_component_simulates C L K Γ d a b
+    bits k valid op member hd ha hb id ia ib htd hid hta hia htb hib sc memo G F nps ph src tgt cm
+    related glob frame destMap leftMap rightMap x y hx hy readA readB
+  cases Except.ok.inj (produced.symm.trans (unsigned_receipt μ K Γ d a b bits k op hd ha hb id htd
+    hid sc memo unchecked raw after st memo' m parts placed lowered receipt chain))
+  exact ⟨program, rfl, rfl, rfl, sim⟩
+end Unsigned
 end KnotV2
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing

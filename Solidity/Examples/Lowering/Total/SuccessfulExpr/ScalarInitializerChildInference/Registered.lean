@@ -9,6 +9,7 @@ open Solidity.Correctness.Lowering.Total
 open Decode Decode.SuccessfulExpr CallSpellExt
 open Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered
 open Decode.SuccessfulExpr.Capture (Outcome ScalarKind ScalarDeclResult)
+open Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular (initializer_refused)
 
 private def u8 : STy := .int IntTy.u8
 /-- `struct P { bool a; uint8 b; }` at file level. -/
@@ -96,7 +97,7 @@ example (k : ScalarKind) : Typed.infer (S.at L) (root "keccak256" (names ["x", "
     decl k (root "keccak256" (names ["x", "x"])) = none :=
   have h := builtin_refused (b := .keccak256)
     (children ["x", "x"] [.bytes .memory, .bytes .memory] (by rfl) rfl) rfl rfl
-  ⟨h, root_refused_decl k S L "z" h⟩
+  ⟨h, initializer_refused S L "z" (.elem k.elem) none h⟩
 
 /-- A refused child `#hash(missing)` refuses the root at the child's own fuel. -/
 example : Typed.infer (S.at L) (root "keccak256" (names ["missing"])) = none :=
@@ -136,7 +137,7 @@ example (k : ScalarKind) : Typed.infer (S.at L) (root "P" (names ["p"])) = none 
     decl k (root "P" (names ["p"])) = none :=
   have h := struct_arity_refused (dn := ⟨none, "P"⟩) (children ["p"] [.bool] (by rfl) rfl) rfl rfl
     (fun fs hf => by cases hf; simp [names, CalleeInference.argExprs]; decide)
-  ⟨h, root_refused_decl k S L "z" h⟩
+  ⟨h, initializer_refused S L "z" (.elem k.elem) none h⟩
 
 /-- Member order matters: `#mk(q, p)` does not fit `(bool, uint8)`. -/
 example : Typed.infer (S.at L) (root "P" (names ["q", "p"])) = none :=

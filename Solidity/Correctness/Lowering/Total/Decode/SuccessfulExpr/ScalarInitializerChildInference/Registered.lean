@@ -1,5 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 
@@ -109,41 +109,27 @@ theorem internal_refused (ch : Children Γ ts σs) (other : NotOther Γ g)
   let ⟨_, h⟩ := ch.typed
   (infer_root Γ g ts).trans (inferN_call_none h other unselected)
 
-/-- Struct and builtin refusals of the actual dispatch, after successful argument inference. -/
-private theorem dispatch_refused {n : Nat} {da : TypedArgs Γ ts σs}
+/-- Struct refusal of the actual dispatch, after successful argument inference. -/
+private theorem dispatch_refused {n : Nat} {da : TypedArgs Γ ts σs} {dn : Source.DeclName}
     (hargs : TypedArgs.inferN n Γ ts = some ⟨σs, da⟩) (hc : Γ.convTarget g = none)
-    {r} (run : Typed.inferN (n + 1) Γ (root g ts) = r) :
-    (∀ dn, Γ.structOf g = some dn →
-      (∀ fs, Γ.env.structFields dn .memory = some fs →
-        Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = false) → r = none) ∧
-    (∀ b, Γ.resolve g = some (.builtin b) → b.callTy Γ.isBase Γ.mapFree σs = none →
-      r = none) := by
-  unfold root at run
-  rw [Typed.inferN] at run
-  change (TypedArgs.inferN n Γ _ >>= _) = _ at run
-  rw [hargs] at run
-  change Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _ at run
-  rw [convMatch_none hc] at run
-  refine ⟨fun dn hs unfit => ?_, fun b hr untyped => ?_⟩
-  · split at run
-    · rename_i dn' hs'
-      cases Option.some.inj (hs'.symm.trans hs)
-      split at run
-      · rename_i fs hf
-        simp only [unfit fs hf, Bool.false_eq_true, ↓reduceDIte] at run
-        exact run.symm
-      · exact run.symm
-    · rename_i hs'; cases hs'.symm.trans hs
-  · split at run
-    · rename_i dn hs
-      simp only [Source.Ctx.structOf, hr] at hs; cases hs
-    · split at run
-      · rename_i b' hr'
-        cases Option.some.inj (hr'.symm.trans hr)
-        split at run
-        · rename_i hτ; cases hτ.symm.trans untyped
-        · exact run.symm
-      · rename_i no; exact absurd hr (no b)
+    (hs : Γ.structOf g = some dn)
+    (unfit : ∀ fs, Γ.env.structFields dn .memory = some fs →
+      Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = false) :
+    Typed.inferN (n + 1) Γ (root g ts) = none := by
+  unfold root
+  rw [Typed.inferN]
+  show (TypedArgs.inferN n Γ _ >>= _) = _
+  rw [hargs]
+  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  rw [convMatch_none hc]
+  split
+  · rename_i dn' hs'
+    cases Option.some.inj (hs'.symm.trans hs)
+    split
+    · rename_i fs hf
+      simp only [unfit fs hf, Bool.false_eq_true, ↓reduceDIte]
+    · rfl
+  · rename_i hs'; cases hs'.symm.trans hs
 
 /-- Struct refusal: the inferred argument types do not fit the declared members. -/
 theorem struct_refused {dn : Source.DeclName} (ch : Children Γ ts σs)
@@ -152,7 +138,7 @@ theorem struct_refused {dn : Source.DeclName} (ch : Children Γ ts σs)
       Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = false) :
     Typed.infer Γ (root g ts) = none :=
   let ⟨_, h⟩ := ch.typed
-  (infer_root Γ g ts).trans ((dispatch_refused h hc rfl).1 dn hs unfit)
+  (infer_root Γ g ts).trans (dispatch_refused h hc hs unfit)
 
 /-- Wrong arity at a struct constructor is a member-fit refusal. -/
 theorem struct_arity_refused {dn : Source.DeclName} (ch : Children Γ ts σs)
@@ -172,25 +158,12 @@ theorem builtin_refused {b : Source.Builtin} (ch : Children Γ ts σs)
     (untyped : b.callTy Γ.isBase Γ.mapFree σs = none) :
     Typed.infer Γ (root g ts) = none :=
   let ⟨_, h⟩ := ch.typed
-  (infer_root Γ g ts).trans
-    ((dispatch_refused h (by simp only [Source.Ctx.convTarget, hr]) rfl).2 b hr untyped)
+  (infer_root Γ g ts).trans (Modular.inferN_builtin_refused hr (.inr ⟨_, _, h, untyped⟩))
 
 /-- No elementary scalar declaration accepts a struct, at any location. -/
 theorem struct_scalar_refused (k : ScalarKind) (isBase mapFree) (l : Source.DataLoc)
     (dn : Source.DeclName) : (STy.struct l dn).implicit isBase mapFree k.ty = false := by
   rcases k with _ | _ | (_ | _) | _ <;> rfl
-
-/-- A root refused by Source refuses the unchanged declaration; no capture can repair it. -/
-theorem root_refused_decl (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
-    (z : String) {a : Syn .expr} (refused : Typed.infer (S.at L) a = none) :
-    Source.StmtD.inferSimple S (k := .body) L
-      (.declVar (.varDecl (.elem k.elem) none z) (.some a)) = none := by
-  simp only [Source.StmtD.inferSimple]
-  split
-  · split
-    · simp only [refused, Option.bind_none]
-    · rfl
-  · rfl
 
 variable (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy)) (z : String)
 
@@ -291,8 +264,9 @@ theorem scalarInit_named_refused [FreshNames] {rc : ElabRec C} {ns : List String
   let ⟨callback, carrier⟩ := named_root C run (.existing (.call f unclaimed spells))
   ⟨callback, carrier, struct_decl_refused S L k z ch hc hs hf hfit⟩
 
-/-- **Named construction under a claimed name**: the registry reads the ordered arguments,
-so the registered theorems apply with `raw := ordered C f ns args`. -/
+/-- **Named construction under a claimed name**: the registry reads the ordered arguments
+`ordered C f ns args`. This yields the ordered call's `hoist` run and the carrier only; the
+`captureExpr` run the registered `scalarInit_*` theorems take is not derived here. -/
 theorem named_claimed [FreshNames] {rc : ElabRec C} {ns : List String} {args : List RawExpr}
     {sc st st' m m' out} {s : Syn .expr}
     (run : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m'))

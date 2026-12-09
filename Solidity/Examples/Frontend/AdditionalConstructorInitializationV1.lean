@@ -107,4 +107,9 @@ example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
 -- Alias instantiation: no distinct-reference premise is required.
 example := copied_roots_readback layout inputs.heap ⟨0, rfl⟩ ⟨0, rfl⟩
 
+-- Kernel-checked links from the executed snapshot to both complete source copies.
+example := snapshot_readback layout inputs ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
+example := snapshot_readback layout aliased ⟨0, rfl⟩ ⟨0, rfl⟩ rfl rfl
+example := snapshot_readback layout emptyName ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1

@@ -1,7 +1,10 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
+import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
@@ -10,6 +13,23 @@ import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 for a recursive public fixed point, whose construction remains separate. -/
 namespace Solidity.UncheckedNegationEntryV2
 variable [FreshNames]
+
+/-- Reuse the landed whole-action correspondence with the modified three-entry
+body. This identifies the functional, not a recursive solution of it. -/
+theorem functional_modifiedKnotF (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    functional C k = ModifiedCallbackClosureV2.modifiedKnotF C k := by
+  have h := ModifiedCallbackClosureV2.step_correspondence C
+    (ModifiedCallbackClosureV2.fromKnot C k)
+  rw [ModifiedCallbackClosureV2.toKnot_fromKnot] at h
+  have assembly : functional C k = ModifiedCallbackClosureV2.toKnot C
+      (UncheckedPublicEntryV2.step C (ModifiedCallbackClosureV2.fromKnot C k)) := by
+    funext i
+    cases i <;> dsimp only [functional, ModifiedCallbackClosureV2.toKnot,
+      ModifiedCallbackClosureV2.fromKnot, UncheckedPublicEntryV2.step,
+      UncheckedPublicEntryV2.statementWith, UncheckedPublicEntryV2.callbacks,
+      recursiveCallbacks, callbacks, closedStatement]
+  exact assembly.trans h
 
 omit [FreshNames] in
 private theorem bindOk {α β : Type} {x : Except String α}
@@ -1082,6 +1102,370 @@ theorem named_request_potential_lt (w : ExprWeights) (hz : w.atom = 0)
 #print axioms args_output_potential
 #print axioms structural_output_potential
 #print axioms hoistWithCallbacks_output_potential
+/-- The enum membership check changes the program, but every successful
+capture returns a name, for arbitrary member counts and complete input states. -/
+theorem enumCapture_name (C : Contract) (members : Nat) (e : RawExpr) :
+    Obs (enumCapture C members e) (fun out => ∃ x, out.2 = .name x) := by
+  unfold enumCapture
+  repeat' first
+    | (with_reducible apply obs_pure; exact ⟨_, rfl⟩)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Address conversion either retains the actual operand or captures a name.
+The marked-address and checked-literal passthroughs remain unchanged. -/
+theorem addressCapture_shape (C : Contract) (e : RawExpr) :
+    Obs (addressCapture C e) (fun out => out.2 = e ∨ ∃ x, out.2 = .name x) := by
+  simp only [addressCapture, pure_bind]
+  repeat' first
+    | (apply obs_pure; exact Or.inl rfl)
+    | (apply obs_pure; exact Or.inr ⟨_, rfl⟩)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Conversion captures preserve successful output potential at zero atom
+reserve. This concerns the returned expression, not the emitted program. -/
+theorem conversion_capture_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (arm : ElabAgree.Conversion.Arm) (f : String) (e : RawExpr) :
+    Obs (arm.capture C f e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  intro sc st memo out st' memo' run
+  cases arm with
+  | address =>
+    dsimp only [ElabAgree.Conversion.Arm.capture] at run
+    rcases addressCapture_shape C e sc st memo out st' memo' run with h | ⟨x, h⟩
+    · rw [h]; exact Nat.le_refl _
+    · rw [h]; simp only [exprPotential, hz]; exact Nat.zero_le _
+  | enum members =>
+    dsimp only [ElabAgree.Conversion.Arm.capture] at run
+    obtain ⟨x, h⟩ := enumCapture_name C members e sc st memo out st' memo' run
+    rw [h]; simp only [exprPotential, hz]; exact Nat.zero_le _
+  | cast =>
+    dsimp only [ElabAgree.Conversion.Arm.capture] at run
+    obtain ⟨x, h⟩ := castCapture_name C f e sc st memo out st' memo' run
+    rw [h]; simp only [exprPotential, hz]; exact Nat.zero_le _
+
+/-- The actual conversion argument/capture schedule preserves the call's
+potential when the supplied argument callback preserves its input potential.
+All arity refusals remain in the action and produce no successful observation. -/
+theorem conversion_run_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (arm : ElabAgree.Conversion.Arm) (f : String) (args : List RawExpr)
+    (hh : ∀ a ∈ args, Obs (h a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
+    Obs (arm.run C h f args)
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.call f args)) := by
+  rcases args with _ | ⟨a, _ | ⟨b, rest⟩⟩
+  · exact obs_throw
+  · unfold ElabAgree.Conversion.Arm.run
+    with_reducible apply obs_bind (hh a (by simp))
+    rintro ⟨P, a'⟩ ha
+    with_reducible apply obs_bind (conversion_capture_output_potential w hz C arm f a')
+    rintro ⟨Q, e⟩ he
+    with_reducible apply obs_pure
+    simp only [Prod.snd] at ha he
+    simp only [exprPotential, exprPotentials, Nat.max_zero]
+    omega
+  · exact obs_throw
+
+/-- Transfer the bound through the exact production selector, including its
+builtin/enum/cast priority. The selector premise identifies an arm, not a new
+public admission condition; other ordinary-call families remain separate. -/
+theorem hoist_conversion_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (arm : ElabAgree.Conversion.Arm) (sc : ElabScope)
+    (selected : ElabAgree.Conversion.select C sc f args = some arm)
+    (hh : ∀ a ∈ args, Obs (rc.hoist a)
+      (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : hoistWith C rc (.call f args) sc st memo = .ok ((out, st'), memo')) :
+    exprPotential w out.2 ≤ exprPotential w (.call f args) := by
+  rw [ElabAgree.Conversion.hoistWith_conversion C rc sc f args arm selected st memo] at run
+  exact conversion_run_output_potential w hz C rc.hoist arm f args hh
+    sc st memo out st' memo' run
+
+/-- Numeric and enum captures always return names. Address passthroughs are
+excluded from this helper's arm classification, not from public source inputs. -/
+theorem conversion_capture_name (C : Contract) (arm : ElabAgree.Conversion.Arm)
+    (captured : arm ≠ .address) (f : String) (e : RawExpr) :
+    Obs (arm.capture C f e) (fun out => ∃ x, out.2 = .name x) := by
+  cases arm with
+  | address => exact (captured rfl).elim
+  | enum members => exact enumCapture_name C members e
+  | cast => exact castCapture_name C f e
+
+/-- The selected numeric/enum schedule needs no invariant of its argument
+callback to prove its successful result is captured. Arity errors are retained. -/
+theorem conversion_run_name (C : Contract)
+    (h : RawExpr → ElabM (SProg C × RawExpr))
+    (arm : ElabAgree.Conversion.Arm) (captured : arm ≠ .address)
+    (f : String) (args : List RawExpr) :
+    Obs (arm.run C h f args) (fun out => ∃ x, out.2 = .name x) := by
+  rcases args with _ | ⟨a, _ | ⟨b, rest⟩⟩
+  · exact obs_throw
+  · unfold ElabAgree.Conversion.Arm.run
+    with_reducible apply obs_any
+    rintro ⟨P, a'⟩
+    with_reducible apply obs_bind (conversion_capture_name C arm captured f a')
+    rintro ⟨Q, e⟩ he
+    with_reducible apply obs_pure
+    exact he
+  · exact obs_throw
+
+/-- Actual selected numeric/enum calls have exactly the atom potential on
+success, with arbitrary callback outputs and no zero-weight assumption. -/
+theorem hoist_captured_conversion_output_potential (w : ExprWeights)
+    (C : Contract) (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (arm : ElabAgree.Conversion.Arm) (captured : arm ≠ .address) (sc : ElabScope)
+    (selected : ElabAgree.Conversion.select C sc f args = some arm)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : hoistWith C rc (.call f args) sc st memo = .ok ((out, st'), memo')) :
+    exprPotential w out.2 = w.atom := by
+  rw [ElabAgree.Conversion.hoistWith_conversion C rc sc f args arm selected st memo] at run
+  obtain ⟨x, shape⟩ := conversion_run_name C rc.hoist arm captured f args
+    sc st memo out st' memo' run
+  rw [shape]
+  rfl
+
+/-- Encoding returns a captured name irrespective of callback outputs.
+The bound is on the returned expression, not the emitted encoding program. -/
+theorem encode_output_potential (w : ExprWeights) (C : Contract) (rc : ElabRec C)
+    (std strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) :
+    Obs (abiEncodeWith C rc std strs args marks sel)
+      (fun out => exprPotential w out.2 = w.atom) := by
+  intro sc st memo out st' memo' run
+  obtain ⟨x, shape⟩ := encode_result_name C rc std strs args marks sel
+    sc st st' memo memo' out run
+  rw [shape]
+  rfl
+
+/-- Actual builtin hash dispatch returns a name even with arbitrary supplied
+callbacks. Shadowed names are not silently treated as builtin calls. -/
+theorem functional_hash_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (kind : HashKind) (args : List RawExpr) (sc : ElabScope)
+    (builtin : sc.funs.all (·.1 != kind.toStr) = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call kind.toStr args)) sc st memo =
+      .ok ((out, st'), memo')) :
+    exprPotential w out.2 = w.atom := by
+  change knotF C k (.hoist (.call kind.toStr args)) sc st memo = _ at run
+  rw [ElabAgree.HoistConditional.hash_entry_run k kind args sc st memo builtin] at run
+  obtain ⟨x, shape⟩ := hash_result_name C _ _ _ kind.toStr args
+    sc st st' memo memo' out run
+  rw [shape]
+  rfl
+
+/-- The actual internal decoder returns a name on success, without a callback
+output hypothesis. This does not cover the public decoder's forwarding arm. -/
+theorem functional_internalDecode_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (args : List RawExpr) (sc : ElabScope)
+    (builtin : sc.funs.all (·.1 != abiDecodeName) = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call abiDecodeName args)) sc st memo =
+      .ok ((out, st'), memo')) :
+    exprPotential w out.2 = w.atom := by
+  change knotF C k (.hoist (.call abiDecodeName args)) sc st memo = _ at run
+  rw [ElabAgree.HoistConditional.decode_entry_run k abiDecodeName args sc st memo
+    (Or.inr rfl) builtin] at run
+  obtain ⟨x, shape⟩ := decode_internal_result_name C _ _ _ _ abiDecodeName args
+    (by decide) sc st st' memo memo' out run
+  rw [shape]
+  rfl
+
+/-- The nonliteral ERC-7201 request preserves operand potential when its
+specific generated operators and calls have zero reserve. No global weights
+or successful execution are asserted here. -/
+theorem erc7201_request_potential (w : ExprWeights) (hz : w.atom = 0)
+    (band : w.binary .band = 0) (sub : w.binary .subW = 0)
+    (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)
+    (encode : w.call "abi.encode" = 0) (a : RawExpr) :
+    exprPotential w (ElabAgree.erc7201Synth a) = exprPotential w a := by
+  simp only [ElabAgree.erc7201Synth, exprPotential, exprPotentials,
+    hz, band, sub, cast, hash, encode, Nat.zero_add, Nat.max_zero]
+
+/-- With a positive outer reserve, the actual nonliteral ERC-7201 request
+strictly decreases potential. Reaching that request remains a separate fact. -/
+theorem erc7201_request_potential_lt (w : ExprWeights) (hz : w.atom = 0)
+    (band : w.binary .band = 0) (sub : w.binary .subW = 0)
+    (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)
+    (encode : w.call "abi.encode" = 0) (reserve : 0 < w.call "erc7201") (a : RawExpr) :
+    exprPotential w (ElabAgree.erc7201Synth a) < exprPotential w (.call "erc7201" [a]) := by
+  rw [erc7201_request_potential w hz band sub cast hash encode]
+  simp only [exprPotential, exprPotentials, Nat.max_zero]
+  omega
+
+/-- The public decoder's exact internal request preserves both input
+expressions and adds only two zero-potential numeric arguments. The strict
+reserve inequality is local to this syntactic edge, not a public admission. -/
+theorem decode_request_potential_lt (w : ExprWeights) (hz : w.atom = 0)
+    (reserve : w.call abiDecodeName < w.call "abi.decode")
+    (C : Contract) (b T : RawExpr) :
+    exprPotential w (.call abiDecodeName [b, T, .num 0, .num (decodeHeadWords C T)]) <
+      exprPotential w (.call "abi.decode" [b, T]) := by
+  simp only [exprPotential, exprPotentials, hz, Nat.max_zero]
+  omega
+
+/-- Public decoding forwards to the actual generated internal request.
+The callback bound is needed only for a well-shaped argument list; all original
+arity and tuple refusals remain in the computation. -/
+theorem publicDecode_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (reserve : w.call abiDecodeName ≤ w.call "abi.decode")
+    (C : Contract) (rc : ElabRec C) (args : List RawExpr)
+    (hh : ∀ b T, args = [b, T] → Obs
+      (rc.hoist (.call abiDecodeName [b, T, .num 0, .num (decodeHeadWords C T)]))
+      (fun out => exprPotential w out.2 ≤
+        exprPotential w (.call abiDecodeName [b, T, .num 0, .num (decodeHeadWords C T)]))) :
+    Obs (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes
+      "abi.decode" args) (fun out => exprPotential w out.2 ≤ exprPotential w (.call "abi.decode" args)) := by
+  rcases args with _ | ⟨b, _ | ⟨T, _ | ⟨extra, rest⟩⟩⟩
+  · exact obs_throw
+  · exact obs_throw
+  · rw [decode_front_eq]
+    split
+    · exact obs_throw
+    · intro sc st memo out st' memo' run
+      have bound := hh b T rfl sc st memo out st' memo' run
+      simp only [exprPotential, exprPotentials, hz, Nat.max_zero] at bound ⊢
+      omega
+  · exact obs_throw
+
+/-- Lift the public decoder bound through actual builtin dispatch. The
+forwarded callback obligation remains explicit, rather than an assumed public
+recursive equation or a proof that decoding succeeds. -/
+theorem functional_publicDecode_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (reserve : w.call abiDecodeName ≤ w.call "abi.decode") (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (hh : ∀ b T, args = [b, T] → Obs
+      ((ElabAgree.callBodyRec C k).hoist
+        (.call abiDecodeName [b, T, .num 0, .num (decodeHeadWords C T)]))
+      (fun out => exprPotential w out.2 ≤
+        exprPotential w (.call abiDecodeName [b, T, .num 0, .num (decodeHeadWords C T)])))
+    (sc : ElabScope) (builtin : sc.funs.all (·.1 != "abi.decode") = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call "abi.decode" args)) sc st memo =
+      .ok ((out, st'), memo')) :
+    exprPotential w out.2 ≤ exprPotential w (.call "abi.decode" args) := by
+  change knotF C k (.hoist (.call "abi.decode" args)) sc st memo = _ at run
+  rw [ElabAgree.HoistConditional.decode_entry_run k "abi.decode" args sc st memo
+    (Or.inl rfl) builtin] at run
+  exact publicDecode_output_potential w hz reserve C (ElabAgree.callBodyRec C k)
+    args hh sc st memo out st' memo' run
+
+/-- ERC-7201's helper preserves output potential from the exact nonliteral
+request's bound; literal folding and malformed arities need no callback bound. -/
+theorem erc7201_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (band : w.binary .band = 0) (sub : w.binary .subW = 0)
+    (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)
+    (encode : w.call "abi.encode" = 0) (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (args : List RawExpr)
+    (hh : ∀ a, args = [a] → a.bytesLit? = none → Obs (H (ElabAgree.erc7201Synth a))
+      (fun out => exprPotential w out.2 ≤ exprPotential w (ElabAgree.erc7201Synth a))) :
+    Obs (hoistERC7201With C H args)
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.call "erc7201" args)) := by
+  rcases args with _ | ⟨a, _ | ⟨b, rest⟩⟩
+  · exact obs_throw
+  · cases literal : a.bytesLit? with
+    | none =>
+      rw [ElabAgree.hoistERC7201With_synth C H a literal]
+      intro sc st memo out st' memo' run
+      have bound := hh a rfl literal sc st memo out st' memo' run
+      rw [erc7201_request_potential w hz band sub cast hash encode] at bound
+      simp only [exprPotential, exprPotentials, Nat.max_zero]
+      omega
+    | some bs =>
+      rw [ElabAgree.hoistERC7201With_literal C H a bs literal]
+      apply obs_pure
+      simp only [exprPotential, hz]
+      exact Nat.zero_le _
+  · exact obs_throw
+
+/-- Actual packed encoding and concatenation return captured names after
+argument preparation, independently of all supplied callback outputs. -/
+theorem functional_packed_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (sc : ElabScope) (builtin : sc.funs.all (·.1 != f) = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call f args)) sc st memo = .ok ((out, st'), memo')) :
+    exprPotential w out.2 = w.atom := by
+  change knotF C k (.hoist (.call f args)) sc st memo = _ at run
+  rw [ElabAgree.HoistConditional.packed_entry_run k f args sc st memo route builtin] at run
+  have bound : Obs (ElabAgree.HoistConditional.packedEntry k f args)
+      (fun out => exprPotential w out.2 = w.atom) := by
+    unfold ElabAgree.HoistConditional.packedEntry
+    with_reducible apply obs_any
+    intro marks
+    with_reducible apply obs_any
+    rintro ⟨P, args'⟩
+    with_reducible apply obs_bind (encode_output_potential w C _ false _ _ marks none)
+    rintro ⟨Q, e⟩ he
+    with_reducible apply obs_pure
+    exact he
+  exact bound sc st memo out st' memo' run
+
+/-- Actual selector/signature/encodeCall dispatch retains its preparation and
+refusals; successful output has atom potential regardless of callback outputs. -/
+theorem functional_selector_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (sc : ElabScope) (builtin : sc.funs.all (·.1 != f) = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call f args)) sc st memo = .ok ((out, st'), memo')) :
+    exprPotential w out.2 = w.atom := by
+  change knotF C k (.hoist (.call f args)) sc st memo = _ at run
+  rw [ElabAgree.HoistConditional.selector_entry_run k f args sc st memo route builtin] at run
+  have bound : Obs (do
+      let (P, sel, rest, marks) ← ElabAgree.HoistConditional.selectorPreparation k f args
+      let (Q, e) ← abiEncodeWith C (ElabAgree.callBodyRec C k) true false rest marks (some sel)
+      pure (P ++ Q, e)) (fun out => exprPotential w out.2 = w.atom) := by
+    with_reducible apply obs_any
+    rintro ⟨P, sel, rest, marks⟩
+    with_reducible apply obs_bind (encode_output_potential w C _ true false rest marks (some sel))
+    rintro ⟨Q, e⟩ he
+    with_reducible apply obs_pure
+    exact he
+  exact bound sc st memo out st' memo' run
+
+/-- Actual ERC-7201 dispatch transports the helper bound with builtin shadowing. -/
+theorem functional_erc7201_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (band : w.binary .band = 0) (sub : w.binary .subW = 0)
+    (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)
+    (encode : w.call "abi.encode" = 0) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (hh : ∀ a, args = [a] → a.bytesLit? = none →
+      Obs ((ElabAgree.callBodyRec C k).hoist (ElabAgree.erc7201Synth a))
+        (fun out => exprPotential w out.2 ≤ exprPotential w (ElabAgree.erc7201Synth a)))
+    (sc : ElabScope) (builtin : sc.funs.all (·.1 != "erc7201") = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call "erc7201" args)) sc st memo =
+      .ok ((out, st'), memo')) :
+    exprPotential w out.2 ≤ exprPotential w (.call "erc7201" args) := by
+  change hoistWith C (ElabAgree.callBodyRec C k) (.call "erc7201" args) sc st memo = _ at run
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call "erc7201" args).foldConst : ElabM RawExpr) =
+      pure (.call "erc7201" args) := rfl
+  unfold hoistWith at run
+  rw [fold] at run
+  simp -zeta only [pure_bind] at run
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _ at run
+  rw [read_at] at run
+  have hprefix : "erc7201".startsWith "#bytesPrefix" = false := by decide
+  have name : ("erc7201" == "erc7201") = true := rfl
+  simp -zeta only [builtin, hprefix, name, Bool.true_and, Bool.false_eq_true,
+    if_false, if_true, bind_pure] at run
+  exact erc7201_output_potential w hz band sub cast hash encode C
+    (ElabAgree.callBodyRec C k).hoist args hh sc st memo out st' memo' run
+
 end WeightedHoist
 
 #print axioms functional_newArr_output_name
