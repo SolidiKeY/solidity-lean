@@ -1046,6 +1046,7 @@ import Solidity.Examples.ValidatorsExercised.IrAtoms
 import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.ValidatorsExercised.Reader
+import Solidity.Examples.ValidatorsExercised.YulJsonText
 import Solidity.Examples.Verify
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
