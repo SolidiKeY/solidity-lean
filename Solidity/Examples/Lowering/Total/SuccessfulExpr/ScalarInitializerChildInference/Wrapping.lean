@@ -176,4 +176,8 @@ example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Regist
   let r := capture_pow_initializer C k S L "z" (.existing (.name "i")) (.existing (.name "x"))
     oi ox rfl rfl rfl run
   ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.2⟩
+/-- `x **W i` evaluates through `WrapOp.apply .pow`: the `int8` amount is read first, then the
+`uint8` base is shifted unchecked (`apply_pow`). -/
+example {D : Source.Layout} (vx : Source.Val D u8) (vi : Source.RVal D i8) :
+    WrapOp.pow.apply vx vi = (do Source.shiftVal false .exp (← vi.amount) vx) := apply_pow vx vi
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
