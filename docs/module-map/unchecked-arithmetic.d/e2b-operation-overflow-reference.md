@@ -33,6 +33,12 @@
 | `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Pending-local/refusal retention and actual Source local/rollback result controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | Closed effective storage reads/writes, ordered type/static failures, exact state and single-journal-update laws. |
 | `Examples/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | Default-versus-clearing, error priority, repeated-write journaling, readback and original read controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | Closed heap-local aggregate element reads and universal actual Source helper result/state correspondence. |
+| `Examples/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | Bounds/type/extraction priority, pending children, nonaggregate shadowing and original execution controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/MemoryWrites.lean` | Closed heap-local scalar element writes, retained failure heaps, derived successful put and original Source failure law. |
+| `Examples/Lowering/Total/OperationOverflowReference/MemoryWrites.lean` | Write priority, pending replacement/sibling retention, inline-child overwrite, heap framing and Source failure controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/DataRepresentation.lean` | Local ordinary aggregate representation, exact extraction/field-update and explicit array-replacement correspondence. |
+| `Examples/Lowering/Total/OperationOverflowReference/DataRepresentation.lean` | Distinct representation forms, pending/in-range scalar boundaries, original field/array updates and inline/reference controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
