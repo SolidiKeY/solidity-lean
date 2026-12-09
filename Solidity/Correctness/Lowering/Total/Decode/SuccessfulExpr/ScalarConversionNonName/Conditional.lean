@@ -15,10 +15,10 @@ Agreement of the lowered slot with `σ` (exact width and signedness at `σ`, ret
 extension) is stated with one further premise: a `RetainedBinding` of the actual slot at `σ`.
 It is not derivable from `child` and the run: nothing ties the raw `r` to `e`, and
 `slot_needs_binding` (in the examples) is an actual `bool` capture with a `uint8` child, where the
-unconditional claim fails. Deriving the binding needs the raw/Source correspondence of `synth`
-for non-name initializers, the obligation of the step that relates `r` to `e` (the universal
-non-name proof); until it lands, a concrete binding is discharged per example
-(`cond_slot_retained`). The universal rational-initializer execution proof is not claimed here.
+unconditional claim fails. The binding is an open, named hypothesis inside the conclusion only;
+the plan step `w2e-capture-scalar-conversion-non-name` discharges it, using the raw/Source
+correspondence of its dependency `w2e-scalar-initializer-child-inference`. Here a concrete binding
+is discharged per example (`cond_slot_retained`). The universal rational-initializer execution proof is not claimed here.
 The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName
 open Capture
