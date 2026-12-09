@@ -311,6 +311,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Unsigned.lean` | [ls3u-power-capture-unsigned-transport.md](unchecked-arithmetic.d/ls3u-power-capture-unsigned-transport.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrowAcceptance.lean` | [ls3u-power-signed-narrow-acceptance-controls.md](unchecked-arithmetic.d/ls3u-power-signed-narrow-acceptance-controls.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/UnsignedAcceptance.lean` | [ls3u-power-unsigned-acceptance-controls.md](unchecked-arithmetic.d/ls3u-power-unsigned-acceptance-controls.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/UnsignedAcceptance.lean` | [ls3u-power-unsigned-aggregate-export.md](unchecked-arithmetic.d/ls3u-power-unsigned-aggregate-export.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/KnotV2Production.lean` | [ls3u-ring-knotv2-production.md](unchecked-arithmetic.d/ls3u-ring-knotv2-production.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing/KnotV2Production.lean` | [ls3u-ring-knotv2-production.md](unchecked-arithmetic.d/ls3u-ring-knotv2-production.md) |  |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | [ls3u-short-circuit-controls-adoption.md](unchecked-arithmetic.d/ls3u-short-circuit-controls-adoption.md) |  |

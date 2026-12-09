@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 
 /-! Acceptance controls for unsigned power transport: intermediate widths,
 mixed base/exponent widths, distinct and aliased locals, both pipeline
@@ -212,7 +213,59 @@ example : (program 16 .here fail (.simple (.local .here))).run (one 4 (by decide
 example : (program 256 .here fail (.simple (.local .here))).run (one 4 (by decide)) =
     .error .revert := base_error _ 256 _ _ _ .revert rfl
 
+/-! Aggregate acceptance (`UnsignedAcceptance.acceptance`) at the boundary widths. -/
+open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
+  (acceptance)
+
+/-- `uint8 a; uint8 b = 20; uint8 c = 2; unchecked { a = b ** c; }` through the
+aggregate at width 8: 400 wraps to 144; only `a` changes. -/
+theorem accepted_distinct8 {E : Source.Env} (G : Source.Glob E)
+    (F : Source.Fr) (st : Source.St E) :
+    let s := three 7 20 2 (by decide) (by decide) (by decide)
+    (program 8 (.there (.there .here)) (.simple (.local (.there .here)))
+      (.simple (.local .here))).run s =
+      .ok ⟨s.setLocal (.there (.there .here)) ⟨144, by decide⟩,
+        List.prefix_refl _⟩ := by
+  dsimp only
+  have run := (acceptance 8 (by decide) 8 (by decide)).2.2.2.2.2.1 G F st
+    (three 7 20 2 (by decide) (by decide) (by decide)) (.there (.there .here))
+    (.there .here) .here 20 2 (by decide) (by decide) rfl rfl
+  exact run
+
+/-- `uint256 a; uint256 b = 2**255; uint256 c = 2; unchecked { a = b ** c; }`
+through the aggregate at width 256: wraps to 0; only `a` changes. -/
+theorem accepted_distinct256 {E : Source.Env} (G : Source.Glob E)
+    (F : Source.Fr) (st : Source.St E) :
+    let s := three 7 57896044618658097711785492504343953926634992332820282019728792003956564819968
+      2 (by decide) (by decide) (by decide)
+    (program 256 (.there (.there .here)) (.simple (.local (.there .here)))
+      (.simple (.local .here))).run s =
+      .ok ⟨s.setLocal (.there (.there .here)) ⟨0, by decide⟩,
+        List.prefix_refl _⟩ := by
+  dsimp only
+  have run := (acceptance 256 (by decide) 256 (by decide)).2.2.2.2.2.1 G F st
+    (three 7 57896044618658097711785492504343953926634992332820282019728792003956564819968
+      2 (by decide) (by decide) (by decide)) (.there (.there .here)) (.there .here) .here
+    57896044618658097711785492504343953926634992332820282019728792003956564819968 2
+    (by decide) (by decide) rfl rfl
+  exact run
+
+/-- Through the aggregate at width 256, a failing base halts before the exponent. -/
+example : (program 256 .here fail (.simple (.local .here))).run (one 4 (by decide)) =
+    .error .revert := (acceptance 256 (by decide) 256 (by decide)).2.2.2.1 _ _ _ _ .revert rfl
+
+/-- Through the aggregate at width 8, a successful base then a failing exponent
+halts with the exponent's exact error; nothing is written. -/
+example : (program 8 .here (.simple (.local .here)) fail).run (one 4 (by decide)) =
+    .error .revert :=
+  (acceptance 8 (by decide) 8 (by decide)).2.2.2.2.1 _ _ _ _ _ .revert rfl rfl
+
+/-- Through the aggregate at width 8, a failing readback keeps the exact halt. -/
+example : (UnsignedCasts.castValue 8 fail).evalT (one 4 (by decide)) = .error .revert :=
+  (acceptance 8 (by decide) 256 (by decide)).2.2.1 _ fail .revert rfl
+
 #print axioms power_run
 #print axioms simulates
 #print axioms effect_simulates
+#print axioms acceptance
 end Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
