@@ -184,6 +184,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/AssumptionV2/EventApproximation/Family.lean` | [e2b-source-recursive-event-prefix.md](unchecked-arithmetic.d/e2b-source-recursive-event-prefix.md) |  |
 | `Examples/Source/AssumptionV2EventFamily.lean` | [e2b-source-recursive-event-prefix.md](unchecked-arithmetic.d/e2b-source-recursive-event-prefix.md) |  |
 | `Source/AssumptionV2/AggregateTraversal.lean`, `Examples/Source/AggregateTraversal.lean` | [e2b-source-recursive-trace.md](unchecked-arithmetic.d/e2b-source-recursive-trace.md) |  |
+| `Correctness/Lowering/Total/FrameSemanticAdapterV2/LiteralReadSync.lean` | [e2b-static-frame-literal-read-sync.md](unchecked-arithmetic.d/e2b-static-frame-literal-read-sync.md) |  |
+| `Examples/Lowering/Total/ExecutionObservation/FrameStaticLiteralReadSync.lean` | [e2b-static-frame-literal-read-sync.md](unchecked-arithmetic.d/e2b-static-frame-literal-read-sync.md) |  |
 | `Semantics/FrameExecution/Assignment.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FrameStatic.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
 | `Correctness/Lowering/Total/FrameSemanticAdapterV2.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
@@ -556,6 +558,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoopIteration.lean` | [w3l-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-loop-iteration-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
