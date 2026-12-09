@@ -1427,4 +1427,64 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 
 #print axioms ProducerPower.unsigned_assignment_hoisted
 
+/-- A refusing observation callback identifies the exact narrow generated
+syntax passed by actual preprocessing; it does not assert public acceptance. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rd ra rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "z") (.binop .mod (.binop .powW (.name "a") (.name "b")) (.num 256)) =>
+        throw "observed unsigned power syntax"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "z") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("z", .val .uint 8 rd), ("a", .val .uint 8 ra), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed unsigned power syntax" := by
+  dsimp only
+  rw [ProducerPower.preprocess_unsigned_power C _
+    [("z", .val .uint 8 rd), ("a", .val .uint 8 ra), ("b", .val .uint 8 rb)]
+    "z" "a" "b" 8 8 8 rd ra rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+/-- The full-width spelling and destination/base alias survive preprocessing
+with arbitrary metadata and all other scope fields. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (rows rb : List (String × Nat)) :
+    let observer : ElabRec C := { rc with hoistStmt := fun s => match s with
+      | .assign (.name "a") (.binop .powW (.name "a") (.name "b")) =>
+        throw "observed aliased full-width power"
+      | _ => throw "unexpected preprocessing syntax" }
+    elabStmtPWith C observer (.assign (.name "a") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("a", .val .uint 256 rows), ("b", .val .uint 8 rb)], counter) memo =
+      .error "observed aliased full-width power" := by
+  dsimp only
+  rw [ProducerPower.preprocess_unsigned_power C _
+    [("a", .val .uint 256 rows), ("b", .val .uint 8 rb)]
+    "a" "a" "b" 256 256 8 rows rows rb counter {scope with unchecked := true} memo rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.preprocess_unsigned_power
+/-- Actual recursive callbacks retain the unsigned fit-check refusal before
+emission, for arbitrary original scope, counter and memo. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
+    elabStmtPWith C (elabRecCore C ())
+      (.assign (.name "z") (.binop .powW (.name "a") (.name "b")))
+      {scope with unchecked := true}
+      ([("z", .val .uint 8), ("a", .val .uint 16), ("b", .val .uint 8)], counter) memo =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  rw [ProducerPower.preprocess_unsigned_power_actual C
+    [("z", .val .uint 8), ("a", .val .uint 16), ("b", .val .uint 8)]
+    "z" "a" "b" 8 16 8 counter [] [] [] {scope with unchecked := true} memo rfl rfl rfl rfl]
+  obtain ⟨body, pub⟩ : ∃ body, elabStmt1 C = elabStmt1With C body := ⟨_, by
+    unfold elabStmt1
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [pub]
+  exact ProducerPower.unsigned_assignment_fit_error C
+    [("z", .val .uint 8), ("a", .val .uint 16), ("b", .val .uint 8)]
+    "z" "a" "b" 16 8 counter [] [] rfl rfl (by decide) (by decide)
+    body {scope with unchecked := true} memo
+
+#print axioms ProducerPower.preprocess_unsigned_power_actual
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
