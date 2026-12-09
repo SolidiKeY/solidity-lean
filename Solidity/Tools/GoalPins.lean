@@ -1234,7 +1234,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     let value ← match hn : next.val with
       | .error err => pure ⟨.error err, by
           have hs := header_error (next.property.trans hn)
-          simp [countSpec, derive, hs, Except.map, bind, Except.bind]⟩
+          rw [countSpec, derive, hs]; rfl⟩
       | .ok (head, tasks) => do
         -- Only the producer's optional Nat and tasks cross this boundary.
         let output ← countChildren env fuel (fun t => count env fuel t) tasks
@@ -1312,12 +1312,12 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
         intro trees bs hd hb
         obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
         have q := counted_bytes amount tree head ht hh
-        simp [ha] at q⟩
+        exact Except.noConfusion (ha.symm.trans q)⟩
     | .ok none => return ⟨.error .unsupported, by
         intro trees bs hd hb
         obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
         have q := counted_bytes amount tree head ht hh
-        simp [ha] at q⟩
+        exact Option.noConfusion (Except.ok.inj (ha.symm.trans q))⟩
     | .ok (some n) =>
       let before := (Encoding.number n).foldl push (push s 1)
       let child ← recur t before
@@ -1326,7 +1326,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           intro trees bs hd hb
           obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
           have q := child.property tree head ht hh
-          simp [hf] at q⟩
+          exact Except.noConfusion (hf.symm.trans q)⟩
       | .ok after =>
         let rest ← feedChildren env push fuel recur ts after
         return ⟨rest.val, by
