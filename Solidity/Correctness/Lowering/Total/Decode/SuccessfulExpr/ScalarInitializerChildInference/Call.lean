@@ -9,8 +9,7 @@ The root equation of the actual `Source.Typed.inferN` is derived at `Typed.infer
 the context `S.at L`, for the canonical spelling. Arguments enter only through `Children`: one
 named equation per position, in order, at the predecessor fuel the call passes it. `addmod` and
 `mulmod` have the producer input `Input.modular` and belong to the modular part.
-No decoding success and no part of `Solidity.Goals.lowerLoopsCorrect` is asserted.
--/
+No decoding success and no part of `Solidity.Goals.lowerLoopsCorrect` is asserted. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
 
 open Source (Syn STy Typed TypedArgs)
@@ -44,8 +43,7 @@ theorem root_input {T : Tables} {R : Registry} (C : Contract) (f : String) (args
 variable {Γ : Source.Ctx} {n : Nat} {f : String} {args : RawArgs} {σs ps rs : List STy}
   {d : Source.Decl}
 
-/-- The named local child equations: position `i` infers `σs[i]` at the fuel `n - 1 - i` that
-a list inferred at fuel `n` passes it. Nothing is said about the root. -/
+/-- Named child equations: position `i` infers `σs[i]` at the list's fuel `n - 1 - i`. -/
 structure Children (Γ : Source.Ctx) (n : Nat) (args : RawArgs) (σs : List STy) : Prop where
   arity : σs.length = args.length
   fuel : args.length < n
@@ -283,9 +281,8 @@ theorem root_refused_decl {a : Syn .expr} (refused : Typed.infer (S.at L) a = no
     · rfl
   · rfl
 
-/-- An actual capture run of the unchanged initializer whose root has Source type `σ`: the
-exact producer outcome, and the Source verdict of `T z = …` as written and over a returned name
-bound at `σ`. That the produced slot corresponds to `σ` (`RetainedContext`) is not claimed. -/
+/-- An actual capture run of the unchanged initializer: the exact outcome and the verdict of
+`T z = …` as written and over a returned name bound at `σ`; no `RetainedContext` is claimed. -/
 def CaptureResult (C : Contract) [FreshNames] (e : RawExpr) (a : Syn .expr) (σ : STy)
     (locals : ECtx) (next : Nat) (out : SProg C × RawExpr) (locals1 : ECtx) (next1 : Nat) : Prop :=
   Outcome C e locals next out locals1 next1 ∧

@@ -1,9 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
 
-/-! Kernel-checked scalar initializers rooted in an unregistered call: an alias-selected
-internal call accepted and refused by the declared kind, several returns, unknown, ambiguous
-and arity-mismatched callees, a refused child, and the `keccak256` builtin with its implicit
-argument conversion. Each root equation is derived from the named child equations. -/
+/-! Kernel-checked scalar initializers rooted in an unregistered call: alias-selected `f(true)`
+and builtin `keccak256(x)` accepted and refused by kind; several returns, unknown, ambiguous and
+arity-mismatched callees, a refused child; capture runs and annotated children. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
 
 open Solidity.Correctness.Lowering.Total Solidity.Correctness.Lowering.Total.Decode
@@ -15,7 +14,6 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializer
 open Source (STy Syn Typed)
 
 def u256 : STy := .int Source.IntTy.u256
-/-- The raw arguments `true` and `x` with their spellings. -/
 def tru : RawExpr × Syn .expr := (.bool true, .lit (.bool true))
 def x : RawExpr × Syn .expr := (.name "x", .ident "x")
 /-- `function f(bool p) internal returns (uint r) {}`. -/
@@ -100,28 +98,23 @@ example (hsel : ((S.at []).functions "g").filter (fits (S.at []) [.bool]) = [d])
       (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "z") (.some (root "g" [tru]))) = none :=
   internal_returns_refused .boolean S [] "z" (one ⟨_, rfl⟩) hsel hsig (by decide)
 
-/-- Refusal: two accepting overloads. -/
-example (several : (Γ.functions "g").filter (fits Γ [.bool]) = [d, d']) :
-    Typed.infer Γ (root "g" [tru]) = none :=
-  (infer_root Γ "g" [tru]).trans (ambiguous_refused (one ⟨_, rfl⟩) several)
+/-- Refusals: two accepting overloads; candidates of two parameters for one argument. -/
+example (several : (Γ.functions "g").filter (fits Γ [.bool]) = [d, d'])
+    (other : CalleeInference.NotOther Γ "h")
+    (two : ∀ o ∈ Γ.functions "h", ∀ ps rs, o.fnSig Γ.env = some (ps, rs) → ps.length = 2) :
+    Typed.infer Γ (root "g" [tru]) = none ∧ Typed.infer Γ (root "h" [tru]) = none :=
+  ⟨(infer_root Γ "g" [tru]).trans (ambiguous_refused (one ⟨_, rfl⟩) several),
+    (infer_root Γ "h" [tru]).trans (arity_refused (one ⟨_, rfl⟩) other
+      fun o ho ps rs sig h => by rw [two o ho ps rs sig] at h; cases h)⟩
 
-/-- Refusal: every candidate takes two parameters, the call passes one. -/
-example (other : CalleeInference.NotOther Γ "g")
-    (two : ∀ o ∈ Γ.functions "g", ∀ ps rs, o.fnSig Γ.env = some (ps, rs) → ps.length = 2) :
-    Typed.infer Γ (root "g" [tru]) = none :=
-  (infer_root Γ "g" [tru]).trans (arity_refused (one ⟨_, rfl⟩) other
-    fun o ho ps rs sig h => by rw [two o ho ps rs sig] at h; cases h)
-
-/-- Refusal: an unknown function, and so the declaration reading it. -/
+/-- Refusals: an unknown function and the declaration reading it; an unresolved child `x`. -/
 example : Typed.infer local1 (root "nope" [tru]) = none ∧
     Source.StmtD.inferSimple local1 (k := .body) []
-      (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "z") (.some (root "nope" [tru]))) = none :=
+      (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "z") (.some (root "nope" [tru]))) = none ∧
+    Typed.infer local1 (root "g" [x]) = none :=
   have h := (infer_root local1 "nope" [tru]).trans (unknown_refused rfl)
-  ⟨h, root_refused_decl .boolean local1 [] "z" h⟩
-
-/-- Refusal: the child `x` is unresolved at its own fuel, whatever `g` denotes. -/
-example : Typed.infer local1 (root "g" [x]) = none :=
-  (infer_root local1 "g" [x]).trans (child_refused (i := 0) (a := .ident "x") rfl rfl)
+  ⟨h, root_refused_decl .boolean local1 [] "z" h,
+    (infer_root local1 "g" [x]).trans (child_refused (i := 0) (a := .ident "x") rfl rfl)⟩
 
 /-- The builtin root: `keccak256(x)` over `bytes memory x`, argument converted implicitly. -/
 theorem keccak (k : ScalarKind) (z : String) :
@@ -147,13 +140,27 @@ example : Typed.infer local1 (root "keccak256" [tru]) = none :=
   (infer_root local1 "keccak256" [tru]).trans
     (builtin_refused (b := .keccak256) (σs := [.bool]) (one ⟨_, rfl⟩) rfl rfl)
 
-/-- An actual capture run of the unchanged builtin initializer: memo, outcome and verdicts. -/
-example [FreshNames] (C : Contract) {sc ec next memo out ec1 next1 memo1}
+/-- Actual capture runs of the unchanged builtin and internal initializers. -/
+example [FreshNames] (C : Contract) {sc ec next memo out ec1 next1 memo1 out' ec2 next2 memo2}
+    (hsel : ((S.at []).functions "g").filter (fits (S.at []) [.bool]) = [d])
+    (hsig : d.fnSig (S.at []).env = some (ps, [.bool]))
     (run : captureExpr C (.call "keccak256" [.name "x"]) sc (ec, next) memo =
-      .ok ((out, (ec1, next1)), memo1)) :
-    memo1 = memo ∧ CaptureResult (.bytes 32 (by decide)) local1 locals "z" C
-      (.call "keccak256" [.name "x"]) (root "keccak256" [x]) .bytes32 ec next out ec1 next1 :=
-  capture_builtin (.bytes 32 (by decide)) local1 locals "z" C (b := .keccak256)
-    (σs := [.bytes .memory]) (one (p := x) ⟨_, rfl⟩) rfl rfl rfl run
+      .ok ((out, (ec1, next1)), memo1))
+    (run' : captureExpr C (.call "g" [.bool true]) sc (ec, next) memo =
+      .ok ((out', (ec2, next2)), memo2)) :
+    (memo1 = memo ∧ CaptureResult (.bytes 32 (by decide)) local1 locals "z" C
+      (.call "keccak256" [.name "x"]) (root "keccak256" [x]) .bytes32 ec next out ec1 next1) ∧
+    (memo2 = memo ∧ CaptureResult .boolean S [] "z" C (.call "g" [.bool true]) (root "g" [tru])
+      .bool ec next out' ec2 next2) :=
+  ⟨capture_builtin (.bytes 32 (by decide)) local1 locals "z" C (b := .keccak256)
+      (σs := [.bytes .memory]) (one (p := x) ⟨_, rfl⟩) rfl rfl rfl run,
+    capture_internal .boolean S [] "z" C (one (p := tru) ⟨_, rfl⟩) hsel hsig run'⟩
+
+/-- The annotated builtin root leaves its argument container's modes untouched. -/
+example {f ts σs b τ feature} (da : Source.TypedArgs Γ ts σs) (hr : Γ.resolve f = some (.builtin b))
+    (hst : b.status = .admitted feature) (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ)
+    (c : AnnotatedExpr.Args Γ.env Γ.tys σs) (term : c.term = da.toR) :
+    (AnnotatedExpr.Expr.builtin false b c hτ).mode.child 0 = c.mode :=
+  (builtin_annotation da hr hst hτ false c term).2.2
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
