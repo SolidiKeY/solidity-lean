@@ -41,8 +41,9 @@ Proved:
 
 NOT proved (the goal's request-level correspondence is open):
 * That every pipeline request is a `RecordedRequest` is proved only at the entry
-  shape and per push; no theorem threads it through the whole elaboration. By `succeeds_with_any_frames`
-  nothing about frames holds from `Succeeds` alone. The invariant does not
+  shape and for the base frame of a public-call push; no theorem threads it
+  through the whole elaboration. By `succeeds_with_any_frames` nothing about
+  frames holds from `Succeeds` alone. The invariant does not
   cover params, rets, depth or the thunk's program (only its contract), nor
   levels below the base member or pushes nested inside a frame run.
 * The unread disjunct is not excluded for member frames: a frame's name is in
@@ -282,22 +283,29 @@ a field separate from the caller scope in which the declaration was selected. -/
 theorem frame_scope_funs (input : RecursiveFrameInput C F) :
     input.scope.funs = input.funs := rfl
 
-/-! ### The recorded base frame and every unrolled level -/
+/-! ### The recorded base frame and the installed input family -/
 
-private theorem lookup_filter (f : String) (P : String → Bool) (hP : P f = true)
-    (l : List (Name × FunDecl)) :
-    Semantics.lookupBy f (l.filter fun e => P e.1) = Semantics.lookupBy f l := by
+private theorem lookup_filter_eq (g : String) (P : String → Bool) (l : List (Name × FunDecl)) :
+    Semantics.lookupBy g (l.filter fun e => P e.1) =
+      if P g = true then Semantics.lookupBy g l else none := by
   induction l with
-  | nil => rfl
+  | nil => simp only [List.filter_nil, Semantics.lookupBy, ite_self]
   | cons p rest ih =>
     obtain ⟨k, v⟩ := p
-    by_cases hk : f = k
+    by_cases hk : g = k
     · subst hk
-      simp only [List.filter_cons, hP, ↓reduceIte, Semantics.lookupBy]
+      by_cases hq : P g = true
+      · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy]
+      · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, ih]
     · by_cases hq : P k = true
       · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy, if_neg hk, ih]
       · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy,
           if_neg hk, ih]
+
+private theorem lookup_filter (f : String) (P : String → Bool) (hP : P f = true)
+    (l : List (Name × FunDecl)) :
+    Semantics.lookupBy f (l.filter fun e => P e.1) = Semantics.lookupBy f l := by
+  rw [lookup_filter_eq, if_pos hP]
 
 /-- Keeping a prefix and filtering the rest by a predicate that holds of `f`
 does not change the lookup of `f`. -/
@@ -423,7 +431,8 @@ theorem pushed_frame_recorded (hk : Solidity.Goals.elabKernelTotal) (C : Contrac
 
 `ScopeInvariant` is the recs well-formedness a request-level statement needs:
 the function scope is a view of the contract's functions, and every frame names
-a contract function. It holds initially, every push preserves it, and under it
+a contract function. It holds initially, the base frame of each public-call
+push preserves it (not other thunk levels or nested pushes), and under it
 every frame of a request is unread or read as the contract's declaration. -/
 
 /-- `funs` only ever answers as the contract does. -/
@@ -437,23 +446,6 @@ def FrameDeclared (C : Contract) (rf : RecFrame) : Prop :=
 /-- Recs well-formedness of an elaboration scope against its contract. -/
 def ScopeInvariant (C : Contract) (sc : ElabScope) : Prop :=
   FunsView C sc.funs ∧ ∀ rf ∈ sc.recs, FrameDeclared C rf
-
-private theorem lookup_filter_eq (g : String) (P : String → Bool) (l : List (Name × FunDecl)) :
-    Semantics.lookupBy g (l.filter fun e => P e.1) =
-      if P g = true then Semantics.lookupBy g l else none := by
-  induction l with
-  | nil => simp only [List.filter_nil, Semantics.lookupBy, ite_self]
-  | cons p rest ih =>
-    obtain ⟨k, v⟩ := p
-    by_cases hk : g = k
-    · subst hk
-      by_cases hq : P g = true
-      · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy]
-      · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, ih]
-    · by_cases hq : P k = true
-      · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy, if_neg hk, ih]
-      · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy,
-          if_neg hk, ih]
 
 /-- A kept prefix followed by any name-filter of the rest is a view. -/
 theorem view_take_filter (P : String → Bool) (l : List (Name × FunDecl)) (i : Nat) (g : String)
