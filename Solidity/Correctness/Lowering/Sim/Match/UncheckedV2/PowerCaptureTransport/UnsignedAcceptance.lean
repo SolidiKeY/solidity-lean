@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
 
 /-! Aggregate acceptance for unsigned power transport. For every admitted
-base/result width and every admitted exponent width, the record conjoins the
+base/result width and every admitted exponent width, one theorem conjoins the
 existing `Unsigned` exports with their premises unchanged; the proof only
 instantiates those exports. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
@@ -10,38 +10,40 @@ open Solidity.Goals.Shrink.Lowering
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned (value program)
 
 set_option linter.unusedVariables false in
-/-- Every unsigned power transport result at base/result width `width` and
-exponent width `bits`, each with its original premises (named as in the
-exports, hence unused in the field types). -/
-structure Acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
-    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) : Prop where
-  /-- The concrete unsigned spelling is the typed arithmetic model. -/
-  value_typed : ∀ {C : Contract} {Γ : Ctx} (base exponent : Val C Γ .uint),
+/-- Unsigned power transport at every admitted base/result width `width` and
+every admitted exponent width `bits`. The conjuncts are, in order, the existing
+`Unsigned` exports `value_typed`, `program_run`, `readback_error`, `base_error`,
+`exponent_error`, `power_run`, `simulates` and `effect_simulates`, each
+instantiated at these widths with its original premises (named as in the exports, hence unused in the statement). -/
+theorem acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+    -- value_typed: The concrete unsigned spelling is the typed arithmetic model.
+    (∀ {C : Contract} {Γ : Ctx} (base exponent : Val C Γ .uint),
       value width base exponent = TypedPower.value (UnsignedNarrowing.ty width widthValid)
-        base exponent
-  /-- Complete execution writes only after base, exponent and readback succeed. -/
-  program_run : ∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
+        base exponent) ∧
+    -- program_run: Complete execution writes only after base, exponent and readback succeed.
+    (∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
       (dest : Idx Γ (.val .uint)) (base exponent : Val C Γ .uint),
       (program width dest base exponent).run s =
         (do let v ← (value width base exponent).evalT s
-            pure (⟨s.setLocal dest v, List.prefix_refl _⟩ : Out C s.H Γ))
-  /-- Failed readback preserves the exact halt. -/
-  readback_error : ∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
+            pure (⟨s.setLocal dest v, List.prefix_refl _⟩ : Out C s.H Γ))) ∧
+    -- readback_error: Failed readback preserves the exact halt.
+    (∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
       (v : Val C Γ .uint) (e : THalt) (failed : v.evalT s = .error e),
-      (UnsignedCasts.castValue width v).evalT s = .error e
-  /-- A failing base takes precedence over the exponent, readback and write. -/
-  base_error : ∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
+      (UnsignedCasts.castValue width v).evalT s = .error e) ∧
+    -- base_error: A failing base takes precedence over the exponent, readback and write.
+    (∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
       (dest : Idx Γ (.val .uint)) (base exponent : Val C Γ .uint)
       (e : THalt) (failed : base.evalT s = .error e),
-      (program width dest base exponent).run s = .error e
-  /-- After a successful base read, an exponent failure propagates exactly. -/
-  exponent_error : ∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
+      (program width dest base exponent).run s = .error e) ∧
+    -- exponent_error: After a successful base read, an exponent failure propagates exactly.
+    (∀ {C : Contract} {Γ : Ctx} (s : State C Γ)
       (dest : Idx Γ (.val .uint)) (base exponent : Val C Γ .uint)
       (v : PrimTy.uint.Denote) (e : THalt) (read : base.evalT s = .ok v)
       (failed : exponent.evalT s = .error e),
-      (program width dest base exponent).run s = .error e
-  /-- Complete returned state, with no alias exclusion and no extra exponent bound. -/
-  power_run : ∀ {E : Source.Env} {C : Contract} {Γ : Ctx}
+      (program width dest base exponent).run s = .error e) ∧
+    -- power_run: Complete returned state, with no alias exclusion and no extra exponent bound.
+    (∀ {E : Source.Env} {C : Contract} {Γ : Ctx}
       (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) (s : State C Γ)
       (dest base exponent : Idx Γ (.val .uint)) (x y : Int)
       (hx : (UnsignedNarrowing.ty width widthValid).lo ≤ x ∧
@@ -52,9 +54,9 @@ structure Acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width �
       let t := UnsignedNarrowing.ty width widthValid
       (program width dest (.simple (.local base)) (.simple (.local exponent))).run s =
         .ok (⟨s.setLocal dest (integerValue t (t.wrap (x^y.toNat)) (t.wrap_mem _)),
-          List.prefix_refl _⟩ : Out C s.H Γ)
-  /-- Local power: forward simulation, stability, backward completion and frame. -/
-  simulates : ∀ {E : Source.Env} {R : List Source.STy} {M : Bool}
+          List.prefix_refl _⟩ : Out C s.H Γ)) ∧
+    -- simulates: Local power: forward simulation, stability, backward completion and frame.
+    (∀ {E : Source.Env} {R : List Source.STy} {M : Bool}
       {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
       (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
       (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
@@ -73,15 +75,15 @@ structure Acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width �
       let code := program width out (.simple (.local input)) (.simple (.local exponent))
       let run := fun n => (Source.execS G F n nps ph
         (convertedPowerBlock (R := R) (M := M) (UnsignedNarrowing.ty width widthValid) bits valid dest a b h) src.1).run (.nil, src.2)
-      (∀ n, (run n).1 ≠ .error .timeout →
+    (∀ n, (run n).1 ≠ .error .timeout →
         diagramV3.Final m .refl (run n) (code.runF (diagramV3.fuel n) tgt)) ∧
-      (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
-      (∀ n, code.runF n tgt ≠ .error .diverge →
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, code.runF n tgt ≠ .error .diverge →
         ∃ j, diagramV3.Final m .refl (run j) (code.runF n tgt)) ∧
       FrameRel G F (tgt.setLocal out
-        (integerValue (UnsignedNarrowing.ty width widthValid) ((UnsignedNarrowing.ty width widthValid).wrap (x ^ y.toNat)) ((UnsignedNarrowing.ty width widthValid).wrap_mem (x ^ y.toNat))))
-  /-- Effectful power, both pipeline orders: the four conjuncts and frame. -/
-  effect_simulates : ∀ {E : Source.Env} {R : List Source.STy} {M : Bool}
+        (integerValue (UnsignedNarrowing.ty width widthValid) ((UnsignedNarrowing.ty width widthValid).wrap (x ^ y.toNat)) ((UnsignedNarrowing.ty width widthValid).wrap_mem (x ^ y.toNat))))) ∧
+    -- effect_simulates: Effectful power, both pipeline orders: the four conjuncts and frame.
+    (∀ {E : Source.Env} {R : List Source.STy} {M : Bool}
       {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
       (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
       (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
@@ -105,29 +107,23 @@ structure Acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width �
         (EffectPower.statement (R := R) (M := M) (UnsignedNarrowing.ty width widthValid) bits valid dest i a b h) src.1).run (.nil, src.2)
       let finalState := (tgt.setLocal write (integerValue (UnsignedNarrowing.ty width widthValid) x hx)).setLocal out
         (integerValue (UnsignedNarrowing.ty width widthValid) ((UnsignedNarrowing.ty width widthValid).wrap (x^y.toNat)) ((UnsignedNarrowing.ty width widthValid).wrap_mem (x^y.toNat)))
-      (∀ n, (run n).1 ≠ .error .timeout →
+    (∀ n, (run n).1 ≠ .error .timeout →
         diagramV3.Final m .refl (run n) (code.runF (diagramV3.fuel n) tgt)) ∧
-      (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
-      (∀ n, code.runF n tgt ≠ .error .diverge →
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, code.runF n tgt ≠ .error .diverge →
         ∃ j, diagramV3.Final m .refl (run j) (code.runF n tgt)) ∧
-      (∀ n, code.runF n tgt = .ok (⟨finalState, List.prefix_refl _⟩ : Out C tgt.H Γ)) ∧
-      FrameRel G F finalState
-
-/-- Unsigned power transport holds at every admitted base/result width and
-every admitted exponent width. -/
-theorem acceptance (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
-    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
-    Acceptance width widthValid bits valid where
-  value_typed := Unsigned.value_typed (width := width) (valid := widthValid)
-  program_run := Unsigned.program_run (width := width)
-  readback_error := Unsigned.readback_error (width := width)
-  base_error := Unsigned.base_error (width := width)
-  exponent_error := Unsigned.exponent_error (width := width)
-  power_run := Unsigned.power_run (width := width) (widthValid := widthValid)
-    (bits := bits) (valid := valid)
-  simulates := Unsigned.simulates (width := width) (widthValid := widthValid)
-    (bits := bits) (valid := valid)
-  effect_simulates := Unsigned.effect_simulates (width := width) (widthValid := widthValid)
-    (bits := bits) (valid := valid)
+    (∀ n, code.runF n tgt = .ok (⟨finalState, List.prefix_refl _⟩ : Out C tgt.H Γ)) ∧
+      FrameRel G F finalState) :=
+  ⟨Unsigned.value_typed (width := width) (valid := widthValid),
+    Unsigned.program_run (width := width),
+    Unsigned.readback_error (width := width),
+    Unsigned.base_error (width := width),
+    Unsigned.exponent_error (width := width),
+    Unsigned.power_run (width := width) (widthValid := widthValid)
+      (bits := bits) (valid := valid),
+    Unsigned.simulates (width := width) (widthValid := widthValid)
+      (bits := bits) (valid := valid),
+    Unsigned.effect_simulates (width := width) (widthValid := widthValid)
+      (bits := bits) (valid := valid)⟩
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
