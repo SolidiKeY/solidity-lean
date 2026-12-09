@@ -1201,31 +1201,22 @@ private def countChildren (env : Environment) (fuel : Nat)
   match tasks with
   | [] => return ⟨.ok (some 1), rfl⟩
   | t :: ts =>
+    have equation := Streaming.collect_map_cons
+      (fun tree => (EncodingV2.treeBytes tree).map List.length)
+      (fun trees => (EncodingV2.forestBytes trees).map List.length)
+      consLength forest_length (derive env fuel t) (ts.map (derive env fuel))
     let a ← recur t
+    have qa : (derive env fuel t).map
+        (fun tree => (EncodingV2.treeBytes tree).map List.length) = a.val := a.property
     match ha : a.val with
     | .error err => return ⟨.error err, by
-        have qa := a.property.trans ha
-        cases hd : derive env fuel t with
-        | error childErr =>
-          have he : childErr = err :=
-            Except.error.inj (by simpa only [countSpec, hd, Except.map] using qa)
-          cases he
-          simp only [List.map_cons, hd, collect, Except.map]
-        | ok tree => simp only [countSpec, hd, Except.map] at qa; cases qa⟩
+        rw [List.map_cons, equation, qa, ha]; rfl⟩
     | .ok n =>
       -- Encoding none is not a derivation error: still visit all siblings.
       let b ← countChildren env fuel recur ts
       return ⟨b.val.map (consLength n), by
-        have qa := a.property.trans ha
-        rw [← b.property]
-        clear b a ha
-        cases hd : derive env fuel t with
-        | error err => simp only [countSpec, hd, Except.map] at qa; cases qa
-        | ok tree =>
-          have qn : (EncodingV2.treeBytes tree).map List.length = n :=
-            Except.ok.inj (by simpa only [countSpec, hd, Except.map] using qa)
-          cases ht : collect (ts.map (derive env fuel)) <;>
-            simp only [List.map_cons, collect, hd, ht, Except.map, forest_length, qn]⟩
+        rw [List.map_cons, equation, qa, ha]
+        exact congrArg (fun r : Except Error (Option Nat) => r.map (consLength n)) b.property⟩
 termination_by structural tasks
 private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (State env) (Counted env fuel task)

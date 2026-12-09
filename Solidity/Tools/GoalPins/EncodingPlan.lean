@@ -582,6 +582,16 @@ def framedLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
     simp only [Option.bind_none, Option.bind_some,
       Option.map_none, Option.map_some, List.foldl_append]
 
+/-- Map a collected cons through one shared head/tail composition law. -/
+theorem collect_map_cons (head : Tree → α) (tail : List Tree → β)
+    (combine : α → β → β) (law : ∀ t ts, tail (t :: ts) = combine (head t) (tail ts))
+    (x : Except Error Tree) (xs : List (Except Error Tree)) :
+    (collect (x :: xs)).map tail =
+      (x.map head).bind (fun n => ((collect xs).map tail).map (combine n)) := by
+  cases x with
+  | error err => rfl
+  | ok t => cases h : collect xs <;> simp only [collect, h, Except.map, Except.bind, law]
+
 end Solidity.GoalPins.Streaming
 
 namespace Solidity.GoalPins.RawValidation
