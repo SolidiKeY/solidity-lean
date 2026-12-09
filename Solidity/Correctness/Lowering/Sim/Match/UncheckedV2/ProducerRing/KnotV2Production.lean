@@ -571,7 +571,25 @@ variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (par
     .ok ((raw, after), memo'))
   (receipt : elabStmtsPV2 μ K raw sc after memo' = .ok ((parts, st), m))
   (chain : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok placed)
-  (C : Source.Ctx) (L : List (String × Source.STy))
+include lowered receipt chain
+
+/-- Lowering result, V2 receipt and placement select the unsigned helper composition. -/
+theorem unsigned_receipt :
+    ((narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) >>= fun r =>
+      (do let (P, s) ← hoistStmt K (.assign (.name d) r)
+          let Q ← elabStmt1 K s
+          pure (P ++ Q)) sc (Γ, k) memo) >>= fun out => do
+        let placed ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+        pure ((placed, out.1.2), out.2)) = .ok ((placed, st), m) := by
+  cases Except.ok.inj ((lower_assignment op d a b sc ⟨(Γ, k), memo⟩).symm.trans lowered)
+  obtain ⟨P, st1, m1, hs, rest⟩ := bind_ok (f := fun P => pure (P ++ [])) receipt
+  cases rest
+  rw [unsigned_stmt μ K Γ d a b bits k op hd ha hb id htd hid sc memo unchecked] at hs
+  simp only [List.append_nil] at chain
+  rw [hs]
+  simp only [bind, Except.bind, chain, pure, Except.pure]
+
+variable (C : Source.Ctx) (L : List (String × Source.STy))
   (member : LocalRing C L (UnsignedNarrowing.ty bits valid) d a b)
   (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
   (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
@@ -586,7 +604,7 @@ variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (par
   (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
   (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
   (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy)
-include hta hia htb hib lowered receipt chain related glob frame destMap leftMap rightMap readA readB
+include hta hia htb hib related glob frame destMap leftMap rightMap readA readB
 
 /-- V2 output of the unsigned ring assignment, at every measure: the emitted program and
 unchanged states, forward agreement, source-fuel stability, backward agreement and frame. -/
@@ -606,14 +624,8 @@ theorem unsigned_production :
   obtain ⟨program, produced, sim⟩ := LocalRing.unsigned_hoisted_component_simulates C L K Γ d a b
     bits k valid op member hd ha hb id ia ib htd hid hta hia htb hib sc memo G F nps ph src tgt cm
     related glob frame destMap leftMap rightMap x y hx hy readA readB
-  cases Except.ok.inj ((lower_assignment op d a b sc ⟨(Γ, k), memo⟩).symm.trans lowered)
-  obtain ⟨P, st1, m1, hs, rest⟩ := bind_ok (f := fun P => pure (P ++ [])) receipt
-  cases rest
-  rw [unsigned_stmt μ K Γ d a b bits k op hd ha hb id htd hid sc memo unchecked] at hs
-  simp only [List.append_nil] at chain
-  rw [hs] at produced
-  simp only [bind, Except.bind, chain, pure, Except.pure] at produced
-  cases produced
+  cases Except.ok.inj (produced.symm.trans (unsigned_receipt μ K Γ d a b bits k op hd ha hb id htd
+    hid sc memo unchecked raw after st memo' m parts placed lowered receipt chain))
   exact ⟨program, rfl, rfl, rfl, sim⟩
 end Unsigned
 end KnotV2
