@@ -1026,6 +1026,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.Tools
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.IrAtoms
+import Solidity.Examples.ValidatorsExercised.IrChecks
 import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.Verify
 import Solidity.Examples.YulLayout.Geometry
