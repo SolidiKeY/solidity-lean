@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
+import Solidity.Correctness.Elab.Total
 
 /-! Further successful-output bounds. These do not construct public recursion. -/
 namespace Solidity.UncheckedNegationEntryV2
@@ -51,5 +52,18 @@ theorem functional_standardEncode_output_potential (w : ExprWeights) (C : Contra
     with_reducible apply obs_pure
     exact he
   exact bound sc st memo out st' memo' run
+
+/-- The actual reconstructed memory dispatcher returns atom potential on
+success, independently of every supplied recursive callback output. -/
+theorem recursiveCallbacks_memory_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (h : RawExpr) (ty : String) (args : List RawExpr) :
+    Obs ((recursiveCallbacks C k).fnMemoryDispatch h ty args)
+      (fun out => exprPotential w out.2 = w.atom) := by
+  unfold recursiveCallbacks
+  rw [callbacks_memoryDispatch]
+  intro sc st memo out st' memo' run
+  obtain ⟨x, hx⟩ := memory_dispatch_result_name C _ h ty args sc st memo out st' memo' run
+  simp only [hx, exprPotential]
 
 end Solidity.UncheckedNegationEntryV2
