@@ -159,4 +159,92 @@ theorem unbounded_refusal_preserved (C : Contract) (d : FunDecl) (f : String)
   · rw [← produced_value_transportV2 C d f ctor probe [256] funs σ 0 h]
     exact invalid_calldata_not_observed C d f ctor probe funs σ 0
 
+private def memoryReturns : FunDecl :=
+  { params := [], body := [], rets := [("r", .ref bytesR), ("s", .prim .uint)] }
+private def functionReturns : FunDecl :=
+  { params := [], body := [], rets := [("r", .prim .uint), ("s", .prim .uint)],
+    widths := [("r#" ++ functionType, 0)] }
+private def overlappingReturns : FunDecl :=
+  { functionReturns with rets := [("r", .prim .uint), ("s", .ref bytesR)] }
+
+/-- An array-shaped reference,uint result selects the actual memory wrapper with any override. -/
+theorem memory_only_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 memoryReturns "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call Tools.EntryReturn.wrapperName []))] [] (some ("g", .memory)) funs :=
+  program_memoryV2 C0 memoryReturns "g" false false [] funs rfl
+
+private theorem function_selector :
+    (functionReturns.rets.any fun (n, _) => (fnRow? functionReturns.widths n).isSome) = true := by
+  change ((fnRow? [("r#" ++ functionType, 0)] "r").isSome || _) = true
+  rw [function_marker_present]
+  rfl
+
+/-- A function,uint result has no reference returns and selects functionTuple. -/
+theorem function_only_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 functionReturns "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call Tools.EntryReturn.wrapperName []))] [] (some ("g", .functionTuple)) funs := by
+  apply program_functionTupleV2 C0 functionReturns "g" false false [] funs rfl
+  exact function_selector
+
+/-- Both selectors hold for function,reference; this control records the overlap. -/
+theorem overlapping_selectors :
+    (overlappingReturns.rets.any fun (_, T) => T matches .ref _) = true ∧
+    (overlappingReturns.rets.any fun (n, _) =>
+      (fnRow? overlappingReturns.widths n).isSome) = true := by
+  constructor
+  · rfl
+  · exact function_selector
+
+/-- Memory wins for function,reference; the conclusion identifies the actual plan. -/
+theorem overlapping_memory_precedence (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 overlappingReturns "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call Tools.EntryReturn.wrapperName []))] [] (some ("g", .memory)) funs :=
+  program_memoryV2 C0 overlappingReturns "g" false false [] funs rfl
+
+/-- Probe mode bypasses both wrappers even for overlapping return conditions. -/
+theorem probe_bypasses_wrappers (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 overlappingReturns "g" false true [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))] []
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" []))] none funs := rfl
+
+/-- Constructor mode bypasses wrappers and retains original return ordering. -/
+theorem constructor_bypasses_wrappers (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 overlappingReturns "g" true false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))] []
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" [.name "__upstream_return0", .name "__upstream_return1"]))]
+        none funs := rfl
+
+/-- A prepared-function override remains refused on each selected wrapper route. -/
+theorem selected_overrides_refused :
+    Tools.Upstream.ABI.program C0 memoryReturns "g" false false [] (some []) =
+      .error "access-time calldata guards through a typed multi-return adapter are not admitted" ∧
+    Tools.Upstream.ABI.program C0 functionReturns "g" false false [] (some []) =
+      .error "access-time calldata guards through a typed multi-return adapter are not admitted" ∧
+    Tools.Upstream.ABI.program C0 overlappingReturns "g" false false [] (some []) =
+      .error "access-time calldata guards through a typed multi-return adapter are not admitted" := by
+  rw [memory_only_route, function_only_route, overlapping_memory_precedence]
+  exact ⟨rfl, rfl, rfl⟩
+
+-- Execute the same actual routes; these tests supplement the kernel laws above.
+#guard [memoryReturns, functionReturns, overlappingReturns].all fun d =>
+  match Tools.Upstream.ABI.program C0 d "g" false false [] (some []) with
+  | .error e => e == "access-time calldata guards through a typed multi-return adapter are not admitted"
+  | .ok _ => false
+#guard match Tools.Upstream.ABI.program C0 overlappingReturns "g" false false [256] none with
+  | .error e => e == "invalid calldata byte"
+  | .ok _ => false
+
 end Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
