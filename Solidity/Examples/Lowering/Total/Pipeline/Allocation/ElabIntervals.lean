@@ -97,12 +97,13 @@ example (sc : ElabScope) : ¬ Above 15 (CallMemo.enter true "f" false) := fun h 
 
 /-- The floors proved so far, toward the step of `elabKernelTotalV2`. -/
 example [FreshNames] (C : Contract) : True := by
-  have _ := @above_iff_le; have _ := @elabCallRetWith_above C; have _ := @hoistTop_above C
-  have _ := @branch_above C; have _ := @loopExpr_above C; have _ := @narrowCapture_above C
-  have _ := @abiMem_above C; have _ := @simpleOf_above C; have _ := @enumCapture_above C
-  have _ := @addressCapture_above C; have _ := @castCapture_above C; have _ := @forceArg_above C
-  have _ := @canDiscardArg_above C; have _ := @hoistArgs_above C; have _ := @abiDecode_above C
-  have _ := @scope_above C; have _ := @elabCall_above C; have _ := @storageCall_above C
+  have _ := @above_iff_le; have _ := @elabCallRetWith_above; have _ := @hoistTop_above
+  have _ := @branch_above; have _ := @loopExpr_above; have _ := @narrowCapture_above
+  have _ := @abiMem_above; have _ := @simpleOf_above; have _ := @enumCapture_above
+  have _ := @addressCapture_above; have _ := @castCapture_above; have _ := @forceArg_above
+  have _ := @canDiscardArg_above; have _ := @hoistArgs_above; have _ := @abiDecode_above
+  have _ := @scope_above; have _ := @elabCall_above; have _ := @storageCall_above
+  have _ := @inlinedBody_above
   have _ := @above_throw; have _ := @above_modify; have _ := @above_getMemo; have _ := @above_read
   have _ := @above_modifyMemo; have _ := @above_forIn; have _ := @above_liftM; have _ := @above_set
   have _ := @above_get; have _ := @above_withReader; have _ := @nctx_above; have _ := @ctx_above

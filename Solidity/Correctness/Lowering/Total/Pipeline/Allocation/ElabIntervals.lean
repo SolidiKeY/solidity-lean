@@ -430,9 +430,9 @@ theorem above_liftM {α : Type} (n : Nat) (x : Except String α) : Above n (lift
   cases x with
   | error e => cases h
   | ok a => cases h; exact hn
-theorem ctx_above (n : Nat) : Above n ctx := by
+theorem ctx_above [FreshNames] (n : Nat) : Above n ctx := by
   intro sc st m b st' m' hn h; cases h; exact hn
-theorem nctx_above (n : Nat) : Above n nctx := by
+theorem nctx_above [FreshNames] (n : Nat) : Above n nctx := by
   intro sc st m b st' m' hn h; cases h; exact hn
 
 -- One `Above` step over a `do` block; `k1`…`k12` name the callbacks' facts (unhygienic).
@@ -487,110 +487,127 @@ theorem elabCallRetWith_above [FreshNames] {n : Nat} (rc : ElabRec C) (f : Strin
   rw [elabCallRetWith_run] at h
   exact above_bracket _ _ _ hcore sc st m b st' m' hn h
 
-theorem declare_above (n : Nat) (x : Name) (t : LocalTy) : Above n (declare C x t) := by
+theorem declare_above [FreshNames] (n : Nat) (x : Name) (t : LocalTy) : Above n (declare C x t) := by
   unfold declare
   above_auto
-theorem captureAs_above (n : Nat) (b : String) (t : LocalTy) : Above n (captureAs C b t) := by
+theorem captureAs_above [FreshNames] (n : Nat) (b : String) (t : LocalTy) : Above n (captureAs C b t) := by
   have k1 := declare_above C n
   unfold captureAs
   above_auto
-theorem hoistTop_above [FreshNames] (n : Nat) (h) (k1 : ∀ e, Above n (h e)) (e)
-    (k2 : ∀ op a b, Above n (hoistBinopWith C h op a b)) : Above n (hoistTopWith C h e) := by
-  unfold hoistTopWith
-  above_auto
-theorem above_withReader {α : Type} {n : Nat} {x : ElabM α} (g : ElabScope → ElabScope)
+theorem above_withReader [FreshNames] {α : Type} {n : Nat} {x : ElabM α} (g : ElabScope → ElabScope)
     (hx : Above n x) : Above n (withReader g x) :=
   fun sc st m b st' m' hn h => hx (g sc) st m b st' m' hn h
-theorem synthM_above (n : Nat) (e) : Above n (synthM C e) := by
+theorem synthM_above [FreshNames] (n : Nat) (e) : Above n (synthM C e) := by
   unfold synthM; above_auto
-theorem checkIn_above (n : Nat) (Γ p e) : Above n (checkIn C Γ p e) := by
+theorem checkIn_above [FreshNames] (n : Nat) (Γ p e) : Above n (checkIn C Γ p e) := by
   unfold checkIn; above_auto
-theorem declareShape_above (n : Nat) (x ws) : Above n (declareShape x ws) := by
+theorem declareShape_above [FreshNames] (n : Nat) (x ws) : Above n (declareShape x ws) := by
   unfold declareShape; above_auto
-theorem captureRef_above (n : Nat) (b : String) (t : LocalTy) (e : RawExpr) :
+theorem captureRef_above [FreshNames] (n : Nat) (b : String) (t : LocalTy) (e : RawExpr) :
     Above n (captureRef C b t e) := by
   have k1 := captureAs_above C n
   unfold captureRef; above_auto
-theorem stmtsP_above (n : Nat) (p : RawStmt → ElabM (SProg C)) (k1 : ∀ s, Above n (p s))
+theorem stmtsP_above [FreshNames] (n : Nat) (p : RawStmt → ElabM (SProg C)) (k1 : ∀ s, Above n (p s))
     (ss : List RawStmt) : Above n (elabStmtsPWith C p ss) := by
   induction ss with
   | nil => exact above_pure _ _
   | cons s ss k2 => unfold elabStmtsPWith; above_auto
-theorem branch_above (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s))
+theorem branch_above [FreshNames] (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s))
     (ss : List RawStmt) : Above n (elabBranchWith C p ss) := by
   have k1 := stmtsP_above C n p hp
   unfold elabBranchWith
   above_auto
-theorem loopExpr_above (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr)) (k1 : ∀ e, Above n (h e))
+theorem loopExpr_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr)) (k1 : ∀ e, Above n (h e))
     (Γ : NCtx) (p : PrimTy) (e : RawExpr) (w : String) : Above n (loopExprWith C h Γ p e w) := by
   have k2 := checkIn_above C n
   unfold loopExprWith
   above_auto
-theorem narrowCheck_above (n : Nat) (p : PrimTy) (k : Nat) (e : RawExpr) :
+theorem narrowCheck_above [FreshNames] (n : Nat) (p : PrimTy) (k : Nat) (e : RawExpr) :
     Above n (narrowCheck C p k e) := by
   have k1 := checkIn_above C n
   unfold narrowCheck; above_auto
-theorem narrowCapture_above (n : Nat) (e : RawExpr) : Above n (narrowCapture C e) := by
+theorem narrowCapture_above [FreshNames] (n : Nat) (e : RawExpr) : Above n (narrowCapture C e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := narrowCheck_above C n
   unfold narrowCapture; above_auto
-theorem captureExpr_above (n : Nat) (e : RawExpr) : Above n (captureExpr C e) := by
+theorem captureExpr_above [FreshNames] (n : Nat) (e : RawExpr) : Above n (captureExpr C e) := by
   have k1 := synthM_above C n; have k2 := captureAs_above C n; have k3 := captureRef_above C n
   have k4 := declareShape_above n
   unfold captureExpr; above_auto
-theorem captureBefore_above (n : Nat) (e : RawExpr) (l : List RawExpr) : Above n (captureBefore C e l) := by
+theorem captureBefore_above [FreshNames] (n : Nat) (e : RawExpr) (l : List RawExpr) : Above n (captureBefore C e l) := by
   have k1 := captureExpr_above C n
   unfold captureBefore; above_auto
-theorem abiMem_above (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s)) (a : RawExpr) :
+theorem abiMem_above [FreshNames] (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s)) (a : RawExpr) :
     Above n (abiMemBytesWith C p a) := by
   have k1 := stmtsP_above C n p hp
   unfold abiMemBytesWith
   above_auto
 
-theorem afterCapture_above (n : Nat) (Γ : NCtx) (x : Var) (t : LTy) : Above n (afterCapture Γ x t) := by
+theorem afterCapture_above [FreshNames] (n : Nat) (Γ : NCtx) (x : Var) (t : LTy) : Above n (afterCapture Γ x t) := by
   unfold afterCapture; above_auto
-theorem simpleOf_above (n : Nat) (p : PrimTy) (e : RawExpr) : Above n (simpleOf C p e) := by
+theorem simpleOf_above [FreshNames] (n : Nat) (p : PrimTy) (e : RawExpr) : Above n (simpleOf C p e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := afterCapture_above n
   unfold simpleOf; above_auto
-theorem enumCapture_above (n k : Nat) (e : RawExpr) : Above n (enumCapture C k e) := by
+theorem enumCapture_above [FreshNames] (n k : Nat) (e : RawExpr) : Above n (enumCapture C k e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n
   unfold enumCapture; above_auto
-theorem addressCapture_above (n : Nat) (e : RawExpr) : Above n (addressCapture C e) := by
+theorem addressCapture_above [FreshNames] (n : Nat) (e : RawExpr) : Above n (addressCapture C e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := declareShape_above n
   unfold addressCapture; above_auto
-theorem castCapture_above (n : Nat) (f : String) (e : RawExpr) : Above n (castCapture C f e) := by
+theorem castCapture_above [FreshNames] (n : Nat) (f : String) (e : RawExpr) : Above n (castCapture C f e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := declareShape_above n
   unfold castCapture; above_auto
-theorem canDiscardArg_above (n : Nat) (e : RawExpr) : Above n (canDiscardArg C e) := by
+theorem canDiscardArg_above [FreshNames] (n : Nat) (e : RawExpr) : Above n (canDiscardArg C e) := by
   have k1 := synthM_above C n
   unfold canDiscardArg; above_auto
-theorem forceArg_above (n : Nat) (e : RawExpr) (x : Option PrimTy) : Above n (forceArg C e x) := by
+theorem forceArg_above [FreshNames] (n : Nat) (e : RawExpr) (x : Option PrimTy) : Above n (forceArg C e x) := by
   have k1 := synthM_above C n; have k2 := captureAs_above C n; have k3 := captureRef_above C n
   have k4 := declareShape_above n; have k5 := captureExpr_above C n; have k6 := checkIn_above C n
   unfold forceArg; above_auto
-theorem hoistArgs_above (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr)) (k1 : ∀ e, Above n (h e))
+theorem hoistArgs_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr)) (k1 : ∀ e, Above n (h e))
     (es : List RawExpr) : Above n (hoistArgsWith C h es) := by
   have k3 := captureExpr_above C n; have k4 := captureBefore_above C n
   induction es with
   | nil => exact above_pure _ _
   | cons a as k2 => unfold hoistArgsWith; above_auto
-theorem abiDecode_above (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s))
+theorem abiDecode_above [FreshNames] (n : Nat) (p : RawStmt → ElabM (SProg C)) (hp : ∀ s, Above n (p s))
     (T : String) (d : ByteSrc) (h k : Nat) : Above n (abiDecodeBytesWith C p T d h k) := by
   have k1 := stmtsP_above C n p hp
   unfold abiDecodeBytesWith; above_auto
-theorem scope_above (n : Nat) (br : List RawStmt → ElabM (SProg C)) (k1 : ∀ ss, Above n (br ss))
+theorem scope_above [FreshNames] (n : Nat) (br : List RawStmt → ElabM (SProg C)) (k1 : ∀ ss, Above n (br ss))
     (Γ : NCtx) (ss : List RawStmt) : Above n (elabScopeWith C br Γ ss) := by
   unfold elabScopeWith; above_auto
-theorem elabCall_above (n : Nat) (rc : PanicProducerRec C)
+theorem elabCall_above [FreshNames] (n : Nat) (rc : PanicProducerRec C)
     (k1 : ∀ f a r w t c rn sf, Above n (rc.elabCallRet f a r w t c rn sf)) (f : String)
     (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool) :
     Above n (elabCallWith C rc f args res w rn) := by
   unfold elabCallWith; above_auto
-theorem storageCall_above (n : Nat) (rc : PanicProducerRec C)
+theorem storageCall_above [FreshNames] (n : Nat) (rc : PanicProducerRec C)
     (k1 : ∀ f a r w t c rn sf, Above n (rc.elabCallRet f a r w t c rn sf)) (f : String)
     (args : List RawExpr) (R : RefTy) (bind : (Γ : NCtx) → Var → Except String (SStmt C)) :
     Above n (elabStorageCallWith C rc f args R bind) := by
   have k2 := declare_above C n
   unfold elabStorageCallWith; above_auto
+theorem hoistPair_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (k1 : ∀ e, Above n (h e)) (a b : RawExpr) : Above n (hoistPairWith C h a b) := by
+  have k2 := captureExpr_above C n; have k3 := captureBefore_above C n
+  unfold hoistPairWith; above_auto
+theorem hoistBinop_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (hh : ∀ e, Above n (h e)) (op : BinOp) (a b : RawExpr) : Above n (hoistBinopWith C h op a b) := by
+  have k1 := hoistPair_above C n h hh
+  unfold hoistBinopWith; above_auto
+theorem hoistTop_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (k1 : ∀ e, Above n (h e)) (e : RawExpr) : Above n (hoistTopWith C h e) := by
+  have k2 := hoistBinop_above C n h k1
+  unfold hoistTopWith; above_auto
+/-- **The inlined body keeps a floor the record's block keeps**, at every record. -/
+theorem inlinedBody_above [FreshNames] (n : Nat) (rc : ElabRec C) (k1 : ∀ ss, Above n (rc.elabStmtsP ss))
+    (f : String) (d : FunDecl) (ρ : List (String × String)) (shared ctor selfFrame : Bool)
+    (scope : List (Name × FunDecl)) (k₀ : Nat) (Γ Γf : ECtx) :
+    Above n (inlinedBody C rc f d ρ shared ctor selfFrame scope k₀ Γ Γf) := by
+  have k2 := fun d ρ c sf Γf => above_of_keeps (calleeBody_keeps C d ρ c sf Γf) n
+  unfold inlinedBody CallMemo.body? CallMemo.setBody
+  simp only [pure_bind]
+  above_auto
 end Floors
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
