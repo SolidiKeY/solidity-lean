@@ -430,6 +430,82 @@ theorem signed_stmt_le :
   rw [sh]
   exact ht
 
+variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (parts : SProg K)
+  (placed : (Δ : Ctx) × Prog K Γ.toNCtx.ctx Δ)
+  (lowered : (((lowerAt none [rawAssignment op d a b]).run sc).run (Γ, k)).run memo =
+    .ok ((raw, after), memo'))
+  (receipt : elabStmtsPV2 μ K raw sc after memo' = .ok ((parts, st), m))
+  (chain : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok placed)
+include lowered receipt chain
+
+/-- The lowering result, V2 elaboration receipt and placement select exactly the
+existing signed helper composition, with its returned states. -/
+theorem signed_receipt :
+    signedComponentRun K Γ d a b bits k op K.evalOrder.binaryLeftToRight sc memo =
+      .ok ((placed, st), m) := by
+  cases Except.ok.inj ((lower_assignment op d a b sc ⟨(Γ, k), memo⟩).symm.trans lowered)
+  obtain ⟨P, st1, m1, hs, rest⟩ := bind_ok (f := fun P => pure (P ++ [])) receipt
+  cases rest
+  have blk := signed_stmt_le μ K Γ d a b bits k valid op separateSecond ha hb ia ib hta hia htb hib
+    sc memo plainU plainI hd id htd hid separateDest unchecked _ hs
+  have block : signedComponentRun K Γ d a b bits k op K.evalOrder.binaryLeftToRight sc memo =
+      ((signedHoisted K bits op a b >>= fun (P, r) =>
+        elabStmt1 K (.assign (.name d) r) >>= fun R => pure (P ++ R)) sc (Γ, k) memo >>=
+        fun out => do
+          let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out.1.1
+          pure ((program, out.1.2), out.2)) := by
+    unfold signedComponentRun
+    simp only [signedHoisted, wordPair, bind_assoc, pure_bind]
+  rw [block, blk]
+  simp only [List.append_nil] at chain
+  simp only [bind, Except.bind, chain]
+  rfl
+
+variable (C : Source.Ctx) (L : List (String × Source.STy))
+  (member : LocalRing C L (SignedWidthCasts.ty bits valid) d a b)
+  (G : Source.Glob C.env) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph C.env))
+  (src : Source.EMState C.env (Source.tysOf L)) (tgt : State K Γ.toNCtx.ctx)
+  (cm : ContextMap (Source.tysOf L) Γ.toNCtx.ctx)
+  (related : cm.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+  (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+  (destMap : cm.slot (Source.Idx.ofGet? _ member.destIndex member.destType) = ⟨.val .int, id⟩)
+  (leftMap : cm.slot (Source.Idx.ofGet? _ member.leftIndex member.leftType) = ⟨.val .int, ia⟩)
+  (rightMap : cm.slot (Source.Idx.ofGet? _ member.rightIndex member.rightType) = ⟨.val .int, ib⟩)
+  (x y : Int)
+  (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+  (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+  (readA : src.1.get (Source.Idx.ofGet? _ member.leftIndex member.leftType) = .int x hx)
+  (readB : src.1.get (Source.Idx.ofGet? _ member.rightIndex member.rightType) = .int y hy)
+include related glob frame destMap leftMap rightMap readA readB
+
+/-- V2 producer output for the signed ring assignment, at every measure: emitted
+program and returned states are derived, with forward completed-result agreement,
+source-fuel stability, backward nondivergent agreement and frame preservation. -/
+theorem signed_production :
+    ∃ program : Prog K Γ.toNCtx.ctx (.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx),
+      placed = ⟨_, program⟩ ∧ m = memo ∧
+      st = ((toString (Var.fresh "se" (k + 2)), .val .int bits) ::
+        (toString (Var.fresh "se" (k + 1)), .val .uint 256) ::
+        (toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 3) ∧
+      (let thin : Thin Γ.toNCtx.ctx (.val .int :: .val .uint :: .val .uint :: Γ.toNCtx.ctx) :=
+         .drop (.drop (.drop .refl))
+       let run := fun n => (Source.execS G F n nps ph
+         (.block (member.derivation op).toR) src.1).run (.nil, src.2)
+       (∀ n, (run n).1 ≠ .error .timeout →
+         diagramV3.Final cm thin (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+       (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+       (∀ n, program.runF n tgt ≠ .error .diverge →
+         ∃ j, diagramV3.Final cm thin (run j) (program.runF n tgt)) ∧
+       (∀ n, ∃ post, program.runF n tgt = .ok post ∧ FrameRel G F post.st)) := by
+  obtain ⟨program, produced, sim⟩ := member.signed_component_simulates C L K Γ d a b bits k valid op
+    separateDest separateSecond hd ha hb id ia ib htd hid hta hia htb hib sc memo G F nps ph src tgt
+    cm related glob frame destMap leftMap rightMap x y hx hy readA readB
+  have run := signed_receipt μ K Γ d a b bits k valid op separateSecond ha hb ia ib hta hia htb hib
+    sc memo plainU plainI hd id htd hid separateDest unchecked raw after st memo' m parts placed
+    lowered receipt chain
+  cases Except.ok.inj (of_check (of_check (of_check (produced.symm.trans run))))
+  exact ⟨program, rfl, rfl, rfl, sim⟩
+
 end Signed
 
 end KnotV2
