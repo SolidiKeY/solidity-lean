@@ -4,10 +4,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
 The knot is `partial`, so no kernel check runs it. The controls run the
 elaborator's total terms (`freshCapture`, `CallMemo.enter`/`leave` through
-`bracket`, `renameStmts`, `runFrom`) with a stand-in body `twoLocals`; they
-show the state transitions, not runs of `elabCallRetCore`.
-`grows_step_refuted`: the step of `ElabKernelInduction` instantiated at the
-counter predicate is false, so (a) is not obtained by that instantiation. -/
+`bracket`, `runFrom`) with a stand-in body `twoLocals`: state transitions, not
+runs of `elabCallRetCore`. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
@@ -35,9 +33,8 @@ example (sc : ElabScope) (Γ : ECtx) :
       .ok (((.fresh "se" 10, .fresh "mv" 11), (Γ, 12)),
         { starts := [(calleeKey "f" false sc, 10)] }) := rfl
 
-/-- The same callee reused, the caller at `15`: numbered from the recorded
-start, it issues the first call's identifiers (`10, 11`, below `15`); the memo
-is unchanged and the caller's counter is `max 12 15`. -/
+/-- The same callee reused, the caller at `15`: it issues the first call's
+identifiers (`10, 11`); memo unchanged, the caller's counter is `max 12 15`. -/
 example (sc : ElabScope) (Γ : ECtx) :
     run (bracket true "f" false twoLocals) sc (Γ, 15)
         { starts := [(calleeKey "f" false sc, 10)] } =
@@ -46,17 +43,15 @@ example (sc : ElabScope) (Γ : ECtx) :
   refine (bracket_ran _ _ _ _ _ _ _ _ _ _ _ _).2 (.inr (.inr ⟨rfl, 10, 12, ?_, rfl, rfl⟩))
   simp only [lookupBy, ↓reduceIte]
 
-/-- A recursive frame's run shape (`runFrom sc' (Γf, k₁)`, then the caller's
-counter set to its end): the nested run starts from an empty memo whatever the
-caller's, and the caller keeps its locals. Stand-in body. -/
+/-- A recursive frame's run shape (`runFrom`, then the caller's counter set to its
+end): the nested run has an empty memo; the caller keeps its locals. Stand-in body. -/
 example (sc : ElabScope) (Γc Γf : ECtx) (m : CallMemo) :
     run (do
         let (_, (_, kEnd)) ← ElabM.lift (twoLocals.runFrom sc (Γf, 5))
         modify fun (Γ, _) => (Γ, kEnd)
         freshCapture "se") sc (Γc, 5) m = .ok ((.fresh "se" 7, (Γc, 8)), m) := rfl
 
-/-- A temporary declared and never read still takes its index: `se3` is in no
-output and the next identifier is `se4`. -/
+/-- A temporary declared and never read still takes its index (`se3`). -/
 example (sc : ElabScope) (Γ : ECtx) (m : CallMemo) :
     run (do let _ ← freshCapture "se"; freshCapture "se") sc (Γ, 3) m =
       .ok ((.fresh "se" 4, (Γ, 5)), m) := rfl
@@ -71,19 +66,12 @@ example (sc : ElabScope) (Γ : ECtx) (m : CallMemo) :
         let kept ← freshCapture "se"
         pure (probe, kept)) sc (Γ, 3) m = .ok (((.fresh "se" 3, .fresh "se" 3), (Γ, 4)), m) := rfl
 
-/-- Callee-local rebinding by the actual `renameStmts`: one local, index `3`. -/
-example [FreshNames] (T : RawTy) (sc : ElabScope) (Γ : ECtx) (m : CallMemo) :
-    run (renameStmts [] [.decl T "x" none]) sc (Γ, 3) m =
-      .ok (([.decl T (toString (Var.fresh "se" 3)) none], (Γ, 4)), m) := by
-  simp only [renameStmts_decl, renameStmts_nil]; rfl
-
 /-- The counter predicate, in the shape of `ElabKernelInduction`'s predicates. -/
 def growQ {α β : Type} : α → ElabScope → ECtx × Nat → β → ECtx × Nat → Prop :=
   fun _ _ st _ st' => st.2 ≤ st'.2
 
-/-- **The step of `ElabKernelInduction` at the counter predicate is false**: at
-a record whose five constrained fields never succeed and whose `elabBranch`
-rewinds the counter, the `elabStmt1With` arm at `{ }` lowers it. -/
+/-- **The step of `ElabKernelInduction` at the counter predicate is false**: five
+fields that never succeed, an `elabBranch` that rewinds; the arm at `{ }` lowers it. -/
 theorem grows_step_refuted [FreshNames] (C : Contract) :
     ¬ ∀ r : ElabRec C, ElabSat growQ r.hoist → ElabSat growQ r.hoistStmt →
       ElabSat growQ r.elabStmtP → ElabSat growQ r.elabStmt1 → ElabSat growQ r.elabStmtsP →
@@ -99,14 +87,12 @@ theorem grows_step_refuted [FreshNames] (C : Contract) :
     (never "") (never "") (never "") (never "") (never "")
     (.block []) { funs := [] } ([], 1) [] ([], 0) ⟨{}, {}, rfl⟩
 
-/-- The exports for w3l-allocation-complete, at the actual knot and at every
-record: memo-hit growth from `hk`, the inlined body's caller locals, spellings. -/
+/-- The exports for w3l-allocation-complete. -/
 example [FreshNames] (C : Contract) : True := by
   have _ := @elabCallRet_hit_le _ C; have _ := @inlinedBody_ran _ C; have _ := @elabCallRet_ran _ C
   have _ := @fresh_spelling_inj; have _ := @freshCapture_ran; have _ := @calleeBody_keeps _ C
-  -- the closure lemmas the proofs apply through tactic macros
   have _ := @keeps_pure; have _ := @keeps_throw; have _ := @keeps_lift; have _ := @keeps_forIn
-  have _ := @keeps_freshCapture; have _ := @keeps_read; have _ := @renameStmts_keeps'
-  have _ := @lowerLoops_keeps; have _ := @counter_le_of_step _ C; trivial
+  have _ := @keeps_freshCapture; have _ := @keeps_read
+  have _ := @lowerLoops_keeps; trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals

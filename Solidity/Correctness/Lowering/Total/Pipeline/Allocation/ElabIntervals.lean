@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
-import Solidity.Goals.ElabKernelTotalV2
+import Solidity.Goals.ElabTotal
 
 /-!
 # Elaboration-side fresh-counter facts of successful runs (w3l-allocation-elab-intervals)
@@ -11,38 +11,24 @@ allocation relation is defined.
 
 Proved:
 * `freshCapture_ran`, `fresh_spelling_inj`: one allocation site; supported
-  spellings are equal only at one base and index (`FreshNames.roundTrip`).
-* `bracket_ran`, and by `hk`'s `ElabKernelNames` `elabCallRet_ran`: a successful
-  `elabCallRet` is its core between `CallMemo.enter` and `CallMemo.leave`.
-  Unshared: from the caller's state. First shared call: the same, the start
-  recorded. Memo hit: the core runs from the recorded start, memo unchanged,
-  and the caller ends at `max end n` (`elabCallRet_hit_le`: (a), no hypothesis
-  on the core). The core's own allocations are not characterized.
+  spellings are equal only at one base and index.
+* `bracket_ran`, and from `hk` `elabCallRet_ran`: a successful `elabCallRet` is
+  its core between `CallMemo.enter` and `CallMemo.leave`: unshared, first shared
+  call (start recorded), or memo hit (the core runs from the recorded start,
+  memo unchanged, the caller ends at `max end n`; `elabCallRet_hit_le`: (a)).
+  The core's own allocations are not characterized.
 * `inlinedBody_ran` (every record): `calleeBody`, then the record's block in the
   frame from `k₁` under `bodyScope`; the caller's locals after are those passed.
-* `calleeBody_keeps` (no hypothesis): preparing a callee's body, with
-  `renameStmts` (callee-local rebinding) and `wrapMods`, keeps locals and memo
-  and does not lower the counter.
+* `calleeBody_keeps`: preparing a callee's body (`renameStmts`, `wrapMods`)
+  keeps locals and memo and does not lower the counter.
 
 Not proved: (a)–(d) for a whole run of `elabStmtP`, `hoist` or
-`elabCallRetCore`. `ElabKernelInduction` constrains five fields and its step
-ranges over every record; an arm calling another field (`elabBranch`,
-`elabCall`, …) has no hypothesis on it, and the step instantiated at the
-counter predicate is false (`grows_step_refuted`, example file). No other
-route from `elabKernelTotal` was found: its equations would need a
-well-founded measure of the knot, which is open (`Syntax/Elab/MeasureV3.lean`).
-This is not a proof that (a) is underivable.
-
-Version 2 (H9591, `Goals.elabKernelTotalV2`) adds induction over the three
-generators. `counter_le_of_step` reduces (a) for whole runs to its step: the
-three arms over assembled records. That step is not proved here; (b)–(d) for
-whole runs, over allocation events (H9594), are not stated yet.
-
-Source patterns that bound (b) and (c), read off the source and not proved of
-the knot: the ternary probe (`hoistWith`) restores the saved state after a
-capture, so an index can be issued twice; a memo hit renumbers from the first
-call's start; a recursive frame is elaborated by a nested run from `k₁` with an
-empty memo.
+`elabCallRetCore`. `ElabKernelInduction` constrains five fields over every
+record; its step at the counter predicate is false (`grows_step_refuted`,
+example file), and no other route from `elabKernelTotal` was found (not a proof
+that (a) is underivable). `Goals.elabKernelTotalV2` (H9591) adds induction over
+the three generators; its step for the counter, and (b)–(d) over allocation
+events (H9594), are not proved or stated here.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
@@ -150,19 +136,15 @@ theorem keeps_bind {α β : Type} {x : ElabM α} {f : α → ElabM β} (hx : Kee
   obtain ⟨l2, c2, e2⟩ := hf a _ _ _ _ _ _ h2
   exact ⟨l2.trans l1, Nat.le_trans c1 c2, e2.trans e1⟩
 
-theorem keeps_throw {α : Type} (e : String) : Keeps (throw e : ElabM α) :=
-  fun _ _ _ _ _ _ h => nomatch h
+theorem keeps_throw {α : Type} (e : String) : Keeps (throw e : ElabM α) := fun _ _ _ _ _ _ h => nomatch h
 
 theorem keeps_lift {α : Type} (x : Except String α) : Keeps (ElabM.lift x) := by
   intro sc st m b st' m' h
-  cases x with
-  | error e => cases h
-  | ok a => cases h; exact ⟨rfl, Nat.le_refl _, rfl⟩
+  cases x <;> cases h; exact ⟨rfl, Nat.le_refl _, rfl⟩
 
 theorem keeps_freshCapture (base : String) : Keeps (freshCapture base) := by
   intro sc st m b st' m' h
-  obtain ⟨_, rfl, rfl⟩ := freshCapture_ran h
-  exact ⟨rfl, Nat.le_succ _, rfl⟩
+  obtain ⟨_, rfl, rfl⟩ := freshCapture_ran h; exact ⟨rfl, Nat.le_succ _, rfl⟩
 
 theorem keeps_forIn {α β : Type} (l : List α) (init : β) (f : α → β → ElabM (ForInStep β))
     (hf : ∀ a b, Keeps (f a b)) : Keeps (forIn l init f) := by
@@ -233,10 +215,6 @@ theorem renameStmts_keeps [FreshNames] (n : Nat) :
             | rw [renameStmts_doWhile] | rw [renameStmts_loop]
            repeat keeps_step)
 
-theorem renameStmts_keeps' [FreshNames] (ρ : List (String × String)) (ss : List RawStmt) :
-    Keeps (renameStmts ρ ss) :=
-  renameStmts_keeps _ ρ ss (Nat.le_refl _)
-
 /-- `lowerLoops` on the elaboration side, from the landed lowering export. -/
 theorem lowerLoops_keeps [FreshNames] (rs : Option (List String)) (ss : List RawStmt) :
     Keeps (lowerLoops rs ss) := fun sc st m b st' m' h =>
@@ -250,7 +228,7 @@ set_option hygiene false in
 local macro "keeps_one" : tactic => `(tactic| (first
   | with_reducible exact keeps_pure _ | with_reducible exact keeps_throw _
   | with_reducible exact keeps_freshCapture _ | with_reducible exact keeps_lift _
-  | with_reducible exact renameStmts_keeps' _ _ | with_reducible exact lowerLoops_keeps _ _
+  | with_reducible exact renameStmts_keeps _ _ _ (Nat.le_refl _) | with_reducible exact lowerLoops_keeps _ _
   | with_reducible exact keeps_read | with_reducible apply known
   | with_reducible apply keeps_bind | with_reducible apply keeps_forIn
   | (with_reducible intro _; try dsimp only) | split))
@@ -287,13 +265,12 @@ theorem calleeBody_keeps [FreshNames] (C : Contract) (d : FunDecl) (ρ : List (S
 
 /-! ## The call bracket at the knot, the inlined body -/
 
+theorem read_bind_run {α : Type} (k : ElabScope → ElabM α) (sc : ElabScope) (st : ECtx × Nat)
+    (m : CallMemo) : run (read >>= k) sc st m = run (k sc) sc st m := rfl
+
 section Knot
 
 variable [FreshNames] (C : Contract)
-
-omit [FreshNames] in
-theorem read_bind_run {α : Type} (k : ElabScope → ElabM α) (sc : ElabScope) (st : ECtx × Nat)
-    (m : CallMemo) : run (read >>= k) sc st m = run (k sc) sc st m := rfl
 
 /-- The scope an inlined body is elaborated under: the callee's functions, its
 frame flags, and its locals' interval `(k₀, k₁)` recorded. -/
@@ -383,26 +360,6 @@ theorem inlinedBody_ran (rc : ElabRec C) (f : String) (d : FunDecl) (ρ : List (
     refine ⟨body, st1, m1, hb, ?_⟩
     change (rc.elabStmtsP body (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1).map _ = _
     rw [show rc.elabStmtsP body _ (Γf, st1.2) m1 = _ from hx]; rfl
-
-/-! ## Whole runs, from version 2 (H9591) -/
-
-open Solidity.Goals (ElabSat) in
-open Solidity.Correctness.Lowering.Sim.CompositionV2 in
-/-- **(a) for whole runs, reduced to the arms**: from `elabKernelTotalV2`, if the
-three arms keep "the counter is not lowered" over every assembled record whose
-generators do (`step`, not proved here), then every successful run of `hoist`,
-`elabStmtP` and `elabCallRet` does not lower the counter. -/
-theorem counter_le_of_step (hk : Solidity.Goals.elabKernelTotalV2)
-    (step : ∀ h p c, ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) h →
-      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) p →
-      CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) c →
-      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (hoistWith C (assembled C h p c)) ∧
-        ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (elabStmtPWith C (assembled C h p c)) ∧
-        CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) (callRetArm C (assembled C h p c))) :
-    ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (hoist C) ∧
-      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (elabStmtP C) ∧
-      CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) (@elabCallRet C _) :=
-  hk.2 C _ _ _ step
 
 end Knot
 
