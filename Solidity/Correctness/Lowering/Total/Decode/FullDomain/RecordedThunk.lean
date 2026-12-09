@@ -31,9 +31,10 @@ Proved:
   `⟨f, params, rets, n, below⟩` with the recorded scope, self flag and body.
 * `ScopeInvariant` (function scope a view of the contract's, every frame names a
   contract function): holds at the entry shape (`ScopeInvariant.initial`), is
-  preserved by every push (`pushed_frame_invariant`), and gives the request-level
-  reading `recordedFrame_of_invariant`: each frame is unread (name not in scope)
-  or read as the contract's declaration of its name.
+  preserved by the first frame push of a public call (`pushed_frame_invariant`),
+  and repackages into the reading `recordedFrame_of_invariant` (from the view
+  half alone): each frame is unread (name not in scope) or read as the contract's
+  declaration of its name, a reading that may still be `none`.
 * `RecordedRequest`, `FullDomainV2`: the additive v2 input domain carrying the
   invariant (v1 untouched; `FullDomain.v2`, `RecordedRequest.entry`), with the
   request-level `RecordedRequest.frame` over `rf ∈ r.input.scope.recs`.
@@ -42,7 +43,13 @@ NOT proved (the goal's request-level correspondence is open):
 * That every pipeline request is a `RecordedRequest` is proved only at the entry
   shape and per push; no theorem threads it through the whole elaboration. By `succeeds_with_any_frames`
   nothing about frames holds from `Succeeds` alone. The invariant does not
-  cover params, rets, depth or thunk, nor levels below the base member.
+  cover params, rets, depth or the thunk's program (only its contract), nor
+  levels below the base member or pushes nested inside a frame run.
+* The unread disjunct is not excluded for member frames: a frame's name is in
+  the contract, not necessarily in the filtered function scope (only the pushed
+  head is shown to look up).
+* `FullDomainV2` has no consumer: `Residual` and its laws still take v1, and a
+  callee request reads its callee's scope, which the invariant does not bind.
   `pushed_frame_recorded` takes the request's function-scope equation as a
   premise, excludes `r.callee = some _`, and does not require `rf` to be in the
   request's frames.
@@ -51,7 +58,7 @@ NOT proved (the goal's request-level correspondence is open):
 * The tail `sc.recs` (outer frames of a nested push) is not characterised.
 * No concrete pushing call is exhibited (the kernel does not evaluate one).
 * The declaration is selected in the caller's `sc.funs`; that this lookup of `f`
-  agrees with the contract's is a premise of the reading clause, not derived.
+  agrees with the contract's is derived only under `ScopeInvariant`.
 * The installed body is the `calleeBody` lowering under the call's renaming and
   locals; `recordedFrame` reads the raw `d.body` with none. No theorem equates
   the reading with the installed thunk, for any frame kind.
@@ -477,7 +484,7 @@ theorem ScopeInvariant.initial (C : Contract) (sc : ElabScope) (hf : sc.funs = C
   rw [hr] at hm
   cases hm
 
-/-- **Every push preserves the invariant.** The frame scope of a pushing public
+/-- **The first frame push preserves the invariant.** The frame scope of a pushing public
 call satisfies it whenever the caller's scope does, and the selected declaration
 is then the contract's declaration of `f`. -/
 theorem pushed_frame_invariant (hk : Solidity.Goals.elabKernelTotal) (C : Contract)
@@ -547,8 +554,9 @@ theorem RecordedRequest.entry {r : Request} (h : r.Succeeds)
   ⟨h, ScopeInvariant.initial _ _ hf hr⟩
 
 /-- **Request level, v2.** Every recursive frame of a v2 input without a callee
-names a contract function, and is unread (name not in the function scope) or
-read as the raw body of the contract's declaration of its name. -/
+names a contract function (the invariant's field), and is unread (name not in
+the function scope) or read as the raw body of the contract's declaration of its
+name, a reading that may still be `none`. -/
 theorem RecordedRequest.frame {r : Request} (v : RecordedRequest r) (hc : r.callee = none)
     {rf : RecFrame} (hm : rf ∈ r.input.scope.recs) :
     FrameDeclared r.contract rf ∧

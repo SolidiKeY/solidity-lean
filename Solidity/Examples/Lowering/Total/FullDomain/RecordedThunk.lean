@@ -155,8 +155,12 @@ example (b : SemanticBoundary) (h : FullDomain b) : Recursive.RecordedThunk.Full
 example : Recursive.RecordedThunk.RecordedRequest
     ⟨contract, ⟨names, none, [], { funs := contract.funs }, ⟨([], 0), {}⟩⟩, none⟩ :=
   .entry (Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _) rfl rfl
-example (v : Recursive.RecordedThunk.RecordedRequest (inside one.scope)) (rf : RecFrame)
-    (hm : rf ∈ one.scope.recs) :=
-  Recursive.RecordedThunk.RecordedRequest.frame tables [] v rfl hm
+/-- A v2 input whose frame list is `one`'s (an empty request; no call is run). -/
+theorem framed : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs, recs := one.scope.recs },
+      ⟨([], 0), {}⟩⟩, none⟩ :=
+  ⟨Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _, one_invariant⟩
+example (rf : RecFrame) (hm : rf ∈ one.scope.recs) :=
+  Recursive.RecordedThunk.RecordedRequest.frame tables [] framed rfl hm
 
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
