@@ -334,6 +334,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | [ls3u-unchecked-spelling.md](unchecked-arithmetic.d/ls3u-unchecked-spelling.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | [ls3u-unchecked-spelling.md](unchecked-arithmetic.d/ls3u-unchecked-spelling.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | [ls3u-unchecked-spelling.md](unchecked-arithmetic.d/ls3u-unchecked-spelling.md) |  |
+| — | [ls3u-unsigned-continuation.md](unchecked-arithmetic.d/ls3u-unsigned-continuation.md) |  |
 | `Correctness/Lowering/Sim/Match/DiagramV4.lean` | [ls3v-additive-diagram-association.md](unchecked-arithmetic.d/ls3v-additive-diagram-association.md) |  |
 | `Examples/Lowering/Sim/DiagramV4.lean` | [ls3v-additive-diagram-association.md](unchecked-arithmetic.d/ls3v-additive-diagram-association.md) |  |
 | `Correctness/Lowering/Sim/Match/CalleeResidualV4.lean` | [ls3v-callee-residual-association.md](unchecked-arithmetic.d/ls3v-callee-residual-association.md) |  |
