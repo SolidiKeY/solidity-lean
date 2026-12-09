@@ -328,6 +328,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Examples/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
+| `Examples/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
