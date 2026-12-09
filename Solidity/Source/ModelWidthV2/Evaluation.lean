@@ -259,37 +259,6 @@ theorem evalScalarCarrier_fromSource {E : Source.Env} {C : Solidity.Contract}
       (result, (scalarToModel (C := C) (H := H) rows post, state')) := by
   simp only [evalScalarCarrier, scalarOfModel_toModel]
 
-/-- Explicit guard behavior, not an inferred raw-region or arithmetic mode.
-Consumer dispatch must derive the policy at each actual check phase. -/
-inductive GuardPolicy where
-  | require | assert | panicData | assume
-
-/-- Ordinary Source failures remain intact. Assumption rejection is neither
-Source timeout nor revert, and does not fabricate a legacy refusal receipt. -/
-inductive GuardFailure where
-  | source (why : Source.Halt)
-  | rejected (policy : GuardPolicy)
-
-abbrev GuardM (E : Source.Env) (Γ : Source.RCtx) :=
-  ExceptT GuardFailure (StateM (Source.Locals E.layout Γ × Source.St E))
-
-/-- Transport an existing computation; this is not an expression admission rule. -/
-def liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
-    (action : Source.EM E Γ α) : GuardM E Γ α :=
-  ExceptT.mk fun initial =>
-    let (result, post) := action.run initial
-    (result.mapError GuardFailure.source, post)
-
-/-- An operational check: evaluate once and keep every success/failure post-state. -/
-def checkGuard {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
-    (condition : Source.EM E Γ Bool) : GuardM E Γ Unit :=
-  ExceptT.mk fun initial =>
-    let (result, post) := condition.run initial
-    (match result with
-      | .error why => .error (.source why)
-      | .ok true => .ok ()
-      | .ok false => .error (.rejected policy), post)
-
 /-- Extract the intrinsically Boolean value; there is no numeric truthiness cast. -/
 def guardBool {D : Source.Layout} (v : Source.Val D .bool) : Bool := by
   cases v with
@@ -1459,6 +1428,52 @@ theorem evalCarrier_unsignedShiftRight_sar_nat_model {E : Source.Env} {Γ : Ctx}
         | ok count =>
           simp only [hk]
           obtain ⟨v, hm, hs⟩ := unsignedShiftRight_sar_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .sar count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual signed model arithmetic right shift. This does not evaluate translated target children. -/
+theorem evalCarrier_signedShiftRight_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.int.Denote,
+          signedShiftRightModel (toModel ⟨true, bits⟩ x) count = some v ∧
+          (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .sar G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := signedShiftRight_nat_agrees bits F.checked x count
           refine ⟨v, hm, ?_⟩
           simp only [hk, Shift.toSource] at run
           change _ = ((Source.shiftVal F.checked .sar count x).map Source.RVal.val, post) at run
