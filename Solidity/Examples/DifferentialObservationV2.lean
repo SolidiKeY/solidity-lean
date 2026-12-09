@@ -89,4 +89,78 @@ example : Prog.runF 0 loopForever initial.transactionEntry = .error .diverge := 
 example : nextState initial.transactionEntry
     (Prog.runF 0 loopForever initial.transactionEntry) = none := rfl
 
+/- Range-erased codec controls. These do not claim a JSON or full-State codec. -/
+example (p : PrimTy) (v : p.Denote) :
+    Codec.decodePrim p (Codec.encodePrim p v) = some v := Codec.decodePrim_encodePrim p v
+
+example : Codec.decodePrim .uint (.bool true) = none := rfl
+example : Codec.decodePrim .int (.uint 7) = none := rfl
+example : Codec.decodePrim .uint (.uint (-1)) = none := rfl
+example : Codec.decodePrim .uint (.uint (2 ^ 256)) = none := by decide +kernel
+example : Codec.decodePrim .int (.int (2 ^ 255)) = none := by decide +kernel
+example : Codec.decodePrim .int (.int (-(2 ^ 255) - 1)) = none := by decide +kernel
+example : Codec.decodeResult (.ok [7, -1, 9]) = none := rfl
+example : Codec.decodeResult (.panic (2 ^ 256)) = none := by decide +kernel
+
+private def duplicateKey : Semantics.ExtKey :=
+  ⟨⟨7, by decide⟩, "probe", [.bool true, .uint ⟨7, by decide⟩, .int ⟨-9, by decide⟩]⟩
+
+private def externalVariants : List Semantics.ExtResult :=
+  [.ok [⟨0, by decide⟩, ⟨17, by decide⟩], .error [0, 255, 1],
+    .panic ⟨17, by decide⟩, .other [255, 0]]
+
+private def duplicateTx : TTx :=
+  { msgSender := ⟨7, by decide⟩, selfAddress := ⟨19, by decide⟩,
+    msgValue := ⟨3, by decide⟩, timestamp := ⟨23, by decide⟩,
+    ext := externalVariants.map fun r => (duplicateKey, r) }
+
+example : (Codec.encodeKey duplicateKey).args = [.bool true, .uint 7, .int (-9)] := rfl
+example : (Codec.encodeTx duplicateTx).ext.length = 4 := rfl
+example : Codec.decodeTx (Codec.encodeTx duplicateTx) = some duplicateTx :=
+  Codec.decodeTx_encodeTx duplicateTx
+example : Codec.decodeTx { (Codec.encodeTx duplicateTx) with timestamp := -1 } = none := rfl
+example : Codec.decodeKey { addr := 7, fn := "probe", args := [.uint 7, .int (2 ^ 255)] } = none := by decide +kernel
+
+private def duplicateLedger : Ledger :=
+  [(⟨7, by decide⟩, -11), (⟨7, by decide⟩, 13), (⟨19, by decide⟩, -(2 ^ 300))]
+
+example : Codec.encodeLedger duplicateLedger = [(7, -11), (7, 13), (19, -(2 ^ 300))] := rfl
+example : Codec.decodeLedger (Codec.encodeLedger duplicateLedger) = some duplicateLedger :=
+  Codec.decodeLedger_encodeLedger duplicateLedger
+example : Codec.decodeLedger [(7, -11), (-1, 13)] = none := rfl
+
 end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2.StorageCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2.Codec
+open StorageCodec
+
+private def word (n : Int) (h : PrimTy.uint.inRange n = true) : SVal (.prim .uint) :=
+  .prim ⟨n, h⟩
+
+private def duplicates : SMap .uint (.prim .uint) :=
+  .cons ⟨7, rfl⟩ (word 11 rfl) (.cons ⟨7, rfl⟩ (word 13 rfl) .nil)
+private def mapping : SVal (.ref (.mapping .uint (.prim .uint))) :=
+  .map duplicates (word 19 rfl)
+private def retained : SVal (.ref (.array (.ref (.mapping .uint (.prim .uint))))) :=
+  .array (.cons mapping .nil) (.cons mapping (.cons mapping .nil)) (by decide +kernel)
+
+example : encodeEntries duplicates =
+    .cons (.uint 7) (.prim (.uint 11)) (.cons (.uint 7) (.prim (.uint 13)) .nil) := rfl
+example : encodeValue mapping = .map (encodeEntries duplicates) (.prim (.uint 19)) := rfl
+example : encodeValue retained = .array 1 (.cons (encodeValue mapping) .nil)
+    (.cons (encodeValue mapping) (.cons (encodeValue mapping) .nil)) := rfl
+example : decodeValue (encodeValue retained) _ = some retained := decodeValue_encode retained
+example : decodeFields (.cons (.prim (.uint 3)) .nil) [] = none := rfl
+example : decodeFields .nil [("x", .prim .uint)] = none := rfl
+example : decodeValue (.fixed (.cons (.prim (.uint 3)) .nil))
+    (.ref (.fixed (.prim .uint) 2)) = none := rfl
+example : decodeValue (.array 2 (.cons (.prim (.uint 3)) .nil) .nil)
+    (.ref (.array (.prim .uint))) = none := rfl
+example : decodeValue (.map (.cons (.bool true) (.prim (.uint 3)) .nil) (.prim (.uint 0)))
+    (.ref (.mapping .uint (.prim .uint))) = none := rfl
+example : decodeValue (.array 0 .nil (.cons (.prim (.uint (-1))) .nil))
+    (.ref (.array (.prim .uint))) = none := rfl
+example : decodeValue (.array (2 ^ 256) .nil .nil) (.ref (.array (.prim .uint))) = none := by
+  simp only [decodeValue, Nat.lt_irrefl, dite_false]
+end Solidity.Examples.DifferentialObservationV2.StorageCodecControls

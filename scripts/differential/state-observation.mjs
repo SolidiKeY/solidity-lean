@@ -4,6 +4,13 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {machine as referenceMachine} from '../evm-reference/replay.mjs';
 import {EVM} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/evm.js';
+import {Address as WrapperAddress} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Address as EvmAddress} from '../evm-reference/node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Address as ManagerAddress} from '../evm-reference/node_modules/@ethereumjs/statemanager/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Interpreter} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/interpreter.js';
+import {Memory} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/memory.js';
+import {Stack} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/stack.js';
+import {EVMError} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/errors.js';
 import {TransientStorage} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/transientStorage.js';
 import {SimpleStateManager} from '../evm-reference/node_modules/@ethereumjs/statemanager/dist/esm/simpleStateManager.js';
 import {Account} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/account.js';
@@ -274,11 +281,23 @@ export function captureReferenceWorldV2(manager) {
 const boundarySuppliersV2 = Object.freeze({
   evm: 'e978f659e72aeb8ee22ebc4559bafb37e4760b0557512224f734b5b46da22f46',
   transientStorage: '929184c828a7162df16bd98f0552646a4fa0137a84ba3d31d86c640cf271ea5f',
+  wrapperAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
+  evmAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
+  managerAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
+  memory: 'd5203f84ad27c8463386b62cc1150d18a322c52ea228fe9f9550c49fc605d83e',
+  stack: 'b79441161e8b289daf8090cdd066273188d4b2135f086cdacd2febb374119414',
+  errors: 'bd4c90925975559c657b55a74f224bcf15defd1e8666638daff672db901f3b4d',
+  interpreter: '27106c4194446a01eb6207a2c5158e13eb242fc6cbb7e180d4b937cd87ba6499',
   referenceMachine: '26fc8345c3ec9e3eb26640281ecc29c446f6208419fece2e452f53f5df469ff0',
 });
 function verifyBoundarySuppliers() {
   const files = {evm:'node_modules/@ethereumjs/evm/dist/esm/evm.js',
     transientStorage:'node_modules/@ethereumjs/evm/dist/esm/transientStorage.js', referenceMachine:'replay.mjs'};
+  for (const name of ['memory','stack','errors','interpreter'])
+    files[name] = 'node_modules/@ethereumjs/evm/dist/esm/' + name + '.js';
+  files.wrapperAddress = 'node_modules/@ethereumjs/util/dist/esm/address.js';
+  files.evmAddress = 'node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/address.js';
+  files.managerAddress = 'node_modules/@ethereumjs/statemanager/node_modules/@ethereumjs/util/dist/esm/address.js';
   for (const [name, file] of Object.entries(files))
     captureCheck(createHash('sha256').update(readFileSync(new URL('../evm-reference/' + file, import.meta.url)))
       .digest('hex') === boundarySuppliersV2[name], 'reference boundary supplier changed: ' + name);
@@ -334,7 +353,7 @@ export async function referenceBoundaryMachineV2(...machineArgs) {
     const onBefore = message => {
       const frame = {ordinal:String(frames.length), parent:stack.at(-1)?.ordinal ?? null,
         depth:capture('frame-depth', () => captureNatural(message.depth, 'number')),
-        entered:snapshot('entered'), cleanups:[], committed:null, terminal:null};
+        entered:snapshot('entered'), cleanups:[], committed:null, terminal:null, resultComponents:null};
       frames.push(frame); stack.push(frame);
     };
     const onAfter = result => {
@@ -342,6 +361,7 @@ export async function referenceBoundaryMachineV2(...machineArgs) {
       if (!frame) errors.push({label:'after-message', message:'unmatched frame'});
       else {
         frame.committed = snapshot('committed');
+        frame.resultComponents = capture('result-components', () => captureReferenceResultComponentsV2(result.execResult));
         // Only this terminal subset is captured here, not the full execResult.
         frame.terminal = capture('terminal', () => ({
           exception:result.execResult.exceptionError?.error ?? null,
@@ -378,4 +398,213 @@ export async function referenceBoundaryMachineV2(...machineArgs) {
     return {execution, boundaries:immutable({supplier:boundarySuppliersV2, before,
       frames, after, unfinishedFrames:stack.map(f => f.ordinal), errors})};
   }};
+}
+
+
+// Undefined is an actual supplier value, distinct from an absent own property.
+// This tagged representation never feeds JavaScript undefined to the wire codec.
+const rawPresence = (value, encode) => value === undefined ? {kind:'undefined'} :
+  {kind:'value', value:encode(value)};
+function rawBigint(value) {
+  captureCheck(typeof value === 'bigint', 'unsupported raw bigint');
+  return value.toString();
+}
+function rawArray(value, encode) {
+  captureCheck(Array.isArray(value), 'unsupported raw array');
+  ownData(value, [...Array.from({length:value.length}, (_, i) => String(i)), 'length'], 'raw array');
+  return value.map(encode);
+}
+function rawRecord(value) {
+  captureCheck(value !== null && typeof value === 'object' &&
+    [Object.prototype, null].includes(Object.getPrototypeOf(value)), 'unsupported raw record');
+  const keys = Reflect.ownKeys(value);
+  captureCheck(keys.every(key => typeof key === 'string'), 'symbol in raw record');
+  return ownData(value, keys, 'raw record');
+}
+function rawAddress(value) {
+  captureCheck(typeof value === 'string' && /^0x[0-9a-f]{40}$/.test(value), 'malformed raw address');
+  return value;
+}
+function rawLogs(value) {
+  return rawArray(value, row => {
+    captureCheck(Array.isArray(row) && row.length === 3, 'malformed raw log');
+    const [address, topics, data] = rawArray(row, v => v);
+    captureCheck(address instanceof Uint8Array && address.length === 20, 'malformed log address');
+    return [captureBytes(address), rawArray(topics, topic => {
+      captureCheck(topic instanceof Uint8Array && topic.length === 32, 'malformed log topic');
+      return captureBytes(topic);
+    }), captureBytes(data)];
+  });
+}
+function rawCreated(value) {
+  captureCheck(Object.getPrototypeOf(value) === Set.prototype && Reflect.ownKeys(value).length === 0,
+    'unsupported created-address set');
+  return Array.from(value, rawAddress);
+}
+function rawDestruct(value) {
+  return Array.from(activeMap([value]), ([address, beneficiary]) =>
+    [rawAddress(address), rawAddress(beneficiary)]);
+}
+function rawError(value) {
+  captureCheck(Object.getPrototypeOf(value) === EVMError.prototype, 'unsupported EVM error');
+  const fields = ownData(value, ['error','errorType'], 'EVM error');
+  captureCheck(typeof fields.error === 'string' && typeof fields.errorType === 'string', 'malformed EVM error');
+  return fields;
+}
+function rawMemory(value, words) {
+  captureCheck(Object.getPrototypeOf(value) === Memory.prototype, 'unsupported memory implementation');
+  const {_store} = ownData(value, ['_store'], 'memory');
+  captureCheck(_store instanceof Uint8Array && Reflect.ownKeys(_store).length === _store.length,
+    'unsupported memory backing');
+  captureNatural(words, 'bigint');
+  const size = words * 32n;
+  const available = BigInt(_store.length), materialized = size < available ? size : available;
+  // Dynamic gas can increase memoryWordCount before OOG prevents allocation.
+  // Preserve that actual declared extent without allocating or inventing bytes.
+  // Memory.read extends allocation, so copy only the available backing prefix.
+  return {wordCount:words.toString(), materializedBytes:captureBytes(_store.subarray(0, Number(materialized))),
+    unmaterializedBytes:(size - materialized).toString(), capacityBytes:String(_store.length)};
+}
+function rawStack(value) {
+  captureCheck(Object.getPrototypeOf(value) === Stack.prototype, 'unsupported stack implementation');
+  const {_len, _store, _maxHeight} = ownData(value, ['_len','_store','_maxHeight'], 'stack');
+  const length = captureNatural(_len, 'number'), maxHeight = captureNatural(_maxHeight, 'number');
+  const backing = rawArray(_store, word => {
+    captureCheck(typeof word === 'bigint', 'unsupported stack word'); return word.toString();
+  });
+  captureCheck(_len <= _store.length && _len <= _maxHeight, 'inconsistent stack length');
+  // pop only decreases _len. Preserve stale suffix as raw data, not active stack.
+  return {length, maxHeight, active:backing.slice(0, _len), backing};
+}
+// Context data is copied from the supplied environment, never reconstructed
+// from the committed world or assumed equal to flattened returned fields.
+function rawAddressObject(value) {
+  const implementation = [[WrapperAddress, 'wrapperAddress'], [EvmAddress, 'evmAddress'],
+    [ManagerAddress, 'managerAddress']].find(([type]) => Object.getPrototypeOf(value) === type.prototype)?.[1];
+  captureCheck(implementation !== undefined, 'unsupported address implementation');
+  const {bytes} = ownData(value, ['bytes'], 'address');
+  captureCheck(bytes instanceof Uint8Array && bytes.length === 20, 'malformed address bytes');
+  return {implementation, bytes:captureBytes(bytes)};
+}
+function rawBoolean(value) {
+  captureCheck(typeof value === 'boolean', 'unsupported raw boolean'); return value;
+}
+function rawBlock(value) {
+  const source = rawRecord(value), fields = {}, pendingFields = [];
+  for (const [key, data] of Object.entries(source)) {
+    if (key !== 'header') { pendingFields.push(key); continue; }
+    fields.header = rawPresence(data, header => {
+      const entries = rawRecord(header), fields = {}, pendingFields = [];
+      for (const [key, data] of Object.entries(entries)) {
+        let encode;
+        if (['number','timestamp','difficulty','gasLimit','baseFeePerGas','slotNumber'].includes(key)) encode = rawBigint;
+        else if (key === 'coinbase') encode = rawAddressObject;
+        else if (key === 'prevRandao') encode = captureBytes;
+        else { pendingFields.push(key); continue; }
+        fields[key] = rawPresence(data, encode);
+      }
+      // In particular, never call getBlobGasPrice or authenticate it by name.
+      return {fields, pendingFields};
+    });
+  }
+  return {fields, pendingFields};
+}
+function environmentEncoder(key) {
+  if (['address','caller','origin','codeAddress'].includes(key)) return rawAddressObject;
+  if (['callData','code'].includes(key)) return captureBytes;
+  if (['callValue','gasPrice','gasRefund'].includes(key)) return rawBigint;
+  if (['isStatic','isCreate','chargeCodeAccesses'].includes(key)) return rawBoolean;
+  if (key === 'depth') return v => captureNatural(v, 'number');
+  if (key === 'contract') return captureAccount;
+  if (key === 'block') return rawBlock;
+  if (key === 'createdAddresses') return rawCreated;
+  if (key === 'initialLogs') return rawLogs;
+  if (key === 'blobVersionedHashes') return v => rawArray(v, hash => {
+    captureCheck(typeof hash === 'string' && /^0x[0-9a-fA-F]{64}$/.test(hash), 'malformed versioned hash');
+    return hash; // retain exact case and order, not a normalized identity
+  });
+  return null;
+}
+function rawEnvironment(value) {
+  const source = rawRecord(value), fields = {}, pendingFields = [];
+  for (const [key, data] of Object.entries(source)) {
+    const encode = environmentEncoder(key);
+    if (encode === null) { pendingFields.push(key); continue; }
+    fields[key] = rawPresence(data, encode);
+  }
+  return {fields, pendingFields};
+}
+function rawInterpreter(value) {
+  captureCheck(Object.getPrototypeOf(value) === Interpreter.prototype, 'unsupported interpreter implementation');
+  const source = ownData(value, ['opDebuggers','_evm','_stateManager','common','_runState',
+    'journal','_env','_result','profilerOpts','performanceLogger'], 'interpreter');
+  const result = rawRecord(source._result), fields = {}, pendingFields = [];
+  const encoders = {logs:rawLogs, returnValue:captureBytes, selfdestruct:rawDestruct, createdAddresses:rawCreated};
+  for (const [key, data] of Object.entries(result)) {
+    if (!Object.hasOwn(encoders, key)) { pendingFields.push(key); continue; }
+    fields[key] = rawPresence(data, encoders[key]);
+  }
+  const state = rawRecord(source._runState);
+  return {runState:rawRunCore(source._runState, false), environment:rawEnvironment(source._env),
+    result:{fields, pendingFields},
+    links:{self:state.interpreter === value, environment:state.env === source._env,
+      stateManager:state.stateManager === source._stateManager},
+    pendingFields:['opDebuggers','_evm','_stateManager','common','journal','profilerOpts','performanceLogger']};
+}
+function rawRunCore(value, includeInterpreter = true) {
+  const source = rawRecord(value), fields = {}, pendingFields = [];
+  const integers = ['programCounter','opCode','memoryWordCount','highestMemCost','gasRefund',
+    'gasLeft','stateGasSpilled','messageGasLimit','lastCallNewAccountStateGas','lastCreateNewAccountStateGas'];
+  const bytes = ['code','validJumps','returnBytes','returnValue'];
+  for (const [key, data] of Object.entries(source)) {
+    let encode;
+    if (key === 'programCounter' || key === 'opCode') encode = v => captureNatural(v, 'number');
+    else if (integers.includes(key)) encode = rawBigint;
+    else if (bytes.includes(key)) encode = captureBytes;
+    else if (key === 'shouldDoJumpAnalysis') encode = v => {
+      captureCheck(typeof v === 'boolean', 'malformed jump-analysis flag'); return v;
+    };
+    else if (key === 'memory') encode = v => rawMemory(v, source.memoryWordCount);
+    else if (key === 'stack') encode = rawStack;
+    else if (key === 'cachedPushes') encode = v => Object.fromEntries(Object.entries(rawRecord(v)).map(([pc, word]) => {
+      captureCheck(/^(0|[1-9][0-9]*)$/.test(pc) && typeof word === 'bigint', 'malformed cached push');
+      return [pc, word.toString()];
+    }));
+    else if (key === 'interpreter' && includeInterpreter) encode = rawInterpreter;
+    else if (key === 'env') encode = rawEnvironment;
+    else if (key === 'logs') encode = rawLogs;
+    else if (key === 'selfdestruct') encode = rawDestruct;
+    else if (environmentEncoder(key)) encode = environmentEncoder(key);
+    else { pendingFields.push(key); continue; }
+    fields[key] = rawPresence(data, encode);
+  }
+  // Returned runState also merges Env/RunResult and contains cyclic interpreter
+  // references. Those fields are explicitly unresolved, never silently dropped.
+  return {fields, pendingFields};
+}
+
+/** Detached raw-result components only. runState.pendingFields MUST remain an
+ * incomplete-capture obligation until the full environment/provider/reference
+ * audit and encoding exist. Empty pendingFields is not a completeness proof:
+ * this helper does not validate the full required runState/provider shape. */
+export function captureReferenceResultComponentsV2(result) {
+  try {
+    verifyBoundarySuppliers();
+    verifyWorldSuppliers(); // contract accounts use the audited account producers
+    const source = rawRecord(result), fields = {};
+    captureCheck(Object.hasOwn(source, 'returnValue') && Object.hasOwn(source, 'executionGasUsed'),
+      'missing required execution result');
+    const encoders = {runState:rawRunCore, exceptionError:rawError, gas:rawBigint,
+      executionGasUsed:rawBigint, returnValue:captureBytes, logs:rawLogs,
+      selfdestruct:rawDestruct, createdAddresses:rawCreated, gasRefund:rawBigint,
+      blobGasUsed:rawBigint, stateGasSpilled:rawBigint};
+    for (const [key, value] of Object.entries(source)) {
+      captureCheck(Object.hasOwn(encoders, key), 'unknown execution-result field: ' + key);
+      fields[key] = rawPresence(value, encoders[key]);
+    }
+    return immutable({fields, completeness:'unverified'});
+  } catch (error) {
+    if (error instanceof ReferenceCaptureError) throw error;
+    throw new ReferenceCaptureError('reference result capture failed: ' + String(error));
+  }
 }
