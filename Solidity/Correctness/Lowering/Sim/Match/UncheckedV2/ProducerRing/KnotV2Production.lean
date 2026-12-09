@@ -565,6 +565,33 @@ theorem unsigned_stmt :
     simp only [okb, s1, bind_run, pubH, s2]
     rw [stmt1_public K _ _ _ rfl]
 
+include valid hta hia htb hib in
+/-- The unsigned V2 receipt exists at every measure, with unchanged states and the
+single wrapping assignment as its placed program. -/
+theorem unsigned_exists :
+    ∃ parts : SProg K,
+      elabStmtsPV2 μ K [rawAssignment op d a b] sc (Γ, k) memo = .ok ((parts, (Γ, k)), memo) ∧
+      SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx parts = .ok ⟨Γ.toNCtx.ctx, .cons (.assignLocal id
+        (wrappingValue (UnsignedNarrowing.ty bits valid) op
+          (.simple (.local ia)) (.simple (.local ib)))) .nil⟩ := by
+  have h := preprocess_hoist_unsigned_assignment_chain K Γ d a b bits k valid op hd ha hb id ia ib
+    htd hid hta hia htb hib sc memo
+  rw [← unsigned_stmt μ K Γ d a b bits k op hd ha hb id htd hid sc memo unchecked] at h
+  cases hX : elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo with
+  | error e => rw [hX] at h; cases h
+  | ok v =>
+    obtain ⟨⟨P, st'⟩, m'⟩ := v
+    rw [hX] at h
+    cases hc : SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx P with
+    | error e => simp only [bind, Except.bind, hc] at h; cases h
+    | ok q =>
+      simp only [bind, Except.bind, hc, pure, Except.pure] at h
+      cases h
+      refine ⟨P ++ [], ?_, by rw [List.append_nil]; exact hc⟩
+      change (elabStmtPV2 μ K _ sc (Γ, k) memo >>= fun p => _) = _
+      rw [hX]
+      rfl
+
 variable (raw : List RawStmt) (after st : ECtx × Nat) (memo' m : CallMemo) (parts : SProg K)
   (placed : (Δ : Ctx) × Prog K Γ.toNCtx.ctx Δ)
   (lowered : (((lowerAt none [rawAssignment op d a b]).run sc).run (Γ, k)).run memo =
