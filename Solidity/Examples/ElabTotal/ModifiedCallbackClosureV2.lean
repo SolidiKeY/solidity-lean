@@ -615,4 +615,41 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   rw [step_correspondence, modifiedKnotF_callValueTargets]
   rfl
 
+
+/-- Actual revert elaboration succeeds, preserving all state and emitting revert. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement .revert sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1) .revert], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt TerminalStatement.revert.raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  rfl
+
+/-- Assuming away execution is still successful, state-preserving elaboration. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement .assumeFalse sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1) .assumeFalse], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt TerminalStatement.assumeFalse.raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  rfl
+
+/-- Either reader flag retains the exact encoded literal reason; neither flag
+retains only revert. Both branches preserve context, counter and memo. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (message : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.revertMsg message) sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1)
+        (if sc.selfFrame || sc.retainFailureData then
+          .revertData [.bytes (Semantics.encodeError message.toUTF8.toList)] else .revert)], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt (TerminalStatement.revertMsg message).raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  simp only [terminalStatementAction, read, readThe, MonadReaderOf.read,
+    ReaderT.read, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, StateT.pure, Except.pure]
+  cases sc.selfFrame || sc.retainFailureData <;> rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls

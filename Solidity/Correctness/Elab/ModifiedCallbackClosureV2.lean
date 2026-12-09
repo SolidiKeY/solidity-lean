@@ -223,4 +223,51 @@ theorem modifiedKnotF_callValueTargets (C : Contract)
   funext sc st memo
   cases args <;> rfl
 
+
+local macro "terminal_prefix " c:term " at " s:term " using " h:term : tactic =>
+  `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+                RawStmt.mapExprsM f $s = pure $s := rfl
+             have hbytes (Γ : ECtx) : bytesStmt $c Γ $s = pure $s := rfl
+             have lift_pure {β : Type} (x : β) :
+                ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+             funext sc st memo
+             simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, ($h)]
+             rfl))
+
+private theorem revert_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .revert = pure ([], .revert)) :
+    elabStmtPWith C rc .revert = rc.elabStmt1 .revert := by
+  terminal_prefix C at RawStmt.revert using hh
+
+private theorem assumeFalse_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .assumeFalse = pure ([], .assumeFalse)) :
+    elabStmtPWith C rc .assumeFalse = rc.elabStmt1 .assumeFalse := by
+  terminal_prefix C at RawStmt.assumeFalse using hh
+
+private theorem revertMsg_prefix (C : Contract) (rc : ElabRec C) (message : String)
+    (hh : rc.hoistStmt (.revertMsg message) = pure ([], .revertMsg message)) :
+    elabStmtPWith C rc (.revertMsg message) = rc.elabStmt1 (.revertMsg message) := by
+  terminal_prefix C at (RawStmt.revertMsg message) using hh
+
+private theorem terminalStatement_prefix (C : Contract) (rc : ElabRec C)
+    (a : TerminalStatement)
+    (hh : rc.hoistStmt a.raw = pure ([], a.raw)) :
+    elabStmtPWith C rc a.raw = rc.elabStmt1 a.raw := by
+  cases a with
+  | revert => exact revert_prefix C rc hh
+  | assumeFalse => exact assumeFalse_prefix C rc hh
+  | revertMsg message => exact revertMsg_prefix C rc message hh
+
+/-- Actual preprocessing and dispatch of terminal leaves, as complete actions. -/
+theorem modifiedKnotF_terminalStatement (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : TerminalStatement) :
+    modifiedKnotF C k (.stmt a.raw) = terminalStatementAction C a := by
+  have entry : modifiedKnotF C k (.stmt a.raw) =
+      elabStmtPClosedWith C (ElabAgree.callBodyRec C k) a.raw := by
+    cases a <;> rfl
+  rw [entry]
+  unfold elabStmtPClosedWith
+  rw [terminalStatement_prefix C _ a (by cases a <;> rfl)]
+  cases a <;> rfl
+
 end Solidity.ModifiedCallbackClosureV2

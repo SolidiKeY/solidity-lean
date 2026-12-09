@@ -295,4 +295,29 @@ def callValueTargetsAction (C : Contract) (args : List RawExpr) :
   | [] => throw "internal: a call through a value with no callee"
   | h :: _ => throw s!"{h.toStr}(…): a call through a function value in a tuple assignment"
 
+
+/-- Callback-free statements that elaborate to terminal program statements.
+This case data does not restrict the inputs of the future public entry. -/
+inductive TerminalStatement where
+  | revert
+  | assumeFalse
+  | revertMsg (message : String)
+
+/-- The original syntax of each terminal statement leaf. -/
+def TerminalStatement.raw : TerminalStatement → RawStmt
+  | .revert => .revert
+  | .assumeFalse => .assumeFalse
+  | .revertMsg message => .revertMsg message
+
+/-- Actual successful elaboration of terminal leaves, preserving both states.
+Literal-message revert retains its data exactly when the reader requests it. -/
+def terminalStatementAction [FreshNames] (C : Contract) :
+    TerminalStatement → ElabM (SProg C)
+  | .revert => do pure [.of (← nctx) .revert]
+  | .assumeFalse => do pure [.of (← nctx) .assumeFalse]
+  | .revertMsg message => do
+    if (← read).selfFrame || (← read).retainFailureData then
+      pure [.of (← nctx) (.revertData [.bytes (Semantics.encodeError message.toUTF8.toList)])]
+    else pure [.of (← nctx) .revert]
+
 end Solidity.ModifiedCallbackClosureV2
