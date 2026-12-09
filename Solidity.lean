@@ -2584,6 +2584,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StatePrimitives
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
@@ -2913,6 +2914,8 @@ import Solidity.Evm.Sim
 import Solidity.Evm.SimLemmas
 import Solidity.Evm.Stmt
 import Solidity.Evm.StorageLemmas
+import Solidity.Evm.Transient
+import Solidity.Evm.TransientExamples
 import Solidity.Evm.TryByteCapture
 import Solidity.Evm.TryByteImage
 import Solidity.Evm.TryPanicCallMetadata
