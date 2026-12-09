@@ -85,7 +85,7 @@ theorem StepCapture.rollback {C} (c : StepCapture C) (h : c.RegularCallCoherent)
 
 /-! Range-erased data prerequisites for the complete state codec. These are not
 JSON bytes or a structure hiding an original typed State. The eventual wire
-layer and the remaining storage/heap/environment codecs need separate proofs. -/
+layer needs separate proofs; the raw codecs below do not establish wire parsing. -/
 namespace Codec
 open Semantics
 
@@ -704,5 +704,98 @@ theorem decodeState_encode {C : Contract} {Γ : Ctx} (s : State C Γ) :
   simp only [encodeState, decodeState, StorageCodec.decodeFields_encode,
     decodeHeap_encode, decodeEnvironment_encode, decodeLedger_encodeLedger,
     decodeWord_value, decodeTx_encodeTx, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Bytes are range-checked before construction; no modulo reduction accepts malformed input. -/
+def decodeByte (n : Nat) : Option UInt8 :=
+  if n < UInt8.size then some (UInt8.ofNat n) else none
+
+theorem decodeByte_toNat (b : UInt8) : decodeByte b.toNat = some b := by
+  simp only [decodeByte, b.toNat_lt_size, if_true, UInt8.ofNat_toNat]
+
+/-- Keep each actual halt tag, even revertWith [] versus plain revert. -/
+inductive HaltData where
+  | revert
+  | panic
+  | diverge
+  | exhausted
+  | revertWith (bytes : List Nat)
+  deriving Repr, DecidableEq
+
+def encodeHalt : THalt → HaltData
+  | .revert => .revert
+  | .panic => .panic
+  | .diverge => .diverge
+  | .exhausted => .exhausted
+  | .revertWith bytes => .revertWith (bytes.map UInt8.toNat)
+
+def decodeHalt : HaltData → Option THalt
+  | .revert => some .revert
+  | .panic => some .panic
+  | .diverge => some .diverge
+  | .exhausted => some .exhausted
+  | .revertWith bytes => (decodeList decodeByte bytes).map THalt.revertWith
+
+theorem decodeHalt_encode (h : THalt) : decodeHalt (encodeHalt h) = some h := by
+  cases h with
+  | revert | panic | diverge | exhausted => rfl
+  | revertWith bytes =>
+    simp only [encodeHalt, decodeHalt, decodeList_map UInt8.toNat decodeByte decodeByte_toNat,
+      Option.map_some]
+
+/-- Success carries every output-state field; errors carry exactly their available data. -/
+inductive OutcomeData where
+  | ok (state : StateData)
+  | error (halt : HaltData)
+
+def encodeOutcome {C : Contract} {H : HTy} {Γ : Ctx} : TRes (Out C H Γ) → OutcomeData
+  | .ok o => .ok (encodeState o.st)
+  | .error h => .error (encodeHalt h)
+
+/-- Reconstruct the actual extension obligation, rather than trusting a wire assertion. -/
+def decodeOutcome (C : Contract) (H : HTy) (Γ : Ctx) : OutcomeData → Option (TRes (Out C H Γ))
+  | .ok data => do
+    let state ← decodeState C Γ data
+    if h : H <+: state.H then some (.ok ⟨state, h⟩) else none
+  | .error halt => (decodeHalt halt).map Except.error
+
+/-- Every actual outcome reconstructs under its original entry heap and output context. -/
+theorem decodeOutcome_encode {C : Contract} {H : HTy} {Γ : Ctx} (o : TRes (Out C H Γ)) :
+    decodeOutcome C H Γ (encodeOutcome o) = some o := by
+  cases o with
+  | error h => simp only [encodeOutcome, decodeOutcome, decodeHalt_encode, Option.map_some]
+  | ok o =>
+    cases o with
+    | mk s h =>
+      simp only [encodeOutcome, decodeOutcome, decodeState_encode,
+        Option.bind_eq_bind, Option.bind_some, h, dite_true]
+
+/-- Raw fields retain entry, result context, dispatch and optional continuation independently.
+Decoding is reconstruction, not certification of faithful execution or continuation linkage. -/
+structure CaptureData where
+  before : StateData
+  entered : StateData
+  outCtx : Ctx
+  origin : DispatchOrigin
+  actual : OutcomeData
+  committed : Option StateData
+
+def encodeCapture {C : Contract} (c : StepCapture C) : CaptureData :=
+  ⟨encodeState c.before, encodeState c.entered, c.outCtx, c.origin,
+   encodeOutcome c.actual, c.committed.map encodeState⟩
+
+def decodeCapture (C : Contract) (c : CaptureData) : Option (StepCapture C) := do
+  let before ← decodeState C [] c.before
+  let entered ← decodeState C [] c.entered
+  let actual ← decodeOutcome C entered.H c.outCtx c.actual
+  let committed ← decodeOptional (decodeState C []) c.committed
+  pure ⟨before, entered, c.outCtx, c.origin, actual, committed⟩
+
+/-- No regular-call-only premise hides constructor, guard or malformed-producer captures. -/
+theorem decodeCapture_encode {C : Contract} (c : StepCapture C) :
+    decodeCapture C (encodeCapture c) = some c := by
+  cases c
+  simp only [encodeCapture, decodeCapture, decodeState_encode, decodeOutcome_encode,
+    decodeOptional_map encodeState (decodeState C []) decodeState_encode,
+    Option.pure_def, Option.bind_eq_bind, Option.bind_some]
 
 end Solidity.Tools.DifferentialObservationV2.Codec

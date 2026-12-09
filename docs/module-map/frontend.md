@@ -321,12 +321,19 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/SolcJson/Body.lean` (`constVal`) | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
 | `Frontend/SolcJson/ConstValCanonical.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
 | `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
+| `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/CallChecks.lean` | [f1e-call-checks.md](frontend.d/f1e-call-checks.md) |  |
+| `Examples/ValidatorsExercised/CallChecks.lean` | [f1e-call-checks.md](frontend.d/f1e-call-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/IrChecks.lean` | [f1e-ir-checks.md](frontend.d/f1e-ir-checks.md) |  |
+| `Examples/ValidatorsExercised/IrChecks.lean` | [f1e-ir-checks.md](frontend.d/f1e-ir-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Solidity/Correctness/Frontend/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
 | `Solidity/Examples/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/RationalParse.lean` | [f1e-rational-parse-literals.md](frontend.d/f1e-rational-parse-literals.md) |  |
+| `Examples/ValidatorsExercised/RationalParse.lean` | [f1e-rational-parse-literals.md](frontend.d/f1e-rational-parse-literals.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Examples/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
