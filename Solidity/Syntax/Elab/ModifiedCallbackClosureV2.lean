@@ -344,4 +344,17 @@ def fieldCallAction [FreshNames] (C : Contract) (f g : String)
   fieldWithBase C f (fun _ => recur (.hoist (.call g args)) sc
     (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
 
+
+/-- Field execution preserves a smaller callback's output invariant, including
+fixed-array base capture. The bound is local certificate data, not public admission. -/
+theorem fieldWithBase_height [FreshNames] (C : Contract) (f : String)
+    (a : RawExpr) (base : ElabM (SProg C × RawExpr))
+    (bound : ElabControlProof.Obs base
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height a)) :
+    ElabControlProof.Obs (fieldWithBase C f base)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.field a f)) := by
+  let rc : ElabRec C := {(default : ElabRec C) with hoist := fun _ => base}
+  change ElabControlProof.Obs (hoistWith C rc (.field a f)) _
+  exact ElabCallHeight.field_output_height C rc (.field a f) a f rfl bound
+
 end Solidity.ModifiedCallbackClosureV2

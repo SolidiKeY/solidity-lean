@@ -685,4 +685,21 @@ example [FreshNames] (C : Contract) (P : SProg C) (f g : String)
     StateT.bind, Except.bind, pure, ReaderT.pure, StateT.pure, Except.pure,
     RawExpr.hasIndex, RawExpr.any, Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
 
+
+/-- The stateful field observer supplies its bound internally; actual step
+preserves that certificate without a caller output-bound hypothesis. -/
+example [FreshNames] (C : Contract) (P : SProg C) (f g : String) (args : List RawExpr) :
+    ElabControlProof.Obs
+      ((UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P))).hoistCall
+        (.field (.call g args) f))
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.field (.name g) f)) := by
+  change ElabControlProof.Obs (toKnot C
+    (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P)))
+      (.hoist (.field (.call g args) f))) _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_field, callBodyRec_hoist_call]
+  apply fieldWithBase_height C f (.name g)
+  intro sc st memo out st' memo' h
+  cases h
+  exact Nat.le_refl _
+
 end Solidity.ModifiedCallbackClosureV2.Controls
