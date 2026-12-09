@@ -285,8 +285,8 @@ def contractOk (C : Contract) (c : Lean.Name) : Bool :=
     (censusSpecs c).all fun s => (allFns C).contains s.fn &&
       ((specifiedFns C).contains s.fn || !(s.verdict matches .unknown none))
 
-/-- Fails when a declaration of the modules `mods` (`c`'s and the corpus modules importing it)
-states the
+/-- Fails when a declaration of the modules `mods` (`c`'s and the imported `Solidity.Examples`
+modules importing it, such as `GovernanceLeaves.ModelLeaves`) states the
 obligation of a function of `c` that the census omits (a theorem of type `⊢ spec[c]{f}` or
 `¬ ⊢ spec[c]{f}`, or a definition equal to `spec[c]{f}`), or proves or refutes one it records as
 unknown. A function whose obligation does not elaborate has no such declaration. -/
@@ -352,8 +352,9 @@ elab "#bench_census" : command => do
       if (env.find? c).any (·.type == .const ``Contract []) then
         pairs := (m, c) :: pairs
         elabCommand (← `(#guard contractOk $(mkCIdent c) $(quote c)))
-        let mods := corpus.filter fun k => k == m || ((env.getModuleIdx? k).any fun j =>
-          env.header.moduleData[j.toNat]!.imports.any (·.module == m))
+        let mods := env.header.moduleNames.toList.filter fun k => k == m ||
+          (`Solidity.Examples).isPrefixOf k && ((env.getModuleIdx? k).any fun j =>
+            env.header.moduleData[j.toNat]!.imports.any (·.module == m))
         fns := fns.push (← `(($(quote c), allFns $(mkCIdent c), $(quote mods))))
   elabCommand (← `(#eval ([$fns,*] : List (Lean.Name × List String × List Lean.Name)).forM
     fun (c, fs, ms) => obligationCheck c fs ms))
@@ -366,7 +367,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (154, 280, 12, 150)
+#guard censusCounts == (153, 280, 12, 150)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 
