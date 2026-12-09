@@ -359,4 +359,35 @@ theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solid
   | here => rfl
   | there i ih => exact ih vs.2
 
+/-- Explicit guard behavior, not an inferred raw-region or arithmetic mode.
+Consumer dispatch must derive the policy at each actual check phase. -/
+inductive GuardPolicy where
+  | require | assert | panicData | assume
+
+/-- Ordinary Source failures remain intact. Assumption rejection is neither
+Source timeout nor revert, and does not fabricate a legacy refusal receipt. -/
+inductive GuardFailure where
+  | source (why : Source.Halt)
+  | rejected (policy : GuardPolicy)
+
+abbrev GuardM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT GuardFailure (StateM (Source.Locals E.layout Γ × Source.St E))
+
+/-- Transport an existing computation; this is not an expression admission rule. -/
+def liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) : GuardM E Γ α :=
+  ExceptT.mk fun initial =>
+    let (result, post) := action.run initial
+    (result.mapError GuardFailure.source, post)
+
+/-- An operational check: evaluate once and keep every success/failure post-state. -/
+def checkGuard {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool) : GuardM E Γ Unit :=
+  ExceptT.mk fun initial =>
+    let (result, post) := condition.run initial
+    (match result with
+      | .error why => .error (.source why)
+      | .ok true => .ok ()
+      | .ok false => .error (.rejected policy), post)
+
 end Solidity.Source.ModelWidthV2
