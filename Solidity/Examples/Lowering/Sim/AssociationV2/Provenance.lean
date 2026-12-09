@@ -504,6 +504,69 @@ example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
   obtain ⟨occurrence, links, _⟩ := both event he
   exact ⟨occurrence, links.2.1.trans links.1⟩
 
+/- Finite compiled control of the recorded first-frame push on the actual
+wrapper run: the base depth, the recursive function scope, the combined self
+frame, the start counter 50 at entry (memo entry keeps it) paired with the
+after-lowering counter, and the pushed frame's alias and depth. -/
+#guard match linkedRun with
+  | .ok (((_, some e), _), _) =>
+      e.frameInput.depth == recDepth - 1 && e.frameInput.funs.map (·.1) == ["f"] &&
+      e.frameInput.selfFrame == false && e.frameInput.start == 50 &&
+      e.frameInput.scope.inlined.head? == some (50, e.afterLower.1.2) &&
+      decide (e.afterLower.1.2 > 50) &&
+      e.frameInput.scope.recs.map (fun r => (r.name, r.depth)) == [("f", recDepth - 1)]
+  | _ => false
+
+/-- Actual original-caller success records the selected first-frame push: the
+pushed frame is `f` at the unrolled base, over the recursive function scope. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false linkedScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event →
+        event.frameInput.depth = recDepth - 1 ∧
+        event.frameInput.selfFrame = false ∧
+        event.frameInput.funs = linkedC.funs.take event.contractIndex ++
+          (linkedC.funs.drop event.contractIndex).filter
+            (fun entry => (recPartnersC linkedC "f").contains entry.1) ∧
+        event.frameInput.scope.inlined =
+          (event.frameInput.start, event.afterLower.1.2) :: linkedScope.inlined ∧
+        event.frameInput.scope.recs =
+          RecFrame.mk "f" event.parameterNames event.returnNames (recDepth - 1)
+            ⟨linkedC, event.frameContext, fun _ => Prog.recBase⟩ :: linkedScope.recs := by
+  obtain ⟨observed, traced, recorded⟩ := caller_event_recorded_frame linkedC
+    linkedCallbacks "f" [] none 256 false false false false linkedScope ([], 50)
+    final callerMemo memo out h
+  refine ⟨observed, traced, fun event he => ?_⟩
+  obtain ⟨_, push, base, scope⟩ := recorded event he
+  rw [scope]
+  exact ⟨base.1, push.2.2.2.2.2.2.2, push.2.2.2.2.2.2.1, rfl, rfl⟩
+
+/-- The returned call's lazy thunk unrolls the recorded family: every level is
+the checked base input with only depth and below replaced. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : linkedRun = .ok (((out, some event), final), memo)) :
+    ∃ (Γ : NCtx) (ps : Ctx) (args : Args linkedC Γ.ctx ps) (slots outCtx : Ctx)
+      (ret : CallRet Γ.ctx slots outCtx)
+      (input : Nat → (Unit → Prog linkedC (slots ++ ps) (slots ++ ps)) →
+        RecursiveFrameInput linkedC (slots ++ ps)),
+      out.1 = [.of Γ (.callRec "f" recDepth args ret
+        (recursiveFrameThunk linkedCallbacks.elabStmtsP input))] ∧
+      ∀ n below, input n below =
+        { input (recDepth - 1) (fun _ => Prog.recBase) with depth := n, below := below } := by
+  obtain ⟨recorded, _⟩ := wrapper_event_recorded_frame linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope ([], 50) final callerMemo memo out event h
+  obtain ⟨Γ, ps, args, _, _, call, ⟨slots, outCtx, ret, thunk, ⟨input, _, _, _, _, ht, hf⟩,
+    hc⟩, _, result⟩ := recorded
+  refine ⟨Γ, ps, args, slots, outCtx, ret, input, ?_, hf⟩
+  rw [result, hc, ← ht]
+  rfl
+
 /-- Finite public-path control for `uint temp; f();`, using the actual
 elaborator callbacks. Observed state and call shape agree with the traced run;
 this is not the missing universal public-name equation, nor thunk equality. -/
