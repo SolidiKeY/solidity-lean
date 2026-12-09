@@ -348,7 +348,8 @@ example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
     (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
   cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b
 
-/-! A certified prepared task preserves the complete cache-save result. -/
+/-! Prepared saving agrees with the former complete cache transition. -/
+namespace Solidity.Examples.Goals.Pins.PreparedSaveFixture
 run_cmd withoutModifyingEnv do
   let helper (name : Lean.Name) : CommandElabM Ident := do
     let name := mkPrivateNameCore `Solidity.Tools.GoalPins name
@@ -356,13 +357,36 @@ run_cmd withoutModifyingEnv do
     pure (mkIdent name)
   let save ← helper `Solidity.GoalPins.CountStreamV2.save
   let cache ← helper `Solidity.GoalPins.CountStreamV2.Cache
+  let cacheMk ← helper `Solidity.GoalPins.CountStreamV2.Cache.mk
+  let entries ← helper `Solidity.GoalPins.CountStreamV2.Cache.entries
+  let count ← helper `Solidity.GoalPins.CountStreamV2.Cache.count
+  let previous ← helper `Solidity.GoalPins.CountStreamV2.Cache.previous
+  let entryMk ← helper `Solidity.GoalPins.CountStreamV2.Entry.mk
   let counted ← helper `Solidity.GoalPins.CountStreamV2.Counted
+  let spec ← helper `Solidity.GoalPins.CountStreamV2.countSpec
   let forget ← helper `Solidity.GoalPins.forgetTask
-  elabCommand (← `(example (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+  let transport ← helper `Solidity.GoalPins.derive_forget_active
+  elabCommand (← `(def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) : ($cache:ident) env :=
+    let saved := ($forget:ident) task
+    if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then state else
+    let normalized := saved
+    let supported := (sameLocals normalized.locals normalized.locals).isSome &&
+      (sameExpr normalized.expression normalized.expression).isSome
+    let base : ($cache:ident) env := if ($count:ident) state < 131072 then state
+      else ($cacheMk:ident) {} 0 (($entries:ident) state)
+    ($cacheMk:ident)
+      ((($entries:ident) base).insert key (($entryMk:ident) fuel saved ⟨supported, fun h => by
+        rw [show ($forget:ident) saved = normalized from ActiveMembership.normalizeTask_idem task]
+        exact Bool.and_eq_true_iff.mp h⟩ value.val (by
+          simpa only [saved, $spec:ident, $transport:ident] using value.property)
+        (ActiveMembership.normalizeTask_idem task) :: (($entries:ident) base).getD key []))
+      (($count:ident) base + 1) (($previous:ident) base)))
+  elabCommand (← `(theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
       (prepared : { t : Task // t = ($forget:ident) task })
       (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) :
-      ($save:ident) env fuel task key prepared value state =
-        ($save:ident) env fuel task key ⟨($forget:ident) task, rfl⟩ value state := by
+      ($save:ident) env fuel task key prepared value state = saveBefore env fuel task key value state := by
     obtain ⟨t, h⟩ := prepared
     cases h
     rfl))
+end Solidity.Examples.Goals.Pins.PreparedSaveFixture
