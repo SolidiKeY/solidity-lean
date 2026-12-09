@@ -318,8 +318,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
 | `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
-| `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
-| `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
+| `Frontend/SolcJson/Body.lean` (`constVal`) | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
+| `Frontend/SolcJson/ConstValCanonical.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
+| `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
