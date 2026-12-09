@@ -1157,4 +1157,25 @@ example (D : Solidity.Source.Layout) (checked : Bool)
 
 #print axioms signedLogicalShiftRight_nat_agrees
 
+/-- Actual logical signed shift retains an out-of-metadata-range child write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.shift .shr (.assign .here (.integer (.int (-201) (by decide))))
+        (.integer (.int 0 (by decide)) : Expr E [.integer ⟨true, 7⟩] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int (-201) (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- Actual huge constant execution zero-fills instead of arithmetic sign-filling. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shr (.integer (.int (-201) (by decide)) : Expr E [] (.integer ⟨true, 7⟩))
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_signedLogicalShiftRight_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2

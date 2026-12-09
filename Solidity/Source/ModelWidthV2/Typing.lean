@@ -450,4 +450,33 @@ def legacyRValue {D : Source.Layout} {t : Source.IntTy} :
     Source.RVal D (.int t) → Source.RVal D (.int (Integer.ofSource t).carrier)
   | .val v => .val (legacyInteger v)
 
+/-- Legacy widening has the same model observation, without inverse narrowing. -/
+theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) :
+    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key := by
+  rw [toModel_observe, legacyInteger_key]
+
+/-- A wholly legacy context erases without changing its positions or types. -/
+theorem eraseCtx_source (Γ : Source.RCtx) : eraseCtx (Γ.map Ty.source) = Γ := by
+  induction Γ with
+  | nil => rfl
+  | cons τ Γ ih => exact congrArg (List.cons τ) ih
+
+/-- Administrative context equality transports the complete execution. -/
+def transportAction {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) : Source.EM E Δ α := h ▸ m
+
+theorem transportAction_run {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) (locals : Source.Locals E.layout Γ)
+    (state : Source.St E) :
+    (transportAction h m).run (h ▸ locals, state) =
+      let (result, (post, state')) := m.run (locals, state)
+      (result, (h ▸ post, state')) := by cases h; rfl
+
+def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (f : α → β) (m : Source.EM E Γ α) : Source.EM E Γ β :=
+  ExceptT.mk fun initial =>
+    let (result, post) := m.run initial
+    (result.map f, post)
+
 end Solidity.Source.ModelWidthV2

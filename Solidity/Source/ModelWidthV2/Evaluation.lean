@@ -27,35 +27,6 @@ theorem evalSourceInteger_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.In
       let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
       (result.map legacyRValue, post) := rfl
 
-/-- Legacy widening has the same model observation, without inverse narrowing. -/
-theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) :
-    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key := by
-  rw [toModel_observe, legacyInteger_key]
-
-/-- A wholly legacy context erases without changing its positions or types. -/
-theorem eraseCtx_source (Γ : Source.RCtx) : eraseCtx (Γ.map Ty.source) = Γ := by
-  induction Γ with
-  | nil => rfl
-  | cons τ Γ ih => exact congrArg (List.cons τ) ih
-
-/-- Administrative context equality transports the complete execution. -/
-def transportAction {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
-    (h : Γ = Δ) (m : Source.EM E Γ α) : Source.EM E Δ α := h ▸ m
-
-theorem transportAction_run {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
-    (h : Γ = Δ) (m : Source.EM E Γ α) (locals : Source.Locals E.layout Γ)
-    (state : Source.St E) :
-    (transportAction h m).run (h ▸ locals, state) =
-      let (result, (post, state')) := m.run (locals, state)
-      (result, (h ▸ post, state')) := by cases h; rfl
-
-def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
-    (f : α → β) (m : Source.EM E Γ α) : Source.EM E Γ β :=
-  ExceptT.mk fun initial =>
-    let (result, post) := m.run initial
-    (result.map f, post)
-
 /-- The extra pair horizon and child order match the native Source pair step. -/
 def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
     (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
@@ -1463,6 +1434,52 @@ theorem evalCarrier_signedShiftLeft_nat_model {E : Source.Env} {Γ : Ctx} {σ : 
           refine ⟨v, hm, ?_⟩
           simp only [hk, Shift.toSource] at run
           change _ = ((Source.shiftVal F.checked .shl count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual model signed logical-right-shift composition. This does not evaluate translated target children. -/
+theorem evalCarrier_signedLogicalShiftRight_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.int.Denote,
+          signedLogicalShiftRightModel (toModel ⟨true, bits⟩ x) count = some v ∧
+          (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shr G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := signedLogicalShiftRight_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shr count x).map Source.RVal.val, post) at run
           rw [hs] at run; exact run
 
 end Solidity.Source.ModelWidthV2
