@@ -322,6 +322,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
+| `Examples/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
