@@ -641,6 +641,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
