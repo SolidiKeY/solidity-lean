@@ -154,6 +154,123 @@ theorem binop_uint_le (level : α) (op : RingOp) (a b : String) (sc : ElabScope)
   all_goals
     exact le_bind (leaf _ _ _) fun _ _ _ _ => le_bind (leaf _ _ _) fun _ _ _ _ _ h => h
 
+/-- Preprocessing of the wrapping assignment for any callback record: only the
+narrowed right-hand side reaches the record's hoister, and a returned scalar-name
+assignment is finished by the record's final elaborator. -/
+theorem stmt_factor (rc : ElabRec K) (Γ : ECtx) (op : RingOp) (d a b : String)
+    (p : PrimTy) (n k : Nat) (r : RawExpr) (sc : ElabScope) (memo : CallMemo)
+    (unchecked : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val p n))
+    (ha : Semantics.lookupBy a Γ = some (.val p n))
+    (hb : Semantics.lookupBy b Γ = some (.val p n))
+    (narrow : narrowPure K true Γ (.binop (rawOp op) (.name a) (.name b)) = .ok r) :
+    ∃ T : SProg K × RawStmt → ElabM (SProg K),
+      elabStmtPWith K rc (rawAssignment op d a b) sc (Γ, k) memo =
+        (rc.hoistStmt (.assign (.name d) r) >>= T) sc (Γ, k) memo ∧
+      ∀ P e st m, widthPath? K st.1 (.name d) = none →
+        T (P, .assign (.name d) e) sc st m =
+          (rc.elabStmt1 (.assign (.name d) e) >>= fun Q => pure (P ++ Q)) sc st m := by
+  let raw := RawStmt.assign (.name d) (.binop (rawOp op) (.name a) (.name b))
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ob (fs : List (Name × FunDecl)) :
+      RawExpr.orderNamed fs (.binop (rawOp op) (.name a) (.name b)) =
+        .ok (.binop (rawOp op) (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.binop (rawOp op) (.name a) (.name b))
+    rw [hq]; rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
+    simp only [raw, RawStmt.mapExprsM, on, ob]
+    rfl
+  have functions : raw.mapExprsM (fnPure K Γ) = .ok raw := by
+    simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+    rfl
+  have bd : bytesOf? K Γ (.name d) = none := by
+    simp [bytesOf?_name, hd, localBytes?, LocalTy.shape, Semantics.lookupBy]
+  have bytes : bytesStmt K Γ raw = .ok raw := by
+    cases op <;> simp [bytesStmt, raw, rawOp, RawStmt.mapExprsM, bytesPure_binop,
+      bytesPure_other, bd, toBytesAt?] <;> rfl
+  have narrowed : raw.mapExprsM (narrowPure K true Γ) = .ok (.assign (.name d) r) := by
+    simp only [raw, RawStmt.mapExprsM, narrowPure_other, narrow, pure_bind]
+    rfl
+  have wp (x : String) (hx : Semantics.lookupBy x Γ = some (.val p n)) :
+      widthPath? K Γ (.name x) = none := by simp [widthPath?, hx]
+  have wd := wp d hd
+  have ua : narrowWhole K Γ (.name a) = false := by simp [narrowWhole, placeShape, wp a ha]
+  have ub : narrowWhole K Γ (.name b) = false := by simp [narrowWhole, placeShape, wp b hb]
+  have ud : narrowWhole K Γ (.name d) = false := by simp [narrowWhole, placeShape, wd]
+  have read_run {α : Type} (f : ElabScope → ElabM α) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  have ctx_run {α : Type} (f : ECtx → ElabM α) (st) (m) :
+      (ctx >>= f) sc st m = f st.1 sc st m := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  change ∃ T, elabStmtPWith K rc raw sc (Γ, k) memo = _ ∧ _
+  unfold elabStmtPWith
+  simp only [raw, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  dsimp only [raw] at ordered functions bytes narrowed
+  simp only [read_run, ordered, lift_ok, pure_bind]
+  simp only [read_run, ctx_run, pure_bind, functions, bytes, lift_ok, ite_self]
+  simp only [Bool.false_eq_true, ↓reduceIte, ctx_run, wd, Option.any]
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons,
+    List.forIn_nil, Bool.false_eq_true, ↓reduceIte, narrowWholeUse?_name,
+    narrowWholeUse?_binop, ud, ua, ub, Option.orElse, pure_bind,
+    read_run, ctx_run, unchecked, narrowed, lift_ok, bind_pure_comp]
+  refine ⟨_, rfl, fun P e st m w => ?_⟩
+  simp only [ctx_run, w, Bool.false_eq_true, ↓reduceIte]
+  rfl
+
+/-- Assignment hoisting at a named target leaves the hoisted right-hand side in
+place whenever the target is a scalar local in the returned context. -/
+theorem hoistAssign_name (H : RawExpr → ElabM (SProg K × RawExpr)) (d : String) (r : RawExpr)
+    (hname : H (.name d) = pure ([], .name d)) :
+    ∃ T : SProg K × RawExpr → ElabM (SProg K × RawStmt),
+      hoistAssignWith K H (.name d) r = (hoistTopWith K H r >>= T) ∧
+      ∀ P e sc st m p v, synth K st.1.toNCtx (.name d) = .ok (.val p v) →
+        T (P, e) sc st m = .ok (((P, .assign (.name d) e), st), m) := by
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, hname]
+  refine ⟨_, rfl, fun P e sc st m p v hs => ?_⟩
+  have hn {β : Type} (f : NCtx → ElabM β) : (nctx >>= f) sc st m = f st.1.toNCtx sc st m := rfl
+  rw [hn]
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [hs, Bool.or_self, Bool.false_eq_true, ↓reduceIte, List.append_nil, pure_bind]
+  rfl
+
+/-- A scalar-local target sends an operation or a cast call to the record's
+assignment hoister. -/
+theorem hoistStmt_name (rc : ElabRec K) (Γ : ECtx) (d : String) (r : RawExpr) (p : PrimTy)
+    (id : Idx Γ.toNCtx.ctx (.val p)) (sc : ElabScope) (k : Nat) (memo : CallMemo)
+    (hs : synth K Γ.toNCtx (.name d) = .ok (.val p (.simple (.local id))))
+    (shape : match r with
+      | .binop .. => True | .call f _ => (castTy? f).isSome = true | _ => False) :
+    hoistStmtWith K rc (.assign (.name d) r) sc (Γ, k) memo =
+      rc.hoistAssign (.name d) r sc (Γ, k) memo := by
+  have hn {β : Type} (f : NCtx → ElabM β) :
+      (nctx >>= f) sc (Γ, k) memo = f Γ.toNCtx sc (Γ, k) memo := rfl
+  have read_run {β : Type} (f : ElabScope → ElabM β) :
+      ((read : ElabM ElabScope) >>= f) sc (Γ, k) memo = f sc sc (Γ, k) memo := rfl
+  cases r <;> first | exact False.elim shape | skip
+  all_goals simp only [hoistStmtWith, pure_bind, hn, hs, read_run]
+  generalize List.find? _ sc.funs = q
+  rcases q with _ | ⟨_, fd⟩ <;> simp only [pure_bind, hn, hs, read_run, shape, Bool.true_or,
+    Bool.false_eq_true, ↓reduceIte]
+
 section Signed
 variable (Γ : ECtx) (d a b : String) (bits k : Nat)
   (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (op : RingOp)
@@ -213,6 +330,29 @@ theorem signed_hoist_le :
   cases order : K.evalOrder.binaryLeftToRight <;>
     simp only [order, Bool.false_eq_true, ↓reduceIte] at hn hr ⊢ <;>
     (rw [narrowCapture_ring] at hn; cases hn; rw [List.append_nil] at hr; exact hr)
+
+theorem signedHoisted_ok (P : SProg K) (e : RawExpr) (st : ECtx × Nat) (m : CallMemo)
+    (run : signedHoisted K bits op a b sc (Γ, k) memo = .ok (((P, e), st), m)) :
+    e = .name (toString (Var.fresh "se" (k + 2))) ∧ m = memo ∧
+      st = ((toString (Var.fresh "se" (k + 2)), .val .int bits) ::
+        (toString (Var.fresh "se" (k + 1)), .val .uint 256) ::
+        (toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 3) := by
+  obtain ⟨⟨P1, e1⟩, st1, m1, h1, h2⟩ := bind_ok run
+  obtain ⟨⟨P', u, v⟩, st', m', hw, hp⟩ := bind_ok h1
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := wordPair_ok K Γ a b bits k separateSecond ha hb ia ib
+    hta hia htb hib sc memo P' u v st' m' hw
+  cases hp
+  obtain ⟨⟨Q, r⟩, st2, m2, hc, hq⟩ := bind_ok h2
+  cases hq
+  have outer := castCapture_signed_ring_after_words K Γ bits k valid op
+    K.evalOrder.binaryLeftToRight sc m1
+  have name_ite (x y : String) : RawExpr.name (if K.evalOrder.binaryLeftToRight then x else y) =
+      if K.evalOrder.binaryLeftToRight then RawExpr.name x else RawExpr.name y := by split <;> rfl
+  dsimp only at outer
+  rw [name_ite, name_ite] at outer
+  rw [outer] at hc
+  cases Except.ok.inj (of_check hc)
+  exact ⟨rfl, rfl, rfl⟩
 
 end Signed
 
