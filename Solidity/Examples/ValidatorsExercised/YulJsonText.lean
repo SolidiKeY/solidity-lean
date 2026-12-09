@@ -37,6 +37,6 @@ private def bad : String := "{"
 
 /-- A use: an accepted block's node is what `Json.parse` gives for its text. -/
 example (raw : String) r (h : parseBlockText raw = .ok r) : Json.parse raw = .ok r.1 :=
-  Solidity.Frontend.ValidatorsExercised.yulParseBlockText raw r h
+  Solidity.Frontend.ValidatorsExercised.yulJsonText.2.1 raw r h
 
 end Solidity.Examples.ValidatorsExercised.YulJsonText
