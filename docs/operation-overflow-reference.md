@@ -1439,5 +1439,39 @@ the index panic payload. Pending scalar children pass through without projection
 `element_original_run` compares the actual `Source.memElem` execution for every
 original context/state/address/index/type, preserving the complete returned state
 on success and error. This helper law is not independent annotation association.
-Active heap-space dispatch, aggregate writes, recursive copying and the closed
+Active heap-space dispatch, complete aggregate-write correspondence, recursive copying and the closed
 evaluator/observation/fuel/resource laws remain owed; these exports remain unfrozen.
+
+
+### Heap-local aggregate scalar writes (unfrozen)
+
+`Candidate.SData.setElement` and `HeapView.setElement` replace an already evaluated
+scalar at an already evaluated address/index. Array bounds precede supplied-value
+type checking; structs retain `setNth` errors. No old scalar extraction is performed.
+Failure retains the complete effective heap. Successful preparation retains the
+selected aggregate type, which derives the final `HeapView.put` check and exactly
+one replacement. The allocation counter, other addresses and heap-local reachability
+are preserved; pending replacement values are not projected. Array readback is exact.
+`setElement_original_failure` compares actual `Source.memSet` failure and its complete
+unchanged state when the selected original object's preparation fails. Its local
+lookup/failure hypotheses are not parent admission conditions. Successful original
+write correspondence still requires a relation between staged aggregate contents and
+original data, not structural equality of their representations. Recursive copy,
+active-space dispatch, complete evaluator/observation correspondence and adoption remain owed.
+
+
+### Local ordinary aggregate representation (unfrozen)
+
+`Candidate.DataRep` and `DataListRep` relate original data to explicit staged
+constructors using scalar projection, identical byte/string contents, pointwise
+array children and indexed struct fields. Original mappings remain opaque original
+data. Embedding and outer exposure derive this relation; scalar extraction retains
+exact errors and projected values. `dataListRep_setNth` uses the existing exact-error
+`Unchecked.ResultRel` to compare actual original field updates. `dataRep_array_write`
+relates the staged array write to explicit original replacement data, including all
+unchanged children. It does not assert execution of `Source.memSet` or full heap/state
+correspondence on success. This is a local ordinary-data relation, not a parent input
+condition, independent annotation association or a relation covering every pending
+value. Unprojectable pending scalars remain admitted by the reference carriers;
+full Request.Succeeds, both refinements and the separate pending-failure/observation
+obligations are unchanged. All exports remain unfrozen pending required delivery reviews.
