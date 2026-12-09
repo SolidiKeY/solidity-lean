@@ -53,6 +53,19 @@ theorem capture_encoding_failed (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error e :=
   (Tgt.capture_then cap (.revertData d) s).2 o hc (Tgt.revertData_operand d o.st hd)
 
+/-- Local target failure: copying/encoding may fail inside capture or in a part read. -/
+def TargetFailure (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ) (h : THalt) : Prop :=
+  Stmt.run s cap = .error h ∨ ∃ o : Solidity.Out C s.H Δ,
+    Stmt.run s cap = .ok o ∧ d.mapM (·.evalT o.st) = .error h
+
+/-- Both failure stages propagate the exact halt, before the terminal revert. -/
+theorem target_failure (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ) (h : THalt)
+    (hf : TargetFailure cap d s h) :
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h := by
+  rcases hf with hc | ⟨o, hc, hd⟩
+  · exact capture_failed cap d s h hc
+  · exact capture_encoding_failed cap d s o hc h hd
+
 /-- Local operand/encoding correspondence. Mixed outcomes are excluded here,
 not by a compiler success restriction; the canonical lane must discharge it.
 Every failure is paired by the caller's halt relation, and successful reads
@@ -241,6 +254,48 @@ theorem rethrow_encoding {R : List STy} {M : Bool} {k : SCtx}
     (execS G F (n + 1) nps ph (.rethrow i : RStmt E R M k Γ Γ) l plan ck).run x = (.error e, x') ∧
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨rethrow_failed G F n plan ck nps ph i l hl hb, capture_encoding_failed cap d s o hc h hd⟩
+
+/-- A reason operand failure with either target failure stage. -/
+theorem reason_operand_failure {τ : STy} (m : RExpr E Γ τ) {x x' : EMState E Γ}
+    {e : Source.Halt} {h : THalt}
+    (hm : (evalE G F (n + 1) m plan ck).run x = (.error e, x')) (hf : TargetFailure cap d s h) :
+    (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x') ∧
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
+  ⟨Src.revertMsg_operand G F n plan ck m hm, target_failure cap d s h hf⟩
+
+/-- Any converted argument failure with either target failure stage. -/
+theorem custom_operand_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
+    (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
+    (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
+    {st st₁ : St E} {e : Source.Halt} {h : THalt}
+    (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.error e, (l₁, st₁)))
+    (hf : TargetFailure cap d s h) :
+    (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
+      (lo, st) = (.error e, (lo, st₁)) ∧
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
+  ⟨Src.revertError_operand G F n plan ck nps ph er hp args l l₁ lo ha, target_failure cap d s h hf⟩
+
+/-- Source byte conversion can fail during target copying inside capture. -/
+theorem reason_encoding_failure {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
+    {mv : RVal E.layout τ} {e : Source.Halt} {h : THalt}
+    (hm : (evalE G F (n + 1) m plan ck).run x = (.ok mv, x₁))
+    (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.error e, x₂)) (hf : TargetFailure cap d s h) :
+    (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x₂) ∧
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
+  ⟨reason_encoding_failed G F n plan ck m hm hb, target_failure cap d s h hf⟩
+
+/-- Reference ABI encoding in the target prefix can fail before the final part read. -/
+theorem custom_encoding_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
+    (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
+    (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
+    {st st₁ : St E} {vs : Vals E.layout ps} {x₂ : EMState E []} {e : Source.Halt} {h : THalt}
+    (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.ok vs, (l₁, st₁)))
+    (he : (encodeVals (Γ := []) F n false vs.toR).run (lo, st₁) = (.error e, x₂))
+    (hf : TargetFailure cap d s h) :
+    (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
+      (lo, st) = (.error e, x₂) ∧
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
+  ⟨custom_encoding_failed G F n plan ck nps ph er hp args l l₁ lo ha he, target_failure cap d s h hf⟩
 
 end Failures
 

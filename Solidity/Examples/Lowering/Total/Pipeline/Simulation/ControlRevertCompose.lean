@@ -116,5 +116,11 @@ theorem failed_encoding (d : List (RevPart C Δ)) (e : THalt)
     (hd : d.mapM (·.evalT s) = .error e) :
     Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error e :=
   capture_encoding_failed (.block .nil) d s ⟨s, List.prefix_refl _⟩ rfl e hd
+/-- `revertRaw(a); revertRaw(b);`: an early capture halt keeps its own payload. -/
+theorem early_capture_payload :
+    Prog.run s (.cons (.revertData [.bytes [7]]) (.cons (.revertData [.bytes [9]]) .nil)) =
+      .error (THalt.ofData [7]) :=
+  target_failure (.revertData [.bytes [7]]) [.bytes [9]] s (THalt.ofData [7]) (.inl rfl)
+
 end Runs
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
