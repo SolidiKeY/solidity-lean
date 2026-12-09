@@ -402,13 +402,17 @@ theorem block_child_guards [FreshNames] (outer : LoopFlags) (sc : ElabScope)
     let b := FreshNames.name "brk" n
     let c := FreshNames.name "cnt" (n + 1)
     let final := { entry outer with brk := some b, cnt := some c }
-    ∃ child : ListSpine none sc names start
-        [.block [.brk], .block [.cont], .setBool "tick" true] (entry outer) (locals, n) memo
-        [.block [.setBool b true], .ite (.unop .not (.name b))
-          [.block [.setBool c true], .ite (.unop .not (.name c)) [.setBool "tick" true] []] []]
-        [.brk, .cnt] final (locals, n + 1 + 1) memo,
-      GuardVisit child [b] ∧ GuardVisit child [c] ∧
-        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin (entry outer) n names x := by
+    let body : List RawStmt := [.block [.brk], .block [.cont], .setBool "tick" true]
+    ∃ lowered kinds,
+      lowered = [.block [.setBool b true], .ite (.unop .not (.name b))
+        [.block [.setBool c true], .ite (.unop .not (.name c)) [.setBool "tick" true] []] []] ∧
+      kinds = [.brk, .cnt] ∧
+      ((((lowerStmt none (.block body)).run (entry outer)).run sc).run (locals, n)).run memo =
+        .ok ((((RawStmt.block lowered, kinds), final), (locals, n + 1 + 1)), memo) ∧
+      ∃ child : ListSpine none sc names start body (entry outer) (locals, n) memo
+          lowered kinds final (locals, n + 1 + 1) memo,
+        GuardVisit child [b] ∧ GuardVisit child [c] ∧
+          ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin (entry outer) n names x := by
   let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
   let n := ValuesV2.nextIndex names start
   let b := FreshNames.name "brk" n
@@ -436,7 +440,8 @@ theorem block_child_guards [FreshNames] (outer : LoopFlags) (sc : ElabScope)
   subst actual
   have kindsEq : kinds = [.brk, .cnt] := metadata.symm
   subst kinds
-  exact ⟨expanded, (guarded_concrete_visits outer sc locals memo extra start).1,
+  exact ⟨lowered, [.brk, .cnt], rfl, rfl, run, expanded,
+    (guarded_concrete_visits outer sc locals memo extra start).1,
     (guarded_concrete_visits outer sc locals memo extra start).2, origins⟩
 
 /-- Checked wrappers expand even outside loops: empty child worlds and arbitrary
@@ -447,8 +452,12 @@ theorem checked_empty_child [FreshNames] (mode : OFMode) (inside : Bool)
     let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
     let n := ValuesV2.nextIndex names start
     let fl := { outer with inLoop := inside }
-    ∃ child : ListSpine rs sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
-      ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+    ∃ lowered kinds, lowered = [] ∧ kinds = [] ∧
+      ((((lowerStmt rs (.checked mode [])).run fl).run sc).run (locals, n)).run memo =
+        .ok ((((RawStmt.checked mode lowered, kinds), fl), (locals, n)), memo) ∧
+      ∃ child : ListSpine rs sc names start [] fl (locals, n) memo
+          lowered kinds fl (locals, n) memo,
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
   let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
   let n := ValuesV2.nextIndex names start
   let fl := { outer with inLoop := inside }
@@ -473,7 +482,7 @@ theorem checked_empty_child [FreshNames] (mode : OFMode) (inside : Bool)
     cases actualRun
     rfl
   subst kinds
-  exact ⟨expanded, origins⟩
+  exact ⟨[], [], rfl, rfl, run, expanded, origins⟩
 
 /-- A visited unchecked body really reaches a guard reusing any held alias,
 including aliases shared with other slots, without changing its complete world. -/
@@ -482,12 +491,16 @@ theorem unchecked_alias_child_guard [FreshNames] (alias : String) (outer : LoopF
     let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
     let n := ValuesV2.nextIndex names start
     let fl := { outer with brk := some alias, inLoop := true }
-    ∃ child : ListSpine none sc names start [.block [.brk], .setBool "tick" true]
-        fl (locals, n) memo
-        [.block [.setBool alias true], .ite (spineGuard [alias]) [.setBool "tick" true] []]
-        [.brk] fl (locals, n) memo,
-      GuardVisit child [alias] ∧
-        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+    let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+    ∃ lowered kinds,
+      lowered = [.block [.setBool alias true], .ite (spineGuard [alias]) [.setBool "tick" true] []] ∧
+      kinds = [.brk] ∧
+      ((((lowerStmt none (.unchecked body)).run fl).run sc).run (locals, n)).run memo =
+        .ok ((((RawStmt.unchecked lowered, kinds), fl), (locals, n)), memo) ∧
+      ∃ child : ListSpine none sc names start body fl (locals, n) memo
+          lowered kinds fl (locals, n) memo,
+        GuardVisit child [alias] ∧
+          ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
   let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
   let n := ValuesV2.nextIndex names start
   let fl := { outer with brk := some alias, inLoop := true }
@@ -533,7 +546,7 @@ theorem unchecked_alias_child_guard [FreshNames] (alias : String) (outer : LoopF
   subst actual
   have kindsEq : kinds = [.brk] := metadata.symm
   subst kinds
-  exact ⟨expanded, reached, origins⟩
+  exact ⟨lowered, [.brk], rfl, rfl, run, expanded, reached, origins⟩
 
 /-- A preceding allocating sibling advances the wrapper's entry counter;
 its child's reached guard is still attributed to the original earlier caller. -/
