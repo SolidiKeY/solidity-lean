@@ -429,6 +429,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/PowerBody.lean` | [w1t-power-capture-producer-extraction.md](language.d/w1t-power-capture-producer-extraction.md) |  |
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
+| `Solidity/Correctness/Elab/KnotStable/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
+| `Solidity/Examples/ElabTotal/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
 | `Examples/ElabTotal/KnotStableHoist.lean` | [w1t-stable-hoist.md](language.d/w1t-stable-hoist.md) |  |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
