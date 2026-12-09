@@ -530,6 +530,65 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
   rw [comparisonBuilt, Expr.eval_compare G F 2]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+private def constantComparisonEntry : CallSpelling := ⟨"#constantCompare", fun _ =>
+  some (.order .lt (Decode.num 1) (Decode.num 2))⟩
+/-- Constant comparison succeeds at inference fuel one although neither child infers at zero. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [constantComparisonEntry] Γ "#constantCompare" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.bool, Expr.compareConst .lt (Q.ofInt 1) (Q.ofInt 2) mode⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧
+      Typed.inferN 0 Γ (Decode.num 1) = none ∧ Typed.inferN 0 Γ (Decode.num 2) = none := by
+  refine ⟨?_, rfl, rfl⟩
+  exact Registered.infer_compareConst (n := 0) (entry := constantComparisonEntry)
+    (s := .order .lt (Decode.num 1) (Decode.num 2)) false rfl rfl rfl rfl rfl rfl
+    (fun _ => true) mode
+/-- Static rational operands have no resolved expression descendants at any suffix. -/
+example {Γ} (mode : Mode) (i : Nat) (suffix : List Nat) :
+    (Expr.compareConst (E := E) (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).at
+      (i :: suffix) = none := Expr.compareConst_child _ _ _ _ _ _
+/-- Both pipelines compute the ordered constant result with only the root evaluation tick. -/
+example {Γ} (G : Glob E) (F : Fr) (mode : Mode) :
+    (Expr.compareConst (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).eval G F 1 =
+      pure (.val (.bool true)) := by
+  rw [Expr.eval_compareConst G F 0]
+  rfl
+/-- Zero fuel still refuses before the constant comparison kernel. -/
+example {Γ} (G : Glob E) (F : Fr) (mode : Mode) :
+    (Expr.compareConst (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).eval G F 0 =
+      halt .timeout := rfl
+private def bitByte (v : Nat) : Syn .expr :=
+  .call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (Decode.num v) .nil))
+private def bitSix (Γ : Source.Ctx) : Typed Γ (bitByte 6) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (bitByte 6)).get (by rfl)).2
+private def bitThree (Γ : Source.Ctx) : Typed Γ (bitByte 3) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (bitByte 3)).get (by rfl)).2
+private def bitEntry : CallSpelling := ⟨"#xor", fun _ => some (.bitXor (bitByte 6) (bitByte 3))⟩
+private def bitBuilt (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Expr.binary .bitXor false
+    ((⟨(bitSix Γ).toR, fun _ => true⟩ : Expr Γ.env Γ.tys (.int IntTy.u8)).convert true (.inr rfl))
+    ((⟨(bitThree Γ).toR, fun _ => false⟩ : Expr Γ.env Γ.tys (.int IntTy.u8)).convert true (.inr rfl))
+/-- The selected uint8 XOR spelling derives inference with actual common-type conversions. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.infer T [bitEntry] Γ "#xor" [] 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (bitBuilt Γ).mode⟩) =
+      some (⟨.int IntTy.u8, bitBuilt Γ⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_bit (n := 4) (entry := bitEntry)
+    (s := .bitXor (bitByte 6) (bitByte 3)) (da := bitSix Γ) (db := bitThree Γ)
+    rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) (fun _ => false) true false
+/-- The original cast remains an expression beneath its actual common-type conversion. -/
+example (Γ : Source.Ctx) :
+    (bitBuilt Γ).at [0, 0] = some ⟨.int IntTy.u8, ⟨(bitSix Γ).toR, fun _ => true⟩⟩ ∧
+    (∀ suffix, (bitBuilt Γ).mode (1 :: 0 :: suffix) = false) := ⟨rfl, fun _ => rfl⟩
+/-- Both pipelines compute six XOR three as five through the actual conversion layers. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (bitBuilt Γ).eval G F 5 = pure (.val (intWrap IntTy.u8 5)) := by
+  rw [bitBuilt, Expr.eval_binary G F 3 .bitXor rfl]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Boolean operands do not pass the actual bitwise type guard. -/
+example (Γ : Source.Ctx) :
+    Typed.inferN 2 Γ (.bitXor (.lit (.bool true)) (.lit (.bool false))) = none := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

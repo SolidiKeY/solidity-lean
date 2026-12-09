@@ -1,0 +1,2 @@
+| `Solidity/Correctness/Elab/KnotV2Assembled.lean` | Measured `AssembledInduction` for `knotWith μ C`, every measure, no stability: the bridge `elabRecV2 = assembled`, structural hoist closure, induction over the closed statement arm, and the `AssembledInduction` step at every statement but a `#sliceDecode` tuple (that arm stays a named remainder). |
+| `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | Controls at `ElabV2.rank C`: the bridge, the simulation predicates (`GenSeg`) of the measured generators, a plain `if` statement, and axiom checks. |
