@@ -8,7 +8,8 @@ The producer spells `.modular op a b k` as `op(a, b, k)` (`Input.modular`). The 
 `inferN_args_three`); `Operand` is their induction-ready form and `T z = s` reads `s` at the
 production fuel `s.nodes.length + 1` in `S.at L`. Operands and result are `uint256`; wrong arity,
 non-integer operands, a constant zero modulus and a refused operand stay Source refusals. Legacy
-evaluates the arguments last to first (`evalArgsRev`). Relating `S.at L` to the producer's locals
+evaluates the arguments last to first (`evalArgsRev`), and `evalBuiltin` converts them in the
+same order. Relating `S.at L` to the producer's locals
 and the unshadowed builtin name are the composition's. The target
 `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular
@@ -281,9 +282,11 @@ theorem initializer_refused (S : Source.Ctx) (L : List (String × STy)) (z : Str
 variable {T : Tables} {R : CallSpellExt.Registry}
 
 /-- A modular initializer entering capture unchanged: the producer's carrier spells it as the
-Source call over the operand spellings, the root is an operand of the three operand equations,
-and the actual capture run fixes memo and outcome while every declaration verdict holds over the
-canonical `se` name. -/
+Source call over the operand spellings, and the root is an operand of the three operand
+equations. The actual capture run fixes memo and `Outcome`, which says which branch was taken;
+the declaration verdicts are Source facts over the canonical `se` name and describe the emitted
+name only on the scalar branch. `S.at L` is not related to `locals` here: that and the slot's
+retained-row correspondence are the composition's. -/
 theorem capture_modular_initializer (C : Contract) [FreshNames] (kind : ScalarKind)
     (S : Source.Ctx) (L : List (String × STy)) (z : String) (op : ModOp)
     {ea eb ek : RawExpr} {sa sb sk : Syn .expr} {da : Typed (S.at L) sa τa}

@@ -73,15 +73,58 @@ example (op : ModOp) :
 example : Typed.infer Γ (spelling .addmod (spelling .mulmod c y seven) y seven) = none :=
   inferN_child_refused .addmod (selected .addmod) (.inl rfl)
 
+/-! The call type: `uint256` over three convertible operands; the spelling names the builtin. -/
+example (op : ModOp) : (builtin op).name = op.toStr := builtin_name op
+example : u256 = .int IntTy.u256 :=
+  (callTy_some (op := .addmod) (isBase := Γ.isBase) (mapFree := Γ.mapFree)
+    (σs := [u8, u256, .rational (Q.ofInt 7)]) (τ := u256) rfl).1
+
 /-! Modes: an unchecked first and a checked last operand under a checked root keep their own
 annotations; the annotated root erases to the inferred derivation. -/
-example : let built := (Decode.AnnotatedExpr.Expr.builtin true (builtin .addmod)
-      (operands ⟨dx.toR, fun _ => false⟩ ⟨dy.toR, fun _ => true⟩ ⟨d7.toR, fun _ => true⟩)
-      (show (builtin .addmod).callTy Γ.isBase Γ.mapFree [u8, u256, _] = some u256 from rfl))
-    built.at [0, 0] = some ⟨u8, ⟨dx.toR, fun _ => false⟩⟩ ∧ built.mode [] = true ∧
-      built.mode [0, 1, 1, 0] = true ∧
-      built.erase = (typed .addmod (selected .addmod) dx dy d7 rfl).toR :=
-  ⟨rfl, rfl, rfl, rfl⟩
+private def ea : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u8 := ⟨dx.toR, fun _ => false⟩
+private def eb : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u256 := ⟨dy.toR, fun _ => true⟩
+private def ek : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.rational (Q.ofInt 7)) :=
+  ⟨d7.toR, fun _ => true⟩
+example : ∀ path, (Decode.AnnotatedExpr.Expr.builtin true (builtin .addmod) (operands ea eb ek)
+    (show (builtin .addmod).callTy Γ.isBase Γ.mapFree [u8, u256, _] = some u256 from rfl)).mode
+      (0 :: 0 :: path) = false :=
+  (annotated (ea := ea) (eb := eb) (ek := ek) true .addmod rfl).2.2.2.2.1
+example : (Decode.AnnotatedExpr.Expr.builtin false (builtin .mulmod)
+    (operands (⟨dx.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u8)
+      ⟨dy.toR, fun _ => false⟩ ⟨d7.toR, fun _ => true⟩) rfl).erase =
+    (typed .mulmod (selected .mulmod) dx dy d7 rfl).toR :=
+  annotated_erase false .mulmod (selected .mulmod) rfl _ _ _
+
+/-! Order: the arguments are evaluated first, reversed on legacy and as written on via-IR. -/
+example (G : Glob Γ.env) (F : Fr) (n : Nat) (m : Decode.AnnotatedExpr.Mode) (op : ModOp)
+    (p : FailureExecution.RuntimePlan) (known : Bool) (legacy : G.pipeline = .legacy) :
+    ∃ K, Decode.AnnotatedExpr.evalBuiltin G F (n + 1) m (builtin op) (operands ea eb ek).term
+      u256 p known = (Decode.AnnotatedExpr.Args.eval ⟨(operands ea eb ek).term, m⟩ G F n p known
+        true) >>= K := by
+  simpa [legacy] using evalBuiltin_args G F n m op (operands ea eb ek).term u256 p known
+example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (operands ea eb ek).eval G F (n + 4) p known true = (do
+      let vs ← (do
+        let vs ← (do let vk ← ek.eval G F (n + 1) p known; pure (.cons vk .nil))
+        let vb ← eb.eval G F (n + 2) p known; pure (.cons vb vs))
+      let va ← ea.eval G F (n + 3) p known; pure (.cons va vs)) :=
+  args_eval_legacy (ea := ea) (eb := eb) (ek := ek) G F n p known
+example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    ∃ rest, (operands ea eb ek).eval G F (n + 4) p known false =
+      (do let va ← ea.eval G F (n + 3) p known; let vs ← rest; pure (.cons va vs)) :=
+  ⟨_, args_eval_viaIR (ea := ea) (eb := eb) (ek := ek) G F n p known⟩
+
+/-! Capture: an actual run of `addmod(x, y, 7)` keeps memo and spells the canonical call. -/
+example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Registry)
+    {sc : ElabScope} {locals : ECtx} {next memo out locals' next' memo'}
+    (run : captureExpr C (.modular .addmod (.name "x") (.name "y") (.num 7)) sc (locals, next)
+      memo = .ok ((out, (locals', next')), memo')) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.modular .addmod (.name "x") (.name "y") (.num 7))
+      (spelling .addmod x y seven)) ∧ memo' = memo :=
+  let r := capture_modular_initializer (T := T) (R := R) C (.integer IntTy.u256) S L "z" .addmod
+    (.existing (.name "x")) (.existing (.name "y")) (.existing (.num 7)) ox oy o7
+    (selected .addmod) rfl run
+  ⟨r.1, r.2.2.1⟩
 
 /-! Declarations at production fuel: `uint256 z = addmod(x, y, 7)` is accepted and
 `uint8 z = addmod(x, y, 7)` is refused, before and after the capture. -/
