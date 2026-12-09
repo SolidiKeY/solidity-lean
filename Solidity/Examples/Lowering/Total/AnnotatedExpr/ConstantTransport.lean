@@ -484,4 +484,52 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   cases capture
   simp
 
+section Comparison
+open Source Source.EM
+variable {E : Source.Env}
+example {Γ} (G : Glob E) (F : Fr) :
+    (Expr.compare .eq false (⟨.bool true, fun _ => true⟩ : Expr E Γ .bool)
+      ⟨.bool false, fun _ => false⟩).eval G F 3 = pure (.val (.bool false)) := by
+  rw [Expr.eval_compare G F 1]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- The comparison pair helper can time out before either operand executes. -/
+example {Γ τ} (G : Glob E) (F : Fr) (op : Source.BinOp) (checked : Bool)
+    (a b : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.compare op checked a b).eval G F 1 p known = halt .timeout := by
+  cases known <;> rfl
+/-- Every suffix of the left operand mode survives the Boolean parent. -/
+example {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) (suffix : List Nat) :
+    (Expr.compare op checked a b).mode (0 :: suffix) = a.mode suffix := rfl
+example {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
+    (Expr.compare op checked a b).at [0] = some ⟨τ, a⟩ ∧
+      (Expr.compare op checked a b).at [1] = some ⟨τ, b⟩ :=
+  ⟨Expr.compare_left op checked a b, Expr.compare_right op checked a b⟩
+private def comparisonEntry : CallSpelling := ⟨"#compare", fun _ =>
+  some (.equality .eq (.lit (.bool true)) (.lit (.bool false)))⟩
+private def comparisonBuilt (Γ : Source.Ctx) : Expr Γ.env Γ.tys .bool :=
+  Expr.compare .eq false
+    ((⟨.bool true, fun _ => true⟩ : Expr Γ.env Γ.tys .bool).convert true (.inr rfl))
+    ((⟨.bool false, fun _ => false⟩ : Expr Γ.env Γ.tys .bool).convert true (.inr rfl))
+/-- The selected registry spelling derives the actual converted Boolean comparison. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.infer T [comparisonEntry] Γ "#compare" [] 2 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (comparisonBuilt Γ).mode⟩) =
+      some (⟨.bool, comparisonBuilt Γ⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_compare (n := 1) (entry := comparisonEntry)
+    (s := .equality .eq (.lit (.bool true)) (.lit (.bool false))) (da := Source.Typed.bool (Γ := Γ) true)
+    (db := Source.Typed.bool (Γ := Γ) false) true rfl rfl rfl rfl rfl
+    rfl rfl rfl rfl (fun _ => true) (fun _ => true) (fun _ => false) true false
+/-- The common-type wrapper is a real conversion; the original operand is below it. -/
+example (Γ : Source.Ctx) :
+    (comparisonBuilt Γ).at [0, 0] = some ⟨.bool, ⟨.bool true, fun _ => true⟩⟩ ∧
+    (comparisonBuilt Γ).at [1, 0] = some ⟨.bool, ⟨.bool false, fun _ => false⟩⟩ := ⟨rfl, rfl⟩
+/-- Both pipelines execute the actual converted comparison with its extra conversion horizon. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (comparisonBuilt Γ).eval G F 4 = pure (.val (.bool false)) := by
+  rw [comparisonBuilt, Expr.eval_compare G F 2]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+end Comparison
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

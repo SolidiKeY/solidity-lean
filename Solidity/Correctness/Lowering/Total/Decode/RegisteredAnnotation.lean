@@ -1207,6 +1207,35 @@ theorem Registered.infer_exp_assembled {T R Γ f args c s a b τa τb n} {da : T
       ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ hm
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   Registered.infer_exp hl hs hk hconst ha hb hi hm hboth rawMode _
+/-- Registered nonconstant comparisons retain the actual common-type conversions and guards.
+The supplied child modes still require provenance coherence from the caller. -/
+theorem Registered.infer_compare {T R Γ f args entry s a b τa τb τ n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb} (equality : Bool)
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (both : (a.const.isSome && b.const.isSome) = false)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (allowed : (if equality then τ.hasEq else τ.isOrdered) = true)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let rhs := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.compare s.binOpName checked lhs rhs
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonTyped equality kind common allowed (da := da) (db := db)⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    cases equality
+    · exact ArithmeticInference.inferBin_order kind both common allowed
+    · exact ArithmeticInference.inferBin_eq kind both common allowed
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode _
 /-- Actual conditional inference preserves both mobile and common-type conversions on each branch. -/
 theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
     {dc : Typed Γ c .bool} {da : Typed Γ a τa} {db : Typed Γ b τb}
