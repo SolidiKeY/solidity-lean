@@ -1,7 +1,7 @@
 | Module | Purpose |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/DiagramV4/Freshness.lean` | `Solidity.Correctness.Lowering.Sim.DiagramV4.lower_fresh_of_lowered` derives the unchanged `LowerFresh` from `Lowered` for every `FreshNames`, body and emitted output. `lower_fresh_of_production`, `lower_fresh_of_productionV2` expose receipt corollaries. |
-| `Examples/Lowering/Sim/DiagramV4/Freshness.lean` | `loop_control`, `loop_snapshot_control`, `callee_control`, `recursive_lowered`, `recursive_control`, `arbitrary_names_control` and `ordinary_receipt_control` apply the universal theorem to actual successful lowering and arbitrary recursive metadata. |
+| `Examples/Lowering/Sim/DiagramV4/Freshness.lean` | `loop_control`, `nonempty_loop_control`, `loop_snapshot_control`, `callee_control`, `recursive_lowered`, `recursive_control`, `arbitrary_names_control` and `ordinary_receipt_control` apply the universal theorem to actual successful lowering and arbitrary recursive metadata. |
 
 The site split extracts the actual lowering equation. Loops reuse
 `Total.Pipeline.Allocation.LoopCounter.lowerLoops_preserves`; both callee

@@ -14,6 +14,14 @@ local instance : FreshNames := productionNames
 theorem loop_control : LowerFresh CheckedOverflowV4.emptyBody CheckedOverflowV4.emptyEmitted :=
   Sim.DiagramV4.lower_fresh_of_productionV2 CheckedOverflowV4.empty_production
 
+/-- The published nonempty `x = x + x;` lowering derives freshness without decoding. -/
+theorem nonempty_loop_control :
+    ∃ b u, b.site = .loop ∧ b.input.raw ≠ [] ∧ Lowered b u ∧ LowerFresh b u := by
+  refine ⟨_, _, ?_, ?_, CheckedOverflowV4.arithmetic_lowered,
+    Sim.DiagramV4.lower_fresh_of_lowered CheckedOverflowV4.arithmetic_lowered⟩
+  · rfl
+  · intro h; cases h
+
 /-- Project the precise loop-local and memo clause from derived freshness. -/
 theorem loop_snapshot_control :
     CheckedOverflowV4.emptyEmitted.output.afterLower.locals.1 =
