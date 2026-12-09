@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfConversion
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
@@ -26,8 +27,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
   other SuccessfulExpr families, and that composition is not assembled here.
 * A name that resolves outside the locals (state variable, constant, function, enum member).
-* Selection premises are not derived from the run: parsed and raw spellings can select
-  different slots, and no theorem covers every successful name capture at once.
+* `capture_name_total` removes the selection premises for a selected reference and for a
+  scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
+  spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
 * The `ErasedWitness` and `RetainedRows` of the initial context are inputs, not derived from a
   decoded declaration list.
 * Evaluation of a captured rational initializer against the Source rational value.
@@ -39,7 +41,7 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
-/-! Run-derived: every run, literal and rational passthrough, scalar heads, `x[0]`. -/
+/-! Run-derived: every run, literal and rational passthrough, scalar heads, `x[0]`, names. -/
 #check @captureExpr_success
 #check @capture_literal_eq
 #check @capture_bool_eq
@@ -55,6 +57,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_fixed_nested_accepted
 #check @capture_mem_fixed_nested_accepted
 #check @capture_scalar_array_accepted
+#check @name_selection_cases
+#check @capture_name_total
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained
