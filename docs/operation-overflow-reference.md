@@ -1506,3 +1506,35 @@ laws and substantive owner/consumer adoption reviews remain outstanding.
 The interface remains unfrozen; these exports do not constitute H8637 delivery
 or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
 remain unchanged and still owed.
+
+
+### Related incoming heaps and primitive sequencing (unfrozen)
+
+`sourceElementData` is the pure Source-typed data portion of an aggregate write;
+`source_memSet_run` proves its normal form against the actual Source computation.
+It is not called by the staged runtime. `dataRep_array_setElement`,
+`dataRep_struct_setElement` and `dataRep_setElement` retain exact errors and
+related successful data. `setElement_related_run` extends the primitive law to
+ordinary related incoming heaps. `setElement_then_related_run` composes two
+actual writes, short-circuiting the first error and using its reached heap for
+the second. A second failure retains that reached state, without implicit rollback.
+
+`dataListRep_nth`, `dataRep_element` and `heapRep_element` compare ordinary
+related reads. `element_related_run` connects them to actual `Source.memElem`,
+including exact errors and its complete unchanged Source state.
+`setElement_then_element_run` proves actual write-then-read composition,
+including aliasing, using the reached heap and retaining every nonheap field.
+These are closed primitive computations on already evaluated operands; they do
+not evaluate operand expressions or establish their ordering in the evaluator.
+
+Ordinary heap and scalar-projection hypotheses remain local compatibility
+conditions, not restrictions on `Request.Succeeds` or added parent premises.
+The original-input controls discharge them by embedding; in-range wide carriers
+are also exercised. The conditional second-error control uses a first-execution
+equation only as a local test input, not as a producer oracle or interface premise.
+Arbitrary pending-state correspondence, active-space dispatch, recursive copying,
+closed evaluator sequencing, capture/catch/cleanup, independent original Source
+annotation association, provenance, production observation/staging, frames/thunks,
+both refinements, complete fuel/resource laws and substantive adoption reviews
+remain owed. Frozen V2 and ProposedContract are unchanged; these exports are
+unfrozen local proof support and do not deliver H8637 or close the parent goal.
