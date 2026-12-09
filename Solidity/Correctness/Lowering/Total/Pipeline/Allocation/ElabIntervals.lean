@@ -321,4 +321,138 @@ theorem calleeBody_keeps [FreshNames] (C : Contract) (d : FunDecl) (ρ : List (S
   unfold calleeBody
   keeps_auto
 
+/-! ## The call bracket at the knot, the inlined body, blocks -/
+
+section Knot
+
+variable [FreshNames] (C : Contract)
+
+omit [FreshNames] in
+theorem read_bind_run {α : Type} (k : ElabScope → ElabM α) (sc : ElabScope) (st : ECtx × Nat)
+    (m : CallMemo) : run (read >>= k) sc st m = run (k sc) sc st m := rfl
+
+/-- The scope an inlined body is elaborated under: the callee's functions, its
+frame flags, and its locals' interval `(k₀, k₁)` recorded. -/
+def bodyScope (sc : ElabScope) (scope : List (Name × FunDecl)) (selfFrame : Bool) (k₀ k₁ : Nat) :
+    ElabScope :=
+  { sc with funs := scope, top := false, selfFrame := selfFrame, unchecked := false,
+            inlined := (k₀, k₁) :: sc.inlined }
+
+/-- Whether `elabCallRetWith` shares the callee's numbering at the scope `sc`. -/
+def sharedAt (sc : ElabScope) (f : String) (targets ctor : Bool) : Bool :=
+  !ctor && !targets && sc.recs.all (·.name != f) && !isRecursiveC C f &&
+    ((sc.funs.find? (·.1 == f)).map (·.2.endsWithCall)).getD false
+
+/-- `elabCallRetWith` is its core in the bracket, at every record. -/
+theorem elabCallRetWith_run (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    run (elabCallRetWith C rc f args res resW targets ctor resNew selfFrame) sc st m =
+      run (bracket (sharedAt C sc f targets ctor) f (selfFrame || sc.selfFrame)
+        (elabCallRetCore C rc f args res resW targets ctor resNew selfFrame)) sc st m := by
+  unfold elabCallRetWith
+  exact read_bind_run _ sc st m
+
+/-- **The actual `elabCallRet`** (from `hk`): unshared, first shared call, or memo
+hit, with the exact counter, locals and memo of each (`bracket_ran`). -/
+theorem elabCallRet_ran (hk : elabKernelTotal) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (Γ Γ' : ECtx) (n n' : Nat) (m m' : CallMemo)
+    (r : SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) :
+    let core := elabCallRetCore C (elabRec C ()) f args res resW targets ctor resNew selfFrame
+    let key := calleeKey f (selfFrame || sc.selfFrame) sc
+    run (elabCallRet C f args res resW targets ctor resNew selfFrame) sc (Γ, n) m =
+        .ok ((r, (Γ', n')), m') ↔
+      (sharedAt C sc f targets ctor = false ∧ run core sc (Γ, n) m = .ok ((r, (Γ', n')), m')) ∨
+      (sharedAt C sc f targets ctor = true ∧ lookupBy key m.starts = none ∧
+        run core sc (Γ, n) { m with starts := (key, n) :: m.starts } = .ok ((r, (Γ', n')), m')) ∨
+      (sharedAt C sc f targets ctor = true ∧ ∃ start k, lookupBy key m.starts = some start ∧
+        run core sc (Γ, start) m = .ok ((r, (Γ', k)), m') ∧ n' = max k n) := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, names⟩ := (hk.1 C).2.1
+  rw [names, elabCallRetWith_run]
+  exact bracket_ran _ _ _ _ _ _ _ _ _ _ _ _
+
+/-- (a) at a memo hit, with no hypothesis on the core: the caller's counter is kept. -/
+theorem elabCallRet_hit_le (hk : elabKernelTotal) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (Γ Γ' : ECtx) (n n' start : Nat) (m m' : CallMemo)
+    (r : SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy))
+    (shared : sharedAt C sc f targets ctor = true)
+    (hit : lookupBy (calleeKey f (selfFrame || sc.selfFrame) sc) m.starts = some start)
+    (h : run (elabCallRet C f args res resW targets ctor resNew selfFrame) sc (Γ, n) m =
+      .ok ((r, (Γ', n')), m')) : n ≤ n' := by
+  rcases (elabCallRet_ran C hk f args res resW targets ctor resNew selfFrame sc Γ Γ' n n' m m' r).1 h
+    with ⟨no, _⟩ | ⟨_, miss, _⟩ | ⟨_, _, k, _, _, rfl⟩
+  · rw [shared] at no; cases no
+  · rw [hit] at miss; cases miss
+  · exact Nat.le_max_right k n
+
+/-- (a) for the actual `elabCallRet`, given it for its core. -/
+theorem elabCallRet_le (hk : elabKernelTotal) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (core : Grows (elabCallRetCore C (elabRec C ()) f args res resW targets ctor resNew selfFrame)) :
+    Grows (elabCallRet C f args res resW targets ctor resNew selfFrame) := by
+  rintro sc ⟨Γ, n⟩ m r ⟨Γ', n'⟩ m' h
+  rcases (elabCallRet_ran C hk f args res resW targets ctor resNew selfFrame sc Γ Γ' n n' m m' r).1 h
+    with ⟨_, h⟩ | ⟨_, _, h⟩ | ⟨_, _, k, _, _, rfl⟩
+  · exact core _ _ _ _ _ _ h
+  · exact core _ _ _ _ _ _ h
+  · exact Nat.le_max_right k n
+
+/-- **The inlined body**, at every record: the prepared body, then the record's
+block in the frame from the counter `k₁` after preparation, under `bodyScope`. The caller's locals afterwards are exactly `Γ`, the
+counter the block's, the memo the block's (the logical `CallMemo.body?` is
+`none`: a shared body is elaborated again, from the same start). -/
+theorem inlinedBody_ran (rc : ElabRec C) (f : String) (d : FunDecl) (ρ : List (String × String))
+    (shared ctor selfFrame : Bool) (scope : List (Name × FunDecl)) (k₀ : Nat) (Γ Γf : ECtx)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (P : SProg C) :
+    run (inlinedBody C rc f d ρ shared ctor selfFrame scope k₀ Γ Γf) sc st m = .ok ((P, st'), m') ↔
+      ∃ body st1 m1 Γ2 k, run (calleeBody C d ρ ctor selfFrame Γf) sc st m = .ok ((body, st1), m1) ∧
+        run (rc.elabStmtsP body) (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1 =
+          .ok ((P, (Γ2, k)), m') ∧ st' = (Γ, k) := by
+  have e : run (inlinedBody C rc f d ρ shared ctor selfFrame scope k₀ Γ Γf) sc st m =
+      run (calleeBody C d ρ ctor selfFrame Γf >>= fun body => fun sc' st1 m1 =>
+        (rc.elabStmtsP body (bodyScope sc' scope selfFrame k₀ st1.2) (Γf, st1.2) m1).map
+          fun out => ((out.1.1, (Γ, out.1.2.2)), out.2)) sc st m := by
+    unfold inlinedBody
+    refine (read_bind_run _ sc st m).trans ?_
+    cases shared <;> rfl
+  rw [e, bind_ran]
+  constructor
+  · rintro ⟨body, st1, m1, hb, h⟩
+    change (rc.elabStmtsP body _ (Γf, st1.2) m1).map _ = _ at h
+    cases hx : rc.elabStmtsP body (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1 with
+    | error e => rw [hx] at h; cases h
+    | ok out =>
+      obtain ⟨⟨P', Γ2, k⟩, m2⟩ := out
+      rw [hx] at h; cases h
+      exact ⟨body, st1, m1, Γ2, k, hb, hx, rfl⟩
+  · rintro ⟨body, st1, m1, Γ2, k, hb, hx, rfl⟩
+    refine ⟨body, st1, m1, hb, ?_⟩
+    change (rc.elabStmtsP body (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1).map _ = _
+    rw [show rc.elabStmtsP body _ (Γf, st1.2) m1 = _ from hx]; rfl
+
+/-- **A block** is its statements in sequence, each from where the last ended. -/
+theorem elabStmtsP_ran (s : RawStmt) (ss : List RawStmt) (sc : ElabScope) (st st' : ECtx × Nat)
+    (m m' : CallMemo) (R : SProg C) :
+    run (elabStmtsP C (s :: ss)) sc st m = .ok ((R, st'), m') ↔
+      ∃ P Q st1 m1, run (elabStmtP C s) sc st m = .ok ((P, st1), m1) ∧
+        run (elabStmtsP C ss) sc st1 m1 = .ok ((Q, st'), m') ∧ R = P ++ Q := by
+  rw [elabStmtsP_cons, bind_ran]
+  constructor
+  · rintro ⟨P, st1, m1, hp, h⟩
+    obtain ⟨Q, st2, m2, hq, h⟩ := (bind_ran _ _ _ _ _ _).1 h
+    cases h; exact ⟨P, Q, st1, m1, hp, hq, rfl⟩
+  · rintro ⟨P, Q, st1, m1, hp, hq, rfl⟩
+    exact ⟨P, st1, m1, hp, (bind_ran _ _ _ _ _ _).2 ⟨Q, _, _, hq, rfl⟩⟩
+
+/-- (a) passes from statements to blocks. -/
+theorem elabStmtsP_grows (stmt : ∀ s, Grows (elabStmtP C s)) : ∀ ss, Grows (elabStmtsP C ss)
+  | [] => grows_pure _
+  | s :: ss => by
+    rw [elabStmtsP_cons]
+    exact grows_bind (stmt s) fun _ => grows_bind (elabStmtsP_grows stmt ss) fun _ => grows_pure _
+
+end Knot
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
