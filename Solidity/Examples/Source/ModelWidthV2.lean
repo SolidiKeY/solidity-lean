@@ -1111,8 +1111,8 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms evalCarrier_signedShiftRight_nat_model
 
 /-- Actual model sign casts retain the sign bit after unsigned left shift. -/
-example : signedShiftLeftModel ⟨(2^254 : Int), by decide⟩ 1 =
-    some ⟨-(2^255 : Int), by decide⟩ := rfl
+example : signedShiftLeftModel ⟨(0x4000000000000000000000000000000000000000000000000000000000000000 : Int), by decide⟩ 1 =
+    some ⟨-(0x8000000000000000000000000000000000000000000000000000000000000000 : Int), by decide⟩ := rfl
 
 /-- Huge counts saturate instead of being reduced modulo the carrier range. -/
 example : signedShiftLeftModel ⟨-201, by decide⟩ (2^256 + 1) = some ⟨0, by decide⟩ := rfl
