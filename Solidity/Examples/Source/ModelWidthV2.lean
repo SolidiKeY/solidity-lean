@@ -1139,4 +1139,22 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms signedShiftLeft_nat_agrees
 #print axioms evalCarrier_signedShiftLeft_nat_model
 
+/-- Logical right shift differs from arithmetic sign fill on negative carriers. -/
+example : signedLogicalShiftRightModel ⟨-1, by decide⟩ 1 =
+    some ⟨(0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff : Int), by decide⟩ := rfl
+
+/-- Count zero preserves the signed interpretation, including negative values. -/
+example : signedLogicalShiftRightModel ⟨-201, by decide⟩ 0 = some ⟨-201, by decide⟩ := rfl
+
+/-- Huge logical counts yield zero, not arithmetic negative sign fill. -/
+example : signedLogicalShiftRightModel ⟨-201, by decide⟩ (2^256 + 1) = some ⟨0, by decide⟩ := rfl
+
+example (D : Solidity.Source.Layout) (checked : Bool)
+    (a : Value D (.integer ⟨true, 0⟩)) (k : Nat) :
+    ∃ v, signedLogicalShiftRightModel (toModel ⟨true, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shr k a = .ok (ofModel ⟨true, 0⟩ v) :=
+  signedLogicalShiftRight_nat_agrees 0 checked a k
+
+#print axioms signedLogicalShiftRight_nat_agrees
+
 end Solidity.Examples.Source.ModelWidthV2
