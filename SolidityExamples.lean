@@ -692,6 +692,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
@@ -1047,6 +1048,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.Tools
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.IrAtoms
+import Solidity.Examples.ValidatorsExercised.IrChecks
 import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.ValidatorsExercised.Reader

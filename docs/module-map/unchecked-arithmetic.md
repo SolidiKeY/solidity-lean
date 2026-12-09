@@ -461,6 +461,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean` | [w2e-scalar-conversion-non-name-conditional.md](unchecked-arithmetic.d/w2e-scalar-conversion-non-name-conditional.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Arithmetic.lean` | [w2e-scalar-init-child-arithmetic.md](unchecked-arithmetic.d/w2e-scalar-init-child-arithmetic.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Arithmetic.lean` | [w2e-scalar-init-child-arithmetic.md](unchecked-arithmetic.d/w2e-scalar-init-child-arithmetic.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean` | [w2e-scalar-init-child-assignment.md](unchecked-arithmetic.d/w2e-scalar-init-child-assignment.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean` | [w2e-scalar-init-child-assignment.md](unchecked-arithmetic.d/w2e-scalar-init-child-assignment.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Call.lean` | [w2e-scalar-init-child-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-call.md) |  |
@@ -541,6 +543,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Origins.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |

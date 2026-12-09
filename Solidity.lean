@@ -2309,6 +2309,7 @@ import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
+import Solidity.Correctness.Frontend.ValidatorsExercised.IrChecks
 import Solidity.Correctness.Frontend.ValidatorsExercised.JsonFields
 import Solidity.Correctness.Frontend.ValidatorsExercised.RationalArith
 import Solidity.Correctness.Frontend.ValidatorsExercised.Reader
@@ -2546,6 +2547,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
