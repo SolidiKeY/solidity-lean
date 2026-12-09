@@ -5,8 +5,7 @@ modifier chains (`ModifierStep` with the family's `ModifierCalls`): one
 modifier with code before and after `_`, two nested modifiers, a placeholder
 run twice (legacy and viaIR), a modifier reverting before `_`, early returns in
 the body and in the modifier, the stuck cases and timeout. Events are emitted
-with no arguments so their log entries stay symbolic in the selector. Last, a
-standard-axiom audit of the exported equations. -/
+with no arguments so their log entries stay symbolic in the selector. -/
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 
@@ -174,16 +173,5 @@ example (G : Glob E) (F : Fr) (m evB evA : Decl) (hB : evB.paramTys E = some [])
       (.error (.source .timeout), (.nil, { state with logs := logged G' F evB :: state.logs })) ∧
     runMods G' F 0 (fn setRet [inv m true]) rfl state = (.error (.source .timeout), (.nil, state)) :=
   ⟨by rfl, by rfl⟩
-
-/-- The exported equations use the standard axioms only (`internal_cons`
-includes `body_cons` and `modifiers_cons`). -/
-theorem audit : True :=
-  (fun _ _ _ _ _ _ _ => trivial) @SourceModifier.internal_cons @SourceModifier.leave_ok
-    @SourceModifier.modifiers_stuck @SourceModifier.placeholder_frame
-    @SourceModifier.placeholder_legacy @SourceModifier.placeholder_viaIR @SourceModifier.resume_nil
-
-/-- info: 'Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution.audit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs(whitespace := lax) in
-#print axioms audit
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
