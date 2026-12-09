@@ -9,12 +9,14 @@ The checked API of `Solidity/Source/InferV2/Udvt.lean`.
   `inferTy_of_v1`, `HasTypeV2.of_v1`.
 * Unfolding: `infer_wrapE`, `infer_unwrapE`, `infer_paren`.
 * Acceptance and refusal of one step: `wrapStep_some`, `wrapStep_refused`,
-  `unwrapStep_some`, `unwrapStep_mismatch`, `unwrapStep_notUdvt`, and the
+  `unwrapStep_some`, `unwrapStep_mismatch`, `unwrapStep_notUdvt`, the
+  inversions `wrapStep_inv`, `unwrapStep_inv`, and the
   inferer forms `infer_wrap`, `infer_unwrap`, `infer_wrap_refused`,
   `infer_unwrap_mismatch`.
 * Soundness against `UdvtTyped.wrap` and `UdvtTyped.unwrap`: `TypedV2.sound`
   for derivations whose conversion operand is a v1 derivation (`TypedV2.Flat`),
-  which is where the rules' `HasType` child premise applies; `HasTypeV2.of_udvt_wrap`
+  which is where the rules' `HasType` child premise applies, and for the inferer
+  `inferTy_wrap_udvt`, `inferTy_unwrap_udvt`; `HasTypeV2.of_udvt_wrap`
   and `HasTypeV2.of_udvt_unwrap` are the converse.  A nested conversion has no
   `UdvtTyped` derivation to compare with, since the rule's operand is `HasType`.
 -/
@@ -186,6 +188,47 @@ theorem unwrapStep_notUdvt {σ : STy} (dx : TypedV2 Γ x σ) (hσ : ∀ T', σ �
     · rfl
   · rfl
 
+/-- What an accepted `wrap` step checked. -/
+theorem wrapStep_inv {rx : Option (InferredV2 Γ x)} {τ : STy}
+    (h : (wrapStep Γ T x rx).map Sigma.fst = Option.some τ) :
+    ∃ (d : Decl) (el : Elem) (σ : STy) (dx : TypedV2 Γ x σ),
+      Γ.resolve T = Option.some (.decls [d]) ∧ d.underlying? = Option.some el ∧
+      rx = Option.some ⟨σ, dx⟩ ∧ σ.implicit Γ.isBase Γ.mapFree (el.ty .memory) = true ∧
+      τ = .udvt ⟨d.scope, d.name⟩ := by
+  unfold wrapStep at h
+  split at h
+  · next d hr =>
+    split at h
+    · next el hl =>
+      split at h
+      · next σ dx =>
+        split at h
+        · next hi => exact ⟨d, el, σ, dx, hr, hl, rfl, hi, (Option.some.inj h).symm⟩
+        · cases h
+      · cases h
+    · cases h
+  · cases h
+
+/-- What an accepted `unwrap` step checked. -/
+theorem unwrapStep_inv {rx : Option (InferredV2 Γ x)} {τ : STy}
+    (h : (unwrapStep Γ T x rx).map Sigma.fst = Option.some τ) :
+    ∃ (d : Decl) (el : Elem) (dx : TypedV2 Γ x (.udvt ⟨d.scope, d.name⟩)),
+      Γ.resolve T = Option.some (.decls [d]) ∧ d.underlying? = Option.some el ∧
+      rx = Option.some ⟨.udvt ⟨d.scope, d.name⟩, dx⟩ ∧ τ = el.ty .memory := by
+  unfold unwrapStep at h
+  split at h
+  · next d hr =>
+    split at h
+    · next el hl =>
+      split at h
+      · next T' dx =>
+        split at h
+        · next hT => subst hT; exact ⟨d, el, dx, hr, hl, rfl, (Option.some.inj h).symm⟩
+        · cases h
+      · cases h
+    · cases h
+  · cases h
+
 end
 
 /-! ## The inferer on conversions -/
@@ -254,6 +297,29 @@ theorem TypedV2.sound (u : Syn .unit) :
   | _, _, .paren a, h => .inl ((TypedV2.paren a).hasType h)
   | _, _, .wrap hr hl x hi, h => .inr (.wrap hr hl (x.hasType h) hi)
   | _, _, .unwrap hr hl x, h => .inr (.unwrap hr hl (x.hasType h))
+
+/-- **Inferer soundness, `wrap`**: where v1 types the operand, an inferred
+`T.wrap(x)` is an instance of `UdvtTyped.wrap`. -/
+theorem inferTy_wrap_udvt (u : Syn .unit) {T : String} {x : Syn .expr} {τ : STy}
+    (hv : Typed.infer Γ (wrapE T x) = Option.none) (hx : (Typed.infer Γ x).isSome = true)
+    (h : inferTy Γ (wrapE T x) = Option.some τ) : UdvtTyped Γ u (wrapE T x) τ := by
+  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp hx
+  rw [inferTy, infer_wrapE, v1OrElse_none hv, infer_of_v1 hr] at h
+  obtain ⟨d, el, σ, dx, hd, hl, hrx, hi, rfl⟩ := wrapStep_inv h
+  cases hrx
+  exact .wrap hd hl ⟨r.2⟩ hi
+
+/-- **Inferer soundness, `unwrap`**: where v1 types the operand, an inferred
+`T.unwrap(x)` is an instance of `UdvtTyped.unwrap`. -/
+theorem inferTy_unwrap_udvt (u : Syn .unit) {T : String} {x : Syn .expr} {τ : STy}
+    (hv : Typed.infer Γ (unwrapE T x) = Option.none) (hx : (Typed.infer Γ x).isSome = true)
+    (h : inferTy Γ (unwrapE T x) = Option.some τ) : UdvtTyped Γ u (unwrapE T x) τ := by
+  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp hx
+  rw [inferTy, infer_unwrapE, v1OrElse_none hv, infer_of_v1 hr] at h
+  obtain ⟨d, el, dx, hd, hl, hrx, rfl⟩ := unwrapStep_inv h
+  obtain ⟨σ, d1⟩ := r
+  cases hrx
+  exact .unwrap hd hl ⟨d1⟩
 
 /-- The rule `UdvtTyped.wrap` is a v2 typing. -/
 theorem HasTypeV2.of_udvt_wrap {u : Syn .unit} {T : String} {x : Syn .expr} {τ : STy}

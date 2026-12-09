@@ -1,0 +1,3 @@
+| `Source/InferV2/Udvt.lean` | Source inference v2 for UDVT `wrap`/`unwrap` (H9303), additive beside the frozen v1: `TypedV2` (v1 derivations, conversions over v2 operands, parentheses) and the executable `TypedV2.infer`, which returns the v1 answer where v1 has one. Conversions below other v1 operators are not typed. |
+| `Source/InferV2/UdvtTyping.lean` | Its checked API: v1 bridge (`infer_of_v1`), unfolding, step acceptance/refusal/inversion, soundness against `UdvtTyped.wrap`/`unwrap` for v1-typed operands (`TypedV2.sound`, `inferTy_wrap_udvt`, `inferTy_unwrap_udvt`) and the converse. |
+| `Examples/Source/InferUdvtV2.lean` | Controls: successful and nested conversions, mismatched nominal identity, rejected underlying conversion, retained v1 refusals. |
