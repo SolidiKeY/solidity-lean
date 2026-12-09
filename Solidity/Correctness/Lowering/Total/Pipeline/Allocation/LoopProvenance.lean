@@ -18,13 +18,12 @@ def Ok (q : String → Prop) (s : RawStmt) : Prop :=
 /-- The same for every statement of a block. -/
 def OkL (q : String → Prop) (ss : List RawStmt) : Prop := ∀ t ∈ ss, Ok q t
 
-private theorem swap {q : String → Prop} {f : RawStmt → List String} {b : List RawStmt} :
-    (∀ x t, t ∈ b → x ∈ f t → q x) ↔ ∀ t, t ∈ b → ∀ x, x ∈ f t → q x :=
-  ⟨fun h t ht x hx => h x t ht hx, fun h x t ht hx => h t ht x hx⟩
-
 /-- The statement's own names, and each of its blocks. -/
 theorem ok_iff (q : String → Prop) (s : RawStmt) :
     Ok q s ↔ (∀ x, s.declared? = some x ∨ x ∈ s.binds → q x) ∧ ∀ b ∈ s.blocks, OkL q b := by
+  have swap : ∀ {f : RawStmt → List String} {b : List RawStmt},
+      (∀ x t, t ∈ b → x ∈ f t → q x) ↔ ∀ t, t ∈ b → ∀ x, x ∈ f t → q x :=
+    ⟨fun h t ht x hx => h x t ht hx, fun h x t ht hx => h t ht x hx⟩
   cases s <;> rw [Ok, RawStmt.flatMapDeep] <;>
     first
       | (intros; contradiction)
@@ -208,31 +207,29 @@ private theorem em_flag [FreshNames] {floor c : Nat} {fl : LoopFlags} (k : Abrup
   · refine ⟨rfl, rfl, Nat.le_succ _, cached, by cases k <;> rfl, fun k' h => ?_⟩
     cases k <;> cases k' <;> first | exact h | rfl
 
-private theorem em_flags [FreshNames] {floor : Nat} (ks : List Abrupt) :
-    ∀ c fl, CacheBetween floor c fl → Em floor c fl (fun _ _ fl' =>
-      (∀ k, (selected k fl).isSome → (selected k fl').isSome) ∧ ∀ k ∈ ks, (selected k fl').isSome)
-      (ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))) := by
-  induction ks with
-  | nil => exact fun c fl held => em_pure _ held ⟨fun _ h => h, fun _ h => nomatch h⟩
-  | cons k ks ih =>
-    intro c fl held
-    rw [List.mapM_cons, bind_assoc]
-    refine em_bind (em_flag k held) ?_
-    rintro x n fl1 le held1 ⟨slot, keep1⟩
-    rw [pure_bind]
-    refine em_bind (ih n fl1 held1) ?_
-    rintro gs m fl2 le2 held2 ⟨keep2, all⟩
-    refine em_pure _ held2 ⟨fun k' h => keep2 k' (keep1 k' h), fun k' hk' => ?_⟩
-    rcases List.mem_cons.mp hk' with rfl | hk'
-    · exact keep2 _ (by rw [slot]; rfl)
-    · exact all k' hk'
-
 /-- The guard visits every flag of `ks`, leaving each slot filled. -/
 private theorem em_notAny [FreshNames] {floor c : Nat} {fl : LoopFlags} (ks : List Abrupt)
     (cond : Option RawExpr) (held : CacheBetween floor c fl) :
     Em floor c fl (fun _ _ fl' => ∀ k ∈ ks, (selected k fl').isSome) (notAny ks cond) := by
+  have flags : ∀ c fl, CacheBetween floor c fl → Em floor c fl (fun _ _ fl' =>
+      (∀ k, (selected k fl).isSome → (selected k fl').isSome) ∧ ∀ k ∈ ks, (selected k fl').isSome)
+      (ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))) := by
+    induction ks with
+    | nil => exact fun c fl held => em_pure _ held ⟨fun _ h => h, fun _ h => nomatch h⟩
+    | cons k ks ih =>
+      intro c fl held
+      rw [List.mapM_cons, bind_assoc]
+      refine em_bind (em_flag k held) ?_
+      rintro x n fl1 le held1 ⟨slot, keep1⟩
+      rw [pure_bind]
+      refine em_bind (ih n fl1 held1) ?_
+      rintro gs m fl2 le2 held2 ⟨keep2, all⟩
+      refine em_pure _ held2 ⟨fun k' h => keep2 k' (keep1 k' h), fun k' hk' => ?_⟩
+      rcases List.mem_cons.mp hk' with rfl | hk'
+      · exact keep2 _ (by rw [slot]; rfl)
+      · exact all k' hk'
   unfold notAny
-  refine em_bind (em_flags ks c fl held) ?_
+  refine em_bind (flags c fl held) ?_
   rintro gs n fl' le held' ⟨_, all⟩
   split <;> exact em_pure _ held' all
 
