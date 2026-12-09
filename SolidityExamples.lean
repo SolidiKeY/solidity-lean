@@ -684,6 +684,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Assignment
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Literal

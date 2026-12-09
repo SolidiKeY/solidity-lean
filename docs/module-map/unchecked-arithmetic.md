@@ -454,6 +454,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean` | [w2e-scalar-init-child-assignment.md](unchecked-arithmetic.d/w2e-scalar-init-child-assignment.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean` | [w2e-scalar-init-child-assignment.md](unchecked-arithmetic.d/w2e-scalar-init-child-assignment.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Call.lean` | [w2e-scalar-init-child-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-call.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Call.lean` | [w2e-scalar-init-child-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-call.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Conditional.lean` | [w2e-scalar-init-child-conditional.md](unchecked-arithmetic.d/w2e-scalar-init-child-conditional.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Conditional.lean` | [w2e-scalar-init-child-conditional.md](unchecked-arithmetic.d/w2e-scalar-init-child-conditional.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/ExternalCall.lean` | [w2e-scalar-init-child-external-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-external-call.md) |  |
