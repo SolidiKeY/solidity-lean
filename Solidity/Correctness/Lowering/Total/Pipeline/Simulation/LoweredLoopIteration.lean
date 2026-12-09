@@ -1,19 +1,22 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 
 /-!
 Exact one-iteration executions of `while`, `do`/`while` and `for` for the loop-lowering simulation
 (`Solidity.Goals.lowerLoopsCorrect`, step w3l-loop-iteration-execution); no decoder, state relation or
-policy is fixed. Source (`while_run`, `do_run`, `for_iter_run`, `for_run`): the actual successors are
+policy is fixed. Every equation is the landed one of `LoopIteration` (w3l-loop-iteration-equations),
+regrouped; none is taken as a hypothesis. Source (`while_run`, `do_run`, `for_iter_run`, `for_run`,
+from `whileIterationResult`, `doWhileIterationResult`, `forIterationResult`, `forInitializerResult`):
 the condition read at the actual locals and state (`readGuard`), the body result, the real scope
-restore (`resume`) and the recursive continuation; `family_*` charge one horizon per visit (horizon zero is the timeout). Intrinsic
-(`loop_unfold`, `lowered_unfold`, `lowered_do_unfold`): the lowered loop is the test of its ordered
-exit flags, the condition (or the `do` first flag), one body with its local drop and the loop again
-(`again`; an exact equation of the fuel-free `TRun.loop`, no Source timeout is related to divergence here); `again_exit`,
-`declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` is the case split
-of a result relation on one Source body result (`againI` stays abstract); the body enters only as
-`bodySimulation` (discharged by w3l-sim-loops). Named hypotheses from w3l-loop-iteration-equations: none
-(checkpoint 9d63711d20bf was not reachable; every equation used is proved here from the definitions).
+restore (`resume`) and the recursive continuation; `family_*` (the `*AtFuel` equations) charge one
+horizon per visit. Intrinsic (`loop_unfold`, from `intrinsicLoopIterationResult`; `lowered_unfold`,
+`lowered_do_unfold`): the lowered loop is the test of its ordered exit flags, the condition (or the
+`do` first flag), one body with its local drop and the loop again (`again`). `again_exit`,
+`declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` is the case
+split of a result relation on one Source body result (`againI` stays abstract); the body enters only
+as `bodySimulation`. Pending in this step: the allocation counter's composition, the whole emitted
+`for` loop, and the relation of the Source timeout to intrinsic divergence and exhaustion.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -55,67 +58,53 @@ def resume (again : Again E Γ) : SrcResult E Γ Δ → SrcResult E Γ Γ
   | (.ok (.cont l), after) => again l after
   | (.ok (.brk l), after) => (.ok (.normal l), after)
   | (.ok (.ret l), after) => (.ok (.ret l), after)
-/-- Steps a condition read, leaving the `false` and the `true` goal. -/
+private theorem lift_ok {α : Type} (v : α) (s : SrcState E) :
+    (AM.lift (Solidity.Source.EM.lift (.ok v))).run s = (.ok v, s) := rfl
+private theorem pure_run {α : Type} (v : α) (s : SrcState E) : (pure v : AM E [] α).run s = (.ok v, s) := rfl
+/-- Splits a condition read, leaving the `false` and the `true` goal. -/
 local macro "read_guard" : tactic => `(tactic|
-  (rw [AM.run_bind]; generalize (AM.sub _ _).run _ = r; rcases r with ⟨why | ⟨value, next⟩, middle⟩; rfl
-   show (AM.lift (Solidity.Source.getV value) >>= _).run middle = _
-   rw [AM.run_bind, AM.lift_run]; simp only [Solidity.Source.getV]
+  (generalize (AM.sub _ _).run _ = r; rcases r with ⟨why | ⟨value, next⟩, middle⟩; rfl
+   simp only [Solidity.Source.getV]
    rcases hget : value.get with why | v; rfl
-   obtain ⟨b, hb⟩ := bool_val v; subst hb; cases b))
-/-- A body result bound to a loop continuation is the loop's reading of it. -/
-private theorem resume_bind (action : AM E [] (SOut E Γ Δ)) (next : SOut E Γ Δ → AM E [] (SOut E Γ Γ))
-    (go : Locals E.layout Γ → AM E [] (SOut E Γ Γ)) (again : Again E Γ) (before : SrcState E)
-    (tail : ∀ l s, (go l).run s = again l s)
-    (normal : ∀ l, next (.normal l) = AM.lift (Solidity.Source.EM.lift (l.restore Γ)) >>= go)
-    (cont : ∀ l, next (.cont l) = go l) (brk : ∀ l, next (.brk l) = pure (.normal l))
-    (ret : ∀ l, next (.ret l) = pure (.ret l)) :
-    (action >>= next).run before = resume again (action.run before) := by
-  rw [AM.run_bind]
-  rcases action.run before with ⟨why | out, after⟩
-  · rfl
-  · cases out with
-    | normal l =>
-      show (next (.normal l)).run after = _
-      rw [normal, AM.run_bind, AM.lift_run]
-      simp only [resume]
-      rcases l.restore Γ with why | restored
-      · rfl
-      · exact tail restored after
-    | cont l => show (next (.cont l)).run after = _; rw [cont]; exact tail l after
-    | brk l => show (next (.brk l)).run after = _; rw [brk]; rfl
-    | ret l => show (next (.ret l)).run after = _; rw [ret]; rfl
+   obtain ⟨b, hb⟩ := bool_val v; subst hb; cases b <;> simp only [lift_ok, pure_run]))
+/-- Splits a body result against `resume`; `c` closes the continuation goals. -/
+local macro "resume_cases" t:term " by " c:tacticSeq : tactic => `(tactic|
+  (generalize $t = r; rcases r with ⟨why | out, after⟩; rfl
+   cases out <;> try rfl
+   case normal inner =>
+     simp only [resume]; cases Locals.restore inner _ <;> first | rfl | (simp only [lift_ok]; ($c))
+   all_goals ($c)))
 
 variable (ops : StatementCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
   (path : List Nat) (calls : List Decl) (locals : Locals E.layout Γ) (before : SrcState E)
-/-- Complete result equation of one `while` visit. -/
+/-- Complete result equation of one `while` visit (`whileIterationResult`, regrouped). -/
 theorem while_run {lp : Bool} (cond : RExpr E Γ .bool) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
     (whileLoop ops F nps ph path calls (lp := lp) cond body locals).run before =
       headOutcome (readGuard (ops.expression F (path ++ [0]) calls cond) locals before) fun next after =>
         resume (fun l s => (ops.statement F path calls nps ph (.whileLoop (l := lp) cond body) l).run s)
           ((ops.statement F (path ++ [1]) calls nps ph body next).run after) := by
-  unfold whileLoop readGuard headOutcome
+  rw [Solidity.Source.AssumptionV2.whileIterationResult]
+  unfold readGuard headOutcome
   read_guard
-  · rfl
-  · exact resume_bind _ _ _ _ _ (fun _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-/-- The `do`/`while` condition step after a resumed body. -/
-private def doTail {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool)
-    (l : Locals E.layout Γ) : AM E [] (SOut E Γ Γ) := do
-  let (cv, l3) ← AM.sub l (ops.expression F (path ++ [1]) calls cond)
-  match ← AM.lift (Solidity.Source.getV cv) with
-  | .bool true => ops.statement F path calls nps ph (.doWhile (l := lp) body cond) l3
-  | _ => pure (.normal l3)
+  resume_cases (ops.statement F (path ++ [1]) calls nps ph body _).run _ by rfl
 /-- One `do`/`while` visit: the body, then the condition at the resumed locals and post-body state. -/
 theorem do_run {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool) :
     (doWhile ops F nps ph path calls (lp := lp) body cond locals).run before =
       resume (fun l s => headOutcome (readGuard (ops.expression F (path ++ [1]) calls cond) l s)
           fun next after => (ops.statement F path calls nps ph (.doWhile (l := lp) body cond) next).run after)
         ((ops.statement F (path ++ [0]) calls nps ph body locals).run before) := by
-  refine resume_bind (ops.statement F (path ++ [0]) calls nps ph body locals) _
-    (doTail ops F nps ph path calls (lp := lp) body cond) _ before ?_ ?_ ?_ ?_ ?_
-  · intro l s
-    unfold doTail readGuard headOutcome
-    read_guard <;> rfl
-  all_goals intro _; rfl
+  refine (Solidity.Source.AssumptionV2.doWhileIterationResult ops F nps ph path calls body cond locals
+    before).trans ?_
+  generalize (ops.statement F (path ++ [0]) calls nps ph body locals).run before = r
+  rcases r with ⟨why | out, after⟩
+  · rfl
+  cases out <;> try rfl
+  case normal inner =>
+    simp only [resume]
+    cases Locals.restore inner _
+    · rfl
+    · simp only [lift_ok]; unfold readGuard headOutcome; read_guard
+  case cont l => dsimp only [resume]; unfold readGuard headOutcome; read_guard
 /-- The `for` condition: an absent one is `true` at the unchanged locals and state. -/
 def forGuard (ops : ForCalls E) (F : Fr) (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ)
     (locals : Locals E.layout Γ) (before : SrcState E) : GuardOutcome E Γ :=
@@ -131,14 +120,13 @@ def forPost (ops : ForCalls E) (F : Fr) (path : List Nat) (calls : List Decl) (p
     match (AM.sub l (ops.expression F (path ++ [2]) calls e)).run s with
     | (.error why, after) => (.error why, after)
     | (.ok (_, l3), after) => again l3 after
-/-- The `for` update step and the next visit, after a resumed body. -/
-private def forGo (ops : ForCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
-    (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
-    (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (l2 : Locals E.layout Γ) : AM E [] (SOut E Γ Γ) := do
-  let l3 ← match post with
-    | .none => pure l2
-    | .some e => do pure (← AM.sub l2 (ops.expression F (path ++ [2]) calls e)).2
-  ops.loop F path calls nps ph cond post body l3
+local macro "for_tail" t:term : tactic => `(tactic|
+  resume_cases $t by
+    try simp only [resume]
+    unfold forPost
+    cases ‹ROptExpr _ _› with
+    | none => rfl
+    | some e => dsimp only; generalize (AM.sub _ _).run _ = q; rcases q with ⟨_ | ⟨_, _⟩, _⟩ <;> rfl)
 /-- Complete result equation of one `for` visit (`ForStep.run`), for every condition and update. -/
 theorem for_iter_run (ops : ForCalls E) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
     (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
@@ -146,31 +134,15 @@ theorem for_iter_run (ops : ForCalls E) (cond : ROptBool E Γ) (post : ROptExpr 
       headOutcome (forGuard ops F path calls cond locals before) fun next after =>
         resume (forPost ops F path calls post fun l s => (ops.loop F path calls nps ph cond post body l).run s)
           ((ops.statement F (path ++ [1]) calls nps ph body next).run after) := by
-  have tail : ∀ (l : Locals E.layout Γ) (s : SrcState E),
-      (forGo ops F nps ph path calls cond post body l).run s = forPost ops F path calls post
-        (fun l s => (ops.loop F path calls nps ph cond post body l).run s) l s := by
-    intro l s
-    unfold forGo forPost
-    cases post with
-    | none => rfl
-    | some e =>
-      show (AM.sub l (ops.expression F (path ++ [2]) calls e) >>= fun p => pure p.2 >>= _).run s = _
-      rw [AM.run_bind]
-      dsimp only
-      rcases (AM.sub l (ops.expression F (path ++ [2]) calls e)).run s with ⟨why | p, after⟩ <;> rfl
-  unfold Solidity.Source.AssumptionV2.ForStep.run forGuard
+  refine (Solidity.Source.AssumptionV2.forIterationResult ops F nps ph path calls cond post body locals
+    before).trans ?_
   cases cond with
-  | none =>
-    refine resume_bind (ops.statement F (path ++ [1]) calls nps ph body locals) _ _ _ before tail ?_ ?_ ?_ ?_
-    all_goals intro _; rfl
+  | none => simp only [forGuard, headOutcome, pure_run]; for_tail (ops.statement F (path ++ [1]) calls nps ph body _).run _
   | some e =>
-    show (AM.sub locals (ops.expression F (path ++ [0]) calls e) >>= _).run before =
-      headOutcome (readGuard (ops.expression F (path ++ [0]) calls e) locals before) _
+    simp only [forGuard, AM.run_bind]
     unfold readGuard headOutcome
     read_guard
-    · rfl
-    · refine resume_bind (ops.statement F (path ++ [1]) calls nps ph body _) _ _ _ _ tail ?_ ?_ ?_ ?_
-      all_goals intro _; rfl
+    for_tail (ops.statement F (path ++ [1]) calls nps ph body _).run _
 /-- The `for` exit: `normal` and `return` leave the initializer scope; `break`/`continue` are stuck. -/
 def forExit : SrcResult E Δ Δ → SrcResult E Γ Γ
   | (.error why, after) => (.error why, after)
@@ -187,25 +159,18 @@ theorem for_run (init : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : ROptBool E Δ
       | (.error why, after) => (.error why, after)
       | (.ok (.normal l1), after) => forExit ((ops.loop F (path ++ [1]) calls nps ph cond post body l1).run after)
       | (.ok _, after) => (.error (.source (.stuck "for initializer")), after) := by
-  unfold forLoop
-  rw [AM.run_bind]
-  rcases (ops.statement F (path ++ [0]) calls nps ph init locals).run before with ⟨why | out, after⟩
+  refine (Solidity.Source.AssumptionV2.forInitializerResult ops F nps ph path calls init cond post body
+    locals before).trans ?_
+  generalize (ops.statement F (path ++ [0]) calls nps ph init locals).run before = r
+  rcases r with ⟨why | out, after⟩
   · rfl
-  · cases out with
-    | normal l1 =>
-      show (ops.loop F (path ++ [1]) calls nps ph cond post body l1 >>= _).run after = forExit _
-      rw [AM.run_bind]
-      rcases (ops.loop F (path ++ [1]) calls nps ph cond post body l1).run after with ⟨why | out, final⟩
-      · rfl
-      · cases out with
-        | normal l | ret l =>
-          show (AM.lift (Solidity.Source.EM.lift (l.restore Γ)) >>= _).run final = _
-          rw [AM.run_bind, AM.lift_run]
-          simp only [forExit]
-          cases l.restore Γ <;> rfl
-        | _ => rfl
-    | _ => rfl
-
+  cases out <;> try rfl
+  dsimp only
+  generalize (ops.loop F (path ++ [1]) calls nps ph cond post body _).run after = q
+  rcases q with ⟨why | out, final⟩
+  · rfl
+  cases out <;> try rfl
+  all_goals (simp only [forExit, AM.run_bind, AM.lift_run]; cases Locals.restore _ _ <;> rfl)
 /-! ### Horizon: one unit per visit of the closed family -/
 
 variable (G : Glob E) (program : Solidity.Source.AssumptionV2.Program G.prog)
@@ -217,7 +182,9 @@ theorem family_while (cond : RExpr E Γ .bool) (body : SrcStmt E R M ⟨true, u�
     (family G program plan (n + 1)).statement F known path calls nps ph parent locals =
       whileLoop ((family G program plan n).statementCalls known) F nps ph path calls (lp := l) cond body
         locals := by
-  cases shape <;> rfl
+  cases shape
+  · exact Solidity.Source.AssumptionV2.whileIterationAtFuel G program plan n F known nps ph path calls _ _ locals
+  · rfl
 
 theorem family_do (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool)
     (shape : statementHead parent = .doWhile body cond) :
@@ -234,12 +201,15 @@ theorem family_for (init : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : ROptBool E
     (family G program plan (n + 1)).statement F known path calls nps ph parent locals =
       forLoop ((family G program plan n).statementCalls known) F nps ph path calls init cond post body
         locals := by
-  cases shape <;> rfl
+  cases shape
+  · exact Solidity.Source.AssumptionV2.forInitializerAtFuel G program plan n F known nps ph path calls _ _ _ _ locals
+  · rfl
 /-- A `for` visit at horizon `n + 1` reads condition, body and update at `n`. -/
 theorem family_loop (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
     (family G program plan (n + 1)).loop F known path calls nps ph cond post body locals =
       Solidity.Source.AssumptionV2.ForStep.run ((family G program plan n).forCalls known) F nps ph path
-        calls cond post body locals := rfl
+        calls cond post body locals :=
+  Solidity.Source.AssumptionV2.forIterationAtFuel G program plan n F known nps ph path calls cond post body locals
 end Source
 
 /-! ## Intrinsic -/
@@ -259,9 +229,8 @@ def intHead {α : Type} (exited : Bool) (read : TRes Bool) (stay enter : TRes α
 theorem loop_unfold (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ) :
     TRun.loop c h body σ =
       intHead false (c.evalT σ) (.ok ⟨σ, List.prefix_refl _⟩) (again c h body (body σ)) := by
-  unfold TRun.loop
-  rw [TLoop.run_unfold]
-  simp only [TLoop.step, intHead, Bool.false_eq_true, if_false]
+  rw [intrinsicLoopIterationResult]
+  simp only [intHead, Bool.false_eq_true, if_false]
   rcases c.evalT σ with e | (_ | _) <;> try rfl
   rcases body σ with e | o
   · rfl

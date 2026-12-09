@@ -537,3 +537,21 @@ example (hk : Solidity.Goals.elabKernelTotal) :
 #print axioms CalleeResidualV4.Constructor.productionV2_iff
 
 end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
+
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorModifierCounter.rename_preserves
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorModifierCounter.callee_preserves
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorModifierCounter.lower_fresh
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorStorageAssembly.unitOf_storageTyped
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorContextProvenance.unitOf_scope
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorContextProvenance.context_fields
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorContextProvenance.infer_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorContextProvenance.primitive_canonical
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorContextProvenance.primitive_unit_storageTyped
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement.callee_placement
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement.recursive_placement
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement.decoded_locals
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement.aligned_empty
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement.inferred_nil_block
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.spelled_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.infer_spelled_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.inferred_spelled_nil
