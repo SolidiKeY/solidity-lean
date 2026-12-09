@@ -1144,8 +1144,8 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     else { previous := cache.entries }
   { base with
     entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
-      simpa only [normalized, saved, forgetTask, ActiveMembership.normalizeTask_idem] using
-        Bool.and_eq_true_iff.mp h⟩, value.val, by
+      rw [show forgetTask saved = normalized from ActiveMembership.normalizeTask_idem task]
+      exact Bool.and_eq_true_iff.mp h⟩, value.val, by
       simpa only [saved, countSpec, derive_forget_active] using value.property⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
