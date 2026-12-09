@@ -748,6 +748,37 @@ primitive operations do not record history cuts or define statement-successor
 locals, scope/call cleanup, capture lifetime, guard policy or general location
 dispatch. The closed evaluator must supply that sequencing and provenance.
 
+The experimental `StoragePrimitives` companion reads the effective persistent or
+transient store selected by `E.transientRoot` at `F.this`. `SM.readCell` applies
+the existing default-value semantics; explicit raw clearing is not automatically
+a failed read. `readAt` reads before testing the requested type. `writeAt` tests
+the supplied value type before static-frame rejection and never reads the old
+cell. Successful `setCell` invokes exactly one closed `StorageOp`, even for
+clearing or an identical repeated value; readback retains pending values without
+projection. Complete run laws preserve every field outside the journal update,
+including snapshots, captures, heap, resource cursor and current history.
+`applyStorage` exposes only the existing closed operation datatype, not arbitrary
+account-update functions. Original-read compatibility compares the actual Source
+helper; successful overlay writes are not structurally equated to Source backing
+updates. Journal materialization, recursive reference copying, guard sequencing,
+recorded provenance and evaluator composition remain required.
+
+Storage frame laws now preserve raw cells and effective/default reads at a
+distinct path in the same frame, splitting both paths' transient classifications.
+A different address preserves the entire effective queried store, even at the
+same symbolic path. The monadic sequencing equations retain the state after the
+successful write on both subsequent read success and failure; static rejection
+skips the read. These are single-cell laws, not a disjointness claim for recursive
+copy operations or an independently established Source association.
+
+An explicitly executed rollback after one successful `applyStorage`/`setCell`,
+using that operation's actual predecessor journal/log lengths, returns the exact
+predecessor `StageState`. No reachability premise or projectability test is needed.
+The static branch skips rollback and returns its unchanged empty-revert state.
+These primitives do not record history, so this equation cannot erase entries
+recorded by later evaluator sequencing. It does not roll back earlier operand
+effects, restore heaps at call boundaries or select automatic cleanup for halts.
+
 `Visit.parameterCount` retains Source's `nps`, the parameter count used for
 return-slot offsets; it is not modifier fuel. Recursion horizons remain explicit
 arguments of execution and reachability laws, not fields of recorded visits.
