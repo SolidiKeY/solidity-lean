@@ -25,6 +25,18 @@ example {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.
     Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
   ElabKnotLaws.stableOfArms C _ hoistArm (stmtArm C p selected) callArm
 
+/-- The export route: a decrease at the export's own selected sites meets the
+predicate, and the export's transport gives the same whole-entry equality. -/
+example {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (k : DecodeKnot C) (s : RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decreases : ∀ site ∈ exportSites C k s sc st memo,
+      WellFoundedRelation.rel (μ site.entry site.scope) (μ (.stmt s) sc)) :
+    SelectedDecreasesAt C μ k s sc st memo ∧
+      knotF C k (.stmt s) sc st memo =
+        knotF C (cut μ (μ (.stmt s) sc) k) (.stmt s) sc st memo :=
+  ⟨.ofExport C μ k s sc st memo decreases, export_cut C μ k s sc st memo decreases⟩
+
 /-- Sites of a statement list are its own statements, at the list's reader. -/
 private def ListSite (sc : ElabScope) (ss : List RawStmt) (site : DecodeSite) : Prop :=
   site.scope = sc ∧ ∃ t ∈ ss, site.entry = .stmt t

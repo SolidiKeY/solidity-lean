@@ -84,7 +84,7 @@ def StmtSelectedDecreasesAt (p : Call → ElabScope → α) (s : RawStmt)
     (knotWith (ElabV3.weightedRank C p) C) s sc st memo
 
 /-- **The one assumption of the Stmt arm**: at every statement entry the weighted
-rank strictly decreases at the selected production sites, at their reached readers. -/
+rank strictly decreases at the sites of one selected certificate, at their recorded readers. -/
 def StmtSelectedDecreases (p : Call → ElabScope → α) : Prop :=
   ∀ s sc st memo, StmtSelectedDecreasesAt C p s sc st memo
 
