@@ -33,6 +33,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Correctness/Lowering/Total/CalleeSelection/Entries.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Examples/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
 | `Correctness/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Examples/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Correctness/Lowering/Total/ConstructorPlacement.lean` | [constructor-placement.md](unchecked-arithmetic.d/constructor-placement.md) |  |
@@ -76,6 +78,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | [e2b-flag-pipeline-receipt.md](unchecked-arithmetic.d/e2b-flag-pipeline-receipt.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | [e2b-flag-static-erasure.md](unchecked-arithmetic.d/e2b-flag-static-erasure.md) |  |
 | `Examples/Lowering/Total/FullDomain.lean` | [e2b-full-domain-binding.md](unchecked-arithmetic.d/e2b-full-domain-binding.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
+| `Examples/Lowering/Total/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomainCheckedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/ExpressionRoots.lean` | [e2b-full-domain-expression-roots.md](unchecked-arithmetic.d/e2b-full-domain-expression-roots.md) |  |
@@ -182,6 +186,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/AssumptionV2/EventApproximation/Family.lean` | [e2b-source-recursive-event-prefix.md](unchecked-arithmetic.d/e2b-source-recursive-event-prefix.md) |  |
 | `Examples/Source/AssumptionV2EventFamily.lean` | [e2b-source-recursive-event-prefix.md](unchecked-arithmetic.d/e2b-source-recursive-event-prefix.md) |  |
 | `Source/AssumptionV2/AggregateTraversal.lean`, `Examples/Source/AggregateTraversal.lean` | [e2b-source-recursive-trace.md](unchecked-arithmetic.d/e2b-source-recursive-trace.md) |  |
+| `Correctness/Lowering/Total/FrameSemanticAdapterV2/LiteralReadSync.lean` | [e2b-static-frame-literal-read-sync.md](unchecked-arithmetic.d/e2b-static-frame-literal-read-sync.md) |  |
+| `Examples/Lowering/Total/ExecutionObservation/FrameStaticLiteralReadSync.lean` | [e2b-static-frame-literal-read-sync.md](unchecked-arithmetic.d/e2b-static-frame-literal-read-sync.md) |  |
 | `Semantics/FrameExecution/Assignment.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FrameStatic.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
 | `Correctness/Lowering/Total/FrameSemanticAdapterV2.lean` | [e2b-static-frame-target.md](unchecked-arithmetic.d/e2b-static-frame-target.md) |  |
@@ -192,6 +198,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/LexicalScope.lean` | [e2b-versioned-decoder-lexical-scope.md](unchecked-arithmetic.d/e2b-versioned-decoder-lexical-scope.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
+| `Examples/Lowering/Total/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Contract.lean` | [e2c-loops-contract-rest.md](unchecked-arithmetic.d/e2c-loops-contract-rest.md) |  |
 | `Correctness/Lowering/Total/Relation.lean` | [e2c-loops-contract-rest.md](unchecked-arithmetic.d/e2c-loops-contract-rest.md) |  |
 | `Correctness/Lowering/Total/Coverage.lean` | [e2e-loops-coverage.md](unchecked-arithmetic.d/e2e-loops-coverage.md) |  |
@@ -475,6 +482,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Literal.lean` | [w2e-scalar-init-child-literal.md](unchecked-arithmetic.d/w2e-scalar-init-child-literal.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
@@ -489,6 +498,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | [w2s-inference-fuel.md](unchecked-arithmetic.d/w2s-inference-fuel.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals.lean` | [w3l-allocation-elab-intervals.md](unchecked-arithmetic.d/w3l-allocation-elab-intervals.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
@@ -549,14 +559,20 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoopIteration.lean` | [w3l-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-loop-iteration-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/BoundaryV2.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [w3l-straight-execution.md](unchecked-arithmetic.d/w3l-straight-execution.md) |  |
