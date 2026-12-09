@@ -388,4 +388,76 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   rw [eq, modifiedKnotF_tupleHoist] at h
   exact tupleHoistAction_height C args st st' memo memo' out h
 
+private def uncheckedObserver [FreshNames] (C : Contract) (P Q : SProg C) :
+    UncheckedPublicEntryV2.Callbacks C :=
+  { blockObserver C P Q with
+    statement := fun s sc st memo =>
+      if sc.unchecked then (blockObserver C P Q).statement s sc st memo
+      else .error "unchecked child lost its reader" }
+
+/-- Actual preprocessing reaches descended children in order, at the changed
+reader, and restores only context after their complete sequential effects. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) (P Q : SProg C) :
+    (UncheckedPublicEntryV2.step C (uncheckedObserver C P Q)).statement
+      (.unchecked [.eval [.num 0], .eval [.num 1]]) sc (Γ,counter) memo =
+    .ok ((P ++ Q, (Γ,(counter + 2) + 2)),
+      {memo with starts := ("block",counter + 2) ::
+        ("block",counter + Γ.length) :: memo.starts}) := by
+  have h := congrFun (step_correspondence C (uncheckedObserver C P Q))
+    (.stmt (.unchecked [.eval [.num 0], .eval [.num 1]]))
+  change toKnot C (UncheckedPublicEntryV2.step C (uncheckedObserver C P Q))
+    (.stmt (.unchecked [.eval [.num 0], .eval [.num 1]])) sc (Γ,counter) memo = _
+  rw [h, modifiedKnotF_unchecked]
+  unfold uncheckedAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.eval [.num 0], .eval [.num 1]] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run
+  · cases run
+  · cases run
+    change Except.ok (ε := String) ((P ++ (Q ++ []), (Γ,(counter + 2) + 2)),
+      {memo with starts := ("block",counter + 2) ::
+      ("block",counter + Γ.length) :: memo.starts}) = _
+    simp only [List.append_nil]
+
+/-- The descended construction propagates actual preprocessing refusal before
+requesting any arbitrary callback. -/
+example [FreshNames] (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    uncheckedAction C [.checked .checking []] sc (fun i sc' _ => k i sc') st memo =
+      .error "`checked { … }` inside `unchecked { … }`: its operations wrap there" := by
+  unfold uncheckedAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.checked .checking []] <;>
+    simp only [uncheckStmts] at run <;> cases run <;> rfl
+
+/-- A child failure survives actual successful preprocessing verbatim. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (err : String) :
+    uncheckedAction C [.eval [.num 0]] sc
+      (fun _ _ _ => throw err) st memo = .error err := by
+  unfold uncheckedAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.eval [.num 0]] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run <;> cases run <;> rfl
+
+/-- The descended callback receives the normalized wrapping operator, not the
+original source statement. Any other requested syntax fails this control. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) (P : SProg C) :
+    uncheckedAction C [.opAssign .add (.name "x") (.num 1)] sc
+      (fun i sc' _ => toKnot C {blockObserver C P P with statement := fun s =>
+        match s with
+        | .opAssign .addW (.name "x") (.num 1) => pure P
+        | _ => throw "callback received unprepared syntax"} i sc') (Γ,counter) memo =
+      .ok ((P, (Γ,counter)), memo) := by
+  unfold uncheckedAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.opAssign .add (.name "x") (.num 1)] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run
+  · cases run
+  · cases run
+    change Except.ok (ε := String) ((P ++ [], (Γ,counter)), memo) = _
+    simp only [List.append_nil]
+
 end Solidity.ModifiedCallbackClosureV2.Controls

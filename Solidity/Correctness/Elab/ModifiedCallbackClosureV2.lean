@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.KnotV2
@@ -231,5 +232,34 @@ theorem modifiedKnotF_tupleHoist (C : Contract)
     (sc : ElabScope) :
     modifiedKnotF C k (.hoist (.tuple args)) sc = tupleHoistAction C args := by
   rfl
+
+/-- Concrete unchecked execution: the actual preprocessing descent is proved,
+not supplied by this action's caller. Final shared-rank reconciliation remains. -/
+def uncheckedAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) :=
+  uncheckedActionWith C ss sc
+    (fun out s run member =>
+      UncheckedNegationEntryV2.unchecked_child_rank C sc ss out s run member) recur
+
+/-- Whole-action correspondence includes actual preprocessing failure, changed
+child reader, sequential effects, successful context restoration and errors. -/
+theorem modifiedKnotF_unchecked (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.unchecked ss)) sc =
+      uncheckedAction C ss sc (fun i sc' _ => k i sc') := by
+  funext st memo
+  change knotF C k (.stmt (.unchecked ss)) sc st memo = _
+  rw [ElabAgree.StmtConditional.knotF_unchecked]
+  unfold uncheckedAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts ss with
+  | error err => rfl
+  | ok out =>
+    dsimp only
+    rw [sequenceMembers_eq C out (fun s => k (.stmt s))]
+    rfl
 
 end Solidity.ModifiedCallbackClosureV2

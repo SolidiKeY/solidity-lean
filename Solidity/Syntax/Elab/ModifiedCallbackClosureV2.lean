@@ -219,4 +219,27 @@ theorem tupleHoistAction_height (C : Contract) (args : List RawExpr)
     ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.tuple args) := by
   cases h
 
+/-- Execute actual unchecked preprocessing and request only normalized children.
+The downstream specialization supplies the published descent proof; it is not
+an admission hypothesis on the concrete action or eventual public closure. -/
+def uncheckedActionWith (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (descend : ∀ out s, uncheckStmts ss = .ok out → s ∈ out →
+      WellFoundedRelation.rel
+        (ElabV2.rank C (.stmt s) {sc with unchecked := true, top := false})
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc))
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) :=
+  match run : uncheckStmts ss with
+  | .error err => throw err
+  | .ok out => do
+    let (Γ, _) ← get
+    let P ← sequenceMembers C out (fun s member =>
+      recur (.stmt s) {sc with unchecked := true, top := false}
+        (descend out s run member))
+    let (_, n) ← get
+    set (Γ, n)
+    pure P
+
 end Solidity.ModifiedCallbackClosureV2
