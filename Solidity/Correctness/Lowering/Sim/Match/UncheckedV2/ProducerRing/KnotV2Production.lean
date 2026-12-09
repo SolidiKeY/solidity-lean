@@ -4,8 +4,8 @@ import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 
 /-! The local ring fragment at the totalized producer `elabStmtPV2`, for every measure `μ`.
 A given successful run is traced through each measure cut to the capture helpers. The
-unsigned receipt exists at every measure; the signed one under three named admissions of
-`μ`. Nothing is claimed about the public `elabStmtP`. -/
+unsigned receipt exists at every measure; the signed one and the `unchecked` wrapper under
+named admissions of `μ`. Nothing is claimed about the public `elabStmtP`. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
 open Solidity.ElabAgree
@@ -308,6 +308,33 @@ theorem binop_uint_eq (level : α) (op : RingOp) (a b : String) (sc : ElabScope)
     simp only [wordPair, order, Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind]
   · exact bind_eq (leaf b wb _ _) fun _ _ _ _ => bind_eq (leaf a wa _ _) fun _ _ _ _ => rfl
   · exact bind_eq (leaf a wa _ _) fun _ _ _ _ => bind_eq (leaf b wb _ _) fun _ _ _ _ => rfl
+
+/-- The explicit `unchecked` wrapper, entered from any scope: when the measure puts the
+rewritten assignment (in the unchecked, non-top scope) below the wrapper, its V2 block run
+is the inner block run with the outer context restored. -/
+theorem wrapper_eq (op : RingOp) (d a b : String) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo)
+    (below : WellFoundedRelation.rel
+      (μ (.stmt (rawAssignment op d a b)) {sc with unchecked := true, top := false})
+      (μ (.stmt (.unchecked [originalAssignment op d a b])) sc)) :
+    elabStmtsPV2 μ K [.unchecked [originalAssignment op d a b]] sc st memo =
+      (elabStmtsPV2 μ K [rawAssignment op d a b] {sc with unchecked := true, top := false}
+        st memo >>= fun r => pure ((r.1.1 ++ [], (st.1, r.1.2.2)), r.2)) := by
+  change (elabStmtPV2 μ K _ sc st memo >>= fun p => _) = _
+  rw [elabStmtPV2, knot_eq, StmtConditional.knotF_unchecked,
+    show uncheckStmts [originalAssignment op d a b] = .ok [rawAssignment op d a b] from
+      uncheck_assignment op d a b]
+  have agree := elabBranchWith_agree K (fun t => ElabV2.cut μ _ (knotWith μ K) (.stmt t))
+    (elabStmtPV2 μ K) {sc with unchecked := true} [rawAssignment op d a b] (fun s hs st m => by
+      cases List.mem_singleton.mp hs
+      exact congrFun (congrFun (cut_eq μ K _ _ _ _ below) st) m) st memo
+  change (elabBranchWith K _ _ _ st memo >>= _) = _
+  rw [agree]
+  cases inner : elabStmtsPV2 μ K [rawAssignment op d a b]
+    {sc with unchecked := true, top := false} st memo <;>
+  · change ((elabStmtsPV2 μ K _ _ st memo >>= _) >>= _) = _
+    rw [inner]
+    rfl
 
 section Signed
 variable (Γ : ECtx) (d a b : String) (bits k : Nat)
