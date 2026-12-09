@@ -324,8 +324,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
+| `Solidity/Correctness/Frontend/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
+| `Solidity/Examples/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/RationalParse.lean` | [f1e-rational-parse-literals.md](frontend.d/f1e-rational-parse-literals.md) |  |
 | `Examples/ValidatorsExercised/RationalParse.lean` | [f1e-rational-parse-literals.md](frontend.d/f1e-rational-parse-literals.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
+| `Examples/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |

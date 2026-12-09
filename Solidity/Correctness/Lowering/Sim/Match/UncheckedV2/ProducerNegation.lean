@@ -4,7 +4,8 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 
 /-! Capture-preserving adapters for the unchecked signed-negation producer.
 These equations retain both producer temporaries and the complete target state.
-The receipt-derived producer equation and Source simulation are separate obligations.
+Source simulation is derived for repaired-helper placement; the installed public-entry
+receipt and remaining conversion families are separate obligations.
 -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerNegation
 
@@ -189,10 +190,9 @@ theorem captures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
 #print axioms captures_matching
 #print axioms captures_simulates
 open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
-/-- Exact raw producer lookup and actual Source resolution select the same
-aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
-the mapping is derived from the retained spelling order, not assumed. -/
-theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+/-- Shared raw-slot proof for arbitrary naming instances, including the default
+instance retained by the public mapping theorem. -/
+private theorem raw_local_mapped_with [FreshNames] (E : Source.Env) (names : List String) (scope : Option String)
     (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
     (aligned : Aligned m) (retained : locals.map Prod.fst = names)
     {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
@@ -211,7 +211,97 @@ theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option 
   exact ⟨input, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 input
     ((aligned.positional source).trans (Option.some.inj position).symm)⟩
 
+
+open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
+/-- Exact raw producer lookup and actual Source resolution select the same
+aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
+the mapping is derived from the retained spelling order, not assumed. -/
+theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
+    (resolved : E.resolve names scope x = some (.loc source.toNat))
+    (bits : Nat) (metadata : List (String × Nat))
+    (found : Semantics.lookupBy x locals = some (.val .int bits metadata)) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals x = some ⟨.val .int bits metadata,input⟩ ∧
+      m.slot source = ⟨.val .int,input⟩ := by
+  exact raw_local_mapped_with E names scope locals m aligned retained source x
+    resolved bits metadata found
+
 #print axioms raw_local_mapped
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Source resolution and representation derive the canonical read of the
+actual raw-selected producer operand. No mapped-index or target-read equality
+is assumed; arbitrary metadata and raw spelling collisions are retained. -/
+theorem raw_operand_run (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    (src : Source.EMState E srcΓ) (target : State C locals.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (source : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (name : String)
+    (resolved : E.resolve names scope name = some (.loc source.toNat))
+    (metadata : List (String × Nat))
+    (found : Semantics.lookupBy name locals = some (.val .int bits metadata))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : src.1.get source = .int x hx) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals name = some ⟨.val .int bits metadata,input⟩ ∧
+      (Val.simple (.local input) : Val C locals.toNCtx.ctx .int).evalT target =
+        .ok (integerValue (SignedWidthCasts.ty bits valid) x hx) := by
+  obtain ⟨input, selected, mapped⟩ := raw_local_mapped E names scope locals m
+    aligned retained source name resolved bits metadata found
+  have family := integerFamily m src.1 target.env related (SignedWidthCasts.ty bits valid)
+    (fun _ : Unit => source) (fun _ => input) (fun _ => mapped)
+  exact ⟨input, selected, congrArg Except.ok (family.read () x hx read)⟩
+
+#print axioms raw_operand_run
+
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Source resolution derives both physical indices in the actual producer and
+its chain placement. The real destination fit check and every elaboration state
+remain in the equation; this helper boundary is not a public-entry receipt. -/
+theorem placed_from_source [FreshNames] (E : Source.Env) (names : List String)
+    (scope : Option String) (locals : ECtx) {srcΓ : Source.RCtx}
+    (m : ContextMap srcΓ locals.toNCtx.ctx) (aligned : Aligned m)
+    (retained : locals.map Prod.fst = names)
+    {operandTy destTy : Source.STy}
+    (operand : Source.Idx srcΓ operandTy) (dest : Source.Idx srcΓ destTy)
+    (a d : String)
+    (ar : E.resolve names scope a = some (.loc operand.toNat))
+    (dr : E.resolve names scope d = some (.loc dest.toNat))
+    (bits destBits counter : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (am dm : List (String × Nat))
+    (ha : Semantics.lookupBy a locals = some (.val .int bits am))
+    (hd : Semantics.lookupBy d locals = some (.val .int destBits dm))
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    ∃ input out : Idx locals.toNCtx.ctx (.val .int),
+      m.slot operand = ⟨.val .int,input⟩ ∧ m.slot dest = ⟨.val .int,out⟩ ∧
+      let j := UncheckedNegationProducerV2.start C locals sc d a counter
+      let y := toString (Var.fresh "se" (j+1))
+      let after : ECtx := (y,.val .int bits)::
+        (toString (Var.fresh "se" j),.val .uint 256)::locals
+      UncheckedNegationProducerV2.placedRaw C rc bits d a sc locals counter memo = (do
+        fitCheck C after .int destBits (.name y)
+        pure ((⟨.val .int::.val .uint::locals.toNCtx.ctx,
+          captures (.fresh "se" j) (.fresh "se" (j+1)) out
+            (.unop .toUint rfl rfl (.simple (.local input)))
+            (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))⟩,
+          (after,j+2)),memo)) := by
+  obtain ⟨input, selectedInput, mappedInput⟩ := raw_local_mapped_with E names scope locals m
+    aligned retained operand a ar bits am ha
+  obtain ⟨out, selectedOutput, mappedOutput⟩ := raw_local_mapped_with E names scope locals m
+    aligned retained dest d dr destBits dm hd
+  refine ⟨input, out, mappedInput, mappedOutput, ?_⟩
+  exact UncheckedNegationProducerV2.placedRaw_run C rc locals d a bits destBits counter
+    valid am dm input out selectedInput selectedOutput sc memo
+
+#print axioms placed_from_source
 
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
@@ -287,9 +377,128 @@ theorem source_resolved (Q : Source.Ctx) (L : List (String × Source.STy))
         (Source.Idx.ofGet? _ di dt) (Source.Idx.ofGet? _ ai ah)
         (.inl (integer_identity Q.env _)) := rfl
 
+
+/-- The actual fit check accepts a newest signed capture in a destination at
+least as wide. No fit-success equation is required from the caller. -/
+theorem fit_capture_widen [FreshNames] (C : Contract) (locals : ECtx)
+    (name : String) (bits destBits : Nat) (le : bits ≤ destBits) :
+    fitCheck C ((name, .val .int bits) :: locals) .int destBits (.name name) = .ok () := by
+  have found : Semantics.lookupBy name ((name, .val .int bits) :: locals) =
+      some (.val .int bits) := by simp [Semantics.lookupBy]
+  have ty := UncheckedQuotRemProducerV2.raw_name_type C _ name .int bits [] found
+  simp [fitCheck, RawExpr.litVal?, ty, Nat.not_lt_of_ge le]
+  rfl
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Actual repaired-helper placement and all four simulation guarantees for
+same-width signed locals. Both slot selection and emitted syntax are derived;
+fit checking and identity conversion are discharged. Public-entry selection and
+remaining conversion families are separate obligations, not exclusions here. -/
+theorem placed_simulates [FreshNames] {E : Source.Env} {R : List Source.STy} {M : Bool}
+    (names : List String) (scope : Option String) (locals : ECtx) {srcΓ : Source.RCtx}
+    (m : ContextMap srcΓ locals.toNCtx.ctx) (aligned : Aligned m)
+    (retained : locals.map Prod.fst = names)
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (target : State C locals.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (glob : diagramV3.globRel src.2 target) (frame : FrameRel G F target)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (operand dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (a d : String)
+    (ar : E.resolve names scope a = some (.loc operand.toNat))
+    (dr : E.resolve names scope d = some (.loc dest.toNat))
+    (am dm : List (String × Nat))
+    (ha : Semantics.lookupBy a locals = some (.val .int bits am))
+    (hd : Semantics.lookupBy d locals = some (.val .int bits dm))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : src.1.get operand = .int x hx)
+    (rc : ElabRec C) (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
+    let j := UncheckedNegationProducerV2.start C locals sc d a counter
+    let after : ECtx := (toString (Var.fresh "se" (j+1)),.val .int bits)::
+      (toString (Var.fresh "se" j),.val .uint 256)::locals
+    let run := fun n => (Source.execS G F n nps ph
+      (negationBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) dest operand
+        (.inl (integer_identity E _))) src.1).run (.nil,src.2)
+    ∃ program : Prog C locals.toNCtx.ctx (.val .int::.val .uint::locals.toNCtx.ctx),
+      UncheckedNegationProducerV2.placedRaw C rc bits d a sc locals counter memo =
+        .ok ((⟨_,program⟩,(after,j+2)),memo) ∧
+      (∀ n, (run n).1 ≠ .error .timeout →
+        diagramV3.Final m (.drop (.drop .refl)) (run n)
+          (program.runF (diagramV3.fuel n) target)) ∧
+      (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+      (∀ n, program.runF n target ≠ .error .diverge →
+        ∃ j, diagramV3.Final m (.drop (.drop .refl)) (run j) (program.runF n target)) ∧
+      (∀ n, ∃ post, program.runF n target = .ok post ∧ FrameRel G F post.st) := by
+  obtain ⟨input, out, readMap, destMap, placed⟩ := placed_from_source E names scope locals m
+    aligned retained operand dest a d ar dr bits bits counter valid am dm ha hd rc sc memo
+  dsimp only at placed ⊢
+  rw [fit_capture_widen C _ _ bits bits (Nat.le_refl bits)] at placed
+  simp only [bind, Except.bind, pure, Except.pure] at placed
+  refine ⟨_,placed,?_⟩
+  exact captures_simulates (R := R) (M := M) G F nps ph src target m related glob frame
+    bits valid operand dest input out readMap destMap (.inl (integer_identity E _))
+    x hx read (.fresh "se" (UncheckedNegationProducerV2.start C locals sc d a counter))
+    (.fresh "se" (UncheckedNegationProducerV2.start C locals sc d a counter+1))
+
+#print axioms placed_simulates
+
 #print axioms integer_identity
 #print axioms source_spelled
 #print axioms source_resolved
 
 #print axioms captures_run
+
+open Solidity.Lowering.V07 in
+/-- Signed widening is admitted by the actual Source implicit-conversion rule.
+The width ordering describes this local conversion family, not a parent premise. -/
+theorem signed_widen_allowed (bits destBits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (destValid : destBits % 8 = 0 ∧ 8 ≤ destBits ∧ destBits ≤ 256)
+    (le : bits ≤ destBits) :
+    (SignedWidthCasts.ty bits valid).implicit (SignedWidthCasts.ty destBits destValid) = true := by
+  simp [Source.IntTy.implicit, SignedWidthCasts.ty, le]
+
+open Solidity.Lowering.V07 in
+/-- Integer widening retains the complete interpreter state, including the
+same-type shortcut. Its range proof comes from the published conversion rule. -/
+theorem integer_conversion_run {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ)
+    (t u : Source.IntTy) (allowed : t.implicit u = true)
+    (x : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) :
+    (Source.convRV F fuel (.int u) (.val (.int x hx))).run src =
+      (.ok (.val (.int x (implicit_integer_range t u allowed x hx))),src) := by
+  by_cases same : t = u
+  · subst u
+    simp only [Source.convRV]
+    rfl
+  · unfold Source.convRV
+    rw [dif_neg (by intro h; exact same (Source.STy.int.inj h))]
+    change (do
+      let value ← Source.EM.lift (Source.convVal (.int u) (.int x hx : Source.Val E.layout (.int t)))
+      pure (Source.RVal.val value)).run src = _
+    rw [implicit_integer_run t u allowed x hx]
+    rfl
+
+open Solidity.Lowering.V07 in
+/-- Negation wraps at the operand width before the assignment widens it.
+In particular, widening does not turn a wrapped signed minimum positive. -/
+theorem widening_negation_conversion {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ)
+    (bits destBits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (destValid : destBits % 8 = 0 ∧ 8 ≤ destBits ∧ destBits ≤ 256)
+    (le : bits ≤ destBits) (x : Int) :
+    let t := SignedWidthCasts.ty bits valid
+    let u := SignedWidthCasts.ty destBits destValid
+    let allowed := signed_widen_allowed bits destBits valid destValid le
+    (Source.convRV F fuel (.int u) (.val (Source.intWrap t (-x)))).run src =
+      (.ok (.val (.int (t.wrap (-x))
+        (implicit_integer_range t u allowed (t.wrap (-x)) (t.wrap_mem (-x))))),src) := by
+  exact integer_conversion_run F fuel src _ _
+    (signed_widen_allowed bits destBits valid destValid le) _ _
+
+#print axioms widening_negation_conversion
+#print axioms fit_capture_widen
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerNegation
