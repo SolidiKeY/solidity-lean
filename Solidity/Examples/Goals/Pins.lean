@@ -252,32 +252,45 @@ run_cmd withoutModifyingEnv do
       induction entries with
       | nil => rfl
       | cons entry rest ih =>
-        rcases entry with ⟨ef, et, es, er, ep⟩
+        rcases entry with ⟨ef, et, es, er, ep, hn⟩
+        have bridge (a b : Task) (h : a = b)
+            (support : { flag : Bool // flag = true →
+              (sameLocals a.locals a.locals).isSome = true ∧
+              (sameExpr a.expression a.expression).isSome = true }) :
+            ($same:ident) (($forget:ident) task) b
+                ⟨support.val, fun hs => h ▸ support.property hs⟩ =
+              (($same:ident) (($forget:ident) task) a support).map
+                (fun w => (⟨h ▸ w.down⟩ : PLift (ActiveMembership.TaskRel (($forget:ident) task) b))) := by
+          cases h
+          cases ($same:ident) (($forget:ident) task) a support with
+          | none => rfl
+          | some witness => cases witness; rfl
+        have transported := bridge (($forget:ident) et) et hn es
         by_cases hf : fuel = ef
         · cases hc : ($same:ident) (($forget:ident) task)
               (($forget:ident) et) es with
           | none =>
-            simpa only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
+            simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
           | some witness =>
             cases witness
-            simp only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte]
+            simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte]
         · by_cases hle : ef ≤ fuel
           · cases er with
             | error err =>
-              simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+              simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
             | ok result =>
               cases result with
               | none =>
-                simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+                simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
               | some n =>
                 cases hc : ($same:ident) (($forget:ident) task)
                     (($forget:ident) et) es with
                 | none =>
-                  simpa only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
+                  simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
                 | some witness =>
                   cases witness
-                  simp only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
-          · simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
+                  simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
+          · simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
 
 /-! Reusing prepared inference preserves its complete cache update and returned value. -/

@@ -1089,6 +1089,7 @@ private structure Entry (env : Environment) where
     (sameExpr (forgetTask task).expression (forgetTask task).expression).isSome = true }
   result : Except Error (Option Nat)
   proof : countSpec env fuel task = result
+  normalized : forgetTask task = task
 private structure Cache (env : Environment) where
   entries : Std.HashMap UInt64 (List (Entry env)) := {}
   count : Nat := 0
@@ -1114,22 +1115,29 @@ private def find (env : Environment) (fuel : Nat) (task : Task)
     List (Entry env) → Option (Counted env fuel task)
   | [] => none
   | entry :: rest =>
+    let support : { flag : Bool // flag = true →
+        (sameLocals entry.task.locals entry.task.locals).isSome = true ∧
+        (sameExpr entry.task.expression entry.task.expression).isSome = true } :=
+      ⟨entry.selfSupport.val, fun h => by
+        exact entry.normalized ▸ entry.selfSupport.property h⟩
     if hf : fuel = entry.fuel then
-      match sameTaskModulo prepared.val (forgetTask entry.task) entry.selfSupport with
+      match sameTaskModulo prepared.val entry.task support with
       | none => find env fuel task prepared rest
       | some ⟨ht⟩ => some ⟨entry.result, by
           rw [prepared.property] at ht
           cases hf
-          exact (count_eq_of_active_membership env entry.fuel task entry.task ht).trans entry.proof⟩
+          exact (count_eq_of_active_membership env entry.fuel task entry.task (by
+            simpa only [entry.normalized] using ht)).trans entry.proof⟩
     else if hle : entry.fuel ≤ fuel then
       match hr : entry.result with
       | .ok (some n) =>
-        match sameTaskModulo prepared.val (forgetTask entry.task) entry.selfSupport with
+        match sameTaskModulo prepared.val entry.task support with
         | none => find env fuel task prepared rest
         | some ⟨ht⟩ => some ⟨.ok (some n), by
             rw [prepared.property] at ht
             have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
-            exact (count_eq_of_active_membership env fuel task entry.task ht).trans hs⟩
+            exact (count_eq_of_active_membership env fuel task entry.task (by
+              simpa only [entry.normalized] using ht)).trans hs⟩
       | _ => find env fuel task prepared rest
     else find env fuel task prepared rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
@@ -1145,7 +1153,8 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
       rw [show forgetTask saved = normalized from ActiveMembership.normalizeTask_idem task]
       exact Bool.and_eq_true_iff.mp h⟩, value.val, by
-      simpa only [saved, countSpec, derive_forget_active] using value.property⟩ ::
+      simpa only [saved, countSpec, derive_forget_active] using value.property,
+      ActiveMembership.normalizeTask_idem task⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
 private structure State (env : Environment) where
