@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.UncheckedNegationEntryV2
+import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 
 /-! Symbolic controls for the additive functional boundary; no recursive public
 entry, Source simulation, or external runtime acceptance is claimed. -/
@@ -53,6 +53,7 @@ variable [FreshNames] (C : Contract)
 #check functional_publicDecode_output_potential
 #check erc7201_output_potential
 #check functional_erc7201_output_potential
+#check functional_standardEncode_output_potential
 #check erc7201_request_potential_lt
 #check decode_request_potential_lt
 #check functional_modifiedKnotF
