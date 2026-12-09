@@ -297,6 +297,7 @@ import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
+import Solidity.Examples.ElabTotal.CallArmConditional
 import Solidity.Examples.ElabTotal.CallBodyCut
 import Solidity.Examples.ElabTotal.CallDispatchCaptures
 import Solidity.Examples.ElabTotal.CallDispatchConditional
