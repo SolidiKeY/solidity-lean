@@ -1312,4 +1312,47 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
 
 #print axioms ProducerPower.unsigned_assignment_result
 
+/-- A missing exponent does not displace the earlier destination-fit refusal;
+no operand read or state update is reached. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .uint, .val .uint]) :
+    executeUnsigned [("z", .val .uint 8), ("a", .val .uint 16)]
+      "z" "a" "missing" rc scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "missing"
+    16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+/-- A parsed destination collision with a signed slot is still preceded by
+the raw-width fit check, even when the exponent is also signed. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint]) :
+    executeUnsigned [("se01", .val .int 8), ("se1", .val .uint 8), ("a", .val .uint 16)]
+      "se1" "a" "se01" rc scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("se01", .val .int 8), ("se1", .val .uint 8), ("a", .val .uint 16)]
+    "se1" "a" "se01" 16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+/-- The native-width base branch refuses uint248 before a parsed base collision
+can expose the earlier signed slot. The diagnostic remains exactly uint. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeUnsigned [("se01", .val .int 256), ("se1", .val .uint 256),
+      ("z", .val .uint 248), ("b", .val .uint 8)]
+      "z" "se1" "b" rc scope counter memo state =
+      .error "a uint where a uint248 is expected: write uint248(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("se01", .val .int 256), ("se1", .val .uint 256),
+      ("z", .val .uint 248), ("b", .val .uint 8)]
+    "z" "se1" "b" 256 248 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+#print axioms ProducerPower.unsigned_assignment_fit_error
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
