@@ -5,49 +5,39 @@ import Solidity.Goals.ElabTotal
 /-!
 # Elaboration-side fresh-counter facts of successful runs (w3l-allocation-elab-intervals)
 
-Invariants of runs of the elaborator's own terms, threaded through all three
-state layers (scope, locals with counter, memo). No scope relation, protected
-list or allocation relation is defined here.
+Facts of runs of the elaborator's own terms through all three state layers
+(scope, locals with counter, memo). No scope relation, protected list or
+allocation relation is defined.
 
-## Proved
+Proved:
+* `freshCapture_ran`, `fresh_spelling_inj`: one allocation site; supported
+  spellings are equal only at one base and index (`FreshNames.roundTrip`).
+* `bracket_ran`, and by `hk`'s `ElabKernelNames` `elabCallRet_ran`: a successful
+  `elabCallRet` is its core between `CallMemo.enter` and `CallMemo.leave`.
+  Unshared: from the caller's state. First shared call: the same, the start
+  recorded. Memo hit: the core runs from the recorded start, memo unchanged,
+  and the caller ends at `max end n` (`elabCallRet_hit_le`: (a), no hypothesis
+  on the core). The core's own allocations are not characterized.
+* `inlinedBody_ran` (every record): `calleeBody`, then the record's block in the
+  frame from `k₁` under `bodyScope`; the caller's locals after are those passed.
+* `calleeBody_keeps` (no hypothesis): preparing a callee's body, with
+  `renameStmts` (callee-local rebinding) and `wrapMods`, keeps locals and memo
+  and does not lower the counter.
 
-* **Sites**: `freshCapture_ran` (the identifier is `.fresh base n`, the counter
-  `n + 1`, nothing else moves) and `fresh_spelling_inj` (two supported
-  spellings are equal only at one base and index, by `FreshNames.roundTrip`).
-* **The call bracket**, at every record and, by `hk`'s `ElabKernelNames`, at
-  the knot (`elabCallRet_ran`): a successful `elabCallRet` is its core run
-  between `CallMemo.enter` and `CallMemo.leave`. Unshared: from the caller's
-  state. First shared call: the same, the memo extended by the callee's start.
-  Memo hit: the core runs from the recorded start with the memo unchanged and
-  the caller ends at `max end n`; its identifiers are numbered from the first
-  call's start, not from `n`. `elabCallRet_hit_le` and `elabCallRet_le` give
-  (a) there.
-* **The inlined body** (`inlinedBody_ran`, every record): `calleeBody`, then
-  the record's block in the frame from `k₁` under the scope that records
-  `(k₀, k₁)`; the caller's locals afterwards are exactly the ones passed.
-* **Callee-local rebinding** (`renameStmts_grows`, from `hk`'s
-  `ElabKernelHelpers`): every successful `renameStmts` keeps the counter.
-* **Blocks** (`elabStmtsP_ran`): a block's run is its statements' runs in
-  sequence, so `Grows` passes from `elabStmtP` to `elabStmtsP`.
+Not proved: (a)–(d) for a whole run of `elabStmtP`, `hoist` or
+`elabCallRetCore`. `ElabKernelInduction` constrains five fields and its step
+ranges over every record; an arm calling another field (`elabBranch`,
+`elabCall`, …) has no hypothesis on it, and the step instantiated at the
+counter predicate is false (`grows_step_refuted`, example file). No other
+route from `elabKernelTotal` was found: its equations would need a
+well-founded measure of the knot, which is open (`Syntax/Elab/MeasureV3.lean`).
+This is not a proof that (a) is underivable.
 
-## Not proved, and why
-
-Facts (a)–(d) for a whole run of `elabStmtP`, `hoist` or `elabCallRetCore` are
-**not** derived. `ElabKernelInduction` constrains five fields and its step
-ranges over every record; an arm that calls another field (`elabBranch`,
-`elabCall`, `hoistTop`, …) has no hypothesis on it, and the step at the
-counter predicate is refutable (kernel-checked in the example file,
-`grows_step_refuted`). The equations alone do not give induction over runs
-(the knot's measure is open, `Syntax/Elab/MeasureV3.lean`). What is needed is
-an induction clause over the three generators (as `CompositionV2.AssembledInduction`)
-or the knot's totalization; neither is a clause of `elabKernelTotal` today.
-
-Three patterns of the source bound what (b) and (c) can say (controls in the
-example file): the ternary probe (`hoistWith`) restores the saved state after a
-capture, so the same index is issued twice in one run; a memo hit renumbers
-from the first call's start, so a second call issues the first call's
-identifiers again; a recursive frame is elaborated by a nested run from `k₁`
-with an empty memo, once per depth, with the same identifiers.
+Source patterns that bound (b) and (c), read off the source and not proved of
+the knot: the ternary probe (`hoistWith`) restores the saved state after a
+capture, so an index can be issued twice; a memo hit renumbers from the first
+call's start; a recursive frame is elaborated by a nested run from `k₁` with an
+empty memo.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
@@ -58,10 +48,6 @@ open Semantics
 abbrev run {α : Type} (x : ElabM α) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
     Except String ((α × (ECtx × Nat)) × CallMemo) :=
   ((x.run sc).run st).run m
-
-/-- Every successful run keeps the fresh counter (fact (a) of one term). -/
-def Grows {α : Type} (x : ElabM α) : Prop :=
-  ∀ sc st m b st' m', run x sc st m = .ok ((b, st'), m') → st.2 ≤ st'.2
 
 theorem bind_ran {α β : Type} (x : ElabM α) (f : α → ElabM β) (sc : ElabScope)
     (st : ECtx × Nat) (m : CallMemo) (r : (β × (ECtx × Nat)) × CallMemo) :
@@ -75,35 +61,12 @@ theorem bind_ran {α β : Type} (x : ElabM α) (f : α → ElabM β) (sc : ElabS
     obtain ⟨⟨b, st'⟩, m'⟩ := v
     exact ⟨fun k => ⟨b, st', m', rfl, k⟩, fun ⟨_, _, _, k, k'⟩ => by cases k; exact k'⟩
 
-theorem grows_pure {α : Type} (a : α) : Grows (pure a : ElabM α) := by
-  intro sc st m b st' m' h; cases h; exact Nat.le_refl _
-
-theorem grows_bind {α β : Type} {x : ElabM α} {f : α → ElabM β} (hx : Grows x)
-    (hf : ∀ a, Grows (f a)) : Grows (x >>= f) := by
-  intro sc st m b st' m' h
-  obtain ⟨a, st1, m1, h1, h2⟩ := (bind_ran x f sc st m _).1 h
-  exact Nat.le_trans (hx _ _ _ _ _ _ h1) (hf a _ _ _ _ _ _ h2)
-
-theorem grows_throw {α : Type} (e : String) : Grows (throw e : ElabM α) :=
-  fun _ _ _ _ _ _ h => nomatch h
-
-theorem grows_lift {α : Type} (x : Except String α) : Grows (ElabM.lift x) := by
-  intro sc st m b st' m' h
-  cases x with
-  | error e => cases h
-  | ok a => cases h; exact Nat.le_refl _
-
 /-- **An allocation site**: the identifier's index is the counter before, the
 counter after is one more, and neither locals nor memo move. -/
 theorem freshCapture_ran {base : String} {sc : ElabScope} {st st' : ECtx × Nat}
     {m m' : CallMemo} {x : Var} (h : run (freshCapture base) sc st m = .ok ((x, st'), m')) :
     x = .fresh base st.2 ∧ st' = (st.1, st.2 + 1) ∧ m' = m := by
   cases h; exact ⟨rfl, rfl, rfl⟩
-
-theorem grows_freshCapture (base : String) : Grows (freshCapture base) := by
-  intro sc st m b st' m' h
-  obtain ⟨_, rfl, _⟩ := freshCapture_ran h
-  exact Nat.le_succ _
 
 /-- Two supported fresh spellings agree only at one base and one index. -/
 theorem fresh_spelling_inj [FreshNames] {b b' : String} {i j : Nat}
@@ -171,9 +134,6 @@ theorem bracket_ran {α : Type} (shared : Bool) (f : String) (selfFrame : Bool) 
 def Keeps {α : Type} (x : ElabM α) : Prop :=
   ∀ sc st m b st' m', run x sc st m = .ok ((b, st'), m') → st'.1 = st.1 ∧ st.2 ≤ st'.2 ∧ m' = m
 
-theorem Keeps.grows {α : Type} {x : ElabM α} (h : Keeps x) : Grows x :=
-  fun sc st m b st' m' r => (h sc st m b st' m' r).2.1
-
 theorem keeps_pure {α : Type} (a : α) : Keeps (pure a : ElabM α) := by
   intro sc st m b st' m' h; cases h; exact ⟨rfl, Nat.le_refl _, rfl⟩
 
@@ -210,8 +170,7 @@ theorem keeps_forIn {α β : Type} (l : List α) (init : β) (f : α → β → 
     | done b => exact keeps_pure _
     | yield b => exact ih b
 
--- One step of a `Keeps` proof over a `do` block; `tail`, `ih` and `h` are the
--- induction's (unhygienic on purpose).
+-- One `Keeps` step over a `do` block; `tail`, `ih`, `h` are the induction's (unhygienic).
 set_option hygiene false in
 local macro "keeps_step" : tactic => `(tactic| first
   | with_reducible exact keeps_pure _ | with_reducible exact keeps_throw _
@@ -314,14 +273,14 @@ theorem wrapMods_keeps [FreshNames] (C : Contract) (body : List RawStmt)
 
 /-- **A callee's body, prepared** (`renameStmts`, `lowerLoops`, `lowerReturns`,
 `wrapMods`, `freshenBlocks`): the caller's locals and memo are kept and the
-counter does not decrease; its allocations are the callee-local identifiers. -/
+counter does not decrease. -/
 theorem calleeBody_keeps [FreshNames] (C : Contract) (d : FunDecl) (ρ : List (String × String))
     (ctor selfFrame : Bool) (Γf : ECtx) : Keeps (calleeBody C d ρ ctor selfFrame Γf) := by
   have known := wrapMods_keeps C
   unfold calleeBody
   keeps_auto
 
-/-! ## The call bracket at the knot, the inlined body, blocks -/
+/-! ## The call bracket at the knot, the inlined body -/
 
 section Knot
 
@@ -372,7 +331,7 @@ theorem elabCallRet_ran (hk : elabKernelTotal) (f : String) (args : List RawExpr
   rw [names, elabCallRetWith_run]
   exact bracket_ran _ _ _ _ _ _ _ _ _ _ _ _
 
-/-- (a) at a memo hit, with no hypothesis on the core: the caller's counter is kept. -/
+/-- (a) at a memo hit, with no hypothesis on the core: the counter is not lowered. -/
 theorem elabCallRet_hit_le (hk : elabKernelTotal) (f : String) (args : List RawExpr)
     (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
     (sc : ElabScope) (Γ Γ' : ECtx) (n n' start : Nat) (m m' : CallMemo)
@@ -385,18 +344,6 @@ theorem elabCallRet_hit_le (hk : elabKernelTotal) (f : String) (args : List RawE
     with ⟨no, _⟩ | ⟨_, miss, _⟩ | ⟨_, _, k, _, _, rfl⟩
   · rw [shared] at no; cases no
   · rw [hit] at miss; cases miss
-  · exact Nat.le_max_right k n
-
-/-- (a) for the actual `elabCallRet`, given it for its core. -/
-theorem elabCallRet_le (hk : elabKernelTotal) (f : String) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool)
-    (core : Grows (elabCallRetCore C (elabRec C ()) f args res resW targets ctor resNew selfFrame)) :
-    Grows (elabCallRet C f args res resW targets ctor resNew selfFrame) := by
-  rintro sc ⟨Γ, n⟩ m r ⟨Γ', n'⟩ m' h
-  rcases (elabCallRet_ran C hk f args res resW targets ctor resNew selfFrame sc Γ Γ' n n' m m' r).1 h
-    with ⟨_, h⟩ | ⟨_, _, h⟩ | ⟨_, _, k, _, _, rfl⟩
-  · exact core _ _ _ _ _ _ h
-  · exact core _ _ _ _ _ _ h
   · exact Nat.le_max_right k n
 
 /-- **The inlined body**, at every record: the prepared body, then the record's
@@ -431,27 +378,6 @@ theorem inlinedBody_ran (rc : ElabRec C) (f : String) (d : FunDecl) (ρ : List (
     refine ⟨body, st1, m1, hb, ?_⟩
     change (rc.elabStmtsP body (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1).map _ = _
     rw [show rc.elabStmtsP body _ (Γf, st1.2) m1 = _ from hx]; rfl
-
-/-- **A block** is its statements in sequence, each from where the last ended. -/
-theorem elabStmtsP_ran (s : RawStmt) (ss : List RawStmt) (sc : ElabScope) (st st' : ECtx × Nat)
-    (m m' : CallMemo) (R : SProg C) :
-    run (elabStmtsP C (s :: ss)) sc st m = .ok ((R, st'), m') ↔
-      ∃ P Q st1 m1, run (elabStmtP C s) sc st m = .ok ((P, st1), m1) ∧
-        run (elabStmtsP C ss) sc st1 m1 = .ok ((Q, st'), m') ∧ R = P ++ Q := by
-  rw [elabStmtsP_cons, bind_ran]
-  constructor
-  · rintro ⟨P, st1, m1, hp, h⟩
-    obtain ⟨Q, st2, m2, hq, h⟩ := (bind_ran _ _ _ _ _ _).1 h
-    cases h; exact ⟨P, Q, st1, m1, hp, hq, rfl⟩
-  · rintro ⟨P, Q, st1, m1, hp, hq, rfl⟩
-    exact ⟨P, st1, m1, hp, (bind_ran _ _ _ _ _ _).2 ⟨Q, _, _, hq, rfl⟩⟩
-
-/-- (a) passes from statements to blocks. -/
-theorem elabStmtsP_grows (stmt : ∀ s, Grows (elabStmtP C s)) : ∀ ss, Grows (elabStmtsP C ss)
-  | [] => grows_pure _
-  | s :: ss => by
-    rw [elabStmtsP_cons]
-    exact grows_bind (stmt s) fun _ => grows_bind (elabStmtsP_grows stmt ss) fun _ => grows_pure _
 
 end Knot
 
