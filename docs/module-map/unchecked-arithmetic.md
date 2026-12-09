@@ -432,6 +432,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize/ShiftPower.lean` | [w2e-normalize.md](unchecked-arithmetic.d/w2e-normalize.md) |  |
 | `Correctness/Lowering/Total/Decode/CaptureReferenceAssignment.lean` | [w2e-reference-assignment-inference-rest.md](unchecked-arithmetic.d/w2e-reference-assignment-inference-rest.md) |  |
 | `Examples/Lowering/Total/CaptureReferenceAssignment.lean` | [w2e-reference-assignment-inference-rest.md](unchecked-arithmetic.d/w2e-reference-assignment-inference-rest.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Call.lean` | [w2e-scalar-init-child-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-call.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Call.lean` | [w2e-scalar-init-child-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-call.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps/ExternalCatch.lean` | [w2s-external-catch-inference-equations-r.md](unchecked-arithmetic.d/w2s-external-catch-inference-equations-r.md) |  |

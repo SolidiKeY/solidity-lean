@@ -5,13 +5,11 @@ import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 /-!
 Source child inference for scalar initializers `T z = f(args)` whose root is the unregistered
 `Input.call f args` (`R.claims f = false`): internal function calls and identifier builtins.
-The root equation of the actual `Source.Typed.inferN` is derived at the fuel `Typed.infer`
-selects, in the context `S.at L`, for the canonical spelling. Arguments enter only through
-`Children`: one named equation per position, in order, at the predecessor fuel the call passes
-it. Callee selection, the builtin lookup and the conversion checks are local facts of the live
-context, not assumptions about the root. `addmod`/`mulmod` belong to the modular part: their
-producer input is `Input.modular`, so no hypothesis here mentions them.
-These facts do not assert decoding success or `Solidity.Goals.lowerLoopsCorrect`.
+The root equation of the actual `Source.Typed.inferN` is derived at `Typed.infer`'s fuel, in
+the context `S.at L`, for the canonical spelling. Arguments enter only through `Children`: one
+named equation per position, in order, at the predecessor fuel the call passes it. `addmod` and
+`mulmod` have the producer input `Input.modular` and belong to the modular part.
+No decoding success and no part of `Solidity.Goals.lowerLoopsCorrect` is asserted.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
 
@@ -85,8 +83,7 @@ theorem selected_fit (hsel : (Γ.functions f).filter (fits Γ σs) = [d])
   have h := (List.mem_filter.mp (hsel ▸ List.mem_singleton_self d)).2
   simpa only [fits, hsig] using h
 
-/-- **Internal call**: a singleton overload filter in the live context selects the callee,
-and the root infers its return type with the `Typed.callInternal` derivation. -/
+/-- **Internal call**: the live singleton overload types the root by `Typed.callInternal`. -/
 theorem inferN_internal (ch : Children Γ n args σs)
     (hsel : (Γ.functions f).filter (fits Γ σs) = [d]) (hsig : d.fnSig Γ.env = some (ps, rs)) :
     ∃ da, TypedArgs.inferN n Γ (spelled args) = some ⟨σs, da⟩ ∧
@@ -136,53 +133,44 @@ theorem arity_refused (ch : Children Γ n args σs) (other : NotOther Γ f)
 
 /-! ## Identifier builtins -/
 
-/-- **Identifier builtin**: a name the live context resolves to an admitted builtin infers
-the builtin's own result type from the argument types; no declaration competes. -/
+private theorem builtin_dispatch {b : Source.Builtin} {da : TypedArgs Γ (spelled args) σs}
+    (hargs : TypedArgs.inferN n Γ (spelled args) = some ⟨σs, da⟩)
+    (hr : Γ.resolve f = some (.builtin b)) {r} (run : Typed.inferN (n + 1) Γ (root f args) = r) :
+    (∀ feature τ (hst : b.status = .admitted feature)
+      (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ), r = some ⟨τ, .builtinCall hr hst da hτ⟩) ∧
+    (b.callTy Γ.isBase Γ.mapFree σs = none → r = none) := by
+  unfold root at run
+  rw [Typed.inferN] at run
+  change (TypedArgs.inferN n Γ _ >>= _) = _ at run
+  rw [hargs] at run
+  change Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _ at run
+  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])] at run
+  split at run
+  · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
+  · split at run
+    · rename_i b' hr'
+      cases Option.some.inj (hr'.symm.trans hr)
+      split at run <;> subst run
+      · rename_i hst' hτ'
+        exact ⟨fun _ _ hst hτ => by cases hst'.symm.trans hst; cases hτ'.symm.trans hτ; rfl,
+          fun refused => by cases hτ'.symm.trans refused⟩
+      · rename_i no; exact ⟨fun feature τ hst hτ => absurd hτ (no feature τ hst), fun _ => rfl⟩
+    · rename_i no; exact absurd hr (no b)
+
+/-- **Identifier builtin**: a live admitted builtin types the root by its own `callTy`. -/
 theorem inferN_builtin {b : Source.Builtin} {feature : String} {τ : STy}
     (ch : Children Γ n args σs) (hr : Γ.resolve f = some (.builtin b))
     (hst : b.status = .admitted feature) (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ) :
     ∃ da, TypedArgs.inferN n Γ (spelled args) = some ⟨σs, da⟩ ∧
-      Typed.inferN (n + 1) Γ (root f args) = some ⟨τ, .builtinCall hr hst da hτ⟩ := by
-  obtain ⟨da, hargs⟩ := ch.typed
-  refine ⟨da, hargs, ?_⟩
-  unfold root
-  rw [Typed.inferN]
-  show (TypedArgs.inferN n Γ _ >>= _) = _
-  rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])]
-  split
-  · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
-  · split
-    · rename_i b' hr'
-      cases Option.some.inj (hr'.symm.trans hr)
-      split
-      · rename_i feature' τ' hst' hτ'
-        cases hst'.symm.trans hst; cases hτ'.symm.trans hτ; rfl
-      · rename_i no; exact absurd hτ (no feature τ hst)
-    · rename_i no; exact absurd hr (no b)
+      Typed.inferN (n + 1) Γ (root f args) = some ⟨τ, .builtinCall hr hst da hτ⟩ :=
+  let ⟨da, hargs⟩ := ch.typed; ⟨da, hargs, (builtin_dispatch hargs hr rfl).1 feature τ hst hτ⟩
 
 /-- A builtin refusing the argument types (count or conversion) refuses the root. -/
 theorem builtin_refused {b : Source.Builtin} (ch : Children Γ n args σs)
     (hr : Γ.resolve f = some (.builtin b))
     (refused : b.callTy Γ.isBase Γ.mapFree σs = none) :
-    Typed.inferN (n + 1) Γ (root f args) = none := by
-  obtain ⟨da, hargs⟩ := ch.typed
-  unfold root
-  rw [Typed.inferN]
-  show (TypedArgs.inferN n Γ _ >>= _) = _
-  rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])]
-  split
-  · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
-  · split
-    · rename_i b' hr'
-      cases Option.some.inj (hr'.symm.trans hr)
-      split
-      · rename_i hτ'; cases hτ'.symm.trans refused
-      · rfl
-    · rename_i no; exact absurd hr (no b)
+    Typed.inferN (n + 1) Γ (root f args) = none :=
+  let ⟨_, hargs⟩ := ch.typed; (builtin_dispatch hargs hr rfl).2 refused
 
 /-! ## Annotation: order, implicit conversions and child modes -/
 
@@ -202,8 +190,7 @@ theorem internal_annotation {ts : Syn (.list .expr)} (da : TypedArgs Γ ts σs)
   exact ⟨rfl, rfl, fun path => (Expr.internalCall_at ..).trans (Args.convert_at ..)⟩
 
 open AnnotatedExpr in
-/-- The annotated builtin keeps the unconverted argument container: the builtin's own
-conversions stay inside its evaluation (`Expr.eval_builtin`). -/
+/-- The annotated builtin keeps the unconverted arguments (`Expr.eval_builtin` converts). -/
 theorem builtin_annotation {ts : Syn (.list .expr)} {b : Source.Builtin} {feature : String}
     {τ : STy} (da : TypedArgs Γ ts σs) (hr : Γ.resolve f = some (.builtin b))
     (hst : b.status = .admitted feature) (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ)
@@ -228,8 +215,7 @@ theorem ret_tuple : ∀ {rs : List STy}, rs.length ≠ 1 → STy.ret rs = .tuple
 
 variable (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy)) (z : String)
 
-/-- **Internal initializer**: `T z = f(args)` at the production context and `Typed.infer`'s
-fuel. The declaration's verdict is the conversion of the callee's return type alone. -/
+/-- **Internal initializer** `T z = f(args)`: the verdict is the return type's conversion. -/
 theorem internal_initializer (ch : Children (S.at L) (listFuel args) args σs)
     (hsel : ((S.at L).functions f).filter (fits (S.at L) σs) = [d])
     (hsig : d.fnSig (S.at L).env = some (ps, rs)) :
@@ -239,8 +225,7 @@ theorem internal_initializer (ch : Children (S.at L) (listFuel args) args σs)
   rw [← infer_root] at h
   exact ⟨⟨da, h⟩, k.decl_result S L z h⟩
 
-/-- **Name and overload resolution** (e2b): in an assembled `Callee.withFunctions` scope the
-model alias selects its unshadowed entry, whose retained return slots type the root. -/
+/-- **Name and overload resolution** (e2b): the alias-selected entry's return slots type the root. -/
 theorem alias_initializer {T : Tables} {R : Registry} {scope : String}
     {leadingParts : Syn (.list (.part false))} {fs : List (Name × FunDecl)} {u : Syn .unit}
     {a : Name} {fd : FunDecl} {source : SourceFunction} {index : Nat}
@@ -324,8 +309,7 @@ private theorem capture_result (C : Contract) [FreshNames] {e : RawExpr} {a : Sy
 
 variable (C : Contract) [FreshNames]
 
-/-- **Unchanged capture of an internal-call initializer**: the root equation comes from the
-child equations and the live selection, never from the run; the run fixes the outcome. -/
+/-- **Unchanged capture of an internal call**: the run fixes the outcome, not the root equation. -/
 theorem capture_internal (ch : Children (S.at L) (listFuel args) args σs)
     (hsel : ((S.at L).functions f).filter (fits (S.at L) σs) = [d])
     (hsig : d.fnSig (S.at L).env = some (ps, rs))
