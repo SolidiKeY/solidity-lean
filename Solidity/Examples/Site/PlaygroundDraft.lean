@@ -4,8 +4,9 @@ import Solidity.Site.PlaygroundDraft
 
 Nonvacuity controls for `Solidity.Site.PlaygroundDraft.statement`: the page's
 status mapping, a backed proved verdict and a backed wrong verdict, refusals of
-mismatched verdicts and of a decided row with no captured goal, and one actual
-runtime run on the playground's `Identity` example.
+mismatched verdicts, of a decided row with no captured goal and of a retry
+without its first evaluation, one actual runtime run on the playground's
+`Identity` example, and one actual loop retry (`QuantifiedDiamond.count`).
 
 The `Identity` request below is hand-written solc-shaped AST data for the
 source in `site/examples.json`; it is quotation data, not compiler output, and
@@ -35,8 +36,8 @@ def valid : Fml C [] := dl!{ true }
 /-- `false`. -/
 def invalid : Fml C [] := dl!{ false }
 
-theorem valid_valid : Fml.Valid valid := fun _ => trivial
-theorem invalid_invalid : ¬ Fml.Valid invalid := fun h => h (State.init C) trivial
+theorem valid_valid : Holds valid := ⟨by decide, fun _ => trivial⟩
+theorem invalid_invalid : ¬ Holds invalid := fun h => h.2 (State.init C) trivial
 
 theorem proved_backed : Claims (shownOf provedRow) valid := by
   rw [provedRow_shown]; exact valid_valid
@@ -64,7 +65,7 @@ example : ¬ (Claims .proved valid ∧ Claims .wrong valid) := claims_consistent
 
 /-- A decided row with no captured goal makes the run unfaithful. -/
 theorem uncovered_unfaithful : ¬ Faithful (Json.arr #[provedRow]) #[] :=
-  fun h => uncovered_refused h.2
+  fun h => uncovered_refused h.2.1
 
 /-- An undecided run with no captures is faithful. -/
 theorem undecided_faithful : Faithful (Json.arr #[pendingRow]) #[] :=
@@ -72,9 +73,29 @@ theorem undecided_faithful : Faithful (Json.arr #[pendingRow]) #[] :=
     simp only [rowsOf, List.mem_cons, List.not_mem_nil, or_false] at h
     subst h; exact pendingRow_shown)
 
-/-- The draft goal is exactly soundness and coverage of every successful run. -/
+/-- The draft goal is exactly soundness, coverage and retry soundness of every
+successful run. -/
 theorem statement_unfold : statement ↔ ∀ request rows goals,
-    checkWithGoals request = .ok (rows, goals) → Sound goals ∧ Covered rows goals := Iff.rfl
+    checkWithGoals request = .ok (rows, goals) →
+      Sound goals ∧ Covered rows goals ∧ RetrySound goals := Iff.rfl
+
+/-- A run with no captures has no retry to anchor. -/
+theorem empty_retrySound : RetrySound #[] := fun _ h => by simp at h
+
+/-- Every first evaluation of a faithful run is retry-backed outright. -/
+example (goals : Array RequestGoalCapture) (g : RequestGoalCapture) (h : g.retry = false) :
+    RetryBacked goals g := retryBacked_of_initial goals g h
+
+/-- A faithful run anchors every decided retry verdict. -/
+theorem retry_anchored_of_statement (h : statement) {request rows goals}
+    (hr : checkWithGoals request = .ok (rows, goals)) : RetrySound goals :=
+  (h request rows goals hr).2.2
+
+/-- A decided retry without its first evaluation is refused. -/
+example {goals : Array RequestGoalCapture} {g : RequestGoalCapture} {r : Json}
+    (hg : g ∈ goals.toList) (hretry : g.retry = true) (hres : g.result = some r)
+    (hd : shownOf r ≠ .unknown) (hno : ∀ g0 ∈ goals.toList, ¬ Origin g g0) :
+    ¬ Faithful rows goals := fun h => retry_unanchored hg hretry hres hd hno h.2.2
 
 /-- Every capture of a faithful run is backed. -/
 theorem backed_of_statement (h : statement) {request rows goals}
@@ -126,5 +147,36 @@ info: Except.ok "identity: Solidity.Site.PlaygroundDraft.Shown.proved answered=t
 -/
 #guard_msgs in
 #eval identityReport
+
+/-! ## An actual loop retry: `QuantifiedDiamond.count`
+
+The first evaluation of `count` (a `while` loop with a quantified invariant)
+is `pending`; the runtime retries with the annotations stripped and proves it.
+The AST is `tests/solc/QuantifiedDiamond.ast.json` cut to that one function. -/
+
+/-- `function count() public pure returns (uint r) { /// invariant r <= 3, ∀ q < r, q < 3; decreases 3 - r
+while (r < 3) { r++; } assert(r == 3); }` -/
+def countRequest : Except String Json := Json.parse r#"{"contract":{"canonicalName":"QuantifiedDiamond","contractKind":"contract","id":154,"name":"QuantifiedDiamond","nodeType":"ContractDefinition","nodes":[{"body":{"nodeType":"Block","src":"250:208:0","line":7,"statements":[{"body":{"nodeType":"Block","src":"420:8:0","line":11,"statements":[{"expression":{"nodeType":"UnaryOperation","operator":"++","prefix":false,"src":"422:3:0","line":11,"subExpression":{"name":"r","nodeType":"Identifier","referencedDeclaration":8,"src":"422:1:0","line":11,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"ExpressionStatement","src":"422:3:0","line":11}]},"condition":{"commonType":{"typeIdentifier":"t_uint256","typeString":"uint256"},"leftExpression":{"name":"r","nodeType":"Identifier","referencedDeclaration":8,"src":"413:1:0","line":11,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"BinaryOperation","operator":"<","rightExpression":{"kind":"number","nodeType":"Literal","src":"417:1:0","line":11,"typeDescriptions":{"typeString":"int_const 3","typeIdentifier":"t_rational_3_by_1"},"value":"3"},"src":"413:5:0","line":11,"typeDescriptions":{"typeString":"bool","typeIdentifier":"t_bool"}},"documentation":"@custom:key invariant r <= 3\n @custom:key invariant \\forall uint q; q < r -> q < 3\n @custom:key decreases 3 - r","nodeType":"WhileStatement","src":"406:22:0","line":11,"loopSpec":["invariant r <= 3","invariant \\forall uint q; q < r -> q < 3","decreases 3 - r"]},{"expression":{"arguments":[{"commonType":{"typeIdentifier":"t_uint256","typeString":"uint256"},"leftExpression":{"name":"r","nodeType":"Identifier","referencedDeclaration":8,"src":"444:1:0","line":12,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"BinaryOperation","operator":"==","rightExpression":{"kind":"number","nodeType":"Literal","src":"449:1:0","line":12,"typeDescriptions":{"typeString":"int_const 3","typeIdentifier":"t_rational_3_by_1"},"value":"3"},"src":"444:6:0","line":12,"typeDescriptions":{"typeString":"bool","typeIdentifier":"t_bool"}}],"expression":{"name":"assert","nodeType":"Identifier","referencedDeclaration":-3,"src":"437:6:0","line":12,"typeDescriptions":{"typeString":"function (bool) pure","typeIdentifier":"t_function_assert_pure$_t_bool_$returns$__$"}},"kind":"functionCall","names":[],"nodeType":"FunctionCall","src":"437:14:0","line":12,"tryCall":false,"typeDescriptions":{"typeString":"tuple()","typeIdentifier":"t_tuple$__$"}},"nodeType":"ExpressionStatement","src":"437:14:0","line":12}]},"functionSelector":"06661abd","id":25,"kind":"function","name":"count","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"218:2:0","line":7},"returnParameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":8,"mutability":"mutable","name":"r","nodeType":"VariableDeclaration","src":"242:6:0","line":7,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"242:4:0","line":7,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"}],"src":"241:8:0","line":7},"src":"204:254:0","line":7,"stateMutability":"pure","visibility":"public"}],"src":"137:2135:0","line":5}}"#
+
+/-- Whether a captured goal has its first evaluation among `goals` (`Origin`). -/
+def hasOrigin (goals : Array RequestGoalCapture) (g : RequestGoalCapture) : Bool :=
+  goals.any fun g0 => !g0.retry && g0.functionName == g.functionName &&
+    g0.sourceId == g.sourceId && g.priorResult == g0.result
+
+/-- Per retry capture: its shown verdict, whether its first evaluation is in the
+run, and whether it would still be anchored once first evaluations are dropped. -/
+def countReport : Except String String := do
+  let (rows, goals) ← checkWithGoals (← countRequest)
+  let retries := goals.filter (·.retry)
+  let line (g : RequestGoalCapture) : String :=
+    s!"{g.functionName}: {repr (g.result.map shownOf)} anchored={hasOrigin goals g} \
+      anchoredWithoutFirst={hasOrigin retries g}"
+  return s!"rows={(rowsOf rows).map shownOf |>.map repr}; " ++ "; ".intercalate (retries.toList.map line)
+
+/--
+info: Except.ok "rows=[Solidity.Site.PlaygroundDraft.Shown.proved]; count: some (Solidity.Site.PlaygroundDraft.Shown.proved) anchored=true anchoredWithoutFirst=false"
+-/
+#guard_msgs in
+#eval countReport
 
 end Solidity.Examples.Site.PlaygroundDraft
