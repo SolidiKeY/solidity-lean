@@ -426,6 +426,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/Mode.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/ExternalCall.lean` | [w2a-annotation-external-call.md](unchecked-arithmetic.d/w2a-annotation-external-call.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/ExternalCall.lean` | [w2a-annotation-external-call.md](unchecked-arithmetic.d/w2a-annotation-external-call.md) |  |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/IndexedAccess.lean` | [w2a-annotation-indexed-access.md](unchecked-arithmetic.d/w2a-annotation-indexed-access.md) |  |
