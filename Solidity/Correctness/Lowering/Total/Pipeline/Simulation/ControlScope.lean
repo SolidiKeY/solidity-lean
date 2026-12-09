@@ -6,21 +6,22 @@ import Solidity.Source.Hoare
 
 Decoder- and relation-independent complete result equations for `{ … }`,
 `unchecked { … }` and `checked(o) { … }`, on `Source.execS`/`execItems` and on
-`Stmt.run`/`Prog.run` (and `runC`). Bodies enter only as named hypotheses
-giving their own complete results; no agreement, decoder or relation is assumed.
+`Prog.run` (and `runC`). Bodies enter only as named hypotheses giving their
+own complete results; no agreement, decoder or relation is assumed.
 
 Source: a block runs its items in the same frame, then `Out.close` restores
 the outer locals; `unchecked` runs its inner items with `checked := false` and
 the rest in the original frame. The `EMState` (heap, globals, events, logs)
 is the body's; a failure keeps its exact halt and reached state (rollback is a
 frame's, at calls). Fuel exhaustion is `.timeout`, never produced by a close.
-Checkedness is lexical (`Fr.checked`), so `checked(o)`'s source run is a block.
 
-Intrinsic: all three lower to `Stmt.block` (`elabBranch`), its locals dropped
-after the body (`State.drop`). `checked(o)` wraps the body in `Prog.withOF`,
-whose failing guards panic (`checking`), revert with panic `0x11` data
-(`checking` in a self-call frame) or exhaust (`ignoring`), never diverge. An
-error carries no state. -/
+Intrinsic: no scope statement is emitted. `elabBranch` returns the body's
+statements, spliced after what precedes them; it restores only the *name*
+context, so what follows is weakened past the body's locals (`SStmt.place`),
+which stay in the typed state: there is no local drop. `checked(o)` guards each
+emitted statement (`SStmt.withOF`): a failing guard panics (`checking`),
+reverts with panic `0x11` data (`checking` in a self-call frame) or exhausts
+(`ignoring`), never diverges. An error carries no state. -/
 
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 
@@ -183,6 +184,19 @@ theorem unchecked_zero (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {l
     (execItems G F 0 nps ph (.unchecked inner rest) l plan known).run x = (.error .timeout, x) :=
   rfl
 
+/-- An unchecked scope alone: the inner state, the outer locals restored. -/
+theorem unchecked_close (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {lp : Bool}
+    {Γ Γ₁ : RCtx} (inner : RItems E Rs M ⟨lp, true⟩ Γ Γ₁) (l : Source.Locals E.layout Γ)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (x y : EMState E [])
+    {l₁ : Source.Locals E.layout Γ₁} {l₀ : Source.Locals E.layout Γ}
+    (hbody : (execItems G { F with checked := false } (n + 1) nps ph inner l plan known).run x =
+      (.ok (.normal l₁), y)) (hr : l₁.restore Γ = .ok l₀) :
+    (execItems G F (n + 2) nps ph (.unchecked inner .nil) l plan known).run x =
+      (.ok (.normal l₀), y) := by
+  rw [unchecked_run G F (n + 1) nps ph inner .nil l plan known x hbody]
+  simp only [uncheckedResult, hr]
+  rfl
+
 /-- Exhaustion, not divergence: before the rest, an unchecked scope times out
 exactly when its inner items do. -/
 theorem unchecked_timeout_iff {Γ Γ₁ Γ₂ : RCtx}
@@ -218,9 +232,12 @@ theorem unchecked_timeout_iff {Γ Γ₁ Γ₂ : RCtx}
         rintro ⟨_, _, _, ⟨rfl, rfl⟩, h', e⟩
         rw [hr] at h'; cases h'; exact e
 
-/-- **Checked.** The source has no `checked(o)` statement: checkedness is the
-lexical `Fr.checked`, so a checked scope's source run is `block_run` in its
-ambient frame `F`, which the items after it see unchanged. -/
+/-- **Checked.** `checked(o) { … }` has no source statement: its source run
+is `block_run` in the ambient frame `F`, unchanged for what follows. The source
+arithmetic mode is `F.checked`, whatever `o`: `true` in a function body
+(`callInternal`), so an overflow panics (`binVal true`), and `false` inside
+`unchecked`, where only `checked(.ignoring)` is accepted (`uncheckStmts`) and
+the source wraps while the intrinsic guard exhausts. -/
 theorem checked_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {k : SCtx}
     {Γ Γ' : RCtx} (b : RItems E Rs M k Γ Γ') (l : Source.Locals E.layout Γ)
     (plan : FailureExecution.RuntimePlan) (known : Bool) (x : EMState E [])
@@ -237,51 +254,55 @@ namespace Tgt
 
 variable {C : Contract}
 
-/-- **Block.** The body's run, its locals dropped. -/
-theorem block_run {Γ Γ₁ : Ctx} (body : Prog C Γ Γ₁) (σ : State C Γ)
-    {r : TRes (Out C σ.H Γ₁)} (hbody : body.run σ = r) :
-    (Stmt.block body).run σ = r.map fun o => ⟨o.st.drop body.ext, o.ext⟩ := by
-  subst hbody; rfl
+/-- A body's result, the rest run from its state (its locals still there). -/
+def thenRest {Γ Δ Ε : Ctx} {σ : State C Γ} (r : TRes (Out C σ.H Δ)) (rest : Prog C Δ Ε) :
+    TRes (Out C σ.H Ε) :=
+  match r with
+  | .ok o => (rest.run o.st).map fun o' => ⟨o'.st, o.ext.trans o'.ext⟩
+  | .error e => .error e
 
-/-- The compiled run agrees (`Stmt.runR_eq`). -/
-theorem block_runC {Γ Γ₁ : Ctx} (body : Prog C Γ Γ₁) (σ : State C Γ)
-    {r : TRes (Out C σ.H Γ₁)} (hbody : body.runC σ = r) :
-    (Stmt.block body).runC σ = r.map fun o => ⟨o.st.drop body.ext, o.ext⟩ := by
-  subst hbody; rfl
+/-- **Spliced scope**: the body's emitted statements, then the rest. -/
+theorem scope_run {Γ Δ Ε : Ctx} (body : Prog C Γ Δ) (rest : Prog C Δ Ε) (σ : State C Γ)
+    {r : TRes (Out C σ.H Δ)} (hbody : body.run σ = r) :
+    (body.join rest).run σ = thenRest r rest := by
+  subst hbody
+  rw [DeferredSource.join_run]
+  rfl
 
-/-- Success: exactly the body's, with its scope's locals popped. -/
-theorem block_ok_iff {Γ Γ₁ : Ctx} (body : Prog C Γ Γ₁) (σ : State C Γ) (o : Out C σ.H Γ) :
-    (Stmt.block body).run σ = .ok o ↔
-      ∃ o₁, body.run σ = .ok o₁ ∧ o = ⟨o₁.st.drop body.ext, o₁.ext⟩ := by
-  rw [block_run body σ rfl]
+/-- The compiled run agrees (`Prog.runR_eq`). -/
+theorem scope_runC {Γ Ε : Ctx} (P : Prog C Γ Ε) (σ : State C Γ) : P.runC σ = P.run σ := by
+  rw [← Prog.runR_eq]
+
+/-- A scope ending the block: exactly the body's result, its locals kept. -/
+theorem scope_alone {Γ Δ : Ctx} (body : Prog C Γ Δ) (σ : State C Γ) :
+    (body.join .nil).run σ = body.run σ := by
+  rw [scope_run body .nil σ rfl]
+  unfold thenRest
+  cases body.run σ <;> rfl
+
+/-- Failure: the body's exact halt (revert data, panic, exhaustion or
+divergence), the rest unrun, or the rest's from the body's state. -/
+theorem scope_error_iff {Γ Δ Ε : Ctx} (body : Prog C Γ Δ) (rest : Prog C Δ Ε)
+    (σ : State C Γ) (e : THalt) :
+    (body.join rest).run σ = .error e ↔
+      body.run σ = .error e ∨ ∃ o, body.run σ = .ok o ∧ rest.run o.st = .error e := by
+  rw [scope_run body rest σ rfl]
+  unfold thenRest
   cases body.run σ with
-  | error => simp only [Except.map, reduceCtorEq, false_and, exists_false]
-  | ok o₁ =>
-    simp only [Except.map, Except.ok.injEq]
-    exact ⟨fun h => ⟨o₁, rfl, h.symm⟩, fun ⟨_, h, e⟩ => by cases h; exact e.symm⟩
+  | error e' => simp only [Except.error.injEq, reduceCtorEq, false_and, exists_false, or_false]
+  | ok o =>
+    simp only [reduceCtorEq, Except.ok.injEq, false_or]
+    cases hr : rest.run o.st <;>
+      simp only [Except.map, reduceCtorEq, Except.error.injEq, exists_eq_left', hr]
 
-/-- Failure: exactly the body's halt, payload included (a revert's data, a
-panic, exhaustion or divergence); no state survives it. -/
-theorem block_error_iff {Γ Γ₁ : Ctx} (body : Prog C Γ Γ₁) (σ : State C Γ) (e : THalt) :
-    (Stmt.block body).run σ = .error e ↔ body.run σ = .error e := by
-  rw [block_run body σ rfl]
-  cases body.run σ <;> simp only [Except.map, reduceCtorEq, Except.error.injEq]
-
-/-- Exhaustion, not divergence, as the body's (`block_exhausted_iff`). -/
-theorem block_exhausted_iff {Γ Γ₁ : Ctx} (body : Prog C Γ Γ₁) (σ : State C Γ) :
-    (Stmt.block body).run σ = .error .exhausted ↔ body.run σ = .error .exhausted :=
-  IntrinsicExhaustionSites.block_exhausted_iff body.ext body.runR σ
-
-/-- The local drop: the body's storage, heap, net, balance and transaction,
-the locals cut back to the outer context. -/
-theorem drop_glob {Γ Γ₁ : Ctx} (h : Ext Γ Γ₁) (σ : State C Γ₁) :
-    (σ.drop h).glob = σ.glob ∧ (σ.drop h).env = TEnv.drop h σ.env := ⟨rfl, rfl⟩
-
-/-- The scope `checked(o)` emits: a block of the guarded body
-(`SStmt.withOF` on the block `elabBranch` builds; a block has no guard). -/
-theorem checked_scope {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (body : Prog C Γ Γ₁) :
-    (Stmt.block body).guard = none ∧
-      (Stmt.block body).withOF o sf = .block (body.withOF o sf) := ⟨rfl, rfl⟩
+/-- `unchecked`'s operators (`uncheckStmts`: `+ - * **` to `+% -% *% **%`)
+wrap modulo `2^256`. -/
+theorem wrap_ops (x y : Int) :
+    BinOp.arithInt .addW x y = some ((x + y) % Semantics.uintBound) ∧
+      BinOp.arithInt .subW x y = some ((x - y) % Semantics.uintBound) ∧
+      BinOp.arithInt .mulW x y = some (x * y % Semantics.uintBound) ∧
+      (¬y < 0 → BinOp.arithInt .powW x y = some (x ^ y.toNat % Semantics.uintBound)) :=
+  ⟨rfl, rfl, rfl, fun h => by simp only [BinOp.arithInt, h, if_false]⟩
 
 /-- The halt of a failing overflow guard in each mode. -/
 def overflowHalt : OFMode → Bool → THalt
@@ -299,8 +320,8 @@ theorem guard_run {Γ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool) (σ :
     cases g.evalT σ <;> try rfl
   all_goals rename_i v; cases v <;> rfl
 
-/-- **Mode-wrapped body**, one statement: its guard first where it has one,
-then the statement guarded, then the rest guarded. -/
+/-- A program nested in a guarded statement (`Stmt.withOF` of a branch, a
+loop body, …): each statement's guard first where it has one. -/
 theorem withOF_cons_run {Γ Γ₁ Γ₂ : Ctx} (o : OFMode) (sf : Bool) (s : Stmt C Γ Γ₁)
     (P : Prog C Γ₁ Γ₂) (σ : State C Γ) :
     ((Prog.cons s P).withOF o sf).run σ =
@@ -334,14 +355,6 @@ theorem guard_halt {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool
   have := guard_run o sf g σ
   simp only [Stmt.run, hg, error_bind] at this
   simp only [TRun.seq, this]
-
-/-- **Checked scope**: the block of the mode-wrapped body, from that body's
-complete result. -/
-theorem checked_run {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (body : Prog C Γ Γ₁)
-    (σ : State C Γ) {r : TRes (Out C σ.H Γ₁)} (hbody : (body.withOF o sf).run σ = r) :
-    ((Stmt.block body).withOF o sf).run σ =
-      r.map fun o' => ⟨o'.st.drop (body.withOF o sf).ext, o'.ext⟩ :=
-  block_run (body.withOF o sf) σ hbody
 
 end Tgt
 

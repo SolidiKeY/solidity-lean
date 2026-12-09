@@ -17,23 +17,22 @@ variable {C : Contract} {Γ : Ctx}
 /-- The `uint` literal `n`. -/
 abbrev litU (n : Int) (h : PrimTy.uint.inRange n = true) : Val C Γ .uint := .simple (.lit n h)
 
-/-- `{ uint x = 2; }`, inside a scope that already declares `x`. -/
+/-- `{ uint x = 2; }`, emitted spliced after `uint x = 1;` (`elabBranch`). -/
 def inner : Prog C (.val .uint :: Γ) (.val .uint :: .val .uint :: Γ) :=
   .cons (.declLocal .uint (.user "x") (some (litU 2 (by decide)))) .nil
 
 /-- `uint x = 1; { uint x = 2; }`: the nested block shadows `x`. -/
-def shadow : Prog C Γ (.val .uint :: Γ) :=
-  .cons (.declLocal .uint (.user "x") (some (litU 1 (by decide)))) (.cons (.block inner) .nil)
+def shadow : Prog C Γ (.val .uint :: .val .uint :: Γ) :=
+  (Prog.cons (.declLocal .uint (.user "x") (some (litU 1 (by decide)))) .nil).join inner
 
-/-- Inside the block the inner `x` (2) is on top of the outer one (1). -/
-theorem shadow_inner (σ : State C (.val .uint :: Γ)) (h : σ.env.1.val = 1) :
-    ∃ o, Prog.run σ (inner (C := C)) = .ok o ∧ o.st.env.1.val = 2 ∧ o.st.env.2.1.val = 1 :=
-  ⟨_, rfl, rfl, h⟩
-
-/-- After the block its `x` is dropped: the outer `x` reads 1 again. -/
+/-- The inner `x` (2) is on top; the outer one (1) stays below it, and the
+code after the block, weakened past the inner local (`SStmt.place`), reads it
+there. -/
 theorem shadow_run (σ : State C Γ) :
-    ∃ o, Prog.run σ (shadow (C := C)) = .ok o ∧ o.st.env.1.val = 1 :=
-  ⟨_, rfl, rfl⟩
+    ∃ o, Prog.run σ (shadow (C := C)) = .ok o ∧ o.st.env.1.val = 2 ∧
+      ((Val.simple (.local (.there .here)) : Val C (.val .uint :: .val .uint :: Γ) .uint).evalT
+        o.st).map Subtype.val = .ok 1 :=
+  ⟨_, rfl, rfl, rfl⟩
 
 /-- `type(uint256).max`. -/
 def maxU : PrimTy.uint.Denote := ⟨2 ^ 256 - 1, by decide +kernel⟩
@@ -63,18 +62,18 @@ theorem ignoring_guard (k : TStep C Γ Γ) (σ : State C Γ) :
       .error .exhausted :=
   Tgt.guard_fail .ignoring false _ k σ rfl
 
-/-- `ignoringOverflow { }` of a body whose guard holds: the scope is the body's. -/
-theorem ignoring_scope (σ : State C Γ) :
-    ((Stmt.block (.cons (.declLocal .uint (.user "x") (some (litU 1 (by decide)))) .nil)).withOF
-      .ignoring false).run σ = .ok ⟨σ, List.prefix_refl _⟩ := by
-  rfl
+/-- `ignoringOverflow { … }` where the guard holds: the guarded statement
+runs from the same state. -/
+theorem ignoring_pass (k : TStep C Γ Γ) (σ : State C Γ) :
+    TRun.seq (OFMode.ignoring.guardStmt (.simple (.bool true)) false).runR k σ = k σ :=
+  Tgt.guard_pass .ignoring false _ k σ rfl
 
-/-- `{ uint x = 1; revert(); }`: the body's revert leaves the block, its state
-discarded. -/
-theorem body_failure (σ : State C Γ) :
-    (Stmt.block (.cons (.declLocal .uint (.user "x") (some (litU 1 (by decide)))) (.cons .revert .nil))).run σ =
-      .error .revert :=
-  (Tgt.block_error_iff _ σ .revert).mpr rfl
+/-- `{ uint x = 1; revert(); } rest`: the body's revert leaves the scope, the
+rest unrun and the state discarded. -/
+theorem body_failure {Δ : Ctx} (rest : Prog C (.val .uint :: Γ) Δ) (σ : State C Γ) :
+    (Prog.join (.cons (.declLocal .uint (.user "x") (some (litU 1 (by decide))))
+      (.cons .revert .nil)) rest).run σ = .error .revert :=
+  (Tgt.scope_error_iff _ rest σ .revert).mpr (.inl rfl)
 
 end Intrinsic
 
@@ -140,9 +139,9 @@ end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Src.block_run
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Src.unchecked_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.block_run
+#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_run
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.guard_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.checked_run
+#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_error_iff
 #print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.source_block_shadow
 #print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.shadow_run
 #print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.unchecked_wraps
