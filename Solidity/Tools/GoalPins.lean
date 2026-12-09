@@ -997,9 +997,9 @@ private def termLength (depth : Nat) : Canonical → Option Nat
 private theorem termLength_eq (e : Canonical) (depth : Nat) :
     termLength depth e = (Encoding.term depth e).map List.length := by
   induction e generalizing depth
-  case bvar =>
-    simp only [termLength, Encoding.term]
-    split <;> simp_all only [numberLength_eq, Option.map_some, Option.map_none,
+  case bvar i =>
+    by_cases h : i < depth <;>
+      simp only [termLength, Encoding.term, h, ↓reduceIte, numberLength_eq, Option.map_some, Option.map_none,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
   all_goals
     simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq, nameLength_eq, *,
@@ -1457,7 +1457,7 @@ private def registeredGoalEnvironment (id : TSyntax `ident) : CommandElabM (Lean
 /-- Print a digest for a registered goal, for preparing a reviewed pin. -/
 elab "#goal_pin_digest " id:ident " gp_fuel " fuel:num : command => do
   let (name, env) ← registeredGoalEnvironment id
-  match digest env fuel.getNat name with
+  match digest env (Lean.TSyntax.getNat fuel) name with
   | .error err => throwError "goal pin: recomputation failed for {name}: {errorLabel err}"
   | .ok bytes => logInfo m!"{name}: {bytes}"
 /-- Check one explicit goal/digest/decision triple against the current environment. -/
@@ -1468,10 +1468,10 @@ elab "#goal_pin " id:ident decision:str " gp_bytes " bytes:num+ " end " " gp_fue
     | throwError "goal pin: malformed decision identifier"
   unless decisionId == "H" ++ toString number do
     throwError "goal pin: malformed decision identifier"
-  let expected := bytes.toList.map (·.getNat)
+  let expected := bytes.toList.map Lean.TSyntax.getNat
   unless expected.length == 32 && expected.all (· < 256) do
     throwError "goal pin: digest must contain 32 bytes"
-  match digest env budget.getNat name with
+  match digest env (Lean.TSyntax.getNat budget) name with
   | .error err => throwError "goal pin: recomputation failed for {name}: {errorLabel err}"
   | .ok actual =>
     unless actual == expected do
