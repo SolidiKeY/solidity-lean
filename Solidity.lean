@@ -2285,6 +2285,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceAtRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSliceDecodeRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
@@ -2309,6 +2310,7 @@ import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
+import Solidity.Correctness.Frontend.ValidatorsExercised.IrChecks
 import Solidity.Correctness.Frontend.ValidatorsExercised.JsonFields
 import Solidity.Correctness.Frontend.ValidatorsExercised.RationalArith
 import Solidity.Correctness.Frontend.ValidatorsExercised.Reader
