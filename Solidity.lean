@@ -2929,6 +2929,8 @@ import Solidity.Evm.TryPanicSourceDeterminism
 import Solidity.Evm.TryPanicSourceExecution
 import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
+import Solidity.Evm.WideStack
+import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
