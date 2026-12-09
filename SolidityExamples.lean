@@ -686,6 +686,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookupAcceptance
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls

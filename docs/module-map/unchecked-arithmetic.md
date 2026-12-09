@@ -33,6 +33,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Correctness/Lowering/Total/CalleeSelection/Entries.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Examples/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
 | `Correctness/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Examples/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Correctness/Lowering/Total/ConstructorPlacement.lean` | [constructor-placement.md](unchecked-arithmetic.d/constructor-placement.md) |  |
