@@ -2527,6 +2527,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.TupleCo
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Fuel
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
