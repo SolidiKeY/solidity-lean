@@ -620,4 +620,109 @@ theorem shifted_block_child_guard [FreshNames] (outer : LoopFlags) (sc : ElabSco
   subst kinds
   exact ⟨Nat.lt_succ_self _, expanded, reached, origins⟩
 
+/-- Both actual while branches and both nesting modes retain full child worlds;
+the effectful rewrite explicitly reaches its synthetic break guard. -/
+theorem while_body_frontier [FreshNames] (effectful inside : Bool) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let incoming := { outer with inLoop := inside }
+    let cond : RawExpr := if effectful then .binop .lt (.incDec .postInc (.name "i")) (.num 1) else .bool true
+    let input := RawStmt.whileLoop {} cond []
+    let target := if effectful then LowerKernel.loopRewrite input else input
+    let delta := if effectful then 1 else 0
+    ∃ head outgoing,
+      ((((lowerStmt none input).run incoming).run sc).run (locals, n)).run memo =
+        .ok ((((head, []), outgoing), (locals, n + delta)), memo) ∧
+      ∃ body kinds flags,
+        ∃ child : ListSpine none sc names start (LowerKernel.loopBody target)
+            (entry incoming) (locals, n) memo body kinds flags (locals, n + delta) memo,
+          (if effectful then GuardVisit child [FreshNames.name "brk" n] else body = []) ∧
+            ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin incoming n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let incoming := { outer with inLoop := inside }
+  let cond : RawExpr := if effectful then .binop .lt (.incDec .postInc (.name "i")) (.num 1) else .bool true
+  let input := RawStmt.whileLoop {} cond []
+  let delta := if effectful then 1 else 0
+  have parent : ∃ head outgoing,
+      ((((lowerStmt none input).run incoming).run sc).run (locals, n)).run memo =
+        .ok ((((head, []), outgoing), (locals, n + delta)), memo) := by
+    cases inside
+    all_goals
+      cases effectful with
+      | false =>
+        exact ⟨_, _, by
+          rw [loop_stmt_dispatch none input rfl, LowerKernel.fixed.2.2,
+            Solidity.Correctness.Lowering.Total.Coverage.loopStep_finish _ _ none input
+              (by simp [input, cond, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+          rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+          rfl⟩
+      | true =>
+        exact ⟨_, _, by
+          rw [loop_stmt_dispatch none input rfl, LowerKernel.fixed.2.2,
+            Solidity.Correctness.Lowering.Total.Coverage.loopStep_rewrite _ _ none input
+              (by simp [input, cond, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any]),
+            LowerKernel.fixed.2.2, Solidity.Correctness.Lowering.Total.Coverage.loopStep_finish _ _ none _
+              (by simp [input, cond, LowerKernel.loopGuard, LowerKernel.loopRewrite,
+                LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any])]
+          rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+          rfl⟩
+  obtain ⟨head, outgoing, run⟩ := parent
+  have grow : n ≤ n + delta := by cases effectful <;> simp [delta]
+  have headR : SpineHead none sc names start input head [] incoming outgoing
+      (locals, n) (locals, n + delta) memo memo :=
+    ⟨run, rfl, rfl, grow, Nat.le_refl _, grow⟩
+  let tail : ListSpine none sc names start [] outgoing (locals, n + delta) memo
+      [] [] outgoing (locals, n + delta) memo := .nil grow
+  let receipt : ListSpine none sc names start [input] incoming (locals, n) memo
+      [head] [] outgoing (locals, n + delta) memo := .quiet headR rfl tail
+  have seen : HeadVisit receipt headR := .hereQuiet (quiet := rfl) headR tail
+  have frontier := HeadVisit.loop_body_spine (shape := rfl) seen
+  have guard : LowerKernel.loopGuard input = effectful := by
+    cases effectful <;> simp [input, cond, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any]
+  simp only [guard] at frontier
+  obtain ⟨_, body, kinds, flags, st, bodyMemo, _, _, _, child, origins⟩ := frontier
+  have actual := child.run
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)] at actual
+  cases effectful with
+  | false =>
+    change Except.ok ((((([] : List RawStmt), []), entry incoming), (locals, n)), memo) = _ at actual
+    simp only [Except.ok.injEq, Prod.mk.injEq] at actual
+    rcases actual with ⟨⟨⟨⟨hb, hk⟩, hf⟩, hs⟩, hm⟩
+    subst body kinds flags st bodyMemo
+    exact ⟨head, outgoing, run, [], [], entry incoming, child, rfl, origins⟩
+  | true =>
+    let b := FreshNames.name "brk" n
+    let final := { entry incoming with brk := some b }
+    let test := RawExpr.unop .not cond
+    let lowered : List RawStmt := [.ite test [.setBool b true] [], .ite (spineGuard [b]) [.block []] []]
+    change Except.ok ((((lowered, [Abrupt.brk]), final), (locals, n + 1)), memo) = _ at actual
+    simp only [Except.ok.injEq, Prod.mk.injEq] at actual
+    rcases actual with ⟨⟨⟨⟨hb, hk⟩, hf⟩, hs⟩, hm⟩
+    subst body kinds flags st bodyMemo
+    have floor : ValuesV2.nextIndex names start ≤ n + 1 := Nat.le_succ n
+    have firstR : SpineHead none sc names start (.ite test [.brk] []) (.ite test [.setBool b true] [])
+        [.brk] (entry incoming) final (locals, n) (locals, n + 1) memo memo := by
+      refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_refl _, floor⟩
+      rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+      rfl
+    have lastR : SpineHead none sc names start (.block []) (.block []) [] final final
+        (locals, n + 1) (locals, n + 1) memo memo := by
+      refine ⟨?_, rfl, rfl, Nat.le_refl _, floor, floor⟩
+      rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+      rfl
+    let tailR : ListSpine none sc names start [.block []] final (locals, n + 1) memo
+        [.block []] [] final (locals, n + 1) memo := .quiet lastR rfl (.nil floor)
+    have guardR : SpineGuard [.brk] final sc (locals, n + 1) memo names start [b] final (n + 1) := by
+      refine ⟨rfl, rfl, floor, floor, Nat.le_refl _, ?_, ?_⟩
+      · intro x member
+        simp only [List.mem_singleton] at member
+        subst x
+        exact Or.inl ⟨.brk, rfl⟩
+      · exact fun k x held => Or.inl ⟨k, held⟩
+    have reached : GuardVisit child [b] :=
+      .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) firstR tailR guardR
+    exact ⟨head, outgoing, run, lowered, [.brk], final, child, reached, origins⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
