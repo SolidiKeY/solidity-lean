@@ -357,6 +357,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/StatementGrammarH28/AtomTry.lean` | [statement-grammar.md](frontend.d/statement-grammar.md) |  |
 | `Frontend/StatementGrammarH28/AtomAsm.lean` | [statement-grammar.md](frontend.d/statement-grammar.md) |  |
 | `Frontend/StatementGrammarH28/AtomDerives.lean` | [statement-grammar.md](frontend.d/statement-grammar.md) |  |
+| `Frontend/AdditionalConstructorInitializationV1.lean` | [u01-additional-constructor.md](frontend.d/u01-additional-constructor.md) |  |
+| `Examples/Frontend/AdditionalConstructorInitializationV1.lean` | [u01-additional-constructor.md](frontend.d/u01-additional-constructor.md) |  |
 | `SolcValidation/IrSyntax.lean`, `SolcValidation/IrParse.lean` | [vt1-solc-validation.md](frontend.d/vt1-solc-validation.md) | [VT1](../feature-work/fullscope-vt1.md) |
 | `SolcValidation/IrCensus.lean` | [vt1-solc-validation.md](frontend.d/vt1-solc-validation.md) |  |
 | `SolcValidation/IrEval.lean`, `SolcValidation/IrEvalFuel.lean` | [vt1-solc-validation.md](frontend.d/vt1-solc-validation.md) |  |
