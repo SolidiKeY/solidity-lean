@@ -12,7 +12,7 @@ const MARKERS = {
   'catch-panic-code': 'catch Panic(uint256 code) { a = (a + code) % 257; } catch {',
   'catch-custom-bytes': 'bytes4(data) == FormTwo.selector', 'catch-all-clauses': 'code + 64',
   'catch-propagates': 'catch Error(string memory) { a = (a + 9) % 257; }',
-  'assert-panic': 'this.formTarget(uint256(2), a)', 'chain': 'formChain',
+  'assert-panic': 'this.formTarget(uint256(2), a +', 'chain': 'formChain',
   'multi-return': '(uint256 p, uint256 q) = formPair(', 'return-in-loop': 'formScan(',
   'return-in-if-else': 'formBranch(', 'return-in-try': 'formGuarded(', 'nested-for-for': 'for (uint256 j',
   'nested-while-do': 'do { j++;', 'modifier-stacked': 'formStacked(', 'modifier-arguments': 'formMarked(',
@@ -55,9 +55,11 @@ test('every catalogue form appears within a fixed sample', () => {
   for (const [form, marker] of Object.entries(MARKERS)) assert.ok(statements.some(s => s.includes(marker)), form);
   assert.ok(statements.some(s => /^require\([^,;]+\);$/.test(s)), 'bare require');
   for (const depth of [1, 2, 3]) assert.ok(statements.some(s => s.includes(`formChain${depth}(`)), `chain ${depth}`);
-  // The propagating try never catches custom errors, Panic or empty data.
+  // The propagating try never catches custom errors, Panic or empty data,
+  // and draws modes that fail with them.
   for (const s of statements.filter(s => s.includes('a = (a + 9) % 257;')))
     assert.doesNotMatch(s, /catch (Panic|\(|\{)/);
+  assert.ok(statements.some(s => /formTarget\(uint256\([2-8]\), a\) returns \(uint256 v\) \{ a = v; \} catch Error\(string memory\) \{ a = \(a \+ 9\)/.test(s)), 'propagating mode');
 });
 
 test('declarations cover every name a statement uses and close over dependencies', () => {
@@ -91,10 +93,10 @@ test('rendered programs keep their declarations when statements are deleted', as
   }
 });
 
-test('loops run under literal bounds of at most five and no helper recurses', () => {
+test('loops run under literal bounds below four and no helper recurses', () => {
   const rng = seeded(1209003);
   for (let i = 0; i < 200; i++) for (const s of generateForms(rng, 8).statements) {
-    for (const [, n] of s.matchAll(/uint256 (?:outer|inner) = uint256\((\d+)\)/g)) assert.ok(Number(n) <= 5, s);
+    for (const [, n] of s.matchAll(/uint256 (?:outer|inner) = uint256\((\d+)\)/g)) assert.ok(Number(n) < 4, s);
     if (/\b(for|while|do)\b/.test(s)) assert.match(s, /uint256 (outer|inner) = uint256\(\d+\)/, s);
   }
   for (const declaration of declarationsFor(FORM_NAMES)) {

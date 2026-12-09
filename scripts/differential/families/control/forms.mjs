@@ -16,10 +16,13 @@
  * chains are distinct functions of depth at most 3, and the only external calls
  * are `try this.<helper>(...)` self-calls into non-recursive targets.
  *
- * `renderForms(spec)` renders the record as the existing control family
+ * `renderForms(spec)` renders the record in the control family's run() shape
  * (`run()` returning `a + ticks`, the Control error and the run() modifiers
- * of families/control.mjs) plus `spec.declarations`; control.mjs's render can
- * adopt it by inserting `spec.declarations` without changing generate's shape.
+ * of families/control.mjs, without its helper/probe functions) plus
+ * `spec.declarations`. control.mjs's render can adopt the catalogue by also
+ * emitting `spec.declarations`; until it does, the shared minimizeFamily
+ * re-renders `family: 'control'` records without them, so catalogue records
+ * must not enter control campaigns before that integration.
  */
 
 /** Contract-level declarations by key, with the keys each one needs. */
@@ -48,7 +51,7 @@ const DECLARATIONS = {
       if (mode == 1) revert("form twin");
       if (mode == 2) assert(x != x);
       if (mode == 4) revert FormOne(x);
-      if (mode == 6) formRaise(x, x + 1);
+      if (mode == 6) formRaise(x, x);
       return (x % 257, (x + mode) % 257);
     }`],
   chain1: [[], `function formChain1(uint256 x, uint256 y) internal pure returns (uint256) {
@@ -144,7 +147,7 @@ const DECLARATIONS = {
       _;
       if (formTrace > x) revert("form post");
     }`],
-  fenced: [['guards'], `function formFenced(uint256 x) internal formRevertPre(x % 5) formRevertPost(x % 64) returns (uint256) {
+  fenced: [['guards'], `function formFenced(uint256 x) internal formRevertPre(x % 5) formRevertPost(x % 64 + 56) returns (uint256) {
       formTrace = formTrace + 40;
       return x % 257;
     }`],
@@ -192,9 +195,9 @@ const FORMS = {
   'catch-all-clauses': [['target'], (rng, pick) =>
     `try ${tryTarget(rng, ALL_MODES, pick)} returns (uint256 v) { a = v; } catch Error(string memory reason) { a = (a + bytes(reason).length) % 257; } catch Panic(uint256 code) { a = (a + code + 64) % 257; } ${CATCH_BYTES}`],
   'catch-propagates': [['target'], (rng, pick) =>
-    `try ${tryTarget(rng, [2, 3, 4, 5, 6, 7, 8], pick)} returns (uint256 v) { a = v; } catch Error(string memory) { a = (a + 9) % 257; }`],
-  'assert-panic': [['target'], () =>
-    `try this.formTarget(uint256(2), a) returns (uint256 v) { a = v; } catch Panic(uint256 code) { a = (a + code) % 257; }`],
+    `try ${tryTarget(rng, [0, 1, 2, 3, 4, 5, 6, 7, 8], pick)} returns (uint256 v) { a = v; } catch Error(string memory) { a = (a + 9) % 257; }`],
+  'assert-panic': [['target'], rng =>
+    `try this.formTarget(uint256(2), a + ${k(rng, 17)}) returns (uint256 v) { a = v; } catch Panic(uint256 code) { a = (a + code) % 257; }`],
   'chain': [['chain3'], (rng, pick) => `a = formChain${pick([1, 2, 3])}(a, ${k(rng, 17)});`],
   'multi-return': [['pair'], rng =>
     `{ (uint256 p, uint256 q) = formPair(a, ${k(rng, 17)}); a = (p + q) % 257; b = q; }`],
