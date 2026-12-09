@@ -1215,3 +1215,22 @@ theorem public_int_div_fullwidth_run
 #print axioms public_int_div_fullwidth_run
 
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+/-- The actual entry prepass preserves this head while preparing the arbitrary source tail. -/
+theorem prepareEntry_quotrem_cons (unc rem : Bool) (d a b : String) (ss : List RawStmt) :
+    UncheckedEntryV2.prepareEntry unc
+      (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss) =
+      .assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) ::
+        UncheckedEntryV2.prepareEntry unc ss := by
+  cases unc with
+  | false => rfl
+  | true =>
+    have single := prepareEntry_quotrem true rem d a b
+    simp only [UncheckedEntryV2.prepareEntry, ↓reduceIte, UncheckedEntryV2.prepareList] at single ⊢
+    exact congrArg (fun s => s :: UncheckedEntryV2.prepareList ss) (List.cons.inj single).1
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.prepareEntry_quotrem_cons' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms prepareEntry_quotrem_cons
+end Solidity.UncheckedQuotRemProducerV2.StatementTailDraft

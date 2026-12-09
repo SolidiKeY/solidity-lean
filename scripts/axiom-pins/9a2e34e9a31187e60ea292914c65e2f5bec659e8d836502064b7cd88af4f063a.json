@@ -136,5 +136,9 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.prepareEntry_quotrem_cons": [
+  "Quot.sound",
+  "propext"
  ]
 }
