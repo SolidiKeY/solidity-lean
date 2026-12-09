@@ -24,6 +24,21 @@ theorem strings_allocate (rc : ElabRec C) (sc : ElabScope) (st : ECtx × Nat)
       (.ternary (.name "condition") (.bytesLit []) (.bytesLit []))) sc st memo =
       .ok ((([], .name (toString (Var.fresh "mv" st.2))), (st.1, st.2 + 1 + 1)), memo) := rfl
 
+/-- A downstream consumer discharges the allocating callbacks and applies the
+arm export. The unchanged fields retain their original local obligations. -/
+theorem strings_floor (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc) :
+    Above n (hoistWith C {rc with
+      hoist := fun _ => pure ([], .bool true),
+      elabStmtsP := fun _ => do let _ ← freshCapture "se"; pure []}
+      (.ternary (.name "condition") (.bytesLit []) (.bytesLit []))) := by
+  refine hoistWith_ternary_above C n _ ?_ _ _ _ _ rfl
+  refine ⟨(fun _ => above_pure _ _), hr.hoistBinop, hr.hoistArgs,
+    hr.abiMemBytes, hr.abiDecodeBytes, hr.abiEncode, hr.hoistCallArgs,
+    hr.elabCall, hr.elabMemCall, hr.elabStorageCall, ?_⟩
+  intro _
+  exact above_bind (above_of_keeps (keeps_freshCapture _) n)
+    (fun _ => above_pure _ _)
+
 /-- The selected condition survives, while the scalar type probe advances five
 indices and overwrites both memo tables. The probe's changes must be restored. -/
 private def scalarProbe : RawExpr → ElabM (SProg C × RawExpr)
