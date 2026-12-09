@@ -164,3 +164,25 @@ example : decodeValue (.array 0 .nil (.cons (.prim (.uint (-1))) .nil))
 example : decodeValue (.array (2 ^ 256) .nil .nil) (.ref (.array (.prim .uint))) = none := by
   simp only [decodeValue, Nat.lt_irrefl, dite_false]
 end Solidity.Examples.DifferentialObservationV2.StorageCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.MemoryCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2.Codec
+
+private def R : RefTy := .array (.prim .uint)
+private def H : HTy := [R, R]
+private def first : HRef H R := ⟨0, rfl⟩
+private def second : HRef H R := ⟨1, rfl⟩
+
+example : encodeMemoryValue (.ref R) first = .reference 0 := rfl
+example : encodeMemoryValue (.ref R) second = .reference 1 := rfl
+example : decodeMemoryValue H (.ref R) (encodeMemoryValue (.ref R) second) = some second :=
+  decodeMemoryValue_encode (.ref R) second
+example : decodeList (decodeMemoryValue H (.ref R)) [.reference 0, .reference 0, .reference 1] =
+    some [first, first, second] := rfl
+example : decodeMemoryValue H (.ref R) (.reference 2) = none := rfl
+example : decodeMemoryValue H (.ref (.array (.prim .int))) (.reference 0) = none := rfl
+example : decodeMemoryValue H (.prim .uint) (.reference 0) = none := rfl
+example : decodeMemoryValue H (.ref R) (.primitive (.uint 0)) = none := rfl
+example : decodeMemoryValue H (.prim .uint) (.primitive (.uint (-1))) = none := rfl
+
+end Solidity.Examples.DifferentialObservationV2.MemoryCodecControls

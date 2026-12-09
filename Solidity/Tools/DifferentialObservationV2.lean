@@ -420,3 +420,30 @@ theorem decodeEntries_encode : {K : PrimTy} → {T : Ty} → (v : SMap K T) →
 end
 
 end Solidity.Tools.DifferentialObservationV2.Codec.StorageCodec
+
+namespace Solidity.Tools.DifferentialObservationV2.Codec
+
+/-- References remain identities, rather than copies of their current referents.
+Heap typing and type identities still require the producer's separate binding. -/
+inductive MemoryValue where
+  | primitive (value : Primitive)
+  | reference (id : Nat)
+  deriving Repr, DecidableEq
+
+def encodeMemoryValue {H : HTy} : (T : Ty) → MVal H T → MemoryValue
+  | .prim p, v => .primitive (encodePrim p v)
+  | .ref _, r => .reference r.id
+
+def decodeMemoryValue (H : HTy) : (T : Ty) → MemoryValue → Option (MVal H T)
+  | .prim p, .primitive v => decodePrim p v
+  | .ref R, .reference id => HRef.ofId? H R id
+  | _, _ => none
+
+/-- This covers arbitrary valid references, including shared and repeated IDs. -/
+theorem decodeMemoryValue_encode {H : HTy} (T : Ty) (v : MVal H T) :
+    decodeMemoryValue H T (encodeMemoryValue T v) = some v := by
+  cases T with
+  | prim p => exact decodePrim_encodePrim p v
+  | ref R => simp only [decodeMemoryValue, encodeMemoryValue, HRef.ofId?, v.get?, dite_true]; cases v; rfl
+
+end Solidity.Tools.DifferentialObservationV2.Codec
