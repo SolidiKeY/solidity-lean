@@ -5,7 +5,7 @@ import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 `send`: intrinsic (`TRun.tryCall`, `TRun.send`) and recursive Source
 (`StatementStep.tryCall`, `send`, `PaymentStep.run`). The callee's outcome and
 the clause bodies are hypotheses or scrutinees; no relation, decoder or
-agreement of the sides is assumed. Neither executor models gas. -/
+agreement of the sides is assumed. `Stmt.catchData` clauses are not covered here. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 
 open Solidity.Semantics (lookupBy)
@@ -106,13 +106,13 @@ theorem try_self_caught {e : THalt} (k : SelfCatch e)
     TRY = selfCatchResult call h₂ err code h₃ pnc h₄ other σ k := by
   cases k <;> simp only [TRun.tryCall, selfCatchResult, if_false, if_true, *]
 
-/-- Exhaustion or divergence of the own callee halts the caller, each kept as it is. -/
+/-- Exhaustion or divergence of the own callee (self frame only) halts the caller, kept as it is. -/
 theorem try_self_halt {e : THalt} (he : e = .exhausted ∨ e = .diverge)
     (hc : TRun.call sargs (.rets rets.toRet) hs sbody σ = .error e) : TRY = .error e := by
   rcases he with rfl | rfl <;> simp only [TRun.tryCall, hz, hf, hc, if_false, if_true]
 
 omit hz hf
-/-- A failing operand prefix halts before the call is made. -/
+/-- A halting `TRun.seq` prefix (the producer's operand captures) halts before the next step. -/
 theorem prefix_halt {Γ₀ : Ctx} (pre : TStep C Γ₀ Γ) (next : TStep C Γ Γ) (τ : State C Γ₀)
     {e : THalt} (hp : pre τ = .error e) : TRun.seq pre next τ = .error e := by
   simp only [TRun.seq, hp]

@@ -35,13 +35,13 @@ example {c} (hx : lookupBy (call.keyT σ) σ.tx.ext = some (.panic c)) :
     probe call x σ = .error (.revertWith [UInt8.ofNat c.1.toNat]) :=
   try_world_panic (ρ := []) call .nil _ _ _ _ _ _ _ _ _ _ _ _ false σ hz rfl hx rfl
 
-/-- A fallback catch: the clause's divergence is kept, not turned into exhaustion. -/
+/-- A fallback catch: the clause's own halt (here divergence) passes the close unchanged. -/
 example {d} (hx : lookupBy (call.keyT σ) σ.tx.ext = some (.other d)) :
     probe call x σ = .error .diverge :=
   try_world_other (ρ := []) call .nil _ _ _ _ _ _ _ _ _ _ _ _ false σ hz rfl hx rfl
 
 omit hz
-/-- A failing receiver operand: its prefix halts and the call is never made. -/
+/-- A halting operand prefix (a failing receiver capture): the call is never made. -/
 example (τ : State C Γ) : TRun.seq (fun _ => .error .panic) (probe call x) τ = .error .panic :=
   prefix_halt _ _ τ rfl
 
