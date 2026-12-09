@@ -482,14 +482,17 @@ private def normalizedObserver (C : Contract) (P : SProg C) :
     | _ => .error "callback received unprepared syntax"
   | _ => throw "unexpected entry"
 
-/-- The upstream computation supplies normalized syntax and the selected reader,
-then restores only context while retaining the callback's counter and memo. -/
-example (C : Contract) (sc : ElabScope) (Γ : ECtx) (counter : Nat)
+/-- The actual public functional reaches the upstream computation: normalized
+syntax and reader, restored context, and retained callback counter/memo effects. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (counter : Nat)
     (memo : CallMemo) (P : SProg C) :
-    uncheckedBranchAction C [.opAssign .add (.name "x") (.num 1)] sc
-      (fun i sc' _ => normalizedObserver C P i sc') (Γ,counter) memo =
+    (UncheckedPublicEntryV2.step C (fromKnot C (normalizedObserver C P))).statement
+      (.unchecked [.opAssign .add (.name "x") (.num 1)]) sc (Γ,counter) memo =
       .ok ((P, (Γ,counter + 1)),
         {memo with starts := ("normalized",counter) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (normalizedObserver C P)))
+    (.stmt (.unchecked [.opAssign .add (.name "x") (.num 1)])) sc (Γ,counter) memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_uncheckedBranch]
   unfold uncheckedBranchAction uncheckedActionWith
   dsimp only
   cases run : uncheckStmts [.opAssign .add (.name "x") (.num 1)] <;>
