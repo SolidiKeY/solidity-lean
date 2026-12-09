@@ -3,8 +3,8 @@ import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
 /-! Constructor residual boundary for `Solidity.Goals.loweringBySimulationV3`.
 The published fixtures, SameInput, production and acceptance are unchanged.
 These obstructions add no semantic interface or constructive association.
-The gh5383 disposition and substantive producer/consumer review remain required
-before interface adoption. DiagramV4 retains integration; the callee consumer
+Constructive source reconstruction and substantive producer/consumer review
+remain required before interface adoption. DiagramV4 retains integration; the callee consumer
 retains universal coverage. Constructive residual coverage, forward/backward
 simulation and parent acceptance remain open after this bounded checkpoint. -/
 namespace Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
@@ -153,5 +153,51 @@ theorem unusedParameter_not_totalV2 (hk : Solidity.Goals.elabKernelTotal) :
   obtain ⟨b, same, m, assoc⟩ := total _ _
     (CoverageV3.Callee.unusedParameterConstructor_production hk) CoverageV3.Callee.constructor_accepted
   exact unusedParameter_no_association b same m assoc
+
+/-- A nonempty Source domain cannot relate to a singleton unsupported target
+slot. This diagnoses the withdrawn full-slot reconstruction rule; it says
+nothing about empty Source domains or a successor diagram. No map is produced. -/
+theorem unsupported_no_related {D : Source.Layout} {C : Contract} {H : HTy}
+    {srcΓ : Source.RCtx} {τ : Source.STy} (u : LTy)
+    (unsupported : u = .old ∨ u = .kint ∨ (∃ R, u = .alias R) ∨ (∃ R, u = .mem R))
+    (m : ContextMap (τ :: srcΓ) [u])
+    (source : Source.Locals D (τ :: srcΓ)) (target : TEnv C H [u]) :
+    ¬ m.Related valRel source target := by
+  intro related
+  have h := related (Source.Idx.here : Source.Idx (τ :: srcΓ) τ)
+  rcases hs : m.slot (Source.Idx.here : Source.Idx (τ :: srcΓ) τ) with ⟨v, i⟩
+  rw [hs] at h
+  cases i with
+  | here =>
+    rcases unsupported with rfl | rfl | ⟨R, rfl⟩ | ⟨R, rfl⟩ <;>
+      cases τ <;> exact h
+  | there i => cases i
+
+/-- Actual chaining fixes the whole dependent program, not merely its raw body.
+The original output, placement and complete snapshots are retained in `produced`. -/
+theorem nil_program_of_production [FreshNames] {b : Body} {u : Emitted}
+    (produced : Production b u) (empty : u.output.elaborated = []) :
+    u.output.program = ⟨u.Γ, .nil⟩ := by
+  have chain := produced.2.1.2
+  rw [empty] at chain
+  exact (Except.ok.inj chain).symm
+
+/-- The caller-placement receipt retains the same chaining equation. -/
+theorem nil_program_of_productionV2 [FreshNames] {b : Body} {u : Emitted}
+    (produced : ProductionV2 b u) (empty : u.output.elaborated = []) :
+    u.output.program = ⟨u.Γ, .nil⟩ :=
+  nil_program_of_production ⟨produced.1, produced.2.1, produced.2.2.1⟩ empty
+
+/-- All five frozen input components suffice for structural receipt transport;
+Source adequacy is a separate obligation. The emitted output is unchanged. -/
+theorem production_iff [FreshNames] {b' b : Body} {u : Emitted}
+    (same : b'.SameInput b) : Production b' u ↔ Production b u := by
+  rcases same with ⟨site, raw, returns, scope, before⟩
+  simp only [Production, Lowered, Threaded, site, raw, returns, scope, before]
+
+theorem productionV2_iff [FreshNames] {b' b : Body} {u : Emitted}
+    (same : b'.SameInput b) : ProductionV2 b' u ↔ ProductionV2 b u := by
+  rcases same with ⟨site, raw, returns, scope, before⟩
+  simp only [ProductionV2, Lowered, ThreadedV2, Threaded, site, raw, returns, scope, before]
 
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
