@@ -421,4 +421,67 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (msg 
   intro P a st₁ memo₁ Q out st₂ memo₂ child capture
   cases child
 
+/-- A successful child callback changes context, counter and memo. Literal narrowing
+then succeeds without allocation, so continuation locality uses that returned state,
+not the caller's counter; continuations may disagree at every other counter. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let advancing : ElabRec C := {rc with
+      hoist := fun raw _ state cache =>
+        .ok ((([], raw), (context, state.2 + 3)),
+          {cache with starts := ("child", state.2) :: cache.starts})}
+    (do let (program, out) ← t.hoistSyntax C advancing ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C advancing ambient
+          (fun scope state cache => if state.2 = st.2 + 3 then next program out scope state cache
+            else .error "unreached counter")) sc st memo := by
+  dsimp only
+  refine Tree.hoistSyntax_neg_continuation_congr (k := 2) t C _ ambient next
+    (fun program out scope state cache => if state.2 = st.2 + 3 then next program out scope state cache
+      else .error "unreached counter") sc st memo rfl ?_
+  intro P a st₁ memo₁ Q out st₂ memo₂ child capture
+  change Except.ok ((([], .num 2), (context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) =
+    Except.ok (((P, a), st₁), memo₁) at child
+  cases child
+  change Except.ok ((([], .unop .neg (.num 2)), (context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) =
+    Except.ok (((Q, out), st₂), memo₂) at capture
+  cases capture
+  simp
+
+/-- The actual negative fold reaches numeral two only. A replacement callback may
+refuse other inputs, and its continuation may refuse every counter except the one
+returned after successful literal narrowing. Context and memo updates are retained. -/
+example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
+    (t : Tree (.binop .sub (.num 1) (.num 3)))
+    (next : SProg C → (Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let advancing : ElabRec C := {rc with
+      hoist := fun raw _ state cache =>
+        .ok ((([], raw), (context, state.2 + 3)),
+          {cache with starts := ("child", state.2) :: cache.starts})}
+    let restricted : ElabRec C := {advancing with hoist := fun raw => match raw with
+      | .num 2 => advancing.hoist raw
+      | _ => fun _ _ _ => .error "unreached child"}
+    (do let (program, out) ← t.hoistSyntax C advancing ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C restricted ambient
+          (fun scope state cache => if state.2 = st.2 + 3 then next program out scope state cache
+            else .error "unreached counter")) sc st memo := by
+  dsimp only
+  refine Tree.hoistSyntax_neg_bind_congr (k := 2) t C _ _ ambient next
+    (fun program out scope state cache => if state.2 = st.2 + 3 then next program out scope state cache
+      else .error "unreached counter") sc st memo rfl rfl ?_
+  intro P a st₁ memo₁ Q out st₂ memo₂ child capture
+  change Except.ok ((([], .num 2), (context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) =
+    Except.ok (((P, a), st₁), memo₁) at child
+  cases child
+  change Except.ok ((([], .unop .neg (.num 2)), (context, st.2 + 3)),
+    {memo with starts := ("child", st.2) :: memo.starts}) =
+    Except.ok (((Q, out), st₂), memo₂) at capture
+  cases capture
+  simp
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
