@@ -314,6 +314,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/ExpressionUniqueness/YieldSplit.lean` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
 | `Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
+| `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
+| `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
