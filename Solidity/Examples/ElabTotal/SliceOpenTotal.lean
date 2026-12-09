@@ -119,4 +119,48 @@ example (n m : Nat) (u : Bool × Bool) (s : SliceSt) :
     sliceViewOfF? (n + 1) (.num m) u s = ((none, u), s) := by
   rw [sliceViewOfF?_other _ _ (fun _ h => by cases h) (fun _ _ _ h => by cases h)]; rfl
 
+/-- `x[0] = 0`, `x[0] += 1`, `x[0]++` through the view `cd` are refused; depth `0` refuses any node. -/
+example (n : Nat) (u : Bool × Bool) (e : RawExpr) :
+    let x := RawExpr.index (.name "cd") (.num 0)
+    let no := sliceRefuse "written or rebound through a calldata local"
+    sliceNodeF (n + 1) (.assign (.name "cd") (.num 0)) u stCd = ((no, u), stCd) ∧
+    sliceNodeF (n + 1) (.opAssign .add x (.num 1)) u stCd = ((no, u), stCd) ∧
+    sliceNodeF (n + 1) (.incDec .postInc x) u stCd = ((no, u), stCd) ∧
+    sliceNodeF 0 e u stCd = ((sliceRefuse "nested past the elaborator's depth", u), stCd) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [sliceNodeF_assign]; rfl
+  · rw [sliceNodeF_opAssign]; rfl
+  · rw [sliceNodeF_incDec]; rfl
+  · rw [sliceNodeF_zero]; rfl
+
+/-- With no view open: `a.length`, `abi.decode(a)`, `5` and `1 ? 2 : 3` are kept;
+`b[i:j][k]` and `b[i:j]` read through `slicePack`. -/
+example (n : Nat) (u : Bool × Bool) (b i j k : RawExpr) :
+    let v := RawExpr.call "#slice" [b, i, j]
+    sliceNodeF (n + 1) (.field (.name "a") "length") u st0 = ((.field (.name "a") "length", u), st0) ∧
+    sliceNodeF (n + 1) (.call "abi.decode" [.name "a"]) u st0 = ((.call "abi.decode" [.name "a"], u), st0) ∧
+    sliceNodeF (n + 1) (.num 5) u st0 = ((.num 5, u), st0) ∧
+    sliceNodeF 2 (.ternary (.num 1) (.num 2) (.num 3)) u st0 = ((.ternary (.num 1) (.num 2) (.num 3), u), st0) ∧
+    sliceNodeF (n + 1) (.index v k) u st0 = ((.call "#sliceAt" [slicePack [] v, k], u), st0) ∧
+    sliceNodeF (n + 1) v u st0 = ((.call "#sliceCopy" [slicePack [] v], u), st0) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [sliceNodeF_length]; rfl
+  · rw [sliceNodeF_decode]; rfl
+  · rw [sliceNodeF_other _ _ (fun h : NodeArm (.num 5) => h)]; rfl
+  · rw [sliceNodeF_ternary]; rfl
+  · rw [sliceNodeF_index]; rfl
+  · rw [sliceNodeF_slice]; rfl
+
+/-- The name `cd` is its view; `b[i:j]` takes the counter's name and opens at one depth less;
+the entries never start at the cut; `cycleFuel` is a literal. -/
+example (n : Nat) (u : Bool × Bool) (s : SliceSt) (b i j e : RawExpr) :
+    sliceViewOfF? (n + 1) (.name "cd") u stCd = ((Semantics.lookupBy "cd" stCd.1, u), stCd) ∧
+    sliceViewOfF? (n + 2) (.call "#slice" [b, i, j]) u s =
+      (do let (_, _, k, _) ← getThe SliceSt
+          modifyThe SliceSt fun (vs, origins, _, pre) => (vs, origins, k + 1, pre)
+          ElabSliceOpen.openWith (sliceOpenF n) (sliceNodeF n) s!"slice{k}" b i j) u s ∧
+    sliceNodeT e = sliceNodeF (sliceDepth e - 1 + 1) e ∧ cycleFuel = 4294967425 := by
+  refine ⟨by rw [sliceViewOfF?_name]; rfl, by rw [sliceViewOfF?_slice]; simp only [sliceOpenF_succ], ?_, cycleFuel_succ⟩
+  rw [Nat.sub_add_cancel (sliceDepth_pos e)]; rfl
+
 end Solidity.Examples.ElabTotal.SliceOpenTotal
