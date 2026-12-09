@@ -1069,6 +1069,16 @@ theorem hoistWithCallbacks_output_potential (w : ExprWeights) (hz : w.atom = 0)
       · exact named _ e
   exact fun e => fuel _ _ e.nodes e
 
+/-- The actual named-to-ordinary request decreases when its reserve is positive. -/
+theorem named_request_potential_lt (w : ExprWeights) (hz : w.atom = 0)
+    (hn : 0 < w.named) (C : Contract) (f : String) (ns : List String) (args : List RawExpr) :
+    exprPotential w (.call f (((C.structFields f).map Prod.fst).map
+      fun p => (lookupBy p (ns.zip args)).getD (.num 0))) <
+      exprPotential w (.named f ns args) := by
+  have bound := named_selection_potential w ((C.structFields f).map Prod.fst) ns args
+  simp only [exprPotential, hz, Nat.zero_max] at *
+  omega
+
 #print axioms args_output_potential
 #print axioms structural_output_potential
 #print axioms hoistWithCallbacks_output_potential
