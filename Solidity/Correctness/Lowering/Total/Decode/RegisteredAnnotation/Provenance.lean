@@ -785,6 +785,25 @@ theorem Tree.hoistSyntax_neg_continuation_congr {e α k} (t : Tree e) (C : Contr
       rcases result with ⟨⟨⟨Q, out⟩, st₂⟩, memo₂⟩
       exact agree P a st₁ memo₁ Q out st₂ memo₂ child capture
 
+/-- Replace a negative fold's callback and continuation together. Only the reached
+numeral callback must agree; continuation agreement is required after its actual
+successful narrowing run, preserving both earlier refusal branches and all states. -/
+theorem Tree.hoistSyntax_neg_bind_congr {e α k} (t : Tree e) (C : Contract) [FreshNames]
+    (rc rc' : ElabRec C) (ambient : Bool)
+    (next next' : SProg C → (Σ out, Tree e × Tree out) → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (folded : e.foldConst = .ok (.unop .neg (.num k)))
+    (callback : rc.hoist (.num k) sc st memo = rc'.hoist (.num k) sc st memo)
+    (agree : ∀ P a st₁ memo₁ Q out st₂ memo₂,
+      rc.hoist (.num k) sc st memo = .ok (((P, a), st₁), memo₁) →
+      narrowCapture C (.unop .neg a) sc st₁ memo₁ = .ok (((Q, out), st₂), memo₂) →
+      next (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂ =
+        next' (P ++ Q) ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st₂ memo₂) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next' program out) sc st memo :=
+  (Tree.hoistSyntax_neg_continuation_congr t C rc ambient next next' sc st memo folded agree).trans
+    (Tree.hoistSyntax_neg_callback_congr t C rc rc' ambient next' sc st memo folded callback)
+
 /-- A negative fold sequences its real child callback, narrowing action and continuation.
 Each receipt is at the preceding action's returned context/counter/memo. -/
 theorem Tree.hoistSyntax_neg_bind_ok {e α k a out} (t : Tree e) (C : Contract) [FreshNames]

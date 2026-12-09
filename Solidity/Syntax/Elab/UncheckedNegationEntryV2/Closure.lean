@@ -1,5 +1,6 @@
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedNegationProducerV2
+import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 /-! Rank-independent closure of the guarded negation statement endpoint.
 This module supplies a functional, not a recursive public entry. -/
@@ -75,20 +76,28 @@ private theorem assignRaw_self_independent (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (d r : String) :
     UncheckedNegationProducerV2.assignRaw C {rc with elabStmtP := f} d r =
       UncheckedNegationProducerV2.assignRaw C rc d r := by
-  simp only [UncheckedNegationProducerV2.assignRaw, assign_self_independent]
+  simp only [UncheckedNegationProducerV2.assignRaw,
+    UncheckedNegationComputationV2.assignRaw, assign_self_independent]
 
 private theorem assignCaptured_self_independent (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (d : String) (e : RawExpr) :
     UncheckedNegationProducerV2.assignCapturedRaw C {rc with elabStmtP := f} d e =
       UncheckedNegationProducerV2.assignCapturedRaw C rc d e := by
   cases e <;> simp only [UncheckedNegationProducerV2.assignCapturedRaw,
-    assignRaw_self_independent, assign_self_independent]
+    UncheckedNegationComputationV2.assignCapturedRaw, assignRaw_self_independent,
+    UncheckedNegationComputationV2.assignRaw, assign_self_independent]
 
 private theorem produceRaw_self_independent (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
     UncheckedNegationProducerV2.produceRaw C {rc with elabStmtP := f} n d a =
       UncheckedNegationProducerV2.produceRaw C rc n d a := by
-  simp only [UncheckedNegationProducerV2.produceRaw, assignCaptured_self_independent]
+  have lower (e : RawExpr) :
+      UncheckedNegationComputationV2.assignCapturedRaw C {rc with elabStmtP := f} d e =
+        UncheckedNegationComputationV2.assignCapturedRaw C rc d e := by
+    cases e <;> simp only [UncheckedNegationComputationV2.assignCapturedRaw,
+      UncheckedNegationComputationV2.assignRaw, assign_self_independent]
+  simp only [UncheckedNegationProducerV2.produceRaw,
+    UncheckedNegationComputationV2.produceRaw, assignCaptured_self_independent, lower]
 
 attribute [local irreducible] elabStmtPWith
 
@@ -102,7 +111,17 @@ private theorem hook_self (C : Contract) (rc : ElabRec C)
     (f : RawStmt → ElabM (SProg C)) (n : Nat) (d a : String) :
     UncheckedNegationProducerV2.withRawHook C {rc with elabStmtP := f} n d a =
       {UncheckedNegationProducerV2.withRawHook C rc n d a with elabStmtP := f} := by
-  simp only [UncheckedNegationProducerV2.withRawHook, produceRaw_self_independent]
+  have lowerAssign (e : RawExpr) :
+      UncheckedNegationComputationV2.assignCapturedRaw C {rc with elabStmtP := f} d e =
+        UncheckedNegationComputationV2.assignCapturedRaw C rc d e := by
+    cases e <;> simp only [UncheckedNegationComputationV2.assignCapturedRaw,
+      UncheckedNegationComputationV2.assignRaw, assign_self_independent]
+  have lower :
+      UncheckedNegationComputationV2.produceRaw C {rc with elabStmtP := f} n d a =
+        UncheckedNegationComputationV2.produceRaw C rc n d a := by
+    simp only [UncheckedNegationComputationV2.produceRaw, lowerAssign]
+  simp only [UncheckedNegationProducerV2.withRawHook,
+    UncheckedNegationComputationV2.withRawHook, produceRaw_self_independent, lower]
 
 private theorem hook_self_congr (C : Contract) (rc : ElabRec C)
     (n : Nat) (d a : String) :
