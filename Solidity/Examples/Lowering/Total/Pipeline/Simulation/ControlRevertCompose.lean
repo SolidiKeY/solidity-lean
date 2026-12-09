@@ -5,7 +5,7 @@ model, not external EVM execution or the actual production lowering endpoint. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 open Solidity.Source
 open Solidity.Correctness.Lowering.Total.Pipeline.Simulation
-open ControlRevertCompose
+open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 
 /-- `revert("m")`: a retained ABI reason agrees exactly, with no bound needed
 when the same Source encoding is used on both sides. -/
@@ -57,7 +57,8 @@ theorem literal_reason (bs : Roadmap.Bytes) :
         .error (THalt.ofData (errorData bs)) ∧
     ControlAbrupt.Agree.HaltAgrees (errorData bs) (THalt.ofData (errorData bs)) := by
   have run := reason G F n none true (.block .nil) [.bytes (errorData bs)] s
-    ⟨s, List.prefix_refl _⟩ rfl (.str bs) [errorData bs] rfl rfl rfl
+    ⟨s, List.prefix_refl _⟩ rfl (.str bs) (x := x) (x₁ := x) (x₂ := x)
+    (bs := bs) [errorData bs] rfl rfl rfl
   exact ⟨run.1, by simpa using run.2.1, reason_payload bs⟩
 
 /-- `revert E(a,b)`: a successful capture reads selector before argument data. -/
@@ -86,6 +87,7 @@ theorem nullary_custom {R : List STy} {M : Bool} {k : SCtx}
   have run := custom G F (n + 1) none true (.block .nil)
     [.bytes (G.selector (sigOf E.layout er.name []))] s ⟨s, List.prefix_refl _⟩ rfl
     (R := R) (M := M) (k := k) 0 none er hp .nil l l lo
+    (st := st) (st₁ := st) (x₂ := (lo, st)) (vs := .nil) (data := [])
     [G.selector (sigOf E.layout er.name [])] rfl rfl rfl
   exact ⟨by simpa using run.1, by simpa using run.2.1⟩
 

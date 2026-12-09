@@ -2639,6 +2639,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards

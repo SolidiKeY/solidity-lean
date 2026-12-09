@@ -16,7 +16,17 @@ open ControlAbrupt
 /-- Exact payload agreement, including the empty payload normalization. -/
 theorem payload_iff (source target : Roadmap.Bytes) :
     Agree.HaltAgrees source (THalt.ofData target) ↔ source = target := by
-  cases source <;> cases target <;> simp [Agree.HaltAgrees, THalt.ofData, eq_comm]
+  have data : ∀ bs, (THalt.ofData bs).data = bs := by
+    intro bs; cases bs <;> rfl
+  constructor
+  · intro h
+    rcases h with h | ⟨h, _⟩
+    · have bytes := congrArg THalt.data h
+      rw [data, data] at bytes
+      exact bytes.symm
+    · cases target <;> cases h
+  · intro h
+    exact Or.inl (congrArg THalt.ofData h.symm)
 
 section Capture
 variable {C : Contract} {Γ Δ : Ctx}
@@ -24,7 +34,7 @@ variable {C : Contract} {Γ Δ : Ctx}
 /-- A successful capture followed by successful ordered part reads terminates
 with exactly their concatenation. `o.st` is the complete captured state. -/
 theorem capture_data (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
-    (o : Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (bss : List Roadmap.Bytes)
+    (o : Solidity.Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (bss : List Roadmap.Bytes)
     (hd : d.mapM (·.evalT o.st) = .ok bss) :
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) =
       .error (THalt.ofData bss.flatten) :=
@@ -38,7 +48,7 @@ theorem capture_failed (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State
 
 /-- Failure in any ordered part read after capture is returned unchanged. -/
 theorem capture_encoding_failed (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
-    (o : Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (e : THalt)
+    (o : Solidity.Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (e : THalt)
     (hd : d.mapM (·.evalT o.st) = .error e) :
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error e :=
   (Tgt.capture_then cap (.revertData d) s).2 o hc (Tgt.revertData_operand d o.st hd)
@@ -63,7 +73,7 @@ not an assumed complete execution relation. -/
 theorem encode_capture {E : Env} {Ξ : RCtx} {α : Type}
     (enc : EM E Ξ Roadmap.Bytes) (payload : Roadmap.Bytes → Roadmap.Bytes)
     (x : EMState E Ξ) (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
-    (o : Out C s.H Δ) (hc : Stmt.run s cap = .ok o)
+    (o : Solidity.Out C s.H Δ) (hc : Stmt.run s cap = .ok o)
     (halts : Source.Halt → THalt → Prop)
     (agree : EncodingAgrees halts payload (enc.run x) (d.mapM (·.evalT o.st))) :
     ∃ e after h,
@@ -78,9 +88,8 @@ theorem encode_capture {E : Env} {Ξ : RCtx} {α : Type}
       cases ht : d.mapM (·.evalT o.st) with
       | ok bss => simp [EncodingAgrees, hs, ht] at agree
       | error h =>
-        have he : halts e h ∧
-            (match e with | .revert bs => Agree.HaltAgrees bs h | _ => True) := by
-          simpa [EncodingAgrees, hs, ht] using agree
+        have he := agree
+        simp only [hs, ht, EncodingAgrees] at he
         refine ⟨e, after, h, Src.run_bind_err hs,
           capture_encoding_failed cap d s o hc h ht, ?_⟩
         cases e with
@@ -153,7 +162,7 @@ theorem final_payload_iff {p : Solidity.Correctness.Lowering.Total.SourceProgram
     (G : Glob p.env) (F : Fr) (a b : Roadmap.Bytes)
     (st : Locals p.env.layout [] × St p.env) :
     Solidity.Correctness.Lowering.Total.Simulation.Final rel m m' emb G F
-      (.error (.revert a), st) (.error (THalt.ofData b) : TRes (Out C H Δ)) ↔ a = b :=
+      (.error (.revert a), st) (.error (THalt.ofData b) : TRes (Solidity.Out C H Δ)) ↔ a = b :=
   (Agree.final_error_iff rel m m' emb G F a st (THalt.ofData b)).trans (payload_iff a b)
 
 section Failures
@@ -187,7 +196,7 @@ theorem custom_operand {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
 
 /-- A failed reason byte conversion paired with a failed post-capture read. -/
 theorem reason_encoding {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
-    {mv : RVal E.layout τ} {e : Source.Halt} {h : THalt} (o : Out C s.H Ω)
+    {mv : RVal E.layout τ} {e : Source.Halt} {h : THalt} (o : Solidity.Out C s.H Ω)
     (hm : (evalE G F (n + 1) m plan ck).run x = (.ok mv, x₁))
     (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.error e, x₂))
     (hc : Stmt.run s cap = .ok o) (hd : d.mapM (·.evalT o.st) = .error h) :
@@ -200,7 +209,7 @@ theorem custom_encoding {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
     (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
     {st st₁ : St E} {vs : Vals E.layout ps} {x₂ : EMState E []}
-    {e : Source.Halt} {h : THalt} (o : Out C s.H Ω)
+    {e : Source.Halt} {h : THalt} (o : Solidity.Out C s.H Ω)
     (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.ok vs, (l₁, st₁)))
     (he : (encodeVals (Γ := []) F n false vs.toR).run (lo, st₁) = (.error e, x₂))
     (hc : Stmt.run s cap = .ok o) (hd : d.mapM (·.evalT o.st) = .error h) :
@@ -226,7 +235,7 @@ the failed payload read on that complete captured state. -/
 theorem rethrow_encoding {R : List STy} {M : Bool} {k : SCtx}
     (nps : Nat) (ph : Option (Ph E)) (i : Source.Idx Γ (.bytes .memory))
     (l : Locals E.layout Γ) {q : (STy.bytes .memory).loc? = some .memory} {a : Nat}
-    {x x' : EMState E []} {e : Source.Halt} {h : THalt} (o : Out C s.H Ω)
+    {x x' : EMState E []} {e : Source.Halt} {h : THalt} (o : Solidity.Out C s.H Ω)
     (hl : l.get i = .memRef q a) (hb : (heapBytes a : EM E [] _).run x = (.error e, x'))
     (hc : Stmt.run s cap = .ok o) (hd : d.mapM (·.evalT o.st) = .error h) :
     (execS G F (n + 1) nps ph (.rethrow i : RStmt E R M k Γ Γ) l plan ck).run x = (.error e, x') ∧
@@ -239,7 +248,8 @@ section Compose
 variable {E : Env} {Γ : RCtx} {C : Contract} {Δ Ω : Ctx}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
 variable (cap : Stmt C Δ Ω) (d : List (RevPart C Ω)) (s : State C Δ)
-    (o : Out C s.H Ω) (hc : Stmt.run s cap = .ok o)
+    (o : Solidity.Out C s.H Ω) (hc : Stmt.run s cap = .ok o)
+include hc
 
 /-- Reason composition: exact Source bytes and states, exact captured target
 run, and the precise remaining payload obligation for `final_error_iff`. -/
