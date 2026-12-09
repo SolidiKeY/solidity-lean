@@ -21,8 +21,8 @@ example (kernel : Solidity.Goals.elabKernelTotal) (base : State contract []) :
     condition.evalT base = .ok false ∧
     request.pipeline output before parts program := by
   obtain ⟨hp, -, sync⟩ := literal_read_sync kernel
-  obtain ⟨-, shape, value, reads, -⟩ := sync hp
-  exact ⟨value ▸ shape, (reads _).2.2, (reads _).2.2, hp⟩
+  obtain ⟨-, shape, value, -, reads, -⟩ := sync hp
+  exact ⟨value ▸ shape, (reads _).2.2.1, (reads _).2.2.1, hp⟩
 
 /-- Literal-family negative control (`if (true) {}`): the synthesizer selects the
 true literal, whose native read is `.ok true` at every state and whose Source

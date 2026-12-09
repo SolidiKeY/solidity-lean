@@ -199,7 +199,8 @@ theorem source_literal_false {s : SourceProgram} (e : SourceExecution s) (n : Na
 from the actual pipeline: every successful run places the literal operand as
 the first condition, its native read is false at every state with the exact
 pipeline observation, and the decoded Source literal reads false at every
-execution with its initial state unchanged. -/
+execution with its initial state unchanged. The five restated subjects are
+instantiated at the request. -/
 theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
     request.pipeline output before parts program ∧
     Decode.decode request = some source ∧
@@ -208,10 +209,13 @@ theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
       request.pipeline o after parts' p →
       p = program ∧ program.2 = .cons (.ite condition .nil .nil) .nil ∧
       condition = .simple (.bool false) ∧
+      synth request.contract request.context (.bool false) =
+        .ok (.val .bool (.simple (.bool false))) ∧
       (∀ st : State request.contract request.context.ctx,
         PipelineObservation request o after parts' p st (execute p.2 st) ∧
         (Simple.bool false : Simple request.contract [] .bool).evalT st = false ∧
-        condition.evalT st = .ok false) ∧
+        condition.evalT st = .ok false ∧ condition.evalT st ≠ .ok true ∧
+        ∀ b : Bool, condition.evalT st = .ok b → b = false) ∧
       ∀ (e : SourceExecution source) (n : Nat),
         (Source.evalE e.glob e.frame (n + 1) (.bool false : Source.RExpr sourceEnv [] .bool)
           (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
@@ -219,7 +223,9 @@ theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
   refine ⟨pipeline kernel, decoded, ?_⟩
   intro o after parts' p hp
   obtain ⟨-, -, -, rfl⟩ := pipeline_unique kernel hp
-  exact ⟨rfl, rfl, rfl, fun st => ⟨pipelineObservation_execute hp st, rfl, rfl⟩,
+  exact ⟨rfl, rfl, rfl, literal_bool_operand _ _, fun st =>
+    ⟨pipelineObservation_execute hp st, literal_get_primitive st, literal_operand_bool st,
+      literal_operand_not_true st, literal_agreement_forces_false st⟩,
     fun e n => source_literal_false e n⟩
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.LiteralReadSync
