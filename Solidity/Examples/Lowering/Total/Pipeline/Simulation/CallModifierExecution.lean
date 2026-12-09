@@ -174,4 +174,13 @@ example (G : Glob E) (F : Fr) (m evB evA : Decl) (hB : evB.paramTys E = some [])
     runMods G' F 0 (fn setRet [inv m true]) rfl state = (.error (.source .timeout), (.nil, state)) :=
   ⟨by rfl, by rfl⟩
 
+/-- Uses every exported equation, so each is reached from a control
+(`internal_cons` includes `body_cons` and `modifiers_cons`). -/
+theorem uses : True :=
+  (fun _ _ _ _ _ _ _ _ _ _ _ => trivial) @SourceModifier.internal_cons @SourceModifier.leave_ok
+    @SourceModifier.modifiers_stuck @SourceModifier.placeholder_frame
+    @SourceModifier.placeholder_legacy @SourceModifier.placeholder_viaIR @SourceModifier.resume_nil
+    @SourceModifier.family_placeholder @SourceModifier.family_modifiers_zero
+    @SourceModifier.placeholder_outside @SourceModifier.resume_eq
+
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
