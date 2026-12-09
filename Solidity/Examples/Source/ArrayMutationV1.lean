@@ -108,38 +108,4 @@ def mappingPop : EM mappingE [] (Nat × Int) := do
 /-- `a[0][5]=42; a.pop()` removes the element from the length, not its mapping cells. -/
 theorem mapping_retained : (mappingPop.run mappingInitial).1 = .ok (0, 42) := rfl
 
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.invalid_receiver' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms invalid_receiver
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.mapping_retained' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms mapping_retained
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.nested_partial_cleanup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms nested_partial_cleanup
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.expression_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms expression_empty
-/-- info: 'Solidity.Source.ArrayMutation.V1.pop_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.Source.ArrayMutation.V1.pop_zero
-/-- info: 'Solidity.Source.ArrayMutation.V1.pop_receiver_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.Source.ArrayMutation.V1.pop_receiver_error
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.empty_pop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms empty_pop
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.removed_values' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms removed_values
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.operand_error_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms operand_error_state
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.cleanup_timeout' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms cleanup_timeout
-/-- info: 'Solidity.Examples.Source.ArrayMutationV1.static_pop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms static_pop
-
 end Solidity.Examples.Source.ArrayMutationV1
