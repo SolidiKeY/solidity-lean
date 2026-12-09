@@ -394,6 +394,7 @@ import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
@@ -635,6 +636,7 @@ import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement
 import Solidity.Examples.Lowering.Total.SemanticAdapter
+import Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1
 import Solidity.Examples.Lowering.Total.StructDecode
 import Solidity.Examples.Lowering.Total.StructRows
 import Solidity.Examples.Lowering.Total.StructTableAgreement
@@ -668,6 +670,8 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
