@@ -182,7 +182,7 @@ private theorem Items.ren_toks : ∀ {F G : List FnSig} (ρ : Ren F G) {c : Ctl}
   termination_by structural _ _ _ _ _ _ _ is => is
 
 /-- A successful function renaming leaves the printed tokens unchanged. -/
-theorem Block.ren_toks : ∀ {F G : List FnSig} (ρ : Ren F G) {c : Ctl} {L : List String}
+private theorem Block.ren_toks : ∀ {F G : List FnSig} (ρ : Ren F G) {c : Ctl} {L : List String}
     (b : Block F c L) {b' : Block G c L}, b.ren ρ = some b' → b.toks = b'.toks
   | _, _, ρ, _, _, .mk ss bodies items, _, h => by
       simp only [Block.ren] at h

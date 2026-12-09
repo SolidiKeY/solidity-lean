@@ -23,15 +23,17 @@ private def okRoot? : Option (Object Code) := (parse okText).toOption.map (·.pa
 #guard okRoot?.map (parsesTo okText) == some true
 #guard okRoot?.map (parsesTo "object \"D\" { code { } }") == some false
 
-/-! Duplicate names: functions, a `let`, object members. -/
+/-! Duplicate names: functions, one `let`, object members (with an accepted twin);
+a second `let` of a visible name is refused as shadowing. -/
 private def refusal (text : String) : String :=
   match parse text with | .ok _ => "" | .error e => e
 
 #guard refusal dupText == "tree violates scoping or static rules"
 #guard refusal dupNestedText == "tree violates scoping or static rules"
-#guard refusal "object \"C\" { code { let x, x } }" != ""
-#guard refusal "object \"C\" { code { let x let x } }" != ""
-#guard refusal "object \"C\" { code { } data \"d\" hex\"00\" data \"d\" hex\"01\" }" != ""
+#guard (refusal "object \"C\" { code { let x, x } }").startsWith "duplicate names in "
+#guard (refusal "object \"C\" { code { let x let x } }").startsWith "shadowing or reserved name in "
+#guard refusal "object \"C\" { code { } data \"d\" hex\"00\" data \"d\" hex\"01\" }" ==
+  "tree violates scoping or static rules"
 #guard refusal "object \"C\" { code { } data \"d\" hex\"00\" data \"e\" hex\"01\" }" == ""
 
 /-! Lexing refusals: a stray character, an unterminated string, odd hex data. -/
@@ -39,7 +41,10 @@ private def refusal (text : String) : String :=
 #guard refusal "object \"C\" { code { # } }" == "lexical error"
 #guard refusal "object \"C { code { } }" == "lexical error"
 #guard refusal "object \"C\" { code { } data \"d\" hex\"0\" }" == "lexical error"
-#guard refusal "object \"C\" { code { } } }" != ""
+
+/-! A text that lexes but has tokens after the root object is refused by the parser. -/
+#guard (lex "object \"C\" { code { } } }").isSome
+#guard refusal "object \"C\" { code { } } }" == "trailing tokens after the root object"
 
 /-! A renaming of the one visible function `f`: a block calling it, moved to a
 table where `f` sits second, kept in place, and refused when `f` has no image. -/
@@ -58,7 +63,7 @@ private def dropped : Ren [f] [g] := Ren.cons none Ren.nil
 #guard (caller.ren kept).map Block.toks == some caller.toks
 #guard (caller.ren dropped).isNone
 
-/-- A block that calls nothing outside itself survives even the empty map. -/
+/-- A block that calls nothing outside itself survives even the map that drops `f`. -/
 private def closed : Block [f] ⟨false, false⟩ [] :=
   .mk [g] (.cons (.mk [] .nil .nil) .nil)
     (.stmt (.discard (.call .here .nil)) (.fn ⟨0, by decide⟩ .nil))
