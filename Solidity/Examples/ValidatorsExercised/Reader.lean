@@ -32,7 +32,8 @@ def refused : Json := unit #[refusedVar, function 5 "constructor" ""]
 def refusedBody : Json := unit #[(function 6 "function" "g").setObjVal! "body" (Json.mkObj
   [("nodeType", "Block"), ("statements", Json.arr #[Json.mkObj [("nodeType", "Mystery")]])])]
 
-/-- The three `ReaderRetainsChecks` clauses, decided on one record. -/
+/-- A Boolean approximation of the three `ReaderRetainsChecks` clauses (the declaration
+clauses are checked by name only), decided on one record. -/
 def retains (c : SolcContract) : Bool :=
   c.funs.all (fun f => f.body.toOption.isNone ||
     (f.sourceScope.diagnostic?.isNone && f.sourceDecl.isSome)) &&
