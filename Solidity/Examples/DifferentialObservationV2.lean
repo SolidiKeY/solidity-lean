@@ -185,4 +185,11 @@ example : decodeMemoryValue H (.prim .uint) (.reference 0) = none := rfl
 example : decodeMemoryValue H (.ref R) (.primitive (.uint 0)) = none := rfl
 example : decodeMemoryValue H (.prim .uint) (.primitive (.uint (-1))) = none := rfl
 
+example : decodeMemoryFields H [("x", .ref R), ("x", .ref R)]
+    [.reference 1, .reference 1] = some (second, second, ()) := rfl
+example : decodeMemoryFields H [("x", .ref R)] [] = none := rfl
+example : decodeMemoryFields H [] [.reference 0] = none := rfl
+example : decodeMemoryFields H [("x", .prim .uint), ("y", .ref R)]
+    [.reference 0, .primitive (.uint 3)] = none := rfl
+
 end Solidity.Examples.DifferentialObservationV2.MemoryCodecControls

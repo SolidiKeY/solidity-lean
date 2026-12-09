@@ -446,4 +446,25 @@ theorem decodeMemoryValue_encode {H : HTy} (T : Ty) (v : MVal H T) :
   | prim p => exact decodePrim_encodePrim p v
   | ref R => simp only [decodeMemoryValue, encodeMemoryValue, HRef.ofId?, v.get?, dite_true]; cases v; rfl
 
+/-- Struct fields retain declaration order and reference identities; no field is omitted. -/
+def encodeMemoryFields {H : HTy} : (fs : List (Name × Ty)) → MFields H fs → List MemoryValue
+  | [], _ => []
+  | (_, T) :: fs, v => encodeMemoryValue T v.1 :: encodeMemoryFields fs v.2
+
+def decodeMemoryFields (H : HTy) : (fs : List (Name × Ty)) → List MemoryValue → Option (MFields H fs)
+  | [], [] => some ()
+  | (_, T) :: fs, v :: vs => do
+    let v ← decodeMemoryValue H T v
+    let vs ← decodeMemoryFields H fs vs
+    pure (v, vs)
+  | _, _ => none
+
+/-- Reconstruction requires no uniqueness premise on field names or reference IDs. -/
+theorem decodeMemoryFields_encode {H : HTy} : (fs : List (Name × Ty)) → (v : MFields H fs) →
+    decodeMemoryFields H fs (encodeMemoryFields fs v) = some v
+  | [], () => rfl
+  | (_, T) :: fs, (v, vs) => by
+    simp only [encodeMemoryFields, decodeMemoryFields, decodeMemoryValue_encode,
+      decodeMemoryFields_encode fs vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
 end Solidity.Tools.DifferentialObservationV2.Codec
