@@ -125,4 +125,35 @@ example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (tail : ECtx)
     "se01" "se1" n m counter valid ra rd
     (.there .here) .here (by rfl) (by rfl) sc memo
 
+/-- An empty recognized byte literal still executes its generated allocation.
+The original reader and advanced counter reach that callback; its state is retained. -/
+private def materializationObserver (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .stmt _ => fun sc st memo =>
+      .ok ((P, ([], st.2 + 2)),
+        {memo with starts := ("materialized", if sc.unchecked then 1 else 0) :: memo.starts})
+  | _ => throw "unexpected materialization entry"
+
+example (P : SProg C) (sc : ElabScope) (Γ : ECtx) (q : Nat) (memo : CallMemo) :
+    functional C (materializationObserver C P) (.hoist (.call "#bytes" [])) sc (Γ,q) memo =
+      .ok (((P, .name (toString (Var.fresh "mv" q))), ([],q+3)),
+        {memo with starts := ("materialized", if sc.unchecked then 1 else 0) :: memo.starts}) := by
+  rw [functional_bytesLiteral_run C _ "#bytes" [] [] rfl]
+  change Except.map _ (Except.ok ((P ++ [], ([], q+1+2)),
+    {memo with starts := ("materialized", if sc.unchecked then 1 else 0) :: memo.starts})) = _
+  simp only [Except.map, List.append_nil, Nat.add_assoc]
+
+/-- A generated callback failure remains the exact error, with no synthetic output. -/
+example (err : String) (sc : ElabScope) (Γ : ECtx) (q : Nat) (memo : CallMemo) :
+    functional C (fun _ => throw err) (.hoist (.call "#bytes" [])) sc (Γ,q) memo =
+      .error err := by
+  rw [functional_bytesLiteral_run C _ "#bytes" [] [] rfl]
+  rfl
+
+#check functional_array_output_potential
+#check functional_array_run
+#check functional_bytesLiteral_output_potential
+#check structLiteral_output_potential
+#check functional_structLiteral_output_potential
+
 end Solidity.UncheckedNegationEntryV2.Controls
