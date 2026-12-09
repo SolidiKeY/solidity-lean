@@ -1475,3 +1475,34 @@ condition, independent annotation association or a relation covering every pendi
 value. Unprojectable pending scalars remain admitted by the reference carriers;
 full Request.Succeeds, both refinements and the separate pending-failure/observation
 obligations are unchanged. All exports remain unfrozen pending required delivery reviews.
+
+
+### Effective heap and original aggregate-write correspondence (unfrozen)
+
+`Candidate.HeapLookupRep` retains exact absence and shared object type indices;
+`HeapRep` compares every effective address and the allocation counter through the
+ordinary `DataRep` relation. `heapRep_original`, `heapRep_ty`, `heapRep_put` and
+`heapRep_alloc` establish local representation compatibility without equating
+overlay and original heap syntax. `source_heapPut_run` and `source_alloc_run`
+state actual Source execution; `heapRep_heapPut_run` and `heapRep_alloc_run`
+compare exact outcomes, related complete heaps, and every nonheap state field.
+Their ordinary-representation hypotheses are local helper conditions, not
+parent admission conditions or a restriction on pending values.
+
+`HeapStepRep` records exact unit/error outcomes, complete effective heaps and
+unchanged nonheap Source state. `setElement_original_run` proves it for the
+actual `Source.memSet` on every original state, address, index and value. It has
+no successful-producer, projectability or well-typed-state premise. It includes
+array bounds/type priority, struct field failures, missing/nonaggregate errors,
+and successful replacement. The source lookup law is `source_heapObj_run`.
+Allocation and aggregate writes preserve their actual primitive behavior;
+these laws introduce no implicit cleanup, rollback, fuel or guard semantics.
+
+These are local original-primitive laws. Arbitrary pending-state correspondence,
+active-space dispatch, recursive copying and the closed evaluator, independent
+original Source annotation association, recursive provenance, production
+observation/staging, frames/thunks, both refinements, complete fuel/resource
+laws and substantive owner/consumer adoption reviews remain outstanding.
+The interface remains unfrozen; these exports do not constitute H8637 delivery
+or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
+remain unchanged and still owed.
