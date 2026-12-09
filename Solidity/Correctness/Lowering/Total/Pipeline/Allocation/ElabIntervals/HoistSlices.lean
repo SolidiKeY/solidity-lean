@@ -125,7 +125,7 @@ private theorem sliceCopy_selected_above [FreshNames] (n : Nat) (rc : ElabRec C)
     | (injections; done)
     | (injections; subst_vars
        exact (‹∀ v : RawExpr, "#sliceCopy" = "#sliceCopy" → [view] = [v] → False› view rfl rfl).elim)
-    | (exfalso; simp_all only [RawExpr.call.injEq, String.reduceEq, false_and, and_false]; done)
+    | (exfalso; simp_all only [RawExpr.call.injEq, String.reduceEq, false_and]; done)
     | (injections; subst_vars; try dsimp only; repeat (any_goals slice_floor_step))
 
 /-- Slice copying: shape/type refusals, local row allocations and generated copy loop. -/
