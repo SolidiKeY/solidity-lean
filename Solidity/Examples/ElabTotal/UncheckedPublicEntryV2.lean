@@ -226,3 +226,165 @@ example : @UncheckedNegationProducerV2.reserved = @UncheckedNegationComputationV
 example : @UncheckedNegationProducerV2.generatedNeg = @UncheckedNegationComputationV2.generatedNeg := rfl
 example : @UncheckedNegationProducerV2.originalNeg = @UncheckedNegationComputationV2.originalNeg := rfl
 end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.ComputationCompatibility
+
+/-! Controls for the public installation: `statement`, `record` and `scope`
+over an arbitrary recursive triple `k`, with no hypothesis on `k`. -/
+namespace Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.Public
+open Solidity.UncheckedPublicEntryV2 UncheckedNegationProducerV2
+variable [FreshNames]
+
+/-- The public record's statement callback has the guarded closed-self equation. -/
+theorem record_closed_self (D : Contract) (k : Callbacks D) :
+    (record D k).elabStmtP = statementRaw D
+      {callbacks D (entry D k) with elabStmtP := (record D k).elabStmtP} :=
+  statement_closed_self D
+
+/-- Public explicit-unchecked route, every signed width and metadata table:
+the exact emitted program, the caller's context restored, the final counter,
+the unchanged memo and the fit error in its place. -/
+theorem negation_exact (D : Contract) (k : Callbacks D) (Γ : ECtx) (d a : String) (m n counter : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (rd ra : List (String × Nat))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let mode := {sc with unchecked := true, top := false}
+    let j := start D Γ mode d a counter
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    statement D k (.unchecked [.assign (.name d) (.unop .neg (.name a))])
+      sc (Γ,counter) memo = (do
+        fitCheck D after .int m (.name y)
+        pure ((emitted D Γ n j ia id,(Γ,j+2)),memo)) :=
+  negation_complete_state D k Γ d a m n counter valid rd ra ia id ha hd sc memo
+
+/-- Public scope route: the same statement placed by the actual `SProg.chain`,
+with both captures in the block's own context and the complete returned state. -/
+theorem negation_placed_exact (D : Contract) (k : Callbacks D) (Γ : ECtx) (d a : String) (m n counter : Nat)
+    (valid : n % 8 = 0 ∧ 8 ≤ n ∧ n ≤ 256) (rd ra : List (String × Nat))
+    (ia id : Idx Γ.toNCtx.ctx (.val .int))
+    (ha : rawFind Γ a = some ⟨.val .int n ra,ia⟩)
+    (hd : rawFind Γ d = some ⟨.val .int m rd,id⟩) (sc : ElabScope) (memo : CallMemo) :
+    let mode := {sc with unchecked := true, top := false}
+    let j := start D Γ mode d a counter
+    let y := toString (Var.fresh "se" (j+1))
+    let after : ECtx := (y,.val .int n)::(toString (Var.fresh "se" j),.val .uint 256)::Γ
+    scope D k Γ.toNCtx [.unchecked [.assign (.name d) (.unop .neg (.name a))]]
+      sc (Γ,counter) memo = (do
+        fitCheck D after .int m (.name y)
+        pure ((⟨.val .int::.val .uint::Γ.toNCtx.ctx,
+          .cons (.declLocal .uint (.fresh "se" j)
+            (some (.unop .toUint rfl rfl (.simple (.local ia)))))
+            (.cons (.declLocal .int (.fresh "se" (j+1))
+              (some (UncheckedEntryV2.signedWord n (.binop .subW rfl rfl
+                (.simple (.lit 0 (by decide))) (.simple (.local .here))))))
+              (.cons (.assignLocal (.there (.there id)) (.simple (.local .here))) .nil))⟩,
+          (Γ,j+2)),memo)) := by
+  have la := rawFind_type Γ a
+  have ld := rawFind_type Γ d
+  rw [ha] at la
+  rw [hd] at ld
+  dsimp only
+  rw [scope_unchecked_negation D (record D k) Γ d a m n counter rd ra sc memo ld.symm la.symm,
+    placedRaw_run D _ Γ d a n m counter valid ra rd ia id ha hd]
+  dsimp only
+  generalize fitCheck D _ .int m _ = fit
+  cases fit <;> rfl
+
+/-- A statement-list route: the public scope threads the first statement's
+counter and memo into the unchecked negation that follows it. -/
+theorem list_route (D : Contract) (k : Callbacks D) (rc : ElabRec D) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    statements D k [.unchecked [], .unchecked [.assign (.name d) (.unop .neg (.name a))]]
+      sc (Γ,counter) memo =
+    uncheckedScope (produceRaw D rc n d a) sc (Γ,counter) memo := by
+  have empty : statement D k (.unchecked []) sc (Γ,counter) memo = .ok (([],(Γ,counter)),memo) := by
+    rw [statement_unchecked]; rfl
+  have neg := statement_unchecked_negation D rc Γ d a m n counter rd ra sc memo hd ha
+  rw [(record_routes D).2.1]
+  simp only [elabStmtsPWith, bind_pure_comp, bind_assoc]
+  change (statement D k (.unchecked []) sc (Γ,counter) memo >>= _) = _
+  rw [empty]
+  change (statement D k _ sc (Γ,counter) memo >>= _) = _
+  rw [neg]
+  generalize uncheckedScope (produceRaw D rc n d a) sc (Γ,counter) memo = r
+  rcases r with e | ⟨⟨out,st⟩,mm⟩ <;> simp [bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
+
+/-- Recursive callback use: a nested unchecked block runs through the next
+v2 statement entry and restores the whole caller state. -/
+theorem nested_unchecked (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    statement D k (.unchecked [.unchecked []]) sc (Γ,n) memo = .ok (([],(Γ,n)),memo) := by
+  have inner (sc : ElabScope) :
+      statementWith D k (.unchecked []) sc (Γ,n) memo = .ok (([],(Γ,n)),memo) := by
+    rw [statementWith_unchecked, unchecked_run]; rfl
+  have single (s : RawStmt) : elabStmtsPWith D (statementWith D k) [s] =
+      statementWith D k s := by simp [elabStmtsPWith]
+  have prep : uncheckStmts [.unchecked []] = .ok [.unchecked []] := rfl
+  rw [statement_unchecked, prep]
+  simp only [bind, Except.bind]
+  rw [single, inner]
+  rfl
+
+/-- The preprocessing error is the public entry's error, before any callback. -/
+theorem preprocessing_error (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ : ECtx) (n : Nat)
+    (memo : CallMemo) :
+    statement D k (.unchecked [.checked .checking []]) sc (Γ,n) memo =
+      .error "`checked { … }` inside `unchecked { … }`: its operations wrap there" := by
+  rw [statement_unchecked]
+  rfl
+
+/-- The public route keeps the producer's width refusal: `int8 d = -a` with an
+`int16` operand fails with the exact assignment error, for any counter and memo. -/
+theorem width_refusal (k : Callbacks C) (counter : Nat) (sc : ElabScope) (memo : CallMemo) :
+    statement C k (.unchecked [.assign (.name "d") (.unop .neg (.name "a"))])
+      sc ([("d",.val .int 8),("a",.val .int 16)],counter) memo =
+      .error "a int16 where a int8 is expected: write int8(…)" := by
+  have run := negation_exact C k [("d",.val .int 8),("a",.val .int 16)] "d" "a" 8 16 counter
+    (by decide) [] [] (.there .here) .here rfl rfl sc memo
+  dsimp only at run
+  rw [run]
+  have ht := UncheckedQuotRemProducerV2.raw_name_type C
+    ((toString (Var.fresh "se" (start C [("d",.val .int 8),("a",.val .int 16)]
+        {sc with unchecked := true, top := false} "d" "a" counter + 1)),.val .int 16)::
+      (toString (Var.fresh "se" (start C [("d",.val .int 8),("a",.val .int 16)]
+        {sc with unchecked := true, top := false} "d" "a" counter)),.val .uint 256)::
+      [("d",.val .int 8),("a",.val .int 16)]) _ .int 16 [] (by simp [Semantics.lookupBy])
+  simp [fitCheck, RawExpr.litVal?, ht]
+  rfl
+
+/-- Unmatched: an unsigned operand keeps the whole frozen closed action, in
+unchecked mode too, with every state component and error. -/
+theorem unsigned_unmatched (D : Contract) (k : Callbacks D) (Γ : ECtx) (d a : String) (w n : Nat)
+    (ra : List (String × Nat)) (sc : ElabScope) (memo : CallMemo)
+    (ha : Semantics.lookupBy a Γ = some (.val .uint w ra)) :
+    statement D k (.assign (.name d) (.unop .neg (.name a))) sc (Γ,n) memo =
+      elabStmtPClosedWith D (callbacks D (entry D k))
+        (.assign (.name d) (.unop .neg (.name a))) sc (Γ,n) memo := by
+  rw [statement_dispatch]
+  simp only [ha]
+
+/-- Checked negation and caller-written conversions stay whole closed actions. -/
+theorem checked_and_cast (D : Contract) (k : Callbacks D) (d a : String) (args : List RawExpr)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) (h : sc.unchecked = false) :
+    statement D k (.assign (.name d) (.unop .neg (.name a))) sc (Γ,n) memo =
+      elabStmtPClosedWith D (callbacks D (entry D k))
+        (.assign (.name d) (.unop .neg (.name a))) sc (Γ,n) memo ∧
+    statement D k (.assign (.name d) (.call "int8" args)) =
+      elabStmtPClosedWith D (callbacks D (entry D k)) (.assign (.name d) (.call "int8" args)) :=
+  ⟨statement_checked D _ sc Γ n memo h, statement_cast D (.name d) "int8" args⟩
+
+/-- Call and panic routes of the public record are the v2 entries. -/
+theorem call_routes (D : Contract) (k : Callbacks D) :
+    (panicProducerWithCallbacks D (statement D k) (step D (entry D k)).callRet).elabScope =
+      scope D k ∧
+    (step D (entry D k)).callRet = (fun f args res w t c rn sf =>
+      elabCallRetWith D (callbacks D (entry D k)) f args res w t c rn sf) :=
+  ⟨(record_routes D).2.2.2.2.1.2.2.1, (record_routes D).2.2.2.2.2.2.1⟩
+
+#print axioms negation_placed_exact
+#print axioms list_route
+#print axioms nested_unchecked
+#print axioms width_refusal
+end Solidity.Examples.ElabTotal.UncheckedPublicEntryV2.Public
