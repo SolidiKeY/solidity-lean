@@ -338,8 +338,12 @@ refusal paths and GuardPrefix receipt links are not native correspondence.
 `FrameExecution.assign_static` fixes RHS-before-location order; its existing
 operands and literal Simple/Val reads must remain untouched. FrameStatic is the
 leased consumer/control path, not an authority exporter. The five frozen
-subject identities are not established by the available seed theorem names;
-recover their exact statements before claiming an instantiation.
+subjects are seed_get_primitive, literal_initial_bool, literal_initial_not_true,
+named_bool_operand and initial_agreement_forces_false in the retained literal
+caller prototype. Their original statements and initializer remain unchanged.
+Absent historical occurrence receipts are UNVERIFIABLE, not reconstructed.
+New current-pipeline proofs must be derived independently from landed exports;
+Source-matching locals must not replace the all-default core subject.
 
 If J is selected for implementation, additive relation/prefix proofs can be
 owned here and controls in FrameStatic; Source, Boundary, QMemo, SemanticAdapter,
@@ -852,3 +856,151 @@ example (kernel : Goals.elabKernelTotal) (base : State contract [])
   | there j => cases j
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+open Solidity.ExecutionObservation IntrinsicExhaustionSites
+
+/-- A true Boolean caller value, retaining every other execution field. -/
+private def trueCaller (e : SourceExecution source) : SourceExecution source :=
+  { e with initial := (.cons (.bool true) .nil, e.initial.2) }
+
+/-- Current-pipeline failure of the primitive caller-state authority obligation
+for the literal seed, for EVERY context map (not just one chosen positional
+map). The actual first emitted condition reads that same native slot. Only
+caller data is selected; all Source execution settings and global state remain
+arbitrary. There is no supplied read agreement, admission restriction or desired
+execution outcome. This is new current evidence, not a reconstruction of absent
+historical occurrence receipts or a complete compiler-result counterexample. -/
+theorem caller_seed_state_authority_obstruction (kernel : Goals.elabKernelTotal)
+    (e : SourceExecution source) (n : Nat) :
+    let caller := trueCaller e
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    program.2 = .cons (.ite condition .nil .nil) .nil ∧
+    PipelineObservation request output before parts program seed (execute program.2 seed) ∧
+    caller.glob = e.glob ∧ caller.frame = e.frame ∧ caller.nps = e.nps ∧
+    caller.placeholder = e.placeholder ∧ caller.plan = e.plan ∧
+    caller.calldataKnown = e.calldataKnown ∧ caller.initial.2 = e.initial.2 ∧
+    (Source.evalE caller.glob caller.frame (n + 1)
+      (.local (.here : Source.Idx [.bool] .bool))
+      (plan := caller.plan) (calldataKnown := caller.calldataKnown)).run caller.initial =
+        (.ok (.val (.bool true)), caller.initial) ∧
+    (Simple.local (.here : Idx [.val .bool] (.val .bool))).evalT seed = false ∧
+    condition.evalT seed = .ok false ∧
+    ∀ m : Lowering.V07.ContextMap source.before [.val .bool],
+      ¬ m.Related (Relation.val source.env contract seed.H) caller.initial.1 seed.env := by
+  refine ⟨pipeline kernel, decoded, rfl, pipelineObservation_execute (pipeline kernel) seed,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, ?_⟩
+  · dsimp only [trueCaller]
+    cases e.calldataKnown <;> rfl
+  · intro m related
+    have value := related (.here : Source.Idx [.bool] .bool)
+    generalize slot : m.slot (.here : Source.Idx [.bool] .bool) = pair at value
+    obtain ⟨u, j⟩ := pair
+    cases j with
+    | here =>
+      have bad := loopRel_reflect source.env contract seed.H _ _ value
+      change Source.Val.bool true = Source.Val.bool false at bad
+      cases bad
+    | there j => cases j
+
+/-- Even allowing the map to depend on each input cannot make the unchanged
+seed a total primitive caller initializer. No Source input is excluded to make
+this proposed initialization claim pass. This does not deny initialization by
+other states, such as the separately proved Source-matching caller construction. -/
+example (kernel : Goals.elabKernelTotal) (e : SourceExecution source) :
+    ¬ (∀ input : SourceExecution source,
+      ∃ m : Lowering.V07.ContextMap source.before [.val .bool],
+        m.Related (Relation.val source.env contract seed.H) input.initial.1 seed.env) := by
+  intro initializes
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, impossible⟩ :=
+    caller_seed_state_authority_obstruction kernel e 0
+  obtain ⟨m, related⟩ := initializes (trueCaller e)
+  exact impossible m related
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+private def wideTransferSeed (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy) : Source.ExecState D L T :=
+  ⟨⟨fun a => (Source.Account.empty (L a)).withBalance
+      (if a = 0 then Source.Monetary.wide else 0)⟩, Source.Transient.empty, []⟩
+
+private def wideTransferResult (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy) : Source.ExecState D L T :=
+  ((wideTransferSeed D L T).apply
+    (.account 0 fun a => a.withBalance (Source.Monetary.wide - 1))).apply
+    (.account 1 fun a => a.withBalance 1)
+
+/-- The selected balance view fails funding even when the unchanged Source
+transfer actually succeeds, with its exact account updates and undo journal.
+This concrete initial world is a witness, not an admission restriction. No
+external-call answer is supplied. This is an operation-level boundary, not a
+reached emitted payment or a complete compiler-result inequivalence claim. -/
+theorem candidateJ_transfer_obstruction (D : Source.Layout)
+    (L T : Roadmap.Address → Source.SPath → Source.STy)
+    {C : Contract} {G : Ctx} (base : State C G) :
+    let initial := wideTransferSeed D L T
+    let result := wideTransferResult D L T
+    ∃ (low : PrimTy.uint.Denote) (high : Nat),
+      Source.Monetary.wide = low.1.toNat + Source.Monetary.wordLimit * high ∧
+      high = 1 ∧ low.1 = 0 ∧
+      (initial.world.accounts 0).balance = Source.Monetary.wide ∧
+      (initial.world.accounts 1).balance = 0 ∧
+      initial.transferNat 0 1 1 = some result ∧
+      (result.world.accounts 0).balance = Source.Monetary.wide - 1 ∧
+      (result.world.accounts 1).balance = 1 ∧ result.transient = initial.transient ∧
+      result.journal = [.account 1 (initial.world.accounts 1),
+        .account 0 (initial.world.accounts 0)] ∧
+      (∀ a c v i st, (initial.enter a c v i st).rollback result = initial) ∧
+      ({ base with selfBalance := low, net := [] } : State C G).canPay
+        (Simulation.wordDenote ⟨1, by decide⟩)
+        (Simulation.wordDenote ⟨1, by decide⟩) = false := by
+  dsimp only
+  have ne : (0 : Roadmap.Address) ≠ 1 := by decide
+  have balances :
+      ((wideTransferSeed D L T).world.accounts 0).balance = Source.Monetary.wide ∧
+      ((wideTransferSeed D L T).world.accounts 1).balance = 0 := by
+    constructor <;> simp [wideTransferSeed, Source.Account.withBalance, Ne.symm ne]
+  have execution : (wideTransferSeed D L T).transferNat 0 1 1 =
+      some (wideTransferResult D L T) := by
+    simp only [Source.ExecState.transferNat, ne, if_false, balances.1, balances.2]
+    rfl
+  obtain ⟨low, high, reconstructed, hi, lo, _, funding⟩ :=
+    candidateJ_funding_obstruction base (Simulation.wordDenote ⟨1, by decide⟩)
+  refine ⟨low, high, reconstructed, hi, lo, balances.1, balances.2, execution,
+    ?_, ?_, rfl, ?_, ?_, funding⟩
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_other _ ne, Source.World.set_get, Source.Account.withBalance]
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_get, Source.Account.withBalance]
+  · simp only [wideTransferResult, Source.ExecState.apply,
+      Source.World.set_other _ (Ne.symm ne)]
+    rfl
+  · intro a c v i st
+    exact Source.rollback_transferNat _ _ ne 1 execution a c v i st
+
+
+/-- The selected balance relation alone cannot make transfer acceptance
+commute for all Source states. This balance-only operation-level claim is
+refuted; no full-J relation or reached native call is asserted. -/
+example (D : Source.Layout) (L T : Roadmap.Address → Source.SPath → Source.STy)
+    {C : Contract} {G : Ctx} (base : State C G) :
+    ¬ (∀ initial : Source.ExecState D L T,
+      ∀ (low : PrimTy.uint.Denote) (high : Nat),
+        (initial.world.accounts 0).balance =
+          low.1.toNat + Source.Monetary.wordLimit * high →
+        (initial.transferNat 0 1 1).isSome =
+          ({ base with selfBalance := low, net := [] } : State C G).canPay
+            (Simulation.wordDenote ⟨1, by decide⟩)
+            (Simulation.wordDenote ⟨1, by decide⟩)) := by
+  intro commutes
+  obtain ⟨low, high, reconstructed, _, _, raw, _, execution, _, _, _, _, _, funding⟩ :=
+    candidateJ_transfer_obstruction D L T base
+  have bad := commutes (wideTransferSeed D L T) low high (raw.trans reconstructed)
+  rw [execution, funding] at bad
+  cases bad
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2

@@ -178,3 +178,225 @@ test('real machine successive calls retain updates and rollback writes without r
   assert.equal(cellAt(three, deployed, zero), '0x03');
   assert.equal(canonicalWireV2(one), savedOne);
 });
+
+
+import {referenceBoundaryMachineV2} from './state-observation.mjs';
+const creationCode = runtime => hexToBytes('0x60' + (runtime.length / 2).toString(16).padStart(2, '0') +
+  '600c60003960' + (runtime.length / 2).toString(16).padStart(2, '0') + '6000f3' + runtime);
+async function boundaryDeploy(vm, runtime) {
+  const call = await vm.call({data:creationCode(runtime)});
+  assert.equal(call.execution.status, 'returned');
+  assert.equal(call.execution.value.result.execResult.exceptionError, undefined);
+  assert.deepEqual(call.boundaries.errors, []);
+  return call.execution.value.result.createdAddress;
+}
+
+test('actual boundary hooks distinguish nonce entry, pre-cleanup transient and committed worlds', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '600054600101600055600760005d00');
+  const caller = address(BigInt('0x' + '12'.repeat(20))), zero = '0x' + '0'.repeat(64);
+  const cleanup = vm.evm.postMessageCleanup;
+  const priorListeners = vm.evm.events.listenerCount('beforeMessage');
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'returned');
+  const b = result.boundaries, f = b.frames[0];
+  assert.deepEqual(b.errors, []);
+  assert.deepEqual(b.unfinishedFrames, []);
+  assert.equal(b.frames.length, 1);
+  assert.equal(f.parent, null); assert.equal(f.depth, '0');
+  assert.equal(BigInt(accountAt(f.entered.world, caller).nonce), BigInt(accountAt(b.before.world, caller).nonce) + 1n);
+  assert.equal(f.cleanups.length, 1);
+  assert.equal(f.cleanups[0].transient[deployed.toString()][zero], '0x07');
+  assert.deepEqual(Object.keys(f.committed.transient), []);
+  assert.equal(cellAt(f.committed.world, deployed, zero), '0x01');
+  assert.deepEqual(f.committed, b.after);
+  assert.equal(vm.evm.postMessageCleanup, cleanup);
+  assert.equal(Object.hasOwn(vm.evm, 'postMessageCleanup'), false);
+  assert.equal(vm.evm.events.listenerCount('beforeMessage'), priorListeners);
+  const saved = canonicalWireV2(b);
+  const next = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(cellAt(next.boundaries.after.world, deployed, zero), '0x02');
+  assert.equal(canonicalWireV2(b), saved);
+});
+
+test('actual mutating child rollback retains nested frame pairing and parent commit', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const child = await boundaryDeploy(vm, '6063600055600760005d60aa60005360016000fd');
+  const parent = await boundaryDeploy(vm, '60076001556000600060006000600073' +
+    child.toString().slice(2) + '61fffff15000');
+  const result = await vm.call({to:parent, data:new Uint8Array()});
+  assert.equal(result.execution.value.result.execResult.exceptionError, undefined);
+  const b = result.boundaries;
+  assert.deepEqual(b.errors, []); assert.deepEqual(b.unfinishedFrames, []);
+  assert.equal(b.frames.length, 2);
+  assert.equal(b.frames[1].parent, '0'); assert.equal(b.frames[1].depth, '1');
+  assert.deepEqual(b.frames[1].terminal, {exception:'revert', returnData:'0xaa'});
+  assert.deepEqual(b.frames[1].committed.world.storage, b.frames[1].entered.world.storage);
+  assert.equal(b.frames[1].cleanups.length, 0); // nested frames do not run top-level cleanup
+  assert.equal(b.frames[0].cleanups.length, 1);
+  assert.equal(cellAt(b.after.world, parent, '0x' + '0'.repeat(63) + '1'), '0x07');
+  assert.equal(b.after.world.storage.some(row => row.key.startsWith(child.toString() + '_')), false);
+});
+
+test('host interruption preserves unfinished prefix and restores observer hooks', async () => {
+  const vm = await referenceBoundaryMachineV2(20);
+  const deployed = await boundaryDeploy(vm, '5b600056');
+  const original = vm.evm.postMessageCleanup;
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'threw');
+  assert.match(String(result.execution.error), /budget exhausted/);
+  assert.equal(result.boundaries.frames.length, 1);
+  assert.deepEqual(result.boundaries.unfinishedFrames, ['0']);
+  assert.equal(result.boundaries.frames[0].committed, null);
+  assert.deepEqual(result.boundaries.frames[0].cleanups, []);
+  assert.equal(vm.evm.postMessageCleanup, original);
+  assert.equal(vm.evm.events.listenerCount('beforeMessage'), 0);
+  const interruptedWorld = canonicalWireV2(captureReferenceWorldV2(vm.evm.stateManager));
+  await assert.rejects(vm.call({to:address(777n), data:new Uint8Array()}), /continuation unavailable/);
+  assert.equal(canonicalWireV2(captureReferenceWorldV2(vm.evm.stateManager)), interruptedWorld);
+});
+
+test('capture failure is recorded without replacing actual reference execution', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '600160005500');
+  vm.evm.stateManager.extraUnauditedField = true;
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  assert.equal(result.execution.status, 'returned');
+  assert.equal(result.execution.value.result.execResult.exceptionError, undefined);
+  assert.equal(result.boundaries.before.world, null);
+  assert.ok(result.boundaries.before.transient);
+  assert.ok(result.boundaries.errors.length >= 4);
+  delete vm.evm.stateManager.extraUnauditedField;
+  assert.equal(cellAt(captureReferenceWorldV2(vm.evm.stateManager), deployed, '0x' + '0'.repeat(64)), '0x01');
+});
+
+
+test('no-code paths retain absent cleanup and concurrent calls cannot interleave observers', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  let originalEvents = 0;
+  const existing = () => { originalEvents++; };
+  vm.evm.events.on('beforeMessage', existing);
+  const first = vm.call({to:address(777n), data:new Uint8Array()});
+  await assert.rejects(vm.call({to:address(778n), data:new Uint8Array()}), /concurrent reference boundary call/);
+  const observed = await first;
+  assert.equal(observed.execution.status, 'returned');
+  assert.deepEqual(observed.boundaries.errors, []);
+  assert.deepEqual(observed.boundaries.frames[0].cleanups, []);
+  assert.ok(observed.boundaries.frames[0].committed);
+  assert.deepEqual(observed.boundaries.frames[0].terminal, {exception:null, returnData:'0x'});
+  assert.equal(originalEvents, 1);
+  assert.deepEqual(vm.evm.events.listeners('beforeMessage'), [existing]);
+  await vm.call({to:address(779n), data:new Uint8Array()});
+  assert.equal(originalEvents, 2);
+});
+
+
+test('malformed transient keys cannot disappear through toJSON coercion', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const a = address(666n).toString();
+  vm.evm.transientStorage._storage.set(a, new Map([['__proto__', Uint8Array.of(7)]]));
+  const observed = await vm.call({to:address(777n), data:new Uint8Array()});
+  assert.equal(observed.execution.status, 'returned');
+  assert.equal(observed.execution.value.result.execResult.exceptionError, undefined);
+  assert.equal(observed.boundaries.before.transient, null);
+  assert.ok(observed.boundaries.before.world);
+  assert.ok(observed.boundaries.errors.some(error => /malformed transient key/.test(error.message)));
+  assert.equal(vm.evm.transientStorage._storage.get(a).has('__proto__'), true);
+});
+
+
+import {captureReferenceResultComponentsV2} from './state-observation.mjs';
+const rawValue = (capture, key) => capture.fields[key].value;
+
+test('raw STOP retains present undefined, semantic memory and popped stack backing', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  // MSTORE word aa, leave word11 live, push22 then pop it. STOP has undefined
+  // merged runState.returnValue while outer execResult.returnValue is empty.
+  const deployed = await boundaryDeploy(vm, '60aa600052601160225000');
+  const result = await vm.call({to:deployed, data:new Uint8Array()});
+  const raw = result.boundaries.frames[0].resultComponents;
+  assert.deepEqual(result.boundaries.errors, []);
+  assert.equal(raw.completeness, 'unverified');
+  assert.equal(rawValue(raw, 'returnValue'), '0x');
+  const core = rawValue(raw, 'runState');
+  assert.deepEqual(core.fields.returnValue, {kind:'undefined'});
+  assert.ok(core.pendingFields.includes('env'));
+  assert.ok(core.pendingFields.includes('interpreter'));
+  assert.equal(rawValue(core, 'memory').materializedBytes, '0x' + '00'.repeat(31) + 'aa');
+  assert.equal(rawValue(core, 'memory').wordCount, '1');
+  assert.equal(rawValue(core, 'memory').capacityBytes, '8192');
+  assert.deepEqual(rawValue(core, 'stack'), {length:'1', maxHeight:'1024', active:['17'], backing:['17','34']});
+  const live = result.execution.value.result.execResult.runState;
+  const oldStore = live.memory._store, length = oldStore.length;
+  const saved = canonicalWireV2(raw);
+  captureReferenceResultComponentsV2(result.execution.value.result.execResult);
+  assert.equal(live.memory._store, oldStore); assert.equal(live.memory._store.length, length);
+  live.memory._store[31] = 9; live.stack._store[0] = 99n;
+  assert.equal(canonicalWireV2(raw), saved);
+});
+
+test('raw noninterpreter, logs and complete revert payload remain distinct', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const empty = await vm.call({to:address(777n), data:new Uint8Array()});
+  const noCode = empty.boundaries.frames[0].resultComponents;
+  assert.equal(Object.hasOwn(noCode.fields, 'runState'), false);
+  assert.deepEqual(noCode.fields.exceptionError, {kind:'undefined'});
+  // LOG1 over memory byte aa, topic2, then STOP.
+  const logger = await boundaryDeploy(vm, '60aa600053600260016000a100');
+  const logged = await vm.call({to:logger, data:new Uint8Array()});
+  const rawLog = logged.boundaries.frames[0].resultComponents;
+  assert.deepEqual(rawValue(rawLog, 'logs'), [[logger.toString(), ['0x' + '00'.repeat(31) + '02'], '0xaa']]);
+  assert.deepEqual(rawValue(rawLog, 'selfdestruct'), []);
+  assert.deepEqual(rawValue(rawLog, 'createdAddresses'), []);
+  const reverter = await boundaryDeploy(vm, '60aa60005360016000fd');
+  const failed = await vm.call({to:reverter, data:new Uint8Array()});
+  const rawFailure = failed.boundaries.frames[0].resultComponents;
+  assert.deepEqual(rawValue(rawFailure, 'exceptionError'), {error:'revert', errorType:'EVMError'});
+  assert.equal(rawValue(rawFailure, 'returnValue'), '0xaa');
+  assert.equal(rawValue(rawFailure, 'gas'), failed.execution.value.result.execResult.gas.toString());
+});
+
+test('unknown fields and invalid stack/cache shapes fail while unmaterialized memory is retained', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '600160005200');
+  const call = await vm.call({to:deployed, data:new Uint8Array()});
+  const actual = call.execution.value.result.execResult;
+  actual.futureField = true;
+  assert.throws(() => captureReferenceResultComponentsV2(actual), /unknown execution-result field/);
+  delete actual.futureField;
+  const gas = actual.gas; actual.gas = Number(gas);
+  assert.throws(() => captureReferenceResultComponentsV2(actual), /unsupported raw bigint/);
+  actual.gas = gas;
+  const state = actual.runState;
+  state.memoryWordCount = 1n << 200n; // representation stress only; no allocation
+  const backing = state.memory._store;
+  const large = rawValue(rawValue(captureReferenceResultComponentsV2(actual), 'runState'), 'memory');
+  assert.equal(large.unmaterializedBytes, ((1n << 205n) - BigInt(backing.length)).toString());
+  assert.equal(state.memory._store, backing);
+  state.memoryWordCount = 1n;
+  state.stack._len = state.stack._store.length + 1;
+  assert.throws(() => captureReferenceResultComponentsV2(actual), /inconsistent stack length/);
+  state.stack._len = 0;
+  state.cachedPushes['01'] = 1n;
+  assert.throws(() => captureReferenceResultComponentsV2(actual), /malformed cached push/);
+  delete state.cachedPushes['01'];
+  assert.doesNotThrow(() => captureReferenceResultComponentsV2(actual));
+});
+
+
+test('actual OOG retains declared memory extent before backing allocation', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const deployed = await boundaryDeploy(vm, '60016120005200');
+  const observed = await vm.call({to:deployed, data:new Uint8Array(), gasLimit:100n});
+  assert.equal(observed.execution.status, 'returned');
+  assert.equal(observed.execution.value.result.execResult.exceptionError.error, 'out of gas');
+  assert.deepEqual(observed.boundaries.errors, []);
+  const raw = observed.boundaries.frames[0].resultComponents;
+  const memory = rawValue(rawValue(raw, 'runState'), 'memory');
+  assert.equal(memory.wordCount, '257');
+  assert.equal(memory.capacityBytes, '8192');
+  assert.equal(memory.materializedBytes.length, 2 + 8192 * 2);
+  assert.equal(memory.unmaterializedBytes, '32');
+  assert.equal(rawValue(raw, 'exceptionError').error, 'out of gas');
+  assert.equal(raw.completeness, 'unverified');
+});
