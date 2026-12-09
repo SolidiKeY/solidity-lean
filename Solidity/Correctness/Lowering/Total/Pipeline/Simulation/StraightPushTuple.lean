@@ -4,40 +4,20 @@ import Solidity.Source.ExpressionTyping
 
 /-! Exact push, pop, delete and tuple statement executions (w3l-straight-push-tuple-execution).
 
-Decoder- and relation-independent result equations for the push, delete and
-tuple constructors of `RawStmt` that the plan step `w3l-straight-execution`
-does not name. Operand expressions enter only as named evaluation hypotheses;
-no decoder, relation or agreement between the two sides is assumed.
+Decoder- and relation-free result equations; operands enter only as named
+evaluation hypotheses. Intrinsic side, as `Syntax/Elab/Arms.lean` lowers:
+`TRun.push`, `pushOpAssign`, `pushIncDec`, `assignLocalPush` (after
+`declLocal p none` for `T y = b.push()`), `declStorage`/`rebind` of `ARhs.push`,
+`pop`, storage `delete` (memory `deleteMem` not covered). A tuple
+(`elabTupleWith`) is a statement sequence: `seq_*`, `declLocal_*`,
+`assignLocal_eq`, `block_eq` (captures dropped at block end); reference-target
+captures, call/ternary right-hand sides and `reverseWrites` are not covered.
+Push exhaustion: `IntrinsicExhaustionSites`; no divergence: `TRun.push_nd`.
 
-Intrinsic side (`Semantics/Run.lean`, as `Syntax/Elab/Arms.lean` lowers them):
-`b.push(a)` is `TRun.push`, `b.push() op= r` is `TRun.pushOpAssign`,
-`++b.push()` is `TRun.pushIncDec`, `T storage x = b.push()` and `x = b.push()`
-(alias target) are `TRun.declStorage`/`TRun.rebind` of `ARhs.push`,
-`T y = b.push()` is `declLocal p none` then `TRun.assignLocalPush`, and
-`y = b.push()` (value target) is `TRun.assignLocalPush`; `b.pop()` is
-`TRun.pop`; `delete l` is `TRun.delete` (storage), `TRun.deleteMem` (memory,
-not covered here) or an `assignLocal` of the default (a value local).
-A tuple lowers (`elabTupleWith`) to a statement sequence, covered here by
-`seq_ok`/`seq_error`, `declLocal_some`/`declLocal_none`, `assignLocal_eq` and
-`block_eq` (the drop of the captures where the enclosing block ends).  For a
-`tupleAssign` with a tuple right-hand side the sequence is a capture per
-present component (`declLocal`, or `declMemory`/`declStorage` for a reference
-target, the latter two not covered here), `eval` of an impure omitted one,
-then one assignment per target (in reverse when `reverseWrites`).
-A `tupleDecl` (`direct := true`) declares each kept variable at its default
-(`declLocal_none`) and assigns its component directly, with no capture.
-Call and ternary right-hand sides lower through call returns and are not
-covered.  Push exhaustion is characterised by `IntrinsicExhaustionSites`'
-`*_exhausted_iff`, and a push never diverges by `TRun.push_nd`
-(`Calculus/SoundKit.lean`); here the remaining results are equations.
-
-Source side (`Source/Eval.lean`): the Source language has `delete` and tuple
-declarations, but neither an array `push`/`pop` (no `Typed` rule other than
-`extCall`, a contract receiver, concludes a member call named `push` or `pop`,
-`Source/ExpressionTyping.lean`; checked by reading, not proved here) nor a
-tuple assignment (`source_tuple_lval_paren`).  For those constructors there is
-no Source execution to compare with: this is the named gap `SourceGap`
-reported to `w3l-sim-straight`, not a disagreement. -/
+Source side (`Source/Eval.lean`): `delete` and tuple declarations. Source has
+no array `push`/`pop` (only `extCall` types a member call so named; read, not
+proved) and no tuple assignment (`source_tuple_lval_paren`): the named gap
+`SourceGap`, not a disagreement. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 
 open Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
