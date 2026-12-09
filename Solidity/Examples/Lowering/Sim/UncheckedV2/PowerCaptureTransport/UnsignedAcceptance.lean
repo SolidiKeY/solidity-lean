@@ -102,43 +102,75 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     8 (by decide) 16 (by decide) .here (.there .here) .here 2 9
     (by decide) (by decide) rfl rfl
 
-/-- `effect_simulates` instantiated at uint16/uint8 for a glob whose pipeline
-is `p`: the target writes `write` then `out`, exactly `finalState`. -/
-theorem effect_run {E : Source.Env} {R : List Source.STy} {M : Bool}
+/-- `effect_simulates` at the legacy order, uint16, with the write/exponent
+alias `dest = (i = a) ** i` (`b := i`, `exponent := write`): the exponent is
+the value `y` that `i` held before the write, so the result is `x ** y`. -/
+theorem effect_alias_legacy {E : Source.Env} {R : List Source.STy} {M : Bool}
     {srcΓ : Source.RCtx} {Γ : Ctx}
     (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
-    (src : Source.EMState E srcΓ) (tgt : State C Γ)
-    (m : ContextMap srcΓ Γ)
-    (related : m.Related (fun τ u => diagramV3.valRel τ u)
-      src.1 tgt.env)
-    (glob : diagramV3.globRel src.2 tgt)
-    (frame : FrameRel G F tgt)
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
     (dest i a : Source.Idx srcΓ (.int (UnsignedNarrowing.ty 16 (by decide))))
-    (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty 8 (by decide))))
-    (out write input exponent : Idx Γ (.val .uint))
+    (out write input : Idx Γ (.val .uint))
     (destMap : m.slot dest = ⟨.val .uint, out⟩) (writeMap : m.slot i = ⟨.val .uint, write⟩)
     (baseMap : m.slot a = ⟨.val .uint, input⟩)
-    (exponentMap : m.slot b = ⟨.val .uint, exponent⟩)
     (h : Source.Conv E.isBase E.mapFree (.int (UnsignedNarrowing.ty 16 (by decide)))
       (.int (UnsignedNarrowing.ty 16 (by decide))))
-    (x y : Int) (hx : (UnsignedNarrowing.ty 16 (by decide)).lo ≤ x ∧
+    (x : Int) (hx : (UnsignedNarrowing.ty 16 (by decide)).lo ≤ x ∧
       x ≤ (UnsignedNarrowing.ty 16 (by decide)).hi)
-    (hy : (UnsignedNarrowing.ty 8 (by decide)).lo ≤ y ∧
-      y ≤ (UnsignedNarrowing.ty 8 (by decide)).hi)
     (readA : src.1.get a = .int x hx)
-    (readB : (EffectPower.readLocals G.pipeline src.1 i (.int x hx)).get b = .int y hy)
-    (n : Nat) :
+    (y : Int) (hy : (UnsignedNarrowing.ty 16 (by decide)).lo ≤ y ∧
+      y ≤ (UnsignedNarrowing.ty 16 (by decide)).hi)
+    (readI : src.1.get i = .int y hy) (hG : G.pipeline = .legacy) (n : Nat) :
     (Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand out
-      (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) G.pipeline write input
-        exponent)) .nil).runF n tgt =
+      (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) .legacy write input
+        write)) .nil).runF n tgt =
       .ok ⟨(tgt.setLocal write (integerValue (UnsignedNarrowing.ty 16 (by decide)) x hx)).setLocal
         out (integerValue (UnsignedNarrowing.ty 16 (by decide))
           ((UnsignedNarrowing.ty 16 (by decide)).wrap (x^y.toNat))
           ((UnsignedNarrowing.ty 16 (by decide)).wrap_mem (x^y.toNat))),
-        List.prefix_refl _⟩ :=
-  (effect_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
-    16 (by decide) 8 (by decide) dest i a b out write input exponent
-    destMap writeMap baseMap exponentMap h x y hx hy readA readB).2.2.2.1 n
+        List.prefix_refl _⟩ := by
+  have run := (effect_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    16 (by decide) 16 (by decide) dest i a i out write input write
+    destMap writeMap baseMap writeMap h x y hx hy readA
+    (by rw [hG]; exact readI)).2.2.2.1 n
+  rw [hG] at run
+  exact run
+
+/-- `effect_simulates` at the viaIR order, same alias: the exponent reads `i`
+after the write, so it is the written `x` and the result is `x ** x`
+(whatever `i` held before). -/
+theorem effect_alias_viaIR {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (dest i a : Source.Idx srcΓ (.int (UnsignedNarrowing.ty 16 (by decide))))
+    (out write input : Idx Γ (.val .uint))
+    (destMap : m.slot dest = ⟨.val .uint, out⟩) (writeMap : m.slot i = ⟨.val .uint, write⟩)
+    (baseMap : m.slot a = ⟨.val .uint, input⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int (UnsignedNarrowing.ty 16 (by decide)))
+      (.int (UnsignedNarrowing.ty 16 (by decide))))
+    (x : Int) (hx : (UnsignedNarrowing.ty 16 (by decide)).lo ≤ x ∧
+      x ≤ (UnsignedNarrowing.ty 16 (by decide)).hi)
+    (readA : src.1.get a = .int x hx)
+    (hG : G.pipeline = .viaIR) (n : Nat) :
+    (Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand out
+      (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) .viaIR write input
+        write)) .nil).runF n tgt =
+      .ok ⟨(tgt.setLocal write (integerValue (UnsignedNarrowing.ty 16 (by decide)) x hx)).setLocal
+        out (integerValue (UnsignedNarrowing.ty 16 (by decide))
+          ((UnsignedNarrowing.ty 16 (by decide)).wrap (x^x.toNat))
+          ((UnsignedNarrowing.ty 16 (by decide)).wrap_mem (x^x.toNat))),
+        List.prefix_refl _⟩ := by
+  have run := (effect_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    16 (by decide) 16 (by decide) dest i a i out write input write
+    destMap writeMap baseMap writeMap h x x hx hx readA
+    (by rw [hG]; exact source_locals_get_set _ _ _)).2.2.2.1 n
+  rw [hG] at run
+  exact run
 
 private def pair : State C [.val .uint, .val .uint] :=
   ((State.init C).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩
@@ -149,7 +181,8 @@ private def aliasCode (p : Roadmap.Pipeline) :
     (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) p
       .here (.there .here) .here)) .nil
 
-/-- Legacy order, `a = (i = a) ** i` at uint16 with `a = 5, i = 3`:
+/-- Concrete target runs of the same alias at both orders.
+Legacy order, `a = (i = a) ** i` at uint16 with `a = 5, i = 3`:
 the exponent reads `i` before the write, 5 ** 3 = 125. -/
 theorem alias_legacy : (aliasCode .legacy).run pair =
     .ok ⟨(pair.setLocal .here ⟨5, by decide⟩).setLocal (.there .here) ⟨125, by decide⟩,
