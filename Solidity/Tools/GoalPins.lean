@@ -981,17 +981,17 @@ private def termLength (depth : Nat) : Canonical → Option Nat
   | .bvar i => if i < depth then some (1 + (numberLength i)) else none
   | .sort u => (Encoding.level u).map (fun n => 1 + n.length)
   | .const n us => (Encoding.levels us).map (fun bs => 1 + (nameLength n) + bs.length)
-  | .app f a => do pure (1 + (← termLength depth f) + (← termLength depth a))
-  | .lam t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
-  | .forallE t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
-  | .letE t v b _ => do
-      pure (2 + (← termLength depth t) + (← termLength depth v) + (← termLength (depth+1) b))
+  | .app f a => (termLength depth f).bind fun nf => (termLength depth a).bind fun na => some (1 + nf + na)
+  | .lam t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
+  | .forallE t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
+  | .letE t v b _ => (termLength depth t).bind fun nt => (termLength depth v).bind fun nv =>
+      (termLength (depth+1) b).bind fun nb => some (2 + nt + nv + nb)
   | .natLit n => some (1 + (numberLength n))
   | .strLit s => some (1 + (bytesLength s))
   | .proj n i e => (termLength depth e).map
       (fun k => 1 + (nameLength n) + (numberLength i) + k)
-  | .unfolded e spine b => do
-      pure (1 + (← termLength depth e) + (← termLength depth spine) + (← termLength depth b))
+  | .unfolded e spine b => (termLength depth e).bind fun ne => (termLength depth spine).bind fun ns =>
+      (termLength depth b).bind fun nb => some (1 + ne + ns + nb)
 private theorem termLength_eq (e : Canonical) (depth : Nat) :
     termLength depth e = (Encoding.term depth e).map List.length := by
   induction e generalizing depth
@@ -1006,9 +1006,9 @@ private theorem termLength_eq (e : Canonical) (depth : Nat) :
       List.length_nil, Nat.zero_add] <;> exact Option.map_eq_bind
 private def framedLength (size : α → Option Nat) : List α → Option Nat
   | [] => some 1
-  | a :: rest => do
-      let n ← size a
-      pure (1 + (numberLength n) + n + (← framedLength size rest))
+  | a :: rest => (size a).bind fun n =>
+      (framedLength size rest).bind fun tail =>
+        some (1 + (numberLength n) + n + tail)
 private theorem framedLength_eq (encode : α → Option (List Nat))
     (size : α → Option Nat) (correct : ∀ a, size a = (encode a).map List.length)
     (xs : List α) : framedLength size xs =
@@ -1021,11 +1021,11 @@ private theorem framedLength_eq (encode : α → Option (List Nat))
       simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, Option.map_some,
         numberLength_eq, List.length_append, List.length_cons, List.length_nil, Nat.add_assoc, Nat.zero_add]
     all_goals rfl
-private def labelLength (lab : Label) : Option Nat := do
-  let names ← framedLength (fun n => some (nameLength n)) lab.names
-  let numbers ← framedLength (fun n => some (numberLength n)) lab.numbers
-  let terms ← framedLength (termLength ((lab.numbers[1]?).getD 0)) lab.rawSyntax
-  pure ((numberLength lab.tag) + names + numbers + terms)
+private def labelLength (lab : Label) : Option Nat :=
+  (framedLength (fun n => some (nameLength n)) lab.names).bind fun names =>
+  (framedLength (fun n => some (numberLength n)) lab.numbers).bind fun numbers =>
+  (framedLength (termLength ((lab.numbers[1]?).getD 0)) lab.rawSyntax).bind fun terms =>
+  some ((numberLength lab.tag) + names + numbers + terms)
 private theorem labelLength_eq (lab : Label) :
     labelLength lab = (EncodingV2.labelBytes lab).map List.length := by
   have names := framedLength_eq (fun n => some (Encoding.name n))
@@ -1047,11 +1047,10 @@ private theorem headerLengthFast_eq (lab : Label) :
 @[csimp] private theorem headerLength_eq_fast : headerLength = headerLengthFast := by
   funext lab
   exact Eq.symm (headerLengthFast_eq lab)
-private def nodeLength (head forest : Option Nat) : Option Nat := do
-  pure ((← head) + (← forest))
-private def consLength (head rest : Option Nat) : Option Nat := do
-  let n ← head
-  pure (1 + (numberLength n) + n + (← rest))
+private def nodeLength (head forest : Option Nat) : Option Nat :=
+  head.bind fun n => forest.bind fun m => some (n + m)
+private def consLength (head rest : Option Nat) : Option Nat :=
+  head.bind fun n => rest.bind fun m => some (1 + (numberLength n) + n + m)
 private theorem node_length (lab : Label) (ts : List Tree) :
     (EncodingV2.treeBytes (.node lab ts)).map List.length =
       nodeLength (headerLength lab) ((EncodingV2.forestBytes ts).map List.length) := by
@@ -1118,16 +1117,15 @@ private def find (env : Environment) (fuel : Nat) (task : Task)
     let support : { flag : Bool // flag = true →
         (sameLocals entry.task.locals entry.task.locals).isSome = true ∧
         (sameExpr entry.task.expression entry.task.expression).isSome = true } :=
-      ⟨entry.selfSupport.val, fun h => by
-        exact entry.normalized ▸ entry.selfSupport.property h⟩
+      ⟨entry.selfSupport.val, fun h => entry.normalized ▸ entry.selfSupport.property h⟩
     if hf : fuel = entry.fuel then
       match sameTaskModulo prepared.val entry.task support with
       | none => find env fuel task prepared rest
       | some ⟨ht⟩ => some ⟨entry.result, by
           rw [prepared.property] at ht
           cases hf
-          exact (count_eq_of_active_membership env entry.fuel task entry.task (by
-            simpa only [entry.normalized] using ht)).trans entry.proof⟩
+          exact (count_eq_of_active_membership env entry.fuel task entry.task
+            (entry.normalized.symm ▸ ht)).trans entry.proof⟩
     else if hle : entry.fuel ≤ fuel then
       match hr : entry.result with
       | .ok (some n) =>
@@ -1136,8 +1134,8 @@ private def find (env : Environment) (fuel : Nat) (task : Task)
         | some ⟨ht⟩ => some ⟨.ok (some n), by
             rw [prepared.property] at ht
             have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
-            exact (count_eq_of_active_membership env fuel task entry.task (by
-              simpa only [entry.normalized] using ht)).trans hs⟩
+            exact (count_eq_of_active_membership env fuel task entry.task
+              (entry.normalized.symm ▸ ht)).trans hs⟩
       | _ => find env fuel task prepared rest
     else find env fuel task prepared rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
