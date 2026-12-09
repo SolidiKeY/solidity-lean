@@ -1,3 +1,5 @@
+import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
