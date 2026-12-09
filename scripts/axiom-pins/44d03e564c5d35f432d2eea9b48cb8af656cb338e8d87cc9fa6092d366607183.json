@@ -63,5 +63,29 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.capture_name_synth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistTop_call": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistAssign_scalar_result": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistAssign_rhs_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistAssign_capture_result": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.callback_assignment_run": [
+  "Quot.sound",
+  "propext"
  ]
 }
