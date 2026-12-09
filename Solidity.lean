@@ -2654,6 +2654,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
