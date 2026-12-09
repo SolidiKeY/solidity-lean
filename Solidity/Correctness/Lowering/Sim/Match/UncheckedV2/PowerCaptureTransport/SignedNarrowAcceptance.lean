@@ -44,6 +44,50 @@ theorem code_run {C : Contract} {Γ Δ : Ctx} (s : State C Γ) (bits : Nat)
   simp only [dif_pos narrow]
   exact SignedNarrow.prefix_then s baseName resultName dest base exponent _ _ tail
 
+/-- A failing first read, whether the base itself or its unsigned cast
+capture, is the exact halt; nothing later is evaluated or written. -/
+theorem code_capture_error {C : Contract} {Γ Δ : Ctx} (s : State C Γ) (bits : Nat)
+    (narrow : bits < 256) (baseName resultName : Var) (dest : Idx Γ (.val .int))
+    (base : Val C Γ .int) (exponent : Val C (.val .uint :: Γ) .uint)
+    (tail : Prog C (.val .int :: .val .uint :: Γ) Δ) (e : THalt)
+    (failed : (Val.unop .toUint rfl rfl base).evalT s = .error e) :
+    (code bits baseName resultName dest base exponent tail).run s = .error e := by
+  rw [code_run s bits narrow, failed]
+  rfl
+
+/-- After the base capture, a failing power or readback is the exact halt,
+before the destination write and the continuation. -/
+theorem code_result_error {C : Contract} {Γ Δ : Ctx} (s : State C Γ) (bits : Nat)
+    (narrow : bits < 256) (baseName resultName : Var) (dest : Idx Γ (.val .int))
+    (base : Val C Γ .int) (exponent : Val C (.val .uint :: Γ) .uint)
+    (tail : Prog C (.val .int :: .val .uint :: Γ) Δ)
+    (word : PrimTy.uint.Denote) (e : THalt)
+    (captured : (Val.unop .toUint rfl rfl base).evalT s = .ok word)
+    (failed : (signedReadback bits
+      (.binop .powW rfl rfl (.simple (.local .here)) exponent)).evalT
+        (s.push (t := .val .uint) word) = .error e) :
+    (code bits baseName resultName dest base exponent tail).run s = .error e := by
+  rw [code_run s bits narrow, captured]
+  simp only [bind, Except.bind, failed]
+
+/-- A failing exponent, read behind the base capture, is the exact halt,
+before the power, the readback, the destination write and the continuation. -/
+theorem code_exponent_error {C : Contract} {Γ Δ : Ctx} (s : State C Γ) (bits : Nat)
+    (narrow : bits < 256) (baseName resultName : Var) (dest : Idx Γ (.val .int))
+    (base : Val C Γ .int) (exponent : Val C (.val .uint :: Γ) .uint)
+    (tail : Prog C (.val .int :: .val .uint :: Γ) Δ)
+    (word : PrimTy.uint.Denote) (e : THalt)
+    (captured : (Val.unop .toUint rfl rfl base).evalT s = .ok word)
+    (failed : exponent.evalT (s.push (t := .val .uint) word) = .error e) :
+    (code bits baseName resultName dest base exponent tail).run s = .error e := by
+  refine code_result_error s bits narrow baseName resultName dest base exponent tail word e
+    captured (signedReadback_error _ bits _ e ?_)
+  change (do
+    let b ← exponent.evalT (s.push (t := .val .uint) word)
+    TRes.ofOpt (BinOp.evalT .powW rfl word b)) = .error e
+  rw [failed]
+  rfl
+
 /-- A successful prefix run determines both capture evaluations. -/
 theorem evaluations {C : Contract} {Γ : Ctx} (s : State C Γ) (bits : Nat)
     (baseName resultName : Var) (dest : Idx Γ (.val .int)) (base : Val C Γ .int)
@@ -173,10 +217,12 @@ structure Accepted {E : Source.Env} {R : List Source.STy} {M : Bool}
             (s.push (t := .val .uint) word)
         tail.run (((s.setLocal out value).push (t := .val .uint) word).push
           (t := .val .int) value))
-  /-- A failing base is the exact halt; nothing later is evaluated or written. -/
-  baseError : ∀ {Δ : Ctx} (s : State C Γ) (base : Val C Γ .int)
+  /-- A failing base, or a failing unsigned cast capture of it, is the exact
+  halt; nothing later is evaluated or written. -/
+  captureError : ∀ {Δ : Ctx} (s : State C Γ) (base : Val C Γ .int)
     (operand : Val C (.val .uint :: Γ) .uint) (tail : Prog C (.val .int :: .val .uint :: Γ) Δ)
-    (e : THalt), base.evalT s = .error e →
+    (e : THalt), (base.evalT s = .error e ∨
+      (Val.unop .toUint rfl rfl base).evalT s = .error e) →
     (code width baseName resultName out base operand tail).run s = .error e
   /-- After the base capture, a failing exponent is the exact halt, before
   the power, the readback, the destination write and the continuation. -/
@@ -186,11 +232,20 @@ structure Accepted {E : Source.Env} {R : List Source.STy} {M : Bool}
     (Val.unop .toUint rfl rfl base).evalT s = .ok word →
     operand.evalT (s.push (t := .val .uint) word) = .error e →
     (code width baseName resultName out base operand tail).run s = .error e
+  /-- A failing power or readback is the exact halt, before the write. -/
+  resultError : ∀ {Δ : Ctx} (s : State C Γ) (base : Val C Γ .int)
+    (operand : Val C (.val .uint :: Γ) .uint) (tail : Prog C (.val .int :: .val .uint :: Γ) Δ)
+    (word : PrimTy.uint.Denote) (e : THalt),
+    (Val.unop .toUint rfl rfl base).evalT s = .ok word →
+    (signedReadback width (.binop .powW rfl rfl (.simple (.local .here)) operand)).evalT
+      (s.push (t := .val .uint) word) = .error e →
+    (code width baseName resultName out base operand tail).run s = .error e
 
 /-- Aggregate narrow signed power transport: every admitted result/base width
 below 256 and every admitted unsigned exponent width, with the original
-premises only. `G` is arbitrary, so both pipeline orders are covered; there is
-no alias exclusion and no singleton-output premise. -/
+premises only. `G` is arbitrary, so both pipeline orders of the converted
+Source block are covered; its operands are locals, so no effectful operand
+order is claimed. No alias exclusion and no singleton-output premise. -/
 theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
     {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
     (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
@@ -230,25 +285,20 @@ theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
       selected := ⟨rfl, rfl, SignedNarrow.destination_read tgt out _ _⟩
       preserved := fun i other => SignedNarrow.other_read tgt out i _ _ other
       fresh := fun i => captures_fresh m i
-      ordered := ordered, continued := ?_, baseError := ?_, exponentError := ?_ }
+      ordered := ordered, continued := ?_, captureError := ?_
+      exponentError := fun s base operand tail word e =>
+        code_exponent_error s width narrow baseName resultName out base operand tail word e
+      resultError := fun s base operand tail word e =>
+        code_result_error s width narrow baseName resultName out base operand tail word e }
   · intro Δ tail
     rw [ordered, evaluated.1]
     simp only [bind, Except.bind]
     rw [evaluated.2]
     rfl
   · intro Δ s base operand tail e failed
-    rw [ordered, Val.evalT, failed]
+    refine code_capture_error s width narrow baseName resultName out base operand tail e
+      (failed.elim (fun bad => ?_) id)
+    rw [Val.evalT, bad]
     rfl
-  · intro Δ s base operand tail word e captured failed
-    have power : (Val.binop .powW rfl rfl (.simple (.local .here)) operand).evalT
-        (s.push (t := .val .uint) word) = .error e := by
-      change (do
-        let b ← operand.evalT (s.push (t := .val .uint) word)
-        TRes.ofOpt (BinOp.evalT .powW rfl word b)) = .error e
-      rw [failed]
-      rfl
-    rw [ordered, captured]
-    simp only [bind, Except.bind]
-    rw [signedReadback_error _ width _ e power]
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
