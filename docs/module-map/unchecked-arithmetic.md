@@ -554,3 +554,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [w3l-straight-execution.md](unchecked-arithmetic.d/w3l-straight-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |
