@@ -325,6 +325,26 @@ theorem unsigned_assignment_hoisted [FreshNames] (K : Contract) (names : ECtx)
   cases elabStmt1With K rc (.assign (.name destination)
     (lowBits width (.binop .powW (.name base) (.name exponent)))) scope (names, counter) memo <;> rfl
 
+private theorem order_power_assignment (fs : List (Name × FunDecl)) (d a b : String) :
+    (RawStmt.assign (.name d) (.binop .powW (.name a) (.name b))).mapExprsM
+      (RawExpr.orderNamed fs) = .ok (.assign (.name d) (.binop .powW (.name a) (.name b))) := by
+  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
+    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
+    unfold RawExpr.mapMSlack
+    omega
+  have on (fs : List (Name × FunDecl)) (x : String) :
+      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q, hq⟩ := fuel (.name x)
+    rw [hq]; rfl
+  have ou (fs : List (Name × FunDecl)) :
+      RawExpr.orderNamed fs (.binop .powW (.name a) (.name b)) = .ok (.binop .powW (.name a) (.name b)) := by
+    unfold RawExpr.orderNamed RawExpr.mapM
+    obtain ⟨q,hq⟩ := fuel (.binop .powW (.name a) (.name b))
+    rw [hq]; rfl
+  simp only [RawStmt.mapExprsM, on, ou]
+  rfl
+
 /-- The actual transparent statement body preprocesses local unsigned wrapping
 power to its width-dependent low-bit tree, retaining the entire post-hoist
 continuation. No hoist result, shape success or emitted program is assumed. -/
@@ -358,23 +378,8 @@ theorem preprocess_unsigned_power [FreshNames] (C : Contract) (rc : ElabRec C) (
         pure P) sc (Γ, k) memo := by
   let raw := RawStmt.assign (.name d)
     (.binop .powW (.name a) (.name b))
-  have fuel (e : RawExpr) : ∃ q, RawExpr.mapMSlack + e.fuel = (q + 1) + 1 := by
-    refine ⟨RawExpr.mapMSlack + e.fuel - 2, ?_⟩
-    unfold RawExpr.mapMSlack
-    omega
-  have on (fs : List (Name × FunDecl)) (x : String) :
-      RawExpr.orderNamed fs (.name x) = .ok (.name x) := by
-    unfold RawExpr.orderNamed RawExpr.mapM
-    obtain ⟨q, hq⟩ := fuel (.name x)
-    rw [hq]; rfl
-  have ou (fs : List (Name × FunDecl)) :
-      RawExpr.orderNamed fs (.binop .powW (.name a) (.name b)) = .ok (.binop .powW (.name a) (.name b)) := by
-    unfold RawExpr.orderNamed RawExpr.mapM
-    obtain ⟨q,hq⟩ := fuel (.binop .powW (.name a) (.name b))
-    rw [hq]; rfl
-  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw := by
-    simp only [raw, RawStmt.mapExprsM, on, ou]
-    rfl
+  have ordered (fs : List (Name × FunDecl)) : raw.mapExprsM (RawExpr.orderNamed fs) = .ok raw :=
+    order_power_assignment fs d a b
   have functions : raw.mapExprsM (fnPure C Γ) = .ok raw := by
     simp [raw, RawStmt.mapExprsM, fnPure_binop, fnPure_other]
     rfl
@@ -429,6 +434,8 @@ theorem preprocess_unsigned_power [FreshNames] (C : Contract) (rc : ElabRec C) (
   apply congrArg (fun f => ctx >>= f)
   funext next
   cases s <;> try rfl
+  case declStorage T x init => cases init <;> rfl
+  case declMemory T x init => cases init <;> rfl
   case assign l r =>
     dsimp only
     cases h : widthPath? C next l with
@@ -444,8 +451,6 @@ theorem preprocess_unsigned_power [FreshNames] (C : Contract) (rc : ElabRec C) (
           case path t path =>
             cases t <;> try rfl
             case ref R => cases path <;> rfl
-  case declStorage T x init => cases init <;> rfl
-  case declMemory T x init => cases init <;> rfl
 
 /-- Actual recursive callbacks compose transparent unsigned preprocessing with
 its accepted hoisting receipt. The opaque public statement entry is not equated
