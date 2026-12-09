@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/UnsignedAcceptance.lean` | Aggregate unsigned power acceptance: for every admitted base/result and exponent width, the existing unsigned execution, exact-error, complete-state and both simulation exports with their premises unchanged. |
