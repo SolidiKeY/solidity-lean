@@ -25,20 +25,23 @@ example (st : AssumptionV2.State E Γ) (data : Roadmap.Bytes)
         (fun _ => pure (.val (.bool true))) st = (.error (.source (.revert data)), st) :=
   ⟨rfl, rfl⟩
 
-/-- A panicking second argument after a successful first: the panic payload,
-in the state the first left. -/
+/-- A panicking remainder (the second argument) after a first argument that
+runs and converts: the panic payload, in the state they left. -/
 example (st : AssumptionV2.State E Γ) :
     SourceCall.argument (τ := .bool) (pure (.val (.bool true)))
         (fun _ => pure (.bool true))
         (AM.halt (.revert (panicData .divZero)) : AM E Γ (Vals E.layout [.bool])) st =
       (.error (.source (.revert (panicData .divZero))), st) := rfl
 
-/-- A missing callee after the arguments: the stuck payload on the caller's
-locals, with the arguments' global state. -/
-example (st : AssumptionV2.State E Γ) (vs : Vals E.layout []) :
-    SourceCall.call (rs := [.bool]) (pure vs)
-        (fun _ => AM.halt (.stuck "function without a body")) st =
-      (.error (.source (.stuck "function without a body")), st) := rfl
+/-- A missing callee: `InternalStep.run` is stuck without zeroing, and the
+exit puts the payload on the caller's locals with the global state unchanged. -/
+example (G : Glob E) (F : Fr) (n : Nat) (bodyCall : BodyCall G) (path : List Nat) (d : Decl)
+    (outer : Locals E.layout Γ) (global : AssumptionV2.State E [])
+    (missing : G.prog.body (G.dispatchFn F.contract d) = none) :
+    SourceCall.exit outer ((InternalStep.run G F n true bodyCall path d (.nil : Vals E.layout [])
+        [.bool]).run (L0 E, global.2)) =
+      (.error (.source (.stuck "function without a body")), (outer, global.2)) := by
+  rw [SourceCall.internal_missing G F n true bodyCall path d _ _ missing]; rfl
 
 end SourceControls
 
@@ -82,7 +85,12 @@ example : True := by
   have := @IntrinsicHalt.evalT_snoc_earlier; have := @IntrinsicHalt.evalT_snoc_last
   have := @IntrinsicHalt.enter_storage; have := @IntrinsicHalt.exit_storage
   have := @related_arguments; have := @related_missing; have := @related_mismatch
-  have := @related_zeroing
+  have := @related_zeroing; have := @SourceHalt.call_arguments
+  have := @SourceHalt.converted_first; have := @SourceHalt.converted_convert
+  have := @SourceHalt.converted_rest; have := @IntrinsicHalt.run_arguments
+  have := @run_entered; have := @IntrinsicHalt.enter_mem; have := @IntrinsicHalt.exit_mem
+  have := @IntrinsicHalt.evalT_snocStorage_earlier; have := @IntrinsicHalt.evalT_snocStorage_last
+  have := @IntrinsicHalt.evalT_snocMemory_earlier; have := @IntrinsicHalt.evalT_snocMemory_last
   trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameHalting

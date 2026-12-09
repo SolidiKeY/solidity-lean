@@ -6,8 +6,10 @@ one internal call (w3l-call-frame-halting-returns), the cases `related` in
 `CallFrameExecution` leaves out.
 
 * `SourceHalt`: a halting argument at any position is the call's result, in
-  the state the arguments left (the caller's locals; events in the state); no
-  frame is entered and no return slot zeroed. A missing callee, a frame
+  the state the arguments left (the caller's frame as the arguments left it;
+  events in the state); no frame is entered and no return slot zeroed.
+  Positions: `argument_*` on the result function, `converted_*` on
+  `ArgumentStep.converted` (the step for the rest is the handler's). A missing callee, a frame
   mismatch and a halting zeroing each give their exact payload, on the
   caller's locals.
 * `IntrinsicHalt`: a halting argument (at any position of `Args`, read left
@@ -18,8 +20,9 @@ one internal call (w3l-call-frame-halting-returns), the cases `related` in
   `related_zeroing`: the composed forms, over the abstract
   `ExpressionCalls`/`BodyCall` and `CallRel` of `related`.
 
-Exhaustion and divergence stay distinct: no Source `timeout` is related to an
-intrinsic result here. Nothing here mentions a decoder or a state relation,
+Exhaustion and divergence stay distinct: payloads are kept as they are and
+the relations are abstract, so a Source `timeout` may stand in a `CallRel`
+premise, but nothing here equates it with intrinsic `diverge`. Nothing here mentions a decoder or a state relation,
 and nothing proves `Solidity.Goals.lowerLoopsCorrect`. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 
@@ -71,8 +74,37 @@ theorem argument_rest {value : RVal E.layout σ} {v : Source.Val E.layout τ}
 
 end Positions
 
+section Converted
+
+variable (F : Fr) (n : Nat) (handle : ArgumentHandler E Γ) (path : List Nat) {σ τ : STy}
+  {τs : List STy} (e : RExpr E Γ σ) (c : σ.implicit E.isBase E.mapFree τ = true)
+  (rest : RConvArgs E Γ τs) (st : AssumptionV2.State E Γ) {why : AssumptionV2.Halt E}
+  {after : AssumptionV2.State E Γ}
+
+/-- The converted arguments, first one halting. -/
+theorem converted_first (halted : (handle (path ++ [0]) (.expr e)).run st = (.error why, after)) :
+    (ArgumentStep.converted F n handle path (.cons e c rest)).run st = (.error why, after) := by
+  rw [SourceCall.converted_cons]; exact argument_first _ _ _ st halted
+
+/-- The converted arguments, first one run and its conversion halting. -/
+theorem converted_convert {value : RVal E.layout σ} {s₁ : AssumptionV2.State E Γ}
+    (ran : (handle (path ++ [0]) (.expr e)).run st = (.ok value, s₁))
+    (halted : (AM.lift (do getV (← convRV F n τ value)) : AM E Γ _).run s₁ = (.error why, after)) :
+    (ArgumentStep.converted F n handle path (.cons e c rest)).run st = (.error why, after) := by
+  rw [SourceCall.converted_cons]; exact argument_convert _ _ _ st ran halted
+
+/-- The converted arguments, first one run and converted, a later one halting. -/
+theorem converted_rest {value : RVal E.layout σ} {v : Source.Val E.layout τ}
+    {s₁ s₂ : AssumptionV2.State E Γ} (ran : (handle (path ++ [0]) (.expr e)).run st = (.ok value, s₁))
+    (converted : (AM.lift (do getV (← convRV F n τ value)) : AM E Γ _).run s₁ = (.ok v, s₂))
+    (halted : (handle (path ++ [1]) (.converted rest)).run s₂ = (.error why, after)) :
+    (ArgumentStep.converted F n handle path (.cons e c rest)).run st = (.error why, after) := by
+  rw [SourceCall.converted_cons]; exact argument_rest _ _ _ st ran converted halted
+
+end Converted
+
 /-- Halting arguments of the call expression: the call's result is their halt
-in the state they left, the caller's locals. -/
+in the state they left, on the caller's frame. -/
 theorem expression_arguments (G : Glob E) (F : Fr) (m : Nat) (calls : ExpressionCalls E)
     (path : List Nat) {ps rs : List STy} (d : Decl) (hs : d.fnSig E = some (ps, rs))
     (args : RConvArgs E Γ ps) (st after : AssumptionV2.State E Γ) {why : AssumptionV2.Halt E}
@@ -164,8 +196,9 @@ theorem run_arguments (σ : State C Γ) (f : Name) (args : Args C Γ ps) (ret : 
     Stmt.run σ (.call f args ret code) = .error h := by
   rw [IntrinsicCall.call_run, halted]; rfl
 
-/-- An intrinsic argument halts only by `revert` (a Source argument may also
-panic, be refused or time out). -/
+/-- An intrinsic argument halts only by `revert`, with no data (a Source
+argument's halt keeps its payload, e.g. `panicData`, and may also be a
+refusal or a timeout). -/
 theorem arguments_revert (σ : State C Γ) (args : Args C Γ ps) {h : THalt}
     (halted : args.evalT σ = .error h) : h = .revert :=
   Args.evalT_revertOnly σ args h halted
@@ -243,8 +276,10 @@ variable {E : Env} {Γs : RCtx} {C : Contract} {Γ Γ' ps rs Γf : Ctx}
 /-- **Halting arguments on both sides.** When the Source arguments halt with
 `why` and the intrinsic arguments with `h`, the two calls are `CallRel`-related
 as soon as those halts are: no frame, no zeroing, no body on either side. A
-halt at position `k` reaches `sourceArgs` through `SourceHalt.argument_*` and
-`intrinsicArgs` through `IntrinsicHalt.evalT_*`. -/
+halt at position `k` gives `intrinsicArgs` through `IntrinsicHalt.evalT_*`, and
+`sourceArgs` through `SourceHalt.converted_*` once `calls.arguments` is known
+to be `ArgumentStep.converted` (a binding not stated here, as `internal` is
+for the callee in `related`). -/
 theorem related_arguments (G : Glob E) (F : Fr) (m : Nat) (calls : ExpressionCalls E)
     (path : List Nat) {sps srs : List STy} (d : Decl) (hs : d.fnSig E = some (sps, srs))
     (sargs : RConvArgs E Γs sps) (st after : AssumptionV2.State E Γs) {why : AssumptionV2.Halt E}
