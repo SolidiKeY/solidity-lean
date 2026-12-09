@@ -322,6 +322,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/IrChecks.lean` | [f1e-ir-checks.md](frontend.d/f1e-ir-checks.md) |  |
+| `Examples/ValidatorsExercised/IrChecks.lean` | [f1e-ir-checks.md](frontend.d/f1e-ir-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Solidity/Correctness/Frontend/ValidatorsExercised/RationalArith.lean` | [f1e-rational-arith.md](frontend.d/f1e-rational-arith.md) |  |
