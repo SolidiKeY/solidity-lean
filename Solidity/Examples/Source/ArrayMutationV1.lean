@@ -108,4 +108,93 @@ def mappingPop : EM mappingE [] (Nat × Int) := do
 /-- `a[0][5]=42; a.pop()` removes the element from the length, not its mapping cells. -/
 theorem mapping_retained : (mappingPop.run mappingInitial).1 = .ok (0, 42) := rfl
 
+/-- `a[0] += uint8(1)`: RHS runs before the place; old value is read after both. -/
+def compoundOrder : EM E [] Int := do
+  let cell := path.go (.index 0)
+  writeLen frame path 1
+  let rhs : EM E [] (RVal E.layout (.int IntTy.u8)) := do
+    writeAt frame cell (intWrap IntTy.u256 7)
+    pure (.val (intWrap IntTy.u8 1))
+  let place : Place E [] (.int IntTy.u256) := do
+    writeAt frame cell (intWrap IntTy.u256 9)
+    pure (.stor cell)
+  let .int x _ ← getV (← compoundPlace frame 8 .add place rhs)
+  pure x
+
+theorem compound_order_conversion : (compoundOrder.run initial).1 = .ok 10 := rfl
+
+/-- A failing RHS retains its effects and prevents evaluation of the place. -/
+theorem compound_operand_error :
+    (compoundPlace frame 8 .add
+      (do writeLen frame path 9; pure (.stor (τ := .int IntTy.u256) (path.go (.index 0))))
+      (do writeLen frame path 3; halt (.revert [42]) : EM E [] (RVal E.layout (.int IntTy.u256)))).run initial =
+    (.error (.revert [42]), ((writeLen frame path 3 : EM E [] Unit).run initial).2) := rfl
+
+/-- `x++` yields the old scalar and changes only the actual local. -/
+theorem postfix_local :
+    (incDecPlace frame 4 true false (pure (.local .here)) : EM E [.int IntTy.u8] _).run
+      (.cons (intWrap IntTy.u8 7) .nil, initial.2) =
+    (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 8) .nil, initial.2)) := rfl
+
+/-- Checked `++x` at 255 fails with panic 0x11 and retains the entire state. -/
+theorem increment_overflow :
+    (incDecPlace frame 4 true true (pure (.local .here)) : EM E [.int IntTy.u8] _).run
+      (.cons (intWrap IntTy.u8 255) .nil, initial.2) =
+    (.error (.revert (panicData .arithmetic)), (.cons (intWrap IntTy.u8 255) .nil, initial.2)) := rfl
+
+/-- Rebinding precomputed storage references changes the local, with no storage copy. -/
+theorem reference_rebind :
+    (assignPlace frame 8 (pure (.local .here))
+      (pure (.val (.storRef rfl (path.go (.index 0))))) :
+      EM nestedE [.array .storage (.int IntTy.u256) none] _).run
+      (.cons (.storRef rfl (path.go (.index 1))) .nil, nestedInitial.2) =
+    (.ok (.val (.storRef rfl (path.go (.index 0)))),
+      (.cons (.storRef rfl (path.go (.index 0))) .nil, nestedInitial.2)) := rfl
+
+/-- `a[1]=a[0]` copies storage contents; later changing a[0] cannot change the copy. -/
+def referenceCopy : EM nestedE [] (Int × SPath) := do
+  let src := path.go (.index 0)
+  let dst := path.go (.index 1)
+  writeLen frame path 2
+  writeLen frame src 1
+  writeAt frame (src.go (.index 0)) (intWrap IntTy.u256 7)
+  let copied ← copyPlace frame 12 (pure (.stor (τ := .array .storage (.int IntTy.u256) none) dst))
+    (pure (.val (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl src)))
+  writeAt frame (src.go (.index 0)) (intWrap IntTy.u256 9)
+  let .int x _ ← readAt frame (dst.go (.index 0)) (.int IntTy.u256)
+  let .storRef _ target ← getV copied
+  pure (x, target)
+
+theorem reference_copy_independent : (referenceCopy.run nestedInitial).1 =
+    .ok (7, path.go (.index 1)) := rfl
+
+/-- Arithmetic failure after resolving a mutating place retains its length effect. -/
+theorem increment_place_failure :
+    (incDecPlace frame 4 true true (do
+      writeLen frame path 3
+      pure (.local .here)) : EM E [.int IntTy.u8] _).run
+      (.cons (intWrap IntTy.u8 255) .nil, initial.2) =
+    (.error (.revert (panicData .arithmetic)),
+      ((writeLen frame path 3 : EM E [.int IntTy.u8] Unit).run
+        (.cons (intWrap IntTy.u8 255) .nil, initial.2)).2) := rfl
+
+/-- `x <<= uint8(2)` exercises the separate shift-amount branch. -/
+theorem compound_shift :
+    (compoundPlace frame 4 .shl (pure (.local .here))
+      (pure (.val (intWrap IntTy.u8 2))) : EM E [.int IntTy.u256] _).run
+      (.cons (intWrap IntTy.u256 3) .nil, initial.2) =
+    (.ok (.val (intWrap IntTy.u256 12)), (.cons (intWrap IntTy.u256 12) .nil, initial.2)) := rfl
+
+/-- A scalar declaration converts uint8 to uint256 in its returned local context. -/
+theorem scalar_declaration :
+    (declareValue frame 4 (.int IntTy.u256) (.nil : Locals E.layout [])
+      (pure (.val (intWrap IntTy.u8 7)))).run initial =
+    (.ok (.normal (.cons (intWrap IntTy.u256 7) .nil)), initial) := rfl
+
+/-- A storage-reference declaration binds the reference without copying its cells. -/
+theorem reference_declaration :
+    (declareValue frame 4 (.array .storage (.int IntTy.u256) none)
+      (.nil : Locals E.layout []) (pure (.val (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl path)))).run initial =
+    (.ok (.normal (.cons (.storRef rfl path) .nil)), initial) := rfl
+
 end Solidity.Examples.Source.ArrayMutationV1

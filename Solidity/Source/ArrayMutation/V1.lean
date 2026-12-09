@@ -155,4 +155,98 @@ theorem pop_length_error {σ : STy} (F : Fr) (n : Nat)
   simp only [arrayPath, typed, ↓reduceIte, pure_bind]
   exact bind_error failed
 
+/-- A place computation yields the existing typed Source location. The future
+push-place entry point supplies this computation without inventing another store. -/
+abbrev Place (E : Env) (Γ : RCtx) (τ : STy) := EM E Γ (Loc E.layout Γ τ)
+
+/-- Assignment evaluates the RHS before the place. A local storage-reference
+location rebinds; a storage location copies, exactly as `writeLoc` specifies. -/
+def assignPlace {τ : STy} (F : Fr) (n : Nat) (place : Place E Γ τ)
+    (rhs : EM E Γ (RVal E.layout τ)) : EM E Γ (RVal E.layout τ) := do
+  let v ← rhs
+  let loc ← place
+  let x ← getV v
+  writeLoc F n loc x
+  pure (.val x)
+
+/-- Compound assignment evaluates RHS, place, old value, conversion/operation,
+then write. Failures retain every earlier effect, including place allocation. -/
+def compoundPlace {τ σ : STy} (F : Fr) (n : Nat) (op : AssignOp)
+    (place : Place E Γ τ) (rhs : EM E Γ (RVal E.layout σ)) : EM E Γ (RVal E.layout τ) := do
+  let v ← rhs
+  let loc ← place
+  let old ← readLoc F loc
+  let new ← match op.kind? with
+    | some .shift =>
+      lift (shiftVal F.checked (if op = .shl then .shl else if op = .sar then .sar else .shr) (← lift v.amount) old)
+    | _ => do
+      let y ← getV (← convRV F n τ v)
+      lift (binVal F.checked (AssignOp.binOp op) old y)
+  writeLoc F n loc new
+  pure (.val new)
+
+/-- Prefix/postfix increment or decrement resolves the place once, then reads,
+computes and writes. Postfix returns the old value; prefix returns the new one. -/
+def incDecPlace {τ : STy} (F : Fr) (n : Nat) (inc pre : Bool)
+    (place : Place E Γ τ) : EM E Γ (RVal E.layout τ) := do
+  let loc ← place
+  let old ← readLoc F loc
+  let new ← lift (incDecVal F.checked inc old)
+  writeLoc F n loc new
+  pure (.val (if pre then new else old))
+
+/-- Exact legacy assignment endpoint, including its calldata-observation gate. -/
+theorem assign_legacy {τ : STy} (G : Glob E) (F : Fr) (n : Nat)
+    (l : RLVal E Γ τ) (rhs : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE G F (n + 1) (.assign l rhs) plan known =
+      withLibraryCalldata known τ (assignPlace F n (evalLoc G F n l plan known)
+        (evalE G F n rhs plan known)) := rfl
+
+/-- Exact legacy compound endpoint; its original typing premise is preserved. -/
+theorem compound_legacy {τ σ : STy} (G : Glob E) (F : Fr) (n : Nat) (op : AssignOp)
+    (l : RLVal E Γ τ) (rhs : RExpr E Γ σ) (fit : op.fits E.isBase E.mapFree σ τ = true)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE G F (n + 1) (.compound op l rhs fit) plan known =
+      withLibraryCalldata known τ (compoundPlace F n op (evalLoc G F n l plan known)
+        (evalE G F n rhs plan known)) := rfl
+
+/-- Exact legacy increment endpoint, preserving plans and calldata knowledge. -/
+theorem incDec_legacy {τ : STy} (G : Glob E) (F : Fr) (n : Nat) (inc pre : Bool)
+    (l : RLVal E Γ τ) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE G F (n + 1) (.incDec inc pre l) plan known =
+      withLibraryCalldata known τ (incDecPlace F n inc pre (evalLoc G F n l plan known)) := rfl
+
+/-- Storage-copy assignment returns the target reference, unlike local rebinding. -/
+def copyPlace {τ σ : STy} (F : Fr) (n : Nat) (place : Place E Γ τ)
+    (rhs : EM E Γ (RVal E.layout σ)) : EM E Γ (RVal E.layout τ) := do
+  let v ← rhs
+  match ← place with
+  | .stor p => do
+    copyInto F n τ p v
+    pure (.val (← storRef τ p))
+  | _ => halt (.stuck "copy target")
+
+/-- Exact legacy copying endpoint, retaining its original copiesTo premise. -/
+theorem copy_legacy {τ σ : STy} (G : Glob E) (F : Fr) (n : Nat)
+    (l : RLVal E Γ τ) (rhs : RExpr E Γ σ) (fit : σ.copiesTo τ = true)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE G F (n + 1) (.assignCopy l rhs fit) plan known =
+      withLibraryCalldata known τ (copyPlace F n (evalLoc G F n l plan known)
+        (evalE G F n rhs plan known)) := rfl
+
+/-- Initialize an actual Source local from a value or storage reference, using
+Source conversion and sub-frame failure handling; the returned context grows. -/
+def declareValue {σ : STy} (F : Fr) (n : Nat) (τ : STy) (l : Locals E.layout Γ)
+    (rhs : EM E Γ (RVal E.layout σ)) : EM E [] (Out E.layout Γ (τ :: Γ)) := do
+  let (v, l') ← sub l (do getV (← convRV F n τ (← rhs)))
+  pure (.normal (.cons v l'))
+
+/-- Exact legacy declaration endpoint, preserving the implicit-conversion premise. -/
+theorem declare_legacy {σ τ : STy} {R : List STy} {M : Bool} {k : SCtx}
+    (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
+    (rhs : RExpr E Γ σ) (fit : σ.implicit E.isBase E.mapFree τ = true)
+    (l : Locals E.layout Γ) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    execS G F (n + 1) nps ph (.declInit rhs fit : RStmt E R M k Γ (τ :: Γ)) l plan known =
+      declareValue F n τ l (evalE G F n rhs plan known) := rfl
+
 end Solidity.Source.ArrayMutation.V1
