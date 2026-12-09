@@ -653,6 +653,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExample
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameHalting
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
