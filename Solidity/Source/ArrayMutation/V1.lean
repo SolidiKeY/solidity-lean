@@ -249,4 +249,38 @@ theorem declare_legacy {σ τ : STy} {R : List STy} {M : Bool} {k : SCtx}
     execS G F (n + 1) nps ph (.declInit rhs fit : RStmt E R M k Γ (τ :: Γ)) l plan known =
       declareValue F n τ l (evalE G F n rhs plan known) := rfl
 
+/-- Invalid receiver-path rejection retains the receiver's full reached state. -/
+theorem pop_path_error {σ : STy} (F : Fr) (n : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t : Locals E.layout Γ × St E)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (invalid : E.pathTy p ≠ some (.array .storage σ none)) :
+    (pop F (n + 1) receiver).run s = (.error (.stuck "array-mutation-v1: receiver path type"), t) := by
+  simp only [pop]; rw [bind_ok received]
+  simp only [arrayPath, if_neg invalid]; rfl
+
+/-- The final length write determines success or failure after completed cleanup. -/
+theorem pop_write_result {σ : STy} (F : Fr) (n length : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t u v w : Locals E.layout Γ × St E) (result : Except Halt Unit)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (typed : E.pathTy p = some (.array .storage σ none))
+    (measured : (readLen F p : EM E Γ Nat).run t = (.ok length, u)) (nonempty : length ≠ 0)
+    (deleted : (deleteStor F n σ (p.go (.index (length - 1))) : EM E Γ Unit).run u = (.ok (), v))
+    (shortened : (writeLen F p (length - 1) : EM E Γ Unit).run v = (result, w)) :
+    (pop F (n + 1) receiver).run s = (result, w) := by
+  simp only [pop]; rw [bind_ok received]
+  simp only [arrayPath, typed, ↓reduceIte, pure_bind]; rw [bind_ok measured]
+  simp only [if_neg nonempty]; rw [bind_ok deleted]; exact shortened
+
+/-- The actual versioned syntax entry point preserves every halt and post-state. -/
+theorem Pop.eval_result (G : Glob E) (F : Fr) (fuel : Nat) (p : Pop E Γ)
+    (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (s t : Locals E.layout Γ × St E) (result : Except Halt Unit)
+    (executed : (pop F fuel (do getV (← evalE G F (fuel - 1) p.receiver plan known))).run s = (result, t)) :
+    (p.eval G F fuel plan known).run s = (result.map (fun _ => RVal.unit), t) := by
+  simp only [Pop.eval]; rw [ExceptT.run_bind]
+  show StateT.bind _ _ s = _
+  simp only [StateT.bind, executed]; cases result <;> rfl
+
 end Solidity.Source.ArrayMutation.V1
