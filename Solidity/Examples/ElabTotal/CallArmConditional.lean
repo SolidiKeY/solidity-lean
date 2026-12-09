@@ -4,8 +4,9 @@ import Solidity.Correctness.Elab.KnotStable.CallArmConditional
 theorems; the `#guard` lines evaluate the actual `knotF` Call arm with
 effectful synthetic callbacks and compare the final counter and memo of the
 full and the cut knot. They test elaboration only, no EVM execution. The
-parent scope has `top = false`, so no site decreases through the scope rank:
-every decrease below comes from the potential. -/
+parent scope has `top = false`, so no dispatch site decreases through the
+scope rank: those decreases come from the potential alone (body entry still
+decreases through the scope rank, with no clause). -/
 namespace Solidity.Examples.ElabTotal.CallArmConditional
 open Solidity Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
 open ElabKnotLaws.CallArm
@@ -52,10 +53,15 @@ private def run (k : Knot Call (Call.Res sample)) (f : String) (args : List RawE
   | .ok ((_, (_, n)), m) => .inr (n, m.starts)
   | .error e => .inl e
 
-/-- Both knots agree, observably, when `bad` marks no reached site. -/
+/-- The full and the cut arm give the same refusal or counter and memo keys. -/
 private def same (bad : Call → Bool) (f : String) (args : List RawExpr)
     (res : Option (Var × PrimTy)) (Γ : ECtx) (m : CallMemo := {}) : Bool :=
   run hooks f args res Γ m == run (clip bad (parent f args res)) f args res Γ m
+
+/-- The full arm returns and the cut arm refuses. -/
+private def cutRefuses (bad : Call → Bool) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (Γ : ECtx) : Bool :=
+  (run hooks f args res Γ).isRight && (run (clip bad (parent f args res)) f args res Γ).isLeft
 
 private def fnVar (ty : String) : ECtx := [("h", .val .uint 256 [("#" ++ ty, 0)])]
 private def pointer : RawExpr := .ternary (.bool true) (.name "h") (.name "h")
@@ -90,7 +96,8 @@ private theorem candidates_lt (Γ : NCtx) (tag : RawExpr) (as : List RawExpr)
   | cons c cs ih =>
     exact ⟨fun _ _ _ _ => Prod.Lex.right _ (Nat.succ_pos _), fun arms' st' m' _ => ih arms' st' m'⟩
 
-/-- Every clause of the premise, for every parent call of the sample at `scope`. -/
+/-- Every clause of the premise at the good potential, for the synthetic knot
+and every parent `parent f args res` at `scope`. -/
 private theorem reached (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) :
     ReachedDecreases sample (pot good) hooks scope f args res 256 false false false false where
   memoryAlloc _ _ _ _ _ _ _ st m _ :=
@@ -108,15 +115,15 @@ private theorem reached (f : String) (args : List RawExpr) (res : Option (Var ×
   external _ _ _ _ _ _ pre disp _ st m _ :=
     stmt_lt hooks _ rfl f args res (pre ++ disp) st m
 
-/-- The export, on every initial context, counter and memo: cold memo and memo
-hit alike, and whatever the dispatch refuses. -/
+/-- The per-parent export at those parents, on every initial context, counter
+and memo: cold memo and memo hit alike, and whatever the dispatch refuses. -/
 private theorem agree (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) :
     Agree scope (knotF sample hooks (parent f args res))
       (knotF sample (clip good (parent f args res)) (parent f args res)) :=
   call_cut_agree sample (pot good) hooks scope f args res 256 false false false false
     (reached f args res)
 
--- In the orientation of `stableOfArms`, through `runFrom`.
+-- Cut-to-full orientation, through `runFrom`.
 example (st : ECtx × Nat) :
     (knotF sample (clip good (parent "t" [] none)) (parent "t" [] none)).runFrom scope st =
       (knotF sample hooks (parent "t" [] none)).runFrom scope st :=
@@ -127,7 +134,7 @@ example (st : ECtx × Nat) :
 -- Internal call, cold memo: the body statement runs and the key is recorded at 7.
 #guard run hooks "t" [] none [] == .inr (10, [("stmt", 1), (memoKey, 7)])
 #guard same good "t" [] none []
--- Memo hit: numbering restarts at the recorded 2 and leaves at the caller's 7.
+-- Memo hit: the call leaves at the caller's 7 (cold: 10) and adds no key.
 #guard run hooks "t" [] none [] { starts := [(memoKey, 2)] } ==
   .inr (7, [("stmt", 1), (memoKey, 2)])
 #guard same good "t" [] none [] { starts := [(memoKey, 2)] }
@@ -145,33 +152,35 @@ example (st : ECtx × Nat) :
 
 /-! ## Each clause is used
 For each clause, a potential that fails only at that clause's site makes the
-cut arm refuse where the full arm returns; the good potential restores it. -/
+cut arm refuse where the full arm returns (`cutRefuses`); at the good
+potential the same run agrees. The memory and branch clauses are probed at
+one of their statements. -/
 
 -- memoryAlloc: the destination declaration.
-#guard !same (fun | .stmt (.declMemory ..) => true | _ => false)
+#guard cutRefuses (fun | .stmt (.declMemory ..) => true | _ => false)
   "h" [] none (fnVar "function()returns(bytesmemory)")
 -- memoryDispatch: the generated dispatch statement (no candidate: `revert`).
-#guard !same (fun | .stmt .revert => true | _ => false)
+#guard cutRefuses (fun | .stmt .revert => true | _ => false)
   "h" [] none (fnVar "function()returns(bytesmemory)")
 -- valueNamed: the nested call entry.
-#guard !same (fun | .callRet "g" .. => true | _ => false) callValueName [.name "g", .num 7] none []
+#guard cutRefuses (fun | .callRet "g" .. => true | _ => false) callValueName [.name "g", .num 7] none []
 -- valueBranch: the generated assignment through the captured value.
 #guard run hooks callValueName [pointer, .num 7] (some (.user "out", .uint))
   (fnVar "function(uint)returns(uint)") == .inr (14, [("stmt", 1), ("stmt", 1)])
 #guard same good callValueName [pointer, .num 7] (some (.user "out", .uint))
   (fnVar "function(uint)returns(uint)")
-#guard !same (fun | .stmt (.assign ..) => true | _ => false)
+#guard cutRefuses (fun | .stmt (.assign ..) => true | _ => false)
   callValueName [pointer, .num 7] (some (.user "out", .uint)) (fnVar "function(uint)returns(uint)")
 -- internalCaptures and internalCandidates: one capture, then the candidate `u`.
 #guard run hooks "h" [.num 1] none (fnVar "function(uint)") == .inr (14, [("stmt", 1), ("stmt", 1)])
 #guard same good "h" [.num 1] none (fnVar "function(uint)")
-#guard !same (fun | .stmt (.decl ..) => true | _ => false) "h" [.num 1] none (fnVar "function(uint)")
-#guard !same (fun | .stmt (.call ..) => true | _ => false) "h" [.num 1] none (fnVar "function(uint)")
+#guard cutRefuses (fun | .stmt (.decl ..) => true | _ => false) "h" [.num 1] none (fnVar "function(uint)")
+#guard cutRefuses (fun | .stmt (.call ..) => true | _ => false) "h" [.num 1] none (fnVar "function(uint)")
 -- external: the address and selector captures and the selector chain.
 #guard run hooks "h" [] none (fnVar "function()external") ==
   .inr (18, [("stmt", 1), ("stmt", 1), ("stmt", 1)])
 #guard same good "h" [] none (fnVar "function()external")
-#guard !same (fun | .stmt (.ite ..) => true | _ => false) "h" [] none (fnVar "function()external")
+#guard cutRefuses (fun | .stmt (.ite ..) => true | _ => false) "h" [] none (fnVar "function()external")
 
 end Solidity.Examples.ElabTotal.CallArmConditional
 

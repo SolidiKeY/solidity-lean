@@ -4,11 +4,17 @@ import Solidity.Correctness.Elab.KernelAssembly
 
 /-! Call-arm stability at `ElabV3.weightedRank C p` for an arbitrary potential.
 The only assumption is `ReachedDecreases`: strict decreases at the callbacks
-the three dispatches of a parent call invoke, each at the scope and after the
-successful prefix that reaches it. The dispatch prefixes take no callback, and
-no dispatch invokes the hoist callback directly, so there is no hoist clause:
-hoists are reached only inside a statement callback, which the cut replaces
-whole. Body entry needs no clause either (`callBody_cut_agree`). -/
+that the memory, function-value and scalar (internal or external) dispatches
+invoke, each at the scope and after the successful prefix that reaches it. The
+dispatch prefixes take no callback, and no dispatch invokes the hoist callback
+directly, so there is no hoist clause: hoists are reached only inside a
+statement callback, which the cut replaces whole. Body entry needs no clause
+either (`callBody_cut_agree`).
+
+Boundary: the clauses follow the premises of `knotF_call_cut_agree`, which
+ask for each dispatch at every type string and initial state. They are guarded
+by the dispatch's own prefix, not by the branch of `elabCallRetCore` that
+selects the dispatch (the type found for the callee, `ctor`, `targets`). -/
 namespace Solidity.ElabKnotLaws.CallArm
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
 variable (C : Contract) [FreshNames]
@@ -17,9 +23,10 @@ variable {α : Type} [WellFoundedRelation α]
 
 /-- Strict decreases of the weighted rank below the parent call
 `.callRet f args res w targets ctor resNew selfFrame` at `sc`, one clause per
-callback site reached by its memory, function-value and scalar dispatches.
-`Returned` premises are the production guards: a refused prefix, a failed
-candidate check or an earlier refused statement leaves later sites free. -/
+callback site reached by a memory, function-value or scalar dispatch invoked
+with this call's callee and arguments. `Returned` premises are the dispatch's
+own guards: a refused prefix, a failed candidate check or an earlier refused
+statement leaves later sites free. -/
 structure ReachedDecreases (p : Call → ElabScope → α) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (w : Nat) (targets ctor resNew selfFrame : Bool) : Prop where
