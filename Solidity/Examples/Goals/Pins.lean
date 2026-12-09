@@ -279,3 +279,53 @@ run_cmd withoutModifyingEnv do
                   simp only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
           · simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
+
+/-! Reusing prepared inference preserves its complete cache update and returned value. -/
+open Lean Elab Command Solidity.Goals.GoalPinSpecV2 Solidity.GoalPins
+namespace Solidity.Examples.Goals.Pins.InferencePreparationFixture
+run_cmd withoutModifyingEnv do
+  let resolve (name : Lean.Name) : CommandElabM Ident := do
+    let actual := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains actual do throwError "missing private helper {actual}"
+    pure (mkIdent actual)
+  let stateType ← resolve `Solidity.GoalPins.QueryState
+  let entryType ← resolve `Solidity.GoalPins.InferEntry
+  let entryMk ← resolve `Solidity.GoalPins.InferEntry.mk
+  let stateMk ← resolve `Solidity.GoalPins.QueryState.mk
+  let current ← resolve `Solidity.GoalPins.rememberInference
+  let find ← resolve `Solidity.GoalPins.findInference
+  let infer ← resolve `Solidity.GoalPins.inferClosed
+  let trees ← resolve `Solidity.GoalPins.QueryState.trees
+  let types ← resolve `Solidity.GoalPins.QueryState.types
+  let count ← resolve `Solidity.GoalPins.QueryState.typeCount
+  elabCommand (← `(def rememberBefore (env : Environment) (task : Task) :
+      StateM (($stateType:ident) env) Unit := do
+    let state ← get
+    if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+    let input := (task.locals, erase task.expression)
+    let key := close input.1 input.2
+    if (($find:ident) env key ((($types:ident) state).getD (hash key) [])).isSome then return
+    let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
+    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (hash key)
+      (entry :: (($types:ident) state).getD (hash key) [])) ((($count:ident) state) + 1)))
+  elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
+    rcases state with ⟨trees, types, count⟩
+    dsimp only [$current:ident, rememberBefore, StateT.run, getThe, MonadStateOf.get,
+      MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
+      Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
+    by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
+      ((erase task.expression).isBVar || (erase task.expression).isSort ||
+        (erase task.expression).isLit)) = true
+    · rw [if_pos hskip, if_pos hskip]
+      rfl
+    · rw [if_neg hskip, if_neg hskip]
+      cases hfind : ($find:ident) env (close task.locals (erase task.expression))
+          (types.getD (hash (close task.locals (erase task.expression))) []) <;>
+        simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
+  elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).1.val = inferred env task :=
+    ((($current:ident) env task).run state).1.property.symm))
+end Solidity.Examples.Goals.Pins.InferencePreparationFixture
