@@ -2,6 +2,9 @@
  * a complete capture, a valid comparison, or a semantic agreement. */
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {machine as referenceMachine} from '../evm-reference/replay.mjs';
+import {EVM} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/evm.js';
+import {TransientStorage} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/transientStorage.js';
 import {SimpleStateManager} from '../evm-reference/node_modules/@ethereumjs/statemanager/dist/esm/simpleStateManager.js';
 import {Account} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/account.js';
 import {Account as EvmAccount} from '../evm-reference/node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/account.js';
@@ -263,4 +266,116 @@ export function captureReferenceWorldV2(manager) {
     if (error instanceof ReferenceCaptureError) throw error;
     throw new ReferenceCaptureError('reference world capture failed: ' + String(error));
   }
+}
+
+
+// Audited event/cleanup locations in the existing executor, separate from the
+// world-field supplier pins. Any upgrade requires rechecking boundary ordering.
+const boundarySuppliersV2 = Object.freeze({
+  evm: 'e978f659e72aeb8ee22ebc4559bafb37e4760b0557512224f734b5b46da22f46',
+  transientStorage: '929184c828a7162df16bd98f0552646a4fa0137a84ba3d31d86c640cf271ea5f',
+  referenceMachine: '26fc8345c3ec9e3eb26640281ecc29c446f6208419fece2e452f53f5df469ff0',
+});
+function verifyBoundarySuppliers() {
+  const files = {evm:'node_modules/@ethereumjs/evm/dist/esm/evm.js',
+    transientStorage:'node_modules/@ethereumjs/evm/dist/esm/transientStorage.js', referenceMachine:'replay.mjs'};
+  for (const [name, file] of Object.entries(files))
+    captureCheck(createHash('sha256').update(readFileSync(new URL('../evm-reference/' + file, import.meta.url)))
+      .digest('hex') === boundarySuppliersV2[name], 'reference boundary supplier changed: ' + name);
+}
+function transientSnapshot(evm) {
+  const store = evm.transientStorage;
+  captureCheck(Object.getPrototypeOf(store) === TransientStorage.prototype, 'unsupported transient implementation');
+  const fields = ownData(store, ['_storage','_changeJournal','_indices'], 'transient store');
+  // Validate before toJSON: its plain-object assignments otherwise lose keys
+  // such as __proto__ or coerce different Map keys to the same property.
+  for (const [address, cells] of activeMap([fields._storage])) {
+    captureCheck(typeof address === 'string' && /^0x[0-9a-f]{40}$/.test(address),
+      'malformed transient address');
+    for (const [key, value] of activeMap([cells])) {
+      captureCheck(typeof key === 'string' && /^0x[0-9a-f]{64}$/.test(key),
+        'malformed transient key');
+      captureBytes(value);
+      captureCheck(value.length <= 32, 'malformed transient value');
+    }
+  }
+  // Pinned toJSON copies all current transient cells, including explicit zeros.
+  // This is the current store, not a claim to encode its rollback journal.
+  return parseCanonicalWireV2(canonicalWireV2(store.toJSON()));
+}
+
+/** Actual execution with supplementary world/transient boundary observations.
+ * This is NOT a complete ReferenceSequence: raw interpreter state, full context,
+ * identities and cross-engine relations remain mandatory separate components.
+ * Observation failures retain the prefix and never interrupt the real call.
+ * Engine exceptions remain distinct and retain the original exception object.
+ * Calls on one wrapper must be serial; no extra cleanup/checkpoint is performed.
+ * An interrupted engine cannot be reused: its unfinished checkpoints and writes
+ * remain untouched, and the returned prefix retains the actual interruption. */
+export async function referenceBoundaryMachineV2(...machineArgs) {
+  verifyBoundarySuppliers();
+  const actual = await referenceMachine(...machineArgs), evm = actual.evm;
+  captureCheck(Object.getPrototypeOf(evm) === EVM.prototype, 'unsupported EVM implementation');
+  let busy = false, interrupted = false;
+  return {evm, async call(options) {
+    captureCheck(!busy, 'concurrent reference boundary call');
+    captureCheck(!interrupted, 'reference machine interrupted; continuation unavailable');
+    busy = true;
+    const frames = [], stack = [], errors = [];
+    const capture = (label, action) => {
+      try { return action(); }
+      catch (error) { errors.push({label, message:String(error)}); return null; }
+    };
+    const snapshot = label => ({
+      world:capture(label + ':world', () => captureReferenceWorldV2(evm.stateManager)),
+      transient:capture(label + ':transient', () => transientSnapshot(evm)),
+    });
+    const before = snapshot('before-call');
+    const onBefore = message => {
+      const frame = {ordinal:String(frames.length), parent:stack.at(-1)?.ordinal ?? null,
+        depth:capture('frame-depth', () => captureNatural(message.depth, 'number')),
+        entered:snapshot('entered'), cleanups:[], committed:null, terminal:null};
+      frames.push(frame); stack.push(frame);
+    };
+    const onAfter = result => {
+      const frame = stack.pop();
+      if (!frame) errors.push({label:'after-message', message:'unmatched frame'});
+      else {
+        frame.committed = snapshot('committed');
+        // Only this terminal subset is captured here, not the full execResult.
+        frame.terminal = capture('terminal', () => ({
+          exception:result.execResult.exceptionError?.error ?? null,
+          returnData:captureBytes(result.execResult.returnValue)}));
+      }
+    };
+    const descriptor = Object.getOwnPropertyDescriptor(evm, 'postMessageCleanup');
+    const original = evm.postMessageCleanup;
+    let execution, after;
+    try {
+      captureCheck(original === EVM.prototype.postMessageCleanup && descriptor === undefined,
+        'reference cleanup was already wrapped');
+      evm.postMessageCleanup = function (...args) {
+        const frame = stack.at(-1);
+        if (frame) frame.cleanups.push(snapshot('pre-cleanup'));
+        else errors.push({label:'pre-cleanup', message:'cleanup outside a frame'});
+        return Reflect.apply(original, this, args);
+      };
+      evm.events.on('beforeMessage', onBefore);
+      evm.events.on('afterMessage', onAfter);
+      try { execution = {status:'returned', value:await actual.call(options)}; }
+      catch (error) { execution = {status:'threw', error}; }
+      after = snapshot('after-call');
+      interrupted = execution.status === 'threw' || stack.length !== 0;
+    } finally {
+      evm.events.removeListener('beforeMessage', onBefore);
+      evm.events.removeListener('afterMessage', onAfter);
+      if (descriptor === undefined) delete evm.postMessageCleanup;
+      else Object.defineProperty(evm, 'postMessageCleanup', descriptor);
+      busy = false;
+    }
+    // Missing cleanup remains [] (early noninterpreter paths can omit it).
+    // Unfinished frames remain explicit; do not fabricate committed snapshots.
+    return {execution, boundaries:immutable({supplier:boundarySuppliersV2, before,
+      frames, after, unfinishedFrames:stack.map(f => f.ordinal), errors})};
+  }};
 }
