@@ -108,7 +108,8 @@ run_elab do
       ``ErasedWitness.infer_reference_decl, ``ErasedWitness.infer_scalar_decl,
       ``capture_nested_array_accepted, ``capture_mem_nested_array_accepted,
       ``capture_fixed_nested_accepted, ``capture_mem_fixed_nested_accepted,
-      ``capture_scalar_array_accepted] do
+      ``capture_scalar_array_accepted, ``storage_self_context_outcome,
+      ``memory_self_context_outcome, ``ErasedWitness.infer_value_location_refused] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do

@@ -151,6 +151,53 @@ def Accepted (S : Source.Ctx) (locals : ECtx) (L : List (String × STy)) (y : St
 abbrev headZero (x : String) : Syn .expr :=
   .index (.ident x) (.some (.lit (.num (.dec 0 0 0))))
 
+/-- Any successful storage capture whose Source child has the witnessed reference type:
+`storage_retained_context_outcome` with both declaration guards discharged. The child
+equations, the witness and the retained rows remain inputs for an arbitrary expression. -/
+theorem storage_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw ref canonical stx τ} {d : Typed (S.at L) a τ}
+    {path : SPath C locals.toNCtx.ctx (.ref ref)}
+    (witness : ErasedWitness C S .storage raw (.ref ref) canonical stx τ)
+    (reference : τ.isRef = true)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨τ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.path (.ref ref) path))
+    (rows : RetainedRows (.ref ref) canonical (exprShape C locals e))
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .alias ref (exprShape C locals e)) :: locals ∧
+      Accepted S locals' L (toString x) stx (some .storage) a τ := by
+  rcases storage_retained_context_outcome C S L witness child synthesis
+    ((witness.written_location C).trans reference) (witness.self_conversion C).2 rows context
+    outcome with kept | ⟨x, output, spelling, bindings, retained, declared, read⟩
+  · exact .inl kept
+  · exact .inr ⟨x, output, spelling, bindings, retained, read, declared⟩
+
+/-- The memory and calldata counterpart of `storage_self_context_outcome`. -/
+theorem memory_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (loc : Source.DataLoc) (admitted : loc = .memory ∨ loc = .calldata)
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw ref canonical stx τ} {d : Typed (S.at L) a τ}
+    {path : MPath C locals.toNCtx.ctx (.ref ref)}
+    (witness : ErasedWitness C S loc raw (.ref ref) canonical stx τ)
+    (reference : τ.isRef = true)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨τ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.mpath (.ref ref) path))
+    (rows : RetainedRows (.ref ref) canonical (exprShape C locals e))
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .mem ref (exprShape C locals e)) :: locals ∧
+      Accepted S locals' L (toString x) stx (some loc) a τ := by
+  rcases memory_retained_context_outcome C S L loc admitted witness child synthesis
+    ((witness.written_location C).trans reference) (witness.self_conversion C).2 rows context
+    outcome with kept | ⟨x, output, spelling, bindings, retained, declared, read⟩
+  · exact .inl kept
+  · exact .inr ⟨x, output, spelling, bindings, retained, read, declared⟩
+
 /-- Actual storage capture of a nested dynamic array child: an accepted declaration. -/
 theorem capture_nested_array_accepted (S : Source.Ctx) (L : List (String × STy))
     (x : String) {raw model canonical t τ}
