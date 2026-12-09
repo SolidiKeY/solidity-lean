@@ -71,7 +71,6 @@ import Solidity.Examples.Benchmark.Governance.AccessControl
 import Solidity.Examples.Benchmark.Governance.DutchAuction
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
 import Solidity.Examples.Benchmark.Governance.GovernorCounting
-import Solidity.Examples.Benchmark.Governance.ModelLeaves
 import Solidity.Examples.Benchmark.Governance.Multisig
 import Solidity.Examples.Benchmark.Governance.Ownable
 import Solidity.Examples.Benchmark.Governance.Ownable2Step
@@ -463,6 +462,7 @@ import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
 import Solidity.Examples.Goals.YulLayoutPilot
 import Solidity.Examples.Goals.YulLayoutView
+import Solidity.Examples.GovernanceLeaves.ModelLeaves
 import Solidity.Examples.InputReduction
 import Solidity.Examples.IntrinsicSession.Laws.Boundary
 import Solidity.Examples.IntrinsicSession.Laws.Common
