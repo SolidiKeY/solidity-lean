@@ -127,7 +127,9 @@ example := annotated_logical (s := .and c c) (da := dc) (db := dc) rfl (fun _ =>
 /-- `x < y`: the local comparison node erases to the inferred derivation. -/
 example := compare_erase (s := .order .lt x y) (τ := u16) (da := dx) (db := dy) false rfl rfl rfl
   (fun _ => false) (fun _ => true) true
-example (l r : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16) := compare_spec .lt true l r
+example (l r : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16) : (compareNode .lt true l r).at [0] = some ⟨u16, l⟩ ∧
+    (compareNode .lt true l r).at [1] = some ⟨u16, r⟩ ∧ (compareNode .lt true l r).mode [] = true :=
+  let spec := compare_spec .lt true l r; ⟨spec.1, spec.2.1, spec.2.2.1⟩
 /-! Declarations at production fuel: `uint16 z = x + y` is accepted, `uint8 z = x + y` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
 private def decl (k : ScalarKind) (a : Syn .expr) : Syn .simple :=
