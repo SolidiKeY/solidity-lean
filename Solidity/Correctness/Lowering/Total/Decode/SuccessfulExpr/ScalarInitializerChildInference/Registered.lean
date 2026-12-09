@@ -204,7 +204,7 @@ variable (C : Contract) {b : Source.Builtin} {feature : String} {τ : STy}
   {dn : Source.DeclName} {fs : List (String × STy)}
 
 /-- **Registered builtin call** `T z = f(raw)` spelled `g(ts)`: capture entry, root equation,
-verdict, and the landed `Registered` record annotated with the arguments' own modes. -/
+verdict, and the landed `Registered` record annotated at a caller-supplied argument mode. -/
 theorem scalarInit_builtin [FreshNames] {sc locals next memo out locals1 next1 memo1}
     (run : captureExpr C (.call f raw) sc (locals, next) memo = .ok ((out, (locals1, next1)), memo1))
     (selected : R.lookup f = some c) (spelled : c.spell raw = some (root g ts))

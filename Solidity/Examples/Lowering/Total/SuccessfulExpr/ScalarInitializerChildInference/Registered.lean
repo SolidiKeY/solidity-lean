@@ -104,9 +104,9 @@ example (k : ScalarKind) : Typed.infer (S.at L) (root "keccak256" (names ["x", "
 example : Typed.infer (S.at L) (root "keccak256" (names ["missing"])) = none :=
   child_refused (i := 0) (a := .ident "missing") (by simp [names, CalleeInference.argExprs]) (by rfl)
 
-/-- Internal callee, over any context: the selected overload's return type decides `T z`. -/
+/-- Internal callee, over any registry and context: the selected overload's return type decides `T z`. -/
 example (C : Contract) [FreshNames] (S : Source.Ctx) (L : List (String × STy)) (k : ScalarKind)
-    {c : CallSpelling} {raw ts σs d ps rs sc locals next memo out locals1 next1 memo1}
+    {R : Registry} {c raw ts σs d ps rs sc locals next memo out locals1 next1 memo1}
     (run : captureExpr C (.call "#f" raw) sc (locals, next) memo = .ok ((out, (locals1, next1)), memo1))
     (selected : R.lookup "#f" = some c) (spelled : c.spell raw = some (root "f" ts))
     (ch : Children (S.at L) ts σs)
