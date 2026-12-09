@@ -144,4 +144,31 @@ theorem functional_structLiteral_output_potential (w : ExprWeights) (C : Contrac
   rw [functional_hoist, ElabAgree.HoistStructConditional.hoistWith_structLiteral C _ sc f args arm] at run
   exact structLiteral_output_potential w C _ f args sc st memo out st' memo' run
 
+/-- The actual slice-copy arm returns a fresh name after preprocessing and its
+copy block. This observation adds no invariant on generated statement outputs. -/
+theorem functional_sliceCopy_output_potential (w : ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (view : RawExpr) :
+    Obs (functional C k (.hoist (.call "#sliceCopy" [view])))
+      (fun out => exprPotential w out.2 = w.atom) := by
+  have captured (P : SProg C) (x : String) :
+      Obs (pure (P, RawExpr.name x) : ElabM (SProg C × RawExpr))
+        (fun out => exprPotential w out.2 = w.atom) := obs_pure rfl
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.call "#sliceCopy" [view]).foldConst : ElabM RawExpr) =
+      pure (.call "#sliceCopy" [view]) := rfl
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | contradiction
+    | (exfalso; simp_all; done)
+    | (with_reducible exact captured _ _)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+    | split
+  rename_i hcopy harray heq ob hno
+  obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
+  exact False.elim (hcopy view rfl rfl)
+
 end Solidity.UncheckedNegationEntryV2

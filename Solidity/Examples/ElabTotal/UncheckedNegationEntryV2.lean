@@ -156,4 +156,6 @@ example (err : String) (sc : ElabScope) (Γ : ECtx) (q : Nat) (memo : CallMemo) 
 #check structLiteral_output_potential
 #check functional_structLiteral_output_potential
 
+#check functional_sliceCopy_output_potential
+
 end Solidity.UncheckedNegationEntryV2.Controls
