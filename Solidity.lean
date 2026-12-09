@@ -2263,6 +2263,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
@@ -2278,6 +2279,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
+import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -2388,6 +2391,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction
@@ -2565,13 +2569,18 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StateCore
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StatePrimitives
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
@@ -4225,6 +4234,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.EventApproximation.Successor
+import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
@@ -4452,6 +4462,7 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2.Closure
 import Solidity.Syntax.Elab.UncheckedNegationProducerV2
@@ -4509,6 +4520,7 @@ import Solidity.Tools.CompleteVerification
 import Solidity.Tools.Counterexample
 import Solidity.Tools.CreationTryReplay
 import Solidity.Tools.DiffTest
+import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.DirectArithmetic
 import Solidity.Tools.DirectRuntime
 import Solidity.Tools.Elementary
