@@ -2546,6 +2546,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
@@ -2600,6 +2601,7 @@ import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
@@ -2607,6 +2609,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Literals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Locals
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryElements
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
