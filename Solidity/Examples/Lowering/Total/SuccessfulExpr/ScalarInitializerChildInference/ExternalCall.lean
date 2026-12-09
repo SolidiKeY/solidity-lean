@@ -23,8 +23,12 @@ private def payDecl : Decl :=
 private def pairDecl : Decl :=
   ⟨.function, "pair", some "C", false, .function (.ident "pair") .nil (some .external)
     none .nil false none (.cons boolParam (.cons boolParam .nil)) (.some (.block .nil))⟩
+/-- `function payPair() external payable returns (bool, bool)`. -/
+private def payPairDecl : Decl :=
+  ⟨.function, "payPair", some "C", false, .function (.ident "payPair") .nil (some .external)
+    (some .payable) .nil false none (.cons boolParam (.cons boolParam .nil)) (.some (.block .nil))⟩
 
-private def S : Source.Ctx := { env := ⟨[getDecl, payDecl, pairDecl]⟩, scope := none, locals := [] }
+private def S : Source.Ctx := { env := ⟨[getDecl, payDecl, pairDecl, payPairDecl]⟩, scope := none, locals := [] }
 private def L : List (String × STy) := [("x", .contract ⟨none, "C"⟩)]
 
 private def receiver : Typed (S.at L) (.ident "x") (.contract ⟨none, "C"⟩) :=
@@ -82,6 +86,12 @@ example : STy.ret [.bool, .bool] = .tuple [.bool, .bool] ∧
       (.some (externalSpelling (.ident "x") "pair" .nil))) = none :=
   infer_external_tuple_refused .boolean "b" (dc := receiver) (da := .nil) (fd := pairDecl) (ps := [])
     ⟨rfl, rfl⟩ rfl rfl (fun _ h => nomatch h)
+
+/-- Payable tuple return `bool b = x.payPair{value: 1}()`: the value form refuses it too. -/
+example : StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
+      (.some (externalValueSpelling (.ident "x") "payPair" (Decode.num 1) .nil))) = none :=
+  infer_externalValue_tuple_refused .boolean "b" (dc := receiver) (dv := one) (da := .nil)
+    (fd := payPairDecl) (ps := []) ⟨rfl, rfl, rfl⟩ rfl rfl rfl rfl (fun _ h => nomatch h)
 
 /-- Too little fuel refuses: the child equations really sit at the predecessor fuel. -/
 example : Typed.inferN 1 (S.at L) (externalSpelling (.ident "x") "get" trueArgs) = none := rfl
