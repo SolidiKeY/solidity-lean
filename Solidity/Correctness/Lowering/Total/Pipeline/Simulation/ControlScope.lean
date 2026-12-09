@@ -6,7 +6,7 @@ import Solidity.Source.Hoare
 
 Decoder- and relation-independent complete result equations for `{ … }`,
 `unchecked { … }` and `checked(o) { … }`, on `Source.execS`/`execItems` and on
-`Prog.run` (and `runC`). Bodies enter only as named hypotheses giving their
+`Prog.run` (`runC` agrees, `Prog.runR_eq`). Bodies enter only as named hypotheses giving their
 own complete results; no agreement, decoder or relation is assumed.
 
 Source: a block runs its items in the same frame, then `Out.close` restores
@@ -89,12 +89,6 @@ theorem block_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {k : 
     show (lift out.close).run y = _
     cases hc : out.close <;> simp only [closeResult, hc] <;> rfl
 
-/-- A block with no fuel left times out in its starting state. -/
-theorem block_zero (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {k : SCtx}
-    {Γ Γ' : RCtx} (b : RItems E Rs M k Γ Γ') (l : Source.Locals E.layout Γ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) (x : EMState E []) :
-    (execS G F 0 nps ph (.block b) l plan known).run x = (.error .timeout, x) := rfl
-
 /-- A normally completed body, its scope closed by `Locals.restore`. -/
 theorem close_normal_eq {Γ Γ' : RCtx} (l₁ : Source.Locals E.layout Γ') (y : EMState E []) :
     closeResult ((.ok (.normal l₁), y) : Except Halt (Source.Out E.layout Γ Γ') × EMState E []) =
@@ -175,14 +169,6 @@ theorem unchecked_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {
       show (lift (l₁.restore Γ) >>= _).run y = _
       rw [Hoare.run_bind]
       cases hr : l₁.restore Γ <;> simp only [uncheckedResult, hr] <;> rfl
-
-/-- An unchecked scope with no fuel left times out in its starting state. -/
-theorem unchecked_zero (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {lp : Bool}
-    {Γ Γ₁ Γ₂ : RCtx} (inner : RItems E Rs M ⟨lp, true⟩ Γ Γ₁)
-    (rest : RItems E Rs M ⟨lp, false⟩ Γ Γ₂) (l : Source.Locals E.layout Γ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) (x : EMState E []) :
-    (execItems G F 0 nps ph (.unchecked inner rest) l plan known).run x = (.error .timeout, x) :=
-  rfl
 
 /-- An unchecked scope alone: the inner state, the outer locals restored. -/
 theorem unchecked_close (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {lp : Bool}
@@ -269,10 +255,6 @@ theorem scope_run {Γ Δ Ε : Ctx} (body : Prog C Γ Δ) (rest : Prog C Δ Ε) (
   rw [DeferredSource.join_run]
   rfl
 
-/-- The compiled run agrees (`Prog.runR_eq`). -/
-theorem scope_runC {Γ Ε : Ctx} (P : Prog C Γ Ε) (σ : State C Γ) : P.runC σ = P.run σ := by
-  rw [← Prog.runR_eq]
-
 /-- A scope ending the block: exactly the body's result, its locals kept. -/
 theorem scope_alone {Γ Δ : Ctx} (body : Prog C Γ Δ) (σ : State C Γ) :
     (body.join .nil).run σ = body.run σ := by
@@ -319,17 +301,6 @@ theorem guard_run {Γ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool) (σ :
     simp only [OFMode.guardStmt, Stmt.run, Stmt.runR, TRun.assert, TRun.ite] <;>
     cases g.evalT σ <;> try rfl
   all_goals rename_i v; cases v <;> rfl
-
-/-- A program nested in a guarded statement (`Stmt.withOF` of a branch, a
-loop body, …): each statement's guard first where it has one. -/
-theorem withOF_cons_run {Γ Γ₁ Γ₂ : Ctx} (o : OFMode) (sf : Bool) (s : Stmt C Γ Γ₁)
-    (P : Prog C Γ₁ Γ₂) (σ : State C Γ) :
-    ((Prog.cons s P).withOF o sf).run σ =
-      match s.guard with
-      | none => TRun.seq (s.withOF o sf).runR (P.withOF o sf).runR σ
-      | some g => TRun.seq (o.guardStmt g sf).runR
-          (TRun.seq (s.withOF o sf).runR (P.withOF o sf).runR) σ := by
-  cases h : s.guard <;> simp only [Prog.withOF, h] <;> rfl
 
 /-- A guard that holds leaves the run of what follows from the same state. -/
 theorem guard_pass {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool)

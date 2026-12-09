@@ -125,10 +125,25 @@ theorem source_unchecked_mode (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (
 
 end Source
 
-end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
+#print axioms Src.close_error
+#print axioms Src.close_state
+#print axioms Src.close_timeout_iff
+#print axioms Src.unchecked_close
+#print axioms Src.unchecked_timeout_iff
+#print axioms Src.checked_run
+#print axioms Tgt.scope_alone
+#print axioms Tgt.wrap_ops
+#print axioms Tgt.guard_halt
+#print axioms shadow_run
+#print axioms unchecked_wraps
+#print axioms checked_add_fails
+#print axioms checked_guard_fails
+#print axioms ignoring_guard
+#print axioms ignoring_pass
+#print axioms body_failure
+#print axioms source_unchecked_wraps
+#print axioms source_checked_fails
+#print axioms source_block_shadow
+#print axioms source_unchecked_mode
 
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Src.block_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Src.unchecked_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.guard_run
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_error_iff
+end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
