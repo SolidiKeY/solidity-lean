@@ -112,4 +112,37 @@ example := snapshot_readback layout inputs ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 example := snapshot_readback layout aliased ⟨0, rfl⟩ ⟨0, rfl⟩ rfl rfl
 example := snapshot_readback layout emptyName ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 
+-- A differently typed local forces the postcondition to follow the actual
+-- weakened output context rather than treating it as the initial ghost context.
+private def pushesLocal : Prog C Inputs (.val .bool :: Inputs) :=
+  .cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil
+
+example : execution layout pushesLocal =
+    .upd .diamond (ghostUpdate layout)
+      (.upd .diamond (Problem.deployUpd C)
+        (.modal .diamond
+          (.cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil) .nil
+          (postcondition layout (.there .here) (.there (.there .here))))) := rfl
+
+/-- The unchanged domain supplies both exact root copies and exact ghost capture,
+without a separate initialization, range, storage or distinctness premise. -/
+example {B : Contract} (layout : Layout B) (σ : State B Inputs)
+    (h : holds σ (Fml.refInputs B Inputs)) :
+    ∃ (name symbol : HRef σ.H BytesRef) (saved : Storage B),
+      TEnv.get (.there (.there .here)) σ.env = some name ∧
+      TEnv.get (.there .here) σ.env = some symbol ∧
+      saved.find (SRef.ofRoot "name" layout.name) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name) ∧
+      saved.find (SRef.ofRoot "symbol" layout.symbol) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) ∧
+      ((ghostUpdate layout).applyV σ).map (fun p =>
+        (p.1, p.2 (.val .uint) .here, p.2 .old (.there .here))) =
+        some (σ.globG, TEnv.get .here σ.env, saved) := by
+  obtain ⟨name, symbol, saved, hn, hs, hv, hname, hsymbol⟩ := snapshot_exact layout σ h
+  exact ⟨name, symbol, saved, hn, hs, hname, hsymbol, ghostUpdate_capture layout σ saved hv⟩
+
+-- The original guard admits these aliased inputs; no new premise is supplied.
+example := snapshot_exact layout aliased (by intro _ _; trivial)
+example := snapshot_exact layout emptyName (by intro _ _; trivial)
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
