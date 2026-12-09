@@ -5,13 +5,16 @@ Literal static-frame read synchronization (leaf of the H8926 read conclusion).
 For the request `if (false) {}` with no caller locals, the actual production,
 elaboration and placement emit the literal operand `.simple (.bool false)` as
 the first condition, every successful pipeline run yields exactly that program,
-and decoding gives the Source condition `.bool false` at the same position.
-Native reads of the operand are `.ok false` at every state; the Source read is
-`.ok (.val (.bool false))` with the execution's initial state unchanged.
+and decoding gives `.bool false` as the condition of the first Source
+statement. The two positions are linked only by both being the first
+statement's condition, not by a decoder correspondence relation. Native reads
+of the operand are `.ok false` at every state; the Source condition, evaluated
+on its own from any execution's initial state, is `.ok (.val (.bool false))`
+and leaves that state unchanged.
 
 The five archived literal-caller subjects (`seed_get_primitive`,
 `literal_initial_bool`, `literal_initial_not_true`, `named_bool_operand`,
-`initial_agreement_forces_false`) are restated here for the emitted literal as
+`initial_agreement_forces_false`) get literal counterparts here, at every state, as
 `literal_get_primitive`, `literal_operand_bool`, `literal_operand_not_true`,
 `literal_bool_operand` and `literal_agreement_forces_false`. Their archived
 occurrence receipts are UNVERIFIABLE. The existing statements are unchanged.
@@ -122,9 +125,12 @@ def sourceEnv : Source.Env :=
   (Source.Syn.unit
     (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env
 
+/-- The decoded Source condition. -/
+def sourceCondition : Source.RExpr sourceEnv [] .bool := .bool false
+
 /-- The decoded Source program `if (false) {}`. -/
 def source : SourceProgram :=
-  ⟨sourceEnv, [], false, .body, [], [], .stmt (.ifThen (.bool false) (.block .nil)) .nil⟩
+  ⟨sourceEnv, [], false, .body, [], [], .stmt (.ifThen sourceCondition (.block .nil)) .nil⟩
 
 /-- The actual decoder produces `source`. -/
 theorem decoded : Decode.decode request = some source := rfl
@@ -157,30 +163,30 @@ theorem pipeline_unique (kernel : Goals.elabKernelTotal) {o : ProductionOutput}
   cases hc
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- Restates `seed_get_primitive` for the literal: its Simple read is false
+/-- Literal counterpart of `seed_get_primitive`: its Simple read is false
 at every state. -/
 theorem literal_get_primitive {C : Contract} {Γ : Ctx} (st : State C Γ) :
     (Simple.bool false : Simple C Γ .bool).evalT st = false := rfl
 
-/-- Restates `literal_initial_bool`: the Val read is `.ok false` at every state. -/
+/-- Literal counterpart of `literal_initial_bool`: the Val read is `.ok false` at every state. -/
 theorem literal_operand_bool {C : Contract} {Γ : Ctx} (st : State C Γ) :
     (Val.simple (Simple.bool false) : Val C Γ .bool).evalT st = .ok false := rfl
 
-/-- Restates `literal_initial_not_true`. -/
+/-- Literal counterpart of `literal_initial_not_true`. -/
 theorem literal_operand_not_true {C : Contract} {Γ : Ctx} (st : State C Γ) :
     (Val.simple (Simple.bool false) : Val C Γ .bool).evalT st ≠ .ok true := by
   rw [literal_operand_bool]
   intro h
   cases h
 
-/-- Restates `named_bool_operand`: the public synthesizer selects the literal
+/-- Literal counterpart of `named_bool_operand`: the public synthesizer selects the literal
 operand in every context. -/
 theorem literal_bool_operand [FreshNames] (C : Contract) (N : NCtx) :
     synth C N (.bool false) = .ok (.val .bool (.simple (.bool false))) := by
   rw [synth]
   rfl
 
-/-- Restates `initial_agreement_forces_false`; no agreement is a premise of the
+/-- Literal counterpart of `initial_agreement_forces_false`; no agreement is a premise of the
 read theorems. -/
 theorem literal_agreement_forces_false {C : Contract} {Γ : Ctx} (st : State C Γ) (b : Bool)
     (agreement : (Val.simple (Simple.bool false) : Val C Γ .bool).evalT st = .ok b) :
@@ -198,12 +204,15 @@ theorem source_literal_false {s : SourceProgram} (e : SourceExecution s) (n : Na
 /-- Emitted occurrence and read/value agreement for `if (false) {}`, derived
 from the actual pipeline: every successful run places the literal operand as
 the first condition, its native read is false at every state with the exact
-pipeline observation, and the decoded Source literal reads false at every
-execution with its initial state unchanged. The five restated subjects are
+pipeline observation, and the condition of the decoded first Source statement,
+evaluated on its own from any execution's initial state, reads false and leaves
+that state unchanged. This is not a read at a reached Source prestate. The five restated subjects are
 instantiated at the request. -/
 theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
     request.pipeline output before parts program ∧
-    Decode.decode request = some source ∧
+    (∀ s, Decode.decode request = some s → s = source) ∧
+    source.items = .stmt (.ifThen sourceCondition (.block .nil)) .nil ∧
+    sourceCondition = .bool false ∧
     ∀ {o : ProductionOutput} {after : Checker.Snapshot} {parts' : SProg request.contract}
       {p : Blk request.contract request.context.ctx},
       request.pipeline o after parts' p →
@@ -217,10 +226,10 @@ theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
         condition.evalT st = .ok false ∧ condition.evalT st ≠ .ok true ∧
         ∀ b : Bool, condition.evalT st = .ok b → b = false) ∧
       ∀ (e : SourceExecution source) (n : Nat),
-        (Source.evalE e.glob e.frame (n + 1) (.bool false : Source.RExpr sourceEnv [] .bool)
+        (Source.evalE e.glob e.frame (n + 1) sourceCondition
           (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
           (.ok (.val (.bool false)), e.initial) := by
-  refine ⟨pipeline kernel, decoded, ?_⟩
+  refine ⟨pipeline kernel, fun s h => Option.some.inj (decoded.symm.trans h) |>.symm, rfl, rfl, ?_⟩
   intro o after parts' p hp
   obtain ⟨-, -, -, rfl⟩ := pipeline_unique kernel hp
   exact ⟨rfl, rfl, rfl, literal_bool_operand _ _, fun st =>
