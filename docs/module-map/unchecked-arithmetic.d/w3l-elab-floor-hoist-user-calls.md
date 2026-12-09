@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistUserCalls.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistUserCalls.lean` | Local allocation-floor obligations for generated struct fields and user-call results; exact production continuations retain production state threading while preserving allocation floors. |
