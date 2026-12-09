@@ -48,6 +48,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio/Classification.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio/Policy.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
+| `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
+| `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Examples/Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated/Classification.lean` | [pr2-prose-classification-laws.md](tools.d/pr2-prose-classification-laws.md) |  |
