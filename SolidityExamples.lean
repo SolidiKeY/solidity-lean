@@ -40,6 +40,7 @@ import Solidity.Examples.Benchmark.Bytes.HexDigit
 import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
+import Solidity.Examples.Benchmark.CorpusCensus
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
@@ -360,6 +361,7 @@ import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
+import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
@@ -607,6 +609,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StatePrimitives
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimitives
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
@@ -653,6 +656,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookupAcceptance
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
