@@ -128,5 +128,12 @@ example := (Recursive.RecordedThunk.recordedFrame_none_iff tables [] (inside unr
 example := @Recursive.RecordedThunk.constructor_frame_never_pushed contract names
 example := @Recursive.RecordedThunk.self_frame_lowering contract names
 example := @Recursive.RecordedThunk.pushed_frame_correspondence
+example := @Recursive.RecordedThunk.pushed_frame_recorded
+example := @Recursive.RecordedThunk.recorded_thunk_levels contract
+/-- `f`'s lookup survives keeping a prefix and filtering the rest by a set holding `f`. -/
+example : Semantics.lookupBy "f" (contract.funs.take 1 ++
+    (contract.funs.drop 1).filter fun e => ["f"].contains e.1) =
+    Semantics.lookupBy "f" contract.funs :=
+  Recursive.RecordedThunk.lookup_take_filter "f" (fun g => ["f"].contains g) rfl _ 1
 
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk

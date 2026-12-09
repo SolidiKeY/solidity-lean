@@ -21,18 +21,25 @@ Proved:
 * `constructor_frame_never_pushed`, `self_frame_lowering`: the flags of pushes.
 * `succeeds_with_any_frames`: `Request.Succeeds` does not constrain `recs`.
 
+* `pushed_frame_recorded` (same hypotheses): the pushed base frame is exactly
+  `⟨f, params, rets, recDepth - 1, recBase⟩` on the caller's frames with the
+  combined self flag; inside the frame `f` looks up as in the contract; a
+  request in that scope reads the frame as the selected declaration's raw body
+  when the caller and contract lookups of `f` agree.
+* `recorded_thunk_levels`: the installed thunk unrolls one input family, which
+  at every depth and thunk pushes `⟨f, params, rets, n, below⟩` with the recorded
+  function scope, self flag and lowered body.
+
 NOT proved (the goal's request-level correspondence is open):
 * No statement quantifies over `rf ∈ r.input.scope.recs` of a succeeding
   request; by `succeeds_with_any_frames` none can hold from `Succeeds` alone.
-* Depth and thunk of the traced frame are its input's own fields: that they are
-  `recDepth - 1` and `recBase`, that the family in `CheckedFrameThunk` is one
-  template indexed by depth and thunk (`unrolled_frame` assumes that shape), and
-  the frame's `funs`, `selfFrame` and `start`, are not exported by the trace laws.
-* A request inside the frame looks the name up in the frame's function scope
-  (`frame_scope_funs`), not the caller's; no law relates the two lookups.
+  `pushed_frame_recorded` takes the request's scope equation as a premise.
+* The declaration is selected in the caller's `sc.funs`; that this lookup of `f`
+  agrees with the contract's is a premise of the reading clause, not derived.
 * The installed body is the `calleeBody` lowering under the call's renaming and
   locals; `recordedFrame` reads the raw `d.body` with none. No theorem equates
   the reading with the installed thunk, for any frame kind.
+* The frame's `start` counter is not identified with a caller counter.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.RecordedThunk
 
@@ -130,8 +137,8 @@ theorem scope_recs (input : RecursiveFrameInput C F) :
 
 /-- Depth and thunk in a family of the shape `{ t with depth := n, below := bt }`:
 level `n + 1` of its lazy thunk is the frame run at depth `n`, whose pushed frame
-holds the unrolling to `n`. Definitional; that the producer's family has this
-shape is not derived here. -/
+holds the unrolling to `n`. Definitional; the producer's family has this
+shape by `recorded_thunk_levels`. -/
 theorem unrolled_frame [FreshNames] (stmt : List RawStmt → ElabM (SProg C))
     (t : RecursiveFrameInput C F) :
     let input := fun n bt => ({ t with depth := n, below := bt } : RecursiveFrameInput C F)
@@ -251,5 +258,131 @@ theorem succeeds_with_any_frames (C : Contract) (names : FreshNames) (recs : Lis
 a field separate from the caller scope in which the declaration was selected. -/
 theorem frame_scope_funs (input : RecursiveFrameInput C F) :
     input.scope.funs = input.funs := rfl
+
+/-! ### The recorded base frame and every unrolled level -/
+
+private theorem lookup_filter (f : String) (P : String → Bool) (hP : P f = true)
+    (l : List (Name × FunDecl)) :
+    Semantics.lookupBy f (l.filter fun e => P e.1) = Semantics.lookupBy f l := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih =>
+    obtain ⟨k, v⟩ := p
+    by_cases hk : f = k
+    · subst hk
+      simp only [List.filter_cons, hP, ↓reduceIte, Semantics.lookupBy]
+    · by_cases hq : P k = true
+      · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy, if_neg hk, ih]
+      · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy,
+          if_neg hk, ih]
+
+/-- Keeping a prefix and filtering the rest by a predicate that holds of `f`
+does not change the lookup of `f`. -/
+theorem lookup_take_filter (f : String) (P : String → Bool) (hP : P f = true)
+    (l : List (Name × FunDecl)) (i : Nat) :
+    Semantics.lookupBy f (l.take i ++ (l.drop i).filter fun e => P e.1) =
+      Semantics.lookupBy f l := by
+  induction l generalizing i with
+  | nil => simp only [List.take_nil, List.drop_nil, List.filter_nil, List.append_nil]
+  | cons p rest ih =>
+    cases i with
+    | zero => simpa only [List.take_zero, List.drop_zero, List.nil_append] using
+        lookup_filter f P hP (p :: rest)
+    | succ i =>
+      obtain ⟨k, v⟩ := p
+      by_cases hk : f = k
+      · simp only [List.take_succ_cons, List.cons_append, Semantics.lookupBy, if_pos hk]
+      · simp only [List.take_succ_cons, List.drop_succ_cons, List.cons_append,
+          Semantics.lookupBy, if_neg hk, ih i]
+
+private theorem family_levels (event : FirstFrameEvent C) (d : FunDecl) (i j : Nat)
+    (ρ : List (String × String)) (ls : ElabScope) (b a : MutableState)
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (base : RecursiveFrameInput C F) (output : RecursiveFrameOutput C F)
+    (he : event = FirstFrameEvent.ofFrame d i j ρ ls b a base output)
+    (hf : ∀ n below, input n below = { base with depth := n, below := below }) :
+    ∀ n below, (input n below).scope.recs = ⟨event.frameInput.alias, event.frameInput.params,
+        event.frameInput.rets, n, ⟨C, F, below⟩⟩ :: event.frameInput.outer.recs ∧
+      (input n below).scope.funs = event.frameInput.funs ∧
+      (input n below).scope.selfFrame = event.frameInput.selfFrame ∧
+      (input n below).raw = event.frameInput.raw := by
+  subst he
+  intro n below
+  rw [hf]
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- **Every unrolled level.** The thunk the returned call installs is the lazy
+unrolling of one frame input family; at every depth `n` and thunk `below` that
+family pushes the frame `⟨f, params, rets, n, below⟩` on the caller's frames,
+with the recorded push's function scope, self flag and lowered body. -/
+theorem recorded_thunk_levels [FreshNames] {sc : ElabScope}
+    {stmt : List RawStmt → ElabM (SProg C)} {f : String} {self : Bool}
+    {out : CallResult C} {event : FirstFrameEvent C}
+    (h : RecordedReturnedFrame sc stmt f out event) (push : FirstFramePush C f self sc event) :
+    ∃ (Γ : NCtx) (ps slots o : Ctx) (args : Args C Γ.ctx ps) (ret : CallRet Γ.ctx slots o)
+      (input : Nat → (Unit → Prog C (slots ++ ps) (slots ++ ps)) →
+        RecursiveFrameInput C (slots ++ ps)) (call : SStmt C),
+      call = .of Γ (.callRec f recDepth args ret (recursiveFrameThunk stmt input)) ∧
+      ∀ n below, (input n below).scope.recs = ⟨f, event.parameterNames, event.returnNames, n,
+          ⟨C, slots ++ ps, below⟩⟩ :: sc.recs ∧
+        (input n below).scope.funs = event.frameInput.funs ∧
+        (input n below).scope.selfFrame = (self || sc.selfFrame) ∧
+        (input n below).raw = event.loweredRaw := by
+  obtain ⟨Γ, ps, args, _, _, call, ⟨slots, o, ret, thunk, ⟨input, output, _, _, he, ht, hf⟩,
+    hc⟩, _, _⟩ := h
+  obtain ⟨ha, hp, hr, hraw, _, ho, _, hs⟩ := push
+  refine ⟨Γ, ps, slots, o, args, ret, input, call, ht ▸ hc, fun n below => ?_⟩
+  have levels := family_levels event _ _ _ _ _ _ _ input _ output he hf n below
+  rwa [ha, hp, hr, ho, hs, hraw] at levels
+
+/-- **The recorded base frame.** A successful public call that pushes a frame
+pushed exactly `⟨f, params, rets, recDepth - 1, recBase⟩` on the caller's frames,
+with the combined self flag; the declaration was selected in the caller's
+function scope, while inside the frame `f` looks up as in the contract. A
+request in that frame scope therefore reads the frame as the selected
+declaration's raw body exactly when the caller and contract lookups of `f`
+agree, which no law here provides. -/
+theorem pushed_frame_recorded (hk : Solidity.Goals.elabKernelTotal) (C : Contract)
+    [FreshNames] (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
+    (memo finalMemo : CallMemo) (out : CallResult C)
+    (h : elabCallRet C f args res w targets ctor fresh self sc st memo =
+      .ok ((out, finalSt), finalMemo)) :
+    ∃ observed, elabCallRetWithTraceV2 C (elabRec C ()) f args res w targets ctor fresh self
+        sc st memo = .ok (((out, observed), finalSt), finalMemo) ∧
+      ∀ event, observed = some event →
+        event.frameInput.scope.recs = ⟨f, event.parameterNames, event.returnNames,
+          recDepth - 1, ⟨C, event.frameContext, fun _ => Prog.recBase⟩⟩ :: sc.recs ∧
+        event.frameInput.scope.selfFrame = (self || sc.selfFrame) ∧
+        Semantics.lookupBy f sc.funs = some event.declaration ∧
+        Semantics.lookupBy f event.frameInput.scope.funs = Semantics.lookupBy f C.funs ∧
+        RecordedReturnedFrame sc (elabRec C ()).elabStmtsP f out event ∧
+        FirstFramePush C f self sc event ∧
+        ∀ (T : Tables) (R : CallSpellExt.Registry) (r : Request) (rf : RecFrame),
+          r.callee = none → r.input.scope.funs = event.frameInput.scope.funs → rf.name = f →
+          Semantics.lookupBy f sc.funs = Semantics.lookupBy f C.funs →
+          recordedFrame T R r rf = callee T R { r with input.raw := event.declaration.body }
+            ⟨event.declaration, [], false, false, [], [], 0⟩ := by
+  rw [Recursive.public_call_eq hk] at h
+  obtain ⟨observed, traced, facts⟩ := caller_event_recorded_frame C (elabRec C ()) f args res w
+    targets ctor fresh self sc st finalSt memo finalMemo out h
+  refine ⟨observed, traced, fun event he => ?_⟩
+  obtain ⟨recorded, push, _, hscope⟩ := facts event he
+  obtain ⟨_, _, hrec, _, hi, hd, hj⟩ := wrapper_event_header_provenance C (elabRec C ()) f args
+    res w targets ctor fresh self sc st finalSt memo finalMemo out event (he ▸ traced)
+  have hsel := lookup_of_selection _ _ _ _ hi hd
+  have hP : (recPartnersC C f).contains f = true := by
+    simp only [isRecursiveC, List.contains_eq_mem, decide_eq_true_eq] at hrec
+    simp only [recPartnersC, List.contains_eq_mem, List.mem_filter, decide_eq_true_eq, hrec,
+      and_self]
+  have hfuns : Semantics.lookupBy f event.frameInput.scope.funs = Semantics.lookupBy f C.funs := by
+    rw [frame_scope_funs, push.2.2.2.2.2.2.1]
+    exact lookup_take_filter f (fun g => (recPartnersC C f).contains g) hP _ _
+  refine ⟨congrArg ElabScope.recs hscope, congrArg ElabScope.selfFrame hscope, hsel, hfuns,
+    recorded, push, fun T R r rf hcal hrf hname hagree => ?_⟩
+  apply recordedFrame_lookup_some
+  rw [hcal, hname]
+  change Semantics.lookupBy f r.input.scope.funs = _
+  rw [hrf, hfuns, ← hagree, hsel]
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.RecordedThunk
