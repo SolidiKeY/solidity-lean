@@ -1,0 +1,223 @@
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+
+namespace Solidity.ModifiedCallbackClosureV2.Controls
+
+/-- A recursive site changes the reader and counter; the leaf observes both. -/
+def routing : Body (β := fun _ : Nat => Nat) (fun n _ => n)
+  | 0, sc, _ => fun st memo =>
+      if sc.unchecked then .ok ((st.2, st), memo) else .error "checked leaf"
+  | n + 1, sc, recur => fun st memo =>
+      recur n { sc with unchecked := true } (Nat.lt_succ_self n)
+        (st.1, st.2 + 1) memo
+
+/-- The same routing behavior written with unrestricted callback inputs. -/
+def routingStep (k : ElabV2.Knot Nat (fun _ => Nat)) :
+    ElabV2.Knot Nat (fun _ => Nat)
+  | 0, sc, st, memo =>
+      if sc.unchecked then .ok ((st.2, st), memo) else .error "checked leaf"
+  | n + 1, sc, st, memo =>
+      k n { sc with unchecked := true } (st.1, st.2 + 1) memo
+
+/-- The representation proof closes the unrestricted routing functional,
+including both state layers and failures, rather than only its successful runs. -/
+example : close (fun n _ => n) routing =
+    routingStep (close (fun n _ => n) routing) := by
+  apply close_eq_of_representation
+  intro k
+  funext n sc st memo
+  cases n <;> rfl
+
+/-- An unmatched leaf action retains its error rather than synthesizing a value. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h : sc.unchecked = false) :
+    close (fun n _ => n) routing 0 sc st memo = .error "checked leaf" := by
+  change closeAt _ routing 0 sc st memo = _
+  rw [closeAt]
+  simp only [routing, h, Bool.false_eq_true, if_false]
+
+/-- Two recursive sites use the updated reader and counter, preserving context
+and memo in the complete result. This checks the generic construction only. -/
+example (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    close (fun n _ => n) routing 2 sc (Γ,n) memo =
+      .ok (((n + 1) + 1, (Γ,(n + 1) + 1)), memo) := by
+  change closeAt _ routing 2 sc (Γ,n) memo = _
+  rw [closeAt]
+  change closeAt _ routing 1 _ (Γ,n + 1) memo = _
+  rw [closeAt]
+  change closeAt _ routing 0 _ (Γ,(n + 1) + 1) memo = _
+  rw [closeAt]
+  rfl
+
+/-- The caller propagates errors from its recursive action without catching them. -/
+def failing : Body (β := fun _ : Nat => Nat) (fun n _ => n)
+  | 0, _, _ => fun _ _ => .error "recursive failure"
+  | n + 1, sc, recur => recur n sc (Nat.lt_succ_self n)
+
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    close (fun n _ => n) failing 1 sc st memo = .error "recursive failure" := by
+  change closeAt _ failing 1 sc st memo = _
+  rw [closeAt]
+  change closeAt _ failing 0 sc st memo = _
+  rw [closeAt]
+  rfl
+
+/-- The selected aliasing assignment ignores arbitrary callback differences,
+for arbitrary widths, metadata and the complete input state. -/
+example [FreshNames] (C : Contract) (k l : UncheckedPublicEntryV2.Callbacks C)
+    (width counter : Nat) (metadata : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement
+      (.assign (.name "x") (.unop .neg (.name "x"))) {sc with unchecked := true}
+      ([("x", .val .int width metadata)],counter) memo =
+    (UncheckedPublicEntryV2.step C l).statement
+      (.assign (.name "x") (.unop .neg (.name "x"))) {sc with unchecked := true}
+      ([("x", .val .int width metadata)],counter) memo :=
+  selected_statement_congr C k l _ "x" "x" width width counter metadata metadata
+    _ memo rfl rfl rfl
+
+/-- Actual unchecked preprocessing fails before any arbitrary recursive
+callback can run; the error survives the modified statement entry unchanged. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.unchecked [.checked .checking []])
+      sc (Γ,counter) memo =
+      .error "`checked { … }` inside `unchecked { … }`: its operations wrap there" := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts]
+  rfl
+
+private def observingCallbacks [FreshNames] (C : Contract) :
+    UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun _ => throw "unexpected hoist callback"
+  statement := fun _ _ st memo =>
+    .ok (([], ([], st.2 + 2)), {memo with starts := ("closure-control",st.2) :: memo.starts})
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected call callback"
+
+/-- The real unchecked branch restores a context changed by the callback,
+while retaining its counter and memo changes. This is a routing control,
+not a claim that the observer callbacks implement the production fixed point. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (observingCallbacks C)).statement
+      (.unchecked [.eval [.num 0]]) sc (Γ,counter) memo =
+      .ok (([], (Γ,counter + 2)),
+        {memo with starts := ("closure-control",counter) :: memo.starts}) := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts, RawExpr.uncheck]
+  rfl
+
+/-- A bounded fallback gives the real modified hoist arm an output bound for
+all expressions, even with arbitrary statement and call-return actions. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) (e : RawExpr) :
+    ElabControlProof.Obs
+      ((UncheckedPublicEntryV2.step C {k with hoistCall := fun _ => pure ([], .num 0)}).hoistCall e)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e) := by
+  apply step_hoist_output_height
+  intro a
+  exact ElabControlProof.obs_pure (ElabCallHeight.height_pos a)
+
+/-- A successful recursive answer is bounded by the requested index. -/
+private def ResultBound (i : Nat) (_ : ElabScope)
+    (action : Action (β := fun _ : Nat => Nat) i) : Prop :=
+  ∀ st memo out st' memo', action st memo = .ok ((out,st'),memo') → out ≤ i
+
+/-- The second recursive request is chosen from the first returned value.
+Its descent uses the first callback's certificate, not an external premise. -/
+private def dynamicBody : CertifiedBody (fun n _ => n) ResultBound := fun i sc recur => by
+  cases i with
+  | zero =>
+    refine ⟨fun st memo => .ok ((0,st),memo), ?_⟩
+    intro st memo out st' memo' h
+    cases h
+    exact Nat.le_refl 0
+  | succ n =>
+    let first := recur n sc (Nat.lt_succ_self n)
+    let run : Action (β := fun _ : Nat => Nat) (n + 1) := fun st memo =>
+      match h : first.val st memo with
+      | .error err => .error err
+      | .ok ((v,next),nextMemo) =>
+        (recur v sc (Nat.lt_succ_of_le (first.property st memo v next nextMemo h))).val
+          next nextMemo
+    refine ⟨run, ?_⟩
+    intro st memo out st' memo' hrun
+    dsimp only [run] at hrun
+    split at hrun
+    · cases hrun
+    · rename_i v next nextMemo returned
+      have hv : v ≤ n := first.property st memo v next nextMemo returned
+      have hout : out ≤ v :=
+        (recur v sc (Nat.lt_succ_of_le hv)).property next nextMemo out st' memo' hrun
+      exact Nat.le_trans hout (Nat.le_trans hv (Nat.le_succ n))
+
+/-- An unrestricted functional can request an index returned by its callback. -/
+private def dynamicStep (k : ElabV2.Knot Nat (fun _ => Nat)) :
+    ElabV2.Knot Nat (fun _ => Nat)
+  | 0 => pure 0
+  | n + 1 => do
+    let v ← k n
+    k v
+
+/-- The internal certificate closes this value-dependent recursion. The
+unrestricted functional equation has no supplied callback-bound hypothesis. -/
+example : erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody) =
+    dynamicStep (erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody)) := by
+  apply closeCertified_eq_of_representation
+  intro k
+  funext n sc st memo
+  cases n with
+  | zero => rfl
+  | succ n =>
+    dsimp only [erase, applyCertified, dynamicBody, dynamicStep,
+      bind, ReaderT.bind, StateT.bind, Except.bind]
+    cases returned : (k n sc).val st memo with
+    | error err => rfl
+    | ok result =>
+      rcases result with ⟨⟨v,next⟩,nextMemo⟩
+      rfl
+
+/-- Bounds of the constructed family follow for every reader and both states. -/
+example (n : Nat) (sc : ElabScope) :
+    ResultBound n sc
+      ((erase ResultBound (closeCertified (fun n _ => n) ResultBound dynamicBody) n).run sc) :=
+  closeCertified_spec _ _ _ n sc
+
+/-- Unmatched call assignments retain the complete original closed action. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (lhs : RawExpr) (f : String) (args : List RawExpr) :
+    (UncheckedPublicEntryV2.step C k).statement (.assign lhs (.call f args)) =
+      elabStmtPClosedWith C (UncheckedPublicEntryV2.callbacks C k)
+        (.assign lhs (.call f args)) :=
+  UncheckedPublicEntryV2.statementWith_cast C k lhs f args
+
+/-- Successful unchecked preprocessing still propagates a callback's exact
+error, for arbitrary original reader, context, counter, and memo. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (err : String) (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C {k with statement := fun _ => throw err}).statement
+      (.unchecked [.eval [.num 0]]) sc (Γ,counter) memo = .error err := by
+  dsimp only [UncheckedPublicEntryV2.step]
+  rw [UncheckedPublicEntryV2.statementWith_unchecked, UncheckedPublicEntryV2.unchecked_run]
+  simp only [uncheckStmts, RawExpr.uncheck]
+  rfl
+
+/-- Actual call-return routing retains every flag and the complete original
+action under the same indexed callback family. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor resNew selfFrame : Bool) :
+    (UncheckedPublicEntryV2.step C k).callRet f args res w targets ctor resNew selfFrame =
+      knotF C (toKnot C k) (.callRet f args res w targets ctor resNew selfFrame) := by
+  have h := congrFun (step_correspondence C k)
+    (.callRet f args res w targets ctor resNew selfFrame)
+  simpa only [toKnot, modifiedKnotF] using h
+
+/-- Reconstruction retains the entire modified statement action. -/
+example [FreshNames] (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (s : RawStmt) :
+    (UncheckedPublicEntryV2.step C (fromKnot C k)).statement s =
+      modifiedKnotF C k (.stmt s) :=
+  congrArg (fun callbacks => callbacks.statement s) (step_fromKnot C k)
+
+end Solidity.ModifiedCallbackClosureV2.Controls
