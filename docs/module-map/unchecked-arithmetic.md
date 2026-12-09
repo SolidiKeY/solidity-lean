@@ -78,6 +78,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | [e2b-flag-pipeline-receipt.md](unchecked-arithmetic.d/e2b-flag-pipeline-receipt.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | [e2b-flag-static-erasure.md](unchecked-arithmetic.d/e2b-flag-static-erasure.md) |  |
 | `Examples/Lowering/Total/FullDomain.lean` | [e2b-full-domain-binding.md](unchecked-arithmetic.d/e2b-full-domain-binding.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
+| `Examples/Lowering/Total/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomainCheckedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/ExpressionRoots.lean` | [e2b-full-domain-expression-roots.md](unchecked-arithmetic.d/e2b-full-domain-expression-roots.md) |  |
@@ -196,6 +198,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/LexicalScope.lean` | [e2b-versioned-decoder-lexical-scope.md](unchecked-arithmetic.d/e2b-versioned-decoder-lexical-scope.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
+| `Examples/Lowering/Total/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Contract.lean` | [e2c-loops-contract-rest.md](unchecked-arithmetic.d/e2c-loops-contract-rest.md) |  |
 | `Correctness/Lowering/Total/Relation.lean` | [e2c-loops-contract-rest.md](unchecked-arithmetic.d/e2c-loops-contract-rest.md) |  |
 | `Correctness/Lowering/Total/Coverage.lean` | [e2e-loops-coverage.md](unchecked-arithmetic.d/e2e-loops-coverage.md) |  |
@@ -479,6 +482,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Literal.lean` | [w2e-scalar-init-child-literal.md](unchecked-arithmetic.d/w2e-scalar-init-child-literal.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
