@@ -753,6 +753,11 @@ theorem checked_allocating_refusal [FreshNames] (mode : OFMode) (outer : LoopFla
     ((((lowerList none [(.block [.brk]), (.checked mode [bad])]).run fl).run sc).run (locals, n)).run memo = .error why ∧
     ((((lowerStmt none (.checked mode [bad])).run mid).run sc).run (locals, n + 1)).run memo = .error why ∧
     ∃ receipt : ListRefusal none sc names start [(.block [.brk]), (.checked mode [bad])] fl (locals, n) memo why,
+      (∃ first flags state cache, RefusalVisit receipt first flags state cache ∧
+        ((((lowerStmt none first).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = locals ∧ cache = memo ∧ n ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl n names x) ∧
       RefusalVisit receipt (.checked mode [bad]) mid (locals, n + 1) memo ∧
       ∃ child : ListRefusal none sc names start [bad] mid (locals, n + 1) memo why,
         ((((lowerList none [bad]).run mid).run sc).run (locals, n + 1)).run memo = .error why ∧
@@ -775,14 +780,14 @@ theorem checked_allocating_refusal [FreshNames] (mode : OFMode) (outer : LoopFla
     .head floor wrapperBad
   let trace : ListRefusal none sc names start [(.block [.brk]), (.checked mode [bad])] fl (locals, n) memo why :=
     .tail prefixR (Or.inr rfl) tailR
-  obtain ⟨receipt, _⟩ := reserved_refusal_frontier none
+  obtain ⟨receipt, frontier⟩ := reserved_refusal_frontier none
     [.block [.brk], .checked mode [bad]] fl sc locals memo why extra start trace.run
   have seen : RefusalVisit receipt (.checked mode [bad]) mid (locals, n + 1) memo :=
     .tail prefixR (Or.inr rfl) (.here floor wrapperBad)
   obtain ⟨parentError, child, childError, follow⟩ := seen.checked_body_refusal
   have nested : RefusalVisit child bad mid (locals, n + 1) memo := .here floor primitiveBad
   have world := follow bad mid (locals, n + 1) memo nested
-  exact ⟨prefixR.run, receipt.run, parentError, receipt, seen, child, childError, nested,
+  exact ⟨prefixR.run, receipt.run, parentError, receipt, frontier, seen, child, childError, nested,
     world.1, world.2.2.2.1, world.2.2.2.2.2⟩
 
 /-- The actual unchecked refusal is reached after an actual successful
