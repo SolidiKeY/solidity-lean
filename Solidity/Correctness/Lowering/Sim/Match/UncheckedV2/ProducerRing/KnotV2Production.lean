@@ -2,9 +2,9 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedPr
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 
-/-! The local ring fragment at the totalized producer `elabStmtPV2`, for every
-measure `μ`. A successful run is traced through each measure cut to the existing
-capture helpers; nothing is claimed about the public `elabStmtP`. -/
+/-! The signed local ring fragment at the totalized producer `elabStmtPV2`, for every
+measure `μ`. A given successful run is traced through each measure cut to the capture
+helpers; no receipt is shown to exist, and nothing is claimed about the public `elabStmtP`. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
 open Solidity.ElabAgree

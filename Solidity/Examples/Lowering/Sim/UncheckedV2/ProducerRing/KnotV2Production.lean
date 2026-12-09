@@ -1,13 +1,13 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 
-/-! Control on actual `elabStmtsPV2` output: an aliased signed `int8` overflow. -/
+/-! Conditional control on any `elabStmtsPV2` receipt: an aliased signed `int8` overflow. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing Solidity.Lowering.G16.Arithmetic
 private def C : Contract := contract!{}
 
-/-- Every V2 receipt for `x = x + x` on an `int8` local, in an unchecked scope,
-emits one program; from `64` it leaves the wrapped `-128` in the aliased slot. -/
+/-- Any V2 receipt for `x = x + x` on an `int8` local, in an unchecked scope, emits one
+program; from `64` it leaves `-128` in the aliased slot. No receipt is exhibited here. -/
 theorem signed_alias_overflow {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : ElabV2.Call → ElabScope → α)
     (sc : ElabScope) (unchecked : sc.unchecked = true) (memo m : CallMemo) (st : ECtx × Nat)
