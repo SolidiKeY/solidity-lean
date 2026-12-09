@@ -1,5 +1,7 @@
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
 
+/-! Fullwidth expression closure and guarded placement laws; complete public statement
+receipts and Source/frozen-output correspondence remain separate obligations. -/
 namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
 /-- The literal sign factor has no narrowing trigger in any raw context. -/
@@ -410,4 +412,325 @@ theorem hoist_fullwidth_tree_closed (stmt : RawStmt → ElabM (SProg C))
  Quot.sound] -/
 #guard_msgs in
 #print axioms hoist_fullwidth_tree_closed
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract)
+
+/-- Actual divisor-only instrumentation of the adjusted signed quotient capture. -/
+theorem fullwidth_quotient_guard (Γ : NCtx) (x : Var)
+    (ia ib : Idx Γ.ctx (.val .int)) :
+    let divisor : Val C Γ.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let value : Val C Γ.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    guardStmt C (SStmt.of Γ (.declLocal .uint x (some value))) =
+      [SStmt.of Γ (panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))),
+       SStmt.of Γ (.declLocal .uint x (some value))] := by
+  simp [guardStmt,SStmt.of,Stmt.panics,Val.panics,Val.mayHalt,Checked.divPG,
+    Checked.pg,Checked.pgUnder,Checked.negRange,Checked.range,Checked.rangeI,
+    BinOp.isArith,BinOp.ret,Checked.cmpI,Checked.litI]
+
+/-- Neither actual word-product capture introduces an additional divisor guard. -/
+theorem fullwidth_product_guards (Γ : NCtx) (y : Var)
+    (iw : Idx Γ.ctx (.val .uint)) (ib : Idx Γ.ctx (.val .int))
+    (m : Nat) (hm : PrimTy.uint.inRange (m : Int) = true) :
+    let product : Val C Γ.ctx .uint := .binop .mulW rfl rfl (.simple (.local iw))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    guardStmt C (SStmt.of Γ (.declLocal .uint y (some product))) =
+      [SStmt.of Γ (.declLocal .uint y (some product))] ∧
+    guardStmt C (SStmt.of Γ (.declLocal .int y (some (.unop .toInt rfl rfl product)))) =
+      [SStmt.of Γ (.declLocal .int y (some (.unop .toInt rfl rfl product)))] := by
+  simp [guardStmt,SStmt.of,Stmt.panics,Val.panics,Checked.divPG,Checked.pgUnder,Checked.pg,Checked.range,Checked.rangeU,
+    BinOp.isArith]
+
+/-- The selected enum membership statement retains its actual scope-dependent form. -/
+theorem fullwidth_membership_guard (Γ : NCtx) (i : Idx Γ.ctx (.val .uint))
+    (m : Nat) (hm : PrimTy.uint.inRange (m : Int) = true) (payload : Bool) :
+    let c : Val C Γ.ctx .bool := .binop .lt rfl rfl (.simple (.local i)) (.simple (.lit (m : Int) hm))
+    let guard : Stmt C Γ.ctx Γ.ctx := if payload then panicStmt 0x21 c else .assert c
+    guardStmt C (SStmt.of Γ guard) = [SStmt.of Γ guard] := by
+  cases payload <;> rfl
+
+variable [FreshNames]
+
+/-- Actual placement through one panic guard and two type-extending captures. -/
+theorem chain_guard_two_captures (Γ : NCtx) (x y : Var) (p : PrimTy)
+    (g : Val C Γ.ctx .bool) (u : Val C Γ.ctx .uint)
+    (v : Val C (.val .uint::Γ.ctx) p)
+    (dest : Idx (.val p::.val .uint::Γ.ctx) (.val p)) :
+    let Γ1 : NCtx := (x,.val .uint)::Γ
+    let Γ2 : NCtx := (y,.val p)::Γ1
+    SProg.chain Γ.names Γ.ctx
+      [SStmt.of Γ (panicStmt 0x12 g),SStmt.of Γ (.declLocal .uint x (some u)),
+       SStmt.of Γ1 (.declLocal p y (some v)),SStmt.of Γ2 (.assignLocal dest (.simple (.local .here)))] =
+      .ok ⟨Γ2.ctx,.cons (panicStmt 0x12 g) (.cons (.declLocal .uint x (some u))
+        (.cons (.declLocal p y (some v)) (.cons (.assignLocal dest (.simple (.local .here))) .nil)))⟩ := by
+  dsimp only
+  have ng {Δ : Ctx} (names : List Var) (c : Val C Δ .bool) :
+      (panicStmt 0x12 c).outNames names = names := rfl
+  have nd {Δ : Ctx} (names : List Var) (q : PrimTy) (z : Var) (w : Val C Δ q) :
+      (Stmt.declLocal q z (some w)).outNames names = z::names := rfl
+  have na {Δ : Ctx} (names : List Var) (q : PrimTy) (i j : Idx Δ (.val q)) :
+      (Stmt.assignLocal i (.simple (.local j)) : Stmt C Δ Δ).outNames names = names := rfl
+  simp [SProg.chain,SStmt.place,ng,nd]
+  rfl
+
+/-- Actual enum placement retains its membership statement after the second capture. -/
+theorem chain_guard_two_captures_enum (Γ : NCtx) (x y : Var)
+    (g : Val C Γ.ctx .bool) (u : Val C Γ.ctx .uint)
+    (v : Val C (.val .uint::Γ.ctx) .uint)
+    (c : Val C (.val .uint::.val .uint::Γ.ctx) .bool) (payload : Bool)
+    (dest : Idx (.val .uint::.val .uint::Γ.ctx) (.val .uint)) :
+    let Γ1 : NCtx := (x,.val .uint)::Γ
+    let Γ2 : NCtx := (y,.val .uint)::Γ1
+    let member : Stmt C Γ2.ctx Γ2.ctx := if payload then panicStmt 0x21 c else .assert c
+    SProg.chain Γ.names Γ.ctx
+      [SStmt.of Γ (panicStmt 0x12 g),SStmt.of Γ (.declLocal .uint x (some u)),
+       SStmt.of Γ1 (.declLocal .uint y (some v)),SStmt.of Γ2 member,
+       SStmt.of Γ2 (.assignLocal dest (.simple (.local .here)))] =
+      .ok ⟨Γ2.ctx,.cons (panicStmt 0x12 g) (.cons (.declLocal .uint x (some u))
+        (.cons (.declLocal .uint y (some v)) (.cons member
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil))))⟩ := by
+  dsimp only
+  have ng {Δ : Ctx} (names : List Var) (code : Nat) (c : Val C Δ .bool) :
+      (panicStmt code c).outNames names = names := rfl
+  have nd {Δ : Ctx} (names : List Var) (q : PrimTy) (z : Var) (w : Val C Δ q) :
+      (Stmt.declLocal q z (some w)).outNames names = z::names := rfl
+  have na {Δ : Ctx} (names : List Var) (c : Val C Δ .bool) :
+      (Stmt.assert c).outNames names = names := rfl
+  cases payload <;> simp [SProg.chain,SStmt.place,ng,nd,na] <;> rfl
+
+/-- The guarded primitive full-width capture sequence has its actual four-statement chain. -/
+theorem chain_fullwidth_primitive (Γ : NCtx) (x y : Var)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (dest : Idx (.val .int::.val .uint::Γ.ctx) (.val .int))
+    (m : Nat) (hm : PrimTy.uint.inRange (m : Int) = true) :
+    let Γ1 : NCtx := (x,.val .uint)::Γ
+    let Γ2 : NCtx := (y,.val .int)::Γ1
+    let divisor : Val C Γ.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let word : Val C Γ.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    let product : Val C Γ1.ctx .uint := .binop .mulW rfl rfl (.simple (.local .here))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib))) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    let signed : Val C Γ1.ctx .int := .unop .toInt rfl rfl product
+    let guard := panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))
+    SProg.chain Γ.names Γ.ctx (guardProg C
+      [SStmt.of Γ (.declLocal .uint x (some word)),
+       SStmt.of Γ1 (.declLocal .int y (some signed)),
+       SStmt.of Γ2 (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ2.ctx,.cons guard (.cons (.declLocal .uint x (some word))
+        (.cons (.declLocal .int y (some signed))
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil)))⟩ := by
+  dsimp only
+  unfold guardProg
+  simp only [List.flatMap_cons,List.flatMap_nil]
+  rw [fullwidth_quotient_guard C Γ x ia ib,
+    (fullwidth_product_guards C ((x,.val .uint)::Γ) y .here (.there ib) m hm).2]
+  have assign_guard : guardStmt C (SStmt.of ((y,.val .int)::(x,.val .uint)::Γ)
+      (.assignLocal dest (.simple (.local .here)))) =
+      [SStmt.of ((y,.val .int)::(x,.val .uint)::Γ)
+        (.assignLocal dest (.simple (.local .here)))] := rfl
+  rw [assign_guard]
+  simpa only [List.append_nil,List.cons_append,List.nil_append] using
+    chain_guard_two_captures C Γ x y .int
+      (.binop .neB rfl rfl
+        (.ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+          (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib)))
+        (.simple (.lit 0 (by decide)))) _ _ dest
+
+/-- The guarded enum sequence retains the membership statement in its five-statement chain. -/
+theorem chain_fullwidth_enum (Γ : NCtx) (x y : Var)
+    (ia ib : Idx Γ.ctx (.val .int))
+    (dest : Idx (.val .uint::.val .uint::Γ.ctx) (.val .uint))
+    (m n : Nat) (hm : PrimTy.uint.inRange (m : Int) = true)
+    (hn : PrimTy.uint.inRange (n : Int) = true) (payload : Bool) :
+    let Γ1 : NCtx := (x,.val .uint)::Γ
+    let Γ2 : NCtx := (y,.val .uint)::Γ1
+    let divisor : Val C Γ.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let word : Val C Γ.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    let product : Val C Γ1.ctx .uint := .binop .mulW rfl rfl (.simple (.local .here))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib))) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    let condition : Val C Γ2.ctx .bool :=
+      .binop .lt rfl rfl (.simple (.local .here)) (.simple (.lit (n : Int) hn))
+    let member : Stmt C Γ2.ctx Γ2.ctx := if payload then panicStmt 0x21 condition else .assert condition
+    let guard := panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))
+    SProg.chain Γ.names Γ.ctx (guardProg C
+      [SStmt.of Γ (.declLocal .uint x (some word)),
+       SStmt.of Γ1 (.declLocal .uint y (some product)),SStmt.of Γ2 member,
+       SStmt.of Γ2 (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ2.ctx,.cons guard (.cons (.declLocal .uint x (some word))
+        (.cons (.declLocal .uint y (some product)) (.cons member
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil))))⟩ := by
+  dsimp only
+  unfold guardProg
+  simp only [List.flatMap_cons,List.flatMap_nil]
+  rw [fullwidth_quotient_guard C Γ x ia ib,
+    (fullwidth_product_guards C ((x,.val .uint)::Γ) y .here (.there ib) m hm).1,
+    fullwidth_membership_guard C ((y,.val .uint)::(x,.val .uint)::Γ) .here n hn payload]
+  have assign_guard : guardStmt C (SStmt.of ((y,.val .uint)::(x,.val .uint)::Γ)
+      (.assignLocal dest (.simple (.local .here)))) =
+      [SStmt.of ((y,.val .uint)::(x,.val .uint)::Γ)
+        (.assignLocal dest (.simple (.local .here)))] := rfl
+  rw [assign_guard]
+  simpa only [List.append_nil,List.cons_append,List.nil_append] using
+    chain_guard_two_captures_enum C Γ x y
+      (.binop .neB rfl rfl
+        (.ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+          (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib)))
+        (.simple (.lit 0 (by decide)))) _ _ _ payload dest
+
+
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_guard' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_guard
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_product_guards' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.fullwidth_product_guards
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.fullwidth_membership_guard' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.fullwidth_membership_guard
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures_enum' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures_enum
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_primitive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_primitive
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_enum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_enum
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- Align actual generated raw capture contexts with the derived guarded chain. -/
+theorem chain_fullwidth_raw_primitive (Γ : ECtx) (k : Nat)
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (dest : Idx (.val .int::.val .uint::Γ.toNCtx.ctx) (.val .int))
+    (m : Nat) (hm : PrimTy.uint.inRange (m : Int) = true) :
+    let x := Var.fresh "se" k
+    let y := Var.fresh "se" (k+1)
+    let Γ1 : ECtx := (toString x,.val .uint 256)::Γ
+    let Γ2 : ECtx := (toString y,.val .int 256)::Γ1
+    let divisor : Val C Γ.toNCtx.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let word : Val C Γ.toNCtx.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    let product : Val C Γ1.toNCtx.ctx .uint := .binop .mulW rfl rfl (.simple (.local .here))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib))) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    let signed : Val C Γ1.toNCtx.ctx .int := .unop .toInt rfl rfl product
+    let guard := panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))
+    SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (guardProg C
+      [SStmt.of Γ.toNCtx (.declLocal .uint x (some word)),
+       SStmt.of Γ1.toNCtx (.declLocal .int y (some signed)),
+       SStmt.of Γ2.toNCtx (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ2.toNCtx.ctx,.cons guard (.cons (.declLocal .uint x (some word))
+        (.cons (.declLocal .int y (some signed))
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil)))⟩ := by
+  dsimp only
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  simp only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy]
+  rw [parse k,parse (k+1)]
+  have h := chain_fullwidth_primitive C Γ.toNCtx (.fresh "se" k) (.fresh "se" (k+1)) ia ib dest m hm
+  dsimp only at h
+  simpa only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy] using h
+
+/-- Align actual generated raw capture contexts with the derived guarded chain. -/
+theorem chain_fullwidth_raw_enum (Γ : ECtx) (k : Nat)
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (dest : Idx (.val .uint::.val .uint::Γ.toNCtx.ctx) (.val .uint))
+    (m n : Nat) (hm : PrimTy.uint.inRange (m : Int) = true)
+    (hn : PrimTy.uint.inRange (n : Int) = true) (payload : Bool) :
+    let x := Var.fresh "se" k
+    let y := Var.fresh "se" (k+1)
+    let Γ1 : ECtx := (toString x,.val .uint 256)::Γ
+    let Γ2 : ECtx := (toString y,.val .uint 256)::Γ1
+    let divisor : Val C Γ.toNCtx.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let word : Val C Γ.toNCtx.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    let product : Val C Γ1.toNCtx.ctx .uint := .binop .mulW rfl rfl (.simple (.local .here))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib))) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    let condition : Val C Γ2.toNCtx.ctx .bool :=
+      .binop .lt rfl rfl (.simple (.local .here)) (.simple (.lit (n : Int) hn))
+    let member : Stmt C Γ2.toNCtx.ctx Γ2.toNCtx.ctx := if payload then panicStmt 0x21 condition else .assert condition
+    let guard := panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))
+    SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (guardProg C
+      [SStmt.of Γ.toNCtx (.declLocal .uint x (some word)),
+       SStmt.of Γ1.toNCtx (.declLocal .uint y (some product)),SStmt.of Γ2.toNCtx member,
+       SStmt.of Γ2.toNCtx (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ2.toNCtx.ctx,.cons guard (.cons (.declLocal .uint x (some word))
+        (.cons (.declLocal .uint y (some product)) (.cons member
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil))))⟩ := by
+  dsimp only
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
+    change (match FreshNames.parse (FreshNames.name "se" j) with
+      | some (b, i) => Var.fresh b i | none => Var.user _) = _
+    rw [FreshNames.roundTrip "se" (by simp) j]
+  simp only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy]
+  rw [parse k,parse (k+1)]
+  have h := chain_fullwidth_enum C Γ.toNCtx (.fresh "se" k) (.fresh "se" (k+1)) ia ib dest m n hm hn payload
+  dsimp only at h
+  simpa only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy] using h
+
+end Solidity.UncheckedQuotRemProducerV2
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_primitive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_primitive
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_enum' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_enum
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+theorem chain_two_guards_capture (Γ : NCtx) (x : Var) (p : PrimTy)
+    (g₁ g₂ : Val C Γ.ctx .bool) (v : Val C Γ.ctx p) :
+    SProg.chain Γ.names Γ.ctx
+      [SStmt.of Γ (panicStmt 0x12 g₁), SStmt.of Γ (panicStmt 0x12 g₂),
+        SStmt.of Γ (.declLocal p x (some v))] =
+      .ok ⟨.val p :: Γ.ctx, .cons (panicStmt 0x12 g₁)
+        (.cons (panicStmt 0x12 g₂) (.cons (.declLocal p x (some v)) .nil))⟩ := by
+  have ng (g : Val C Γ.ctx .bool) : (panicStmt 0x12 g).outNames Γ.names = Γ.names := rfl
+  simp [SProg.chain, SStmt.place, ng]
+  rfl
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_two_guards_capture' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms chain_two_guards_capture
 end Solidity.UncheckedQuotRemProducerV2

@@ -245,4 +245,33 @@ theorem collision_slot_mapped (E : Source.Env) :
     (.there (.there .here)) "se01" rfl 256 [] rfl
 
 #print axioms collision_slot_mapped
+
+open Solidity.Lowering.V07 Correctness.Lowering.Sim.UncheckedV2.ProducerNegation in
+/-- The actual outer conversion widens the operand-width wrapped result,
+retaining every local and global field of the interpreter state. -/
+theorem widening_ordinary_state {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ) :
+    (Source.convRV F fuel (.int (SignedWidthCasts.ty 16 (by decide)))
+      (.val (Source.intWrap (SignedWidthCasts.ty 8 (by decide)) (-7)))).run src =
+      (.ok (.val (.int (-7) (by decide))),src) := by
+  have wrapped : (SignedWidthCasts.ty 8 (by decide)).wrap (-7) = -7 := by decide +kernel
+  have run := widening_negation_conversion F fuel src 8 16 (by decide) (by decide) (by decide) 7
+  dsimp only at run
+  simpa only [wrapped] using run
+
+open Solidity.Lowering.V07 Correctness.Lowering.Sim.UncheckedV2.ProducerNegation in
+/-- Minimum negation wraps at int8 before widening to int16; it remains -128. -/
+theorem widening_minimum_state {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ) :
+    (Source.convRV F fuel (.int (SignedWidthCasts.ty 16 (by decide)))
+      (.val (Source.intWrap (SignedWidthCasts.ty 8 (by decide)) (-(-128))))).run src =
+      (.ok (.val (.int (-128) (by decide))),src) := by
+  have wrapped : (SignedWidthCasts.ty 8 (by decide)).wrap (-(-128)) = -128 := by decide +kernel
+  have run := widening_negation_conversion F fuel src 8 16 (by decide) (by decide) (by decide) (-128)
+  dsimp only at run
+  simpa only [wrapped] using run
+
+#print axioms widening_ordinary_state
+#print axioms widening_minimum_state
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
