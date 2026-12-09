@@ -192,4 +192,8 @@ example : decodeMemoryFields H [] [.reference 0] = none := rfl
 example : decodeMemoryFields H [("x", .prim .uint), ("y", .ref R)]
     [.reference 0, .primitive (.uint 3)] = none := rfl
 
+example (fs : List (Name × Ty)) (v : MFields H fs) :
+    decodeMemoryFields H fs (encodeMemoryFields fs v) = some v :=
+  decodeMemoryFields_encode fs v
+
 end Solidity.Examples.DifferentialObservationV2.MemoryCodecControls
