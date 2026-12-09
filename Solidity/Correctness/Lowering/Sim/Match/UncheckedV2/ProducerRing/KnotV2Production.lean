@@ -232,7 +232,7 @@ theorem hoistAssign_name (H : RawExpr → ElabM (SProg K × RawExpr)) (d : Strin
     (hname : H (.name d) = pure ([], .name d)) :
     ∃ T : SProg K × RawExpr → ElabM (SProg K × RawStmt),
       hoistAssignWith K H (.name d) r = (hoistTopWith K H r >>= T) ∧
-      ∀ P e sc st m p v, synth K st.1.toNCtx (.name d) = .ok (.val p v) →
+      ∀ P e sc st m p, st.1.toNCtx.lookupTy (Var.ofName d) = some (.val p) →
         T (P, e) sc st m = .ok (((P, .assign (.name d) e), st), m) := by
   unfold hoistAssignWith
   run_tac do
@@ -241,7 +241,9 @@ theorem hoistAssign_name (H : RawExpr → ElabM (SProg K × RawExpr)) (d : Strin
       (fun n => n.toString.endsWith ".hoistAssignPartsWith")
     Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
   simp only [RawExpr.hasIncDec, RawExpr.any, ↓reduceIte, pure_bind, bind_assoc, hname]
-  refine ⟨_, rfl, fun P e sc st m p v hs => ?_⟩
+  refine ⟨_, rfl, fun P e sc st m p ty => ?_⟩
+  have hs : synth K st.1.toNCtx (.name d) = (st.1.toNCtx.idx (Var.ofName d) (.val p) >>=
+      fun i => pure (.val p (.simple (.local i)))) := by rw [synth]; simp only [ty]
   have hn {β : Type} (f : NCtx → ElabM β) : (nctx >>= f) sc st m = f st.1.toNCtx sc st m := rfl
   rw [hn]
   run_tac do
@@ -249,8 +251,25 @@ theorem hoistAssign_name (H : RawExpr → ElabM (SProg K × RawExpr)) (d : Strin
     let type ← Lean.Meta.deltaExpand (← goal.getType)
       (fun n => n.toString.endsWith ".hoistAssignPartsWith.shape")
     Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
-  simp only [hs, Bool.or_self, Bool.false_eq_true, ↓reduceIte, List.append_nil, pure_bind]
-  rfl
+  rw [hs]
+  cases st.1.toNCtx.idx (Var.ofName d) (.val p) <;>
+    simp only [bind, Except.bind, pure, Except.pure, Bool.or_self, Bool.false_eq_true,
+      ↓reduceIte, List.append_nil] <;> rfl
+
+theorem hoistTop_call (H : RawExpr → ElabM (SProg K × RawExpr)) (f : String) (x : RawExpr)
+    (fold : (RawExpr.call f [x]).foldConst = .ok (.call f [x])) :
+    hoistTopWith K H (.call f [x]) = H (.call f [x]) := by
+  have hf : (liftM (RawExpr.call f [x]).foldConst : ElabM RawExpr) = pure (.call f [x]) := by
+    rw [fold]; rfl
+  simp only [hoistTopWith, hf, pure_bind]
+
+theorem stmt1_public (c : DecodeKnot K) (l r : RawExpr) (notCall : (r matches .call ..) = false) :
+    (callBodyRec K c).elabStmt1 (.assign l r) = elabStmt1 K (.assign l r) := by
+  obtain ⟨rc, pub⟩ : ∃ rc, (elabRecCore K ()).elabStmt1 = elabStmt1With K rc := ⟨_, by
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [StmtConditional.statementFinal_eq, elabStmt1, pub]
+  exact StmtConditional.nonCall_assign_independent K _ _ l r notCall
 
 /-- A scalar-local target sends an operation or a cast call to the record's
 assignment hoister. -/
@@ -302,6 +321,30 @@ theorem wordPair_ok (P : SProg K) (u v : RawExpr) (st : ECtx × Nat) (m : CallMe
   cases Except.ok.inj (of_check (of_check (pair.symm.trans run)))
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+include valid in
+theorem signedHoisted_ok (P : SProg K) (e : RawExpr) (st : ECtx × Nat) (m : CallMemo)
+    (run : signedHoisted K bits op a b sc (Γ, k) memo = .ok (((P, e), st), m)) :
+    e = .name (toString (Var.fresh "se" (k + 2))) ∧ m = memo ∧
+      st = ((toString (Var.fresh "se" (k + 2)), .val .int bits) ::
+        (toString (Var.fresh "se" (k + 1)), .val .uint 256) ::
+        (toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 3) := by
+  obtain ⟨⟨P1, e1⟩, st1, m1, h1, h2⟩ := bind_ok run
+  obtain ⟨⟨P', u, v⟩, st', m', hw, hp⟩ := bind_ok h1
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := wordPair_ok K Γ a b bits k separateSecond ha hb ia ib
+    hta hia htb hib sc memo P' u v st' m' hw
+  cases hp
+  obtain ⟨⟨Q, r⟩, st2, m2, hc, hq⟩ := bind_ok h2
+  cases hq
+  have outer := castCapture_signed_ring_after_words K Γ bits k valid op
+    K.evalOrder.binaryLeftToRight sc m1
+  have name_ite (x y : String) : RawExpr.name (if K.evalOrder.binaryLeftToRight then x else y) =
+      if K.evalOrder.binaryLeftToRight then RawExpr.name x else RawExpr.name y := by split <;> rfl
+  dsimp only at outer
+  rw [name_ite, name_ite] at outer
+  rw [outer] at hc
+  cases Except.ok.inj (of_check hc)
+  exact ⟨rfl, rfl, rfl⟩
+
 variable (plainU : Semantics.lookupBy "uint" K.enums = none)
   (plainI : Semantics.lookupBy (tyName .int bits) K.enums = none)
 include valid plainU plainI
@@ -331,28 +374,61 @@ theorem signed_hoist_le :
     simp only [order, Bool.false_eq_true, ↓reduceIte] at hn hr ⊢ <;>
     (rw [narrowCapture_ring] at hn; cases hn; rw [List.append_nil] at hr; exact hr)
 
-theorem signedHoisted_ok (P : SProg K) (e : RawExpr) (st : ECtx × Nat) (m : CallMemo)
-    (run : signedHoisted K bits op a b sc (Γ, k) memo = .ok (((P, e), st), m)) :
-    e = .name (toString (Var.fresh "se" (k + 2))) ∧ m = memo ∧
-      st = ((toString (Var.fresh "se" (k + 2)), .val .int bits) ::
+variable (hd : Semantics.lookupBy d Γ = some (.val .int bits)) (id : Idx Γ.toNCtx.ctx (.val .int))
+  (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+  (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+  (separateDest : ∀ j ∈ [k, k + 1, k + 2],
+    Var.ofName (toString (Var.fresh "se" j)) ≠ Var.ofName d)
+  (unchecked : sc.unchecked = true)
+include hd htd hid separateDest unchecked
+
+/-- Every completed V2 run of the signed assignment is a completed run of the
+capture helpers followed by the public final writeback. -/
+theorem signed_stmt_le :
+    Le (elabStmtPV2 μ K (rawAssignment op d a b) sc (Γ, k) memo)
+      ((signedHoisted K bits op a b >>= fun (P, r) =>
+        elabStmt1 K (.assign (.name d) r) >>= fun R => pure (P ++ R)) sc (Γ, k) memo) := by
+  intro res hres
+  have sep (j) (hj : j ∈ [k, k + 1, k + 2]) : d ≠ toString (Var.fresh "se" j) :=
+    fun h => separateDest j hj (congrArg Var.ofName h.symm)
+  rw [elabStmtPV2, knot_eq, StmtConditional.statementEntry_eq] at hres
+  unfold elabStmtPClosedWith at hres
+  obtain ⟨T, eq, spec⟩ := stmt_factor K _ Γ op d a b .int bits k _ sc memo unchecked hd ha hb
+    (narrow_signed_local_ring K Γ op a b bits ha hb)
+  rw [eq] at hres
+  obtain ⟨⟨P, s⟩, st, m, hh, ht⟩ := bind_ok hres
+  dsimp only at hh
+  rw [StmtConditional.statementPrepare_eq, hoistStmt_name K _ Γ d _ .int id sc k memo
+    (by rw [synth, htd]; simp only [hid, bind, Except.bind, pure, Except.pure])
+    (by show (castTy? _).isSome = true; rw [signed_ring_cast_type bits valid]; rfl)] at hh
+  change hoistAssignWith K (callBodyRec K _).hoist _ _ sc (Γ, k) memo = _ at hh
+  obtain ⟨T', eq', spec'⟩ := hoistAssign_name K (callBodyRec K (ElabV2.cut μ _ (knotWith μ K))).hoist
+    d _ (hoistWithCallbacks_name K _ d)
+  rw [eq'] at hh
+  obtain ⟨⟨P', e⟩, st', m', htop, hT⟩ := bind_ok hh
+  rw [hoistTop_call K _ _ _ (by cases op <;> rfl), hoist_call] at htop
+  have sh := signed_hoist_le μ K Γ a b bits k valid op separateSecond ha hb ia ib hta hia htb hib
+    sc memo plainU plainI _ (cut_le μ K _ _ _ sc _ memo _ htop)
+  obtain ⟨rfl, rfl, rfl⟩ := signedHoisted_ok K Γ a b bits k valid op separateSecond ha hb ia ib
+    hta hia htb hib sc memo _ _ _ _ sh
+  have ty3 : NCtx.lookupTy (Var.ofName d) (ECtx.toNCtx
+      ((toString (Var.fresh "se" (k + 2)), .val .int bits) ::
         (toString (Var.fresh "se" (k + 1)), .val .uint 256) ::
-        (toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 3) := by
-  obtain ⟨⟨P1, e1⟩, st1, m1, h1, h2⟩ := bind_ok run
-  obtain ⟨⟨P', u, v⟩, st', m', hw, hp⟩ := bind_ok h1
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := wordPair_ok K Γ a b bits k separateSecond ha hb ia ib
-    hta hia htb hib sc memo P' u v st' m' hw
-  cases hp
-  obtain ⟨⟨Q, r⟩, st2, m2, hc, hq⟩ := bind_ok h2
-  cases hq
-  have outer := castCapture_signed_ring_after_words K Γ bits k valid op
-    K.evalOrder.binaryLeftToRight sc m1
-  have name_ite (x y : String) : RawExpr.name (if K.evalOrder.binaryLeftToRight then x else y) =
-      if K.evalOrder.binaryLeftToRight then RawExpr.name x else RawExpr.name y := by split <;> rfl
-  dsimp only at outer
-  rw [name_ite, name_ite] at outer
-  rw [outer] at hc
-  cases Except.ok.inj (of_check hc)
-  exact ⟨rfl, rfl, rfl⟩
+        (toString (Var.fresh "se" k), .val .uint 256) :: Γ)) = some (.val .int) := by
+    change (if Var.ofName _ = Var.ofName d then _ else if Var.ofName _ = Var.ofName d then _
+      else if Var.ofName _ = Var.ofName d then _ else _) = _
+    simp only [separateDest _ (List.mem_cons_self), separateDest (k + 1) (by simp),
+      separateDest (k + 2) (by simp), ↓reduceIte]
+    exact htd
+  rw [spec' _ _ sc _ _ .int ty3] at hT
+  cases hT
+  rw [spec _ _ _ _ (by simp [widthPath?, Semantics.lookupBy, sep k (by simp), sep (k + 1) (by simp),
+    sep (k + 2) (by simp), hd])] at ht
+  dsimp only at ht
+  rw [stmt1_public K _ _ _ rfl] at ht
+  change (signedHoisted K bits op a b sc (Γ, k) _ >>= fun p => _) = _
+  rw [sh]
+  exact ht
 
 end Signed
 
