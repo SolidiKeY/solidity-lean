@@ -255,36 +255,12 @@ theorem widenBytes_height (m n : Nat) (e : RawExpr) :
 /-- Successful implicit byte conversion adds at most ten height levels. -/
 theorem toBytesAt_height (C : Contract) (Γ : ECtx) (n : Nat) (o e out : RawExpr)
     (h : toBytesAt C Γ n o e = .ok out) : ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 := by
-  unfold toBytesAt at h
-  cases hl : o.bytesLit? with
-  | some bs =>
-    simp only [hl] at h
-    cases hb : bytesAlign n bs with
-    | error err => simp only [hb, bind, Except.bind] at h; cases h
-    | ok k =>
-      simp only [hb, bind, Except.bind, pure, Except.pure] at h
-      cases h
-      simp only [ElabCallHeight.height]
-      have := ElabCallHeight.height_pos e
-      omega
-  | none =>
-    simp only [hl, pure_bind] at h
-    cases ht : bytesOf? C Γ o with
-    | none => simp only [ht] at h; cases h; omega
-    | some m =>
-      simp only [ht] at h
-      split at h
-      · cases h; omega
-      · split at h
-        · cases h; exact widenBytes_height m n e
-        · cases h
+  exact ElabCallHeight.implicitByteCast_height C Γ (some n) o e out h
 
 /-- Optional byte conversion retains the same height reserve. -/
 theorem toBytesAt?_height (C : Contract) (Γ : ECtx) (n : Option Nat) (o e out : RawExpr)
     (h : toBytesAt? C Γ n o e = .ok out) : ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 := by
-  cases n with
-  | none => cases h; omega
-  | some n => exact toBytesAt_height C Γ n o e out h
+  exact ElabCallHeight.implicitByteCast_height C Γ n o e out h
 
 /-- Byte indexing adds a bounded weighted-height wrapper to its operands. -/
 theorem bytesAt_height (n : Nat) (b i out : RawExpr)
