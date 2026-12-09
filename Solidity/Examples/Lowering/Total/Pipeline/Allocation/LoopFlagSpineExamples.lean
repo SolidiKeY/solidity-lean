@@ -773,8 +773,10 @@ theorem checked_allocating_refusal [FreshNames] (mode : OFMode) (outer : LoopFla
   have wrapperBad := (checked_error_iff mode none [bad] mid sc (locals, n + 1) memo why).mpr bodyBad
   let tailR : ListRefusal none sc names start [(.checked mode [bad])] mid (locals, n + 1) memo why :=
     .head floor wrapperBad
-  let receipt : ListRefusal none sc names start [(.block [.brk]), (.checked mode [bad])] fl (locals, n) memo why :=
+  let trace : ListRefusal none sc names start [(.block [.brk]), (.checked mode [bad])] fl (locals, n) memo why :=
     .tail prefixR (Or.inr rfl) tailR
+  obtain ⟨receipt, _⟩ := reserved_refusal_frontier none
+    [.block [.brk], .checked mode [bad]] fl sc locals memo why extra start trace.run
   have seen : RefusalVisit receipt (.checked mode [bad]) mid (locals, n + 1) memo :=
     .tail prefixR (Or.inr rfl) (.here floor wrapperBad)
   obtain ⟨parentError, child, childError, follow⟩ := seen.checked_body_refusal
