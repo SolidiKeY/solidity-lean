@@ -1,8 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 
-/-! Scalar initializers rooted in external calls: actual Source inference at `S.at L` and
-predecessor fuel, for `bool b = x.get(true)` and `bool b = x.pay{value: 1}()`, with the
-arity, argument-type, value-fit, payability and tuple-return refusals. -/
+/-! External-call scalar initializers `bool b = x.get(true)`, `bool b = x.pay{value: 1}()` at
+`S.at L`: successes and the arity, type, value-fit, payability and tuple refusals. -/
 
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 open Source
@@ -47,10 +46,6 @@ example : Typed.infer (S.at L) (externalValueSpelling (.ident "x") "pay" (Decode
     some ⟨.bool, .extCallValue (d := payDecl) (ps := []) (rs := [.bool]) receiver one rfl .nil rfl rfl rfl⟩ :=
   infer_externalValue (r := .bool) ⟨rfl, rfl, rfl⟩ rfl rfl rfl rfl
 
-/-- `bool b = x.get(true)` is then accepted by the unchanged declaration. -/
-example : (StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
-    (.some (externalSpelling (.ident "x") "get" trueArgs)))).isSome = true := rfl
-
 /-- Arity mismatch `x.get()`: no overload fits, so Source refuses. -/
 example : Typed.infer (S.at L) (externalSpelling (.ident "x") "get" .nil) = none :=
   infer_external_unselected (dc := receiver) (da := .nil) ⟨rfl, rfl⟩ (fun _ h => nomatch h)
@@ -71,8 +66,8 @@ example : Typed.infer (S.at L) (externalValueSpelling (.ident "x") "get" (Decode
 
 /-- Value-option arity mismatch `x.pay{value: 1}(true)`. -/
 example : Typed.infer (S.at L) (externalValueSpelling (.ident "x") "pay" (Decode.num 1) trueArgs) = none :=
-  infer_externalValue_unselected (dc := receiver) (dv := one) (da := .cons yes .nil) ⟨rfl, rfl, rfl⟩
-    (fun _ h => nomatch h)
+  infer_externalValue_unselected (dc := receiver) (dv := one) (da := .cons yes .nil)
+    ⟨rfl, rfl, rfl⟩ (fun _ h => nomatch h)
 
 /-- The parent consumes the child equation: `bool b = x.get(true)` is accepted at head `b : bool`. -/
 example : ∃ sd, StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
@@ -87,7 +82,7 @@ example : STy.ret [.bool, .bool] = .tuple [.bool, .bool] ∧
   infer_external_tuple_refused .boolean "b" (dc := receiver) (da := .nil) (fd := pairDecl) (ps := [])
     ⟨rfl, rfl⟩ rfl rfl (fun _ h => nomatch h)
 
-/-- Payable tuple return `bool b = x.payPair{value: 1}()`: the value form refuses it too. -/
+/-- Payable tuple return `bool b = x.payPair{value: 1}()` is refused too. -/
 example : StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
       (.some (externalValueSpelling (.ident "x") "payPair" (Decode.num 1) .nil))) = none :=
   infer_externalValue_tuple_refused .boolean "b" (dc := receiver) (dv := one) (da := .nil)
