@@ -2613,6 +2613,8 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWrit
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Operations
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryWrites
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Returns
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback

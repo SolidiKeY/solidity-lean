@@ -622,6 +622,8 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWriteCo
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.RelatedMemoryWrites
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
