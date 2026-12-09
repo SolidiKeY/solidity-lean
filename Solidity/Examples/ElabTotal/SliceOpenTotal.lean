@@ -1,7 +1,7 @@
 import Solidity.Syntax.Elab.SliceOpenTotal
 
 /-!
-# Checks: the slice-opening obstruction
+# Checks: the slice-opening obstruction and the total v2 family
 
 The partial `sliceNode` meets every `Leaves` hypothesis of
 `SliceOpenTotal.sliceNode_cycle` at `cycleSt`, for each pair of flags, by
@@ -10,6 +10,11 @@ the theorem assumes. So a total `sliceNodeT` with the partial bodies would, at
 `cycleExpr`, first call itself at the same expression, flags and state;
 evaluating the partial `sliceNode` at `cycleExpr` overflows the stack, so no
 run of it is here.
+
+The total v2 family agrees with the partial one, by evaluation, on a bytes
+slice, a calldata slice, a nested slice, non-slice expressions, a
+`#sliceDecode` tuple, refused writes through calldata locals and the
+conditional arms. Three kernel examples apply its defining equations.
 -/
 
 namespace Solidity.Examples.ElabTotal.SliceOpenTotal
@@ -40,5 +45,78 @@ example (node : RawExpr → SliceM RawExpr) (h : Leaves node) :
         pure (.call "#sliceCopy" [.call "#sliceDesc" [.name "b", r, z]]) :
         SliceM RawExpr) (false, false) cycleSt :=
   mapM_name_runs_cycle node h _
+
+/-! ## The total v2 family against the partial one
+
+Each input runs the partial `sliceNode` / `sliceViewOf?` and the total
+`sliceNodeT` / `sliceViewOfT?` from the same flags and state; output, flags
+and the whole final state (views, origins, the `slice{k}` counter, every
+statement pushed before) agree. -/
+
+/-- An observation of a view run. -/
+def obsView (r : (Option SliceView × (Bool × Bool)) × SliceSt) : String :=
+  let ((v, u), (vs, origins, k, pre)) := r
+  reprStr (v.map (fun v => (v.base, v.off, v.fin)), u,
+    vs.map (fun (x, v) => (x, v.base, v.off, v.fin)), origins, k, pre.size)
+
+/-- No view open. -/
+def st0 : SliceSt := ([], [], 0, #[])
+
+/-- A calldata view `cd` and an ordinary calldata alias `p`. -/
+def stCd : SliceSt :=
+  ([("cd", { base := "cd$base", off := .num 1, fin := .name "#slice$e" })], ["p"], 2, #[])
+
+/-- Nodes and their states: a calldata slice read, a non-slice expression, a
+`#sliceDecode` tuple, two refused writes through calldata locals, and the
+conditional arms. -/
+def nodeInputs : List (RawExpr × SliceSt) :=
+  [(.index (.name "cd") (.name "i"), stCd),
+   (.field (.name "cd") "length", stCd),
+   (.binop .add (.name "a") (.num 1), stCd),
+   (.call "abi.decode" [.call "#slice" [.name "data", .num 4, .call "#sliceEnd" []],
+      .tuple [.name "uint", .name "uint"]], st0),
+   (.call "abi.decode" [.name "cd", .tuple [.name "uint"]], stCd),
+   (.assign (.name "cd") (.num 0), stCd),
+   (.assign (.index (.name "p") (.num 0)) (.num 1), stCd),
+   (.ternary (.name "c") (.index (.name "cd") (.num 0)) (.field (.name "cd") "length"), stCd),
+   (.binop .and (.name "c") (.binop .lt (.index (.name "cd") (.num 0)) (.num 1)), stCd),
+   (.name "cd", stCd)]
+
+/-- Views: a bytes slice, a nested slice, a name, a non-slice expression. -/
+def viewInputs : List (RawExpr × SliceSt) :=
+  [(.call "#slice" [.name "data", .num 1, .num 3], st0),
+   (.call "#slice" [.call "#slice" [.name "data", .num 1, .name "n"], .num 1, .name "m"], st0),
+   (.name "cd", stCd),
+   (.binop .add (.name "a") (.num 1), stCd)]
+
+#guard nodeInputs.all fun (e, s) => flags.all fun u =>
+  obs (sliceNode e u s) == obs (sliceNodeT e u s)
+#guard viewInputs.all fun (e, s) => flags.all fun u =>
+  obsView (sliceViewOf? e u s) == obsView (sliceViewOfT? e u s)
+#guard [(st0, "data"), (stCd, "cd")].all fun (s, b) => flags.all fun u =>
+  obsView (sliceOpen "v" (.name b) (.num 1) (.num 2) u s) ==
+    obsView (sliceOpenT "v" (.name b) (.num 1) (.num 2) u s)
+-- Not vacuous: the refusal and the opened view are what the runs return.
+#guard obs (sliceNodeT (.assign (.name "cd") (.num 0)) (false, false) stCd) ==
+  obs ((sliceRefuse "written or rebound through a calldata local", (false, false)), stCd)
+#guard (((sliceViewOfT? (.call "#slice" [.name "data", .num 1, .num 3])).run' (false, false)).run st0).2.2.2.2.size == 2
+
+/-! ## The defining equations, applied in the kernel -/
+
+/-- `a + b` is not a conditional operator: the node returns it, state untouched. -/
+example (n : Nat) (a b : RawExpr) (u : Bool × Bool) (s : SliceSt) :
+    sliceNodeF (n + 1) (.binop .add a b) u s = ((.binop .add a b, u), s) := by
+  rw [sliceNodeF_binop]; rfl
+
+/-- A name with no view open is returned unchanged. -/
+example (n : Nat) (x : String) (u : Bool × Bool) (o : List String) (k : Nat)
+    (pre : Array RawStmt) :
+    sliceNodeF (n + 1) (.name x) u ([], o, k, pre) = ((.name x, u), ([], o, k, pre)) := by
+  rw [sliceNodeF_name]; rfl
+
+/-- A literal is no view. -/
+example (n m : Nat) (u : Bool × Bool) (s : SliceSt) :
+    sliceViewOfF? (n + 1) (.num m) u s = ((none, u), s) := by
+  rw [sliceViewOfF?_other _ _ (fun _ h => by cases h) (fun _ _ _ h => by cases h)]; rfl
 
 end Solidity.Examples.ElabTotal.SliceOpenTotal
