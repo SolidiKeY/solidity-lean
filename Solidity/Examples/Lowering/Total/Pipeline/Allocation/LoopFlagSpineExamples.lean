@@ -1183,8 +1183,8 @@ theorem ite_empty_branch_threading [FreshNames] (fl : LoopFlags) (cond : RawExpr
       .ok (((([input], []), fl), (locals, n)), memo) ∧
     ((((lowerList none []).run fl).run sc).run (locals, n)).run memo =
       .ok (((([], []), fl), (locals, n)), memo) ∧
-    ∃ left : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
-      ∃ right : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
+    ∃ _left : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
+      ∃ _right : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
         ((((lowerList none []).run fl).run sc).run (locals, n)).run memo =
           .ok (((([], []), fl), (locals, n)), memo) := by
   let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
