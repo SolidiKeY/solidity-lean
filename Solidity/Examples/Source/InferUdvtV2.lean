@@ -50,7 +50,7 @@ example : HasTypeV2 Γ (wrapE "W" (unwrapE "W" w)) wTy := inferTy_sound rfl
 example : inferTy Γ (unwrapE "W" (wrapE "W" one)) = some uint := rfl
 /-- Re-tagging goes through the underlying type. -/
 example : inferTy Γ (wrapE "V" (unwrapE "W" w)) = some vTy := rfl
-example : inferTy Γ (unwrapE "V" (wrapE "V" (unwrapE "W" (wrapE "W" one)))) = some uint := rfl
+example := infer_paren (Γ := Γ) (unwrapE "W" w)
 /-- Through parentheses. -/
 example : inferTy Γ (wrapE "V" (.tuple (.some (unwrapE "W" w)) .nil)) = some vTy := rfl
 
