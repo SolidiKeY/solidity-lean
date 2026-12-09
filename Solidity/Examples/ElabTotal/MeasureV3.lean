@@ -1482,4 +1482,19 @@ example (loopCost : Nat) (w : ElabV3.ExprWeights) (C : Contract) (sc : ElabScope
       (ElabV3.tupleBudgetRank loopCost w C sc s) :=
   ElabV3.tupleBudgetRank_child loopCost w C (.inl rfl) hb hc
 
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (op : BinOp)
+    (a b out : RawExpr) (n : Nat) (hop : op = .addW ∨ op = .subW)
+    (hctx : ElabAgree.Out sc ctx Γ) (typed : intTyOf C Γ (.binop op a b) = some (.int, n))
+    (hw : ElabAgree.Out sc (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop op a b))) out)
+    (hc : (out matches .call ..) = true) :
+    ElabAgree.Stmt1Site C sc (.opAssign op a b) (.stmtP (.assign a out)) ∧
+    WellFoundedRelation.rel (ElabV3.compoundBudgetRank 2 ElabV3.signedCompoundWeights C sc (.assign a out))
+      (ElabV3.compoundBudgetRank 2 ElabV3.signedCompoundWeights C sc (.opAssign op a b)) := by
+  refine ⟨.opAssignP rfl ?_ hctx hw ?_, ?_⟩
+  · rcases hop with rfl | rfl <;> decide
+  · cases out <;> simpa using hc
+  · obtain ⟨st, memo, st', memo', run⟩ := hw
+    exact ElabV3.compoundBudgetRank_signed 2 C sc Γ op a b out n hop typed
+      (ElabControlProof.obs_lift (fun _ h => h) sc st memo out st' memo' run)
+
 end Solidity.Examples.ElabTotalMeasureV3

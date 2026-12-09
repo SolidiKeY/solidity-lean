@@ -1251,4 +1251,99 @@ theorem tupleBudgetRank_ternary (loopCost : Nat) (w : ExprWeights)
     statementCallExprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
     RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential] <;> omega
 
+/-- Compound statement roots retain their operator reserve; all earlier tuple,
+requirement and named-call root conventions remain available unchanged. -/
+def compoundRootBudget (w : ExprWeights) : RawStmt → Nat
+  | .opAssign op a b => exprPotential w (.opAssign op a b)
+  | s => tupleRootBudget w s
+
+/-- The compound-aware maximum still traverses every source block. -/
+def compoundDeepBudget (w : ExprWeights) (s : RawStmt) : Nat :=
+  (s.flatMapDeep fun t => [compoundRootBudget w t]).foldr max 0
+
+/-- A statement component for compound helper re-entry, not an all-entry rank. -/
+def compoundBudgetRank (loopCost : Nat) (w : ExprWeights) (C : Contract)
+    (sc : ElabScope) (s : RawStmt) : (Nat × Nat × Nat) × Nat × Nat :=
+  (sc.callRank C, loopCost * ElabLoopMeasure.stmtCount s + compoundDeepBudget w s,
+    CalleeKernel.stmtWeight s)
+
+/-- Every block child decreases, with arbitrary weights and zero reserves allowed. -/
+theorem compoundBudgetRank_child (loopCost : Nat) (w : ExprWeights)
+    (C : Contract) {sc sc' : ElabScope} {s child : RawStmt} {b : List RawStmt}
+    (hs : sc'.callRank C = sc.callRank C ∨
+      WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
+    (hb : b ∈ s.blocks) (hc : child ∈ b) :
+    WellFoundedRelation.rel (compoundBudgetRank loopCost w C sc' child)
+      (compoundBudgetRank loopCost w C sc s) := by
+  have hp : compoundDeepBudget w child ≤ compoundDeepBudget w s := by
+    apply budgetMax_le
+    intro n hn
+    apply le_budgetMax
+    rw [RawStmt.flatMapDeep_eq]
+    exact List.mem_append.mpr (.inr (List.mem_flatMap.mpr
+      ⟨b, hb, List.mem_flatMap.mpr ⟨child, hc, hn⟩⟩))
+  have hm := ElabV2.mem_le hc
+  have hb' := ElabV2.block_le hb
+  have count := Nat.mul_le_mul_left loopCost (Nat.le_trans hm.1 hb'.1)
+  have budget := Nat.add_le_add count hp
+  unfold compoundBudgetRank
+  rcases hs with hs | hs
+  · rw [hs]
+    apply Prod.Lex.right
+    rcases Nat.lt_or_eq_of_le budget with hbudget | hbudget
+    · exact Prod.Lex.left _ _ hbudget
+    · rw [hbudget]
+      exact Prod.Lex.right _ (Nat.lt_of_le_of_lt hm.2.2 hb'.2.2)
+  · exact Prod.Lex.left _ _ hs
+
+/-- The retained finite reserve witness, now named for concrete signed re-entry.
+Other actual-call and preprocessing obligations are not claimed for these weights. -/
+def signedCompoundWeights : ExprWeights where
+  atom := 0
+  unary := 0
+  binary := fun op => if op == .pow then 10 else if op == .and || op == .or then 1 else 0
+  ternary := 1
+  assignment := 1
+  compound := fun _ => 13
+  call := fun _ => 6
+  named := 0
+  tuple := 0
+
+/-- Both successful signed wrapping helper rewrites strictly decrease with the
+concrete reserves, without an assumed bound on the resulting expression. -/
+theorem compoundBudgetRank_signed [FreshNames] (loopCost : Nat) (C : Contract)
+    (sc : ElabScope) (Γ : ECtx) (op : BinOp) (a b out : RawExpr) (n : Nat)
+    (hop : op = .addW ∨ op = .subW)
+    (typed : intTyOf C Γ (.binop op a b) = some (.int, n))
+    (success : narrowWrapNode C sc.unchecked Γ (.binop op a b) = .ok out) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank loopCost signedCompoundWeights C sc (.assign a out))
+      (compoundBudgetRank loopCost signedCompoundWeights C sc (.opAssign op a b)) := by
+  have bound : exprPotential signedCompoundWeights out ≤
+      12 + max (exprPotential signedCompoundWeights a) (exprPotential signedCompoundWeights b) := by
+    rcases hop with rfl | rfl
+    · simpa [signedCompoundWeights] using narrowWrapNode_addW_potential
+        signedCompoundWeights C sc.unchecked Γ a b out n typed success
+    · simpa [signedCompoundWeights] using narrowWrapNode_subW_potential
+        signedCompoundWeights C sc.unchecked Γ a b out n typed success
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  simp only [compoundBudgetRank, compoundDeepBudget, compoundRootBudget, tupleRootBudget,
+    requirementExprs, statementCallExprs, RawStmt.flatMapDeep, RawStmt.exprs,
+    ElabLoopMeasure.stmtCount, List.append_nil, List.foldr_cons, List.foldr_nil,
+    exprPotentials, exprPotential, Nat.max_zero, Nat.mul_zero, Nat.zero_add]
+  change max (exprPotential signedCompoundWeights a) (exprPotential signedCompoundWeights out) <
+    13 + max (exprPotential signedCompoundWeights a) (exprPotential signedCompoundWeights b)
+  omega
+
+/-- The actual block arm preserves the compound reserve while clearing top mode. -/
+example (loopCost : Nat) (w : ExprWeights) (C : Contract) (sc : ElabScope)
+    (ss : List RawStmt) (child : RawStmt) (h : child ∈ ss) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank loopCost w C {sc with top := false} child)
+      (compoundBudgetRank loopCost w C sc (.block ss)) :=
+  compoundBudgetRank_child loopCost w C (ElabV2.callRank_branch C sc)
+    (by simp [RawStmt.blocks]) h
+
 end Solidity.ElabV3
