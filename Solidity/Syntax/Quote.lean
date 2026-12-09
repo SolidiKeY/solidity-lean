@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Lean.Util.ShareCommon
 import Std.Data.HashMap
 import Solidity.Syntax.Scoped
@@ -513,7 +514,7 @@ def Prog.define (n cn : Lean.Name) {Γ Γ' : Ctx} (P : Prog C Γ Γ') : CoreM (O
   let decl := Declaration.defnDecl {
     name := n, levelParams := [], type := Prog.quoteType c Γe Γ'e, value := v,
     hints := .abbrev, safety := .safe }
-  tryCatchRuntimeEx (do addDecl decl; pure none)
+  tryCatchRuntimeEx (do U01Telemetry.withKernel (addDecl decl); pure none)
     fun ex => do pure (some s!"the kernel rejects the scoped program: {← ex.toMessageData.toString}")
 
 end Solidity

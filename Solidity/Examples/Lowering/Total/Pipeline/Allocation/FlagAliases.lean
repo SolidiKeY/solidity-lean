@@ -141,7 +141,44 @@ theorem nested_refusal_control :
   rw [lowerList_from_derive]
   rfl
 
+/-- Every name the witness output declares or binds, at any depth, is a supported
+flag spelling at an index of the real counter interval `[1, 2)`, separated from the
+caller's `first00`; the input declares none, so nothing is admitted otherwise. -/
+theorem witness_declarations :
+    OkL (fun x => ∃ base ∈ ["first", "brk", "cnt", "ret"], ∃ i, 1 ≤ i ∧ i < 2 ∧
+      x = FreshNames.name base i ∧ Separated (protectedNames [] scope caller) base i) lowered := by
+  have floor : ValuesV2.nextIndex (protectedNames [] scope caller) 0 = 1 := by decide +kernel
+  have declared := reserved_run_declarations [] none input lowered scope caller 0 {} {} (caller, 2)
+    (fun _ => False) (okL_cons (ok_node rfl rfl (by simpa [RawStmt.blocks] using okL_nil)) okL_nil)
+    reserved_alias_run
+  dsimp only at declared
+  rw [floor] at declared
+  exact fun t ht x hx => (declared t ht x hx).resolve_left id
+
+/-- The same through nesting, break and return: every name the nested run's output
+declares or binds, at any depth, is a supported flag spelling at an index in `[4, 8)`,
+separated from `first00`, `ret02` and `brk0003`. -/
+theorem nested_declarations :
+    ∃ output, lowerWithReservedFlags ["ret02", "brk0003"] (some []) nested scope (caller, 0) {} =
+        .ok ((output, (caller, 8)), {}) ∧
+      OkL (fun x => ∃ base ∈ ["first", "brk", "cnt", "ret"], ∃ i, 4 ≤ i ∧ i < 8 ∧
+        x = FreshNames.name base i ∧
+        Separated (protectedNames ["ret02", "brk0003"] scope caller) base i) output := by
+  obtain ⟨floor, rest, run, _⟩ := nested_return_control
+  have leaf : OkL (fun _ => False) [RawStmt.ite (.bool false) [.brk] [.ret none]] :=
+    okL_cons (ok_ite (okL_cons (ok_node rfl rfl (by simp [RawStmt.blocks])) okL_nil)
+      (okL_cons (ok_ret _) okL_nil)) okL_nil
+  have inner : OkL (fun _ => False) [RawStmt.doWhile {} [.ite (.bool false) [.brk] [.ret none]]
+      (.bool false)] := okL_cons (ok_node rfl rfl (by simpa [RawStmt.blocks] using leaf)) okL_nil
+  have declared := reserved_run_declarations ["ret02", "brk0003"] (some []) nested _ scope caller 0
+    {} {} (caller, 8) (fun _ => False)
+    (okL_cons (ok_node rfl rfl (by simpa [RawStmt.blocks] using inner)) okL_nil) run
+  dsimp only at declared
+  rw [floor] at declared
+  exact ⟨_, run, fun t ht x hx => (declared t ht x hx).resolve_left id⟩
+
 #print axioms reserved_placed
+#print axioms nested_declarations
 #print axioms nested_return_control
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases

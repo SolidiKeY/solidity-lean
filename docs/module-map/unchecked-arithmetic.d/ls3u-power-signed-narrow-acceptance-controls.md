@@ -1,0 +1,1 @@
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrowAcceptance.lean` | Narrow signed power acceptance controls: int8/int16 wrap, negative bases, aliased and distinct destinations, both pipeline orders, exact halts and frame. |
