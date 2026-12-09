@@ -7,28 +7,29 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
 UNFROZEN draft for `Solidity.Goals.compilerTotal` (bxa-fm-produced-exit),
 composing `ProducerEntry` (M1/M2) with `ExitObservation` (M3/M4).
 
-* `entry_exit`: from every `Entry` state `s` the prologue reaches `t` at PC 170
-  with `Readback σ t`; observations from `s` are exactly those of the body at its
+All results assume the prologue capacity `height + 6 ≤ 1024` of `entry_run`.
+* `entry_exit`: from an `Entry` state `s` the prologue reaches `t` at PC 170 with
+  `Readback σ t`; observations from `s` are exactly those of the body at its
   offset 170 from `t`, and exit views are their projections at the entry `s`.
 * `symbolic_false`, `fragment_false`, `negated`: for ANY static body selecting a
-  covered failing check, the produced program's exit views are the exit its source
-  prescribes. The check is re-run at offset 170 (`placed_false`); premises are the
-  existing theorems' own, under the prologue capacity `height + 6 ≤ 1024`.
-* `produced_covered`: the same for `produce`, from `Selection.compileScalar r.code`
-  by `select_scalar`.
+  covered failing check, the produced program's exit views are the exit that the
+  CHECK's own source prescribes (nothing links it to the compiled `P`). The check
+  is re-run at offset 170 (`placed_false`) under the existing theorems' premises.
+* `produced_covered`: the same for `produce`, by `select_scalar`; vacuous.
 
 Obstructions, checked and reported to bxa-full-machine-model-rest (nothing weakened):
 * `covered_unselected`: the scalar selection emits no `JUMPI` (`scalar_no_jump`), so
   it selects NO covered check; `produced_covered` is vacuous on master.
 * `symbolic_true_faults`: a taken jump has no offset shift. The passing literal
-  check keeps its absolute target, no `JUMPDEST` at offset 170, and the produced
-  program faults where its source succeeds. The passing arms of
-  `SymbolicCheck.exit_iff`/`exitAgrees` and `CheckFragment.exit_iff` do NOT transfer.
+  check as a static body keeps its unshifted target, not a valid destination of
+  the produced bytes, and faults where its source succeeds: the passing arms of
+  `SymbolicCheck.exit_iff`/`exitAgrees`, `CheckFragment.exit_iff` do NOT relocate.
 * `closed_refused`: the fail-closed `INVALID` body is unsupported by the checked
   semantics; its exit view is `refused`, not a fault.
 
-Not covered: all programs the scalar selection does select (no source link), every
-passing check, halting conditions, returned data, storage, heap, source divergence.
+Not covered: the programs the scalar selection does select (`accepted_exit_iff` at
+PC 0 is NOT transferred to offset 170 here), every passing check, halting
+conditions, returned data, storage, heap and source divergence.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine.V2.ProducedExit
 open ProducerEntry
@@ -329,8 +330,8 @@ theorem symbolic_true_faults {s : State} (entry : Entry r L frame height base σ
     exact ⟨_, actual, rfl⟩
 
 /-- (3) at `produce`: whenever the scalar selection of `r.code` is a covered
-failing check, the produced program's exit views are the source-prescribed exit.
-Premises are those of the existing theorems; see `covered_unselected`. -/
+failing check, the produced program's exit views are the check source's exit.
+VACUOUS on master: `covered_unselected` refutes each selection premise. -/
 theorem produced_covered {s : State} (entry : Entry r L frame height base σ m s)
     (capacity : height + 6 ≤ 1024) (assertion : Bool) (suffix : Program)
     (encodeReturn : Solidity.Out C σ.H Γ → List UInt8)
