@@ -519,6 +519,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistBuiltinCalls.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistBuiltinCalls.lean` | [w3l-elab-floor-hoist-builtin-calls.md](unchecked-arithmetic.d/w3l-elab-floor-hoist-builtin-calls.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |

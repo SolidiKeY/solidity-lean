@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistBuiltinCalls.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistBuiltinCalls.lean` | Builtin-call allocation floors over the immutable `Above` framework, explicit callback induction obligations, and scoped success/refusal controls for production dispatch. |
