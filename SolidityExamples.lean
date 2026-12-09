@@ -635,6 +635,7 @@ import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement
 import Solidity.Examples.Lowering.Total.SemanticAdapter
+import Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1
 import Solidity.Examples.Lowering.Total.StructDecode
 import Solidity.Examples.Lowering.Total.StructRows
 import Solidity.Examples.Lowering.Total.StructTableAgreement
