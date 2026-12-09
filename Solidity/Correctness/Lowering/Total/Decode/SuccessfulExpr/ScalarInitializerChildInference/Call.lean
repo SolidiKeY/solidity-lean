@@ -1,6 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 
 /-!
 Source child inference for scalar initializers `T z = f(args)` whose root is the unregistered
@@ -131,44 +133,36 @@ theorem arity_refused (ch : Children Γ n args σs) (other : NotOther Γ f)
 
 /-! ## Identifier builtins -/
 
-private theorem builtin_dispatch {b : Source.Builtin} {da : TypedArgs Γ (spelled args) σs}
-    (hargs : TypedArgs.inferN n Γ (spelled args) = some ⟨σs, da⟩)
-    (hr : Γ.resolve f = some (.builtin b)) {r} (run : Typed.inferN (n + 1) Γ (root f args) = r) :
-    (∀ feature τ (hst : b.status = .admitted feature)
-      (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ), r = some ⟨τ, .builtinCall hr hst da hτ⟩) ∧
-    (b.callTy Γ.isBase Γ.mapFree σs = none → r = none) := by
-  unfold root at run
-  rw [Typed.inferN] at run
-  change (TypedArgs.inferN n Γ _ >>= _) = _ at run
-  rw [hargs] at run
-  change Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _ at run
-  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])] at run
-  split at run
-  · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
-  · split at run
-    · rename_i b' hr'
-      cases Option.some.inj (hr'.symm.trans hr)
-      split at run <;> subst run
-      · rename_i hst' hτ'
-        exact ⟨fun _ _ hst hτ => by cases hst'.symm.trans hst; cases hτ'.symm.trans hτ; rfl,
-          fun refused => by cases hτ'.symm.trans refused⟩
-      · rename_i no; exact ⟨fun feature τ hst hτ => absurd hτ (no feature τ hst), fun _ => rfl⟩
-    · rename_i no; exact absurd hr (no b)
-
-/-- **Identifier builtin**: a live admitted builtin types the root by its own `callTy`. -/
+/-- **Identifier builtin**: a live admitted builtin types the root by its own `callTy`
+(`Normalize.inferN_builtin` over the argument list the children assemble). -/
 theorem inferN_builtin {b : Source.Builtin} {feature : String} {τ : STy}
     (ch : Children Γ n args σs) (hr : Γ.resolve f = some (.builtin b))
     (hst : b.status = .admitted feature) (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ) :
     ∃ da, TypedArgs.inferN n Γ (spelled args) = some ⟨σs, da⟩ ∧
       Typed.inferN (n + 1) Γ (root f args) = some ⟨τ, .builtinCall hr hst da hτ⟩ :=
-  let ⟨da, hargs⟩ := ch.typed; ⟨da, hargs, (builtin_dispatch hargs hr rfl).1 feature τ hst hτ⟩
+  let ⟨da, hargs⟩ := ch.typed; ⟨da, hargs, Normalize.inferN_builtin hargs hr hst hτ⟩
 
 /-- A builtin refusing the argument types (count or conversion) refuses the root. -/
 theorem builtin_refused {b : Source.Builtin} (ch : Children Γ n args σs)
     (hr : Γ.resolve f = some (.builtin b))
     (refused : b.callTy Γ.isBase Γ.mapFree σs = none) :
-    Typed.inferN (n + 1) Γ (root f args) = none :=
-  let ⟨_, hargs⟩ := ch.typed; (builtin_dispatch hargs hr rfl).2 refused
+    Typed.inferN (n + 1) Γ (root f args) = none := by
+  obtain ⟨da, hargs⟩ := ch.typed
+  unfold root
+  rw [Typed.inferN]
+  change (TypedArgs.inferN n Γ _ >>= _) = _
+  rw [hargs]
+  change Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])]
+  split
+  · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
+  · split
+    · rename_i b' hr'
+      cases Option.some.inj (hr'.symm.trans hr)
+      split
+      · rename_i hτ'; cases hτ'.symm.trans refused
+      · rfl
+    · rename_i no; exact absurd hr (no b)
 
 /-! ## Annotation: order, implicit conversions and child modes -/
 
@@ -201,11 +195,6 @@ theorem builtin_annotation {ts : Syn (.list .expr)} {b : Source.Builtin} {featur
   exact ⟨rfl, rfl, rfl⟩
 
 /-! ## The scalar declaration -/
-
-/-- No elementary scalar declaration accepts a tuple: zero or several returns are refused. -/
-theorem tuple_refused (k : ScalarKind) (isBase mapFree) (rs : List STy) :
-    (STy.tuple rs).implicit isBase mapFree k.ty = false := by
-  rcases k with _ | _ | (_ | _) | _ <;> rfl
 
 theorem ret_tuple : ∀ {rs : List STy}, rs.length ≠ 1 → STy.ret rs = .tuple rs
   | [], _ | _ :: _ :: _, _ => rfl
@@ -256,7 +245,7 @@ theorem internal_returns_refused (ch : Children (S.at L) (listFuel args) args σ
     Source.StmtD.inferSimple S (k := .body) L
       (.declVar (.varDecl (.elem k.elem) none z) (.some (root f args))) = none := by
   have result := (internal_initializer k S L z ch hsel hsig).2
-  rw [ret_tuple returns, tuple_refused] at result
+  rw [ret_tuple returns, Tuple.tuple_not_scalar] at result
   exact result.refused
 
 /-- **Builtin initializer**: the same declaration verdict over the builtin's result type. -/
@@ -269,17 +258,6 @@ theorem builtin_initializer {b : Source.Builtin} {feature : String} {τ : STy}
   obtain ⟨da, _, h⟩ := inferN_builtin ch hr hst hτ
   rw [← infer_root] at h
   exact ⟨⟨da, h⟩, k.decl_result S L z h⟩
-
-/-- A root refused by Source refuses the unchanged declaration; no capture can repair it. -/
-theorem root_refused_decl {a : Syn .expr} (refused : Typed.infer (S.at L) a = none) :
-    Source.StmtD.inferSimple S (k := .body) L
-      (.declVar (.varDecl (.elem k.elem) none z) (.some a)) = none := by
-  simp only [Source.StmtD.inferSimple]
-  split
-  · split
-    · simp only [refused, Option.bind_none]
-    · rfl
-  · rfl
 
 /-- An actual capture run of the unchanged initializer: the exact outcome and the verdict of
 `T z = …` as written and over a returned name bound at `σ`; no `RetainedContext` is claimed. -/

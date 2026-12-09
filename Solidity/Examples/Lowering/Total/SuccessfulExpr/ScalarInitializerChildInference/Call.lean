@@ -113,7 +113,7 @@ example : Typed.infer local1 (root "nope" [tru]) = none ∧
       (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "z") (.some (root "nope" [tru]))) = none ∧
     Typed.infer local1 (root "g" [x]) = none :=
   have h := (infer_root local1 "nope" [tru]).trans (unknown_refused rfl)
-  ⟨h, root_refused_decl .boolean local1 [] "z" h,
+  ⟨h, Tuple.decl_child_refused .boolean local1 [] "z" h,
     (infer_root local1 "g" [x]).trans (child_refused (i := 0) (a := .ident "x") rfl rfl)⟩
 
 /-- The builtin root: `keccak256(x)` over `bytes memory x`, argument converted implicitly. -/
