@@ -330,6 +330,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ValidatorsExercised/Reader.lean` | [f1e-reader-checks.md](frontend.d/f1e-reader-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
 | `Examples/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/YulStructural.lean` | [f1e-yul-structural.md](frontend.d/f1e-yul-structural.md) |  |
+| `Examples/ValidatorsExercised/YulStructural.lean` | [f1e-yul-structural.md](frontend.d/f1e-yul-structural.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
