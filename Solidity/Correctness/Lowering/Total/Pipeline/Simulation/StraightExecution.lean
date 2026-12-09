@@ -104,17 +104,13 @@ theorem assign_run (G : Glob E) (F : Fr) (n : Nat) (known : Bool) (calls : Expre
       if known = false ∧ τ.containsCalldata = true then
         (.error (.source (.stuck "unsupported calldata observation")), s0)
       else assignFrom F n s1 s2 r rl := by
-  simp only [ExpressionStep.run]
-  rw [withLibraryCalldata_run]
+  simp only [ExpressionStep.run]; rw [withLibraryCalldata_run]
   split
   · rfl
   · rw [AM.run_bind, hrhs]
     cases r with
     | error w => rfl
-    | ok v =>
-      simp only [assignFrom]
-      rw [AM.run_bind, hloc]
-      cases rl <;> rfl
+    | ok v => simp only [assignFrom]; rw [AM.run_bind, hloc]; cases rl <;> rfl
 
 /-- A local write: the actual locals updated, globals unchanged. -/
 theorem assignTail_local (F : Fr) (n : Nat) {τ : STy} (i : Source.Idx Γ τ) (v : RVal E.layout τ)
@@ -177,17 +173,13 @@ theorem compound_run (G : Glob E) (F : Fr) (n : Nat) (known : Bool) (calls : Exp
       if known = false ∧ τ.containsCalldata = true then
         (.error (.source (.stuck "unsupported calldata observation")), s0)
       else compoundFrom F n op s1 s2 r rl := by
-  simp only [ExpressionStep.run]
-  rw [withLibraryCalldata_run]
+  simp only [ExpressionStep.run]; rw [withLibraryCalldata_run]
   split
   · rfl
   · rw [AM.run_bind, hrhs]
     cases r with
     | error w => rfl
-    | ok v =>
-      simp only [compoundFrom]
-      rw [AM.run_bind, hloc]
-      cases rl <;> rfl
+    | ok v => simp only [compoundFrom]; rw [AM.run_bind, hloc]; cases rl <;> rfl
 
 end Source
 section Intrinsic
@@ -303,15 +295,20 @@ theorem opAssign_run {p : PrimTy} (op : BinOp) (l : OpLoc C Γ p) (v : Val C Γ 
     (σ : State C Γ) : TRun.opAssign op l v σ = (v.evalT σ >>= l.storeT σ op) := rfl
 
 /-- These writes never exhaust: a captured write exhausts exactly at its prefix. -/
-theorem atomic_write_ends (q : Stmt C Γ₁ Γ₁) (hq : AtomicNonproducer q) (s : State C Γ₁) :
-    ((fun s => Stmt.run s q) s).Ends := atomicNonproducer_ends q hq s
+theorem assignLocal_ends {p : PrimTy} (i : Idx Γ₁ (.val p)) (v : Val C Γ₁ p) (s : State C Γ₁) :
+    (TRun.assignLocal i v s).Ends := atomicNonproducer_ends (.assignLocal i v) trivial s
+
+theorem assign_ends {T : Ty} (l : Loc C Γ₁ T) (r : Src C Γ₁ T) (s : State C Γ₁) :
+    (TRun.assign l r s).Ends := atomicNonproducer_ends (.assign l r) trivial s
+
+theorem opAssign_ends {p : PrimTy} (op : BinOp) (hop : op.hasCompoundAssign = true)
+    (hp : p.isNumeric = true) (l : OpLoc C Γ₁ p) (v : Val C Γ₁ p) (s : State C Γ₁) :
+    (TRun.opAssign op l v s).Ends := atomicNonproducer_ends (.opAssign op hop hp l v) trivial s
 
 end Intrinsic
 
-/-! ## Both sides from one named expression result on each side
-
-`hexpr` is the Source initializer or right-hand side result, `hpre` the
-intrinsic capture prefix result; relating them is the caller's obligation. -/
+/-! ## Both sides: `hexpr` names the Source expression result, `hpre` the intrinsic
+capture prefix result; relating them is the caller's obligation. -/
 section Paired
 open Solidity.Source Solidity.Source.AssumptionV2
 variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γs : RCtx} {C : Contract} {Γ Γ₁ : Ctx}
@@ -348,8 +345,9 @@ theorem declInit_ok (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuati
     simp only [initFrom, hconv]
   · rw [declCaptured_run, hpre]; simp only [hinit, Except.map]
 
-/-- Failure in the expression of an expression statement (an assignment's right-hand
-side included): each side halts with its own named halt, Source globals kept. -/
+/-- Failure in the expression of an expression statement: each side halts with its own
+named halt, Source globals kept. For `x = e;` the expression is the whole assignment;
+`assign_run`/`compound_run` split its own result into the RHS, location and write. -/
 theorem expr_fail (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
     (ops : StatementCalls E) (path : List Nat) (calls : List Decl) {τ : STy} (e : RExpr E Γs τ)
     (l : Locals E.layout Γs) (outer : Locals E.layout []) (st : St E) {w l1 st1}

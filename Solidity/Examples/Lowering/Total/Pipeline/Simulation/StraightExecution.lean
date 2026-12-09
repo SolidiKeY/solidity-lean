@@ -32,6 +32,32 @@ theorem decl_revert_pair {R M k Γs σs τ} (G : Glob E) (F : Fr) (n nps : Nat)
       declCaptured pre .uint none σ = .error .revert :=
   declInit_fail G F n nps ph ops path calls e h l .nil st hexpr pre .uint none σ hpre
 
+/-- Source panic (revert with `Panic` data) beside an intrinsic panic. -/
+theorem expr_panic_pair {R M k Γs τ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (ops : StatementCalls E) (path : List Nat) (calls : List Decl)
+    (e : RExpr E Γs τ) (l : Locals E.layout Γs) (st : St E) {c l1 st1}
+    (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) =
+      (.error (.source (.revert (panicData c))), (l1, st1)))
+    {C Γ Γ₁} (hc : Ext Γ Γ₁) (pre : TStep C Γ Γ₁) (write : TStep C Γ₁ Γ₁) (σ : State C Γ)
+    (hpre : pre σ = .error .panic) :
+    (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (.expr e) l).run
+        (.nil, st) = (.error (.source (.revert (panicData c))), (.nil, st1)) ∧
+      captured hc pre write σ = .error .panic :=
+  expr_fail G F n nps ph ops path calls e l .nil st hexpr hc pre write σ hpre
+
+/-- Source timeout beside intrinsic exhaustion: kept as distinct named halts. -/
+theorem expr_timeout_pair {R M k Γs τ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (ops : StatementCalls E) (path : List Nat) (calls : List Decl)
+    (e : RExpr E Γs τ) (l : Locals E.layout Γs) (st : St E) {l1 st1}
+    (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) =
+      (.error (.source .timeout), (l1, st1)))
+    {C Γ Γ₁} (hc : Ext Γ Γ₁) (pre : TStep C Γ Γ₁) (write : TStep C Γ₁ Γ₁) (σ : State C Γ)
+    (hpre : pre σ = .error .exhausted) :
+    (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (.expr e) l).run
+        (.nil, st) = (.error (.source .timeout), (.nil, st1)) ∧
+      captured hc pre write σ = .error .exhausted :=
+  expr_fail G F n nps ph ops path calls e l .nil st hexpr hc pre write σ hpre
+
 end Source
 
 section Intrinsic
@@ -53,10 +79,15 @@ theorem prefix_panic (write : TStep C Γ Γ) (σ : State C Γ) :
     captured .refl (fun _ => .error .panic) write σ = .error .panic := rfl
 
 /-- A refused prefix exhausts the statement; the write is never reached. -/
-theorem prefix_exhausted (q : Stmt C Γ Γ) (hq : AtomicNonproducer q) (σ : State C Γ) :
-    captured .refl (fun s => Stmt.run s .assumeFalse) (fun s => Stmt.run s q) σ =
+theorem prefix_exhausted {p : PrimTy} (i : Idx Γ (.val p)) (v : Val C Γ p) (σ : State C Γ) :
+    captured .refl (fun s => Stmt.run s .assumeFalse) (TRun.assignLocal i v) σ =
       .error .exhausted :=
-  (captured_exhausted_iff .refl _ _ (atomic_write_ends q hq) σ).mpr (assumeFalse_exhausted σ)
+  (captured_exhausted_iff .refl _ _ (assignLocal_ends i v) σ).mpr (assumeFalse_exhausted σ)
+
+/-- `b = !b`-style local write after an empty prefix: the evaluated value set. -/
+theorem local_write_intrinsic (σ : State C (.val .bool :: Γ)) :
+    captured .refl TRun.nil (TRun.assignLocal .here (.simple (.bool true))) σ =
+      .ok ⟨(σ.setLocal .here (true : Bool)).drop .refl, List.prefix_refl _⟩ := rfl
 
 /-- A write's revert after a successful prefix is not attributed to the prefix. -/
 theorem write_revert (σ : State C Γ) :
@@ -69,12 +100,21 @@ theorem decl_not_exhausted (σ : State C Γ) :
 
 end Intrinsic
 
-#print axioms declInit_run
+#print axioms declVar_run
 #print axioms assign_run
+#print axioms assignTail_stor
+#print axioms assignTail_get_error
 #print axioms compound_run
+#print axioms captured_write_error
 #print axioms captured_error_iff
-#print axioms declCaptured_exhausted_iff
-#print axioms expr_ok
+#print axioms exprStmt_run
+#print axioms declCaptured_run
+#print axioms assignLocal_run
+#print axioms assign_val_run
+#print axioms opAssign_run
+#print axioms assign_ends
+#print axioms opAssign_ends
 #print axioms declInit_ok
+#print axioms expr_ok
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
