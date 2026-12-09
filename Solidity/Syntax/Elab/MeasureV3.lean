@@ -1410,4 +1410,32 @@ example (loopCost : Nat) (C : Contract) (sc : ElabScope)
     compoundBudgetRank_message loopCost C sc c message _ (.inl rfl),
     compoundBudgetRank_message loopCost C sc c message _ (.inr rfl)⟩
 
+/-- The nonempty initializer lowering shape decreases in the same concrete
+component as compound, tuple and requirement re-entry. This is a raw-shape
+comparison; preprocessing correspondence for arbitrary initializers is separate. -/
+theorem compoundBudgetRank_for_eval (C : Contract) (sc : ElabScope)
+    (es : List RawExpr) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank 2 signedCompoundWeights C sc
+        (.block [.eval es, .loop {} (.bool true) []]))
+      (compoundBudgetRank 2 signedCompoundWeights C sc
+        (.forLoop {} [.eval es] none [] [])) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  simp [compoundDeepBudget, compoundRootBudget, tupleRootBudget, requirementExprs,
+    statementCallExprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+    RawStmt.flatMapDeep, RawStmt.exprs, RawLoopSpec.exprs,
+    exprPotentials, exprPotential, signedCompoundWeights]
+
+/-- The exact documented forT/blk shapes now descend under the common
+component; the artificial reverse callback remains a negative control. -/
+example (C : Contract) (sc : ElabScope) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank 2 signedCompoundWeights C sc
+        (.block [.eval [], .loop {} (.bool true) []]))
+      (compoundBudgetRank 2 signedCompoundWeights C sc
+        (.forLoop {} [.eval []] none [] [])) :=
+  compoundBudgetRank_for_eval C sc []
+
 end Solidity.ElabV3
