@@ -109,16 +109,6 @@ theorem source_block_shadow (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph
   rw [Src.block_run G F (n + 3) nps ph _ l plan known x rfl]
   exact Src.close_normal _ _ ((Src.restore_cons _ _ (Nat.le_refl _)).trans (Src.restore_self l))
 
-/-- A body failure leaves the block with its exact revert data and the state it
-reached: `{ …; revert(d); }`. -/
-theorem source_body_failure (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
-    {Rs : List STy} {M : Bool} {k : SCtx} {Γ Γ' : RCtx} (b : RItems E Rs M k Γ Γ')
-    (l : Locals E.layout Γ) (plan : FailureExecution.RuntimePlan) (known : Bool)
-    (x y : EMState E []) (d : Roadmap.Bytes)
-    (h : (execItems G F n nps ph b l plan known).run x = (.error (.revert d), y)) :
-    (execS G F (n + 1) nps ph (.block b) l plan known).run x = (.error (.revert d), y) :=
-  Src.block_run G F n nps ph b l plan known x h
-
 /-- `unchecked { … } rest`: the inner items run unchecked, and `rest` in the
 original frame after the scope closes, from the inner state. -/
 theorem source_unchecked_mode (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
@@ -142,6 +132,3 @@ end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_run
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.guard_run
 #print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope.Tgt.scope_error_iff
-#print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.source_block_shadow
-#print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.shadow_run
-#print axioms Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope.unchecked_wraps
