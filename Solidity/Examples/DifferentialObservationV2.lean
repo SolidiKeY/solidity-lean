@@ -305,3 +305,61 @@ example : decodePath (.key (.uint 1) .nil) (.ref (.mapping .bool (.prim .uint)))
 example : decodePath (.key (.uint (-1)) .nil) (.ref (.mapping .uint (.prim .uint))) (.prim .uint) = none := rfl
 
 end Solidity.Examples.DifferentialObservationV2.StateCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.OutcomeCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2 Solidity.Tools.DifferentialObservationV2.Codec
+
+example : decodeByte 0 = some 0 := rfl
+example : decodeByte 255 = some 255 := rfl
+example : decodeByte 256 = none := rfl
+example : decodeHalt (.revertWith [0, 255, 0]) = some (.revertWith [0, 255, 0]) := rfl
+example : decodeHalt (.revertWith [0, 256, 0]) = none := rfl
+example : encodeHalt .revert ≠ encodeHalt (.revertWith []) := by decide
+example : decodeHalt (.revertWith []) = some (.revertWith []) := rfl
+example : decodeHalt .panic = some .panic := rfl
+example : decodeHalt .exhausted = some .exhausted := rfl
+example : decodeHalt .diverge = some .diverge := rfl
+example (h : THalt) : decodeHalt (encodeHalt h) = some h := decodeHalt_encode h
+example (C : Contract) (H : HTy) (Γ : Ctx) (o : TRes (Out C H Γ)) :
+    decodeOutcome C H Γ (encodeOutcome o) = some o := decodeOutcome_encode o
+example (C : Contract) (c : StepCapture C) : decodeCapture C (encodeCapture c) = some c :=
+  decodeCapture_encode c
+
+private def C : Contract := { vars := [] }
+private def R : RefTy := .array (.prim .uint)
+private def grown : State C [.kint] :=
+  { storage := .nil, H := [R], heap := (⟨[], by decide⟩, ()), env := (42, ()) }
+private def out : Out C [] [.kint] := ⟨grown, List.nil_prefix⟩
+private def captured : StepCapture C :=
+  { before := State.init C, entered := State.init C, outCtx := [.kint],
+    origin := .interpreter 1000 "growth-control", actual := .ok out, committed := some grown.glob }
+example : decodeOutcome C [] [.kint] (encodeOutcome (.ok out)) = some (.ok out) := rfl
+-- Changing the entry heap or output context must not fabricate extension evidence.
+example : decodeOutcome C [.struct "Token"] [.kint] (encodeOutcome (.ok out)) = none := rfl
+example : decodeOutcome C [R] [] (.ok (encodeState (State.init C))) = none := rfl
+example : decodeOutcome C [] [] (encodeOutcome (.ok out)) = none := rfl
+example : (decodeCapture C (encodeCapture captured)).map (·.outCtx) = some [.kint] := rfl
+example : (decodeCapture C (encodeCapture captured)).map (·.origin) =
+    some (.interpreter 1000 "growth-control") := rfl
+example : decodeCapture C {encodeCapture captured with outCtx := []} = none := rfl
+-- Dispatch tags are retained data; these tests do not certify guard producers.
+example : (encodeCapture {captured with origin := .scalarRangeGuard}).origin = .scalarRangeGuard := rfl
+example : (encodeCapture {captured with origin := .nonpayableConstructorGuard}).origin =
+    .nonpayableConstructorGuard := rfl
+
+end Solidity.Examples.DifferentialObservationV2.OutcomeCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2
+open Solidity.Tools.DifferentialObservationV2 Solidity.Tools.DifferentialObservationV2.Codec
+
+-- Exercise encoding of the actual existing interpreter captures, not replacement evaluation.
+example : decodeCapture C (encodeCapture first) = some first := decodeCapture_encode first
+example : decodeCapture C (encodeCapture reverted) = some reverted := decodeCapture_encode reverted
+example : decodeCapture C (encodeCapture (captureRun initial "payload" payload)) =
+    some (captureRun initial "payload" payload) := decodeCapture_encode _
+example : (encodeCapture (captureRun initial "payload" payload)).actual =
+    .error (.revertWith [0, 1, 255, 0]) := rfl
+example : (encodeCapture (captureRun initial "exhausted" exhausted)).actual = .error .exhausted := rfl
+example : (encodeCapture (captureRun initial "exhausted" exhausted)).committed = none := rfl
+
+end Solidity.Examples.DifferentialObservationV2
