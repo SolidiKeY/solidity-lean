@@ -87,6 +87,27 @@ theorem grows_step_refuted [FreshNames] (C : Contract) :
     (never "") (never "") (never "") (never "") (never "")
     (.block []) { funs := [] } ([], 1) [] ([], 0) ⟨{}, {}, rfl⟩
 
+/-- `CallMemo.enter` alone lowers the counter at a memo hit (from `15` to the
+recorded `10`): no floor at `15`; the bracket restores it (`above_bracket`). -/
+example (sc : ElabScope) : ¬ Above 15 (CallMemo.enter true "f" false) := fun h =>
+  absurd (h sc ([], 15) { starts := [(calleeKey "f" false sc, 10)] } (some 10, 15) ([], 10)
+    { starts := [(calleeKey "f" false sc, 10)] } (Nat.le_refl _)
+    (by rw [show run (CallMemo.enter true "f" false) sc ([], 15) _ = _ from
+      enter_run true "f" false sc [] 15 _]; simp only [lookupBy, ↓reduceIte]; rfl)) (by decide)
+
+/-- The floors proved so far, toward the step of `elabKernelTotalV2`. -/
+example [FreshNames] (C : Contract) : True := by
+  have _ := @above_iff_le; have _ := @elabCallRetWith_above _ C; have _ := @hoistTop_above C
+  have _ := @branch_above C; have _ := @loopExpr_above C; have _ := @narrowCapture_above C
+  have _ := @abiMem_above C; have _ := @simpleOf_above C; have _ := @enumCapture_above C
+  have _ := @addressCapture_above C; have _ := @castCapture_above C; have _ := @forceArg_above C
+  have _ := @canDiscardArg_above C; have _ := @hoistArgs_above C; have _ := @abiDecode_above C
+  have _ := @scope_above C; have _ := @elabCall_above C; have _ := @storageCall_above C
+  have _ := @above_throw; have _ := @above_modify; have _ := @above_getMemo; have _ := @above_read
+  have _ := @above_modifyMemo; have _ := @above_forIn; have _ := @above_liftM; have _ := @above_set
+  have _ := @above_get; have _ := @above_withReader; have _ := @nctx_above; have _ := @ctx_above
+  trivial
+
 /-- The exports for w3l-allocation-complete. -/
 example [FreshNames] (C : Contract) : True := by
   have _ := @elabCallRet_hit_le _ C; have _ := @inlinedBody_ran _ C; have _ := @elabCallRet_ran _ C
