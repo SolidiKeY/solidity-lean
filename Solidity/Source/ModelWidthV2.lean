@@ -1171,4 +1171,110 @@ theorem unsignedShiftRight_sar_agrees {D : Source.Layout} (bits : Nat) (checked 
   obtain ⟨v, hm, hs⟩ := unsignedShiftRight_agrees bits checked a k
   exact ⟨v, hm, (unsignedShiftRight_spelling bits checked a k.val.toNat).trans hs⟩
 
+/-- Operation-specific unsigned right-shift count encoding, not numeric transport. -/
+def rightShiftAmount (k : Nat) : Solidity.PrimTy.uint.Denote := leftShiftAmount k
+
+/-- Encoding arbitrary natural counts preserves the frozen Source unsigned arithmetic right shift,
+including counts larger than the256-bit carrier range. -/
+theorem unsignedShiftRight_sar_count {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    Source.shiftVal checked .sar (rightShiftAmount k).val.toNat a =
+      Source.shiftVal checked .sar k a := by
+  cases a with
+  | int x hx =>
+    change Source.shiftVal checked .sar (min k 256) (.int x hx) = _
+    by_cases h : k < 256
+    · rw [Nat.min_eq_left (Nat.le_of_lt h)]
+    · have large : 256 ≤ k := by omega
+      simp only [Nat.min_eq_right large, Source.shiftVal, Ty.erase, Integer.carrier,
+        Source.IntTy.bits, Bool.false_eq_true, false_and, if_false, Nat.le_refl, large, if_true]
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual model unsigned arithmetic right shift agrees for every natural Source count, without a
+count-range premise. Independent child/constant evaluation remains separate. -/
+theorem unsignedShiftRight_sar_nat_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftRightModel (toModel ⟨false, bits⟩ a) (rightShiftAmount k) = some v ∧
+      Source.shiftVal checked .sar k a = .ok (ofModel ⟨false, bits⟩ v) := by
+  obtain ⟨v, hm, hs⟩ := unsignedShiftRight_sar_agrees bits checked a (rightShiftAmount k)
+  exact ⟨v, hm, (unsignedShiftRight_sar_count bits checked a k).symm.trans hs⟩
+
+/-- Operation-specific signed shift count. Saturation avoids interpreting large
+unsigned counts as negative signed counts; this is not numeric transport. -/
+def signedShiftAmount (k : Nat) : Solidity.PrimTy.int.Denote :=
+  ⟨(min k 256 : Nat), by
+    apply (carrier_range_iff ⟨true, 0⟩ _).mpr
+    have lower : (Integer.carrier ⟨true, 0⟩).lo ≤ 0 := by decide
+    have upper : 256 ≤ (Integer.carrier ⟨true, 0⟩).hi := by decide
+    have nonneg := Int.natCast_nonneg (min k 256)
+    have bound := Int.ofNat_le.mpr (Nat.min_le_right k 256)
+    constructor <;> omega⟩
+
+/-- Actual signed model arithmetic right shift after total natural-count encoding. -/
+def signedShiftRightModel (a : Solidity.PrimTy.int.Denote) (k : Nat) :
+    Option Solidity.PrimTy.int.Denote :=
+  Solidity.BinOp.evalT .shr rfl a (signedShiftAmount k)
+
+/-- Every natural Source count agrees with the actual signed model operation.
+This does not assert that a raw producer inserts this count encoding. -/
+theorem signedShiftRight_nat_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨true, bits⟩)) (k : Nat) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      signedShiftRightModel (toModel ⟨true, bits⟩ a) k = some v ∧
+      Source.shiftVal checked .sar k a = .ok (ofModel ⟨true, bits⟩ v) := by
+  cases a with
+  | int x hx =>
+    let t : Integer := ⟨true, bits⟩
+    let n : Int := if k ≥ 256 then (if x < 0 then -1 else 0) else x / 2^k
+    have zeroRange : t.carrier.lo ≤ 0 ∧ 0 ≤ t.carrier.hi := by
+      change (Integer.carrier ⟨true, 0⟩).lo ≤ 0 ∧ 0 ≤ (Integer.carrier ⟨true, 0⟩).hi
+      decide
+    have minusRange : t.carrier.lo ≤ -1 ∧ -1 ≤ t.carrier.hi := by
+      change (Integer.carrier ⟨true, 0⟩).lo ≤ -1 ∧ -1 ≤ (Integer.carrier ⟨true, 0⟩).hi
+      decide
+    have range : t.carrier.lo ≤ n ∧ n ≤ t.carrier.hi := by
+      dsimp only [n]
+      split
+      · split <;> assumption
+      · have positive : (0 : Int) < 2^k := Int.pow_pos (by decide)
+        by_cases nonneg : 0 ≤ x
+        · have lo := Int.ediv_nonneg nonneg (Int.le_of_lt positive)
+          have hi := Int.ediv_le_self (2^k) nonneg
+          exact ⟨Int.le_trans zeroRange.1 lo, Int.le_trans hi hx.2⟩
+        · have nonpos : x ≤ 0 := by omega
+          have lo := Int.self_le_ediv_of_nonpos_of_nonneg nonpos (Int.le_of_lt positive)
+          have hi := Int.ediv_nonpos_of_nonpos_of_neg nonpos positive
+          exact ⟨Int.le_trans hx.1 lo, Int.le_trans hi zeroRange.2⟩
+    have arithmetic : Solidity.BinOp.arithInt .shr x (signedShiftAmount k).val = some n := by
+      change some (if ((min k 256 : Nat) : Int) < 256 then x / 2^(min k 256)
+        else if x < 0 then -1 else 0) = some n
+      by_cases small : k < 256
+      · have minEq : min k 256 = k := Nat.min_eq_left (Nat.le_of_lt small)
+        have smallInt : (k : Int) < 256 := by omega
+        have notLarge : ¬ k ≥ 256 := by omega
+        simp only [minEq, smallInt, if_true, n, notLarge, if_false]
+      · have large : 256 ≤ k := by omega
+        simp only [Nat.min_eq_right large, n, large, if_true]
+        rfl
+    let w : Value D (.integer t) := .int n range
+    refine ⟨toModel t w, ?_, ?_⟩
+    · have hr := (carrier_range_iff t n).mpr range
+      change Solidity.PrimTy.int.inRange n = true at hr
+      change (Solidity.BinOp.arithInt .shr x (signedShiftAmount k).val).bind Solidity.PrimTy.int.ofInt? = _
+      rw [arithmetic]
+      simp only [Option.bind_some, Solidity.PrimTy.ofInt?, dif_pos hr]
+      rfl
+    · rw [ofModel_toModel]
+      change Except.ok (Source.intWrap t.carrier
+        (if k ≥ 256 then (if x < 0 then -1 else 0) else x / ((2^k : Nat) : Int))) = _
+      simp only [Int.natCast_pow]
+      change Except.ok (Source.intWrap t.carrier n) = Except.ok w
+      simp only [Source.intWrap, carrier_wrap_of_range t n range]
+      rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
 end Solidity.Source.ModelWidthV2
