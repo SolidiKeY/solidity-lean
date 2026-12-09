@@ -2630,6 +2630,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
@@ -4351,6 +4352,8 @@ import Solidity.Source.HorizonFuel
 import Solidity.Source.HorizonGrow
 import Solidity.Source.Infer
 import Solidity.Source.InferHelpers
+import Solidity.Source.InferV2.Udvt
+import Solidity.Source.InferV2.UdvtTyping
 import Solidity.Source.Inheritance
 import Solidity.Source.InlineExamples
 import Solidity.Source.Ledger
