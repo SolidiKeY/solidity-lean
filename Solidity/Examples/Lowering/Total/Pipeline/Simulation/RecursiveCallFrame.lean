@@ -40,30 +40,28 @@ example (G : Glob E) (F : Fr) (state : St E) :
     run G (body E (.bool false) (.block .nil)) 8 F false state =
       (.ok (.tuple .nil), (.nil, state)) := by rfl
 
-/-- Two levels: `down(true)` re-enters `down` (then active) and both return. -/
+/-- Two levels: `down(true)` calls `down(false)` and both return (that the
+inner frame is entered is what the revert and panic below discriminate). -/
 example (G : Glob E) (F : Fr) (state : St E) :
     run G (body E (.bool false) (.block .nil)) 16 F true state =
       (.ok (.tuple .nil), (.nil, state)) := by rfl
 
-/-- A recursive revert: the inner frame's revert is the outer call's. -/
+/-- A recursive revert and a recursive panic: the inner frame's is the outer call's. -/
 example (G : Glob E) (F : Fr) (state : St E) :
     run G (body E (.bool false) (.expr (.builtin .revert .nil rfl))) 16 F true state =
-      (.error (.source (.revert [])), (.nil, state)) := by rfl
+      (.error (.source (.revert [])), (.nil, state)) ∧
+    run G (body E (.bool false) (.expr (.builtin .assert (.cons (.bool false) .nil) rfl))) 16 F
+      true state = (.error (.source (.revert (panicData .assert))), (.nil, state)) := ⟨rfl, rfl⟩
+
+/-- An early `return` in the inner frame: both calls complete. -/
+example (G : Glob E) (F : Fr) (state : St E) :
+    run G (body E (.bool false) (.ret rfl)) 16 F true state =
+      (.ok (.tuple .nil), (.nil, state)) := by rfl
 
 /-- An exhausted depth: unbounded recursion is `timeout` at the fuel given. -/
 example (G : Glob E) (F : Fr) (state : St E) :
     run G (body E (.bool true) (.block .nil)) 16 F true state =
       (.error (.source .timeout), (.nil, state)) := by rfl
-
-/-- The level equation on the one-level run's own program. -/
-example (G : Glob E) (F : Fr) (n : Nat) (state : St E) (b : RBody E)
-    (frame : ([] : List STy).reverseAux ([STy.bool].reverseAux []) = b.locals) :
-    run G b (n + 3) F false state = SourceCall.call
-      ((family (glob G b) (Program.legacy _) none (n + 2)).converted F true [0] []
-        (.cons (.bool false) (by rfl) .nil))
-      (SourceRec.entered (glob G b) (Program.legacy _) none n F [1] [] down [] rfl frame)
-      (.nil, state) :=
-  SourceRec.family_call (glob G b) (Program.legacy _) none n F [] [] down _ _ rfl frame _
 
 end SourceControls
 
@@ -141,8 +139,9 @@ example : True := by
   have := @SourceRec.entered_plain; have := @SourceRec.call_args_halt
   have := @SourceRec.call_args_ok; have := @SourceRec.enter_ok; have := @SourceRec.level_return
   have := @SourceRec.level_normal; have := @SourceRec.exit_delivered; have := @SourceRec.level_halt
-  have := @SourceRec.family_fuel_zero; have := @SourceRec.family_fuel_one
+  have := @SourceRec.family_call; have := @SourceRec.family_fuel_one
   have := @SourceRec.family_fuel_two; have := @SourceRec.entered_fuel_three
+  have := @SourceRec.family_result; have := @IntrinsicRec.unrolled_level
   have := @IntrinsicRec.fresh_run; have := @IntrinsicRec.call_halt_iff
   have := @IntrinsicRec.callRec_halt_iff; have := @IntrinsicRec.bottom_exhausted_iff
   have := @IntrinsicRec.bottom_diverge_iff; have := @IntrinsicRec.frame_block_run

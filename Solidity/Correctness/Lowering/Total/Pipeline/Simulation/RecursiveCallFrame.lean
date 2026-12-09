@@ -4,12 +4,13 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecutio
 loop-lowering simulation (w3l-recursive-call-frame-execution). The ordinary
 one-call equations are `CallFrameExecution`'s exports, reused, not restated.
 
-* `SourceRec`: the recursive Source family's call at fuel `n + 3`, the least
-  fuel whose callee body runs its items. The equation is uniform in the active
-  declarations `calls`: a fresh callee and one already in `calls` (a recursive
-  re-entry) both start on empty locals, and the body runs under
-  `calls ++ [callee]`. `level_*` give the result for each body outcome;
-  `family_fuel_*` the exact `timeout` of each smaller fuel.
+* `SourceRec`: the recursive Source family's call at fuel `n + 3`; fuel 3 is
+  the least that enters the callee's body (its items then run at fuel `n`).
+  The run never branches on the active declarations `calls` (they are only
+  recorded), so a fresh callee and a re-entered one share one equation: both
+  start on empty locals and the body runs under `calls ++ [callee]`.
+  `family_result` is the composed equation, `level_*` the result per body
+  outcome, `family_fuel_*` the exact `timeout` of each smaller fuel.
 * `IntrinsicRec`: `Stmt.callRec` on an unrolled thunk. A fresh call holds
   `recDepth` frames (`fresh_run`); a re-entry from the body is the same
   statement one frame down (`CallFrameExecution.IntrinsicCall.unrolled_frame`).
@@ -18,8 +19,12 @@ one-call equations are `CallFrameExecution`'s exports, reused, not restated.
 * `related`: both sides composed on the path where arguments and zeroing
   succeed. The callee body enters only as the named hypothesis `body`.
 
-The Source equations are at known calldata. Nothing here mentions a decoder or
-a state relation, links Source fuel to intrinsic depth, or proves
+The Source equations are at known calldata. Not covered: modifier-wrapped
+bodies (only as the opaque body call), a failing scope restore or slot read
+and stray jumps (`SourceCall.bodyExit`/`deliver` decide them), the event log
+by name (it travels in the state), halting arguments in composed form, a run
+that diverges, and any link between Source fuel and intrinsic depth. Nothing
+here mentions a decoder or a state relation, or proves
 `Solidity.Goals.lowerLoopsCorrect`. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 
@@ -114,6 +119,30 @@ theorem enter_ok (n : Nat) (rs : List STy)
     SourceCall.enter n rs body st = SourceCall.deliver rs (body rv after) := by
   rw [SourceCall.enter, zeroed]
 
+/-- **One recursive level, composed**: with the arguments read and the return
+slots zeroed, the call at fuel `n + 3` of a modifier-free callee is `level` of
+its items' run at fuel `n`, in the zeroing's state and under
+`calls ++ [callee]`, on the caller's locals as the arguments left them. -/
+theorem family_result (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n : Nat) (F : Fr) (path : List Nat)
+    (calls : List Decl) {ps rs : List STy} (d : Decl) (hs : d.fnSig E = some (ps, rs))
+    (args : RConvArgs E Γ ps) {b : RBody E}
+    (found : G.prog.body (G.dispatchFn F.contract d) = some b)
+    (frame : rs.reverseAux (ps.reverseAux []) = b.locals) (plain : b.mods = [])
+    (st after : AssumptionV2.State E Γ) (vs : Vals E.layout ps) (rv : Vals E.layout rs)
+    (inside : AssumptionV2.State E [])
+    (read : ((family G program plan (n + 2)).converted F true (path ++ [0]) calls args).run st =
+      (.ok vs, after))
+    (zeroed : (zeroVals (n + 1) rs).run (L0 E, after.2) = (.ok rv, inside)) :
+    ((family G program plan (n + 3)).expression F true path calls (.call d hs args)).run st =
+      level after.1 rs (((family G program plan n).items { F with checked := true } true
+        (path ++ [1] ++ [0] ++ [0]) (calls ++ [G.dispatchFn F.contract d]) b.ps.length .none
+        (program.body (G.dispatchFn F.contract d) b found).items
+        (frame ▸ rv.onto (vs.onto (L0 E)))).run inside) := by
+  rw [family_call G program plan n F path calls d hs args found frame,
+    call_args_ok _ _ st after vs read, entered_plain G program plan n F _ calls d rs found frame
+      plain, enter_ok _ _ _ _ inside rv zeroed, level]
+
 /-- Early return: the returned frame's slots, the body's global state. -/
 theorem level_return (outer : Locals E.layout Γ) (rs : List STy) (frame : Locals E.layout Γb)
     (st : AssumptionV2.State E []) :
@@ -140,13 +169,6 @@ itself, in the body's global state and on the caller's locals. -/
 theorem level_halt (outer : Locals E.layout Γ) (rs : List STy) (why : AssumptionV2.Halt E)
     (st : AssumptionV2.State E []) :
     level (Γb := Γb) (Δ := Δ) outer rs (.error why, st) = (.error why, (outer, st.2)) := rfl
-
-/-- Fuel 0: `timeout`, nothing read. -/
-theorem family_fuel_zero (G : Glob E) (program : Program G.prog)
-    (plan : FailureExecution.RuntimePlan) (F : Fr) (path : List Nat) (calls : List Decl)
-    {τ : STy} (e : RExpr E Γ τ) (st : AssumptionV2.State E Γ) :
-    ((family G program plan 0).expression F true path calls e).run st =
-      (.error (.source .timeout), st) := rfl
 
 /-- Fuel 1: `timeout` at the arguments, nothing read. -/
 theorem family_fuel_one (G : Glob E) (program : Program G.prog)
