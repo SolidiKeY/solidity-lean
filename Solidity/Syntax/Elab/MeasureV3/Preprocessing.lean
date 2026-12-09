@@ -1490,4 +1490,5 @@ theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECt
   cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
     omega
 
+
 end Solidity.ElabV3

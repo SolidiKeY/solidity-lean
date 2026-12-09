@@ -1,3 +1,5 @@
+import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
