@@ -2914,6 +2914,8 @@ import Solidity.Evm.Sim
 import Solidity.Evm.SimLemmas
 import Solidity.Evm.Stmt
 import Solidity.Evm.StorageLemmas
+import Solidity.Evm.Transient
+import Solidity.Evm.TransientExamples
 import Solidity.Evm.TryByteCapture
 import Solidity.Evm.TryByteImage
 import Solidity.Evm.TryPanicCallMetadata
