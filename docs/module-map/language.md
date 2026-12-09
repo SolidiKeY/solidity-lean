@@ -339,6 +339,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `elabCallRetCoreTraceV2_integration_eq`, `elabCallRetWithTraceV2_integration_eq` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
 | Re-entry, body counter dominates (start 7, re-entry 8, final `([], 9)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
 | Reused frame is a no-op (no callback, no event, state `([], 7)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
+| `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
+| `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Syntax/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
@@ -365,8 +367,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | [w1-hoist-encode-congruence.md](language.d/w1-hoist-encode-congruence.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
-| `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [w1-kernel-total-v2-measured.md](language.d/w1-kernel-total-v2-measured.md) |  |
-| `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [w1-kernel-total-v2-measured.md](language.d/w1-kernel-total-v2-measured.md) |  |
 | `Correctness/Elab/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Examples/ElabTotal/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [w1t-call-body-cut-agreement.md](language.d/w1t-call-body-cut-agreement.md) |  |

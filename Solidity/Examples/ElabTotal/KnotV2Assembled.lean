@@ -16,6 +16,10 @@ example : elabRecV2 (ElabV2.rank C) C () =
     assembled C (hoistV2 (ElabV2.rank C) C) (elabStmtPV2 (ElabV2.rank C) C)
       (@elabCallRetV2 _ _ _ _ (ElabV2.rank C) C) := elabRecV2_eq_assembled _ C
 
+/-- The block field of the measured record is the measured block, at `rank C`. -/
+example : (elabRecV2 (ElabV2.rank C) C ()).elabStmtsP = elabStmtsPV2 (ElabV2.rank C) C :=
+  (elabRecV2_fields _ C).2.2.2.2.2.2.2.1
+
 /-- **Non-trivial predicates**: the simulation predicates of `CompositionV2`
 (`captureQ`, `stmtQ`, `callQ`, any interpretation `I`). The knot's step
 `KnotStep` and the closed arm at `#sliceDecode` tuples give the measured
