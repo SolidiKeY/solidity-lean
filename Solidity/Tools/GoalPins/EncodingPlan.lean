@@ -6,22 +6,6 @@ open Lean Solidity.Goals.GoalPinSpecV2
 
 theorem erase_idem (e : Expr) : erase (erase e) = erase e := by
   induction e <;> simp only [erase, *]
-/-- Erase metadata and discard irrelevant active names for atomic expressions. -/
-def normalizeTask (t : Task) : Task :=
-  match erase t.expression with
-  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
-  | e => { t with expression := e }
-
-/-- Reusing an already normalized task preserves its complete value. -/
-theorem normalizeTask_idem (t : Task) :
-    normalizeTask (normalizeTask t) = normalizeTask t := by
-  cases t with
-  | mk ps ls active e =>
-    simp only [normalizeTask]
-    generalize he : erase e = erased
-    have hi : erase erased = erased := by simpa only [he] using erase_idem e
-    cases erased <;> simp only [hi] <;> rfl
-
 theorem step_erase (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel { t with expression := erase t.expression } = step env fuel t := by
   cases t
@@ -466,6 +450,27 @@ private theorem eraseShared_eq (e : Expr) : eraseShared e = erase e := by
   funext (fun e => (eraseShared_eq e).symm)
 
 end Solidity.GoalPins.Erasure
+
+namespace Solidity.GoalPins.ActiveMembership
+open Lean Solidity.Goals.GoalPinSpecV2
+
+/-- Erase metadata and discard irrelevant active names for atomic expressions. -/
+def normalizeTask (t : Task) : Task :=
+  match erase t.expression with
+  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
+  | e => { t with expression := e }
+
+/-- Reusing an already normalized task preserves its complete value. -/
+theorem normalizeTask_idem (t : Task) :
+    normalizeTask (normalizeTask t) = normalizeTask t := by
+  cases t with
+  | mk ps ls active e =>
+    simp only [normalizeTask]
+    generalize he : erase e = erased
+    have hi : erase erased = erased := by simpa only [he] using erase_idem e
+    cases erased <;> simp only [hi] <;> rfl
+
+end Solidity.GoalPins.ActiveMembership
 
 namespace Solidity.GoalPins.Streaming
 universe u
