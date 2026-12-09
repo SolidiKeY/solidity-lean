@@ -63,7 +63,7 @@ theorem literal_conversion (k : ScalarKind) :
   obtain ⟨_, child⟩ := literal_child
   exact (capture_scalar_nonname_conversion C k S source "z" _ child literal_run).2
 
-/-- The fresh run lands in the scalar branch, at width 256 with primitive `bool`. -/
+/-- The fresh run lands in the scalar branch: `bool se1 = true ? b : b` is accepted in Source. -/
 theorem cond_fresh_slot : ∃ sd, StmtD.inferSimple S (k := .body) source
       (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "se1") (.some condSyntax)) =
         some ⟨("se1", .bool) :: source, sd⟩ := by
@@ -71,6 +71,26 @@ theorem cond_fresh_slot : ∃ sd, StmtD.inferSimple S (k := .body) source
     ⟨_, _, _, _, _, _, _, _, _, _, _, own, _, _⟩ | ⟨_, _, _, base, name, out, _⟩
   · cases bad
   · exact own .boolean rfl
+  · cases out
+    rcases base with rfl | rfl <;> exact absurd name (by decide)
+
+/-- The conditional clause is dischargeable: the input binding of `b` transports to the actual
+slot `se1`, which extends the context and has exactly the `bool` primitive and width 256. -/
+theorem cond_slot_retained :
+    RetainedContext (("se1", .val .bool 256 (scalarShape C ec cond)) :: ec)
+      (("se1", .bool) :: source) ∧ PrimTy.bool = ScalarKind.boolean.prim ∧
+    256 = ScalarKind.boolean.bits := by
+  have input : RetainedBinding (.val .bool 256 []) .bool :=
+    .existing (.scalar (.ofKind .boolean [] rfl))
+  have slot := retainedBinding_scalar_conditional_head C "b" .bool 256 [] [] (.bool true) input
+  rcases (cond_conversion .boolean).2 with ⟨bad, _⟩ |
+    ⟨_, _, _, _, _, out, _, _, _, _, _, _, _, retained⟩ | ⟨_, _, _, base, name, out, _⟩
+  · cases bad
+  · cases out
+    have width : widthIn C ec cond = 256 := scalar_conditional_head_width C "b" .bool 256 [] [] _
+    rw [width] at retained
+    obtain ⟨extend, exact⟩ := retained slot
+    exact ⟨extend (.cons _ input .nil), exact .boolean rfl⟩
   · cases out
     rcases base with rfl | rfl <;> exact absurd name (by decide)
 

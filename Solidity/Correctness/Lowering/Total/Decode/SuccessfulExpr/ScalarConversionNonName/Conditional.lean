@@ -7,9 +7,12 @@ run on the initializer `r` of the unchanged declaration `T z = e`, the only assu
 Source initializer `e` is the named hypothesis `child : Typed.infer (S.at L) e = some ⟨σ, d⟩`,
 the form `ScalarKind.decl_result` and `ScalarDeclResult` consume; the plan step
 `w2e-capture-scalar-conversion-non-name` discharges it (from `w2e-scalar-initializer-child-inference`).
-No spelling premise relates `r` and `e`: the statement holds for every Source `e`, in particular for
-the decoded `T.expr r = some e`. Slot-to-Source agreement is conditional on a retained binding of
-the actual slot; the universal rational-initializer execution proof is not claimed here.
+No spelling or non-name premise is taken: the statement holds for every raw `r` and Source `e`,
+in particular for a non-name `r` with the decoded `T.expr r = some e`. Hence the Source type `σ` of
+the capture slot is the one `child` assigns, not one the run derives: the run fixes the lowered
+primitive, width (`widthIn`), rows (`scalarShape`), name and counter, and their agreement with `σ`
+(exact kind, retained-context extension) is conditional on a `RetainedBinding` of the actual slot.
+The universal rational-initializer execution proof is not claimed here.
 The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName
 open Capture
@@ -18,16 +21,18 @@ variable (C : Contract) [FreshNames]
 
 /-- Postcondition of capturing the initializer `r` (Source `e`, type `σ`) of the unchanged
 `T z = e`. Passthrough leaves the declaration as written. The fresh scalar branch records the
-exact statement, primitive (signedness), width, metadata rows, generated name and counter; the
-capture slot has the child's own Source type `σ`, so `T z = se` carries the same verdict.
-A reference capture (`sp`/`mv`) keeps the same Source verdict over its generated name. -/
+exact statement, lowered primitive (signedness), width, metadata rows, generated name and counter;
+the capture is read in Source at the child's type `σ` (given by `child`, not derived from the run),
+so `T z = se` carries the same verdict. A reference capture (`sp`/`mv`) keeps the same Source
+verdict over its generated name; its emitted statement is `Outcome.storage`/`Outcome.memory`'s. -/
 def NonNameConversion (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy)) (z : String)
     (r : RawExpr) (e : Syn .expr) (σ : STy) (locals : ECtx) (next : Nat)
     (out : SProg C × RawExpr) (locals1 : ECtx) (next1 : Nat) : Prop :=
   let y := toString (Var.fresh "se" next)
   let verdict := σ.implicit S.isBase S.mapFree k.ty
   ScalarDeclResult k S L z e verdict ∧
-  ((out = ([], r) ∧ locals1 = locals ∧ next1 = next) ∨
+  ((out = ([], r) ∧ locals1 = locals ∧ next1 = next ∧
+      (RetainedContext locals L → RetainedContext locals1 L)) ∨
     (∃ (p : PrimTy) (t : TExpr C locals.toNCtx.ctx) (v : Val C locals.toNCtx.ctx p),
       synth C locals.toNCtx r = .ok t ∧ t.toVal? = some ⟨p, v⟩ ∧
       out = ([.of locals.toNCtx (.declLocal p (.fresh "se" next) (some v))], .name y) ∧
@@ -67,7 +72,7 @@ theorem capture_scalar_nonname_conversion (k : ScalarKind) (S : Source.Ctx)
       ∃ d, Typed.infer (S.at ((w, σ) :: L)) (.ident w) = some ⟨σ, d⟩ :=
     infer_capture S L w σ (Syn.ident w).nodes.length
   cases outcome with
-  | kept => exact .inl ⟨rfl, rfl, rfl⟩
+  | kept => exact .inl ⟨rfl, rfl, rfl, id⟩
   | scalar p v synthesized fresh =>
     obtain ⟨t, synthesized, value⟩ := synthesized
     obtain ⟨d1, captured⟩ := capture (toString (Var.fresh "se" next))
