@@ -2,7 +2,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIterat
 
 /-!
 Controls for the exact loop iterations: zero iterations, `break`, `continue`, `return` inside a loop
-and a condition failure, on both sides. Source runs use the actual closed `family`; intrinsic runs
+and a condition failure (Source: the horizon timeout; intrinsic: any failing condition). Source runs use the actual closed `family`; intrinsic runs
 are `Stmt.run` of the emitted loop shape with its flags.
 -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
@@ -87,8 +87,8 @@ theorem intrinsic_exits (σ : State C []) :
       (again_exit [.there .here, .here] _ _ _
         ⟨(σ.push (t := .val .bool) false).push (t := .val .bool) true, List.prefix_refl _⟩ rfl)⟩
 
-/-- `continue`: its flag is declared `false` in the iteration, set, and dropped with the iteration's
-locals; the next head reads the condition the body left. -/
+/-- `continue` flag plumbing: declared `false` in the iteration, set by the last statement (nothing is
+skipped) and dropped with the iteration's locals; the next head reads the condition the body left. -/
 theorem intrinsic_continue (σ : State C []) :
     Stmt.run (σ.push (t := .val .bool) true)
         (.loop .auto (orderedExitGuard [] (.simple (.local .here))) continueBody) =

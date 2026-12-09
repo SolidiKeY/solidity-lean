@@ -9,10 +9,10 @@ the condition read at the actual locals and state (`readGuard`), the body result
 restore (`resume`) and the recursive continuation; `family_*` charge one horizon per visit (horizon zero is the timeout). Intrinsic
 (`loop_unfold`, `lowered_unfold`, `lowered_do_unfold`): the lowered loop is the test of its ordered
 exit flags, the condition (or the `do` first flag), one body with its local drop and the loop again
-(`again`, an exact equation, so exhaustion and divergence are placed alike); `again_exit`,
-`declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` carries a
-result relation through one body result, which enters only as `bodySimulation` (discharged by
-w3l-sim-loops with its child simulation). Named hypotheses from w3l-loop-iteration-equations: none
+(`again`; an exact equation of the fuel-free `TRun.loop`, no Source timeout is related to divergence here); `again_exit`,
+`declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` is the case split
+of a result relation on one Source body result (`againI` stays abstract); the body enters only as
+`bodySimulation` (discharged by w3l-sim-loops). Named hypotheses from w3l-loop-iteration-equations: none
 (checkpoint 9d63711d20bf was not reachable; every equation used is proved here from the definitions).
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
@@ -344,8 +344,8 @@ end Intrinsic
 section Compose
 variable {E : Env} {Γ Δ : RCtx} {α β : Type}
 
-/-- One body result on both sides. The body enters only as `bodySimulation`; each Source outcome is
-carried through the real restore (`resume`) against the intrinsic continuation (`again`). -/
+/-- One body result on both sides. The body enters only as `bodySimulation`; a case split on the
+Source outcome through the real restore (`resume`); the intrinsic continuation `againI` is abstract. -/
 theorem compose_body (Rel : SrcResult E Γ Γ → TRes β → Prop) (BodyRel : SrcResult E Γ Δ → TRes α → Prop)
     (againS : Again E Γ) (againI : TRes α → TRes β) (src : SrcResult E Γ Δ) (int : TRes α)
     (bodySimulation : BodyRel src int)
