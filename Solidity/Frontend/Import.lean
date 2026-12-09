@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Lean.Elab.Command
 import Lean.Util.Path
 import Solidity.Frontend.SolcJson
@@ -249,7 +250,7 @@ private def compileListSegments (owner : Lean.Name) (value : Expr) : TermElabM E
     count := count + 1
     if cells.size > 64 && count % 64 == 0 then
       let name ← mkFreshUserName (owner ++ `_list)
-      addAndCompile <| .defnDecl {
+      U01Telemetry.addAndCompile <| .defnDecl {
         name, levelParams := [], type := ← inferType rebuilt, value := rebuilt,
         hints := .abbrev, safety := .safe }
       rebuilt := mkConst name
@@ -278,11 +279,11 @@ private def defineImportedContract (name : Lean.Name) (contractSyntax : Syntax) 
   let certificate ← mkFreshUserName (name ++ `_inputEq)
   -- Check in the kernel directly: a metaprogram's recursive comparison of
   -- the full unsegmented table would itself exceed the elaborator's depth.
-  addDecl <| .thmDecl {
+  U01Telemetry.withKernel <| addDecl <| .thmDecl {
     name := certificate, levelParams := [],
     type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Contract) original value,
     value := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Contract) original }
-  addAndCompile <| .defnDecl {
+  U01Telemetry.addAndCompile <| .defnDecl {
     name, levelParams := [], type := mkConst ``Contract, value,
     hints := .regular 0, safety := .safe }
 
@@ -851,7 +852,7 @@ def elabSolcImport : CommandElab := fun stx => do
       let define (value : Expr) : TermElabM Lean.Name := do
         let name ← mkFreshUserName (N ++ `_sourceDecls)
         let valueTy : Expr ← inferType value
-        addAndCompile <| .defnDecl {
+        U01Telemetry.addAndCompile <| .defnDecl {
           name
           levelParams := []
           type := valueTy
@@ -1036,15 +1037,15 @@ def elabSolcImport : CommandElab := fun stx => do
   let reportValue ← liftTermElabM do
     let value ← compileListSegments rep originalReport
     let certificate ← mkFreshUserName (rep ++ `_inputEq)
-    addDecl <| .thmDecl {
+    U01Telemetry.withKernel <| addDecl <| .thmDecl {
       name := certificate, levelParams := [],
       type := mkApp3 (mkConst ``Eq [1]) rowsTy originalReport value,
       value := mkApp2 (mkConst ``Eq.refl [1]) rowsTy originalReport }
     pure value
-  liftCoreM <| addAndCompile <| .defnDecl {
+  liftCoreM <| U01Telemetry.addAndCompile <| .defnDecl {
     name := rep, levelParams := [], type := rowsTy, value := reportValue,
     hints := .abbrev, safety := .safe }
-  liftCoreM <| addAndCompile <| .defnDecl {
+  liftCoreM <| U01Telemetry.addAndCompile <| .defnDecl {
     name := rep ++ `provenance, levelParams := [], type := mkConst ``Source.Provenance,
     value := toExpr provenance,
     hints := .abbrev, safety := .safe }

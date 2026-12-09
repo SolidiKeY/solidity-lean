@@ -1,0 +1,1 @@
+| `Tools/U01Telemetry.lean` | Opt-in per-worker U01 phase events and kernel submission/completion scopes; partial command-stream coverage, separate from admission, verdict and process-lifetime measurement. |
