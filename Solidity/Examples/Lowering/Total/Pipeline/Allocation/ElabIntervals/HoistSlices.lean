@@ -75,6 +75,36 @@ example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors 
     (e v : RawExpr) (he : e.foldConst = .ok (.call "#sliceCopy" [v])) :
     Above n (hoistWith D r e) := hoistWith_sliceCopy_above D n r hr e v he
 
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (b i : RawExpr) (width : Nat)
+    (he : e.foldConst = .ok (.call "#bytesIndex" [b, i, .num width])) :
+    Above n (hoistWith D r e) := hoistWith_bytesIndex_above D n r hr e b i width he
+
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (off len k past : RawExpr)
+    (he : e.foldConst = .ok (.call "#sliceIndex" [off, len, k, past])) :
+    Above n (hoistWith D r e) := hoistWith_sliceIndex_above D n r hr e off len k past he
+
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (v k : RawExpr)
+    (he : e.foldConst = .ok (.call "#sliceAt" [v, k])) :
+    Above n (hoistWith D r e) := hoistWith_sliceAt_above D n r hr e v k he
+
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (v : RawExpr)
+    (he : e.foldConst = .ok (.call "#sliceLength" [v])) :
+    Above n (hoistWith D r e) := hoistWith_sliceLength_above D n r hr e v he
+
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (v : RawExpr) (rest : List RawExpr)
+    (he : e.foldConst = .ok (.call "#sliceDecode" (v :: rest))) :
+    Above n (hoistWith D r e) := hoistWith_sliceDecode_above D n r hr e v rest he
+
+example [FreshNames] (D : Contract) (n : Nat) (r : ElabRec D) (hr : HoistFloors D n r)
+    (e : RawExpr) (args : List RawExpr)
+    (he : e.foldConst = .ok (.call "#array" args)) :
+    Above n (hoistWith D r e) := hoistWith_array_above D n r hr e args he
+
 /-- A callback that rewinds the counter cannot supply the required floor. -/
 example : ¬ Above 5 (do modify fun (Γ, _) => (Γ, 0); (pure () : ElabM Unit)) := by
   intro h
