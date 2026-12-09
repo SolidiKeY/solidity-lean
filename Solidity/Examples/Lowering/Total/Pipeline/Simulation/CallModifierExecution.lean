@@ -71,9 +71,10 @@ example (G : Glob E) (F : Fr) (m evT evF evA : Decl) (hT : evT.paramTys E = some
       (fn setRet [inv m true, inv m false]) rfl state).1 = .ok (.cons (.bool true) .nil) := by
   rfl
 
-/-- Their events: arguments bound in order (outer `T`, inner `F`), the inner
-code after `_` before the outer's. (The final `fnLocals` projection exceeds the
-default elaboration budget here; the full-state controls check the restore.) -/
+/-- Their events: each modifier entered on its own argument (outer `T`, inner
+`F`) before the body, both codes after `_` after it (one event `A` each, so
+their relative order is not observed). The final `fnLocals` projection exceeds
+the default elaboration budget; only the one-modifier controls check the restore. -/
 example (G : Glob E) (F : Fr) (m evT evF evA : Decl) (hT : evT.paramTys E = some [])
     (hF : evF.paramTys E = some []) (hA : evA.paramTys E = some []) (state : St E) :
     let G' := glob G (modifier (branching evT evF evA hT hF hA))
@@ -91,7 +92,7 @@ def toggle (ev : Decl) (h : ev.paramTys E = some []) : RItems E [.bool] false .b
 
 /-- A placeholder run twice, legacy: the second run resumes on the first's
 function locals, so `r` toggles back to `false`; viaIR: each run resumes on the
-retained locals with `r` zeroed, so `r` ends `true`. -/
+retained entry locals (`r = false`, so zeroing is not observed), so `r` ends `true`. -/
 example (G : Glob E) (F : Fr) (m ev : Decl) (h : ev.paramTys E = some []) (state : St E) :
     (runMods (glob G (modifier twice)) F 16 (fn (toggle ev h) [inv m true]) rfl state).1 =
       .ok (.cons (.bool false) .nil) := by
