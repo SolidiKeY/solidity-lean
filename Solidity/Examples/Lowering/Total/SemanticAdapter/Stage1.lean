@@ -3,7 +3,8 @@ import Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement
 
 /-! Interface checks for the Stage 1 policy statement. The landed annotated,
 recursive and intrinsic policies discharge their side laws with the existing
-laws, and a real intrinsic false guard exercises both certificate directions.
+laws, and an intrinsic self-certificate on a real false guard exercises both
+directions of the interface.
 No full Stage 1 instance, association or canonical binding is supplied. -/
 namespace Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1
 
@@ -65,8 +66,9 @@ private def intrinsicSelf {C Γ} (p : Blk C Γ) :
   CoupledRefinement.ofExhaustion (PassCorrect.refl _) (intrinsicTarget_forget p) (intrinsicTarget_forget p)
     (fun _ _ _ _ _ => rfl) (fun _ n _ _ _ _ => ⟨n, trivial, trivial, rfl⟩)
 
-/-- Both Stage 1 directions on the actual intrinsic false guard: the forward
-direction keeps the shared resource translation and the exhausted terminal,
+/-- Both Stage 1 directions on the actual intrinsic false guard, through a
+target self-certificate (identity translation, not a Source certificate): the
+forward direction keeps the shared resource map and the exhausted terminal,
 and the backward direction recovers the exhausted terminal; the shared
 abstraction is sound and onto. -/
 theorem falseGuard_both {C Γ} (t : State C Γ) (n : Nat) :

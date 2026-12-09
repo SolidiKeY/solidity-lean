@@ -10,7 +10,7 @@ not implied. No instance is supplied. -/
 namespace Solidity.Correctness.Lowering.Total.SemanticAdapter.Stage1
 
 open Solidity.Roadmap Solidity.Roadmap.G49Final
-open DraftV3 (Outcome forget Policy comparison CoupledRefinement)
+open DraftV3 (Outcome forget Policy CoupledRefinement)
 open AnnotationInputProposal (Specification ProposedContract RetainedObligations)
 
 /-- One side of the policy: every environment is allowed and every horizon is
@@ -136,8 +136,9 @@ theorem envOnto (c : CoupledRefinement sl tl sr tr) (e : SE) (allowed : sl.allow
 end
 
 /-- The annotation-preserving proposal projects to the Stage 1 statement:
-every field is retained, and the bound's coupled certificates are kept while
-its simulation witnesses are dropped. -/
+every Stage 1 field is retained and the bound's coupled certificates are kept.
+The Stage 2 fields (V1, full domain, association, decoder, initial matching,
+relation) and the bound's simulation witnesses are dropped. -/
 theorem ofProposed {spec : Specification}
     {rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C}
     {b : SemanticBoundary} {i : RawSourceInterpretation}
