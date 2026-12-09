@@ -1,0 +1,110 @@
+import Solidity.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Calculus.Logic
+
+/-! Snapshot controls only, not a port or admission of the frozen ERC20 input. -/
+namespace Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+
+open Solidity.Frontend.AdditionalConstructorInitializationV1
+
+private def C : Contract := { vars := [
+  ("name", .ref BytesRef), ("symbol", .ref BytesRef),
+  ("decimals", .prim .uint), ("totalSupply", .prim .uint),
+  ("balanceOf", .ref (.mapping .uint (.prim .uint))),
+  ("allowance", .ref (.mapping .uint (.ref (.mapping .uint (.prim .uint)))))] }
+
+private def layout : Layout C := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private def inputs : State C Inputs := {
+  storage := Storage.init C
+  H := [BytesRef, BytesRef]
+  heap := (⟨[⟨65, rfl⟩, ⟨66, rfl⟩], by decide⟩,
+           ⟨[⟨90, rfl⟩], by decide⟩, ())
+  env := (⟨255, rfl⟩, some ⟨1, rfl⟩, some ⟨0, rfl⟩, ()) }
+
+private def inspectState (σ : State C []) : Option (List Int) := do
+  let name : Tm C [] (.path (.ref BytesRef)) := .app0 (.root "name" layout.name)
+  let symbol : Tm C [] (.path (.ref BytesRef)) := .app0 (.root "symbol" layout.symbol)
+  let index : Tm C [] (.val .uint) := .app0 (.lit ⟨0, rfl⟩)
+  let n ← (Tm.app2 .len (.app0 .storage) name).eval σ
+  let s ← (Tm.app2 .len (.app0 .storage) symbol).eval σ
+  let a ← (Tm.app2 .find (.app0 .storage) (.app2 (.at (.arr .dyn)) name index)).eval σ
+  let b ← (Tm.app2 .find (.app0 .storage) (.app2 (.at (.arr .dyn)) symbol index)).eval σ
+  return [n.val, s.val, a.val, b.val]
+
+private def inspect (st : Storage C) : Option (List Int) :=
+  inspectState { State.init C with storage := st }
+
+-- Distinct inputs expose exchanged indices and overwritten roots.
+#guard ((snapshot layout).eval inputs >>= inspect) == some [2, 1, 65, 90]
+
+-- Aliasing is included: both parameters may refer to the first array.
+private def aliased : State C Inputs :=
+  inputs.setLocal (.there .here) (some ⟨0, rfl⟩)
+#guard ((snapshot layout).eval aliased >>= inspect) == some [2, 2, 65, 65]
+
+-- The unchanged initialized-reference domain must reject either unset input.
+#guard ((snapshot layout).eval (inputs.setLocal (.there .here) none)).isNone
+#guard ((snapshot layout).eval (inputs.setLocal (.there (.there .here)) none)).isNone
+
+-- A saved snapshot is independent of later mutations of its source heap.
+private def changed : State C Inputs :=
+  { inputs with heap := (⟨[⟨88, rfl⟩], by decide⟩, ⟨[⟨89, rfl⟩], by decide⟩, ()) }
+#guard ((snapshot layout).eval changed >>= inspect) == some [1, 1, 88, 89]
+#guard ((snapshot layout).eval inputs >>= fun saved =>
+  inspectState { changed with storage := saved, env := () }) == some [2, 1, 65, 90]
+
+private def emptyName : State C Inputs :=
+  { inputs with heap := (⟨[], by decide⟩, ⟨[⟨90, rfl⟩], by decide⟩, ()) }
+#guard ((snapshot layout).eval emptyName >>= fun saved =>
+  let σ : State C [] := { State.init C with storage := saved }
+  ((Tm.app2 .len (.app0 .storage) (.app0 (.root "name" layout.name))).eval σ).map
+    (fun n => n.val)) == some 0
+
+
+-- The ghost update captures decimals and the original snapshot in the intended order.
+#guard ((ghostUpdate layout).applyV inputs |>.map
+  (fun p => (p.2 (.val .uint) .here).val)) == some 255
+#guard ((ghostUpdate layout).applyV inputs >>= fun p =>
+  inspect (p.2 .old (.there .here))) == some [2, 1, 65, 90]
+
+/-- The approved ghost capture succeeds for every initialized input pair and
+leaves the global state unchanged; no constructor admission is asserted. -/
+example {B : Contract} (layout : Layout B) (σ : State B Inputs)
+    (h : holds σ (Fml.refInputs B Inputs)) :
+    ∃ locals, (ghostUpdate layout).applyV σ = some (σ.globG, locals) := by
+  obtain ⟨saved, hs⟩ := snapshot_total layout σ h
+  apply Upd.applyV_of_globT
+  simp only [ghostUpdate, Upd.globT, Rhs.eval, hs, Option.bind_some]
+  rfl
+
+/-- A copied input reads back exactly after writing a default byte-array root. -/
+example {B : Contract} {H : HTy} (heap : Heap H) (r : HRef H BytesRef)
+    (name : Name) (root : B.rootType name = some (.ref BytesRef)) :
+    let copy := MVal.copyMToSt heap (T := .ref BytesRef) r
+    ((Storage.init B).write (SRef.ofRoot name root) copy).bind
+      (fun st => st.find (SRef.ofRoot name root)) = some copy := by
+  dsimp only
+  simp only [Storage.write, SVal.isPrim, Ty.isPrimitive, Bool.false_eq_true, if_false,
+    Storage.find, Storage.init, SRef.ofRoot, SVal.find_nil, SFields.dflt_get,
+    default_overlay_copy, Storage.save, SVal.save, Option.bind_eq_bind, Option.bind_some,
+    SFields.get_set_same]
+
+/-- The approved postcondition forces zero allowance for arbitrary uint256 keys,
+including values outside the address range. This is not a constructor theorem. -/
+example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
+    (decimals : Idx Γ (.val .uint)) (before : Idx Γ .old)
+    (h : holds σ (postcondition layout decimals before))
+    (owner spender : PrimTy.uint.Denote) :
+    (Tm.app2 .find (.app0 .storage)
+      (.app2 (.at .map)
+        (.app2 (.at .map) (.app0 (.root "allowance" layout.allowance))
+          (.pvV (.there .here))) (.pvV .here)) :
+      Tm B (.val .uint :: .val .uint :: Γ) (.val .uint)).denote
+        ((σ.push (t := .val .uint) owner).push (t := .val .uint) spender) =
+      some ⟨0, rfl⟩ :=
+  h.2.2.2.2.2 owner spender
+
+-- Alias instantiation: no distinct-reference premise is required.
+example := copied_roots_readback layout inputs.heap ⟨0, rfl⟩ ⟨0, rfl⟩
+
+end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1

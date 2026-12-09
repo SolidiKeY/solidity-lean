@@ -269,6 +269,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/PrimitivePackets/PanicBytes.lean` | [packet-panic.md](evm-compiler.d/packet-panic.md) |  |
 | `Evm/Transient.lean` | [sf5-transient-bank-model.md](evm-compiler.d/sf5-transient-bank-model.md) |  |
 | `Evm/TransientExamples.lean` | [sf5-transient-bank-model.md](evm-compiler.d/sf5-transient-bank-model.md) |  |
+| `Evm/WideStack.lean` | [sf5-wide-stack-legal-emitter.md](evm-compiler.d/sf5-wide-stack-legal-emitter.md) |  |
+| `Evm/WideStackExamples.lean` | [sf5-wide-stack-legal-emitter.md](evm-compiler.d/sf5-wide-stack-legal-emitter.md) |  |
 | `Backend/Payments/CoreExact.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
 | `Backend/Payments/CompilerExact.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
 | `Backend/Payments/Versioned.lean` | [v14-g43.md](evm-compiler.d/v14-g43.md) |  |
