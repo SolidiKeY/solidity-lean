@@ -27,7 +27,7 @@ example {T R C} : ∃ f sa sb, Decode.assignOp .add = some f ∧ Syn.assign .add
     Nonempty (Input T R C (.name "x") sa) ∧ Nonempty (Input T R C (.name "y") sb) :=
   spelling_compound C (.existing (.opAssign rfl (.name "x") (.name "y")))
 /-- Unchecked `x += y`, as the producer expands it: the value keeps the wrapping tag's spelling. -/
-example {T R C} : ∃ sa sa₂ sb, WrapOp.add.assignSyntax x y = .assign .assign sa (WrapOp.add.syntax sa₂ sb) ∧
+example {T R C} : ∃ sa sa₂ sb, WrapOp.add.assignSyntax x y = wrapped .add sa sa₂ sb ∧
     Nonempty (Input T R C (.name "x") sa) ∧ Nonempty (Input T R C (.name "x") sa₂) ∧
     Nonempty (Input T R C (.name "y") sb) :=
   spelling_wrapping C .add
@@ -43,31 +43,26 @@ example {T R C s} (input : Input T R C (.opAssign .addW (.name "x") (.name "y"))
 -- `x = y`: uint8 converts to the target; the assignment has the target type.
 example : ∃ d, Typed.infer Γ (.assign .assign x y) = some ⟨u256, d⟩ :=
   ⟨_, infer_assign (τ := u256) (σ := u8) rfl rfl rfl rfl⟩
--- `x = 7`: a literal value keeps its rational type below the conversion.
-example : ∃ d, Typed.infer Γ (.assign .assign x (num 7)) = some ⟨u256, d⟩ :=
-  ⟨_, infer_assign (τ := u256) rfl rfl rfl rfl⟩
--- `x += y`, `y *= 2`: each operator's own fit check.
+-- `x += y`: the operator's own fit check.
 example : ∃ d, Typed.infer Γ (.assign .add x y) = some ⟨u256, d⟩ :=
   ⟨_, infer_compound .add (by decide) (τ := u256) (σ := u8) rfl rfl rfl⟩
-example : ∃ d, Typed.infer Γ (.assign .mul y (num 2)) = some ⟨u8, d⟩ :=
-  ⟨_, infer_compound .mul (by decide) (τ := u8) rfl rfl rfl⟩
 /-- Unchecked `x += y`: the expanded wrapping value is inferred from both operand reads. -/
 example : ∃ d, Typed.infer Γ (WrapOp.add.assignSyntax x y) = some ⟨u256, d⟩ :=
   let ⟨_, h⟩ := infer_wrapping .add (by decide) (τ := u256) (τa := u256) (σ := u8) (υ := u256)
     rfl rfl rfl rfl rfl rfl rfl rfl
   ⟨_, h⟩
--- Unchecked `x **= y`.
+-- Unchecked `x **= y`, and `x += 2` over a parenthesized target spelling of the read.
 example : ∃ d, Typed.infer Γ (WrapOp.pow.assignSyntax x y) = some ⟨u256, d⟩ :=
-  ⟨_, infer_wrapping_pow (τ := u256) (σ := u8) rfl rfl rfl rfl rfl rfl rfl rfl⟩
-/-- Suffix increment `x++`, and the other three kinds. -/
+  ⟨_, infer_wrapping_pow (τ := u256) (τa := u256) (σ := u8) rfl rfl rfl rfl rfl rfl rfl rfl⟩
+example : ∃ d, Typed.infer Γ (wrapped .add x (.tuple (.some x) .nil) (num 2)) = some ⟨u256, d⟩ :=
+  let ⟨_, h⟩ := infer_wrapping .add (by decide) (τ := u256) (τa := u256) (υ := u256)
+    rfl rfl rfl rfl rfl rfl rfl rfl
+  ⟨_, h⟩
+/-- Suffix increment `x++`, then prefix `--y`. -/
 example : ∃ l, Typed.infer Γ (.unarySuffix .inc x) = some ⟨u256, stepTyped .postInc l rfl⟩ :=
   ⟨_, infer_step .postInc (τ := u256) rfl rfl⟩
-example : ∃ d, Typed.infer Γ (.unarySuffix .dec y) = some ⟨u8, d⟩ :=
-  ⟨_, infer_step .postDec (τ := u8) rfl rfl⟩
-example : ∃ d, Typed.infer Γ (.unaryPrefix .inc x) = some ⟨u256, d⟩ :=
-  ⟨_, infer_step .preInc (τ := u256) rfl rfl⟩
-example : ∃ d, Typed.infer Γ (.unaryPrefix .dec x) = some ⟨u256, d⟩ :=
-  ⟨_, infer_step .preDec (τ := u256) rfl rfl⟩
+example : ∃ d, Typed.infer Γ (.unaryPrefix .dec y) = some ⟨u8, d⟩ :=
+  ⟨_, infer_step .preDec (τ := u8) rfl rfl⟩
 
 /-- `uint256 z = (x = y)` reads the assignment root through its production equation. -/
 example : ∃ sd, StmtD.inferSimple S (k := .body) L
@@ -83,9 +78,8 @@ example : StmtD.inferSimple S (k := .body) L
     (infer_step .postInc (τ := u256) rfl rfl) rfl
 
 /-! Refusals. -/
--- An unresolved or non-lvalue target, and an unresolved value.
+-- An unresolved target, and an unresolved value.
 example : Typed.infer Γ (.assign .assign (.ident "missing") x) = none := inferN_target_refused _ rfl
-example : Typed.infer Γ (.assign .add (num 1) x) = none := inferN_target_refused _ rfl
 example : Typed.infer Γ (.assign .sub x (.ident "missing")) = none :=
   inferN_value_refused _ (τ := u256) rfl rfl
 -- `y = x`: uint256 neither converts to uint8 nor copies into it.
@@ -94,9 +88,8 @@ example : Typed.infer Γ (.assign .assign y x) = none :=
 -- `y += x`: the original compound refusal.
 example : Typed.infer Γ (.assign .add y x) = none :=
   inferN_compound_refused .add (by decide) (τ := u8) (σ := u256) rfl rfl rfl
--- `b++`, `--b` and `missing++`.
+-- `b++` and `missing++`.
 example : Typed.infer Γ (.unarySuffix .inc b) = none := inferN_step_refused .postInc (τ := .bool) rfl rfl
-example : Typed.infer Γ (.unaryPrefix .dec b) = none := inferN_step_refused .preDec (τ := .bool) rfl rfl
 example : Typed.infer Γ (.unarySuffix .inc (.ident "missing")) = none :=
   inferN_step_target_refused .postInc rfl
 

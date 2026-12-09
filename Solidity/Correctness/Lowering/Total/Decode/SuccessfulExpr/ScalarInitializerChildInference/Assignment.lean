@@ -20,11 +20,12 @@ variable {T : Tables} {R : Registry} (C : Contract)
 /-- The production predecessor fuel of a root: `Typed.infer` runs it at `nodes.length + 1`. -/
 abbrev fuel (s : Syn .expr) : Nat := s.nodes.length
 
-/-- The wrapped value `a op b` is read at `fuel`; its two operands one unit lower. -/
-abbrev operandFuel (op : WrapOp) (a b : Syn .expr) : Nat := fuel (op.assignSyntax a b) - 1
+/-- The producer's expansion of a wrapping compound; target and left operand may be spelled
+apart (`spelling_wrapping`), and `op.assignSyntax a b` is the case `a₂ = a`. -/
+abbrev wrapped (op : WrapOp) (a a₂ b : Syn .expr) : Syn .expr := .assign .assign a (op.syntax a₂ b)
 
-theorem fuel_wrapping (op : WrapOp) (a b : Syn .expr) :
-    fuel (op.assignSyntax a b) = operandFuel op a b + 1 := rfl
+/-- The wrapped value is read at `fuel`; its two operands one unit lower. -/
+abbrev operandFuel (op : WrapOp) (a a₂ b : Syn .expr) : Nat := fuel (wrapped op a a₂ b) - 1
 
 /-- Canonical Source spelling of the four raw increment/decrement kinds. -/
 def stepSyntax : IncDec → Syn .expr → Syn .expr
@@ -70,7 +71,7 @@ theorem spelling_wrapped {o : BinOp} {a b : RawExpr} {s : Syn .expr}
 /-- The producer's expansion `a = a op b` of a wrapping compound keeps the tag in the value. -/
 theorem spelling_wrapping (op : WrapOp) {a a₂ b : RawExpr} {s : Syn .expr}
     (input : Input T R C (.assign a (.binop op.raw a₂ b)) s) :
-    ∃ sa sa₂ sb, s = .assign .assign sa (op.syntax sa₂ sb) ∧ Nonempty (Input T R C a sa) ∧
+    ∃ sa sa₂ sb, s = wrapped op sa sa₂ sb ∧ Nonempty (Input T R C a sa) ∧
       Nonempty (Input T R C a₂ sa₂) ∧ Nonempty (Input T R C b sb) := by
   obtain ⟨sa, sv, rfl, ha, ⟨hv⟩⟩ := spelling_assign C input
   obtain ⟨op', sa₂, sb, raw, rfl, ha₂, hb⟩ := spelling_wrapped C (by cases op <;> rfl) hv
@@ -87,7 +88,7 @@ theorem spelling_step {k : IncDec} {a : RawExpr} {s : Syn .expr}
 
 /-! ## Root equations at the production fuel -/
 section Infer
-variable {Γ : Source.Ctx} {n : Nat} {a b : Syn .expr} {τ τa σ υ : STy}
+variable {Γ : Source.Ctx} {n : Nat} {a a₂ b : Syn .expr} {τ τa σ υ : STy}
 
 /-- `a = b`: the value converts implicitly to the target type; the result has the target type. -/
 theorem infer_assign {l : LVal Γ a τ} {d : Typed Γ b σ}
@@ -117,42 +118,43 @@ theorem infer_compound (op : Source.AssignOp) (compound : op ≠ .assign)
   inferN_compound op compound target value fits
 
 /-- Unchecked `a += b`, `a -= b`, `a *= b`: the expanded value is inferred from the two operand
-reads one fuel unit below the root's children, then converted to the target type. -/
+reads one fuel unit below the root's children, then converted to the target type. The value
+derivation is the one `inferN_wrappingArithmetic` selects. -/
 theorem infer_wrapping (op : WrapOp) (arithmetic : op ≠ .pow)
-    {l : LVal Γ a τ} {da : Typed Γ a τa} {db : Typed Γ b σ}
-    (target : LVal.inferN (fuel (op.assignSyntax a b)) Γ a = some ⟨τ, l⟩)
-    (left : Typed.inferN (operandFuel op a b) Γ a = some ⟨τa, da⟩)
-    (right : Typed.inferN (operandFuel op a b) Γ b = some ⟨σ, db⟩)
-    (constant : (op.syntax a b).const = none)
+    {l : LVal Γ a τ} {da : Typed Γ a₂ τa} {db : Typed Γ b σ}
+    (target : LVal.inferN (fuel (wrapped op a a₂ b)) Γ a = some ⟨τ, l⟩)
+    (left : Typed.inferN (operandFuel op a a₂ b) Γ a₂ = some ⟨τa, da⟩)
+    (right : Typed.inferN (operandFuel op a a₂ b) Γ b = some ⟨σ, db⟩)
+    (constant : (op.syntax a₂ b).const = none)
     (common : STy.common? Γ.isBase Γ.mapFree τa σ = some υ) (numeric : υ.isNumeric = true)
     (converts : υ.implicit Γ.isBase Γ.mapFree τ = true)
     (allowed : Γ.assignRefused τ a = false) :
-    ∃ d, Typed.infer Γ (op.assignSyntax a b) = some ⟨τ, .assign l d converts allowed⟩ :=
+    ∃ d, Typed.infer Γ (wrapped op a a₂ b) = some ⟨τ, .assign l d converts allowed⟩ :=
   let ⟨d, value⟩ := inferN_wrappingArithmetic op arithmetic left right constant common numeric
-  ⟨d, inferN_wrappingAssign op target value converts allowed⟩
+  ⟨d, inferN_assign target value converts allowed⟩
 
 /-- A wrapping value that folds to a constant keeps Source's constant-first branch. -/
 theorem infer_wrapping_const (op : WrapOp) {q : Source.Q} {l : LVal Γ a τ}
-    (target : LVal.inferN (fuel (op.assignSyntax a b)) Γ a = some ⟨τ, l⟩)
-    (constant : (op.syntax a b).const = some q)
+    (target : LVal.inferN (fuel (wrapped op a a₂ b)) Γ a = some ⟨τ, l⟩)
+    (constant : (op.syntax a₂ b).const = some q)
     (converts : (STy.rational q).implicit Γ.isBase Γ.mapFree τ = true)
     (allowed : Γ.assignRefused τ a = false) :
-    ∃ d, Typed.infer Γ (op.assignSyntax a b) = some ⟨τ, .assign l d converts allowed⟩ :=
-  let ⟨d, value⟩ := inferN_wrappingConst (n := operandFuel op a b) op constant
-  ⟨d, inferN_wrappingAssign op target value converts allowed⟩
+    ∃ d, Typed.infer Γ (wrapped op a a₂ b) = some ⟨τ, .assign l d converts allowed⟩ :=
+  let ⟨d, value⟩ := inferN_wrappingConst (n := operandFuel op a a₂ b) op constant
+  ⟨d, inferN_assign target value converts allowed⟩
 
 /-- Unchecked power compound: integer base, amount exponent, not both constant. -/
-theorem infer_wrapping_pow {l : LVal Γ a τ} {da : Typed Γ a τ} {db : Typed Γ b σ}
-    (target : LVal.inferN (fuel (WrapOp.pow.assignSyntax a b)) Γ a = some ⟨τ, l⟩)
-    (left : Typed.inferN (operandFuel .pow a b) Γ a = some ⟨τ, da⟩)
-    (right : Typed.inferN (operandFuel .pow a b) Γ b = some ⟨σ, db⟩)
-    (integer : τ.shiftTy.isInt = true) (amount : σ.isAmount = true)
-    (both : (a.const.isSome && b.const.isSome) = false)
-    (converts : τ.shiftTy.implicit Γ.isBase Γ.mapFree τ = true)
+theorem infer_wrapping_pow {l : LVal Γ a τ} {da : Typed Γ a₂ τa} {db : Typed Γ b σ}
+    (target : LVal.inferN (fuel (wrapped .pow a a₂ b)) Γ a = some ⟨τ, l⟩)
+    (left : Typed.inferN (operandFuel .pow a a₂ b) Γ a₂ = some ⟨τa, da⟩)
+    (right : Typed.inferN (operandFuel .pow a a₂ b) Γ b = some ⟨σ, db⟩)
+    (integer : τa.shiftTy.isInt = true) (amount : σ.isAmount = true)
+    (both : (a₂.const.isSome && b.const.isSome) = false)
+    (converts : τa.shiftTy.implicit Γ.isBase Γ.mapFree τ = true)
     (allowed : Γ.assignRefused τ a = false) :
-    Typed.infer Γ (WrapOp.pow.assignSyntax a b) =
+    Typed.infer Γ (wrapped .pow a a₂ b) =
       some ⟨τ, .assign l (.exp rfl da db integer amount both) converts allowed⟩ :=
-  inferN_powW_assign target left right integer amount both converts allowed
+  inferN_assign target (inferN_powW left right integer amount both) converts allowed
 
 /-- The derivation Source selects for each increment/decrement kind. -/
 def stepTyped (k : IncDec) (l : LVal Γ a τ) (numeric : τ.isNumeric = true) :
@@ -214,7 +216,8 @@ theorem inferN_step_target_refused (k : IncDec) (target : LVal.inferN n Γ a = n
 theorem inferN_step_refused (k : IncDec) {l : LVal Γ a τ}
     (target : LVal.inferN n Γ a = some ⟨τ, l⟩) (numeric : τ.isNumeric = false) :
     Typed.inferN (n + 1) Γ (stepSyntax k a) = none := by
-  cases k <;> (show (LVal.inferN n Γ a >>= _) = _; simp [target, numeric])
+  cases k <;> first | exact inferN_suffix_refused _ target numeric |
+    (show (LVal.inferN n Γ a >>= _) = _; simp [target, numeric])
 
 end Infer
 
@@ -232,8 +235,8 @@ theorem annotated_assign (l : LVal Γ a τ) (d : Typed Γ b σ)
     let rhs := (⟨d.toR, mr⟩ : Expr Γ.env Γ.tys σ).convert ambient (.inl converts)
     let built := Expr.assign ambient lhs rhs
     built.erase = (Typed.assign l d converts allowed).toR ∧ built.at [1] = some ⟨τ, rhs⟩ ∧
-      built.mode [] = ambient ∧ (∀ path, built.mode (0 :: path) = ml path) ∧
-      (∀ path, built.mode (1 :: 0 :: path) = mr path) ∧
+      built.mode [] = ambient ∧ built.mode [1] = ambient ∧
+      (∀ path, built.mode (0 :: path) = ml path) ∧ (∀ path, built.mode (1 :: 0 :: path) = mr path) ∧
       ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (k : Nat)
         (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
         built.eval G F (k + 1) plan known = Source.withLibraryCalldata known τ (do
@@ -242,11 +245,12 @@ theorem annotated_assign (l : LVal Γ a τ) (d : Typed Γ b σ)
           let x ← Source.getV v
           Source.writeLoc {F with checked := ambient} k loc x
           pure (.val x)) :=
-  ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, fun G F k plan known =>
+  ⟨rfl, Expr.assign_rhs .., rfl, rfl, fun _ => rfl, fun _ => rfl, fun G F k plan known =>
     Expr.eval_assign G F k ambient _ _ plan known⟩
 
-/-- Copy and compound assignment keep the unconverted value slot at its own type; their
-complete actions are `Expr.eval_assignCopy` and `Expr.eval_compound` on these nodes. -/
+/-- Copy and compound assignment keep the unconverted value slot at its own type and every
+child mode. No evaluation equation is restated here: `Expr.eval_assignCopy` and
+`Expr.eval_compound` apply to exactly these nodes. -/
 theorem annotated_value_slot (l : LVal Γ a τ) (d : Typed Γ b σ) (ml mr : Mode) (ambient : Bool) :
     let lhs : LValue Γ.env Γ.tys τ := ⟨l.toR, ml⟩
     let rhs : Expr Γ.env Γ.tys σ := ⟨d.toR, mr⟩
@@ -293,8 +297,8 @@ def Captured [FreshNames] (e : RawExpr) (locals : ECtx) (next : Nat) (memo : Cal
   memo' = memo ∧ Capture.Outcome C e locals next out locals' next' ∧
     Capture.ContextOutcome C e locals next out locals' next'
 
-/-- A captured raw assignment: producer outcome, canonical spelling, and the root equation in
-the production context from the named child equations. -/
+/-- A captured raw assignment: the run fixes the producer outcome; independently of the run,
+the carrier fixes the spelling and the child equations the root equation. -/
 theorem capture_assign [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     {a b : RawExpr} {s : Syn .expr} (input : Input T R C (.assign a b) s)
     {scope locals next memo out locals' next' memo'}
@@ -314,7 +318,7 @@ theorem capture_assign [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     sa, sb, eq, ha, hb, fun target value converts allowed =>
       infer_assign target value converts allowed⟩
 
-/-- A captured increment/decrement, likewise from the target's lvalue equation. -/
+/-- A captured increment/decrement, likewise; the equation does not depend on the run. -/
 theorem capture_step [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     {k : IncDec} {a : RawExpr} {s : Syn .expr} (input : Input T R C (.incDec k a) s)
     {scope locals next memo out locals' next' memo'}
@@ -332,7 +336,9 @@ theorem capture_step [FreshNames] (S : Source.Ctx) (L : List (String × STy))
 
 /-- Actual hoisting of a compound initializer: the residual is the effect-free target after
 exactly the statement callback, and the original root is inferred from its child equations
-with the operator's fit check; a failed fit is the original refusal. -/
+with the operator's fit check; a failed fit is the original refusal. Wrapping operators have
+no such carrier (`spelling_compound_wrapping_refused`): master's `wrapping_producer_infers`
+covers their production. -/
 theorem hoist_compound [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     (rc : ElabRec C) {e l r : RawExpr} {op : BinOp} {s : Syn .expr}
     (folded : e.foldConst = .ok (.opAssign op l r)) (input : Input T R C (.opAssign op l r) s)
