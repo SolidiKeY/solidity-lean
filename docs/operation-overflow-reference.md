@@ -1441,3 +1441,20 @@ original context/state/address/index/type, preserving the complete returned stat
 on success and error. This helper law is not independent annotation association.
 Active heap-space dispatch, aggregate writes, recursive copying and the closed
 evaluator/observation/fuel/resource laws remain owed; these exports remain unfrozen.
+
+
+### Heap-local aggregate scalar writes (unfrozen)
+
+`Candidate.SData.setElement` and `HeapView.setElement` replace an already evaluated
+scalar at an already evaluated address/index. Array bounds precede supplied-value
+type checking; structs retain `setNth` errors. No old scalar extraction is performed.
+Failure retains the complete effective heap. Successful preparation retains the
+selected aggregate type, which derives the final `HeapView.put` check and exactly
+one replacement. The allocation counter, other addresses and heap-local reachability
+are preserved; pending replacement values are not projected. Array readback is exact.
+`setElement_original_failure` compares actual `Source.memSet` failure and its complete
+unchanged state when the selected original object's preparation fails. Its local
+lookup/failure hypotheses are not parent admission conditions. Successful original
+write correspondence still requires a relation between staged aggregate contents and
+original data, not structural equality of their representations. Recursive copy,
+active-space dispatch, complete evaluator/observation correspondence and adoption remain owed.
