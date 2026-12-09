@@ -1338,4 +1338,26 @@ private theorem prepared_entry_no_success [FreshNames] (body : List RawStmt)
     rcases output with ⟨⟨⟨P, e⟩, after⟩, afterMemo⟩
     cases h : P.isEmpty <;> simp only [h, Bool.false_eq_true, if_false, if_true] <;> exact ⟨_, rfl⟩
 
+/-- For this unchecked Solidity loop, candidate refusal forces private choice to the original entry.
+The original receives the initial snapshot; its success feeds the complete output to `next`,
+while its failure retains the candidate error. No original success or termination is asserted. -/
+private theorem signed_loop_choice_then [FreshNames] (body : List RawStmt)
+    {α : Type} (next : SProg probeContract → ElabM α) (counter : Nat) (memo : CallMemo) :
+    let ss : List RawStmt :=
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+    let sc : ElabScope := { funs := [], unchecked := true }
+    let st : ECtx × Nat := ([("a", .val .int), ("b", .val .int)], counter)
+    ∃ err, UncheckedQuotRemProducerV2.elabStmtsP probeContract ss sc st memo = .error err ∧
+      (entry_choice probeContract ss >>= next) sc st memo =
+        match Solidity.elabStmtsP probeContract ss sc st memo with
+        | .ok ((P, after), afterMemo) => next P sc after afterMemo
+        | .error _ => .error err := by
+  dsimp only
+  obtain ⟨err, refused⟩ := prepared_entry_no_success body counter memo
+  refine ⟨err, refused, ?_⟩
+  rw [entry_choice_then, refused]
+  cases Solidity.elabStmtsP probeContract
+    [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo <;> rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
