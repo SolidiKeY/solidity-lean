@@ -1019,6 +1019,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.Tools
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.JsonFields
+import Solidity.Examples.ValidatorsExercised.RationalParse
 import Solidity.Examples.Verify
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
