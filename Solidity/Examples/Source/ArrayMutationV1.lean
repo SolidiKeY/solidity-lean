@@ -18,7 +18,7 @@ def receiver : EM E [] (Val E.layout (.array .storage (.int IntTy.u256) none)) :
 
 /-- `a.pop()` on empty storage reports precisely panic 0x31 and preserves all state. -/
 theorem empty_pop : (pop frame 4 receiver).run initial =
-    (.error (.revert (panicData .popEmpty)), initial) := rfl
+    (.error (.revert (panicData .popEmpty)), initial) := pop_empty frame 3 receiver path initial initial initial rfl rfl rfl
 
 /-- `a=[7,9]; a.pop()`: length 1, retained first value 7, removed cell defaults 0. -/
 def removed : EM E [] (Nat × Int × Int) := do
@@ -39,24 +39,24 @@ def operandError : EM E [] (Val E.layout (.array .storage (.int IntTy.u256) none
 
 theorem operand_error_state :
     (pop frame 4 operandError).run initial =
-      (.error (.revert [42]), ((writeLen frame path 3 : EM E [] Unit).run initial).2) := rfl
+      (.error (.revert [42]), ((writeLen frame path 3 : EM E [] Unit).run initial).2) := pop_receiver_error frame 3 operandError initial _ _ rfl
 
 /-- Cleanup exhaustion happens before the final length write. -/
 theorem cleanup_timeout :
     ((do writeLen frame path 2; pop frame 1 receiver : EM E [] Unit).run initial) =
-      (.error .timeout, ((writeLen frame path 2 : EM E [] Unit).run initial).2) := rfl
+      (.error .timeout, ((writeLen frame path 2 : EM E [] Unit).run initial).2) := pop_delete_error frame 0 2 receiver path _ _ _ _ _ rfl rfl rfl (by decide) rfl
 
 /-- A static-frame pop cannot delete or shorten a nonempty array. -/
 theorem static_pop :
     ((do writeLen frame path 2; pop {frame with static := true} 4 receiver : EM E [] Unit).run initial) =
-      (.error (.revert []), ((writeLen frame path 2 : EM E [] Unit).run initial).2) := rfl
+      (.error (.revert []), ((writeLen frame path 2 : EM E [] Unit).run initial).2) := pop_delete_error {frame with static := true} 3 2 receiver path _ _ _ _ _ rfl rfl rfl (by decide) rfl
 
 /-- Actual `RExpr.local` receiver, through the versioned representation. -/
 theorem expression_empty (G : Glob E) :
     (Pop.eval G frame 4 ⟨.int IntTy.u256, .local .here⟩).run
       (.cons (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl path) .nil, initial.2) =
     (.error (.revert (panicData .popEmpty)),
-      (.cons (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl path) .nil, initial.2)) := rfl
+      (.cons (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl path) .nil, initial.2)) := Pop.eval_result G frame 4 _ none true _ _ (.error (.revert (panicData .popEmpty))) rfl
 
 /-- `uint256[][] a`: deletion can clear a prefix before exhausting fuel. -/
 def nestedUnit : Syn .unit := .unit (.cons (.contract false "C" .none .nil
@@ -85,7 +85,7 @@ theorem nested_partial_cleanup : (nestedFailure.run nestedInitial).1 =
 theorem invalid_receiver :
     (pop frame 4 (pure (.storRef (τ := .array .storage (.int IntTy.u256) none)
       rfl (path.go (.index 0)))) : EM E [] Unit).run initial =
-    (.error (.stuck "array-mutation-v1: receiver path type"), initial) := rfl
+    (.error (.stuck "array-mutation-v1: receiver path type"), initial) := pop_path_error frame 3 _ _ initial initial rfl (by decide)
 
 /-- `mapping(uint256=>uint256)[] a` retains mapping entries when an element is popped. -/
 def mappingUnit : Syn .unit := .unit (.cons (.contract false "C" .none .nil
@@ -197,4 +197,5 @@ theorem reference_declaration :
       (.nil : Locals E.layout []) (pure (.val (.storRef (τ := .array .storage (.int IntTy.u256) none) rfl path)))).run initial =
     (.ok (.normal (.cons (.storRef rfl path) .nil)), initial) := rfl
 
+theorem zero_fuel : (pop frame 0 operandError).run initial = (.error .timeout, initial) := pop_zero frame operandError initial
 end Solidity.Examples.Source.ArrayMutationV1
