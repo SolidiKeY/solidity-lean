@@ -590,6 +590,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwnerLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
 import Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
+import Solidity.Examples.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
