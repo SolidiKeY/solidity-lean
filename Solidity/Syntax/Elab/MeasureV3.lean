@@ -1346,4 +1346,68 @@ example (loopCost : Nat) (w : ExprWeights) (C : Contract) (sc : ElabScope)
   compoundBudgetRank_child loopCost w C (ElabV2.callRank_branch C sc)
     (by simp [RawStmt.blocks]) h
 
+/-- The concrete compound component also pays for tuple ternary dispatch.
+Target potential is unrestricted and cannot mask the RHS decrease. -/
+theorem compoundBudgetRank_ternary (loopCost : Nat) (C : Contract) (sc : ElabScope)
+    (ts : List (Option RawExpr)) (c a b : RawExpr) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank loopCost signedCompoundWeights C sc
+        (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))
+      (compoundBudgetRank loopCost signedCompoundWeights C sc
+        (.tupleAssign ts (.ternary c a b))) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  simp [compoundDeepBudget, compoundRootBudget, tupleRootBudget, requirementExprs,
+    statementCallExprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+    RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential,
+    signedCompoundWeights] <;> omega
+
+/-- Reason-preserving requirement re-entry decreases under the same concrete
+component as signed compound and tuple helper re-entry. -/
+theorem compoundBudgetRank_reason (loopCost : Nat) (C : Contract) (sc : ElabScope)
+    (c m : RawExpr) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank loopCost signedCompoundWeights C sc (.ite c [] [.revertReason m]))
+      (compoundBudgetRank loopCost signedCompoundWeights C sc (.requireReason c m)) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  simp [compoundDeepBudget, compoundRootBudget, tupleRootBudget, requirementExprs,
+    statementCallExprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+    RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential,
+    signedCompoundWeights] <;> omega
+
+/-- Both frame-sensitive message rewrites use the same concrete reserves;
+no frame flag is excluded. -/
+theorem compoundBudgetRank_message (loopCost : Nat) (C : Contract) (sc : ElabScope)
+    (c : RawExpr) (m : String) (s : RawStmt)
+    (hs : s = .ite c [] [.revertMsg m] ∨ s = .require c) :
+    WellFoundedRelation.rel
+      (compoundBudgetRank loopCost signedCompoundWeights C sc s)
+      (compoundBudgetRank loopCost signedCompoundWeights C sc (.requireMsg c m)) := by
+  apply Prod.Lex.right
+  apply Prod.Lex.left
+  change (_ : Nat) < _
+  rcases hs with rfl | rfl <;>
+    simp [compoundDeepBudget, compoundRootBudget, tupleRootBudget, requirementExprs,
+      statementCallExprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount,
+      RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, exprPotential,
+      signedCompoundWeights] <;> omega
+
+/-- Joint local compatibility: these distinct helper rewrites decrease in one
+concrete component. Original-input preprocessing and the all-entry rank remain open. -/
+example (loopCost : Nat) (C : Contract) (sc : ElabScope)
+    (ts : List (Option RawExpr)) (c a b reason : RawExpr) (message : String) :
+    let r := compoundBudgetRank loopCost signedCompoundWeights C sc
+    WellFoundedRelation.rel (r (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))
+      (r (.tupleAssign ts (.ternary c a b))) ∧
+    WellFoundedRelation.rel (r (.ite c [] [.revertReason reason])) (r (.requireReason c reason)) ∧
+    WellFoundedRelation.rel (r (.ite c [] [.revertMsg message])) (r (.requireMsg c message)) ∧
+    WellFoundedRelation.rel (r (.require c)) (r (.requireMsg c message)) :=
+  ⟨compoundBudgetRank_ternary loopCost C sc ts c a b,
+    compoundBudgetRank_reason loopCost C sc c reason,
+    compoundBudgetRank_message loopCost C sc c message _ (.inl rfl),
+    compoundBudgetRank_message loopCost C sc c message _ (.inr rfl)⟩
+
 end Solidity.ElabV3
