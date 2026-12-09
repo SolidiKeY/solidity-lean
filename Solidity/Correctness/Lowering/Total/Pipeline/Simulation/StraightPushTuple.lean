@@ -1,23 +1,23 @@
-import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
-import Solidity.Source.Eval
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Source.ExpressionTyping
 
 /-! Exact push, pop, delete and tuple statement executions (w3l-straight-push-tuple-execution).
 
 Decoder- and relation-free result equations; operands enter only as named
-evaluation hypotheses. Intrinsic side, as `Syntax/Elab/Arms.lean` lowers:
-`TRun.push`, `pushOpAssign`, `pushIncDec`, `assignLocalPush` (after
-`declLocal p none` for `T y = b.push()`), `declStorage`/`rebind` of `ARhs.push`,
-`pop`, storage `delete` (memory `deleteMem` not covered). A tuple
-(`elabTupleWith`) is a statement sequence: `seq_*`, `declLocal_*`,
-`assignLocal_eq`, `block_eq` (captures dropped at block end); reference-target
-captures, call/ternary right-hand sides and `reverseWrites` are not covered.
-Push exhaustion: `IntrinsicExhaustionSites`; no divergence: `TRun.push_nd`.
+results. Intrinsic side, as `Syntax/Elab/Arms.lean` lowers: `TRun.push`,
+`pushOpAssign`, `pushIncDec`, `assignLocalPush` (after `declLocal p none` for
+`T y = b.push()`), `declStorage`/`rebind` of `ARhs.push`, `pop`, storage
+`delete` (memory `deleteMem` not covered). A tuple (`elabTupleWith`) is a
+statement sequence (`seq_*`); its captures, declarations, local writes and
+temporary drop are `StraightExecution`'s `declCaptured_run`, `assignLocal_run`
+and `captured_run`. Reference-target captures, call/ternary right-hand sides
+and `reverseWrites` are not covered. Push exhaustion: `IntrinsicExhaustionSites`;
+no divergence: `TRun.push_nd`.
 
-Source side (`Source/Eval.lean`): `delete` and tuple declarations. Source has
-no array `push`/`pop` (only `extCall` types a member call so named; read, not
-proved) and no tuple assignment (`source_tuple_lval_paren`): the named gap
-`SourceGap`, not a disagreement. -/
+Source side: `delete_run`, `declTuple_run`. Source has no tuple assignment
+(`source_tuple_lval_paren`, `source_tuple_lval_none`) and no array `push`/`pop`
+(only `extCall` types a member call so named: read, not proved), so those
+constructors have no Source execution to simulate. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 
 open Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
@@ -232,71 +232,87 @@ theorem seq_ok {Γ₁ Γ₂ : Ctx} {s : TStep C Γ Γ₁} (P : TStep C Γ₁ Γ�
     TRun.seq s P σ = (P o.st).map fun o' => ⟨o'.st, o.ext.trans o'.ext⟩ := by
   simp only [TRun.seq, h]
 
-/-- A capture `T se = e`: the component evaluated, then pushed as a local. -/
-theorem declLocal_some {p : PrimTy} (e : Val C Γ p) (σ : State C Γ) :
-    TRun.declLocal p (some e) σ =
-      (e.evalT σ).map fun v => ⟨σ.push (t := .val p) v, List.prefix_refl _⟩ := by
-  simp only [TRun.declLocal]
-  cases e.evalT σ <;> rfl
+/-! ## Source: `delete` and tuple declarations
 
-/-- A declared component without initialiser (`tupleDecl`'s `T x;`): the default. -/
-theorem declLocal_none (p : PrimTy) (σ : State C Γ) :
-    TRun.declLocal p (none : Option (Val C Γ p)) σ =
-      .ok ⟨σ.push (t := .val p) (PrimTy.dflt p), List.prefix_refl _⟩ := rfl
-
-/-- An assignment from a capture: the component written to its target. -/
-theorem assignLocal_eq {p : PrimTy} (i : Idx Γ (.val p)) (r : Val C Γ p) (σ : State C Γ) :
-    TRun.assignLocal i r σ = (r.evalT σ).map fun v => ⟨σ.setLocal i v, List.prefix_refl _⟩ := by
-  simp only [TRun.assignLocal]
-  cases r.evalT σ <;> rfl
-
-/-- The enclosing block drops the capture temporaries, on success only. -/
-theorem block_eq {Γ₁ : Ctx} (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ) :
-    TRun.block h body σ = (body σ).map fun o => ⟨o.st.drop h, o.ext⟩ := rfl
-
-/-! ## Source: `delete` and tuple declarations -/
+Over the recursive interpreter's steps (`ExpressionStep.run`, `StatementStep.old`),
+as `StraightExecution`: each operand's result is a named hypothesis on its open
+callback, so `w3l-sim-straight` composes them with its own child simulations. A
+statement `delete l;` is `.expr (.delete l)`: `StraightExecution.expr_run` with
+`delete_run` as the expression's result. -/
 
 section Source
+open Solidity.Source Solidity.Source.AssumptionV2
+open StraightExecution (sub_bind_run withLibraryCalldata_run)
+variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ : RCtx}
 
-open Solidity.Source
+/-- The reset after `delete l`'s location, as `ExpressionStep.run` runs it. -/
+def deleteFrom (F : Fr) (n : Nat) {τ : STy} (s1 : AssumptionV2.State E Γ)
+    (rl : Except (AssumptionV2.Halt E) (Source.Loc E.layout Γ τ)) :
+    Result E Γ (RVal E.layout (.tuple [])) :=
+  match rl with
+  | .error w => (.error w, s1)
+  | .ok loc => match (deleteLoc F n loc : EM E Γ Unit).run s1 with
+    | (.ok _, s2) => (.ok RVal.unit, s2)
+    | (.error w, s2) => (.error (.source w), s2)
 
-variable {E : Env}
+/-- `delete l`: the location (named result `hloc`), then `deleteLoc`, the unit value. -/
+theorem delete_run (G : Glob E) (F : Fr) (n : Nat) (known : Bool) (calls : ExpressionCalls E)
+    (path : List Nat) {τ : STy} (lv : RLVal E Γ τ) (s0 : AssumptionV2.State E Γ) {rl s1}
+    (hloc : (calls.location (path ++ [0]) lv).run s0 = (rl, s1)) :
+    (ExpressionStep.run G F n known calls path (.delete lv)).run s0 = deleteFrom F n s1 rl := by
+  simp only [ExpressionStep.run]; rw [withLibraryCalldata_run]
+  split
+  · rename_i h; exact absurd h.2 (by decide)
+  · rw [AM.run_bind, hloc]
+    cases rl with
+    | error w => rfl
+    | ok loc =>
+      simp only [deleteFrom]; rw [AM.run_bind]
+      simp only [AM.lift, ExceptT.run, ExceptT.mk, AM.inject]
+      rcases (deleteLoc F n loc : EM E Γ Unit) s1 with ⟨_ | _, _⟩ <;> rfl
 
-/-- An expression statement: the expression evaluated in its locals, then dropped. -/
-theorem execS_expr_eq (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {R : List STy}
-    {M : Bool} {k : SCtx} {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (l : Locals E.layout Γ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) :
-    execS G F (n + 1) nps ph (RStmt.expr (R := R) (M := M) (k := k) e) l plan known = (do
-      let (_, l') ← EM.sub l (evalE G F n e plan known)
-      pure (.normal l')) := by
-  simp only [execS]
-
-/-- `delete l`: the location evaluated, then reset (`deleteLoc`); the unit value. -/
-theorem evalE_delete_eq (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) :
-    evalE G F (n + 1) (RExpr.delete l) plan known = withLibraryCalldata known (.tuple []) (do
-      deleteLoc F n (← evalLoc G F n l plan known)
-      return RVal.unit) := by
-  simp only [evalE]
-
-/-- A storage reference resets the subtree; a storage word clears its cell;
-any other location is written with the type's zero. -/
-theorem deleteLoc_stor {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (p : Source.SPath) :
+/-- A storage reference resets its subtree, a storage word clears its cell, any
+other place is written with the type's zero. -/
+theorem deleteLoc_stor (F : Fr) (n : Nat) {τ : STy} (p : Source.SPath) :
     deleteLoc (E := E) (Γ := Γ) F n (τ := τ) (.stor p) =
       if τ.byRef then deleteStor F n τ p else setCell F p none := rfl
 
-/-- `(T a, , U c) = e`: the tuple evaluated, then each kept component converted
-and bound in order, an omitted one dropped (`pushVals`). -/
-theorem execS_declTuple_eq (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
-    {R : List STy} {M : Bool} {k : SCtx} {Γ : RCtx} {σs : List STy} (slots : List (Option STy))
-    (e : RExpr E Γ (.tuple σs)) (h : slotsFit E.isBase E.mapFree slots σs = true)
-    (l : Locals E.layout Γ) (plan : FailureExecution.RuntimePlan) (known : Bool) :
-    execS G F (n + 1) nps ph (RStmt.declTuple (R := R) (M := M) (k := k) slots e h) l plan known =
-      (do
-        let (vs, l') ← EM.sub l (do EM.lift (← evalE G F n e plan known).untuple)
-        let (l'', _) ← EM.sub l' (pushVals F n slots vs l')
-        pure (.normal l'')) := by
-  simp only [execS]
+theorem deleteLoc_local (F : Fr) (n : Nat) {τ : STy} (i : Source.Idx Γ τ) :
+    deleteLoc (E := E) F n (.local i) = (do writeLoc F n (.local i) (← zeroVal n τ)) := rfl
+
+/-- The rest of `(T a, , U c) = e;` from the tuple's result `r`, locals `l1`, globals `st1`:
+the components split, then each kept one converted and bound (`pushVals`). -/
+def tupleFrom (F : Fr) (n : Nat) {σs : List STy} (slots : List (Option STy))
+    (outer : Locals E.layout []) (r : Except (AssumptionV2.Halt E) (RVal E.layout (.tuple σs)))
+    (l1 : Locals E.layout Γ) (st1 : St E) :
+    Except (AssumptionV2.Halt E) (Source.Out E.layout Γ (pushTys slots Γ)) × AssumptionV2.State E [] :=
+  match r with
+  | .error w => (.error w, (outer, st1))
+  | .ok rv => match (AM.lift (EM.lift rv.untuple) : AM E Γ _).run (l1, st1) with
+    | (.error w, (_, st2)) => (.error w, (outer, st2))
+    | (.ok vs, (l2, st2)) => match (AM.lift (pushVals F n slots vs l2) : AM E Γ _).run (l2, st2) with
+      | (.ok l3, (_, st3)) => (.ok (.normal l3), (outer, st3))
+      | (.error w, (_, st3)) => (.error w, (outer, st3))
+
+/-- A tuple declaration: the tuple's named result (`hexpr`), then the binding. -/
+theorem declTuple_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+    (ops : StatementCalls E) (path : List Nat) (calls : List Decl) {σs : List STy}
+    (slots : List (Option STy)) (e : RExpr E Γ (.tuple σs))
+    (h : slotsFit E.isBase E.mapFree slots σs = true) (l : Locals E.layout Γ)
+    (outer : Locals E.layout []) (st : St E) {r l1 st1}
+    (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) = (r, (l1, st1))) :
+    (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls
+        (.declTuple slots e h) l).run (outer, st) = tupleFrom F n slots outer r l1 st1 := by
+  simp only [StatementStep.old]
+  rw [sub_bind_run, AM.run_bind, hexpr]
+  cases r with
+  | error w => rfl
+  | ok rv =>
+    simp only [tupleFrom]
+    rcases hu : (AM.lift (EM.lift rv.untuple) : AM E Γ _).run (l1, st1) with ⟨_ | vs, l2, st2⟩
+    · rfl
+    · dsimp only; rw [sub_bind_run]
+      rcases (AM.lift (pushVals F n slots vs l2) : AM E Γ _).run (l2, st2) with ⟨_ | _, _, _⟩ <;> rfl
 
 theorem pushVals_omitted {Γ' : RCtx} (F : Fr) (n : Nat) (ss : List (Option STy)) {σ : STy}
     {σs : List STy} (x : RVal E.layout σ) (vs : RVals E.layout σs) {Γ : RCtx}
@@ -310,24 +326,7 @@ theorem pushVals_kept {Γ' : RCtx} (F : Fr) (n : Nat) (τ : STy) (ss : List (Opt
       let v ← getV (← convRV F n τ x)
       pushVals F n ss vs (.cons v l)) := rfl
 
-/-- A tuple whose evaluation fails binds nothing: the failure, the outer locals,
-the evaluation's storage. -/
-theorem sub_error {Γ Γ' : RCtx} {α : Type} {l' : Locals E.layout Γ'} {m : EM E Γ' α}
-    {l : Locals E.layout Γ} {s s' : St E} {l'' : Locals E.layout Γ'} {why : Halt}
-    (hm : m.run (l', s) = (.error why, (l'', s'))) :
-    (EM.sub l' m).run (l, s) = (.error why, (l, s')) := by
-  simp only [EM.sub, ExceptT.run, ExceptT.mk] at hm ⊢
-  rw [hm]
-
-theorem sub_ok {Γ Γ' : RCtx} {α : Type} {l' : Locals E.layout Γ'} {m : EM E Γ' α}
-    {l : Locals E.layout Γ} {s s' : St E} {l'' : Locals E.layout Γ'} {a : α}
-    (hm : m.run (l', s) = (.ok a, (l'', s'))) :
-    (EM.sub l' m).run (l, s) = (.ok (a, l''), (l, s')) := by
-  simp only [EM.sub, ExceptT.run, ExceptT.mk] at hm ⊢
-  rw [hm]
-
-/-- The Source language has no tuple assignment: a tuple with a second slot
-(present or omitted) is no assignable place. -/
+/-- Source has no tuple assignment: a tuple with a second slot is no assignable place. -/
 theorem source_tuple_lval_paren {Γ : Source.Ctx} {e : Syn .expr} {x : Syn (.opt .expr)}
     {xs : Syn (.list (.opt .expr))} {τ : STy} (h : LVal Γ (.tuple (.some e) (.cons x xs)) τ) :
     False := nomatch h
@@ -337,11 +336,5 @@ theorem source_tuple_lval_none {Γ : Source.Ctx} {xs : Syn (.list (.opt .expr))}
     (h : LVal Γ (.tuple .none xs) τ) : False := nomatch h
 
 end Source
-
-/-- The constructors of this step without a Source execution (`source_tuple_lval_paren`;
-no `push`/`pop` typing rule): their simulation has no source side to agree with. -/
-inductive SourceGap where
-  | pushOpAssign | pushIncDec | assignPush | declStoragePush | declPush | pop | tupleAssign
-  deriving DecidableEq, Repr
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple

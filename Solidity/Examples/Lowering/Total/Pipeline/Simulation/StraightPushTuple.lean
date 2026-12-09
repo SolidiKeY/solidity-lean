@@ -87,6 +87,20 @@ theorem pushOpAssign_rhs_first {C Γ p} (op : BinOp) (b : SPath C Γ (.array (.p
     TRun.pushOpAssign op b rhs σ = .error .panic :=
   pushOpAssign_rhs_error op b hr
 
+/-- `(T a, , U c) = e;` whose right-hand side halts with `w`: nothing is bound, the
+outer locals kept, the halt and the globals the tuple left are the statement's. -/
+theorem tuple_rhs_halts {E : Source.Env} {R : List Source.STy} {M : Bool} {k : Source.SCtx}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.AssumptionV2.Continuation E)) (ops : Source.AssumptionV2.StatementCalls E)
+    (path : List Nat) (calls : List Source.Decl) {σs : List Source.STy}
+    (slots : List (Option Source.STy)) (e : Source.RExpr E Γ (.tuple σs))
+    (h : Source.slotsFit E.isBase E.mapFree slots σs = true) (l : Source.Locals E.layout Γ)
+    (outer : Source.Locals E.layout []) (st : Source.St E) {w l1 st1}
+    (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) = (.error w, (l1, st1))) :
+    (Source.AssumptionV2.StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls
+        (.declTuple slots e h) l).run (outer, st) = (.error w, (outer, st1)) :=
+  declTuple_run G F n nps ph ops path calls slots e h l outer st hexpr
+
 /-- `(T a, , U c) = e`: an omitted component is skipped, not converted. -/
 theorem omitted_component {E : Source.Env} {Γ' : Source.RCtx} (F : Source.Fr) (n : Nat)
     {σ : Source.STy} (x : Source.RVal E.layout σ) {Γ : Source.RCtx}
@@ -128,20 +142,15 @@ theorem omitted_component {E : Source.Env} {Γ' : Source.RCtx} (F : Source.Fr) (
 #print axioms delete_location_error
 #print axioms seq_error
 #print axioms seq_ok
-#print axioms declLocal_some
-#print axioms declLocal_none
-#print axioms assignLocal_eq
-#print axioms block_eq
-#print axioms execS_expr_eq
-#print axioms evalE_delete_eq
+#print axioms deleteFrom
+#print axioms delete_run
 #print axioms deleteLoc_stor
-#print axioms execS_declTuple_eq
+#print axioms deleteLoc_local
+#print axioms tupleFrom
+#print axioms declTuple_run
 #print axioms pushVals_omitted
 #print axioms pushVals_kept
-#print axioms sub_error
-#print axioms sub_ok
 #print axioms source_tuple_lval_paren
 #print axioms source_tuple_lval_none
-#print axioms SourceGap
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
