@@ -23,17 +23,23 @@ Proved:
 
 * `pushed_frame_recorded` (same hypotheses): the pushed base frame is exactly
   `⟨f, params, rets, recDepth - 1, recBase⟩` on the caller's frames with the
-  combined self flag; inside the frame `f` looks up as in the contract; a
-  request in that scope reads the frame as the selected declaration's raw body
-  when the caller and contract lookups of `f` agree.
-* `recorded_thunk_levels`: the installed thunk unrolls one input family, which
-  at every depth and thunk pushes `⟨f, params, rets, n, below⟩` with the recorded
-  function scope, self flag and lowered body.
+  combined self flag; inside the frame `f` looks up as in the contract; any
+  request with that function scope and no callee reads a frame named `f` as the
+  selected declaration's raw body when the caller and contract lookups agree.
+* `recorded_thunk_levels`: the returned call installs the thunk of one input
+  family whose base is the recorded run input and whose every member pushes
+  `⟨f, params, rets, n, below⟩` with the recorded scope, self flag and body.
 
 NOT proved (the goal's request-level correspondence is open):
 * No statement quantifies over `rf ∈ r.input.scope.recs` of a succeeding
   request; by `succeeds_with_any_frames` none can hold from `Succeeds` alone.
-  `pushed_frame_recorded` takes the request's scope equation as a premise.
+  `pushed_frame_recorded` takes the request's function-scope equation as a
+  premise, excludes `r.callee = some _`, and does not require `rf` to be in the
+  request's frames.
+* The frame's params and rets are the event's names; they are not related to
+  the selected declaration's parameters and returns.
+* The tail `sc.recs` (outer frames of a nested push) is not characterised.
+* No concrete pushing call is exhibited (the kernel does not evaluate one).
 * The declaration is selected in the caller's `sc.funs`; that this lookup of `f`
   agrees with the contract's is a premise of the reading clause, not derived.
 * The installed body is the `calleeBody` lowering under the call's renaming and
@@ -311,37 +317,48 @@ private theorem family_levels (event : FirstFrameEvent C) (d : FunDecl) (i j : N
   rw [hf]
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- **Every unrolled level.** The thunk the returned call installs is the lazy
-unrolling of one frame input family; at every depth `n` and thunk `below` that
-family pushes the frame `⟨f, params, rets, n, below⟩` on the caller's frames,
-with the recorded push's function scope, self flag and lowered body. -/
+/-- **Every member of the installed family.** The returned call installs the
+lazy thunk of one frame input family whose base member is the recorded, run
+frame input; every member `input n below` pushes `⟨f, params, rets, n, below⟩`
+on the caller's frames with the recorded function scope, self flag and lowered
+body. The thunk's levels are members by `unrolled_frame` (not composed here). -/
 theorem recorded_thunk_levels [FreshNames] {sc : ElabScope}
     {stmt : List RawStmt → ElabM (SProg C)} {f : String} {self : Bool}
     {out : CallResult C} {event : FirstFrameEvent C}
     (h : RecordedReturnedFrame sc stmt f out event) (push : FirstFramePush C f self sc event) :
     ∃ (Γ : NCtx) (ps slots o : Ctx) (args : Args C Γ.ctx ps) (ret : CallRet Γ.ctx slots o)
       (input : Nat → (Unit → Prog C (slots ++ ps) (slots ++ ps)) →
-        RecursiveFrameInput C (slots ++ ps)) (call : SStmt C),
+        RecursiveFrameInput C (slots ++ ps)) (output : RecursiveFrameOutput C (slots ++ ps))
+      (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy)) (call : SStmt C),
+      out = ([if sc.retainFailureData && sc.top then
+          { call with s := call.s.withPanics } else call],
+        mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets) ∧
       call = .of Γ (.callRec f recDepth args ret (recursiveFrameThunk stmt input)) ∧
+      runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) = .ok output ∧
+      event = FirstFrameEvent.ofFrame event.declaration event.callerIndex event.contractIndex
+        event.«renaming» event.loweringScope event.beforeLower event.afterLower
+        (input (recDepth - 1) (fun _ => Prog.recBase)) output ∧
       ∀ n below, (input n below).scope.recs = ⟨f, event.parameterNames, event.returnNames, n,
           ⟨C, slots ++ ps, below⟩⟩ :: sc.recs ∧
         (input n below).scope.funs = event.frameInput.funs ∧
         (input n below).scope.selfFrame = (self || sc.selfFrame) ∧
         (input n below).raw = event.loweredRaw := by
-  obtain ⟨Γ, ps, args, _, _, call, ⟨slots, o, ret, thunk, ⟨input, output, _, _, he, ht, hf⟩,
-    hc⟩, _, _⟩ := h
+  obtain ⟨Γ, ps, args, mret, mrets, call, ⟨slots, o, ret, thunk, ⟨input, output, hrun, _, he, ht,
+    hf⟩, hc⟩, _, hout⟩ := h
   obtain ⟨ha, hp, hr, hraw, _, ho, _, hs⟩ := push
-  refine ⟨Γ, ps, slots, o, args, ret, input, call, ht ▸ hc, fun n below => ?_⟩
+  refine ⟨Γ, ps, slots, o, args, ret, input, output, mret, mrets, call, hout, ht ▸ hc, hrun, he,
+    fun n below => ?_⟩
   have levels := family_levels event _ _ _ _ _ _ _ input _ output he hf n below
   rwa [ha, hp, hr, ho, hs, hraw] at levels
 
 /-- **The recorded base frame.** A successful public call that pushes a frame
 pushed exactly `⟨f, params, rets, recDepth - 1, recBase⟩` on the caller's frames,
 with the combined self flag; the declaration was selected in the caller's
-function scope, while inside the frame `f` looks up as in the contract. A
-request in that frame scope therefore reads the frame as the selected
-declaration's raw body exactly when the caller and contract lookups of `f`
-agree, which no law here provides. -/
+function scope, while inside the frame `f` looks up as in the contract. Last
+clause, a name-only reader fact: any request with the frame's function scope and
+no callee reads any frame named `f` as the selected declaration's raw body
+(a reading that may still be `none`) when the caller and contract lookups of `f`
+agree; no law here provides that agreement. -/
 theorem pushed_frame_recorded (hk : Solidity.Goals.elabKernelTotal) (C : Contract)
     [FreshNames] (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
     (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
