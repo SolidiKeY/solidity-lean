@@ -534,6 +534,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
+import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
@@ -658,6 +659,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
