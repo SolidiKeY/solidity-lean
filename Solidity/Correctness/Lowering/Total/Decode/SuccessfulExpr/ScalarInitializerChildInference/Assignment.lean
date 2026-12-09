@@ -60,7 +60,7 @@ theorem spelling_compound_wrapping_refused (op : WrapOp) {a b : RawExpr} {s : Sy
 /-- A binary value the ordinary decoder refuses is a wrapping operation at its tagged spelling. -/
 theorem spelling_wrapped {o : BinOp} {a b : RawExpr} {s : Syn .expr}
     (undecoded : Decode.binop o = none) (input : Input T R C (.binop o a b) s) :
-    ∃ op sa sb, o = op.raw ∧ s = op.syntax sa sb ∧ Nonempty (Input T R C a sa) ∧
+    ∃ (op : WrapOp) (sa sb : Syn .expr), o = op.raw ∧ s = op.syntax sa sb ∧ Nonempty (Input T R C a sa) ∧
       Nonempty (Input T R C b sb) := by
   cases input with
   | existing x => cases x with | binop h _ _ _ => rw [undecoded] at h; cases h
@@ -200,9 +200,10 @@ theorem inferN_assign_unconvertible {l : LVal Γ a τ} {d : Typed Γ b σ}
     (converts : σ.implicit Γ.isBase Γ.mapFree τ = false)
     (copy : (σ.copiesTo τ && !Γ.namesLocal a) = false) :
     Typed.inferN (n + 1) Γ (.assign .assign a b) = none := by
+  have refused : σ.copiesTo τ = false ∨ Γ.namesLocal a = true := by
+    cases hc : σ.copiesTo τ <;> cases hn : Γ.namesLocal a <;> simp_all
   show (LVal.inferN n Γ a >>= _) = _
-  cases hc : σ.copiesTo τ <;> cases hn : Γ.namesLocal a <;>
-    simp_all [target, value, converts]
+  rcases refused with h | h <;> simp [target, value, converts, h]
 
 /-- A refused target refuses each increment/decrement. -/
 theorem inferN_step_target_refused (k : IncDec) (target : LVal.inferN n Γ a = none) :

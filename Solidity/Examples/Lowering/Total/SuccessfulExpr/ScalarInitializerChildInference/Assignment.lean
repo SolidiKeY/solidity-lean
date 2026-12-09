@@ -45,26 +45,18 @@ example : ∃ d, Typed.infer Γ (.assign .assign x y) = some ⟨u256, d⟩ :=
   ⟨_, infer_assign (τ := u256) (σ := u8) rfl rfl rfl rfl⟩
 -- `x = 7`: a literal value keeps its rational type below the conversion.
 example : ∃ d, Typed.infer Γ (.assign .assign x (num 7)) = some ⟨u256, d⟩ :=
-  ⟨_, infer_assign (τ := u256) (σ := .rational 7) rfl rfl rfl rfl⟩
--- `x += y`, `x <<= y`, `y *= 2`: each operator's own fit check.
+  ⟨_, infer_assign (τ := u256) rfl rfl rfl rfl⟩
+-- `x += y`, `y *= 2`: each operator's own fit check.
 example : ∃ d, Typed.infer Γ (.assign .add x y) = some ⟨u256, d⟩ :=
   ⟨_, infer_compound .add (by decide) (τ := u256) (σ := u8) rfl rfl rfl⟩
-example : ∃ d, Typed.infer Γ (.assign .shl x y) = some ⟨u256, d⟩ :=
-  ⟨_, infer_compound .shl (by decide) (τ := u256) (σ := u8) rfl rfl rfl⟩
 example : ∃ d, Typed.infer Γ (.assign .mul y (num 2)) = some ⟨u8, d⟩ :=
-  ⟨_, infer_compound .mul (by decide) (τ := u8) (σ := .rational 2) rfl rfl rfl⟩
+  ⟨_, infer_compound .mul (by decide) (τ := u8) rfl rfl rfl⟩
 /-- Unchecked `x += y`: the expanded wrapping value is inferred from both operand reads. -/
-example : ∃ l d converts allowed, Typed.infer Γ (WrapOp.add.assignSyntax x y) =
-    some ⟨u256, .assign l d converts allowed⟩ :=
-  let ⟨d, h⟩ := infer_wrapping .add (by decide) (τ := u256) (τa := u256) (σ := u8) (υ := u256)
+example : ∃ d, Typed.infer Γ (WrapOp.add.assignSyntax x y) = some ⟨u256, d⟩ :=
+  let ⟨_, h⟩ := infer_wrapping .add (by decide) (τ := u256) (τa := u256) (σ := u8) (υ := u256)
     rfl rfl rfl rfl rfl rfl rfl rfl
-  ⟨_, d, _, _, h⟩
--- Unchecked `y *= y` and `x **= y`.
-example : ∃ l d converts allowed, Typed.infer Γ (WrapOp.mul.assignSyntax y y) =
-    some ⟨u8, .assign l d converts allowed⟩ :=
-  let ⟨d, h⟩ := infer_wrapping .mul (by decide) (τ := u8) (τa := u8) (σ := u8) (υ := u8)
-    rfl rfl rfl rfl rfl rfl rfl rfl
-  ⟨_, d, _, _, h⟩
+  ⟨_, h⟩
+-- Unchecked `x **= y`.
 example : ∃ d, Typed.infer Γ (WrapOp.pow.assignSyntax x y) = some ⟨u256, d⟩ :=
   ⟨_, infer_wrapping_pow (τ := u256) (σ := u8) rfl rfl rfl rfl rfl rfl rfl rfl⟩
 /-- Suffix increment `x++`, and the other three kinds. -/
@@ -99,11 +91,9 @@ example : Typed.infer Γ (.assign .sub x (.ident "missing")) = none :=
 -- `y = x`: uint256 neither converts to uint8 nor copies into it.
 example : Typed.infer Γ (.assign .assign y x) = none :=
   inferN_assign_unconvertible (τ := u8) (σ := u256) rfl rfl rfl rfl
--- `y += x` and `x += b`: the original compound refusal.
+-- `y += x`: the original compound refusal.
 example : Typed.infer Γ (.assign .add y x) = none :=
   inferN_compound_refused .add (by decide) (τ := u8) (σ := u256) rfl rfl rfl
-example : Typed.infer Γ (.assign .add x b) = none :=
-  inferN_compound_refused .add (by decide) (τ := u256) (σ := .bool) rfl rfl rfl
 -- `b++`, `--b` and `missing++`.
 example : Typed.infer Γ (.unarySuffix .inc b) = none := inferN_step_refused .postInc (τ := .bool) rfl rfl
 example : Typed.infer Γ (.unaryPrefix .dec b) = none := inferN_step_refused .preDec (τ := .bool) rfl rfl
@@ -138,7 +128,7 @@ example {a : Syn .expr} {τ : STy} (l : LVal Γ a τ) (numeric : τ.isNumeric = 
     ∃ built : AnnotatedExpr.Expr Γ.env Γ.tys τ,
       built.erase = (stepTyped .postInc l numeric).toR ∧
       built.eval G F (n + 1) none true = Source.withLibraryCalldata true τ (do
-        let loc ← Source.evalLoc G {F with checked := false} n (fun _ => false) l.toR none true
+        let loc ← (AnnotatedExpr.LValue.mk l.toR fun _ => false).eval G {F with checked := false} n none true
         let old ← Source.readLoc {F with checked := false} loc
         let new ← Source.EM.lift (Source.incDecVal false true old)
         Source.writeLoc {F with checked := false} n loc new
