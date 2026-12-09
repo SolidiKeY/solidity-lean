@@ -94,8 +94,28 @@ theorem inhabited_controls :
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.metadataFree_not_totalV2
 #print axioms Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor.unusedParameter_not_totalV2
 
+/-- Empty bodies without returns, modifiers or initializers lower identically
+for ordinary and constructor calls, at every caller-local context. -/
+private theorem empty_callee_body [FreshNames] (C : Contract) (d : FunDecl)
+    (Γf : ECtx) (ctor : Bool) (body : d.body = []) (rets : d.rets = [])
+    (mods : d.mods = []) (inits : C.inits = []) :
+    calleeBody C d [] ctor false Γf = pure [] := by
+  have loops : lowerLoops (some []) [] = pure [] := by
+    unfold lowerLoops
+    rw [lowerList]
+    rfl
+  have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
+  have fresh (avoid live : List String) :
+      ElabM.lift (freshenBlocks avoid live []) = pure [] := by
+    rw [freshenBlocks_nil]
+    rfl
+  cases ctor <;>
+    simp only [calleeBody, body, rets, mods, inits, renameStmts_nil,
+      List.map_nil, pure_bind, loops, lowerReturns_nil, liftNil, wrapMods_nil,
+      Bool.false_eq_true, ↓reduceIte, List.nil_append, fresh] <;> rfl
+
 namespace Diagnostics
-/-! F1/F2 vary the actual caller context, preserving the published genuine
+/-! Caller-slot diagnostics vary the actual caller context, preserving the published genuine
 constructor declaration. These are new production inputs, not SameInput
 rebindings of the original empty-caller fixture. No source reconstruction or
 semantic interface is adopted. -/
@@ -115,21 +135,8 @@ def callerEmitted (Γf : ECtx) : Emitted where
 theorem caller_production (Γf : ECtx) :
     @ProductionV2 productionNames (callerBody Γf) (callerEmitted Γf) := by
   letI : FreshNames := productionNames
-  have lowered : calleeBody (callerEmitted Γf).C constructorDeclaration
-      [] true false Γf = pure [] := by
-    have loops : lowerLoops (some []) [] = pure [] := by
-      unfold lowerLoops
-      rw [lowerList]
-      rfl
-    have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
-    have fresh (avoid live : List String) :
-        ElabM.lift (freshenBlocks avoid live []) = pure [] := by
-      rw [freshenBlocks_nil]
-      rfl
-    simp only [calleeBody, constructorDeclaration, renameStmts_nil,
-      List.map_nil, pure_bind, loops, lowerReturns_nil, liftNil, wrapMods_nil,
-      Bool.false_eq_true, ↓reduceIte, callerEmitted, List.nil_append, fresh]
-    rfl
+  have lowered := empty_callee_body (callerEmitted Γf).C constructorDeclaration
+    Γf true rfl rfl rfl rfl
   refine ⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
   · change (((calleeBody (callerEmitted Γf).C constructorDeclaration
       [] true false Γf).run _).run _).run _ = _
@@ -223,7 +230,7 @@ theorem mem_no_related (R : RefTy) (shape : List (String × Nat))
 namespace ParsedNames
 local instance : FreshNames := productionNames
 
-/-- F4's actual caller context retains both raw spellings and their types. -/
+/-- The parsed-name diagnostic’s actual caller context retains both raw spellings and their types. -/
 def locals : ECtx := [("se01", .val .uint 256 []), ("se1", .val .bool 256 [])]
 
 /-- The genuine empty constructor remains produced and accepted at this placement.
@@ -265,7 +272,7 @@ theorem bool_index_refused :
 end ParsedNames
 
 namespace Suppressed
-/-! F5/F6 are raw-model diagnostics. The empty no-placeholder modifier is
+/-! Suppressed-body controls are raw-model diagnostics. The empty no-placeholder modifier is
 admitted by the raw model but rejected by the frontend placeholder check
 (`Syntax/Contract.lean`, `expandModifier`); no frontend provenance is claimed.
 The original production Body retains the existing fixture's empty Source
@@ -353,7 +360,7 @@ theorem context_present :
 
 theorem inference_refused : Source.ItemsD.infer context [] spelled = none := rfl
 
-/-- F5: production and spelling succeed, but inference of the unchanged raw
+/-- With empty caller locals, production and spelling succeed, but inference of the unchanged raw
 assignment fails in the actual existing decoder context. This is not a
 refusal theorem for every future faithful reconstruction. -/
 theorem inference_boundary :
@@ -376,7 +383,7 @@ theorem inference_present : Source.ItemsD.infer context names spelled = some inf
 def resolved : Source.RStmt context.env [] false .body [.bool] [.bool] :=
   .block inferred.2.toR
 
-/-- F6's fixture-only candidate uses the actual inference result (including
+/-- The Boolean-caller fixture-only candidate uses the actual inference result (including
 its conversions), decoded caller locals and decoder environment. The execution
 laws below diagnose its inadequacy; it is not an approved reconstruction. -/
 def candidate : Body where
@@ -460,7 +467,7 @@ theorem local_mismatch
 #print axioms production
 end Suppressed
 
-/-! F10 endpoint control for the existing Site.recursive domain. Supplied outer
+/-! Recursive endpoint control for the existing Site.recursive domain. Supplied outer
 scope/frame are retained exactly; this proves no dispatch reachability, recursive
 unrolling, Source reconstruction, SessionLift or unsafe-cache refinement. -/
 namespace RecursiveEndpoint
@@ -486,21 +493,8 @@ def emitted (Γf : ECtx) (outer : ElabScope) (rf : RecFrame) (before : Snapshot)
 theorem receipt (Γf : ECtx) (sc outer : ElabScope) (rf : RecFrame) (before : Snapshot) (k₀ : Nat) :
     ProductionV2 (body Γf sc outer rf before k₀) (emitted Γf outer rf before k₀) ∧
       Accepted (emitted Γf outer rf before k₀) := by
-  have lowered : calleeBody (emitted Γf outer rf before k₀).C AssociationV2.emptyDeclaration
-      [] false false Γf = pure [] := by
-    have loops : lowerLoops (some []) [] = pure [] := by
-      unfold lowerLoops
-      rw [lowerList]
-      rfl
-    have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
-    have fresh (avoid live : List String) :
-        ElabM.lift (freshenBlocks avoid live []) = pure [] := by
-      rw [freshenBlocks_nil]
-      rfl
-    simp only [calleeBody, AssociationV2.emptyDeclaration, renameStmts_nil,
-      List.map_nil, pure_bind, loops, lowerReturns_nil, liftNil, wrapMods_nil,
-      Bool.false_eq_true, ↓reduceIte, List.nil_append, fresh]
-    rfl
+  have lowered := empty_callee_body (emitted Γf outer rf before k₀).C
+    AssociationV2.emptyDeclaration Γf false rfl rfl rfl rfl
   refine ⟨⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩, .nil⟩
   · change (((calleeBody (emitted Γf outer rf before k₀).C AssociationV2.emptyDeclaration
       [] false false Γf).run _).run _).run _ = _

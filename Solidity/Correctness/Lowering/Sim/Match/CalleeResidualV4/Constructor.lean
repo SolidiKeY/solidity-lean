@@ -3,8 +3,8 @@ import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
 /-! Constructor residual boundary for `Solidity.Goals.loweringBySimulationV3`.
 The published fixtures, SameInput, production and acceptance are unchanged.
 These obstructions add no semantic interface or constructive association.
-The gh5383 disposition and substantive producer/consumer review remain required
-before interface adoption. DiagramV4 retains integration; the callee consumer
+Constructive source reconstruction and substantive producer/consumer review
+remain required before interface adoption. DiagramV4 retains integration; the callee consumer
 retains universal coverage. Constructive residual coverage, forward/backward
 simulation and parent acceptance remain open after this bounded checkpoint. -/
 namespace Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
@@ -201,9 +201,3 @@ theorem productionV2_iff [FreshNames] {b' b : Body} {u : Emitted}
   simp only [ProductionV2, Lowered, ThreadedV2, Threaded, site, raw, returns, scope, before]
 
 end Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
-namespace Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement
-theorem decoded_locals {T : Total.Decode.Tables} {L : List (String × Source.STy)}
-    (decoded : T.locals [] = some L) : L = [] ∧ Source.tysOf L = [] := by
-  have eq : L = [] := Option.some.inj decoded.symm
-  exact ⟨eq, by rw [eq]; rfl⟩
-end Solidity.Correctness.Lowering.Sim.ConstructorEmptyPlacement
