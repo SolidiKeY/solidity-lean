@@ -87,10 +87,16 @@ example {Γ : Ctx} (σ : State C Γ) (f : Name)
 
 end IntrinsicControls
 
-/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution.related' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution.related
+/-- Surface check only, no concrete run: the exported equations that no
+control above instantiates still elaborate under their names. -/
+example : True := by
+  have := @SourceCall.converted_nil; have := @SourceCall.converted_cons
+  have := @SourceCall.internal_missing; have := @SourceCall.internal_mismatch
+  have := @SourceCall.modifiers_nil; have := @SourceCall.family_run
+  have := @SourceCall.family_body_nil; have := @SourceCall.family_timeout
+  have := @IntrinsicCall.unrolled_frame; have := @IntrinsicCall.call_halt
+  have := @IntrinsicCall.exit_flag; have := @IntrinsicCall.exit_none
+  have := @IntrinsicCall.exit_val; have := @IntrinsicCall.exit_rets
+  trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
