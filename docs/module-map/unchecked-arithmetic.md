@@ -458,6 +458,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Conditional.lean` | [w2e-scalar-init-child-conditional.md](unchecked-arithmetic.d/w2e-scalar-init-child-conditional.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/ExternalCall.lean` | [w2e-scalar-init-child-external-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-external-call.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/ExternalCall.lean` | [w2e-scalar-init-child-external-call.md](unchecked-arithmetic.d/w2e-scalar-init-child-external-call.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Literal.lean` | [w2e-scalar-init-child-literal.md](unchecked-arithmetic.d/w2e-scalar-init-child-literal.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Literal.lean` | [w2e-scalar-init-child-literal.md](unchecked-arithmetic.d/w2e-scalar-init-child-literal.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
