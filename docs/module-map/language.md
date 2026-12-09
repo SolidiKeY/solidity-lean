@@ -431,6 +431,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Elab/KnotStable/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
 | `Solidity/Examples/ElabTotal/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
 | `Examples/ElabTotal/KnotStableHoist.lean` | [w1t-stable-hoist.md](language.d/w1t-stable-hoist.md) |  |
+| `Correctness/Elab/KnotStable/StmtArmConditional.lean` | [w1t-stable-stmt-arm-conditional.md](language.d/w1t-stable-stmt-arm-conditional.md) |  |
+| `Examples/ElabTotal/StmtArmConditional.lean` | [w1t-stable-stmt-arm-conditional.md](language.d/w1t-stable-stmt-arm-conditional.md) |  |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
 | `Correctness/Elab/StmtClosureFallback.lean` | [w1t-stmt-closure-fallback.md](language.d/w1t-stmt-closure-fallback.md) |  |
