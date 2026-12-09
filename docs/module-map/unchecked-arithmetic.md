@@ -363,6 +363,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |
 | `Examples/Lowering/Sim/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |
+| `Correctness/Lowering/Sim/Match/DiagramV4/Freshness.lean` | [ls3v-diagram-freshness.md](unchecked-arithmetic.d/ls3v-diagram-freshness.md) |  |
+| `Examples/Lowering/Sim/DiagramV4/Freshness.lean` | [ls3v-diagram-freshness.md](unchecked-arithmetic.d/ls3v-diagram-freshness.md) |  |
 | `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | [ls3v-ordinary-callee-association.md](unchecked-arithmetic.d/ls3v-ordinary-callee-association.md) |  |
 | `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | [ls3v-ordinary-callee-association.md](unchecked-arithmetic.d/ls3v-ordinary-callee-association.md) |  |
 | `Examples/Lowering/Total/CalleeBinding.lean` | [ls3v-p2-callee-binding.md](unchecked-arithmetic.d/ls3v-p2-callee-binding.md) |  |
@@ -517,6 +519,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean` | [w3l-control-abrupt-execution.md](unchecked-arithmetic.d/w3l-control-abrupt-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
