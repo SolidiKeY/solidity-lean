@@ -7,6 +7,7 @@ namespace Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsig
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 open Solidity.Correctness.Lowering.Sim.UncheckedV2
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
+open Solidity.Goals.Shrink.Lowering Solidity.Correctness.Lowering.Sim
 
 private def C : Contract := { vars := [] }
 private def one (x : Int) (hx : PrimTy.uint.inRange x = true) : State C [.val .uint] :=
@@ -96,8 +97,8 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     (program 8 .here (.simple (.local (.there .here))) (.simple (.local .here))).run
       (three 0 2 9 (by decide) (by decide) (by decide)) =
     .ok ⟨(three 0 2 9 (by decide) (by decide) (by decide)).setLocal .here
-      ⟨0, by decide⟩, List.prefix_refl _⟩ :=
-  power_run G F st (three 0 2 9 (by decide) (by decide) (by decide))
+      ⟨0, by decide⟩, List.prefix_refl _⟩ := by
+  exact power_run G F st (three 0 2 9 (by decide) (by decide) (by decide))
     8 (by decide) 16 (by decide) .here (.there .here) .here 2 9
     (by decide) (by decide) rfl rfl
 
@@ -107,11 +108,11 @@ theorem effect_run {E : Source.Env} {R : List Source.STy} {M : Bool}
     {srcΓ : Source.RCtx} {Γ : Ctx}
     (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
     (src : Source.EMState E srcΓ) (tgt : State C Γ)
-    (m : Solidity.Goals.Shrink.Lowering.ContextMap srcΓ Γ)
-    (related : m.Related (fun τ u => Solidity.Goals.Shrink.Lowering.diagramV3.valRel τ u)
+    (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u)
       src.1 tgt.env)
-    (glob : Solidity.Goals.Shrink.Lowering.diagramV3.globRel src.2 tgt)
-    (frame : Solidity.Goals.Shrink.Lowering.FrameRel G F tgt)
+    (glob : diagramV3.globRel src.2 tgt)
+    (frame : FrameRel G F tgt)
     (dest i a : Source.Idx srcΓ (.int (UnsignedNarrowing.ty 16 (by decide))))
     (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty 8 (by decide))))
     (out write input exponent : Idx Γ (.val .uint))
