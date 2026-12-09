@@ -25,7 +25,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * Source child inference from `synth` success for an arbitrary expression. Names, literals,
   rational trees and `x[0]` have it under the classes above; member access, mapping and
   non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
-  other SuccessfulExpr families, and that composition is not assembled here.
+  other SuccessfulExpr families. Capture keeps its import boundary (H9789): that composition
+  is a consumer's obligation, still open, and the child-conditional lemmas are its interface.
 * A name that resolves outside the locals (state variable, constant, function, enum member).
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
