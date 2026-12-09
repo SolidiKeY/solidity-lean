@@ -14,7 +14,10 @@ source, whatever AST the pinned soljson gives it):
   of the original annotated obligation (`RetrySound`, H9363);
 * every row the runtime marks refuted carries its counterexample (`Witnessed`);
 * input outside the supported fragment shows no verdict: a refused request shows
-  none and an `unsupported` row is shown as unknown (`Refuses`). -/
+  none and an `unsupported` row is shown as unknown (`Refuses`);
+* the page labels `unsupported` rows distinctly from every other status
+  (`UnsupportedLabelled`, decision H9726). The current page does not: it shows
+  them as unknown, like pending ones; the site's owner makes that change. -/
 
 namespace Solidity.Goals
 
@@ -27,6 +30,7 @@ def playground : Prop :=
     checkWithGoals request = .ok (rows, goals) →
       Sound goals ∧ Covered rows goals ∧ RetrySound goals) ∧
   (∀ request rows, Solidity.Tools.DirectRuntime.check request = .ok rows → Witnessed rows) ∧
-  ∀ request, Refuses request
+  (∀ request, Refuses request) ∧
+  UnsupportedLabelled
 
 end Solidity.Goals

@@ -23,7 +23,11 @@ shows `unsupported`, `pending`, `skipped` and `ready` rows alike as `unknown`,
 and a request the decoder refuses (`check` returns an error, `{"gap": …}`) as
 "Unknown: no function results returned." The three statuses
 proved / refuted / unsupported are distinct in the runtime's rows (`Status`) and
-in the reason text, not in the page's label. -/
+in the reason text, not in the page's label. Decision H9726 keeps a distinct
+page label for `unsupported` in the goal (`UnsupportedLabelled`): the goal is
+not met until the site's owner changes `resultHtml` and `pageLabel` below is
+updated to mirror it. Decision H9727 routes the kernel-evaluation blocker to a
+separate decoder-totalization step; the goal is unchanged by it. -/
 
 namespace Solidity.Site.Playground
 
@@ -61,6 +65,17 @@ def Refuses (request : Json) : Prop :=
 /-- A refuted row shown as wrong carries the runtime's counterexample. -/
 def Witnessed (rows : Json) : Prop :=
   ∀ row ∈ rowsOf rows, ∀ c, statusOf row = .refuted c → c.isSome
+
+/-- The page's label for a row status, mirrored from `resultHtml` (`site/app.js`):
+`status === 'proved' ? 'proved' : status === 'refuted' ? 'wrong' : 'unknown'`.
+Update it together with the site; never to make the goal hold. -/
+def pageLabel (status : String) : String :=
+  if status = "proved" then "proved" else if status = "refuted" then "wrong" else "unknown"
+
+/-- The page shows `unsupported` under a label of its own, different from the
+label of every other status (H9726). -/
+def UnsupportedLabelled : Prop :=
+  ∀ s, s ≠ "unsupported" → pageLabel "unsupported" ≠ pageLabel s
 
 /-! ## Proved parts: the refusal half of the goal -/
 
