@@ -1267,4 +1267,49 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 
 #print axioms ProducerPower.unsigned_assignment_execute
 
+/-- All three names may coincide at any supported width: both reads use the
+original value, and the complete result is the width-wrapped self power. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (x : Int) (hx : (UnsignedNarrowing.ty width valid).lo ≤ x ∧
+      x ≤ (UnsignedNarrowing.ty width valid).hi)
+    (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C []) :
+    let t := UnsignedNarrowing.ty width valid
+    let names : ECtx := [("a", .val .uint width)]
+    executeUnsigned names "a" "a" "a" rc scope counter memo
+      (state.push (t := .val .uint) (integerValue t x hx)) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨state.push (t := .val .uint) (integerValue t (t.wrap (x^x.toNat)) (t.wrap_mem _)),
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_result G F st C [("a", .val .uint width)]
+    "a" "a" "a" width width counter valid [] [] rfl rfl
+    .here .here .here rfl rfl rfl rfl rfl rfl rc scope memo _ width valid x x hx hx rfl rfl]
+  rw [ProducerPower.unsigned_power_fit C [("a", .val .uint width)] "a" "a" width width [] rfl]
+  split <;> simp only [Nat.lt_irrefl, ↓reduceIte] <;> rfl
+
+/-- The non-native uint248 base accepts a full-word exponent: 20 squared returns
+400 while the wider destination and every other state field are preserved. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C []) :
+    let names : ECtx := [("z", .val .uint 256), ("a", .val .uint 248), ("b", .val .uint 256)]
+    executeUnsigned names "z" "a" "b" rc scope counter memo
+      (((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+        ⟨20, by decide⟩).push (t := .val .uint) ⟨7, by decide⟩) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+          ⟨20, by decide⟩).push (t := .val .uint) ⟨400, by decide⟩,
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_result G F st C
+    [("z", .val .uint 256), ("a", .val .uint 248), ("b", .val .uint 256)]
+    "z" "a" "b" 248 256 counter (by decide) [] [] rfl rfl
+    .here (.there .here) (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo _
+    256 (by decide) 20 2 (by decide) (by decide) rfl rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_assignment_result
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
