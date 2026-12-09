@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -169,5 +170,121 @@ theorem modifiedKnotF_unchecked (C : Contract) (ss : List RawStmt) (sc : ElabSco
     dsimp only
     rw [sequenceMembers_eq C out (fun s => k (.stmt s))]
     rfl
+
+omit [FreshNames] in
+/-- The upstream specialization changes only proof witnesses, preserving the
+existing downstream action for every restricted callback family. -/
+theorem uncheckedBranchAction_eq (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    uncheckedBranchAction C ss sc recur = uncheckedAction C ss sc recur := by
+  rfl
+
+/-- The actual modified functional's entire unchecked action is implemented
+upstream without a downstream correctness import or a caller descent premise. -/
+theorem modifiedKnotF_uncheckedBranch (C : Contract) (ss : List RawStmt)
+    (sc : ElabScope) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.unchecked ss)) sc =
+      uncheckedBranchAction C ss sc (fun i sc' _ => k i sc') := by
+  rw [uncheckedBranchAction_eq]
+  exact modifiedKnotF_unchecked C ss sc k
+
+/-- Keep the production structural wrapper for arbitrary size expressions. -/
+theorem modifiedKnotF_newArr (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    modifiedKnotF C k (.hoist (.newArr T n)) =
+      allocationWithSize C T ((ElabAgree.callBodyRec C k).hoist n) := by
+  rfl
+
+/-- A call operand routes through the actual wrapper to the hoist callback. -/
+theorem callBodyRec_hoist_call (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr) :
+    (ElabAgree.callBodyRec C k).hoist (.call f args) = k (.hoist (.call f args)) := by
+  change ElabHoist.namedStructural C _ _ _ (.call f args) = _
+  exact ElabHoist.namedStructural_call C _ _ _ f args
+
+/-- Whole-action correspondence at the actual descended call operand. -/
+theorem modifiedKnotF_allocationCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (.call f args))) sc =
+      allocationCallAction C T f args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_newArr, callBodyRec_hoist_call]
+  rfl
+
+/-- The real call-return wrapper and core refuse function-value tuple targets
+without invoking any callback, for all reader and state inputs. -/
+theorem modifiedKnotF_callValueTargets (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (resNew selfFrame : Bool) :
+    modifiedKnotF C k (.callRet callValueName args res w true false resNew selfFrame) =
+      callValueTargetsAction C args := by
+  funext sc st memo
+  cases args <;> rfl
+
+
+local macro "terminal_prefix " c:term " at " s:term " using " h:term : tactic =>
+  `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+                RawStmt.mapExprsM f $s = pure $s := rfl
+             have hbytes (Γ : ECtx) : bytesStmt $c Γ $s = pure $s := rfl
+             have lift_pure {β : Type} (x : β) :
+                ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+             funext sc st memo
+             simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, ($h)]
+             rfl))
+
+private theorem revert_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .revert = pure ([], .revert)) :
+    elabStmtPWith C rc .revert = rc.elabStmt1 .revert := by
+  terminal_prefix C at RawStmt.revert using hh
+
+private theorem assumeFalse_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .assumeFalse = pure ([], .assumeFalse)) :
+    elabStmtPWith C rc .assumeFalse = rc.elabStmt1 .assumeFalse := by
+  terminal_prefix C at RawStmt.assumeFalse using hh
+
+private theorem revertMsg_prefix (C : Contract) (rc : ElabRec C) (message : String)
+    (hh : rc.hoistStmt (.revertMsg message) = pure ([], .revertMsg message)) :
+    elabStmtPWith C rc (.revertMsg message) = rc.elabStmt1 (.revertMsg message) := by
+  terminal_prefix C at (RawStmt.revertMsg message) using hh
+
+private theorem terminalStatement_prefix (C : Contract) (rc : ElabRec C)
+    (a : TerminalStatement)
+    (hh : rc.hoistStmt a.raw = pure ([], a.raw)) :
+    elabStmtPWith C rc a.raw = rc.elabStmt1 a.raw := by
+  cases a with
+  | revert => exact revert_prefix C rc hh
+  | assumeFalse => exact assumeFalse_prefix C rc hh
+  | revertMsg message => exact revertMsg_prefix C rc message hh
+
+/-- Actual preprocessing and dispatch of terminal leaves, as complete actions. -/
+theorem modifiedKnotF_terminalStatement (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : TerminalStatement) :
+    modifiedKnotF C k (.stmt a.raw) = terminalStatementAction C a := by
+  have entry : modifiedKnotF C k (.stmt a.raw) =
+      elabStmtPClosedWith C (ElabAgree.callBodyRec C k) a.raw := by
+    cases a <;> rfl
+  rw [entry]
+  unfold elabStmtPClosedWith
+  rw [terminalStatement_prefix C _ a (by cases a <;> rfl)]
+  cases a <;> rfl
+
+
+/-- Whole-action field correspondence retains the actual structural base wrapper. -/
+theorem modifiedKnotF_field (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : RawExpr) (f : String) :
+    modifiedKnotF C k (.hoist (.field a f)) =
+      fieldWithBase C f ((ElabAgree.callBodyRec C k).hoist a) := by
+  rfl
+
+/-- The field's call operand uses the descended callback without changing its action. -/
+theorem modifiedKnotF_fieldCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f g : String)
+    (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.field (.call g args) f)) sc =
+      fieldCallAction C f g args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_field, callBodyRec_hoist_call]
+  rfl
 
 end Solidity.ModifiedCallbackClosureV2
