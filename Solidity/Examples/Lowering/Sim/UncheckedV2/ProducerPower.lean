@@ -1267,4 +1267,164 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 
 #print axioms ProducerPower.unsigned_assignment_execute
 
+/-- All three names may coincide at any supported width: both reads use the
+original value, and the complete result is the width-wrapped self power. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (x : Int) (hx : (UnsignedNarrowing.ty width valid).lo ≤ x ∧
+      x ≤ (UnsignedNarrowing.ty width valid).hi)
+    (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C []) :
+    let t := UnsignedNarrowing.ty width valid
+    let names : ECtx := [("a", .val .uint width)]
+    executeUnsigned names "a" "a" "a" rc scope counter memo
+      (state.push (t := .val .uint) (integerValue t x hx)) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨state.push (t := .val .uint) (integerValue t (t.wrap (x^x.toNat)) (t.wrap_mem _)),
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_result G F st C [("a", .val .uint width)]
+    "a" "a" "a" width width counter valid [] [] rfl rfl
+    .here .here .here rfl rfl rfl rfl rfl rfl rc scope memo _ width valid x x hx hx rfl rfl]
+  rw [ProducerPower.unsigned_power_fit C [("a", .val .uint width)] "a" "a" width width [] rfl]
+  split <;> simp only [Nat.lt_irrefl, ↓reduceIte] <;> rfl
+
+/-- The non-native uint248 base accepts a full-word exponent: 20 squared returns
+400 in the wider destination, with every other state field preserved. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
+    (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C []) :
+    let names : ECtx := [("z", .val .uint 256), ("a", .val .uint 248), ("b", .val .uint 256)]
+    executeUnsigned names "z" "a" "b" rc scope counter memo
+      (((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+        ⟨20, by decide⟩).push (t := .val .uint) ⟨7, by decide⟩) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+          ⟨20, by decide⟩).push (t := .val .uint) ⟨400, by decide⟩,
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_result G F st C
+    [("z", .val .uint 256), ("a", .val .uint 248), ("b", .val .uint 256)]
+    "z" "a" "b" 248 256 counter (by decide) [] [] rfl rfl
+    .here (.there .here) (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo _
+    256 (by decide) 20 2 (by decide) (by decide) rfl rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_assignment_result
+
+/-- A missing exponent does not displace the earlier destination-fit refusal;
+no operand read or state update is reached. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .uint, .val .uint]) :
+    executeUnsigned [("z", .val .uint 8), ("a", .val .uint 16)]
+      "z" "a" "missing" rc scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "missing"
+    16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+/-- A parsed destination collision with a signed slot is still preceded by
+the raw-width fit check, even when the exponent is also signed. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint]) :
+    executeUnsigned [("se01", .val .int 8), ("se1", .val .uint 8), ("a", .val .uint 16)]
+      "se1" "a" "se01" rc scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("se01", .val .int 8), ("se1", .val .uint 8), ("a", .val .uint 16)]
+    "se1" "a" "se01" 16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+/-- The native-width base branch refuses uint248 before a parsed base collision
+can expose the earlier signed slot. The diagnostic remains exactly uint. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeUnsigned [("se01", .val .int 256), ("se1", .val .uint 256),
+      ("z", .val .uint 248), ("b", .val .uint 8)]
+      "z" "se1" "b" rc scope counter memo state =
+      .error "a uint where a uint248 is expected: write uint248(…)" := by
+  dsimp only [executeUnsigned]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("se01", .val .int 256), ("se1", .val .uint 256),
+      ("z", .val .uint 248), ("b", .val .uint 8)]
+    "z" "se1" "b" 256 248 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+#print axioms ProducerPower.unsigned_assignment_fit_error
+
+private def executeHoistedUnsigned (names : ECtx) (destination base exponent : String)
+    (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C names.toNCtx.ctx) :
+    Except String (Except String (TRes (Sigma (Out C state.H))) × (ECtx × Nat) × CallMemo) :=
+  (do
+    let rhs ← narrowPure C true names (.binop .powW (.name base) (.name exponent))
+    (do let (pre, stmt) ← hoistStmt C (.assign (.name destination) rhs)
+        let code ← elabStmt1With C rc stmt
+        pure (pre ++ code) : ElabM (SProg C)) scope (names, counter) memo :
+      Except String ((SProg C × (ECtx × Nat)) × CallMemo)).map
+    (fun ((P, snapshot), cache) =>
+      ((SProg.chain (C := C) names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out C state.H)))), snapshot, cache))
+
+/-- Actual hoisting is included before emission and execution: uint8 wraps
+20 squared to 144, retaining arbitrary base metadata and every other state field. -/
+example (rows : List (String × Nat)) (rc : ElabRec C) (scope : ElabScope)
+    (counter : Nat) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("z", .val .uint 8), ("a", .val .uint 8 rows), ("b", .val .uint 8)]
+    executeHoistedUnsigned names "z" "a" "b" rc scope counter memo
+      (((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+        ⟨20, by decide⟩).push (t := .val .uint) ⟨0, by decide⟩) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
+          ⟨20, by decide⟩).push (t := .val .uint) ⟨144, by decide⟩,
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeHoistedUnsigned]
+  rw [ProducerPower.unsigned_assignment_hoisted C
+    [("z", .val .uint 8), ("a", .val .uint 8 rows), ("b", .val .uint 8)]
+    "z" "a" "b" 8 counter rows rfl rc scope memo]
+  rw [ProducerPower.unsigned_assignment_execute C
+    [("z", .val .uint 8), ("a", .val .uint 8 rows), ("b", .val .uint 8)]
+    "z" "a" "b" 8 8 counter (by decide) rows [] rfl rfl
+    .here (.there .here) (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo _]
+  rfl
+
+/-- Hoisting preserves the native-width all-name alias: 2^2 is read before
+writing the same local, and the complete state and compiler snapshot are retained. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C []) :
+    let names : ECtx := [("a", .val .uint 256)]
+    executeHoistedUnsigned names "a" "a" "a" rc scope counter memo
+      (state.push (t := .val .uint) ⟨2, by decide⟩) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨state.push (t := .val .uint) ⟨4, by decide⟩, List.prefix_refl _⟩⟩ :
+          Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeHoistedUnsigned]
+  rw [ProducerPower.unsigned_assignment_hoisted C [("a", .val .uint 256)]
+    "a" "a" "a" 256 counter [] rfl rc scope memo]
+  rw [ProducerPower.unsigned_assignment_execute C [("a", .val .uint 256)]
+    "a" "a" "a" 256 256 counter (by decide) [] [] rfl rfl
+    .here .here .here rfl rfl rfl rfl rfl rfl rc scope memo _]
+  rfl
+
+/-- The actual hoister does not displace the fit refusal with a missing-exponent
+error; placement and runtime are still not reached. -/
+example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .uint, .val .uint]) :
+    executeHoistedUnsigned [("z", .val .uint 8), ("a", .val .uint 16)]
+      "z" "a" "missing" rc scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeHoistedUnsigned]
+  rw [ProducerPower.unsigned_assignment_hoisted C
+    [("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "missing" 16 counter [] rfl rc scope memo]
+  rw [ProducerPower.unsigned_assignment_fit_error C
+    [("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "missing"
+    16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
+  rfl
+
+#print axioms ProducerPower.unsigned_assignment_hoisted
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower

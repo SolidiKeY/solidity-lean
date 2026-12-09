@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.UncheckedNegationEntryV2
+import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 
 /-! Symbolic controls for the additive functional boundary; no recursive public
 entry, Source simulation, or external runtime acceptance is claimed. -/
@@ -41,6 +41,34 @@ variable [FreshNames] (C : Contract)
 #check functional_unchecked_rank_agree
 #check opAssign_rank
 #check functional_opAssign_rank_agree
+#check functional_opAssign
+#check functional_opAssign_output
+#check functional_newArr_output_name
+#check functional_incDec_output_name
+#check functional_newArr_output_potential
+#check functional_incDec_output_potential
+#check functional_opAssign_output_potential
+#check functional_packed_output_potential
+#check functional_selector_output_potential
+#check functional_publicDecode_output_potential
+#check erc7201_output_potential
+#check functional_erc7201_output_potential
+#check functional_standardEncode_output_potential
+#check recursiveCallbacks_memory_output_potential
+#check erc7201_request_potential_lt
+#check decode_request_potential_lt
+#check functional_modifiedKnotF
+#check functional_hash_output_potential
+#check functional_internalDecode_output_potential
+#check encode_output_potential
+#check conversion_capture_output_potential
+#check conversion_run_output_potential
+#check hoist_conversion_output_potential
+#check hoist_captured_conversion_output_potential
+#check args_output_potential
+#check foldConst_output_potential
+#check named_output_potential
+#check hoistWithCallbacks_output_potential
 #check powerBodyWeights
 #check powerBody_capture_potential_lt
 

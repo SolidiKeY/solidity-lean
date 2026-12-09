@@ -48,6 +48,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio/Classification.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio/Policy.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
+| `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
+| `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Examples/Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated/Classification.lean` | [pr2-prose-classification-laws.md](tools.d/pr2-prose-classification-laws.md) |  |
@@ -56,6 +58,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `**/*Controls.lean` | [t2-controls-target.md](tools.d/t2-controls-target.md) |  |
 | `SolidityControls.lean` | [t2b-controls-root-split.md](tools.d/t2b-controls-root-split.md) |  |
 | `TrustSurface/{Pins,Extract,Closed}.lean` | [ts1-trusted-surface-closed.md](tools.d/ts1-trusted-surface-closed.md) |  |
+| `Tools/U01Telemetry.lean` | [u01-telemetry.md](tools.d/u01-telemetry.md) |  |
 | `Tools/FastMode/Engine.lean` | [vu2-fast-mode.md](tools.d/vu2-fast-mode.md) |  |
 | `Tools/FastMode/Meta.lean` | [vu2-fast-mode.md](tools.d/vu2-fast-mode.md) |  |
 | `Solidity/Automation/LeafReflection.lean` | [vu3a-leaf-reflection-kernel.md](tools.d/vu3a-leaf-reflection-kernel.md) |  |
