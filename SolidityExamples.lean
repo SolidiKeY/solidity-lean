@@ -361,6 +361,7 @@ import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
+import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
@@ -608,6 +609,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Rollback
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StateCore
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StatePrimitives
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimitives
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
