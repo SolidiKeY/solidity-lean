@@ -378,15 +378,14 @@ theorem record_routes (C : Contract) (k : Callbacks C) :
     statements C k = elabStmtsPWith C (statement C k) ∧
     (record C k).elabBranch = elabBranchWith C (statement C k) ∧
     scope C k = elabScopeWith C (elabBranchWith C (statement C k)) ∧
-    (let pr := panicProducerWithCallbacks C (statement C k) (step C (entry C k)).callRet
-      (record C k) = elabRecWithProducers C (record C k) pr ∧
+    (let pr := panicProducerWithCallbacks C (statement C k) (step C (entry C k)).callRet;
       pr.elabStmtsP = statements C k ∧ pr.elabScope = scope C k ∧
       pr.extDispatch = extDispatchWith C (elabBranchWith C (statement C k))) ∧
     (entry C k).statement = statementWith C k ∧
     (step C (entry C k)).callRet = (fun f args res w t c rn sf =>
       elabCallRetWith C (callbacks C (entry C k)) f args res w t c rn sf) ∧
     (step C (entry C k)).hoistCall = hoistWith C (callbacks C (entry C k)) :=
-  ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
 
 /-- Complete public dispatch: outside the guarded arm the whole frozen closed
 action is kept, with its state, memo and errors. -/
