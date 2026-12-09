@@ -79,7 +79,7 @@ theorem full_push_exhausts {C Γ E} {b : SPath C Γ (.array E)} {v : Option (Src
     {σ : State C Γ} {ref : SRef C (.ref (.array E))} {x : Option (SVal E)}
     (hb : b.resolveT σ = .ok ref) (hx : pushArg v σ = .ok x) (hf : σ.storage.full ref = true) :
     TRun.push b v σ = .error .exhausted ∧ TRun.push b v σ ≠ .error .diverge :=
-  ⟨push_full hb hx hf, push_noDiv b v σ⟩
+  ⟨push_full hb hx hf, by rw [push_full hb hx hf]; intro h; cases h⟩
 
 /-- `b.push() += r`: a failing right-hand side wins over a failing receiver. -/
 theorem pushOpAssign_rhs_first {C Γ p} (op : BinOp) (b : SPath C Γ (.array (.prim p)))
@@ -94,8 +94,8 @@ theorem omitted_component {E : Source.Env} {Γ' : Source.RCtx} (F : Source.Fr) (
     Source.pushVals (Γ' := Γ') F n [none] (.cons x .nil) l = pure l :=
   pushVals_omitted F n [] x .nil l
 
-/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple.push_noDiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple.pushOpAssign_place' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms push_noDiv
+#print axioms pushOpAssign_place
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple

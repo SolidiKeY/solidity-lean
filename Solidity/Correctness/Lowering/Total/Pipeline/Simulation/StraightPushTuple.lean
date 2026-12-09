@@ -5,27 +5,39 @@ import Solidity.Source.ExpressionTyping
 /-! Exact push, pop, delete and tuple statement executions (w3l-straight-push-tuple-execution).
 
 Decoder- and relation-independent result equations for the push, delete and
-tuple constructors of `RawStmt` that `w3l-straight-execution` does not name.
-Operand expressions enter only as named evaluation hypotheses; no decoder,
-relation or agreement between the two sides is assumed.
+tuple constructors of `RawStmt` that the plan step `w3l-straight-execution`
+does not name. Operand expressions enter only as named evaluation hypotheses;
+no decoder, relation or agreement between the two sides is assumed.
 
 Intrinsic side (`Semantics/Run.lean`, as `Syntax/Elab/Arms.lean` lowers them):
 `b.push(a)` is `TRun.push`, `b.push() op= r` is `TRun.pushOpAssign`,
 `++b.push()` is `TRun.pushIncDec`, `T storage x = b.push()` and `x = b.push()`
 (alias target) are `TRun.declStorage`/`TRun.rebind` of `ARhs.push`,
-`T y = b.push()` and `y = b.push()` (value target) are `TRun.assignLocalPush`,
-`b.pop()` is `TRun.pop`, and `delete l` is `TRun.delete` (storage) or an
-`assignLocal` of the default (a value local).  A tuple lowers (`elabTupleWith`)
-to a sequence: a capture per present component, `eval` of an impure omitted
-one, then one assignment per target; the captures are dropped where the
-enclosing block ends (`TRun.block`).  The exhaustion characterisations are
-`IntrinsicExhaustionSites`'; here the remaining results are equations.
+`T y = b.push()` is `declLocal p none` then `TRun.assignLocalPush`, and
+`y = b.push()` (value target) is `TRun.assignLocalPush`; `b.pop()` is
+`TRun.pop`; `delete l` is `TRun.delete` (storage), `TRun.deleteMem` (memory,
+not covered here) or an `assignLocal` of the default (a value local).
+A tuple lowers (`elabTupleWith`) to a statement sequence, covered here by
+`seq_ok`/`seq_error`, `declLocal_some`/`declLocal_none`, `assignLocal_eq` and
+`block_eq` (the drop of the captures where the enclosing block ends).  For a
+`tupleAssign` with a tuple right-hand side the sequence is a capture per
+present component (`declLocal`, or `declMemory`/`declStorage` for a reference
+target, the latter two not covered here), `eval` of an impure omitted one,
+then one assignment per target (in reverse when `reverseWrites`).
+A `tupleDecl` (`direct := true`) declares each kept variable at its default
+(`declLocal_none`) and assigns its component directly, with no capture.
+Call and ternary right-hand sides lower through call returns and are not
+covered.  Push exhaustion is characterised by `IntrinsicExhaustionSites`'
+`*_exhausted_iff`, and a push never diverges by `TRun.push_nd`
+(`Calculus/SoundKit.lean`); here the remaining results are equations.
 
 Source side (`Source/Eval.lean`): the Source language has `delete` and tuple
-declarations, but neither an array `push`/`pop` nor a tuple assignment
-(`source_no_push_builtin`, `source_tuple_lval_paren`).  For those constructors
-there is no Source execution to compare with: this is the named gap
-`SourceGap` reported to `w3l-sim-straight`, not a disagreement. -/
+declarations, but neither an array `push`/`pop` (no `Typed` rule other than
+`extCall`, a contract receiver, concludes a member call named `push` or `pop`,
+`Source/ExpressionTyping.lean`; checked by reading, not proved here) nor a
+tuple assignment (`source_tuple_lval_paren`).  For those constructors there is
+no Source execution to compare with: this is the named gap `SourceGap`
+reported to `w3l-sim-straight`, not a disagreement. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 
 open Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
@@ -79,19 +91,6 @@ theorem push_store_none {E : Ty} {b : SPath C Γ (.array E)} {v : Option (Src C 
     (hs : σ.storage.push ref (fun slot => some (x.getD slot)) = none) :
     TRun.push b v σ = .error .revert := by
   rw [push_eq, hb, ok_bind, hx, ok_bind, hf]; simp only [Bool.false_eq_true, if_false, hs]; rfl
-
-/-- A push never diverges: its exhaustion is the capacity refusal, never a divergence. -/
-theorem push_noDiv {E : Ty} (b : SPath C Γ (.array E)) (v : Option (Src C Γ E)) (σ : State C Γ) :
-    TRun.push b v σ ≠ .error .diverge := by
-  rw [push_eq]
-  refine TRes.NoDiv.bind (SPath.resolveT_ends σ b).1 fun ref => ?_
-  refine TRes.NoDiv.bind ?_ fun x => ?_
-  · cases v with
-    | none => intro h; cases h
-    | some r => exact TRes.NoDiv.bind (Src.valueT_ends σ r).1 fun _ h => by cases h
-  · split
-    · intro h; cases h
-    · exact TRes.NoDiv.bind (TRes.Ends.ofOpt _).1 fun _ h => by cases h
 
 /-! ## Intrinsic: `b.push() op= r` and `++b.push()` -/
 
@@ -208,7 +207,8 @@ theorem pop_eq {E : Ty} (b : SPath C Γ (.array E)) (σ : State C Γ) :
       let st ← TRes.ofOpt (σ.storage.pop E.isMapping ref)
       pure ⟨σ.withStorage st, List.prefix_refl _⟩) := rfl
 
-/-- `b.pop()` on an empty array reverts (no data): see `pop_empty_counterexample`. -/
+/-- `b.pop()` on an empty array reverts with no data (solc: `Panic(0x31)`;
+`docs/semantic-gaps.md`, "Revert data"). -/
 theorem pop_empty {E : Ty} {b : SPath C Γ (.array E)} {σ : State C Γ}
     {ref : SRef C (.ref (.array E))} (hb : b.resolveT σ = .ok ref)
     (he : σ.storage.pop E.isMapping ref = none) : TRun.pop b σ = .error .revert := by
@@ -346,20 +346,20 @@ theorem sub_ok {Γ Γ' : RCtx} {α : Type} {l' : Locals E.layout Γ'} {m : EM E 
   simp only [EM.sub, ExceptT.run, ExceptT.mk] at hm ⊢
   rw [hm]
 
-/-- The Source language has no array `push`/`pop`: neither is a builtin, and no
-`Typed` rule other than `extCall` (a contract receiver) concludes a member call
-named `push` or `pop` (`Source/ExpressionTyping.lean`). -/
-theorem source_no_push_builtin : Builtin.ofName "push" = none ∧ Builtin.ofName "pop" = none := by
-  decide
+/-- The Source language has no tuple assignment: a tuple with a second slot
+(present or omitted) is no assignable place. -/
+theorem source_tuple_lval_paren {Γ : Source.Ctx} {e : Syn .expr} {x : Syn (.opt .expr)}
+    {xs : Syn (.list (.opt .expr))} {τ : STy} (h : LVal Γ (.tuple (.some e) (.cons x xs)) τ) :
+    False := nomatch h
 
-/-- The Source language has no tuple assignment: a tuple target is a parenthesis. -/
-theorem source_tuple_lval_paren {Γ : Source.Ctx} {e x : Syn .expr} {xs : Syn (.list (.opt .expr))}
-    {τ : STy} (h : LVal Γ (.tuple (.some e) (.cons (.some x) xs)) τ) : False := nomatch h
+/-- A tuple whose first slot is omitted is no assignable place either. -/
+theorem source_tuple_lval_none {Γ : Source.Ctx} {xs : Syn (.list (.opt .expr))} {τ : STy}
+    (h : LVal Γ (.tuple .none xs) τ) : False := nomatch h
 
 end Source
 
-/-- The constructors of this step without a Source execution (`source_no_push_builtin`,
-`source_tuple_lval_paren`): their simulation has no source side to agree with. -/
+/-- The constructors of this step without a Source execution (`source_tuple_lval_paren`;
+no `push`/`pop` typing rule): their simulation has no source side to agree with. -/
 inductive SourceGap where
   | pushOpAssign | pushIncDec | assignPush | declStoragePush | declPush | pop | tupleAssign
   deriving DecidableEq, Repr
