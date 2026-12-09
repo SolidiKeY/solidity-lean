@@ -36,8 +36,8 @@ example (table) (h : checkDeclarationTable [declaration 1, declaration 2] = some
     table.entries.length = 2 := by
   rw [(YulStructural.declarationTable _ _ _ h).1]; rfl
 
-/-! Clauses 9, 10, 12 and 15 (importers): the importers accept a memory-safe empty block and
-refuse an unsafe one, a missing `AST` and an exhausted decoder bound. -/
+/-! Clauses 9, 10, 12 and 15 (importers): a memory-safe empty block is accepted;
+an unsafe one, a `null` `AST`, a malformed `src` and an exhausted decoder bound are refused. -/
 #guard (ScopedJson.check input [] [] 8 safe).isOk
 #guard (ScopedJson.check input [] [] 8 (assembly #[])).toOption.isNone
 #guard (ScopedJson.check input [] [] 8 (safe.setObjVal! "AST" .null)).toOption.isNone
@@ -76,7 +76,11 @@ example (r : Words.Checked [] 8 safe) : r.imported.references.entries = [] :=
 example (r : CheckedExpression env 8 number) : expression 8 number = .ok r.tree :=
   (YulStructural.checkedExpression _ _ _ _ _ _ r).1
 
-/-! Clauses 13 and 14: one `memory-safe` flag is accepted; none, and a grammar error, are refused. -/
+/-! Clauses 13 and 14: one `memory-safe` flag, or the documentation tag, is accepted;
+neither, a repeated flag and a grammar error are refused. -/
+#guard match ScopedParse.check .closed .A [] [] none (bytes "assembly (\"memory-safe\", \"memory-safe\") {}") with
+  | .error .duplicateMemorySafeFlag => true
+  | _ => false
 #guard (ScopedParse.check .closed .A [] [] none (bytes "assembly (\"memory-safe\") {}")).isOk
 #guard (ScopedParse.check .closed .A [] [] none (bytes "assembly {}")).toOption.isNone
 #guard (ScopedParse.check .closed .A [] [] (some "@solidity memory-safe-assembly") (bytes "assembly {}")).isOk
@@ -92,7 +96,8 @@ example (doc src) (r : BuiltinGuard.Parsed .closed .A [] [] doc src) :
     Nonempty (Solidity.Yul.BuiltinUse.Checked r.original.parsed.body) :=
   YulStructural.builtinParsed _ _ _ _ _ _ _ r
 
-/-! Clause 16: an attached reference is usable at the root scope unless a local shadows it. -/
+/-! Clause 16: an unqualified attached reference is usable at the root scope
+unless a local of the same name shadows it. -/
 private def refNode : Json := Json.mkObj [
   ("declaration", toJson (1 : Nat)), ("src", .str "0:1:0"),
   ("isSlot", .bool false), ("isOffset", .bool false), ("valueSize", toJson (1 : Nat))]

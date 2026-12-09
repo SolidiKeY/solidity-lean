@@ -7,8 +7,7 @@ Clauses 1 and 9–16 of `Interfaces.FrontendValidation.YulChecks`, each stated
 verbatim and proved from the typed result its checker already returns: the
 declaration table, the scoped and forward JSON importers, checked expressions,
 the word importer, the scoped parser, the builtin guard and attached
-references. (The plan counts the two builtin-guard clauses as one, "1 and
-9–15".) The seven `JsonText` clauses (2–8) are the `f1e-yul-json-text` step;
+references. The seven `JsonText` clauses (2–8) are the `f1e-yul-json-text` step;
 `YulChecks` is assembled from both.
 -/
 namespace Solidity.Frontend.ValidatorsExercised.YulStructural
@@ -73,8 +72,8 @@ theorem builtinJsonChecked : ∀ X table names input outside locals bound node
     Nonempty (Solidity.Yul.BuiltinUse.Checked r.original.imported.shaped.tree) :=
   fun _ _ _ _ _ _ _ _ r => ⟨r.uses⟩
 
-/-- Clause 16: an attached reference use is visible at its scope index and is
-not shadowed by a local. -/
+/-- Clause 16: an attached reference use is visible at its scope index and,
+when it has no suffix, is not shadowed by a local. -/
 theorem attachedUse : ∀ root current table original write node reference attached scope n locals
     (r : @YulJson.ReferenceAttachment.Use root current table original write node reference attached scope n locals),
     Nonempty (Solidity.Yul.ScopeIndexD scope reference.declaration.index r.index) ∧
