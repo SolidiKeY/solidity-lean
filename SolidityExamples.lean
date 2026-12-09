@@ -41,6 +41,7 @@ import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
 import Solidity.Examples.Benchmark.CorpusCensus
+import Solidity.Examples.Benchmark.CorpusStatement
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
@@ -635,6 +636,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExample
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
