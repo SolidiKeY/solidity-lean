@@ -1,7 +1,7 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.MeasureV3
-import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
