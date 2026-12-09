@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
-import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
+import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 
 /-! Nominal erasure through actual scalar capture at any context depth and in function-type
 components: both Source declaration outcomes for a supplied target witness. -/
@@ -141,23 +141,6 @@ theorem ErasedComponents.source {S ss ps args} (h : ErasedComponents C S ss ps a
   | cons l w _ ih => simp [Source.Syn.tys, w.source C, ih]
 
 omit [FreshNames] in
-/-- A function signature elaborates to its marker row unless an enum shadows the spelling. -/
-theorem elab_function_classification (ss ts : List String) (ext : Bool) :
-    elabTyW C (.named (fnTyStr ss ts ext)) = .ok (.uint,
-      if (Semantics.lookupBy (fnTyStr ss ts ext) C.enums).isSome then enumRows
-      else [("#" ++ fnTyStr ss ts ext, 0)]) := by
-  have marker := FunctionTypeParserLaws.fnTy?_fnTyStr ss ts ext
-  have head := RawTypeAgreement.hd_of_startsWith marker (c := 'f') rfl
-  have dyn : dynBytesTy (fnTyStr ss ts ext) = false :=
-    RawTypeAgreement.dyn_false_of_hd (fun e => by rw [e] at head; cases head)
-      (fun e => by rw [head] at e; cases e)
-  have rows : valueRows? (fnTyStr ss ts ext) = some (.uint, [("#" ++ fnTyStr ss ts ext, 0)]) :=
-    if_pos marker
-  rw [elabTyW]
-  simp only [dyn, Bool.false_eq_true, ↓reduceIte, rows]
-  split <;> rfl
-
-omit [FreshNames] in
 /-- The function witness is assembled from component witnesses; no Source type equation or
 producer row is assumed. The erased signature alone does not determine `args` or `rets`. -/
 theorem ErasedComponents.function {S ss ps args ts rs rets}
@@ -171,7 +154,7 @@ theorem ErasedComponents.function {S ss ps args ts rs rets}
   .function vis mutability (params.params C) (returns.params C) (params.source C)
     (returns.source C) (by
       simpa only [plain, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] using
-        elab_function_classification C ss ts (vis == some .external))
+        CaptureComponents.Function.function_producer C ss ts (vis == some .external))
 
 omit [FreshNames] in
 /-- Every primitive-carried interpretation is a Source value type: no location is written. -/

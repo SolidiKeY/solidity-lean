@@ -194,7 +194,8 @@ example : StmtD.inferSimple S (k := .body) [("f", fnTy kTy wTy iTy)]
 /-- An enum named like the signature takes the producer row instead of the marker. -/
 example : elabTyW { C with enums := [(sig, ["A"])] } (.named sig) = .ok (.uint, enumRows) := by
   simpa [Semantics.lookupBy, sig] using
-    elab_function_classification { C with enums := [(sig, ["A"])] } ss ts true
+    Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function.function_producer
+      { C with enums := [(sig, ["A"])] } ss ts true
 
 /-! A kept `mapping(K => W[]) storage m` name; `mapping(I => V[])` shares its raw type and rows. -/
 private def mapRows : List (String × Nat) :=
