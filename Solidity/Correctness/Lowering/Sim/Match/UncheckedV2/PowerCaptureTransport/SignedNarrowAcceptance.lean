@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 
@@ -9,7 +10,8 @@ namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Si
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
 
 /-- The production prefix (unsigned base capture, shifted-modulus signed result
-capture, destination assignment) followed by arbitrary emitted code. -/
+capture, destination assignment) followed by arbitrary emitted code; with
+`.nil` it is `signedPrefix` by `rfl`. -/
 def code {C : Contract} {Γ Δ : Ctx} (bits : Nat) (baseName resultName : Var)
     (dest : Idx Γ (.val .int)) (base : Val C Γ .int)
     (exponent : Val C (.val .uint :: Γ) .uint)
@@ -18,13 +20,6 @@ def code {C : Contract} {Γ Δ : Ctx} (bits : Nat) (baseName resultName : Var)
     (.cons (.declLocal .int resultName (some (signedReadback bits
       (.binop .powW rfl rfl (.simple (.local .here)) exponent))))
       (.cons (.assignLocal (.there (.there dest)) (.simple (.local .here))) tail))
-
-/-- With no continuation this is the common transport's signed prefix. -/
-theorem code_nil {C : Contract} {Γ : Ctx} (bits : Nat) (baseName resultName : Var)
-    (dest : Idx Γ (.val .int)) (base : Val C Γ .int)
-    (exponent : Val C (.val .uint :: Γ) .uint) :
-    code bits baseName resultName dest base exponent .nil =
-      signedPrefix bits baseName resultName dest base exponent := rfl
 
 /-- Exact evaluation order below 256 bits: base cast, then power and readback
 behind the base capture, then the destination write, then the continuation. -/
@@ -188,14 +183,9 @@ structure Accepted {E : Source.Env} {R : List Source.STy} {M : Bool}
     (final tgt width widthValid out x y.toNat).env
   /-- Source globals are unchanged and still match. -/
   globals : diagramV3.globRel src.2 (final tgt width widthValid out x y.toNat)
-  /-- Result capture, base capture and destination, also when destination and
-  base alias. -/
-  selected :
-    TEnv.get .here (final tgt width widthValid out x y.toNat).env =
-      integerValue (SignedWidthCasts.ty width widthValid) _
-        ((SignedWidthCasts.ty width widthValid).wrap_mem (x^y.toNat)) ∧
-    TEnv.get (.there .here) (final tgt width widthValid out x y.toNat).env =
-      integerValue .u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x) ∧
+  /-- The destination holds the result behind both captures (which `final`
+  shows by `rfl`), whatever it aliases. -/
+  destination :
     TEnv.get (.there (.there out)) (final tgt width widthValid out x y.toNat).env =
       integerValue (SignedWidthCasts.ty width widthValid) _
         ((SignedWidthCasts.ty width widthValid).wrap_mem (x^y.toNat))
@@ -203,9 +193,6 @@ structure Accepted {E : Source.Env} {R : List Source.STy} {M : Bool}
   preserved : ∀ {u : LTy} (i : Idx Γ u), out.toNat ≠ i.toNat →
     TEnv.get (.there (.there i)) (final tgt width widthValid out x y.toNat).env =
       TEnv.get i tgt.env
-  /-- Mapped Source slots lie beyond both captures. -/
-  fresh : ∀ {τ : Source.STy} (i : Source.Idx srcΓ τ),
-    2 ≤ ((m.wk (Thin.drop (t := .val .int) (Thin.drop (t := .val .uint) .refl))).slot i).2.toNat
   /-- Exact order at arbitrary operands, states and continuations. -/
   ordered : ∀ {Δ : Ctx} (s : State C Γ) (base : Val C Γ .int)
     (operand : Val C (.val .uint :: Γ) .uint) (tail : Prog C (.val .int :: .val .uint :: Γ) Δ),
@@ -275,23 +262,20 @@ theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
     destMap baseMap exponentMap h x y hx hy readA readB baseName resultName
   have evaluated := evaluations tgt width baseName resultName out (.simple (.local input))
     (.simple (.local (.there exponent))) _ _ (all.2.2.2.1 0)
-  have ordered {Δ : Ctx} (s : State C Γ) (base : Val C Γ .int)
-      (operand : Val C (.val .uint :: Γ) .uint)
-      (tail : Prog C (.val .int :: .val .uint :: Γ) Δ) :=
-    code_run s width narrow baseName resultName out base operand tail
   refine
     { forward := all.1, stable := all.2.1, backward := all.2.2.1, returned := all.2.2.2.1
       frame := all.2.2.2.2.1, locals := all.2.2.2.2.2.1, globals := all.2.2.2.2.2.2
-      selected := ⟨rfl, rfl, SignedNarrow.destination_read tgt out _ _⟩
+      destination := SignedNarrow.destination_read tgt out _ _
       preserved := fun i other => SignedNarrow.other_read tgt out i _ _ other
-      fresh := fun i => captures_fresh m i
-      ordered := ordered, continued := ?_, captureError := ?_
+      ordered := fun s base operand tail =>
+        code_run s width narrow baseName resultName out base operand tail
+      continued := ?_, captureError := ?_
       exponentError := fun s base operand tail word e =>
         code_exponent_error s width narrow baseName resultName out base operand tail word e
       resultError := fun s base operand tail word e =>
         code_result_error s width narrow baseName resultName out base operand tail word e }
   · intro Δ tail
-    rw [ordered, evaluated.1]
+    rw [code_run tgt width narrow, evaluated.1]
     simp only [bind, Except.bind]
     rw [evaluated.2]
     rfl
@@ -300,5 +284,217 @@ theorem transport {E : Source.Env} {R : List Source.STy} {M : Bool}
       (failed.elim (fun bad => ?_) id)
     rw [Val.evalT, bad]
     rfl
+
+/-! ### `dest = (i = a) ** b`: operand captures in the pipeline's order -/
+
+/-- Returned context: both cast captures above the two ordered operand captures. -/
+def effectCtx (pipeline : Roadmap.Pipeline) (Γ : Ctx) : Ctx :=
+  match pipeline with
+  | .legacy => .val .int :: .val .uint :: .val .int :: .val .uint :: Γ
+  | .viaIR => .val .int :: .val .uint :: .val .uint :: .val .int :: Γ
+
+def effectEmb (pipeline : Roadmap.Pipeline) (Γ : Ctx) : Thin Γ (effectCtx pipeline Γ) :=
+  match pipeline with
+  | .legacy => .drop (.drop (.drop (.drop .refl)))
+  | .viaIR => .drop (.drop (.drop (.drop .refl)))
+
+/-- Legacy reads the exponent before the base write; via-IR reads it after.
+Either way the cast prefix then runs on the two operand captures. -/
+def effectCode {C : Contract} {Γ : Ctx} (width : Nat) (pipeline : Roadmap.Pipeline)
+    (baseName resultName : Var) (out write input : Idx Γ (.val .int))
+    (exponent : Idx Γ (.val .uint)) : Prog C Γ (effectCtx pipeline Γ) :=
+  match pipeline with
+  | .legacy =>
+    .cons (.declLocal .uint (.user "v07_right") (some (.simple (.local exponent))))
+      (.cons (.assignLocal (.there write) (.simple (.local (.there input))))
+        (.cons (.declLocal .int (.user "v07_left") (some (.simple (.local (.there write)))))
+          (code width baseName resultName (.there (.there out)) (.simple (.local .here))
+            (.simple (.local (.there (.there .here)))) .nil)))
+  | .viaIR =>
+    .cons (.assignLocal write (.simple (.local input)))
+      (.cons (.declLocal .int (.user "v07_left") (some (.simple (.local write))))
+        (.cons (.declLocal .uint (.user "v07_right") (some (.simple (.local (.there exponent)))))
+          (code width baseName resultName (.there (.there out)) (.simple (.local (.there .here)))
+            (.simple (.local (.there .here))) .nil)))
+
+/-- The complete returned state: base write, destination write, the ordered
+operand captures, then the unsigned base capture and the signed result. -/
+def effectOut {C : Contract} {Γ : Ctx} (s : State C Γ) (width : Nat)
+    (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (pipeline : Roadmap.Pipeline) (out write : Idx Γ (.val .int)) (x y : Int)
+    (hx : (SignedWidthCasts.ty width widthValid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty width widthValid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi) :
+    Out C s.H (effectCtx pipeline Γ) :=
+  let t := SignedWidthCasts.ty width widthValid
+  let vx := integerValue t x hx
+  let vy := integerValue (UnsignedNarrowing.ty bits valid) y hy
+  let result := integerValue t (t.wrap (x^y.toNat)) (t.wrap_mem (x^y.toNat))
+  let word := integerValue .u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x)
+  let written := (s.setLocal write vx).setLocal out result
+  match pipeline with
+  | .legacy => ⟨(((written.push (t := .val .uint) vy).push (t := .val .int) vx).push
+      (t := .val .uint) word).push (t := .val .int) result, List.prefix_refl _⟩
+  | .viaIR => ⟨(((written.push (t := .val .int) vx).push (t := .val .uint) vy).push
+      (t := .val .uint) word).push (t := .val .int) result, List.prefix_refl _⟩
+
+/-- Exact execution in either order, for every alias of destination, written
+base, read base and exponent. -/
+theorem effect_run {E : Source.Env} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) (tgt : State C Γ)
+    (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (pipeline : Roadmap.Pipeline) (baseName resultName : Var)
+    (out write input : Idx Γ (.val .int)) (exponent : Idx Γ (.val .uint)) (x y : Int)
+    (hx : (SignedWidthCasts.ty width widthValid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty width widthValid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (ha : TEnv.get input tgt.env = integerValue (SignedWidthCasts.ty width widthValid) x hx)
+    (hb : TEnv.get exponent (if pipeline = .legacy then tgt.env else
+      TEnv.set write (integerValue (SignedWidthCasts.ty width widthValid) x hx) tgt.env) =
+        integerValue (UnsignedNarrowing.ty bits valid) y hy) (n : Nat) :
+    (effectCode width pipeline baseName resultName out write input exponent).runF n tgt =
+      .ok (effectOut tgt width widthValid bits valid pipeline out write x y hx hy) := by
+  cases pipeline with
+  | legacy =>
+    simp only [if_true] at hb
+    have power := signedPrefix_power_run G F st
+      (((tgt.setLocal write (integerValue (SignedWidthCasts.ty width widthValid) x hx)).push
+        (t := .val .uint) (integerValue (UnsignedNarrowing.ty bits valid) y hy)).push
+        (t := .val .int) (integerValue (SignedWidthCasts.ty width widthValid) x hx))
+      width widthValid bits valid baseName resultName (.there (.there out)) .here
+      (.there .here) x y hx hy rfl rfl
+    change Except.map _ (Except.map _ (Except.map _ (Prog.run
+      (((tgt.setLocal write (TEnv.get input tgt.env)).push (t := .val .uint)
+        (TEnv.get exponent tgt.env)).push (t := .val .int)
+        (TEnv.get write (TEnv.set write (TEnv.get input tgt.env) tgt.env)))
+      (signedPrefix width baseName resultName (.there (.there out)) (.simple (.local .here))
+        (.simple (.local (.there (.there .here)))))))) = _
+    rw [hb, ha, TEnv.get_set, power]
+    rfl
+  | viaIR =>
+    simp only [reduceCtorEq, if_false] at hb
+    have power := signedPrefix_power_run G F st
+      (((tgt.setLocal write (integerValue (SignedWidthCasts.ty width widthValid) x hx)).push
+        (t := .val .int) (integerValue (SignedWidthCasts.ty width widthValid) x hx)).push
+        (t := .val .uint) (integerValue (UnsignedNarrowing.ty bits valid) y hy))
+      width widthValid bits valid baseName resultName (.there (.there out)) (.there .here)
+      .here x y hx hy rfl rfl
+    change Except.map _ (Except.map _ (Except.map _ (Prog.run
+      (((tgt.setLocal write (TEnv.get input tgt.env)).push (t := .val .int)
+        (TEnv.get write (TEnv.set write (TEnv.get input tgt.env) tgt.env))).push
+        (t := .val .uint) (TEnv.get exponent (TEnv.set write (TEnv.get input tgt.env) tgt.env)))
+      (signedPrefix width baseName resultName (.there (.there out))
+        (.simple (.local (.there .here))) (.simple (.local (.there .here))))))) = _
+    rw [ha, hb, TEnv.get_set, power]
+    rfl
+
+/-- A final correspondence lifts through four fresh capture slots. -/
+theorem final_four {E : Source.Env} {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {H : HTy}
+    {t1 t2 t3 t4 : LTy} (m : ContextMap srcΓ Γ) (s : State C Γ) (ext : H <+: s.H)
+    (v1 : t1.TDenote C s.H) (v2 : t2.TDenote C s.H) (v3 : t3.TDenote C s.H)
+    (v4 : t4.TDenote C s.H)
+    (src : Except Source.Halt (Source.Out E.layout srcΓ srcΓ) ×
+      (Source.Locals E.layout [] × Source.St E))
+    (matched : diagramV3.Final m .refl src (.ok ⟨s, ext⟩)) :
+    diagramV3.Final m (.drop (.drop (.drop (.drop .refl)))) src
+      (.ok ⟨(((s.push (t := t1) v1).push (t := t2) v2).push (t := t3) v3).push (t := t4) v4,
+        ext⟩) := by
+  have lift (ls : Source.Locals E.layout srcΓ)
+      (related : m.Related (fun τ u => diagramV3.valRel τ u) ls s.env) :
+      (m.wk (.drop (.drop (.drop (.drop .refl))))).Related (fun τ u => diagramV3.valRel τ u) ls
+        ((((s.push (t := t1) v1).push (t := t2) v2).push (t := t3) v3).push (t := t4) v4).env := by
+    intro τ i
+    change diagramV3.valRel τ (m.slot i).1 (ls.get i)
+      (TEnv.get ((m.slot i).2.wk (.drop (.drop (.drop (.drop .refl)))))
+        ((v4, v3, v2, v1, s.env) : TEnv C s.H (t4 :: t3 :: t2 :: t1 :: Γ)))
+    simpa only [Idx.wk, Idx.wk_refl] using related i
+  cases h : src.1 with
+  | error e => simp only [Solidity.Goals.Shrink.Lowering.Diagram.Final, h] at matched
+  | ok out =>
+    cases out <;>
+      simp only [Solidity.Goals.Shrink.Lowering.Diagram.Final, h, ContextMap.wk_identity] at matched ⊢
+    all_goals first | exact ⟨lift _ matched.1, matched.2⟩ | exact matched
+
+/-- Effectful narrow signed power through the cast prefix, in both pipeline
+orders: the premises of `EffectPower.simulates` at a signed width below 256,
+with no alias exclusion. Simulation, exact complete state and frame. -/
+theorem effect_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : Solidity.Goals.Shrink.Lowering.FrameRel G F tgt)
+    (width : Nat) (widthValid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest i a : Source.Idx srcΓ (.int (SignedWidthCasts.ty width widthValid)))
+    (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out write input : Idx Γ (.val .int)) (exponent : Idx Γ (.val .uint))
+    (destMap : m.slot dest = ⟨.val .int, out⟩) (writeMap : m.slot i = ⟨.val .int, write⟩)
+    (baseMap : m.slot a = ⟨.val .int, input⟩)
+    (exponentMap : m.slot b = ⟨.val .uint, exponent⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty width widthValid))
+      (.int (SignedWidthCasts.ty width widthValid)))
+    (x y : Int) (hx : (SignedWidthCasts.ty width widthValid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty width widthValid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get a = .int x hx)
+    (readB : (EffectPower.readLocals G.pipeline src.1 i (.int x hx)).get b = .int y hy)
+    (baseName resultName : Var) :
+    let program := effectCode (C := C) width G.pipeline baseName resultName out write input exponent
+    let run := fun n => (Source.execS G F n nps ph (EffectPower.statement (R := R) (M := M)
+      (SignedWidthCasts.ty width widthValid) bits valid dest i a b h) src.1).run (.nil, src.2)
+    let final := effectOut tgt width widthValid bits valid G.pipeline out write x y hx hy
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m (effectEmb G.pipeline Γ) (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m (effectEmb G.pipeline Γ) (run j) (program.runF n tgt)) ∧
+    (∀ n, program.runF n tgt = .ok final) ∧
+    Solidity.Goals.Shrink.Lowering.FrameRel G F final.st := by
+  have base := EffectPower.simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    (SignedWidthCasts.ty width widthValid) bits valid dest i a b out write input exponent
+    destMap writeMap baseMap exponentMap h x y hx hy readA readB _ rfl
+  have ha := (integerFamily m src.1 tgt.env related _ (fun _ : Unit => a)
+    (fun _ => input) (fun _ => baseMap)).read () x hx readA
+  have selected : m.Related (fun τ u => diagramV3.valRel τ u)
+      (EffectPower.readLocals G.pipeline src.1 i (.int x hx))
+      (if G.pipeline = .legacy then tgt.env else TEnv.set write
+        (integerValue (SignedWidthCasts.ty width widthValid) x hx) tgt.env) := by
+    unfold EffectPower.readLocals
+    cases G.pipeline
+    · exact related
+    · exact m.related_write _ _ _ related i write writeMap (.int x hx) _
+        ⟨rfl, integer_related _ x hx⟩
+  have hb := (integerFamily m _ _ selected _ (fun _ : Unit => b)
+    (fun _ => exponent) (fun _ => exponentMap)).read () y hy readB
+  have ran := effect_run (C := C) G F src.2 tgt width widthValid bits valid G.pipeline baseName
+    resultName out write input exponent x y hx hy ha hb
+  have lifted : ∀ srcOut, diagramV3.Final (E := E) m .refl srcOut (.ok (⟨(tgt.setLocal write
+      (integerValue (SignedWidthCasts.ty width widthValid) x hx)).setLocal out
+        (integerValue (SignedWidthCasts.ty width widthValid) _
+          ((SignedWidthCasts.ty width widthValid).wrap_mem (x^y.toNat))),
+        List.prefix_refl _⟩ : Out C tgt.H Γ)) →
+      diagramV3.Final m (effectEmb G.pipeline Γ) srcOut (.ok
+        (effectOut tgt width widthValid bits valid G.pipeline out write x y hx hy)) := by
+    generalize G.pipeline = pipeline
+    intro srcOut matched
+    cases pipeline <;> exact final_four m _ _ _ _ _ _ srcOut matched
+  refine ⟨fun n done => ?_, base.2.1, fun n _ => ?_, ran, ?_⟩
+  · have matched := base.1 n done
+    rw [base.2.2.2.1] at matched
+    change diagramV3.Final m _ _ (Prog.runF _ _ tgt)
+    rw [ran]
+    exact lifted _ matched
+  · obtain ⟨j, matched⟩ := base.2.2.1 n (by rw [base.2.2.2.1]; intro bad; cases bad)
+    rw [base.2.2.2.1] at matched
+    refine ⟨j, ?_⟩
+    change diagramV3.Final m _ _ (Prog.runF _ _ tgt)
+    rw [ran]
+    exact lifted _ matched
+  · unfold effectOut
+    generalize G.pipeline = pipeline
+    cases pipeline <;> exact frame
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
