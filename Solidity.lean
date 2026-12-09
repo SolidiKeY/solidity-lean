@@ -2313,6 +2313,7 @@ import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrChecks
 import Solidity.Correctness.Frontend.ValidatorsExercised.JsonFields
 import Solidity.Correctness.Frontend.ValidatorsExercised.RationalArith
+import Solidity.Correctness.Frontend.ValidatorsExercised.RationalParse
 import Solidity.Correctness.Frontend.ValidatorsExercised.Reader
 import Solidity.Correctness.Frontend.ValidatorsExercised.YulJsonText
 import Solidity.Correctness.Frontend.ValidatorsExercised.YulStructural
