@@ -394,6 +394,7 @@ import Solidity.Examples.Finish.Assembly
 import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
+import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
@@ -516,6 +517,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedConditional
 import Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedShortCircuit
+import Solidity.Examples.Lowering.Sim.UncheckedShortCircuitAcceptance
 import Solidity.Examples.Lowering.Sim.UncheckedV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2.NegationCastTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureRelationalControls
