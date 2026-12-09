@@ -113,3 +113,9 @@ export function withTelemetryPhase(phase, action) {
     if (span && !invalid) { try {stream.end(span, outcome);} catch (error) {invalidate(error);} }
   }
 }
+
+/** Command-stream completion only, never process-exit or full coverage proof.
+ * Empty when disabled, preserving the existing generated source bytes. */
+export function leanTelemetryFinish() {
+  return process.env.SOLKEY_U01_TELEMETRY === undefined ? '' : '#u01_telemetry_finish\n';
+}

@@ -89,7 +89,7 @@ class Presentation(unittest.TestCase):
         path = self.directory + '/a.md'
         Path(path).write_text(
             '| ``Theory/GovernanceLeaves/Snapshots.lean``, '
-            '``Examples/Benchmark/Governance/ModelLeaves.lean`` | Canonical description. |\n'
+            '``Examples/GovernanceLeaves/ModelLeaves.lean`` | Canonical description. |\n'
             '| `Examples/Tactics/OpenLoops/RowsNine.lean` | Keep this row. |\n'
             '| `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1}.lean` | Keep both. |\n'
             '| ``Source/State.lean`` | A malformed ` prose span. |\n'
@@ -102,7 +102,7 @@ class Presentation(unittest.TestCase):
         projected = Path(self.output).read_text() + canonical
         self.assertEqual(admission.named(projected), before)
         for name in ('Theory/GovernanceLeaves/Snapshots',
-                     'Examples/Benchmark/Governance/ModelLeaves',
+                     'Examples/GovernanceLeaves/ModelLeaves',
                      'Examples/Tactics/OpenLoops/RowsNine',
                      'Examples/Tactics/OpenLoops/RowsNine/Checkpoint',
                      'Examples/Tactics/OpenLoops/RowsNine/Stage1',
