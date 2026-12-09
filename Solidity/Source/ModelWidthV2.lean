@@ -1150,4 +1150,25 @@ theorem unsignedShiftRight_agrees {D : Source.Layout} (bits : Nat) (checked : Bo
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- The arithmetic and logical spellings coincide on the full unsigned carrier,
+for every natural count. This does not identify the signed operations. -/
+theorem unsignedShiftRight_spelling {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    Source.shiftVal checked .sar k a = Source.shiftVal checked .shr k a := by
+  cases a with
+  | int x hx => rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual model right shift agrees with the Source arithmetic-shift spelling
+on unsigned carriers, without a metadata-fit or operation-success premise. -/
+theorem unsignedShiftRight_sar_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftRightModel (toModel ⟨false, bits⟩ a) k = some v ∧
+      Source.shiftVal checked .sar k.val.toNat a = .ok (ofModel ⟨false, bits⟩ v) := by
+  obtain ⟨v, hm, hs⟩ := unsignedShiftRight_agrees bits checked a k
+  exact ⟨v, hm, (unsignedShiftRight_spelling bits checked a k.val.toNat).trans hs⟩
+
 end Solidity.Source.ModelWidthV2

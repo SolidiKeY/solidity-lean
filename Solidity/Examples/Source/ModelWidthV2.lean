@@ -1041,4 +1041,17 @@ example {D : Solidity.Source.Layout} (checked : Bool)
 
 #print axioms unsignedShiftRight_agrees
 
+/-- Decoder-compatible arithmetic spelling keeps the unsigned carrier and write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .sar (.assign .here (.integer (.int 200 (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [uint7] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 100 (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedShiftRight_spelling
+#print axioms unsignedShiftRight_sar_agrees
+#print axioms evalCarrier_unsignedShiftRight_sar_model
+
 end Solidity.Examples.Source.ModelWidthV2
