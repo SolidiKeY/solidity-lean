@@ -8,6 +8,7 @@ namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChild
 open Source
 open Solidity.Correctness.Lowering.Total
 open Decode Decode.SuccessfulExpr.Capture
+open Decode.SuccessfulExpr.Tuple (decode_empty_refused)
 open Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 open CallSpellExt
 
@@ -44,7 +45,7 @@ theorem b_bool_accepted : ∃ sd, StmtD.inferSimple S (k := .body) L (decl .bool
 theorem one_const : ∃ w : Inferred (S.at L) (paren (.lit (.num (.dec 1 0 0)))),
     w.1 = .rational (NumLit.dec 1 0 0).value ∧
       Typed.infer (S.at L) (paren (.lit (.num (.dec 1 0 0)))) = some w := by
-  obtain ⟨w, _, ty, root⟩ := infer_paren_const (Γ := S.at L)
+  obtain ⟨_, w, _, ty, root⟩ := infer_paren_const (Γ := S.at L)
     (a := .lit (.num (.dec 1 0 0))) (σ := .rational (NumLit.dec 1 0 0).value) rfl rfl
   exact ⟨w, ty, root⟩
 
@@ -83,13 +84,14 @@ theorem pair_refused : StmtD.inferSimple S (k := .body) L
 
 variable (T : Tables) (R : Registry)
 
-/-- `uint256 z = (x);` with `x` spelled canonically: the raw singleton is refused by the
+/-- `uint256 z = (x);` with `x` spelled canonically: raw `()` and `(x)` are refused by the
 decoder while the singleton component and root inference hold. -/
-theorem x_production : Calls.expr T R (.tuple [.name "x"]) = none ∧
+theorem x_production : Calls.expr T R (.tuple []) = none ∧
+    Calls.expr T R (.tuple [.name "x"]) = none ∧
     Calls.components T R [.name "x"] = some (.cons (.some x) .nil) ∧
     ∃ d, Typed.infer (S.at L) (paren x) = some ⟨.int IntTy.u256, d⟩ := by
   obtain ⟨_, c, dec, _, _, root, _⟩ := paren_child_inference (T := T) (R := R) u256 S L "z"
     (a := x) (σ := .int IntTy.u256) (.name "x") rfl
-  exact ⟨dec, c, root⟩
+  exact ⟨decode_empty_refused, dec, c, root⟩
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple

@@ -3,10 +3,13 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarC
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 
 /-! Tuple-rooted scalar initializers. At the scalar declaration context `S.at L` the actual
-Source root inference of the parenthesized form `(a)` runs at fuel `(a).nodes.length + 1`;
-its child `a` is entered at the predecessor fuel `(a).nodes.length`, which is the explicit
-local obligation `ParenChild`. No root inference equation, completeness, faithfulness or
-decoding success is assumed. Every other tuple root (empty, leading or trailing hole,
+Source root inference of the parenthesized form `paren a` runs at fuel
+`(paren a).nodes.length + 1`; its child `a` is entered at the predecessor fuel
+`(paren a).nodes.length`, which is the explicit local obligation `ParenChild`. No root
+inference equation, completeness, faithfulness or decoding success is assumed. The raw
+singleton tuple has no canonical expression spelling (the decoder refuses it), so the paren
+root is not reached from a decoded initializer; only its singleton component is. Child
+equations at `Typed.infer`'s own fuel still need fuel monotonicity to meet `ParenChild`. Every other tuple root (empty, leading or trailing hole,
 two or more components) is refused by the actual scalar declaration whatever its children
 infer. The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
@@ -43,7 +46,7 @@ theorem infer_paren_success {d : Typed Γ a σ} (child : ParenChild Γ a σ d) :
   SuccessfulExpr.Tuple.inferN_paren_success child
 
 /-- When the child is not a literal constant the root derivation is the child's own paren,
-so its resolved term (and hence every mode annotation on it) is exactly the child's. -/
+so its resolved term is exactly the child's and no paren node exists to annotate. -/
 theorem infer_paren_nonconst {d : Typed Γ a σ} (child : ParenChild Γ a σ d)
     (nonconst : Source.tryConst Γ a = none) :
     Typed.infer Γ (paren a) = some ⟨σ, .paren d⟩ ∧ (Typed.paren d).toR = d.toR := by
@@ -55,8 +58,15 @@ theorem infer_paren_nonconst {d : Typed Γ a σ} (child : ParenChild Γ a σ d)
 /-- A literal constant child gives the paren root the same constant type. -/
 theorem infer_paren_const {d : Typed Γ a σ} (child : ParenChild Γ a σ d)
     {v : Source.Inferred Γ a} (const : Source.tryConst Γ a = some v) :
-    ∃ w : Source.Inferred Γ (paren a), Source.tryConst Γ (paren a) = some w ∧
+    v.1 = σ ∧ ∃ w : Source.Inferred Γ (paren a), Source.tryConst Γ (paren a) = some w ∧
       w.1 = v.1 ∧ Typed.infer Γ (paren a) = some w := by
+  have hv : v.1 = σ := by
+    rw [ParenChild, paren_nodes] at child
+    have hi : Typed.inferN (a.nodes.length + 2 + 1) Γ a = some v := by
+      change (Source.tryConst Γ a).orElse _ = _
+      rw [const]; rfl
+    rw [hi] at child; cases child; rfl
+  refine ⟨hv, ?_⟩
   have hp := tryConst_paren_types (Γ := Γ) (a := a)
   cases ht : Source.tryConst Γ (paren a) with
   | none => simp [const, ht] at hp
@@ -99,8 +109,8 @@ theorem paren_decl_result (k : ScalarKind) (S : Source.Ctx) (L : List (String ×
 
 variable {T : Tables} {R : Registry}
 
-/-- Production selection for the paren root: the child's canonical spelling as a singleton
-component, the decoder's refusal of the raw singleton tuple, and the actual root and slot
+/-- The paren root from a canonically spelled child: the child's singleton component
+spelling, the decoder's refusal of the raw singleton tuple (no root spelling), and the actual root and slot
 inference equations with the declaration verdict, from the local child equation only. -/
 theorem paren_child_inference (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
     (z : String) {e : RawExpr} {d : Typed (S.at L) a σ}
