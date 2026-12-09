@@ -2512,6 +2512,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadat
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
@@ -2609,6 +2610,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Spi
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf

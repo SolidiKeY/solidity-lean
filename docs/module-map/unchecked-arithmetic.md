@@ -431,6 +431,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | [w2e-assign.md](unchecked-arithmetic.d/w2e-assign.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | [w2e-calls.md](unchecked-arithmetic.d/w2e-calls.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | [w2e-calls.md](unchecked-arithmetic.d/w2e-calls.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |
@@ -456,6 +458,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | [w2s-inference-fuel.md](unchecked-arithmetic.d/w2s-inference-fuel.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
