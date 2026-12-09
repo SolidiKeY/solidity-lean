@@ -2391,6 +2391,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction
@@ -2593,6 +2594,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Rec
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
@@ -4233,6 +4235,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.EventApproximation.Successor
+import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
