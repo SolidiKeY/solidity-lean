@@ -135,4 +135,32 @@ example : Semantics.lookupBy "f" (contract.funs.take 1 ++
     Semantics.lookupBy "f" contract.funs :=
   Recursive.RecordedThunk.lookup_take_filter "f" (fun g => ["f"].contains g) rfl _ 1
 
+/-- The entry scope shape satisfies the invariant; so does the control `one`,
+whose frames are then read as the contract's declarations or left unread. -/
+example : Recursive.RecordedThunk.ScopeInvariant contract { funs := contract.funs } :=
+  Recursive.RecordedThunk.ScopeInvariant.initial _ _ rfl rfl
+/-- The control `one` (one `f` frame over the contract scope) satisfies the invariant. -/
+theorem one_invariant : Recursive.RecordedThunk.ScopeInvariant contract one.scope :=
+  ⟨fun _ _ h => h, fun rf hm => by
+    rw [List.mem_singleton.mp hm]; exact ⟨⟨recursive, rfl⟩, rfl⟩⟩
+example (rf : RecFrame) := Recursive.RecordedThunk.recordedFrame_of_invariant tables []
+  (inside one.scope) rf rfl one_invariant
+example := @Recursive.RecordedThunk.pushed_frame_invariant
+example := @Recursive.RecordedThunk.view_take_filter
+
+/-- The v2 domain: v1 gives it, the empty entry request is a v2 input, and a v2
+input over the control scope has each frame declared and read or unread. -/
+example (b : SemanticBoundary) (h : FullDomain b) : Recursive.RecordedThunk.FullDomainV2 b :=
+  Recursive.RecordedThunk.FullDomain.v2 h
+example : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs }, ⟨([], 0), {}⟩⟩, none⟩ :=
+  .entry (Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _) rfl rfl
+/-- A v2 input whose frame list is `one`'s (an empty request; no call is run). -/
+theorem framed : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs, recs := one.scope.recs },
+      ⟨([], 0), {}⟩⟩, none⟩ :=
+  ⟨Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _, one_invariant⟩
+example (rf : RecFrame) (hm : rf ∈ one.scope.recs) :=
+  Recursive.RecordedThunk.RecordedRequest.frame tables [] framed rfl hm
+
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
