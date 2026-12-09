@@ -426,6 +426,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/Provenance.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/Mode.lean` | [w2a-annotated-expression-interface.md](unchecked-arithmetic.d/w2a-annotated-expression-interface.md) |  |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/ExternalCall.lean` | [w2a-annotation-external-call.md](unchecked-arithmetic.d/w2a-annotation-external-call.md) |  |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/ExternalCall.lean` | [w2a-annotation-external-call.md](unchecked-arithmetic.d/w2a-annotation-external-call.md) |  |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/IndexedAccess.lean` | [w2a-annotation-indexed-access.md](unchecked-arithmetic.d/w2a-annotation-indexed-access.md) |  |
@@ -524,6 +525,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/BoundaryV2.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
