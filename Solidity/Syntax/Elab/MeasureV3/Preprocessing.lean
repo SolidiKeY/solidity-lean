@@ -28,20 +28,7 @@ The special spelling `this` becomes the equally high self-address leaf. -/
 theorem extMember_height {C : Contract} {Γ : ECtx} {e r : RawExpr} {g : String}
     (h : extMember? C Γ e = some (r, g)) :
     ElabCallHeight.height r < ElabCallHeight.height e := by
-  unfold extMember? at h
-  split at h
-  · split at h
-    · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
-      obtain ⟨r', hr, rfl, rfl⟩ := h
-      unfold extRecv? at hr
-      split at hr
-      · cases hr; simp only [ElabCallHeight.height]; omega
-      · cases hr; simp only [ElabCallHeight.height]; omega
-      · split at hr
-        · cases hr; simp only [ElabCallHeight.height]; omega
-        · cases hr
-    · cases h
-  · cases h
+  apply FreshBounds.extMember_height <;> assumption
 
 /-- Rebuilding an external receiver adds one field level. Only the actual
 receiver or unchanged input needs a recursive-output bound. -/
@@ -73,59 +60,7 @@ theorem fnPure_field_limit (C : Contract) (Γ : ECtx) (e out : RawExpr) (m : Str
       fnPure C Γ r = .ok b → ElabCallHeight.height b ≤ lim)
     (h : fnPure C Γ (.field e m) = .ok out) :
     ElabCallHeight.height out ≤ lim + 3 := by
-  rw [fnPure_field] at h
-  extract_lets base typed at h
-  have hbase (u : PUnit) (hb : base u = .ok out) :
-      ElabCallHeight.height out ≤ lim + 3 := by
-    dsimp -zeta only [base] at hb
-    split at hb
-    · rename_i r g hm
-      split at hb
-      · obtain ⟨b, eb, hb⟩ := bind_success hb
-        have hn := hr r g (Or.inr hm) b eb
-        cases hb
-        simp only [ElabCallHeight.height]
-        omega
-      · cases hb
-    · obtain ⟨b, eb, hb⟩ := bind_success hb
-      have hn := he b eb
-      cases hb
-      simp only [ElabCallHeight.height]
-      omega
-  have htyped (u : Unit) (hb : typed u = .ok out) :
-      ElabCallHeight.height out ≤ lim + 3 := by
-    dsimp -zeta only [typed] at hb
-    split at hb
-    · split at hb
-      · obtain ⟨b, eb, hb⟩ := bind_success hb
-        have hn := he b eb
-        have hp := ElabCallHeight.height_pos b
-        split at hb <;> cases hb <;> simp only [ElabCallHeight.height] <;> omega
-      · simp only [pure_bind] at hb
-        exact hbase PUnit.unit hb
-    · simp only [pure_bind] at hb
-      exact hbase PUnit.unit hb
-  split at h
-  · split at h
-    · rename_i r g hm
-      extract_lets selector at h
-      have hselector (u : PUnit) (hb : selector u = .ok out) :
-          ElabCallHeight.height out ≤ lim + 3 := by
-        dsimp -zeta only [selector] at hb
-        split at hb
-        · cases hb; simp only [ElabCallHeight.height]; omega
-        · cases hb
-      split at h
-      · obtain ⟨b, eb, h⟩ := bind_success h
-        have hn := hr r g (Or.inl hm) b eb
-        cases h
-        omega
-      · simp only [pure_bind] at h
-        exact hselector PUnit.unit h
-    · simp only [pure_bind] at h
-      exact htyped () h
-  · simp only [pure_bind] at h
-    exact hbase PUnit.unit h
+  apply FreshBounds.fnPure_field_limit <;> assumption
 
 /-- An ABI argument's optional fixed-byte marker adds two levels after
 preprocessing the actual successful conversion, not every smaller expression. -/
@@ -139,15 +74,7 @@ theorem fnPure_encodeArg_limit (C : Contract) (Γ : ECtx) (T : String)
       if ((rawFnTyOfExpr? C Γ a').bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2) then
         return RawExpr.call "bytes24" [lowered]
       return lowered) = .ok out) : ElabCallHeight.height out ≤ lim + 2 := by
-  obtain ⟨a', ea, h⟩ := bind_success h
-  obtain ⟨b, eb, h⟩ := bind_success h
-  have hn := ih a' ea b eb
-  have hc := bytes24_cost_le
-  split at h <;> cases h
-  all_goals
-    try simp only [ElabCallHeight.height, ElabCallHeight.heights]
-    omega
-
+  apply FreshBounds.fnPure_encodeArg_limit <;> assumption
 
 /-- The member arm consumes a height-based structural induction hypothesis.
 It only instantiates that hypothesis at its operand or actual receiver. -/
@@ -157,37 +84,14 @@ theorem fnPure_field_height_step (C : Contract) (Γ : ECtx) (e out : RawExpr)
       fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ k * ElabCallHeight.height a)
     (h : fnPure C Γ (.field e m) = .ok out) :
     ElabCallHeight.height out ≤ k * ElabCallHeight.height (.field e m) := by
-  have he (b : RawExpr) (hb : fnPure C Γ e = .ok b) :=
-    ih e (by simp only [RawExpr.nodes]; omega) b hb
-  have hr (r : RawExpr) (g : String)
-      (hm : extMember? C Γ e = some (r, g) ∨
-        extMember? C Γ (.field e m) = some (r, g)) (b : RawExpr)
-      (hb : fnPure C Γ r = .ok b) : ElabCallHeight.height b ≤ k * ElabCallHeight.height e := by
-    have hs : r.nodes < (RawExpr.field e m).nodes := by
-      rcases hm with hm | hm <;> have hn := extMember?_nodes hm
-      all_goals simp only [RawExpr.nodes] at *; omega
-    have hh : ElabCallHeight.height r ≤ ElabCallHeight.height e := by
-      rcases hm with hm | hm <;> have hh := extMember_height hm
-      all_goals simp only [ElabCallHeight.height] at *; omega
-    exact Nat.le_trans (ih r hs b hb) (Nat.mul_le_mul_left k hh)
-  have := fnPure_field_limit C Γ e out m (k * ElabCallHeight.height e) he hr h
-  simp only [ElabCallHeight.height, Nat.mul_add, Nat.mul_one]
-  omega
-
+  apply FreshBounds.fnPure_field_height_step <;> assumption
 
 /-- Every inserted ABI argument cast has a recognized primitive conversion name. -/
 theorem encodeCallArg_primitive {C : Contract} {Γ : ECtx} {T : String}
     {a out : RawExpr} (h : encodeCallArg C Γ T a = .ok out) :
     out = a ∨ (out = .call T [a] ∧
       ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address")) := by
-  unfold encodeCallArg at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  repeat' split at h
-  all_goals cases h; first
-    | done
-    | exact Or.inl rfl
-    | exact Or.inr ⟨rfl, by
-        by_cases hb : T = "bool" <;> by_cases ha : T = "address" <;> simp_all⟩
+  apply FreshBounds.encodeCallArg_primitive <;> assumption
 
 /-- Distinct first characters rule out a nonempty prefix without traversing it. -/
 private theorem startsWith_of_first_ne (s p : String)
@@ -281,64 +185,7 @@ theorem fnPure_encodeCall_limit (C : Contract) (Γ : ECtx) (f : String)
       fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ lim)
     (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
     ElabCallHeight.height out ≤ lim + 11 := by
-  have hfEq : f = "abi.encodeCall" := by simpa only [beq_iff_eq] using hf
-  have hc : ElabCallHeight.cost f = 4 := by rw [hfEq]; rfl
-  have hp := RawExpr.nodes_pos head
-  rw [fnPure_encodeCall C Γ f head args hf] at h
-  extract_lets finish at h
-  have hfinish (head' : RawExpr) (hh : ElabCallHeight.height head' ≤ lim + 1)
-      (h : finish head' = .ok out) : ElabCallHeight.height out ≤ lim + 11 := by
-    dsimp -zeta only [finish] at h
-    split at h
-    · rename_i t houter
-      extract_lets actual at h
-      split at h
-      · rename_i expected he
-        extract_lets emit at h
-        have hemit (u : PUnit) (h : emit u = .ok out) :
-            ElabCallHeight.height out ≤ lim + 11 := by
-          dsimp -zeta only [emit] at h
-          obtain ⟨outs, hs, h⟩ := bind_success h
-          have hm : ElabCallHeight.heights outs ≤ lim + 2 := by
-            apply mapM_height_limit _ _ outs (lim + 2) ?_ hs
-            rintro ⟨T, a⟩ ha b hb
-            apply fnPure_encodeArg_limit C Γ T a b lim ?_ hb
-            intro a' ea b' eb
-            have hm := encodeCallActual_nodes (List.of_mem_zip ha).2
-            have hah := encodeCallActual_height (List.of_mem_zip ha).2
-            have hac := encodeCallArg_height ea
-            have hsize : a'.nodes ≤ a.nodes + 1 := by
-              rcases encodeCallArg_ok ea with rfl | rfl
-              · omega
-              · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
-            apply ih a' ?_ ?_ b' eb
-            · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
-            · simp only [ElabCallHeight.heights, Nat.max_zero]; omega
-          cases h
-          simp only [ElabCallHeight.height, ElabCallHeight.heights]
-          omega
-        split at h
-        · simp only [pure_bind] at h
-          exact hemit PUnit.unit h
-        · cases h
-      · cases h
-    · cases h
-  split at h
-  · rename_i r g hr
-    obtain ⟨b, eb, h⟩ := bind_success h
-    simp only [pure_bind] at h
-    apply hfinish (.field b g) ?_ h
-    have hs := extMember?_nodes hr
-    have hh := extMember_height hr
-    have hn := ih r (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
-      (by simp only [ElabCallHeight.heights]; omega) b eb
-    simp only [ElabCallHeight.height]
-    omega
-  · obtain ⟨b, eb, h⟩ := bind_success h
-    apply hfinish b ?_ h
-    have hn := ih head (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
-      (by simp only [ElabCallHeight.heights]; omega) b eb
-    omega
+  apply FreshBounds.fnPure_encodeCall_limit C Γ ⟨encodeCallArg_height, encodeCallActual_height⟩ <;> assumption
 
 /-- The actual ABI call branch satisfies height induction, including casts. -/
 theorem fnPure_encodeCall_height_step (C : Contract) (Γ : ECtx) (f : String)
@@ -348,14 +195,7 @@ theorem fnPure_encodeCall_height_step (C : Contract) (Γ : ECtx) (f : String)
       fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ k * ElabCallHeight.height a)
     (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
     ElabCallHeight.height out ≤ k * ElabCallHeight.height (.call f (head :: args)) := by
-  have hb := fnPure_encodeCall_limit C Γ f head args out
-    (k * (ElabCallHeight.heights (head :: args) + 2)) hf (by
-      intro a hn hh b eb
-      exact Nat.le_trans (ih a hn b eb) (Nat.mul_le_mul_left k hh)) h
-  have hfEq : f = "abi.encodeCall" := by simpa only [beq_iff_eq] using hf
-  have hc : ElabCallHeight.cost f = 4 := by rw [hfEq]; rfl
-  simp only [ElabCallHeight.height, hc, Nat.mul_add] at hb ⊢
-  omega
+  apply FreshBounds.fnPure_encodeCall_height_step C Γ ⟨encodeCallArg_height, encodeCallActual_height⟩ <;> assumption
 
 /-- Every nonempty call branch transports the weighted-height induction bound. -/
 theorem fnPure_call_height_step (C : Contract) (Γ : ECtx) (f : String)
@@ -364,115 +204,36 @@ theorem fnPure_call_height_step (C : Contract) (Γ : ECtx) (f : String)
       fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * ElabCallHeight.height a)
     (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
     ElabCallHeight.height out ≤ 12 * ElabCallHeight.height (RawExpr.call f (head :: args)) := by
-  let lim := 12 * ElabCallHeight.heights (head :: args)
+  apply FreshBounds.fnPure_call_height_step C Γ ⟨encodeCallArg_height, encodeCallActual_height⟩ <;> assumption
+
+/-- The same function-preprocessing bound for arbitrary fresh-name choices. -/
+theorem fnPure_weighted_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (e out : RawExpr) (h : fnPure C Γ e = .ok out) :
+    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e := by
+  apply FreshBounds.fnPure_weighted_height C Γ ⟨?_, encodeCallActual_height⟩ e out h
+  intro T a out ha
+  rcases FreshBounds.encodeCallArg_primitive ha with rfl | ⟨rfl, hp⟩
+  · omega
+  · exact primitive_cast_height T a hp
+
+/-- The unchanged statement-call reserve, uniformly in fresh-name choices. -/
+theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (f : String) (args : List RawExpr) (out : RawExpr)
+    (h : fnPure C Γ (.call f args) = .ok out) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
+  have hh := fnPure_weighted_height_fresh C Γ (.call f args) out h
   have hc := call_cost_le f
-  have hcp : 0 < ElabCallHeight.cost f := by
-    simpa only [ElabCallHeight.height, ElabCallHeight.heights, Nat.zero_add] using
-      ElabCallHeight.height_pos (.call f [])
-  have hargs (a : RawExpr) (ha : a ∈ head :: args) (b : RawExpr)
-      (hb : fnPure C Γ a = .ok b) : ElabCallHeight.height b ≤ lim := by
-    have hn := RawExpr.nodes_lt_of_mem ha
-    have hh := ElabCallHeight.mem_height_le ha
-    have := ih a (by simp only [RawExpr.nodes]; omega) b hb
-    dsimp only [lim]; omega
-  by_cases hf : (f == "abi.encodeCall") = true
-  · exact fnPure_encodeCall_height_step C Γ f head args out 12 (by decide) hf ih h
-  by_cases hb : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
-  · have := fnPure_encodeBuiltin_height C Γ f head args out lim hf hb hargs h
-    simp only [ElabCallHeight.height]; dsimp only [lim] at *; simp only [ElabCallHeight.heights] at *; omega
-  have htail (outs : List RawExpr) (hs : args.mapM (fnPure C Γ) = .ok outs) :=
-    mapM_height_limit _ args outs lim (fun a ha => hargs a (List.mem_cons_of_mem _ ha)) hs
-  by_cases hv : (f == callValueName) = true
-  · rw [fnPure_callValue C Γ f head args hf hb hv] at h
-    extract_lets finish at h
-    have hfinish (b : RawExpr) (hn : ElabCallHeight.height b ≤ lim + 1)
-        (h : finish b = .ok out) :
-        ElabCallHeight.height out ≤ 12 * ElabCallHeight.height (RawExpr.call f (head :: args)) := by
-      dsimp only [finish] at h
-      obtain ⟨outs, hs, h⟩ := bind_success h
-      have hm := htail outs hs
-      cases h
-      simp only [ElabCallHeight.height, ElabCallHeight.heights]
-      dsimp only [lim] at *; simp only [ElabCallHeight.heights] at *; omega
-    split at h
-    · rename_i r g hr
-      obtain ⟨b, eb, h⟩ := bind_success h
-      simp only [pure_bind] at h
-      apply hfinish (.field b g) ?_ h
-      have hn := extMember?_nodes hr
-      have hh := extMember_height hr
-      have hb := ih r (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega) b eb
-      simp only [ElabCallHeight.height, ElabCallHeight.heights] at *
-      dsimp only [lim]
-      simp only [ElabCallHeight.heights]
-      omega
-    · obtain ⟨b, eb, h⟩ := bind_success h
-      have hn := hargs head (List.mem_cons_self ..) b eb
-      exact hfinish b (by omega) h
-  · rw [fnPure_call_cons C Γ f head args hf hb hv] at h
-    obtain ⟨head', eh, h⟩ := bind_success h
-    obtain ⟨outs, hs, h⟩ := bind_success h
-    have hh := hargs head (List.mem_cons_self ..) head' eh
-    have hm := htail outs hs
-    cases h
-    simp only [ElabCallHeight.height, ElabCallHeight.heights]
-    dsimp only [lim] at *; simp only [ElabCallHeight.heights] at *; omega
+  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
+    omega
+
 
 /-- Function preprocessing is bounded by weighted source height, independently
 of argument-list width and without contract or context validity premises. -/
 theorem fnPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
     (h : fnPure C Γ e = .ok out) : ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e := by
-  have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr)
-      (hb : fnPure C Γ a = .ok b) := fnPure_weighted_height C Γ a b hb
-  cases e <;> simp only [RawExpr.nodes] at ih
-  case num n => rw [(fnPure_other C Γ).1 n] at h; cases h; simp only [ElabCallHeight.height]; decide
-  case name x => rw [(fnPure_other C Γ).2.1 x] at h; cases h; simp only [ElabCallHeight.height]; decide
-  case bool b => rw [(fnPure_other C Γ).2.2.1 b] at h; cases h; simp only [ElabCallHeight.height]; decide
-  case env k => rw [(fnPure_other C Γ).2.2.2 k] at h; cases h; simp only [ElabCallHeight.height]; decide
-  case field a f => exact fnPure_field_height_step C Γ a out f 12 (by decide) ih h
-  case call f args =>
-    cases args with
-    | nil =>
-      rw [fnPure_call_nil] at h
-      cases h
-      have := call_cost_le f
-      simp only [ElabCallHeight.height, ElabCallHeight.heights]
-      omega
-    | cons a args => exact fnPure_call_height_step C Γ f a args out ih h
-  case named f ns args | tuple args =>
-    first | rw [fnPure_named] at h | rw [fnPure_tuple] at h
-    obtain ⟨outs, hs, h⟩ := bind_success h
-    have hm := mapM_height_limit (fnPure C Γ) args outs (12 * ElabCallHeight.heights args) (by
-      intro a ha b hb
-      have hn := RawExpr.nodes_lt_of_mem ha
-      have hi := ih a (by omega) b hb
-      have hh := ElabCallHeight.mem_height_le ha
-      omega) hs
-    cases h
-    simp only [ElabCallHeight.height]
-    first | (have := call_cost_le f; omega) | omega
-  case assign l r | opAssign op l r =>
-    first | rw [fnPure_assign] at h | rw [fnPure_opAssign] at h
-    obtain ⟨r', er, h⟩ := bind_success h
-    have hr := ih r (by omega) r' er
-    cases h
-    simp only [ElabCallHeight.height]
-    omega
-  all_goals
-    first
-      | rw [fnPure_index] at h
-      | rw [fnPure_binop] at h
-      | rw [fnPure_unop] at h
-      | rw [fnPure_ternary] at h
-      | rw [fnPure_incDec] at h
-      | rw [fnPure_newArr] at h
-      | rw [fnPure_modular] at h
-    repeat' (obtain ⟨b, eb, h⟩ := bind_success h; have hn := ih _ (by omega) b eb)
-    cases h
-    simp only [ElabCallHeight.height]
-    omega
-termination_by e.nodes
-decreasing_by assumption
+  apply fnPure_weighted_height_fresh <;> assumption
 
 /-- Named-argument duplication followed by function preprocessing retains a
 height bound independent of the number of selected arguments. -/
@@ -547,8 +308,62 @@ theorem bytesAt_height (n : Nat) (b i out : RawExpr)
       omega
     · cases h
 
+/-- Zipped postprocessing increases the output-list maximum by its wrapper bound. -/
+theorem zip_map_height_bound {α : Type} (F : α → RawExpr → RawExpr) (extra : Nat)
+    (hb : ∀ a b, ElabCallHeight.height (F a b) ≤ ElabCallHeight.height b + extra)
+    (xs : List α) (args : List RawExpr) :
+    ElabCallHeight.heights ((xs.zip args).map fun p => F p.1 p.2) ≤
+      ElabCallHeight.heights args + extra := by
+  induction xs generalizing args with
+  | nil => simp only [List.zip_nil_left, List.map_nil, ElabCallHeight.heights]; omega
+  | cons a xs ih =>
+    cases args with
+    | nil => simp only [List.zip_nil_right, List.map_nil, ElabCallHeight.heights]; omega
+    | cons b args =>
+      have := hb a b
+      have := ih args
+      simp only [List.zip_cons_cons, List.map_cons, ElabCallHeight.heights]
+      omega
+
+
+/-- Nested ABI tuple markers add one uniform reserve along each output path. -/
+theorem bytes_marked_args_height (mark : RawExpr → RawExpr → RawExpr)
+    (hm : ∀ a b, ElabCallHeight.height (mark a b) ≤ ElabCallHeight.height b + 9)
+    (args outs : List RawExpr) :
+    ElabCallHeight.heights ((args.zip outs).map fun p => match p.1, p.2 with
+      | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+      | _, _ => mark p.1 p.2) ≤ ElabCallHeight.heights outs + 9 := by
+  apply zip_map_height_bound (fun o a => match o, a with
+    | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+    | _, _ => mark o a) 9 ?_ args outs
+  intro a b
+  dsimp only
+  split
+  · rename_i os vs
+    have := zip_map_height_bound mark 9 hm os vs
+    simp only [ElabCallHeight.height]
+    omega
+  · exact hm a b
+
+
+/-- Rebuilt byte-prefix wrappers fit the original call's height reserve. -/
+theorem prefix_rebuild_height (f : String) (args : List RawExpr) (a b : RawExpr)
+    (ha : ElabCallHeight.height a ≤ ElabCallHeight.heights args)
+    (hb : ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
+    ElabCallHeight.height (.call f [.call "bytes" [b]]) ≤
+      16 * ElabCallHeight.height (.call f args) := by
+  have hc := call_cost_le "bytes"
+  have hp := ElabCallHeight.height_pos (.call f [])
+  simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero, Nat.add_zero] at hp ⊢
+  omega
+
+
+section GeneralBytePreprocessing
+
+variable [FreshNames]
+
 /-- The byte binary arm pays for both implicit widenings with one source level. -/
-theorem bytesPure_binop_height_step (C : Contract) (Γ : ECtx) (op : BinOp) (a b out : RawExpr)
+theorem bytesPure_binop_height_step_fresh (C : Contract) (Γ : ECtx) (op : BinOp) (a b out : RawExpr)
     (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
     (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
     (h : bytesPure C Γ (.binop op a b) = .ok out) :
@@ -576,8 +391,8 @@ theorem bytesPure_binop_height_step (C : Contract) (Γ : ECtx) (op : BinOp) (a b
           | ok b'' =>
             simp only [ca, cb, bind, Except.bind, pure, Except.pure] at hw
             cases hw
-            have hca := toBytesAt?_height C Γ _ a a' a'' ca
-            have hcb := toBytesAt?_height C Γ _ b b' b'' cb
+            have hca := ElabCallHeight.implicitByteCast_height C Γ _ a a' a'' ca
+            have hcb := ElabCallHeight.implicitByteCast_height C Γ _ b b' b'' cb
             simp only [ElabCallHeight.height]
             omega
       cases op <;> simp only [Bool.false_eq_true, if_true, if_false] at h
@@ -586,7 +401,7 @@ theorem bytesPure_binop_height_step (C : Contract) (Γ : ECtx) (op : BinOp) (a b
         | (cases h; simp only [ElabCallHeight.height]; omega)
 
 /-- The byte index arm transports its actual operand height bounds. -/
-theorem bytesPure_index_height_step (C : Contract) (Γ : ECtx) (b i out : RawExpr)
+theorem bytesPure_index_height_step_fresh (C : Contract) (Γ : ECtx) (b i out : RawExpr)
     (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
     (hi : ∀ i', bytesPure C Γ i = .ok i' → ElabCallHeight.height i' ≤ 16 * ElabCallHeight.height i)
     (h : bytesPure C Γ (.index b i) = .ok out) :
@@ -625,14 +440,14 @@ theorem bytesPure_index_height_step (C : Contract) (Γ : ECtx) (b i out : RawExp
           split at h
           · cases h
           · rename_i v he
-            have hn := toBytesAt?_height C Γ _ i i' v he
+            have hn := ElabCallHeight.implicitByteCast_height C Γ _ i i' v he
             cases h
             simp only [ElabCallHeight.height]
             omega
 
 
 /-- The byte ternary arm transports its actual operand height bounds. -/
-theorem bytesPure_ternary_height_step (C : Contract) (Γ : ECtx) (c a b out : RawExpr)
+theorem bytesPure_ternary_height_step_fresh (C : Contract) (Γ : ECtx) (c a b out : RawExpr)
     (hc : ∀ c', bytesPure C Γ c = .ok c' → ElabCallHeight.height c' ≤ 16 * ElabCallHeight.height c)
     (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
     (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
@@ -647,14 +462,14 @@ theorem bytesPure_ternary_height_step (C : Contract) (Γ : ECtx) (c a b out : Ra
   have hnc := hc c' ec
   have hna := ha a' ea
   have hnb := hb b' eb
-  have hnwa := toBytesAt?_height C Γ _ a a' a'' eaa
-  have hnwb := toBytesAt?_height C Γ _ b b' b'' ebb
+  have hnwa := ElabCallHeight.implicitByteCast_height C Γ _ a a' a'' eaa
+  have hnwb := ElabCallHeight.implicitByteCast_height C Γ _ b b' b'' ebb
   cases h
   simp only [ElabCallHeight.height]
   omega
 
 /-- The byte assignment arm transports its actual operand height bounds. -/
-theorem bytesPure_assignment_height_step (C : Contract) (Γ : ECtx) (l r : RawExpr)
+theorem bytesPure_assignment_height_step_fresh (C : Contract) (Γ : ECtx) (l r : RawExpr)
     (hl : ∀ l', bytesPure C Γ l = .ok l' → ElabCallHeight.height l' ≤ 16 * ElabCallHeight.height l)
     (hr : ∀ r', bytesPure C Γ r = .ok r' → ElabCallHeight.height r' ≤ 16 * ElabCallHeight.height r) :
     (∀ out, bytesPure C Γ (.assign l r) = .ok out →
@@ -669,7 +484,7 @@ theorem bytesPure_assignment_height_step (C : Contract) (Γ : ECtx) (l r : RawEx
     obtain ⟨r'', err, h⟩ := bind_success h
     have hnl := hl l' el
     have hnr := hr r' er
-    have hnwr := toBytesAt?_height C Γ _ r r' r'' err
+    have hnwr := ElabCallHeight.implicitByteCast_height C Γ _ r r' r'' err
     cases h
     simp only [ElabCallHeight.height]
     omega
@@ -680,13 +495,13 @@ theorem bytesPure_assignment_height_step (C : Contract) (Γ : ECtx) (l r : RawEx
     obtain ⟨r'', err, h⟩ := bind_success h
     have hnl := hl l' el
     have hnr := hr r' er
-    have hnwr := toBytesAt?_height C Γ _ r r' r'' err
+    have hnwr := ElabCallHeight.implicitByteCast_height C Γ _ r r' r'' err
     cases h
     simp only [ElabCallHeight.height]
     omega
 
 /-- The byte unop arm transports its actual operand height bounds. -/
-theorem bytesPure_unop_height_step (C : Contract) (Γ : ECtx) (op : UnOp) (a out : RawExpr)
+theorem bytesPure_unop_height_step_fresh (C : Contract) (Γ : ECtx) (op : UnOp) (a out : RawExpr)
     (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
     (h : bytesPure C Γ (.unop op a) = .ok out) :
     ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.unop op a) := by
@@ -698,7 +513,7 @@ theorem bytesPure_unop_height_step (C : Contract) (Γ : ECtx) (op : UnOp) (a out
   · cases h; simp only [ElabCallHeight.height]; omega
 
 /-- The byte field arm transports its actual operand height bounds. -/
-theorem bytesPure_field_height_step (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : String)
+theorem bytesPure_field_height_step_fresh (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : String)
     (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
     (h : bytesPure C Γ (.field b f) = .ok out) :
     ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.field b f) := by
@@ -722,7 +537,7 @@ theorem bytesPure_field_height_step (C : Contract) (Γ : ECtx) (b out : RawExpr)
 
 
 /-- A rewritten tuple retains nine levels for later ABI argument markers. -/
-theorem bytesPure_tuple_height_reserve (C : Contract) (Γ : ECtx)
+theorem bytesPure_tuple_height_reserve_fresh (C : Contract) (Γ : ECtx)
     (args : List RawExpr) (out : RawExpr)
     (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b →
       ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
@@ -738,44 +553,8 @@ theorem bytesPure_tuple_height_reserve (C : Contract) (Γ : ECtx)
   simp only [ElabCallHeight.height]
   omega
 
-/-- Zipped postprocessing increases the output-list maximum by its wrapper bound. -/
-theorem zip_map_height_bound {α : Type} (F : α → RawExpr → RawExpr) (extra : Nat)
-    (hb : ∀ a b, ElabCallHeight.height (F a b) ≤ ElabCallHeight.height b + extra)
-    (xs : List α) (args : List RawExpr) :
-    ElabCallHeight.heights ((xs.zip args).map fun p => F p.1 p.2) ≤
-      ElabCallHeight.heights args + extra := by
-  induction xs generalizing args with
-  | nil => simp only [List.zip_nil_left, List.map_nil, ElabCallHeight.heights]; omega
-  | cons a xs ih =>
-    cases args with
-    | nil => simp only [List.zip_nil_right, List.map_nil, ElabCallHeight.heights]; omega
-    | cons b args =>
-      have := hb a b
-      have := ih args
-      simp only [List.zip_cons_cons, List.map_cons, ElabCallHeight.heights]
-      omega
-
-/-- Nested ABI tuple markers add one uniform reserve along each output path. -/
-theorem bytes_marked_args_height (mark : RawExpr → RawExpr → RawExpr)
-    (hm : ∀ a b, ElabCallHeight.height (mark a b) ≤ ElabCallHeight.height b + 9)
-    (args outs : List RawExpr) :
-    ElabCallHeight.heights ((args.zip outs).map fun p => match p.1, p.2 with
-      | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
-      | _, _ => mark p.1 p.2) ≤ ElabCallHeight.heights outs + 9 := by
-  apply zip_map_height_bound (fun o a => match o, a with
-    | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
-    | _, _ => mark o a) 9 ?_ args outs
-  intro a b
-  dsimp only
-  split
-  · rename_i os vs
-    have := zip_map_height_bound mark 9 hm os vs
-    simp only [ElabCallHeight.height]
-    omega
-  · exact hm a b
-
 /-- Function-parameter byte conversions fit a sixteenfold source-call bound. -/
-theorem bytesPure_call_args_height {α : Type} (C : Contract) (Γ : ECtx)
+theorem bytesPure_call_args_height_fresh {α : Type} (C : Contract) (Γ : ECtx)
     (f : String) (params : List α) (width : α → Option Nat)
     (args outs converted : List RawExpr)
     (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b →
@@ -789,26 +568,15 @@ theorem bytesPure_call_args_height {α : Type} (C : Contract) (Γ : ECtx)
     exact Nat.le_trans (hb a ha b eb) (Nat.mul_le_mul_left 16 (ElabCallHeight.mem_height_le ha))) hs
   have hw := mapM_height_limit _ _ converted (ElabCallHeight.heights outs + 10) (by
     intro p hp b eb
-    have := toBytesAt?_height C Γ (width p.1.1) p.1.2 p.2 b eb
+    have := ElabCallHeight.implicitByteCast_height C Γ (width p.1.1) p.1.2 p.2 b eb
     have := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
     omega) hc
   have hp := ElabCallHeight.height_pos (.call f [])
   simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.add_zero] at hp ⊢
   omega
 
-/-- Rebuilt byte-prefix wrappers fit the original call's height reserve. -/
-theorem prefix_rebuild_height (f : String) (args : List RawExpr) (a b : RawExpr)
-    (ha : ElabCallHeight.height a ≤ ElabCallHeight.heights args)
-    (hb : ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
-    ElabCallHeight.height (.call f [.call "bytes" [b]]) ≤
-      16 * ElabCallHeight.height (.call f args) := by
-  have hc := call_cost_le "bytes"
-  have hp := ElabCallHeight.height_pos (.call f [])
-  simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero, Nat.add_zero] at hp ⊢
-  omega
-
 /-- A validated byte-prefix call rewrites only its witness's backing expression. -/
-theorem bytesPure_prefix_height_step (C : Contract) (Γ : ECtx) (f : String)
+theorem bytesPure_prefix_height_step_fresh (C : Contract) (Γ : ECtx) (f : String)
     (args : List RawExpr) (out : RawExpr)
     (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
       bytesPure C Γ a = .ok b → ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
@@ -835,7 +603,7 @@ theorem bytesPure_prefix_height_step (C : Contract) (Γ : ECtx) (f : String)
   · cases h
 
 /-- Every non-array byte call transports the weighted-height induction bound. -/
-theorem bytesPure_call_nonarray_height_step (C : Contract) (Γ : ECtx) (f : String)
+theorem bytesPure_call_nonarray_height_step_fresh (C : Contract) (Γ : ECtx) (f : String)
     (args : List RawExpr) (out : RawExpr) (hf : f ≠ "#array")
     (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
       bytesPure C Γ a = .ok b → ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
@@ -876,7 +644,7 @@ theorem bytesPure_call_nonarray_height_step (C : Contract) (Γ : ECtx) (f : Stri
         · simp only [pure_bind] at hu
           dsimp only [convert] at hu
           obtain ⟨converted, hc, hu⟩ := bind_success hu
-          have hw := bytesPure_call_args_height C Γ f d.params
+          have hw := bytesPure_call_args_height_fresh C Γ f d.params
             (fun p => lookupBy (p.1 ++ "#bytes") d.widths) args outs converted hargs hs hc
           cases hu
           exact hw
@@ -923,7 +691,6 @@ theorem bytesPure_call_nonarray_height_step (C : Contract) (Γ : ECtx) (f : Stri
         extract_lets cast dynamic at htail
         have hcast (u : PUnit) (hc : cast u = .ok out) :
             ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.call f [o]) := by
-          have hw (m n : Nat) := widenBytes_height m n a
           dsimp only [cast] at hc
           repeat' first
             | (cases hc; simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero] at hn ⊢; omega)
@@ -978,18 +745,19 @@ theorem bytesPure_call_nonarray_height_step (C : Contract) (Γ : ECtx) (f : Stri
   · split at h
     · split at h
       · simp only [pure_bind] at h
-        exact bytesPure_prefix_height_step C Γ f args out ih h
+        exact bytesPure_prefix_height_step_fresh C Γ f args out ih h
       · cases h
     · cases h
   · simp only [pure_bind] at h
     exact hstrings PUnit.unit h
 
 
-/-- The complete byte pass has a height bound independent of argument-list width. -/
-theorem bytesPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
+/-- Successful byte preprocessing multiplies weighted height by at most sixteen
+for any fresh-name spelling, including calls of arbitrary arity. -/
+theorem bytesPure_weighted_height_fresh (C : Contract) (Γ : ECtx) (e out : RawExpr)
     (h : bytesPure C Γ e = .ok out) : ElabCallHeight.height out ≤ 16 * ElabCallHeight.height e := by
   have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr)
-      (hb : bytesPure C Γ a = .ok b) := bytesPure_weighted_height C Γ a b hb
+      (hb : bytesPure C Γ a = .ok b) := bytesPure_weighted_height_fresh C Γ a b hb
   cases e <;> simp only [RawExpr.nodes] at ih
   case num n => rw [(bytesPure_other C Γ).1 n] at h; cases h; simp only [ElabCallHeight.height]; decide
   case name x => rw [(bytesPure_other C Γ).2.1 x] at h; cases h; simp only [ElabCallHeight.height]; decide
@@ -998,20 +766,20 @@ theorem bytesPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
   case call f args =>
     by_cases hf : f = "#array"
     · subst f; rw [bytesPure_call_array] at h; cases h; omega
-    · exact bytesPure_call_nonarray_height_step C Γ f args out hf ih h
-  case field a f => exact bytesPure_field_height_step C Γ a out f (ih a (by omega)) h
-  case index a b => exact bytesPure_index_height_step C Γ a b out (ih a (by omega)) (ih b (by omega)) h
-  case binop op a b => exact bytesPure_binop_height_step C Γ op a b out (ih a (by omega)) (ih b (by omega)) h
-  case unop op a => exact bytesPure_unop_height_step C Γ op a out (ih a (by omega)) h
+    · exact bytesPure_call_nonarray_height_step_fresh C Γ f args out hf ih h
+  case field a f => exact bytesPure_field_height_step_fresh C Γ a out f (ih a (by omega)) h
+  case index a b => exact bytesPure_index_height_step_fresh C Γ a b out (ih a (by omega)) (ih b (by omega)) h
+  case binop op a b => exact bytesPure_binop_height_step_fresh C Γ op a b out (ih a (by omega)) (ih b (by omega)) h
+  case unop op a => exact bytesPure_unop_height_step_fresh C Γ op a out (ih a (by omega)) h
   case ternary c a b =>
-    exact bytesPure_ternary_height_step C Γ c a b out
+    exact bytesPure_ternary_height_step_fresh C Γ c a b out
       (ih c (by omega)) (ih a (by omega)) (ih b (by omega)) h
   case assign l r =>
-    exact (bytesPure_assignment_height_step C Γ l r (ih l (by omega)) (ih r (by omega))).1 out h
+    exact (bytesPure_assignment_height_step_fresh C Γ l r (ih l (by omega)) (ih r (by omega))).1 out h
   case opAssign op l r =>
-    exact (bytesPure_assignment_height_step C Γ l r (ih l (by omega)) (ih r (by omega))).2 op out h
+    exact (bytesPure_assignment_height_step_fresh C Γ l r (ih l (by omega)) (ih r (by omega))).2 op out h
   case tuple args =>
-    have ht := bytesPure_tuple_height_reserve C Γ args out (fun a ha => ih a (by
+    have ht := bytesPure_tuple_height_reserve_fresh C Γ args out (fun a ha => ih a (by
       have := RawExpr.nodes_lt_of_mem ha; omega)) h
     omega
   case named f ns args =>
@@ -1034,6 +802,112 @@ theorem bytesPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
 termination_by e.nodes
 decreasing_by assumption
 
+
+end GeneralBytePreprocessing
+
+/-- The byte binary arm pays for both implicit widenings with one source level. -/
+theorem bytesPure_binop_height_step (C : Contract) (Γ : ECtx) (op : BinOp) (a b out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (h : bytesPure C Γ (.binop op a b) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.binop op a b) := by
+  apply bytesPure_binop_height_step_fresh <;> assumption
+
+/-- The byte index arm transports its actual operand height bounds. -/
+theorem bytesPure_index_height_step (C : Contract) (Γ : ECtx) (b i out : RawExpr)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (hi : ∀ i', bytesPure C Γ i = .ok i' → ElabCallHeight.height i' ≤ 16 * ElabCallHeight.height i)
+    (h : bytesPure C Γ (.index b i) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.index b i) := by
+  apply bytesPure_index_height_step_fresh <;> assumption
+
+/-- The byte ternary arm transports its actual operand height bounds. -/
+theorem bytesPure_ternary_height_step (C : Contract) (Γ : ECtx) (c a b out : RawExpr)
+    (hc : ∀ c', bytesPure C Γ c = .ok c' → ElabCallHeight.height c' ≤ 16 * ElabCallHeight.height c)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (h : bytesPure C Γ (.ternary c a b) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.ternary c a b) := by
+  apply bytesPure_ternary_height_step_fresh <;> assumption
+
+/-- The byte assignment arm transports its actual operand height bounds. -/
+theorem bytesPure_assignment_height_step (C : Contract) (Γ : ECtx) (l r : RawExpr)
+    (hl : ∀ l', bytesPure C Γ l = .ok l' → ElabCallHeight.height l' ≤ 16 * ElabCallHeight.height l)
+    (hr : ∀ r', bytesPure C Γ r = .ok r' → ElabCallHeight.height r' ≤ 16 * ElabCallHeight.height r) :
+    (∀ out, bytesPure C Γ (.assign l r) = .ok out →
+      ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.assign l r)) ∧
+    (∀ op out, bytesPure C Γ (.opAssign op l r) = .ok out →
+      ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.opAssign op l r)) := by
+  apply bytesPure_assignment_height_step_fresh <;> assumption
+
+/-- The byte unop arm transports its actual operand height bounds. -/
+theorem bytesPure_unop_height_step (C : Contract) (Γ : ECtx) (op : UnOp) (a out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
+    (h : bytesPure C Γ (.unop op a) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.unop op a) := by
+  apply bytesPure_unop_height_step_fresh <;> assumption
+
+/-- The byte field arm transports its actual operand height bounds. -/
+theorem bytesPure_field_height_step (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : String)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (h : bytesPure C Γ (.field b f) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.field b f) := by
+  apply bytesPure_field_height_step_fresh <;> assumption
+
+/-- A rewritten tuple retains nine levels for later ABI argument markers. -/
+theorem bytesPure_tuple_height_reserve (C : Contract) (Γ : ECtx)
+    (args : List RawExpr) (out : RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
+    (h : bytesPure C Γ (.tuple args) = .ok out) :
+    ElabCallHeight.height out + 9 ≤ 16 * ElabCallHeight.height (.tuple args) := by
+  apply bytesPure_tuple_height_reserve_fresh <;> assumption
+
+
+
+/-- Function-parameter byte conversions fit a sixteenfold source-call bound. -/
+theorem bytesPure_call_args_height {α : Type} (C : Contract) (Γ : ECtx)
+    (f : String) (params : List α) (width : α → Option Nat)
+    (args outs converted : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs)
+    (hc : ((params.zip args).zip outs).mapM (fun p =>
+      toBytesAt? C Γ (width p.1.1) p.1.2 p.2) = .ok converted) :
+    ElabCallHeight.height (.call f converted) ≤ 16 * ElabCallHeight.height (.call f args) := by
+  apply bytesPure_call_args_height_fresh <;> assumption
+
+
+/-- A validated byte-prefix call rewrites only its witness's backing expression. -/
+theorem bytesPure_prefix_height_step (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
+    (h : (do
+      let [witness] := args | throw "a fixed byte prefix takes one bytes argument"
+      unless dynamicBytesExpr C Γ witness do
+        throw "a fixed byte prefix takes bytes, not another reference type"
+      let backing ← match witness with
+        | .call "bytes" [value] => bytesPure C Γ value
+        | value => bytesPure C Γ value
+      pure (RawExpr.call f [.call "bytes" [backing]])) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.call f args) := by
+  apply bytesPure_prefix_height_step_fresh <;> assumption
+
+/-- Every non-array byte call transports the weighted-height induction bound. -/
+theorem bytesPure_call_nonarray_height_step (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr) (hf : f ≠ "#array")
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.call f args) := by
+  apply bytesPure_call_nonarray_height_step_fresh <;> assumption
+
+/-- The complete byte pass has a height bound independent of argument-list width. -/
+theorem bytesPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (h : bytesPure C Γ e = .ok out) : ElabCallHeight.height out ≤ 16 * ElabCallHeight.height e := by
+  apply bytesPure_weighted_height_fresh <;> assumption
+
 /-- The three expression passes compose without any intermediate node-size premise.
 This does not cover intervening statement rewrites or their recursive edges. -/
 theorem fnPure_bytes_narrow_height (C : Contract) (unc : Bool) (Γ : ECtx)
@@ -1045,24 +919,65 @@ theorem fnPure_bytes_narrow_height (C : Contract) (unc : Bool) (Γ : ECtx)
   have := ElabCallHeight.narrowPure_height C unc Γ byteOut out hn
   omega
 
+theorem bytesStmt_own_height_fresh [FreshNames] (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (run : bytesStmt C Γ s = .ok out)
+    (byteHeight : ∀ a b, bytesPure C Γ a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
+    ElabCallHeight.heights out.exprs ≤ 16 * ElabCallHeight.heights s.exprs + 10 := by
+  unfold bytesStmt at run
+  obtain ⟨mapped, step, finish⟩ := bind_success run
+  have beforeCast := ElabV3.mapExprsM_weighted_height 16 (by decide)
+    (bytesPure C Γ) byteHeight s mapped step
+  split at finish
+  case h_5 => cases finish; omega
+  all_goals
+    obtain ⟨converted, cast, finish⟩ := bind_success finish
+    cases finish
+    have castHeight := ElabCallHeight.implicitByteCast_height C Γ _ _ _ converted cast
+    simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at beforeCast ⊢
+    omega
+
+
+/-- Byte statement preprocessing bounds the maximum of its own expressions.
+An expected-width conversion on a declaration, assignment or push adds at most
+ten height units; nested statements are not counted by `exprs`. -/
+theorem bytesStmt_weighted_height_fresh [FreshNames] (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (h : bytesStmt C Γ s = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 16 * ElabCallHeight.heights s.exprs + 10 := by
+  exact bytesStmt_own_height_fresh C Γ s out h (bytesPure_weighted_height_fresh C Γ)
+
+/-- The actual byte/narrow suffix transports own-expression maximum height.
+Contexts may differ; statement-generated output and nested blocks remain separate. -/
+theorem bytesStmt_narrow_weighted_height_fresh [FreshNames] (C : Contract) (Γb Γn : ECtx) (unc : Bool)
+    (s b out : RawStmt) (hb : bytesStmt C Γb s = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 := by
+  have := bytesStmt_weighted_height_fresh C Γb s b hb
+  have := mapExprsM_weighted_height 11 (by decide) (narrowPure C unc Γn)
+    (ElabNarrowBounds.narrowPure_height_le_fresh C unc Γn) b out hn
+  omega
+
+/-- Mapping the function pass and then the byte/narrow suffix needs no bound
+on intermediate AST node counts. This is only this explicit three-pass sequence,
+not the intervening rewrites in the elaborator's statement functional. -/
+theorem fnStmt_bytes_narrow_weighted_height_fresh [FreshNames] (C : Contract) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s f b out : RawStmt) (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
+  have := mapExprsM_weighted_height 12 (by decide) (fnPure C Γf)
+    (fnPure_weighted_height_fresh C Γf) s f hf
+  have := bytesStmt_narrow_weighted_height_fresh C Γb Γn unc f b out hb hn
+  omega
+
+
 /-- Byte statement preprocessing bounds the maximum of its own expressions.
 An expected-width conversion on a declaration, assignment or push adds at most
 ten height units; nested statements are not counted by `exprs`. -/
 theorem bytesStmt_weighted_height (C : Contract) (Γ : ECtx) (s out : RawStmt)
     (h : bytesStmt C Γ s = .ok out) :
     ElabCallHeight.heights out.exprs ≤ 16 * ElabCallHeight.heights s.exprs + 10 := by
-  unfold bytesStmt at h
-  obtain ⟨mid, hm, h⟩ := bind_success h
-  have hb := mapExprsM_weighted_height 16 (by decide) (bytesPure C Γ)
-    (bytesPure_weighted_height C Γ) s mid hm
-  split at h
-  case h_5 => cases h; omega
-  all_goals
-    obtain ⟨converted, hc, h⟩ := bind_success h
-    cases h
-    have hcast := toBytesAt?_height C Γ _ _ _ converted hc
-    simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at hb ⊢
-    omega
+  apply bytesStmt_weighted_height_fresh <;> assumption
 
 /-- The actual byte/narrow suffix transports own-expression maximum height.
 Contexts may differ; statement-generated output and nested blocks remain separate. -/
@@ -1070,10 +985,7 @@ theorem bytesStmt_narrow_weighted_height (C : Contract) (Γb Γn : ECtx) (unc : 
     (s b out : RawStmt) (hb : bytesStmt C Γb s = .ok b)
     (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
     ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 := by
-  have := bytesStmt_weighted_height C Γb s b hb
-  have := mapExprsM_weighted_height 11 (by decide) (narrowPure C unc Γn)
-    (ElabCallHeight.narrowPure_height C unc Γn) b out hn
-  omega
+  apply bytesStmt_narrow_weighted_height_fresh <;> assumption
 
 /-- Mapping the function pass and then the byte/narrow suffix needs no bound
 on intermediate AST node counts. This is only this explicit three-pass sequence,
@@ -1083,10 +995,7 @@ theorem fnStmt_bytes_narrow_weighted_height (C : Contract) (Γf Γb Γn : ECtx) 
     (hb : bytesStmt C Γb f = .ok b)
     (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
     ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
-  have := mapExprsM_weighted_height 12 (by decide) (fnPure C Γf)
-    (fnPure_weighted_height C Γf) s f hf
-  have := bytesStmt_narrow_weighted_height C Γb Γn unc f b out hb hn
-  omega
+  apply fnStmt_bytes_narrow_weighted_height_fresh <;> assumption
 
 /-- The special function-value statement branch retains only the rewritten
 call arguments, or the original arguments if the expression ceased to be a call.
@@ -1096,10 +1005,8 @@ theorem fnPure_statement_call_height (C : Contract) (Γ : ECtx) (f : String)
     ElabCallHeight.heights
       (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
       12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
-  have hh := fnPure_weighted_height C Γ (.call f args) out h
-  have hc := call_cost_le f
-  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
-    omega
+  have bound := fnPure_statement_call_height_fresh C Γ f args out h
+  cases out <;> exact bound
 
 /-- The exact function-preprocessing split used by statement entry, after its
 context is fixed. The `#callValue` branch processes the complete call; other
@@ -1468,27 +1375,84 @@ theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
       omega
     next => exact ElabControlProof.obs_throw
 
-/-- The same function-preprocessing bound for arbitrary fresh-name choices. -/
-theorem fnPure_weighted_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
-    (e out : RawExpr) (h : fnPure C Γ e = .ok out) :
-    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e := by
-  apply FreshBounds.fnPure_weighted_height C Γ ⟨?_, encodeCallActual_height⟩ e out h
-  intro T a out ha
-  rcases FreshBounds.encodeCallArg_primitive ha with rfl | ⟨rfl, hp⟩
-  · omega
-  · exact primitive_cast_height T a hp
+/-- Both branches of the actual function pass bound the whole statement at the
+context read by that pass, including the direct callee's cost. -/
+theorem fnStmt_entry_stmtHeight_fresh [FreshNames] (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (run : (match s with
+      | .call (.name f) args => if f == callValueName then do
+          let e ← fnPure C Γ (.call f args)
+          pure (RawStmt.call (.name f) (match e with | .call _ as => as | _ => args))
+        else s.mapExprsM (fnPure C Γ)
+      | _ => s.mapExprsM (fnPure C Γ)) = .ok out) :
+    ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 9 := by
+  have mapped (a b : RawStmt) (h : a.mapExprsM (fnPure C Γ) = .ok b) :
+      ElabV2.stmtHeight b ≤ 12 * ElabV2.stmtHeight a + 9 :=
+    RawStmt.mapExprsM_stmtHeight (fnPure C Γ) a b h 12 0 (by decide)
+      (fun a b h => by simpa only [Nat.add_zero] using fnPure_weighted_height_fresh C Γ a b h)
+  split at run
+  next f args =>
+    split at run
+    · obtain ⟨e, he, finish⟩ := bind_success run
+      cases finish
+      have measured := fnPure_weighted_height_fresh C Γ _ e he
+      have reserve := ElabV3.call_cost_le f
+      cases e <;> simp only [ElabV2.stmtHeight, ElabCallHeight.height] at measured ⊢ <;> omega
+    · exact mapped _ _ run
+  next => exact mapped _ _ run
 
-/-- The unchanged statement-call reserve, uniformly in fresh-name choices. -/
-theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
-    (f : String) (args : List RawExpr) (out : RawExpr)
-    (h : fnPure C Γ (.call f args) = .ok out) :
-    ElabCallHeight.heights
-      (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
-      12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
-  have hh := fnPure_weighted_height_fresh C Γ (.call f args) out h
-  have hc := call_cost_le f
-  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
-    omega
+
+/-- At the actual byte and narrow preprocessing boundary before hoisting, the
+recursive byte-expression bound suffices for the whole statement. Child blocks
+remain unchanged, and the bound includes the outgoing direct callee's cost. -/
+theorem bytesStmt_narrow_stmtHeight_of_byteHeight [FreshNames]
+    (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
+    (bytes : bytesStmt C Γb s = .ok mid)
+    (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out)
+    (byteHeight : ∀ a b, bytesPure C Γb a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 := by
+  have afterBytes := bytesStmt_own_height_fresh C Γb s mid bytes byteHeight
+  have narrowHeight (a b : RawExpr) (run : narrowPure C unc Γn a = .ok b) :
+      ElabCallHeight.height b ≤ 11 * ElabCallHeight.height a :=
+    ElabNarrowBounds.narrowPure_height_le_fresh C unc Γn a b run
+  have afterNarrow := ElabV3.mapExprsM_weighted_height 11 (by decide)
+    (narrowPure C unc Γn) narrowHeight mid out narrow
+  have own := ElabV2.exprs_le_stmtHeight s
+  have blocks := (RawStmt.mapExprsM_blocks (narrowPure C unc Γn) mid out narrow).trans
+    (RawStmt.bytesStmt_blocks C Γb s mid bytes)
+  have bound : ElabV2.stmtHeight out ≤ (176 * ElabV2.stmtHeight s + 110) + 9 :=
+    RawStmt.stmtHeight_le_of_blocks_eq blocks (by omega) (by omega)
+  omega
+
+/-- Successful byte and narrow preprocessing bounds the whole statement
+before hoisting for any fresh-name spelling. -/
+theorem bytesStmt_narrow_stmtHeight_fresh [FreshNames]
+    (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
+    (bytes : bytesStmt C Γb s = .ok mid)
+    (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 :=
+  bytesStmt_narrow_stmtHeight_of_byteHeight C Γb Γn unc s mid out bytes narrow
+    (bytesPure_weighted_height_fresh C Γb)
+
+
+/-- The explicit mapped-function, byte-statement and mapped-narrow sequence
+bounds the whole statement under any fresh-name instance. Child blocks
+are preserved, so the direct-callee reserve is paid once. This does not cover
+intervening statement rewrites or their recursive edges. -/
+theorem fnStmt_bytes_narrow_stmtHeight_fresh [FreshNames] (C : Contract) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s f b out : RawStmt) (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabV2.stmtHeight out ≤ 2112 * ElabV2.stmtHeight s + 119 := by
+  have own := fnStmt_bytes_narrow_weighted_height_fresh C Γf Γb Γn unc s f b out hf hb hn
+  have input := ElabV2.exprs_le_stmtHeight s
+  have keep : out.blocks = s.blocks :=
+    (RawStmt.mapExprsM_blocks _ b out hn).trans
+      ((RawStmt.bytesStmt_blocks C Γb f b hb).trans
+        (RawStmt.mapExprsM_blocks _ s f hf))
+  have full : ElabV2.stmtHeight out ≤ (2112 * ElabV2.stmtHeight s + 110) + 9 := by
+    apply RawStmt.stmtHeight_le_of_blocks_eq keep <;> omega
+  omega
 
 
 end Solidity.ElabV3

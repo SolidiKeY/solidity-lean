@@ -23,15 +23,7 @@ theorem fnStmt_bytes_narrow_stmtHeight (C : Contract) (Γf Γb Γn : ECtx) (unc 
     (hb : bytesStmt C Γb f = .ok b)
     (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
     ElabV2.stmtHeight out ≤ 2112 * ElabV2.stmtHeight s + 119 := by
-  have own := fnStmt_bytes_narrow_weighted_height C Γf Γb Γn unc s f b out hf hb hn
-  have input := ElabV2.exprs_le_stmtHeight s
-  have keep : out.blocks = s.blocks :=
-    (RawStmt.mapExprsM_blocks _ b out hn).trans
-      ((RawStmt.bytesStmt_blocks C Γb f b hb).trans
-        (RawStmt.mapExprsM_blocks _ s f hf))
-  have full : ElabV2.stmtHeight out ≤ (2112 * ElabV2.stmtHeight s + 110) + 9 := by
-    apply RawStmt.stmtHeight_le_of_blocks_eq keep <;> omega
-  omega
+  apply fnStmt_bytes_narrow_stmtHeight_fresh <;> assumption
 
 /-- The two local preprocessing passes before the source-loop branch preserve
 its source-loop count. This uses the default fresh-name instance, like the
