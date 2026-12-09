@@ -864,4 +864,34 @@ theorem bytesIndex_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : 
   apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
   trivial
 
+/-- `#sliceIndex(0,32,(),32)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.num 0, .num 32, .tuple [], .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceIndex(0,32,(0,),32)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.num 0, .num 32, .tuple [.num 0], .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceIndex(x++,32,(y++,),z++)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.incDec .postInc (.name "x"), .num 32, .tuple [.incDec .postInc (.name "y")], .incDec .postInc (.name "z")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

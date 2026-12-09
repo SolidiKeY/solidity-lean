@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.SemanticAdapter
+import Solidity.Correctness.Lowering.Total.ObservationRefinement
 
 /-! UNREVIEWED H3765 DRAFT OPTIONS for the target terminal observation of the
 V3 draft (`SemanticAdapter.DraftV3`). Nothing here states, approves or binds
@@ -198,44 +199,12 @@ def terminalProjection (p : Prefix Event SemanticAdapter.DraftV3.Outcome) :
 
 /-- The projection is monotone in the prefix order. -/
 theorem terminalProjection_mono {a b : Prefix Event SemanticAdapter.DraftV3.Outcome}
-    (h : a.Le b) : (terminalProjection a).Le (terminalProjection b) := by
-  refine ⟨h.1, ?_⟩
-  rcases h.2 with ha | hb
-  · exact .inl (by simp [terminalProjection, forget, ha])
-  · exact .inr (by rw [hb])
+    (h : a.Le b) : (terminalProjection a).Le (terminalProjection b) :=
+  forget_preserves_prefix h
 
 /-- A rich certificate of the fixed-program comparison, under the projection
-laws on both sides, is a legacy `PassCorrect` with the same abstraction and
-resource translation. -/
-def projectPass {SE TE : Type} {SR : SE → Type} {TR : TE → Type}
-    {se : (e : SE) → Nat → SR e} {te : (e : TE) → Nat → TR e}
-    {sl : Total.ObservationPolicy se} {tl : Total.ObservationPolicy te}
-    {sr : Policy se} {tr : Policy te} {abs : TE → SE}
-    (c : Cert (comparison sl tl sr tr abs))
-    (hs : ∀ e n, terminalProjection (sr.observe e n (se e)) = sl.observe e n (se e))
-    (ht : ∀ e n, terminalProjection (tr.observe e n (te e)) = tl.observe e n (te e)) :
-    PassCorrect sl.behaviour tl.behaviour where
-  envAbs := abs
-  envSound := c.envSound
-  envOnto := c.envOnto
-  need := c.need () trivial
-  need_ok e r he ready := by
-    obtain ⟨ha, hf, hg, hle⟩ := c.need_ok () trivial e r he ready.1 ready.2.1 ready.2.2
-    refine ⟨⟨ha, hf, hg⟩, ?_⟩
-    have := terminalProjection_mono hle
-    simp only [Policy.language, comparison] at this
-    rw [hs, ht] at this
-    exact this
-  back e r he ha hg := by
-    obtain ⟨r', ha', hg', hle⟩ := c.back () trivial e r he ha hg
-    refine ⟨r', ha', hg', ?_⟩
-    have := terminalProjection_mono hle
-    simp only [Policy.language, comparison] at this
-    rw [hs, ht] at this
-    exact this
-
-/-- The projected pass and the rich certificate form the draft coupled
-refinement, sharing abstraction and resource translation by construction. -/
+laws on both sides, couples with the legacy refinement it proves
+(`CoupledRefinement.ofRich`): same abstraction and resource translation. -/
 def coupled {SE TE : Type} {SR : SE → Type} {TR : TE → Type}
     {se : (e : SE) → Nat → SR e} {te : (e : TE) → Nat → TR e}
     {sl : Total.ObservationPolicy se} {tl : Total.ObservationPolicy te}
@@ -243,9 +212,18 @@ def coupled {SE TE : Type} {SR : SE → Type} {TR : TE → Type}
     (c : Cert (comparison sl tl sr tr abs))
     (hs : ∀ e n, terminalProjection (sr.observe e n (se e)) = sl.observe e n (se e))
     (ht : ∀ e n, terminalProjection (tr.observe e n (te e)) = tl.observe e n (te e)) :
-    CoupledRefinement sl tl sr tr where
-  legacy := projectPass c hs ht
-  rich := c
-  need_eq _ _ := rfl
+    CoupledRefinement sl tl sr tr :=
+  CoupledRefinement.ofRich abs c hs ht
+
+/-- The legacy `PassCorrect` projected from a rich comparison certificate. -/
+def projectPass {SE TE : Type} {SR : SE → Type} {TR : TE → Type}
+    {se : (e : SE) → Nat → SR e} {te : (e : TE) → Nat → TR e}
+    {sl : Total.ObservationPolicy se} {tl : Total.ObservationPolicy te}
+    {sr : Policy se} {tr : Policy te} {abs : TE → SE}
+    (c : Cert (comparison sl tl sr tr abs))
+    (hs : ∀ e n, terminalProjection (sr.observe e n (se e)) = sl.observe e n (se e))
+    (ht : ∀ e n, terminalProjection (tr.observe e n (te e)) = tl.observe e n (te e)) :
+    PassCorrect sl.behaviour tl.behaviour :=
+  (coupled c hs ht).legacy
 
 end Solidity.Correctness.Lowering.Total.TerminalProjectionDraft
