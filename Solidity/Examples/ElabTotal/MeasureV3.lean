@@ -15,6 +15,20 @@ These boundary checks do not yet establish a rank for every real knot call.
 
 namespace Solidity.Examples.ElabTotalMeasureV3
 
+/-- The actual unchecked increment rewrite selects a strictly smaller assignment. -/
+example (C : Contract) (sc : ElabScope) :
+    WellFoundedRelation.rel
+      (ElabV2.rank C (.stmt (.opAssign .addW (.name "x") (.num 1)))
+        {sc with unchecked := true, top := false})
+      (ElabV2.rank C (.stmt (.unchecked [.incDec .postInc (.name "x")])) sc) := by
+  have uname : (RawExpr.name "x").uncheck = .ok (.name "x") := by
+    unfold RawExpr.uncheck RawExpr.mapM
+    cases h : RawExpr.mapMSlack + (RawExpr.name "x").fuel with
+    | zero => simp [RawExpr.mapMSlack] at h
+    | succ fuel => rfl
+  exact ElabV3.rank_unchecked_child C sc [.incDec .postInc (.name "x")]
+    [.opAssign .addW (.name "x") (.num 1)] _ (by simp [uncheckStmts, uname, IncDec.isIncrement]; rfl) (by simp)
+
 open Solidity Semantics
 open Solidity.Examples.ElabTotalMeasure Solidity.Examples.ElabTotalGuard
 

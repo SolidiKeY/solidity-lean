@@ -1427,3 +1427,17 @@ The [explicit integer-value cast leaf](../Solidity/Correctness/Lowering/Total/Op
 uses `intWrap` at the explicit target boundary without consulting input projection.
 Its unsigned-high-bit signed-cast control does not settle implicit cross-signedness transport.
 Literal, reference, fixed-point, enum and other dispatch requirements above remain unchanged.
+
+
+### Heap-local aggregate element reads (unfrozen)
+
+`Candidate.SData.outer` exposes only the outer array/struct constructor of original
+aggregate data; children remain embedded verbatim. `SData.element` and
+`HeapView.element` consume already evaluated indices/addresses. Lookup, bounds,
+element type and scalar extraction retain Source's order and exact errors, including
+the index panic payload. Pending scalar children pass through without projection.
+`element_original_run` compares the actual `Source.memElem` execution for every
+original context/state/address/index/type, preserving the complete returned state
+on success and error. This helper law is not independent annotation association.
+Active heap-space dispatch, aggregate writes, recursive copying and the closed
+evaluator/observation/fuel/resource laws remain owed; these exports remain unfrozen.
