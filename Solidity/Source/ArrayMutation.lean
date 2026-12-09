@@ -284,3 +284,16 @@ theorem Pop.eval_result (G : Glob E) (F : Fr) (fuel : Nat) (p : Pop E Γ)
   simp only [StateT.bind, executed]; cases result <;> rfl
 
 end Solidity.Source.ArrayMutation.V1
+
+namespace Solidity.Source.ArrayMutation.V2
+/-- H9759: capacity exhaustion is distinct from every legacy Source halt. -/
+inductive Halt where
+  | source : Solidity.Source.Halt → Halt
+  | capacityExhausted : Halt
+abbrev M (E : Env) (Γ : RCtx) := ExceptT Halt (StateM (Locals E.layout Γ × St E))
+/-- Embed actual Source execution without discarding its success, halt or post-state. -/
+def ofSource {E : Env} {Γ : RCtx} {α : Type} (m : EM E Γ α) : M E Γ α :=
+  fun s => let (r, t) := m.run s; (r.mapError Halt.source, t)
+theorem ofSource_run {E : Env} {Γ : RCtx} {α : Type} (m : EM E Γ α) (s) :
+    (ofSource m).run s = ((m.run s).1.mapError Halt.source, (m.run s).2) := rfl
+end Solidity.Source.ArrayMutation.V2
