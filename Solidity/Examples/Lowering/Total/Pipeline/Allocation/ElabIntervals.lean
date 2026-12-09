@@ -92,12 +92,12 @@ recorded `10`): no floor at `15`; the bracket restores it (`above_bracket`). -/
 example (sc : ElabScope) : ¬ Above 15 (CallMemo.enter true "f" false) := fun h =>
   absurd (h sc ([], 15) { starts := [(calleeKey "f" false sc, 10)] } (some 10, 15) ([], 10)
     { starts := [(calleeKey "f" false sc, 10)] } (Nat.le_refl _)
-    (by rw [show run (CallMemo.enter true "f" false) sc ([], 15) _ = _ from
-      enter_run true "f" false sc [] 15 _]; simp only [lookupBy, ↓reduceIte]; rfl)) (by decide)
+    ((Solidity.Correctness.Lowering.Total.Pipeline.Allocation.enter_run true "f" false sc [] 15 _).trans
+      (by simp only [lookupBy, ↓reduceIte]; rfl))) (by decide)
 
 /-- The floors proved so far, toward the step of `elabKernelTotalV2`. -/
 example [FreshNames] (C : Contract) : True := by
-  have _ := @above_iff_le; have _ := @elabCallRetWith_above _ C; have _ := @hoistTop_above C
+  have _ := @above_iff_le; have _ := @elabCallRetWith_above C; have _ := @hoistTop_above C
   have _ := @branch_above C; have _ := @loopExpr_above C; have _ := @narrowCapture_above C
   have _ := @abiMem_above C; have _ := @simpleOf_above C; have _ := @enumCapture_above C
   have _ := @addressCapture_above C; have _ := @castCapture_above C; have _ := @forceArg_above C
