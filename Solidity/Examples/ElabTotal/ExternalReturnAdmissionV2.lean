@@ -329,7 +329,7 @@ theorem two_references_avoid_adapter (funs : Option (List (String × FunDecl))) 
           (some (.call Tools.EntryReturn.wrapperName []))] [] (some ("g", .memory)) funs :=
   program_adapterAvoidedV2 C0 twoReferences "g" [] funs (by decide) rfl
 
--- Executed: the actual producer never reports the adapter refusal here.
+-- Executed for this declaration only: the actual producer does not report the adapter refusal.
 #guard [none, some []].all fun funs =>
   match Tools.Upstream.ABI.program C0 twoReferences "g" false false [] funs with
   | .error e => e != "multiple reference returns need a typed return adapter"

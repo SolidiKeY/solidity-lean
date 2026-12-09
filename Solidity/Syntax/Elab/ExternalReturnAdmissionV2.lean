@@ -400,8 +400,10 @@ theorem program_primTupleV2 (C : Contract) (d : FunDecl) (f : String)
   erw [primTargetsV2 _ _ hzip]
   rfl
 
-/-- The adapter refusal is unreachable outside probe and constructor modes:
-whenever several returns include a reference, the memory selector holds. -/
+/-- Outside probe and constructor modes, whenever several returns include a
+reference the memory selector holds, so the producer's own branch never
+reaches the typed-return-adapter refusal (probe and constructor captures never
+build those targets). This is a selector fact, not an admission. -/
 theorem adapter_unreachableV2 (d : FunDecl) (ctor probe : Bool)
     (hprobe : probe = false) (hctor : ctor = false) (hlen : 1 < d.rets.length)
     (href : (d.rets.any fun (_, T) => T matches .ref _) = true) :
