@@ -13,28 +13,37 @@ open CallSpellExt
 private def i256 : IntTy := ⟨true, 256, by decide⟩
 private def i8 : IntTy := ⟨true, 8, by decide⟩
 private def S : Source.Ctx := { env := ⟨[]⟩, scope := none, locals := [] }
+private def f18 : FixTy := ⟨true, 128, 18, by decide⟩
 private def L : List (String × STy) :=
-  [("i", .int i256), ("u", .int IntTy.u256), ("b", .bool), ("w", .fixedBytes 4 (by decide))]
+  [("i", .int i256), ("u", .int IntTy.u256), ("b", .bool), ("w", .fixedBytes 4 (by decide)),
+    ("q", .fixed f18)]
 private abbrev Γ : Source.Ctx := S.at L
 private def i : Syn .expr := .ident "i"
 private def u : Syn .expr := .ident "u"
 private def b : Syn .expr := .ident "b"
 private def w : Syn .expr := .ident "w"
+private def q : Syn .expr := .ident "q"
 private def miss : Syn .expr := .ident "missing"
 
-/-- The raw prefix operations' carrier spellings are the canonical Source operators. -/
-example {T R C} : ∃ s', Syn.unaryPrefix .neg i = .unaryPrefix .neg s' ∧
-    Nonempty (Input T R C (.name "i") s') :=
-  spelling C rfl (.neg (.existing (.name "i")))
-example {T R C} : ∃ s', Syn.unaryPrefix .bitNot u = .unaryPrefix .bitNot s' ∧
-    Nonempty (Input T R C (.name "u") s') :=
-  spelling C rfl (.existing (.bnot (.name "u")))
+/-- Every carrier of the raw `-i` or `~u` is spelled as the Source prefix operator over a
+carrier of the operand. -/
+example {T R C} {s : Syn .expr} (input : Input T R C (.unop .neg (.name "i")) s) :
+    ∃ s', s = .unaryPrefix .neg s' ∧ Nonempty (Input T R C (.name "i") s') :=
+  spelling C rfl input
+example {T R C} {s : Syn .expr} (input : Input T R C (.unop .bnot (.name "u")) s) :
+    ∃ s', s = .unaryPrefix .bitNot s' ∧ Nonempty (Input T R C (.name "u") s') :=
+  spelling C rfl input
 -- Casts are not value prefix operators: no spelling is produced for them.
 example : prefixOp .toInt = none := rfl
 
 -- Successes keep the operand's type: signedness and width.
 example : ∃ d, Typed.infer Γ (.unaryPrefix .neg i) = some ⟨.int i256, d⟩ :=
   ⟨_, infer_step rfl rfl (.neg _ rfl)⟩
+example : ∃ d, Typed.infer Γ (.unaryPrefix .neg q) = some ⟨.fixed f18, d⟩ :=
+  ⟨_, infer_step rfl rfl (.negFixed _)⟩
+-- `~` of a fixed-point operand is refused: fixed types are not bits.
+example : Typed.infer Γ (.unaryPrefix .bitNot q) = none :=
+  infer_refused (σ := .fixed f18) rfl rfl rfl
 example : ∃ d, Typed.infer Γ (.unaryPrefix .not b) = some ⟨.bool, d⟩ :=
   ⟨_, infer_step rfl rfl (.not _)⟩
 example : ∃ d, Typed.infer Γ (.unaryPrefix .bitNot u) = some ⟨.int IntTy.u256, d⟩ :=

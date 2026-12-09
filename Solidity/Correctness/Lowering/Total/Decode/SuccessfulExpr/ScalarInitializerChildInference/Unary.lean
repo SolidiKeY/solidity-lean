@@ -55,6 +55,22 @@ def Refuses : Source.PrefixOp → STy → Prop
   | .bitNot, σ => σ.isBits = false
   | _, _ => False
 
+/-- Every operand derivation of a value prefix operator either builds a root `Step` or is
+refused, so the root equation below decides the root at every operand type. -/
+theorem Step.or_refuses (value : Value op) (d : Typed Γ a σ) :
+    (∃ τ dt, Step op d τ dt) ∨ Refuses op σ := by
+  cases op <;> simp only [Value] at value
+  case neg =>
+    cases σ <;> simp only [Refuses, or_true, or_false] <;> try exact ⟨_, _, .negFixed d⟩
+    rename_i t; cases hs : t.signed
+    · exact Or.inr rfl
+    · exact Or.inl ⟨_, _, .neg d hs⟩
+  case not => cases σ <;> first | exact Or.inl ⟨_, _, .not d⟩ | exact Or.inr (fun h => nomatch h)
+  case bitNot =>
+    cases hb : σ.isBits
+    · exact Or.inr hb
+    · exact Or.inl ⟨_, _, .bitNot d hb⟩
+
 /-- The production predecessor fuel is the operand's own production fuel. -/
 theorem nodes_unary : (Syn.unaryPrefix op a : Syn .expr).nodes.length = a.nodes.length + 1 := by
   simp [Syn.nodes]
@@ -104,9 +120,10 @@ theorem infer_child_refused (value : Value op)
 
 end Infer
 
-/-- Annotated unary evaluation: the root takes the ambient mode and erases to the inferred
-root derivation; the operand keeps its full annotation, hence its own checked or unchecked
-mode, and is evaluated at the predecessor fuel before the root's own operation. -/
+/-- Annotated unary evaluation, for any root mode `ambient` and operand annotation `m`: the
+tree erases to the inferred root derivation, the root's own operation uses `ambient`, and the
+operand keeps `m`, hence its own checked or unchecked mode, and is evaluated at the predecessor
+fuel first. Which mode the producer's scope selects is the composition's, not claimed here. -/
 theorem annotated_unary {Γ : Source.Ctx} {a : Syn .expr} {op : Source.PrefixOp} {τ : STy}
     {d : Typed Γ a τ} {dt : Typed Γ (.unaryPrefix op a) τ} (step : Step op d τ dt)
     (m : AnnotatedExpr.Mode) (ambient : Bool) :
@@ -139,9 +156,10 @@ theorem spelling {u : Solidity.UnOp} {op : Source.PrefixOp} (h : prefixOp u = so
   | cast signed i => cases hx; cases signed <;> cases h
   | _ => cases hx
 
-/-- A successful capture of a raw value prefix initializer: the actual producer outcome, its
-canonical spelling, and, at the production fuel, the root equation from the named operand
-equation `child`, with each Source refusal kept. -/
+/-- A successful capture of a raw value prefix initializer: the actual producer outcome (whose
+scalar or kept branch `Capture.Outcome` states), the canonical spelling of the input carrier,
+and, at the production fuel, the root equation from the named operand equation `child`, with
+each Source refusal kept; `Step.or_refuses` says one of the two applies at every operand type. -/
 theorem capture_unary [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     {u : Solidity.UnOp} {op : Source.PrefixOp} (h : prefixOp u = some op) {e : RawExpr}
     {s : Syn .expr} (input : Input T R C (.unop u e) s)
