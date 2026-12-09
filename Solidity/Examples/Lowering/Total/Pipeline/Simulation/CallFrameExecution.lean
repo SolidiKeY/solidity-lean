@@ -29,8 +29,9 @@ example (st : AssumptionV2.State E []) (frame : Locals E.layout [.bool])
 example (st : AssumptionV2.State E []) :
     SourceCall.deliver [.bool] (SourceCall.bodyExit (Γ := [.bool])
         (.ok (.normal (.cons (.bool false) (.cons (.bool true) .nil))), st)) =
-      SourceCall.deliver [.bool] (SourceCall.bodyExit (Γ := [.bool]) (Δ := [.bool, .bool])
-        (.ok (.ret (.cons (.bool true) .nil)), st)) := rfl
+      (.ok (.val (.bool true)), st) ∧
+    SourceCall.deliver [.bool] (SourceCall.bodyExit (Γ := [.bool]) (Δ := [.bool, .bool])
+        (.ok (.ret (.cons (.bool true) .nil)), st)) = (.ok (.val (.bool true)), st) := ⟨rfl, rfl⟩
 
 /-- Several return slots: the frame holds them in reverse; the tuple is in order. -/
 example (st : AssumptionV2.State E []) :
@@ -50,10 +51,10 @@ namespace IntrinsicControls
 
 variable {C : Contract}
 
-/-- A single return: `r = true;` lands in the caller's local. -/
-example (σ : State C [.val .bool]) (f : Name) (r : Var) :
-    Stmt.run σ (.call f .nil (.val .bool r (some .here))
-      (.cons (.assignLocal .here (.simple (.bool true))) .nil)) =
+/-- A single return of the bound parameter: `r = x;` lands in the caller's local. -/
+example (σ : State C [.val .bool]) (f : Name) (r x : Var) :
+    Stmt.run σ (.call f (Args.nil.snoc .bool x (.simple (.bool true))) (.val .bool r (some .here))
+      (.cons (.assignLocal .here (.simple (.local Idx.here.there))) .nil)) =
       .ok ⟨σ.setLocal .here true, List.prefix_refl _⟩ := rfl
 
 /-- An early return: the slot is set, the return flag guards the rest of the

@@ -9,12 +9,16 @@ loop-lowering simulation (w3l-call-frame-execution).
   entered on empty locals with the parameters and zeroed returns bound; the
   body result is delivered through the return slots; the caller's locals are
   restored at exit. Events and every other global effect travel in the state.
-* `IntrinsicCall`: `Stmt.call`/`Stmt.callRec`. The inlined body (already
-  renamed and return-lowered, so it completes without an abrupt kind) runs in
-  the frame `rs ++ ps`; the return slots are read below every callee local,
-  return flags included, and those locals are dropped.
-* `related`: both equations composed. The callee body enters only as the named
-  hypothesis `body`; the relations are parameters.
+* `IntrinsicCall`: `Stmt.call`/`Stmt.callRec` over any body `Prog`, which is
+  where the renamed, return-lowered callee sits; it runs in the frame
+  `rs ++ ps`, the return slots are read below the callee's locals, and those
+  locals are dropped.
+* `related`: both equations composed on the path where arguments and zeroing
+  succeed. The callee body enters only as the named hypothesis `body`; the
+  relations are parameters. A `callRec` is the same after `callRec_run`.
+
+The Source equations are at known calldata (`known = true`; `expression_eq`
+holds for both). No link to `calleeBody`'s actual output is proved here.
 
 Nothing here mentions a decoder or a state relation, and nothing proves
 `Solidity.Goals.lowerLoopsCorrect`. -/
@@ -222,9 +226,21 @@ theorem family_run (G : Glob E) (program : Program G.prog) (plan : FailureExecut
           (path ++ [1]) d vs rs) st :=
   expression_run G F (n + 1) _ path d hs args st
 
-/-- Exhaustion: a callee entered with no fuel times out after the arguments
-and the zeroing, in the state they left. Source has no other divergence: a
-run that never ends is `timeout` at every fuel. -/
+/-- The family's body call with no modifiers is `bodyExit` of the items one
+level down, so `internal_run` continues into `modifiers_nil`. -/
+theorem family_body_nil (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n : Nat) (path : List Nat)
+    (cs : List Decl) (F : Fr) (d : Decl) (b : RBody E) (found : G.prog.body d = some b)
+    (none : b.mods = []) (locals : Locals E.layout b.locals) (st : AssumptionV2.State E []) :
+    (((family G program plan (n + 1)).bodyCall G program cs) path F true d b found
+      locals).run st = bodyExit (((family G program plan n).items F true (path ++ [0])
+        (cs ++ [d]) b.ps.length .none (program.body d b found).items locals).run st) := by
+  change (ModifierStep.run G F program _ b _ b.mods locals _ _ _).run st = _
+  rw [none]
+  exact modifiers_nil G F program _ b _ locals _ _ _ st
+
+/-- Exhaustion: a callee whose body has no fuel times out after the zeroing,
+in the state it left. `timeout` is Source's only non-terminating result. -/
 theorem family_timeout (G : Glob E) (program : Program G.prog)
     (plan : FailureExecution.RuntimePlan) (n : Nat) (F : Fr) (path : List Nat)
     (calls : List Decl) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy)
@@ -292,7 +308,7 @@ theorem unrolled_frame (σ : State C Γ) (f : Name) (d : Nat) (args : Args C Γ 
   callRec_run σ f (d + 1) args ret _
 
 /-- Exhaustion: the bottom frame halts `exhausted` once the arguments are
-read; it is never `diverge`, which only a loop's run produces. -/
+read, a result distinct from `diverge` (which `call_halt` passes through). -/
 theorem unrolled_bottom (σ : State C Γ) (f : Name) (args : Args C Γ ps) (ret : CallRet Γ rs Γ')
     (step : Nat → (Unit → Prog C (rs ++ ps) (rs ++ ps)) → Prog C (rs ++ ps) (rs ++ ps)) :
     Stmt.run σ (.callRec f 0 args ret fun _ => recUnroll Prog.recBase step 0) =
@@ -310,7 +326,7 @@ theorem call_halt (ret : CallRet Γ rs Γ') (hb : Ext (rs ++ ps) Γf) (σ : Stat
     call ret hb σ (.ok a) body = .error h := by
   rw [call, halted]; rfl
 
-/-- A callee local on top of the frame, such as a return flag, is dropped. -/
+/-- One callee local on top of the frame, such as a return flag, is dropped. -/
 theorem exit_flag (ret : CallRet Γ rs Γ') (hb : Ext (rs ++ ps) Γf) (σ : State C Γ)
     (o₁ : Out C σ.H (rs ++ ps)) (o : Out C o₁.st.H Γf) {t : LTy} (flag : t.TDenote C o.st.H) :
     exit ret hb.push σ o₁ (.ok ⟨o.st.push flag, o.ext⟩) = exit ret hb σ o₁ (.ok o) := rfl
