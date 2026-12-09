@@ -484,6 +484,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Modular.lean` | [w2e-scalar-init-child-modular.md](unchecked-arithmetic.d/w2e-scalar-init-child-modular.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/NonScalar.lean` | [w2e-scalar-init-child-nonscalar.md](unchecked-arithmetic.d/w2e-scalar-init-child-nonscalar.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Registered.lean` | [w2e-scalar-init-child-registered.md](unchecked-arithmetic.d/w2e-scalar-init-child-registered.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Registered.lean` | [w2e-scalar-init-child-registered.md](unchecked-arithmetic.d/w2e-scalar-init-child-registered.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
