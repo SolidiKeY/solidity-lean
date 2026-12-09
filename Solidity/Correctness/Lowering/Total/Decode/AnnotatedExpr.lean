@@ -124,6 +124,12 @@ theorem Expr.compare_left {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Ex
     (Expr.compare op checked a b).at [0] = some ⟨τ, a⟩ := rfl
 theorem Expr.compare_right {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
     (Expr.compare op checked a b).at [1] = some ⟨τ, b⟩ := rfl
+/-- Constant comparisons retain rational data, with no evaluated operand children. -/
+def Expr.compareConst {Γ} (op : Source.BinOp) (a b : Source.Q) (mode : Mode) : Expr E Γ .bool :=
+  ⟨.compareConst op a b, mode⟩
+theorem Expr.compareConst_child {Γ} (op : Source.BinOp) (a b : Source.Q) (mode : Mode)
+    (i : Nat) (suffix : List Nat) :
+    (Expr.compareConst (E := E) (Γ := Γ) op a b mode).at (i :: suffix) = none := rfl
 /-- Power and shifts retain the amount's own type and mode, without a synthetic conversion. -/
 def Expr.shiftLike {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a : Expr E Γ τ)
     (b : Expr E Γ σ) (amount : σ.isAmount = true) : Expr E Γ τ :=
@@ -633,6 +639,13 @@ theorem Expr.eval_compare {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.B
       return .val (.bool (← lift (cmpVal op (← getV x) (← getV y))))) := by
   simp only [Expr.eval, Expr.erase, Expr.compare, evalE, Mode.node_root, evalPair, Mode.child_node, evalE_checked]
   cases G.pipeline <;> simp [bind_assoc]
+/-- Constant comparison uses the unchanged rational kernel without a pair-helper tick. -/
+theorem Expr.eval_compareConst {Γ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.BinOp)
+    (a b : Source.Q) (mode : Mode) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.compareConst (Γ := Γ) op a b mode).eval G F (n + 1) p known =
+      withLibraryCalldata known .bool (do
+        return .val (.bool (← lift (cmpConst op a b)))) := by
+  cases known <;> rfl
 /-- Exact power/shift kernel order: evaluate the pair, extract the amount, then the base. -/
 theorem Expr.eval_shiftLike {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.BinOp)
     (checked : Bool) (a : Expr E Γ τ) (b : Expr E Γ σ) (amount : σ.isAmount = true)
