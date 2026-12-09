@@ -636,4 +636,164 @@ theorem HeadVisit.loop_body_spine [FreshNames] {rs : Option (List String)} {sc :
   intro xs reached x member
   exact origin_lift held seen.incoming_origins.1 (reached.root_origins x member)
 
+/-- The actual refusing statement reached through successful list prefixes.
+There is no route through a suppressed tail and no returned error-world claim. -/
+inductive RefusalVisit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} :
+    {input : List RawStmt} → {fl : LoopFlags} → {before : ECtx × Nat} →
+    {memo : CallMemo} → {why : String} → ListRefusal rs sc names start input fl before memo why →
+      RawStmt → LoopFlags → ECtx × Nat → CallMemo → Prop where
+  | here (floor : ValuesV2.nextIndex names start ≤ st.2)
+      (run : ((((lowerStmt rs s).run fl).run sc).run st).run memo = .error why) :
+      RefusalVisit (ListRefusal.head (ss := ss) floor run) s fl st memo
+  | tail (headR : SpineHead rs sc names start s head ah fl mid before st memo m)
+      (called : ah.isEmpty = true ∨ s.isJump = false)
+      (seen : RefusalVisit tailR bad incoming pre childMemo) :
+      RefusalVisit (.tail headR called tailR) bad incoming pre childMemo
+
+/-- The queried statement actually refuses with the parent's identical error text. -/
+theorem RefusalVisit.run [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {s : RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt s incoming pre childMemo) :
+    ((((lowerStmt rs s).run incoming).run sc).run pre).run childMemo = .error why := by
+  induction seen with
+  | here floor run => exact run
+  | tail headR called seen ih => exact ih
+
+/-- Every successful prefix preserves the queried input locals/memo and the
+original counter bound, reservation floor and arbitrary held-slot origins. -/
+theorem RefusalVisit.incoming_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {s : RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt s incoming pre childMemo) :
+    pre.1 = before.1 ∧ childMemo = memo ∧ before.2 ≤ pre.2 ∧
+      ValuesV2.nextIndex names start ≤ pre.2 ∧
+      ∀ k x, selected k incoming = some x → ReservedOrigin fl before.2 names x := by
+  induction seen with
+  | here floor run => exact ⟨rfl, rfl, Nat.le_refl _, floor, fun k x held => Or.inl ⟨k, held⟩⟩
+  | tail headR called seen ih =>
+    have origins := Origins.lowerStmt_slot_origins_v2 _ _ _ _ _ _ _ _ _ _ _
+      names start headR.entryFloor headR.run
+    exact ⟨ih.1.trans headR.locals, ih.2.1.trans headR.cache,
+      Nat.le_trans headR.grows ih.2.2.1, ih.2.2.2.1,
+      fun k x held => origin_lift origins headR.grows (ih.2.2.2.2 k x held)⟩
+
+/-- Every actual refusal receipt has a reached failing head, not merely a
+conditional property about a possibly absent visit. -/
+theorem ListRefusal.first_visit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    (receipt : ListRefusal rs sc names start input fl before memo why) :
+    ∃ s incoming pre childMemo, RefusalVisit receipt s incoming pre childMemo := by
+  induction receipt with
+  | head floor run => exact ⟨_, _, _, _, .here floor run⟩
+  | tail headR called tailR ih =>
+    obtain ⟨s, incoming, pre, childMemo, seen⟩ := ih
+    exact ⟨s, incoming, pre, childMemo, .tail headR called seen⟩
+
+/-- Original computed setup and parent refusal construct the visited atomic
+refusal and all its actual incoming-world facts, without a trace/floor premise. -/
+theorem reserved_refusal_frontier [FreshNames] (rs : Option (List String))
+    (input : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) (why : String) (extra : List String) (start : Nat)
+    (run : ((((lowerList rs input).run fl).run sc).run
+      (locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra sc locals) start)).run memo =
+        .error why) :
+    let names := LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    ∃ receipt : ListRefusal rs sc names start input fl (locals, n) memo why,
+      ∃ s incoming pre childMemo, RefusalVisit receipt s incoming pre childMemo ∧
+        ((((lowerStmt rs s).run incoming).run sc).run pre).run childMemo = .error why ∧
+        pre.1 = locals ∧ childMemo = memo ∧ n ≤ pre.2 ∧
+        ValuesV2.nextIndex names start ≤ pre.2 ∧
+        ∀ k x, selected k incoming = some x → ReservedOrigin fl n names x := by
+  let receipt := reserved_list_refusal rs input fl sc locals memo why extra start run
+  obtain ⟨s, incoming, pre, childMemo, seen⟩ := receipt.first_visit
+  exact ⟨receipt, s, incoming, pre, childMemo, seen, seen.run, seen.incoming_world⟩
+
+private theorem refusal_child_receipt [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {s : RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt s incoming pre childMemo) (body : List RawStmt)
+    (run : ((((lowerList rs body).run incoming).run sc).run pre).run childMemo = .error why) :
+    ∃ child : ListRefusal rs sc names start body incoming pre childMemo why,
+      ((((lowerList rs body).run incoming).run sc).run pre).run childMemo = .error why ∧
+      ∀ bad flags state cache (_nested : RefusalVisit child bad flags state cache),
+        ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x := by
+  have outer := seen.incoming_world
+  let child := list_refusal_of_run rs body incoming sc pre childMemo why names start outer.2.2.2.1 run
+  refine ⟨child, run, ?_⟩
+  intro bad flags state cache nested
+  have inner := nested.incoming_world
+  exact ⟨nested.run, inner.1.trans outer.1, inner.2.1.trans outer.2.1,
+    Nat.le_trans outer.2.2.1 inner.2.2.1, inner.2.2.2.1,
+    fun k x held => origin_lift outer.2.2.2.2 outer.2.2.1 (inner.2.2.2.2 k x held)⟩
+
+/-- An actually refusing block exposes its actual child refusal and keeps
+all queried child-prefix inputs attributable to the original caller. -/
+theorem RefusalVisit.block_body_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {body : List RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.block body) incoming pre childMemo) :
+    ((((lowerStmt rs (.block body)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ child : ListRefusal rs sc names start body incoming pre childMemo why,
+      ((((lowerList rs body).run incoming).run sc).run pre).run childMemo = .error why ∧
+      ∀ bad flags state cache (_nested : RefusalVisit child bad flags state cache),
+        ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x := by
+  exact ⟨seen.run, refusal_child_receipt seen body
+    ((block_error_iff rs body incoming sc pre childMemo why).mp seen.run)⟩
+
+/-- An actually refusing unchecked exposes its actual child refusal and keeps
+all queried child-prefix inputs attributable to the original caller. -/
+theorem RefusalVisit.unchecked_body_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {body : List RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.unchecked body) incoming pre childMemo) :
+    ((((lowerStmt rs (.unchecked body)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ child : ListRefusal rs sc names start body incoming pre childMemo why,
+      ((((lowerList rs body).run incoming).run sc).run pre).run childMemo = .error why ∧
+      ∀ bad flags state cache (_nested : RefusalVisit child bad flags state cache),
+        ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x := by
+  exact ⟨seen.run, refusal_child_receipt seen body
+    ((unchecked_error_iff rs body incoming sc pre childMemo why).mp seen.run)⟩
+
+/-- An actually refusing checked exposes its actual child refusal and keeps
+all queried child-prefix inputs attributable to the original caller. -/
+theorem RefusalVisit.checked_body_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope} {mode : OFMode}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {body : List RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.checked mode body) incoming pre childMemo) :
+    ((((lowerStmt rs (.checked mode body)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ child : ListRefusal rs sc names start body incoming pre childMemo why,
+      ((((lowerList rs body).run incoming).run sc).run pre).run childMemo = .error why ∧
+      ∀ bad flags state cache (_nested : RefusalVisit child bad flags state cache),
+        ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+        state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+        ValuesV2.nextIndex names start ≤ state.2 ∧
+        ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x := by
+  exact ⟨seen.run, refusal_child_receipt seen body
+    ((checked_error_iff mode rs body incoming sc pre childMemo why).mp seen.run)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

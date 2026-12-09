@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
 import Solidity.Correctness.Elab.KnotV2
+import Solidity.Correctness.Elab.StmtClosureFallback
 
 /-!
 # `AssembledInduction` for the measured knot
@@ -27,8 +28,8 @@ arms, but its statement arm is `elabStmtPClosedWith C A`, that is
 `elabStmtPWith C {A with elabStmtP := elabStmtPWith C A}` with
 `A = assembled C h p c`: a record whose `elabStmtP` is overridden while its
 blocks still run `p`. It is not assembled. Outside the two slice arms of
-`elabStmtPWith` the override is never read (`plain_agree`); at `#sliceBase` it
-is the assembled record of `(h, elabStmtPWith C A, c)` (`sliceBase_eq`). At a
+`elabStmtPWith` the override is never read
+(`ElabAgree.elabStmtPClosedWith_fallback`); at `#sliceBase` it is the assembled record of `(h, elabStmtPWith C A, c)` (`sliceBase_eq`). At a
 `#sliceDecode` tuple the arm runs the block `pre` from `inlineSliceOpen` with
 `p` and then the resumed tuple with `elabStmtPWith C A`; an assembled record
 reproducing that run must use one statement callback for both, which needs the
@@ -183,20 +184,6 @@ theorem measured_of_closed
   obtain ⟨hh, hp, hc⟩ := parts _ fixed
   exact ⟨hoist_closure hoistStep _ _ _ hh hp hc, hp, hc⟩
 
-open ElabAgree in
-/-- Outside the slice arms, `elabStmtPWith` never reads `elabStmtP`. -/
-theorem plain_agree (r : ElabRec C) (q : RawStmt → ElabM (SProg C)) (s : RawStmt)
-    (hb : ∀ x e, s ≠ .declMemory (.named "#sliceBase") x (some e))
-    (hd : slicedDecode? s = none) (sc : ElabScope) :
-    Agree sc (elabStmtPWith C {r with elabStmtP := q} s) (elabStmtPWith C r s) :=
-  elabStmtPWith_agree_at C _ _ sc s fun x hx => by
-    cases hx with
-    | sliceBase h => exact absurd h (hb _ _)
-    | sliceDecl _ h _ => exact absurd h (hb _ _)
-    | slicePre h _ => rw [hd] at h; cases h
-    | sliceResume h _ => rw [hd] at h; cases h
-    | _ => exact agree_refl _ _
-
 omit [FreshNames] in
 private theorem throw_bind' {β γ : Type} (err : String) (k : β → ElabM γ) :
     ((throw err : ElabM β) >>= k) = (throw err : ElabM γ) := rfl
@@ -234,8 +221,7 @@ theorem closed_of_assembled
   · have hb' : ∀ x e, s ≠ .declMemory (.named "#sliceBase") x (some e) :=
       fun x e he => hb ⟨x, e, he⟩
     obtain ⟨m, m', hr⟩ := ran
-    have ha := plain_agree (assembled C h p c)
-      (elabStmtPWith C (assembled C h p c)) s hb' hd sc st m
+    have ha := ElabAgree.elabStmtPClosedWith_fallback C (assembled C h p c) sc s hb' hd st m
     exact hq s sc st b st' ⟨m, m', ha.symm.trans hr⟩
 
 /-- **The measured analogue, up to the slice-decode arm**: for every measure,
