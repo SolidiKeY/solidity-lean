@@ -213,4 +213,14 @@ theorem modifiedKnotF_allocationCall (C : Contract)
   rw [modifiedKnotF_newArr, callBodyRec_hoist_call]
   rfl
 
+/-- The real call-return wrapper and core refuse function-value tuple targets
+without invoking any callback, for all reader and state inputs. -/
+theorem modifiedKnotF_callValueTargets (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (resNew selfFrame : Bool) :
+    modifiedKnotF C k (.callRet callValueName args res w true false resNew selfFrame) =
+      callValueTargetsAction C args := by
+  funext sc st memo
+  cases args <;> rfl
+
 end Solidity.ModifiedCallbackClosureV2

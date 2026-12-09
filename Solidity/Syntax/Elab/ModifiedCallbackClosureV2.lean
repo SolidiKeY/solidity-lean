@@ -286,4 +286,13 @@ def allocationCallAction [FreshNames] (C : Contract) (T : RawTy)
   allocationWithSize C T (fun _ => recur (.hoist (.call f args)) sc
     (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
 
+/-- The actual function-value tuple-target refusal, before any callback.
+Missing callee syntax has its own earlier error. This is a local call-return
+arm, not a domain restriction on a future public entry. -/
+def callValueTargetsAction (C : Contract) (args : List RawExpr) :
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) :=
+  match args with
+  | [] => throw "internal: a call through a value with no callee"
+  | h :: _ => throw s!"{h.toStr}(…): a call through a function value in a tuple assignment"
+
 end Solidity.ModifiedCallbackClosureV2

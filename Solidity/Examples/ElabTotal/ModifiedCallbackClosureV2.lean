@@ -588,4 +588,31 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   exact allocationWithSize_height C T ((ElabAgree.callBodyRec C (toKnot C k)).hoist n)
     sc st memo out st' memo' h
 
+/-- Missing callee syntax is rejected before the tuple-target check, through
+actual step.callRet with arbitrary callbacks, flags, reader and states. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (res : Option (Var × PrimTy)) (w : Nat) (resNew selfFrame : Bool)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).callRet callValueName [] res w true false
+      resNew selfFrame sc st memo =
+      .error "internal: a call through a value with no callee" := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.callRet callValueName [] res w true false resNew selfFrame) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_callValueTargets]
+  rfl
+
+/-- A present arbitrary callee gives the exact tuple-target refusal, before
+function-type lookup or recursive dispatch can invoke a supplied callback. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (h : RawExpr) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (w : Nat) (resNew selfFrame : Bool) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).callRet callValueName (h :: args) res w true false
+      resNew selfFrame sc st memo =
+      .error s!"{h.toStr}(…): a call through a function value in a tuple assignment" := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.callRet callValueName (h :: args) res w true false resNew selfFrame) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_callValueTargets]
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls
