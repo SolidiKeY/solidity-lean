@@ -33,6 +33,8 @@
 | `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | Pending-local/refusal retention and actual Source local/rollback result controls. |
 | `Correctness/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | Closed effective storage reads/writes, ordered type/static failures, exact state and single-journal-update laws. |
 | `Examples/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | Default-versus-clearing, error priority, repeated-write journaling, readback and original read controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | Closed heap-local aggregate element reads and universal actual Source helper result/state correspondence. |
+| `Examples/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | Bounds/type/extraction priority, pending children, nonaggregate shadowing and original execution controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
