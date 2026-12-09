@@ -35,16 +35,9 @@ def flags : List (Bool × Bool) := [(false, false), (false, true), (true, false)
     obs ((.call "#sliceDesc" [.name "b", cycleExpr, .num 0], u), cycleSt)
 #guard flags.all fun u => obs (sliceNode (.name "b") u cycleSt) == obs ((.name "b", u), cycleSt)
 
-/-- The cycle, read at an arbitrary node meeting the hypotheses: mapping
-`.name "x"` reaches `cycleExpr` with the depth `cycleFuel` left. -/
-example (node : RawExpr → SliceM RawExpr) (h : Leaves node) :
-    RawExpr.mapM node (.name "x") (false, false) cycleSt =
-      (do
-        let r ← RawExpr.mapMFuel node cycleFuel cycleExpr
-        let z ← RawExpr.mapMFuel node cycleFuel (.num 0)
-        pure (.call "#sliceCopy" [.call "#sliceDesc" [.name "b", r, z]]) :
-        SliceM RawExpr) (false, false) cycleSt :=
-  mapM_name_runs_cycle node h _
+/-- The cycle, at an arbitrary node meeting the hypotheses and the flags `(false, false)`. -/
+example (node : RawExpr → SliceM RawExpr) (h : Leaves node) :=
+  (sliceNode_cycle node · h (false, false))
 
 /-! ## The total v2 family against the partial one
 
