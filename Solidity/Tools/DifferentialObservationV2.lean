@@ -467,4 +467,71 @@ theorem decodeMemoryFields_encode {H : HTy} : (fs : List (Name × Ty)) → (v : 
     simp only [encodeMemoryFields, decodeMemoryFields, decodeMemoryValue_encode,
       decodeMemoryFields_encode fs vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
 
+/-- Object tags retain shape; slots contain IDs rather than recursively copied objects. -/
+inductive MemoryObject where
+  | fields (values : List MemoryValue)
+  | array (values : List MemoryValue)
+  | fixed (values : List MemoryValue)
+  deriving Repr, DecidableEq
+
+def encodeMemoryObject {H : HTy} : (R : RefTy) → MObj H R → MemoryObject
+  | .struct s, v => .fields (encodeMemoryFields (Semantics.structDef s) v)
+  | .array T, v => .array (v.val.map (encodeMemoryValue T))
+  | .fixed T _, v => .fixed (v.val.map (encodeMemoryValue T))
+  | .mapping _ _, v => v.elim
+
+def decodeMemoryObject (H : HTy) : (R : RefTy) → MemoryObject → Option (MObj H R)
+  | .struct s, .fields vs => decodeMemoryFields H (Semantics.structDef s) vs
+  | .array T, .array vs => do
+    let vs ← decodeList (decodeMemoryValue H T) vs
+    if h : vs.length < 2 ^ 256 then some ⟨vs, h⟩ else none
+  | .fixed T n, .fixed vs => do
+    let vs ← decodeList (decodeMemoryValue H T) vs
+    if h : vs.length = n then some ⟨vs, h⟩ else none
+  | _, _ => none
+
+/-- Every intrinsic object reconstructs, including its exact order and sharing.
+Mapping objects are already Empty in MObj; storage mappings remain supported separately. -/
+theorem decodeMemoryObject_encode {H : HTy} : (R : RefTy) → (v : MObj H R) →
+    decodeMemoryObject H R (encodeMemoryObject R v) = some v
+  | .struct s, v => decodeMemoryFields_encode (Semantics.structDef s) v
+  | .array T, ⟨vs, h⟩ => by
+    simp only [encodeMemoryObject, decodeMemoryObject,
+      decodeList_map (encodeMemoryValue T) (decodeMemoryValue H T) (decodeMemoryValue_encode T),
+      Option.bind_eq_bind, Option.bind_some, h, dite_true]
+  | .fixed T n, ⟨vs, h⟩ => by
+    simp only [encodeMemoryObject, decodeMemoryObject,
+      decodeList_map (encodeMemoryValue T) (decodeMemoryValue H T) (decodeMemoryValue_encode T),
+      Option.bind_eq_bind, Option.bind_some, h, dite_true]
+  | .mapping _ _, v => v.elim
+
+/-- Preserve every object in identity order, including objects not reachable from locals. -/
+def encodeObjects {H : HTy} : (Rs : List RefTy) → Objs H Rs → List MemoryObject
+  | [], _ => []
+  | R :: Rs, vs => encodeMemoryObject R vs.1 :: encodeObjects Rs vs.2
+
+def decodeObjects (H : HTy) : (Rs : List RefTy) → List MemoryObject → Option (Objs H Rs)
+  | [], [] => some ()
+  | R :: Rs, v :: vs => do
+    let v ← decodeMemoryObject H R v
+    let vs ← decodeObjects H Rs vs
+    pure (v, vs)
+  | _, _ => none
+
+/-- No reachability or distinct-content premise restricts full heap reconstruction. -/
+theorem decodeObjects_encode {H : HTy} : (Rs : List RefTy) → (v : Objs H Rs) →
+    decodeObjects H Rs (encodeObjects Rs v) = some v
+  | [], () => rfl
+  | R :: Rs, (v, vs) => by
+    simp only [encodeObjects, decodeObjects, decodeMemoryObject_encode,
+      decodeObjects_encode Rs vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+def encodeHeap (H : HTy) (heap : Heap H) : List MemoryObject := encodeObjects H heap
+
+def decodeHeap (H : HTy) (objects : List MemoryObject) : Option (Heap H) := decodeObjects H H objects
+
+/-- The complete typed heap, not just its reachable projection, is reconstructed. -/
+theorem decodeHeap_encode (H : HTy) (heap : Heap H) :
+    decodeHeap H (encodeHeap H heap) = some heap := decodeObjects_encode H heap
+
 end Solidity.Tools.DifferentialObservationV2.Codec
