@@ -443,4 +443,68 @@ theorem placed_simulates [FreshNames] {E : Source.Env} {R : List Source.STy} {M 
 #print axioms source_resolved
 
 #print axioms captures_run
+
+open Solidity.Lowering.V07 in
+/-- Signed widening is admitted by the actual Source implicit-conversion rule.
+The width ordering describes this local conversion family, not a parent premise. -/
+theorem signed_widen_allowed (bits destBits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (destValid : destBits % 8 = 0 ∧ 8 ≤ destBits ∧ destBits ≤ 256)
+    (le : bits ≤ destBits) :
+    (SignedWidthCasts.ty bits valid).implicit (SignedWidthCasts.ty destBits destValid) = true := by
+  simp [Source.IntTy.implicit, SignedWidthCasts.ty, le]
+
+open Solidity.Lowering.V07 in
+/-- Integer widening retains the complete interpreter state, including the
+same-type shortcut. Its range proof comes from the published conversion rule. -/
+theorem integer_conversion_run {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ)
+    (t u : Source.IntTy) (allowed : t.implicit u = true)
+    (x : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) :
+    (Source.convRV F fuel (.int u) (.val (.int x hx))).run src =
+      (.ok (.val (.int x (implicit_integer_range t u allowed x hx))),src) := by
+  by_cases same : t = u
+  · subst u
+    simp only [Source.convRV]
+    rfl
+  · unfold Source.convRV
+    rw [dif_neg (by intro h; exact same (Source.STy.int.inj h))]
+    change (do
+      let value ← Source.EM.lift (Source.convVal (.int u) (.int x hx : Source.Val E.layout (.int t)))
+      pure (Source.RVal.val value)).run src = _
+    rw [implicit_integer_run t u allowed x hx]
+    rfl
+
+open Solidity.Lowering.V07 in
+/-- Negation wraps at the operand width before the assignment widens it.
+In particular, widening does not turn a wrapped signed minimum positive. -/
+theorem widening_negation_conversion {E : Source.Env} {srcΓ : Source.RCtx}
+    (F : Source.Fr) (fuel : Nat) (src : Source.EMState E srcΓ)
+    (bits destBits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (destValid : destBits % 8 = 0 ∧ 8 ≤ destBits ∧ destBits ≤ 256)
+    (le : bits ≤ destBits) (x : Int) :
+    let t := SignedWidthCasts.ty bits valid
+    let u := SignedWidthCasts.ty destBits destValid
+    let allowed := signed_widen_allowed bits destBits valid destValid le
+    (Source.convRV F fuel (.int u) (.val (Source.intWrap t (-x)))).run src =
+      (.ok (.val (.int (t.wrap (-x))
+        (implicit_integer_range t u allowed (t.wrap (-x)) (t.wrap_mem (-x))))),src) := by
+  exact integer_conversion_run F fuel src _ _
+    (signed_widen_allowed bits destBits valid destValid le) _ _
+
+/-- The actual fit check accepts a newest signed capture in a destination at
+least as wide. No fit-success equation is required from the caller. -/
+theorem fit_capture_widen [FreshNames] (C : Contract) (locals : ECtx)
+    (name : String) (bits destBits : Nat) (le : bits ≤ destBits) :
+    fitCheck C ((name, .val .int bits) :: locals) .int destBits (.name name) = .ok () := by
+  have found : Semantics.lookupBy name ((name, .val .int bits) :: locals) =
+      some (.val .int bits) := by simp [Semantics.lookupBy]
+  have ty := UncheckedQuotRemProducerV2.raw_name_type C _ name .int bits [] found
+  simp [fitCheck, RawExpr.litVal?, ty, Nat.not_lt_of_ge le]
+  rfl
+
+#print axioms widening_negation_conversion
+#print axioms fit_capture_widen
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerNegation
