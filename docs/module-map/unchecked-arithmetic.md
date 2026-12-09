@@ -491,6 +491,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean` | [w3l-control-abrupt-execution.md](unchecked-arithmetic.d/w3l-control-abrupt-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
@@ -552,3 +554,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [w3l-straight-execution.md](unchecked-arithmetic.d/w3l-straight-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |

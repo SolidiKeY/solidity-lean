@@ -2311,6 +2311,9 @@ import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
 import Solidity.Correctness.Frontend.ValidatorsExercised.JsonFields
 import Solidity.Correctness.Frontend.ValidatorsExercised.RationalArith
+import Solidity.Correctness.Frontend.ValidatorsExercised.Reader
+import Solidity.Correctness.Frontend.ValidatorsExercised.YulJsonText
+import Solidity.Correctness.Frontend.ValidatorsExercised.YulStructural
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
 import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames
@@ -2633,9 +2636,11 @@ import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
