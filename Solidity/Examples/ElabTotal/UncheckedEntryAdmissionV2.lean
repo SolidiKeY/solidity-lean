@@ -17,6 +17,18 @@ These private controls do not establish semantic repair or adopt a public entry 
 namespace Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 open Semantics
 
+/-- A Solidity signed256 raw local retains its declared type without recursive equation rewriting. -/
+private theorem raw_name_int_type (C : Contract) [FreshNames] (Γ : ECtx) (x : String)
+    (h : lookupBy x Γ = some (.val .int)) :
+    intTyOf C Γ (.name x) = some (.int, 256) := by
+  change (match lookupBy x Γ with
+    | some (.val p n _) => some (p, n)
+    | some _ => some (.uint, 256)
+    | none => match C.rootType x with
+      | some (.prim p) => some (p, (lookupBy x C.widths).getD 256)
+      | _ => some (.uint, 256)) = _
+  rw [h]
+
 /-- Generated `if (!g) revert Panic(code)`: exact success and halt outcomes. -/
 private theorem guard_complete_run {C : Contract} {Γ : Ctx}
     (σ : State C Γ) (code : Nat) (g : Val C Γ .bool) :
@@ -512,12 +524,10 @@ private theorem structural_condition_hoist [FreshNames]
   have nh : hasNarrow probeContract [("a", .val .int), ("b", .val .int)]
       (.binop .add (.name "a") (.name "b")) = false := by
     let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
-    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
-    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "a" (by rfl)
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "b" (by rfl)
     have ts : intTyOf probeContract Γ (.binop .add (.name "a") (.name "b")) = some (.int, 256) := by
       change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
       rw [ta, tb]; rfl
@@ -621,12 +631,10 @@ private theorem prepared_signed_condition_syntax [FreshNames] :
   constructor
   · rfl
   · let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
-    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
-    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "a" (by rfl)
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "b" (by rfl)
     have ts : intTyOf probeContract Γ (.binop .addW (.name "a") (.name "b")) =
         some (.int, 256) := by
       change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
@@ -1407,12 +1415,10 @@ private theorem original_signed_prefix [FreshNames] :
     simp [local_loop_whole, c, narrowWholeUse?, narrowWhole, placeShape, widthPath?, Γ, probeContract]
     rfl
   have hn : narrowPure probeContract true Γ c = .ok c := by
-    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
-    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
-      rw [intTyOf]
-      rfl
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "a" (by rfl)
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) :=
+      raw_name_int_type probeContract Γ "b" (by rfl)
     have ts : intTyOf probeContract Γ (.binop .add (.name "a") (.name "b")) =
         some (.int, 256) := by
       change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
