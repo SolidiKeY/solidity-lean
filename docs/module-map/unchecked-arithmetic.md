@@ -442,6 +442,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [w3l-loop-flag-sites-coverage.md](unchecked-arithmetic.d/w3l-loop-flag-sites-coverage.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [w3l-loop-flag-sites-coverage.md](unchecked-arithmetic.d/w3l-loop-flag-sites-coverage.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [w3l-loop-flag-sites-coverage.md](unchecked-arithmetic.d/w3l-loop-flag-sites-coverage.md) |  |
