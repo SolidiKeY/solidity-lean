@@ -291,40 +291,15 @@ end Annotated
 
 /-! ## Actual producer runs -/
 
-/-- What a successful capture run fixes on its own: memo, exact outcome and context. -/
-def Captured [FreshNames] (e : RawExpr) (locals : ECtx) (next : Nat) (memo : CallMemo)
-    (out : SProg C × RawExpr) (locals' : ECtx) (next' : Nat) (memo' : CallMemo) : Prop :=
-  memo' = memo ∧ Capture.Outcome C e locals next out locals' next' ∧
-    Capture.ContextOutcome C e locals next out locals' next'
-
-/-- A captured raw assignment: the run fixes the producer outcome; independently of the run,
-the carrier fixes the spelling and the child equations the root equation. -/
-theorem capture_assign [FreshNames] (S : Source.Ctx) (L : List (String × STy))
-    {a b : RawExpr} {s : Syn .expr} (input : Input T R C (.assign a b) s)
-    {scope locals next memo out locals' next' memo'}
-    (run : captureExpr C (.assign a b) scope (locals, next) memo =
-      .ok ((out, (locals', next')), memo')) :
-    Captured C (.assign a b) locals next memo out locals' next' memo' ∧
-      ∃ sa sb, s = .assign .assign sa sb ∧ Nonempty (Input T R C a sa) ∧
-        Nonempty (Input T R C b sb) ∧
-        ∀ {τ σ} {l : LVal (S.at L) sa τ} {d : Typed (S.at L) sb σ},
-          LVal.inferN (fuel (.assign .assign sa sb)) (S.at L) sa = some ⟨τ, l⟩ →
-          Typed.inferN (fuel (.assign .assign sa sb)) (S.at L) sb = some ⟨σ, d⟩ →
-          (converts : σ.implicit S.isBase S.mapFree τ = true) →
-          (allowed : (S.at L).assignRefused τ sa = false) →
-          Typed.infer (S.at L) (.assign .assign sa sb) = some ⟨τ, .assign l d converts allowed⟩ :=
-  let ⟨sa, sb, eq, ha, hb⟩ := spelling_assign C input
-  ⟨Capture.captureExpr_success C _ scope locals next memo out locals' next' memo' run,
-    sa, sb, eq, ha, hb, fun target value converts allowed =>
-      infer_assign target value converts allowed⟩
-
-/-- A captured increment/decrement, likewise; the equation does not depend on the run. -/
+/-- A captured increment/decrement: the run fixes the producer outcome; independently of the
+run, the carrier fixes the spelling and the target's lvalue equation the root equation. -/
 theorem capture_step [FreshNames] (S : Source.Ctx) (L : List (String × STy))
     {k : IncDec} {a : RawExpr} {s : Syn .expr} (input : Input T R C (.incDec k a) s)
     {scope locals next memo out locals' next' memo'}
     (run : captureExpr C (.incDec k a) scope (locals, next) memo =
       .ok ((out, (locals', next')), memo')) :
-    Captured C (.incDec k a) locals next memo out locals' next' memo' ∧
+    (memo' = memo ∧ Capture.Outcome C (.incDec k a) locals next out locals' next' ∧
+      Capture.ContextOutcome C (.incDec k a) locals next out locals' next') ∧
       ∃ sa, s = stepSyntax k sa ∧ Nonempty (Input T R C a sa) ∧
         ∀ {τ} {l : LVal (S.at L) sa τ},
           LVal.inferN (fuel (stepSyntax k sa)) (S.at L) sa = some ⟨τ, l⟩ →

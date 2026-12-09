@@ -23,9 +23,6 @@ private abbrev u8 : STy := .int IntTy.u8
 example {T R C} : ∃ sa sb, Syn.assign .assign x y = .assign .assign sa sb ∧
     Nonempty (Input T R C (.name "x") sa) ∧ Nonempty (Input T R C (.name "y") sb) :=
   spelling_assign C (.existing (.assign (.name "x") (.name "y")))
-example {T R C} : ∃ f sa sb, Decode.assignOp .add = some f ∧ Syn.assign .add x y = .assign f sa sb ∧
-    Nonempty (Input T R C (.name "x") sa) ∧ Nonempty (Input T R C (.name "y") sb) :=
-  spelling_compound C (.existing (.opAssign rfl (.name "x") (.name "y")))
 /-- Unchecked `x += y`, as the producer expands it: the value keeps the wrapping tag's spelling. -/
 example {T R C} : ∃ sa sa₂ sb, WrapOp.add.assignSyntax x y = wrapped .add sa sa₂ sb ∧
     Nonempty (Input T R C (.name "x") sa) ∧ Nonempty (Input T R C (.name "x") sa₂) ∧
@@ -58,6 +55,10 @@ example : ∃ d, Typed.infer Γ (wrapped .add x (.tuple (.some x) .nil) (num 2))
   let ⟨_, h⟩ := infer_wrapping .add (by decide) (τ := u256) (τa := u256) (υ := u256)
     rfl rfl rfl rfl rfl rfl rfl rfl
   ⟨_, h⟩
+-- Unchecked `x = 1 + 2`: the folded value keeps the constant-first branch.
+example : ∃ d, Typed.infer Γ (wrapped .add x (num 1) (num 2)) = some ⟨u256, d⟩ :=
+  let ⟨_, h⟩ := infer_wrapping_const .add (τ := u256) rfl rfl rfl rfl
+  ⟨_, h⟩
 /-- Suffix increment `x++`, then prefix `--y`. -/
 example : ∃ l, Typed.infer Γ (.unarySuffix .inc x) = some ⟨u256, stepTyped .postInc l rfl⟩ :=
   ⟨_, infer_step .postInc (τ := u256) rfl rfl⟩
@@ -70,12 +71,6 @@ example : ∃ sd, StmtD.inferSimple S (k := .body) L
       (.some (.assign .assign x y))) = some ⟨("z", u256) :: L, sd⟩ :=
   (Capture.ScalarKind.integer IntTy.u256).infer_decl S L "z"
     (infer_assign (τ := u256) (σ := u8) rfl rfl rfl rfl)
-/-- `uint8 z = x++` is refused by the declared-type conversion, not by the root. -/
-example : StmtD.inferSimple S (k := .body) L
-    (.declVar (.varDecl (.elem (Capture.ScalarKind.integer IntTy.u8).elem) none "z")
-      (.some (.unarySuffix .inc x))) = none :=
-  Capture.infer_declInit_conversion_refused S L "z" rfl rfl
-    (infer_step .postInc (τ := u256) rfl rfl) rfl
 
 /-! Refusals. -/
 -- An unresolved target, and an unresolved value.
@@ -92,6 +87,25 @@ example : Typed.infer Γ (.assign .add y x) = none :=
 example : Typed.infer Γ (.unarySuffix .inc b) = none := inferN_step_refused .postInc (τ := .bool) rfl rfl
 example : Typed.infer Γ (.unarySuffix .inc (.ident "missing")) = none :=
   inferN_step_target_refused .postInc rfl
+
+/-- Storage copy is accepted, and a convertible mapping assignment refused, from any child
+equations with those verdicts. -/
+example {a v : Syn .expr} {τ σ : STy} {l : LVal Γ a τ} {d : Typed Γ v σ}
+    (target : LVal.inferN (fuel (.assign .assign a v)) Γ a = some ⟨τ, l⟩)
+    (value : Typed.inferN (fuel (.assign .assign a v)) Γ v = some ⟨σ, d⟩) :
+    (σ.implicit Γ.isBase Γ.mapFree τ = false → σ.copiesTo τ = true → Γ.namesLocal a = false →
+      (Typed.infer Γ (.assign .assign a v)).isSome = true) ∧
+    (σ.implicit Γ.isBase Γ.mapFree τ = true → Γ.assignRefused τ a = true →
+      Typed.infer Γ (.assign .assign a v) = none) :=
+  ⟨fun h c s => by rw [infer_assignCopy target value h c s]; rfl,
+    fun h r => inferN_assign_mapping_refused target value h r⟩
+
+/-- Every successful hoist of a folded `x += y` leaves the target `x` as its residual. -/
+example [FreshNames] {T : Tables} {R : Registry} {C : Contract} {rc : ElabRec C} {e sc st st' m m' out}
+    (folded : e.foldConst = .ok (.opAssign .add (.name "x") (.name "y")))
+    (run : hoistWith C rc e sc st m = .ok ((out, st'), m')) : out.2 = .name "x" :=
+  (hoist_compound (T := T) (R := R) C S L rc folded
+    (.existing (.opAssign rfl (.name "x") (.name "y"))) run).2.1
 
 /-- Every successful capture of the raw `x++` keeps the memo, and Source infers its canonical
 suffix spelling at the production fuel as `uint256`. -/
@@ -114,6 +128,15 @@ example {a v : Syn .expr} {τ σ : STy} (l : LVal Γ a τ) (d : Typed Γ v σ)
   obtain ⟨erase, _, root, target, value⟩ :=
     (annotated_value_slot l d (fun _ => true) (fun _ => false) false).2 .add fits
   exact ⟨_, erase, root, target [1], value []⟩
+
+/-- A checked assignment of an unchecked value: the inserted conversion takes the root's mode. -/
+example {a v : Syn .expr} {τ σ : STy} (l : LVal Γ a τ) (d : Typed Γ v σ)
+    (converts : σ.implicit Γ.isBase Γ.mapFree τ = true) (allowed : Γ.assignRefused τ a = false) :
+    ∃ built : AnnotatedExpr.Expr Γ.env Γ.tys τ, built.erase = (Typed.assign l d converts allowed).toR ∧
+      built.mode [1] = true ∧ built.mode [1, 0] = false := by
+  obtain ⟨erase, _, _, conversion, _, value, _⟩ :=
+    annotated_assign l d converts allowed (fun _ => true) (fun _ => false) true
+  exact ⟨_, erase, conversion, value []⟩
 
 /-- Suffix increment returns the old value after writing the new one, in the node's own mode. -/
 example {a : Syn .expr} {τ : STy} (l : LVal Γ a τ) (numeric : τ.isNumeric = true)
