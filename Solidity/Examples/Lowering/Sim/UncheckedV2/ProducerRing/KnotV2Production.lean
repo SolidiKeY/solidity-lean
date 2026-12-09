@@ -5,7 +5,6 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing Solidity.Lowering.G16.Arithmetic
 private def C : Contract := contract!{}
-
 /-- Any V2 receipt for `x = x + x` on an `int8` local, in an unchecked scope, emits one
 program; from `64` it leaves `-128` in the aliased slot. No receipt is exhibited here. -/
 theorem signed_alias_overflow {α : Type} [WellFoundedRelation α]
@@ -32,4 +31,5 @@ theorem signed_alias_overflow {α : Type} [WellFoundedRelation α]
   cases Except.ok.inj (produced.symm.trans run)
   exact ⟨program, rfl, rfl, rfl, value⟩
 #print axioms signed_alias_overflow
+#print axioms KnotV2.signed_production
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
