@@ -33,6 +33,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Correctness/Lowering/Total/CalleeSelection/Entries.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
 | `Examples/Lowering/Total/CalleeSelection.lean` | [callee-selection.md](unchecked-arithmetic.d/callee-selection.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/UdvtInferV2.lean` | [capture-udvt-inference.md](unchecked-arithmetic.d/capture-udvt-inference.md) |  |
 | `Correctness/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Examples/Lowering/Total/ConstructorDecode.lean` | [constructor-decoder.md](unchecked-arithmetic.d/constructor-decoder.md) |  |
 | `Correctness/Lowering/Total/ConstructorPlacement.lean` | [constructor-placement.md](unchecked-arithmetic.d/constructor-placement.md) |  |
@@ -558,6 +560,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/BoundaryV2.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [w3l-straight-execution.md](unchecked-arithmetic.d/w3l-straight-execution.md) |  |
