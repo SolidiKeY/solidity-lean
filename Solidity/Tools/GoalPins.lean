@@ -300,16 +300,13 @@ def derive (env : Environment) : Nat → Task → Except Error Tree
       let (label, tasks) ← step env fuel task
       let children ← collect (tasks.map (derive env fuel))
       pure (.node label children)
-private def forgetTask (t : Task) : Task :=
-  match erase t.expression with
-  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
-  | e => { t with expression := e }
+private def forgetTask : Task → Task := ActiveMembership.normalizeTask
 private theorem step_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel (forgetTask t) = step env fuel t := by
   apply Eq.trans _ (ActiveMembership.step_erase env fuel t)
   cases t with | mk ps ls active e =>
     generalize he : erase e = erased
-    cases erased <;> simp only [forgetTask, he] <;> rfl
+    cases erased <;> simp only [forgetTask, ActiveMembership.normalizeTask, he] <;> rfl
 private theorem derive_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     derive env fuel (forgetTask t) = derive env fuel t := by
   cases fuel <;> simp only [derive, step_forget_active]
@@ -1140,13 +1137,15 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
   let saved := forgetTask task
   if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
-  let normalized := forgetTask saved
+  let normalized := saved
   let supported := (sameLocals normalized.locals normalized.locals).isSome &&
     (sameExpr normalized.expression normalized.expression).isSome
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
-    entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => Bool.and_eq_true_iff.mp h⟩, value.val, by
+    entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
+      simpa only [normalized, saved, forgetTask, ActiveMembership.normalizeTask_idem] using
+        Bool.and_eq_true_iff.mp h⟩, value.val, by
       simpa only [saved, countSpec, derive_forget_active] using value.property⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
