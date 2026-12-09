@@ -1,13 +1,13 @@
 import Solidity.Goals.Playground
 import Solidity.Site.Playground
 
-/-! Pin for the plan goal `playground`, and controls for the candidate statements in
-`Solidity.Site.Playground` (unbound: the goal stays unstated until one is approved). -/
+/-! Pin for the plan goal `playground` (open: stated, not proved), and controls for
+the definitions it is stated with (`Solidity.Site.Playground`). -/
 
 namespace Solidity.Goals
 
 /--
-info: unstated Solidity.Goals.playground ← Solidity.Site.playground plan pg-web-playground
+info: open Solidity.Goals.playground ← Solidity.Site.playground plan pg-web-playground
 -/
 #guard_msgs in
 #roadmap_goal playground
@@ -34,10 +34,7 @@ example (request : Json) : Refuses request := refuses request
 example : ¬ Witnessed (Json.arr #[Json.mkObj [("status", toJson "refuted")]]) := fun h =>
   absurd (h _ (List.mem_singleton.mpr rfl) none rfl) (by decide)
 
-/-- Both candidates are stated propositions (nonvacuity of the names). -/
-example : candidateA = (Solidity.Site.PlaygroundDraft.statement ∧
-    (∀ request rows, Solidity.Tools.DirectRuntime.check request = .ok rows → Witnessed rows) ∧
-    ∀ request, Refuses request) := rfl
-example : candidateB (fun _ => Json.null) = candidateB (fun _ => Json.null) := rfl
+/-- The refusal conjunct of the goal is proved; the rest stays open. -/
+example : ∀ request, Refuses request := refuses
 
 end Solidity.Goals
