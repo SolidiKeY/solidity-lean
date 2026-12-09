@@ -324,6 +324,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
+| `Examples/ValidatorsExercised/YulJsonText.lean` | [f1e-yul-json-text.md](frontend.d/f1e-yul-json-text.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |

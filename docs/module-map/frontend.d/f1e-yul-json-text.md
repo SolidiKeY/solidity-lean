@@ -1,0 +1,2 @@
+| `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | `yulCheckExpressionText`, `yulParseBlockText`, `yulCheckBlockShapeText`, `yulScopedJsonCheckText`, `yulForwardJsonCheckText`, `yulBuiltinGuardCheckJsonText`, `yulWordsCheckText`, and `yulJsonText` stating clauses 2-8 of `YulChecks`; every success of a raw-text Yul checker parsed the text to the returned node (`JsonText`). |
+| `Examples/ValidatorsExercised/YulJsonText.lean` | Accepted-text and malformed-JSON refusal controls for each raw-text Yul checker, and a use of `yulParseBlockText`. |
