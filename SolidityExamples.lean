@@ -588,6 +588,7 @@ import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPathsAcceptance
 import Solidity.Examples.Lowering.Total.FullDomain.CarrierCoherence
+import Solidity.Examples.Lowering.Total.FullDomain.Concrete
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
@@ -705,6 +706,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInf
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Literal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Modular
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.NonScalar
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
