@@ -13,33 +13,80 @@ namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
 open Semantics
 
--- Only public floor laws are used. In particular, get must precede bind:
--- its continuation receives the floor of the snapshot being restored.
-set_option hygiene false in
-local macro "ternary_floor_step" : tactic => `(tactic| (first
-  | with_reducible exact above_pure _ _
-  | with_reducible exact above_throw _ _
-  | with_reducible exact above_of_keeps (keeps_freshCapture _) _
-  | with_reducible exact above_of_keeps (keeps_lift _) _
-  | with_reducible exact above_liftM _ _
-  | with_reducible exact above_modifyMemo _
-  | with_reducible exact ctx_above _
-  | with_reducible exact nctx_above _
-  | with_reducible exact above_set (by assumption)
-  | with_reducible apply hr.hoist
-  | with_reducible apply hr.elabStmtsP
-  | with_reducible apply synthM_above
-  | with_reducible apply checkIn_above
-  | with_reducible apply captureRef_above
-  | with_reducible apply afterCapture_above
-  | with_reducible apply declareShape_above
-  | with_reducible refine above_get fun saved saved_floor => ?_
-  | with_reducible refine above_getMemo fun memo => ?_
-  | with_reducible refine above_read fun scope => ?_
-  | with_reducible apply above_bind
-  | (with_reducible intro _; try dsimp only)
-  | split
-  | dsimp only))
+-- Discard unreachable continuations before applying the general bind law.
+private theorem throw_tail_above {α β : Type} (n : Nat) (err : String)
+    (f : α → ElabM β) : Above n ((throw err : ElabM α) >>= f) := by
+  exact above_throw n err
+
+private theorem pure_head_above {α β : Type} {n : Nat} (a : α)
+    (f : α → ElabM β) (hf : Above n (f a)) :
+    Above n ((pure a : ElabM α) >>= f) := hf
+
+-- Dispatch on the operation before unification, so a large continuation is
+-- never compared speculatively with every primitive floor law.
+local syntax (name := ternaryFloorStep) "ternary_floor_step" : tactic
+
+open Lean Meta Elab Tactic in
+@[tactic ternaryFloorStep] private def evalTernaryFloorStep : Tactic :=
+    fun _ => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  if t.isForall then
+    evalTactic (← `(tactic| intro _))
+    return
+  unless t.isAppOf ``Above do throwError "expected Above or forall"
+  let mut op := t.getAppArgs.back!.consumeMData.headBeta
+  while op.isLet do
+    op := (op.letBody!.instantiate1 op.letValue!).consumeMData.headBeta
+  let args := t.getAppArgs
+  replaceMainGoal [← g.change (mkAppN t.getAppFn (args.set! (args.size - 1) op))]
+  let hr := mkIdent `hr
+  if op.isAppOf ``Bind.bind then
+    let prior := op.getAppArgs[4]!.consumeMData.headBeta
+    if prior.isAppOf ``Pure.pure then
+      evalTactic (← `(tactic| with_reducible apply pure_head_above))
+    else if prior.getAppFn.constName?.any (fun n => n.toString.endsWith ".throw") then
+      evalTactic (← `(tactic| with_reducible apply throw_tail_above))
+    else if prior.isAppOf ``getThe then
+      evalTactic (← `(tactic| with_reducible refine above_getMemo fun memo => ?_))
+    else if prior.isAppOf ``MonadStateOf.get || prior.isAppOf ``MonadState.get then
+      if prior.getAppArgs[0]!.isConstOf ``CallMemo then
+        evalTactic (← `(tactic| with_reducible refine above_getMemo fun memo => ?_))
+      else
+        evalTactic (← `(tactic| with_reducible refine above_get fun saved saved_floor => ?_))
+    else if prior.isAppOf ``MonadReaderOf.read || prior.isAppOf ``MonadReader.read then
+      evalTactic (← `(tactic| with_reducible refine above_read fun scope => ?_))
+    else
+      evalTactic (← `(tactic| with_reducible apply above_bind))
+  else if op.isAppOf ``Pure.pure then
+    evalTactic (← `(tactic| with_reducible exact above_pure _ _))
+  else if op.getAppFn.constName?.any (fun n => n.toString.endsWith ".throw") then
+    evalTactic (← `(tactic| with_reducible_and_instances exact above_throw _ _))
+  else if op.isAppOf ``freshCapture then
+    evalTactic (← `(tactic| with_reducible exact above_of_keeps (keeps_freshCapture _) _))
+  else if op.isAppOf ``ElabM.lift then
+    evalTactic (← `(tactic| with_reducible exact above_of_keeps (keeps_lift _) _))
+  else if op.isAppOf ``liftM then
+    evalTactic (← `(tactic| with_reducible exact above_liftM _ _))
+  else if op.isAppOf ``modifyThe then
+    evalTactic (← `(tactic| with_reducible exact above_modifyMemo _))
+  else if op.isAppOf ``MonadStateOf.set then
+    evalTactic (← `(tactic| with_reducible exact above_set (by assumption)))
+  else if op.isAppOf ``ElabRec.hoist then
+    evalTactic (← `(tactic| with_reducible apply ($hr).hoist))
+  else if op.isAppOf ``ElabRec.elabStmtsP then
+    evalTactic (← `(tactic| with_reducible apply ($hr).elabStmtsP))
+  else
+    let laws := [( ``ctx, ``ctx_above), (``nctx, ``nctx_above),
+      (``synthM, ``synthM_above), (``checkIn, ``checkIn_above),
+      (``captureRef, ``captureRef_above), (``afterCapture, ``afterCapture_above),
+      (``declareShape, ``declareShape_above)]
+    for (operation, law) in laws do
+      if op.isAppOf operation then
+        evalTactic (← `(tactic| with_reducible apply $(mkIdent law)))
+        return
+    try evalTactic (← `(tactic| split))
+    catch _ => throwError "unsupported floor operation head: {op.getAppFn}"
 
 /-- Every successful output of the actual ternary arm retains the entry floor,
 including strings, speculative scalar/reference probes, reference joins and
