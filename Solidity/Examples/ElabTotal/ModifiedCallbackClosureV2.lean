@@ -460,4 +460,246 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
     change Except.ok (ε := String) ((P ++ [], (Γ,counter)), memo) = _
     simp only [List.append_nil]
 
+/-- The upstream action preserves a callback error after successful actual
+preprocessing, before any context restoration or later child callback. -/
+example (C : Contract) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (err : String) :
+    uncheckedBranchAction C [.eval [.num 0], .eval [.num 1]] sc
+      (fun _ _ _ => throw err) st memo = .error err := by
+  unfold uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.eval [.num 0], .eval [.num 1]] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run <;> cases run <;> rfl
+
+private def normalizedObserver (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .stmt s => fun sc st memo => match s with
+    | .opAssign .addW (.name "x") (.num 1) =>
+      if sc.unchecked && !sc.top then
+        .ok ((P, ([], st.2 + 1)),
+          {memo with starts := ("normalized", st.2) :: memo.starts})
+      else .error "wrong unchecked reader"
+    | _ => .error "callback received unprepared syntax"
+  | _ => throw "unexpected entry"
+
+/-- The actual public functional reaches the upstream computation: normalized
+syntax and reader, restored context, and retained callback counter/memo effects. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (counter : Nat)
+    (memo : CallMemo) (P : SProg C) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (normalizedObserver C P))).statement
+      (.unchecked [.opAssign .add (.name "x") (.num 1)]) sc (Γ,counter) memo =
+      .ok ((P, (Γ,counter + 1)),
+        {memo with starts := ("normalized",counter) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (normalizedObserver C P)))
+    (.stmt (.unchecked [.opAssign .add (.name "x") (.num 1)])) sc (Γ,counter) memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_uncheckedBranch]
+  unfold uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.opAssign .add (.name "x") (.num 1)] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run
+  · cases run
+  · cases run
+    change Except.ok (ε := String) ((P ++ [], (Γ,counter + 1)),
+      {memo with starts := ("normalized",counter) :: memo.starts}) = _
+    simp only [List.append_nil]
+
+private def allocationFailure (C : Contract) (err : String) :
+    UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun _ => throw err
+  statement := fun _ => throw "unexpected allocation statement"
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected allocation call-return"
+
+/-- The actual operand error precedes even an invalid allocation type. -/
+example [FreshNames] (C : Contract) (err f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (.newArr (.named "uint") (.call f args)) sc st memo = .error err := by
+  have h := congrFun (step_correspondence C (allocationFailure C err))
+    (.hoist (.newArr (.named "uint") (.call f args)))
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (.newArr (.named "uint") (.call f args))) sc st memo = _
+  rw [h, modifiedKnotF_allocationCall]
+  rfl
+
+namespace Allocation
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+private def C0 : Contract := { vars := [] }
+private def observer : UncheckedPublicEntryV2.Callbacks C0 where
+  hoistCall := fun e _ st memo => match e with
+    | .call f args => .ok ((([], .num 3), ([], 7)),
+        {memo with starts := (f, args.length + st.2) :: memo.starts})
+    | _ => .error "unexpected allocation operand"
+  statement := fun _ => throw "unexpected allocation statement"
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected allocation call-return"
+
+private def allocatesThree : SProg C0 → Prop
+  | [⟨_, _, .declMem R x (some (.newArr (.lit n _) _)) _ _⟩] =>
+      R = .array (.prim .uint) ∧ x = .fresh "mv" 7 ∧ n = 3
+  | _ => False
+
+/-- A real allocation consumes the operand's changed locals, counter and memo. -/
+example (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : ∃ P : SProg C0,
+    (UncheckedPublicEntryV2.step C0 observer).hoistCall
+      (.newArr (.array (.named "uint")) (.call f args)) sc st memo =
+      .ok (((P, .name "mref7"),
+        ([("mref7", .mem (.array (.prim .uint)))], 8)),
+        {memo with starts := (f, args.length + st.2) :: memo.starts}) ∧
+      allocatesThree P := by
+  have h := congrFun (step_correspondence C0 observer)
+    (.hoist (.newArr (.array (.named "uint")) (.call f args)))
+  change ∃ P, toKnot C0 (UncheckedPublicEntryV2.step C0 observer)
+    (.hoist (.newArr (.array (.named "uint")) (.call f args))) sc st memo = _ ∧ _
+  rw [h, modifiedKnotF_allocationCall]
+  refine ⟨[.of [] (.declMem (.array (.prim .uint)) (.fresh "mv" 7)
+    (some (.newArr (.lit 3 (by decide)) rfl)) rfl rfl)], ?_, ?_⟩
+  · have hn : narrowTy? "uint" = none := by
+      unfold narrowTy?
+      rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "uint".data "uint".data]
+      simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl, ↓reduceIte]
+      rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "uint".data 4]
+      rfl
+    have hTy : elabTyW C0 (.array (.named "uint")) =
+        .ok (.ref (.array (.prim .uint)), []) := by
+      simp only [elabTyW, valueRows?, hn]
+      rfl
+    simp only [allocationCallAction, allocationWithSize, elabNewTy, hTy]
+    conv => lhs; whnf
+    simp only [elabSize, simpleOf, nctx, checkIn, bind, ReaderT.bind, StateT.bind,
+      Except.bind, get, getThe, MonadStateOf.get, liftM, MonadLift.monadLift,
+      MonadLiftT.monadLift, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure]
+    rw [check.eq_def]
+    conv => lhs; whnf
+    rw [exprShape, hTy]
+    rfl
+  · exact ⟨rfl, rfl, rfl⟩
+end Allocation
+
+/-- The suffix's internally constructed height certificate transfers to the
+actual functional for arbitrary size syntax and callback families. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (T : RawTy) (n : RawExpr) (sc : ElabScope) (st st' : ECtx × Nat)
+    (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : (UncheckedPublicEntryV2.step C k).hoistCall (.newArr T n) sc st memo =
+      .ok ((out, st'), memo')) : ElabCallHeight.height out.2 = 1 := by
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.newArr T n))
+    sc st memo = _ at h
+  rw [step_correspondence, modifiedKnotF_newArr] at h
+  exact allocationWithSize_height C T ((ElabAgree.callBodyRec C (toKnot C k)).hoist n)
+    sc st memo out st' memo' h
+
+/-- Missing callee syntax is rejected before the tuple-target check, through
+actual step.callRet with arbitrary callbacks, flags, reader and states. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (res : Option (Var × PrimTy)) (w : Nat) (resNew selfFrame : Bool)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).callRet callValueName [] res w true false
+      resNew selfFrame sc st memo =
+      .error "internal: a call through a value with no callee" := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.callRet callValueName [] res w true false resNew selfFrame) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_callValueTargets]
+  rfl
+
+/-- A present arbitrary callee gives the exact tuple-target refusal, before
+function-type lookup or recursive dispatch can invoke a supplied callback. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (h : RawExpr) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (w : Nat) (resNew selfFrame : Bool) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).callRet callValueName (h :: args) res w true false
+      resNew selfFrame sc st memo =
+      .error s!"{h.toStr}(…): a call through a function value in a tuple assignment" := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.callRet callValueName (h :: args) res w true false resNew selfFrame) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_callValueTargets]
+  rfl
+
+
+/-- Actual revert elaboration succeeds, preserving all state and emitting revert. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement .revert sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1) .revert], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt TerminalStatement.revert.raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  rfl
+
+/-- Assuming away execution is still successful, state-preserving elaboration. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement .assumeFalse sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1) .assumeFalse], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt TerminalStatement.assumeFalse.raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  rfl
+
+/-- Either reader flag retains the exact encoded literal reason; neither flag
+retains only revert. Both branches preserve context, counter and memo. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (message : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.revertMsg message) sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1)
+        (if sc.selfFrame || sc.retainFailureData then
+          .revertData [.bytes (Semantics.encodeError message.toUTF8.toList)] else .revert)], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt (TerminalStatement.revertMsg message).raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalStatement]
+  simp only [terminalStatementAction, read, readThe, MonadReaderOf.read,
+    ReaderT.read, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, StateT.pure, Except.pure]
+  cases sc.selfFrame || sc.retainFailureData <;> rfl
+
+
+/-- A field base's actual callback error propagates before field inspection. -/
+example [FreshNames] (C : Contract) (err f g : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (.field (.call g args) f) sc st memo = .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (.field (.call g args) f)) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_fieldCall]
+  rfl
+
+private def fieldObserver (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist (.call g args) => fun sc st memo =>
+      .ok (((P, .name g), ([], st.2 + args.length)),
+        {memo with starts := (g, if sc.unchecked then 1 else 0) :: memo.starts})
+  | _ => throw "unexpected field base"
+
+/-- The descended field call retains the base's program, changed context,
+counter and memo, and supplies its original reader and argument list. -/
+example [FreshNames] (C : Contract) (P : SProg C) (f g : String)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P))).hoistCall
+      (.field (.call g args) f) sc st memo =
+      .ok (((P, .field (.name g) f), ([], st.2 + args.length)),
+        {memo with starts := (g, if sc.unchecked then 1 else 0) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P)))
+    (.hoist (.field (.call g args) f)) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_fieldCall]
+  simp only [fieldCallAction, fieldWithBase, fieldObserver, bind, ReaderT.bind,
+    StateT.bind, Except.bind, pure, ReaderT.pure, StateT.pure, Except.pure,
+    RawExpr.hasIndex, RawExpr.any, Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+
+
+/-- The stateful field observer supplies its bound internally; actual step
+preserves that certificate without a caller output-bound hypothesis. -/
+example [FreshNames] (C : Contract) (P : SProg C) (f g : String) (args : List RawExpr) :
+    ElabControlProof.Obs
+      ((UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P))).hoistCall
+        (.field (.call g args) f))
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.field (.name g) f)) := by
+  change ElabControlProof.Obs (toKnot C
+    (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P)))
+      (.hoist (.field (.call g args) f))) _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_field, callBodyRec_hoist_call]
+  apply fieldWithBase_height C f (.name g)
+  intro sc st memo out st' memo' h
+  cases h
+  exact Nat.le_refl _
+
 end Solidity.ModifiedCallbackClosureV2.Controls

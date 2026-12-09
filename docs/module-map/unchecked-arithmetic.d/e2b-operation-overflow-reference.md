@@ -43,6 +43,10 @@
 | `Examples/Lowering/Total/OperationOverflowReference/HeapRepresentation.lean` | Heap indices, absence, mixed representations, allocation, exact primitive states and pending-value boundaries. |
 | `Correctness/Lowering/Total/OperationOverflowReference/MemoryWriteCorrespondence.lean` | Universal original-input Source.memSet outcome, effective-heap and complete nonheap-state correspondence. |
 | `Examples/Lowering/Total/OperationOverflowReference/MemoryWriteCorrespondence.lean` | Universal results/states/counters, exact lookup errors and actual array/struct success and bounds-priority controls. |
+| `Correctness/Lowering/Total/OperationOverflowReference/RelatedMemoryWrites.lean` | Actual Source write normal form, ordinary related incoming heaps and reached-state two-write composition. |
+| `Examples/Lowering/Total/OperationOverflowReference/RelatedMemoryWrites.lean` | Generalized write/error/state controls, in-range wide carriers and second-error retention of the first reached state. |
+| `Correctness/Lowering/Total/OperationOverflowReference/RelatedMemoryReads.lean` | Ordinary related field/heap reads and actual Source write-then-read composition with complete state correspondence. |
+| `Examples/Lowering/Total/OperationOverflowReference/RelatedMemoryReads.lean` | Reads of reached heaps after either write outcome, exact Source read states and aliasing write-read controls. |
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
