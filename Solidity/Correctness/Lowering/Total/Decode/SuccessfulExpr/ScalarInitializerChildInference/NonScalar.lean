@@ -6,8 +6,8 @@ off the actual definitions, not assumed:
 
 * scalar capture: `synth` throws on every `.newArr`, so the actual scalar capture
   `captureExpr` (the entry used by the sibling `Access` and `Conditional` steps)
-  refuses it with that exact message at every scope, state and memo; no
-  `Capture.Outcome` exists for it;
+  refuses it with that exact message at every scope, state and memo, so no
+  successful capture exists (`capture_no_success`);
 * declaration: in the statement producer a `.decl` initializer does not reach
   `captureExpr` as a `.newArr`; `hoistTop` falls through to the `.newArr` hoist arm
   (`Syntax/Elab/Arms.lean`), which allocates a fresh `mv` memory local and leaves
@@ -64,7 +64,7 @@ theorem capture_refused [FreshNames] (U : RawTy) (n : RawExpr) (sc : ElabScope)
     liftM, monadLift, MonadLift.monadLift, synth_newArr]
   rfl
 
-/-- Hence no successful capture, and no exact producer outcome, exists. -/
+/-- Hence no successful capture of a new-array root exists. -/
 theorem capture_no_success [FreshNames] (U : RawTy) (n : RawExpr) (sc : ElabScope)
     (locals : ECtx) (next : Nat) (memo : CallMemo) {out : SProg C × RawExpr}
     {locals' : ECtx} {next' : Nat} {memo' : CallMemo} :
