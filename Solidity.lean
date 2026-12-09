@@ -2595,6 +2595,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Rec
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
