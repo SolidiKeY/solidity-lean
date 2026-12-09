@@ -11,7 +11,14 @@ fuel; `T z = s` reads `s` through `Typed.infer`, at fuel `s.nodes.length + 1`. `
 induction-ready operand form the original step discharges. `S.at L` is any Source context:
 relating it to the producer's locals, and whole-constant and registered-call roots, are the
 composition's. Only the root is unchecked (`checked := false`); every operand keeps its own
-annotation. The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
+annotation.
+
+Not derived here (left to the composition `w2e-scalar-initializer-child-inference`): relating
+`S.at L` to the producer's locals (`RetainedContext`), the capture slot's retained-row
+correspondence at `σ`, whole-constant roots inside capture (`inferN_const` gives their one-step
+equation), and the operand equations themselves, which enter as `Operand` premises (one exact
+result above the operand's size) for the original step to discharge by induction.
+The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
 open Source (Syn STy Typed)
 open ArithmeticInference (Family Reason binTy)
@@ -155,6 +162,8 @@ theorem annotated_arith (op : WrapOp) (hp : op ≠ .pow) (ma mb : Mode) (ambient
     let built := Expr.binary (op.syntax a b).binOpName false left right
     built.at [0, 0] = some ⟨τa, ea⟩ ∧ built.at [1, 0] = some ⟨τb, eb⟩ ∧
       built.mode [] = false ∧ built.mode [0] = ambient ∧ built.mode [1] = ambient ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
       built.erase = (Typed.arith (arith_binOp hp a b) da db common numeric
         (by rw [divMod]; rfl)).toR ∧
       ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
@@ -168,7 +177,7 @@ theorem annotated_arith (op : WrapOp) (hp : op ≠ .pow) (ma mb : Mode) (ambient
                            let y ← right.eval G F fuel plan known
                            pure (x, y)
           return .val (← Source.EM.lift (op.apply (← Source.getV x) (.val (← Source.getV y))))) := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, by cases op <;> first | exact absurd rfl hp | rfl, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, by cases op <;> first | exact absurd rfl hp | rfl, ?_⟩
   intro G F fuel plan known
   simp only [apply_arith hp a b]
   exact Expr.eval_binary G F fuel _ (by cases op <;> rfl) false _ _ plan known
@@ -184,7 +193,8 @@ theorem annotated_pow (ma mb : Mode) (ambient : Bool) (integer : τa.shiftTy.isI
     let base := ea.convert ambient Source.shiftTy_conv
     let built := Expr.shiftLike .exp false base eb amount
     built.at [0, 0] = some ⟨τa, ea⟩ ∧ built.at [1] = some ⟨τb, eb⟩ ∧
-      built.mode [] = false ∧ built.mode [0] = ambient ∧ (∀ path, built.mode (1 :: path) = mb path) ∧
+      built.mode [] = false ∧ built.mode [0] = ambient ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧ (∀ path, built.mode (1 :: path) = mb path) ∧
       built.erase = (Typed.exp (e := WrapOp.pow.syntax a b) rfl da db integer amount both).toR ∧
       ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
         (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
@@ -198,7 +208,7 @@ theorem annotated_pow (ma mb : Mode) (ambient : Bool) (integer : τa.shiftTy.isI
                            pure (x, y)
           return .val (← Source.EM.lift (Source.shiftVal false .exp
             (← Source.EM.lift y.amount) (← Source.getV x)))) :=
-  ⟨rfl, rfl, rfl, rfl, fun _ => rfl, rfl,
+  ⟨rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, rfl,
     fun G F fuel plan known => Expr.eval_shiftLike G F fuel .exp false _ _ amount plan known⟩
 
 /-! ## The scalar initializer -/
@@ -239,9 +249,10 @@ variable {T : Tables} {R : CallSpellExt.Registry}
 
 /-- A wrapping initializer entering capture unchanged: the actual run fixes memo and its exact
 outcome; the canonical spelling is `op.syntax` over the operand spellings, whose carriers keep
-the wrapping tag; the root equation comes from the two operand equations through a one-step
-equation `step` (`inferN_arith`, `inferN_pow`, `inferN_const`), and decides every Source
-declaration reading the initializer or its `se` capture. -/
+the wrapping tag. `step` is the one-step root rule over the operand equations, a parameter so
+that each root rule plugs in; `capture_arith_initializer` and `capture_pow_initializer` discharge
+it from Source's own side conditions. The result decides every Source declaration reading the
+initializer or its `se` capture. -/
 theorem capture_wrapping_initializer (C : Contract) [FreshNames] (k : ScalarKind)
     (S : Source.Ctx) (L : List (String × STy)) (z : String) (op : WrapOp) {ea eb : RawExpr}
     {a b : Syn .expr} {τa τb σ : STy} {da : Typed (S.at L) a τa} {db : Typed (S.at L) b τb}
@@ -261,4 +272,45 @@ theorem capture_wrapping_initializer (C : Contract) [FreshNames] (k : ScalarKind
   let root := Operand.wrapping op left right step
   let ⟨same, outcome, _⟩ := captureExpr_success C _ sc locals next memo out locals' next' memo' run
   ⟨⟨.wrapping op carrierA carrierB⟩, root, same, outcome, initializer_result k S L z _ root.infer⟩
+/-- `+W -W *W` initializers: the root derivation is built from the operand derivations and
+Source's common-type and numeric checks, not assumed. -/
+theorem capture_arith_initializer (C : Contract) [FreshNames] (k : ScalarKind)
+    (S : Source.Ctx) (L : List (String × STy)) (z : String) (op : WrapOp) (hp : op ≠ .pow)
+    {ea eb : RawExpr} {a b : Syn .expr} {τa τb σ : STy}
+    {da : Typed (S.at L) a τa} {db : Typed (S.at L) b τb}
+    (carrierA : Input T R C ea a) (carrierB : Input T R C eb b)
+    (left : Operand (S.at L) a τa da) (right : Operand (S.at L) b τb db)
+    (constant : (op.syntax a b).const = none)
+    (common : STy.common? S.isBase S.mapFree τa τb = some σ) (numeric : σ.isNumeric = true)
+    {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.binop op.raw ea eb) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    Nonempty (Input T R C (.binop op.raw ea eb) (op.syntax a b)) ∧
+      Operand (S.at L) (op.syntax a b) σ
+        (.arith (arith_binOp hp a b) da db common numeric (by rw [divMod]; rfl)) ∧
+      memo' = memo ∧ Outcome C (.binop op.raw ea eb) locals next out locals' next' ∧
+      InitializerResult k S L z (toString (Var.fresh "se" next)) (op.syntax a b) σ :=
+  capture_wrapping_initializer C k S L z op carrierA carrierB left right
+    (fun _ l r => inferN_arith op hp constant l r common numeric) run
+
+/-- `**W` initializers: the base keeps its integer type, the exponent its amount type; the root
+derivation is built from Source's power checks, not assumed. -/
+theorem capture_pow_initializer (C : Contract) [FreshNames] (k : ScalarKind)
+    (S : Source.Ctx) (L : List (String × STy)) (z : String)
+    {ea eb : RawExpr} {a b : Syn .expr} {τa τb : STy}
+    {da : Typed (S.at L) a τa} {db : Typed (S.at L) b τb}
+    (carrierA : Input T R C ea a) (carrierB : Input T R C eb b)
+    (left : Operand (S.at L) a τa da) (right : Operand (S.at L) b τb db)
+    (integer : τa.shiftTy.isInt = true) (amount : τb.isAmount = true)
+    (both : (a.const.isSome && b.const.isSome) = false)
+    {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.binop .powW ea eb) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    Nonempty (Input T R C (.binop .powW ea eb) (WrapOp.pow.syntax a b)) ∧
+      Operand (S.at L) (WrapOp.pow.syntax a b) τa.shiftTy (.exp rfl da db integer amount both) ∧
+      memo' = memo ∧ Outcome C (.binop .powW ea eb) locals next out locals' next' ∧
+      InitializerResult k S L z (toString (Var.fresh "se" next)) (WrapOp.pow.syntax a b)
+        τa.shiftTy :=
+  capture_wrapping_initializer C k S L z .pow carrierA carrierB left right
+    (fun _ l r => inferN_pow l r integer amount both) run
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Wrapping

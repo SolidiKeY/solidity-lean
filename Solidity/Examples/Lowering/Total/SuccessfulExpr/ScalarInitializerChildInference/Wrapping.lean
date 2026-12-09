@@ -98,10 +98,31 @@ example : ∃ built : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u8,
     built.erase = (Typed.arith (e := WrapOp.add.syntax sum w) rfl dsum dw rfl rfl rfl).toR :=
   let facts := annotated_arith (a := sum) (b := w) (da := dsum) (db := dw) .add (by decide)
     (fun _ => true) (fun _ => false) true rfl rfl
-  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.1, facts.2.2.2.2.2.1⟩
-/-- Power with a checked base: only the root and the base conversion carry the root modes. -/
-example := annotated_pow (a := sum) (b := x) (da := dsum) (db := dx)
-  (fun _ => true) (fun _ => true) true rfl rfl rfl
+  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.1, facts.2.2.2.2.2.2.2.1⟩
+/-- `(x + w) **W x`: the checked base keeps its mode below the base conversion; the root alone
+is unchecked. -/
+example : ∃ built : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u8,
+    built.at [0, 0] = some ⟨u8, ⟨dsum.toR, fun _ => true⟩⟩ ∧
+    built.at [1] = some ⟨u8, ⟨dx.toR, fun _ => false⟩⟩ ∧
+    built.mode [] = false ∧ built.mode [0, 0] = true ∧ built.mode [1] = false ∧
+    built.erase = (Typed.exp (e := WrapOp.pow.syntax sum x) rfl dsum dx rfl rfl rfl).toR :=
+  let facts := annotated_pow (a := sum) (b := x) (da := dsum) (db := dx)
+    (fun _ => true) (fun _ => false) true rfl rfl rfl
+  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.2.1 [], facts.2.2.2.2.2.1 [],
+    facts.2.2.2.2.2.2.1⟩
+
+/-! Nesting and constants: a wrapping operand under a wrapping root; a whole-constant root takes
+the constant-first branch; two constants whose power does not fold are refused. -/
+example : Typed.infer Γ (WrapOp.mul.syntax (WrapOp.sub.syntax i j) i) =
+    some ⟨i8, .arith rfl (.arith rfl di dj rfl rfl rfl) di rfl rfl rfl⟩ :=
+  (arith .mul (by decide) (arith .sub (by decide) oi oj rfl rfl rfl) oi rfl rfl rfl).infer
+example : Typed.infer Γ (WrapOp.add.syntax (Decode.num 2) (Decode.num 3)) =
+    some ⟨.rational (Q.ofInt 5), .const rfl rfl rfl⟩ := inferN_const .add rfl
+private def half : Syn .expr := .mulDivMod .div (Decode.num 1) (Decode.num 2)
+example : Typed.infer Γ (WrapOp.pow.syntax (Decode.num 2) half) = none :=
+  inferN_powW_unfolded (a := Decode.num 2) (b := half)
+    (da := .const (q := Q.ofInt 2) rfl rfl rfl) (db := .const (q := (half.const).get rfl) rfl rfl rfl)
+    rfl rfl rfl rfl rfl
 
 /-! Declarations at production fuel: `uint8 z = x +W w` is accepted, `int8 z = x +W w` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
@@ -128,15 +149,31 @@ example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Regist
     Nonempty (Input T R C (.binop .addW (.name "x") (.name "w")) (WrapOp.add.syntax x w)) ∧
       memo' = memo ∧
       InitializerResult k S L "z" (toString (Var.fresh "se" next)) (WrapOp.add.syntax x w) u8 :=
-  let r := capture_wrapping_initializer C k S L "z" .add (.existing (.name "x"))
-    (.existing (.name "w")) ox ow
-    (fun _ l r => inferN_arith .add (by decide) rfl l r rfl rfl) run
+  let r := capture_arith_initializer C k S L "z" .add (by decide) (.existing (.name "x"))
+    (.existing (.name "w")) ox ow rfl rfl rfl run
   ⟨r.1, r.2.2.1, r.2.2.2.2⟩
+/-- A raw checked `x + w` under the raw unchecked root: the carrier keeps the ordinary decoded
+child beneath the wrapping tag, and the root reads the child's own derivation. -/
+example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Registry)
+    (k : ScalarKind) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.binop .addW (.binop .add (.name "x") (.name "w")) (.name "w"))
+      sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    Nonempty (Input T R C (.binop .addW (.binop .add (.name "x") (.name "w")) (.name "w"))
+      (WrapOp.add.syntax sum w)) ∧
+      Operand Γ (WrapOp.add.syntax sum w) u8 (.arith rfl dsum dw rfl rfl rfl) ∧
+      InitializerResult k S L "z" (toString (Var.fresh "se" next)) (WrapOp.add.syntax sum w) u8 :=
+  let r := capture_arith_initializer C k S L "z" .add (by decide)
+    (.binary (f := Syn.addSub .add) rfl (.existing (.name "x")) (.existing (.name "w")))
+    (.existing (.name "w")) osum ow rfl rfl rfl run
+  ⟨r.1, r.2.1, r.2.2.2.2⟩
 example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Registry)
     (k : ScalarKind) {sc locals next memo out locals' next' memo'}
     (run : captureExpr C (.binop .powW (.name "i") (.name "x")) sc (locals, next) memo =
       .ok ((out, (locals', next')), memo')) :
-    InitializerResult k S L "z" (toString (Var.fresh "se" next)) (WrapOp.pow.syntax i x) i8 :=
-  (capture_wrapping_initializer (T := T) (R := R) C k S L "z" .pow (.existing (.name "i"))
-    (.existing (.name "x")) oi ox (fun _ l r => inferN_pow l r rfl rfl rfl) run).2.2.2.2
+    Nonempty (Input T R C (.binop .powW (.name "i") (.name "x")) (WrapOp.pow.syntax i x)) ∧
+      Operand Γ (WrapOp.pow.syntax i x) i8 (.exp rfl di dx rfl rfl rfl) ∧ memo' = memo ∧
+      InitializerResult k S L "z" (toString (Var.fresh "se" next)) (WrapOp.pow.syntax i x) i8 :=
+  let r := capture_pow_initializer C k S L "z" (.existing (.name "i")) (.existing (.name "x"))
+    oi ox rfl rfl rfl run
+  ⟨r.1, r.2.1, r.2.2.1, r.2.2.2.2⟩
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
