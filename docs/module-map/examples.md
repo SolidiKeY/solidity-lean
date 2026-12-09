@@ -214,7 +214,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity.Corpus.runs_of_run`, `diamond_of_runOk`, `runs_of_proved`, `diamond_of_proved`, `box_of_proved` | [bc-gov-contract-review.md](examples.d/bc-gov-contract-review.md) |  |
 | `Solidity.Roadmap.G49Final.PassCorrect`, `PassCorrect.trans`, `PassList.fold`, `public_end_to_end` | [bc-gov-contract-review.md](examples.d/bc-gov-contract-review.md) |  |
 | `Solidity.Interfaces.FrontendExecution` / `FrontendValidation` contracts | [bc-gov-contract-review.md](examples.d/bc-gov-contract-review.md) |  |
-| ``Theory/GovernanceLeaves/Snapshots.lean``, ``Examples/Benchmark/Governance/ModelLeaves.lean`` | [bc-gov-model-leaves.md](examples.d/bc-gov-model-leaves.md) |  |
+| ``Theory/GovernanceLeaves/Snapshots.lean``, ``Examples/GovernanceLeaves/ModelLeaves.lean`` | [bc-gov-model-leaves.md](examples.d/bc-gov-model-leaves.md) |  |
 | `Syntax/Scoped.lean`: `ExtCall (C : Contract) (Γ : Ctx)` has `addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`, `mode : CallMode`, `invocation : InvocationId`. `Semantics/Run.lean`: `ExtCall.keyT (σ : State C Γ) (c : ExtCall C Γ) : ExtKey`. | [bc-gov-observation-review.md](examples.d/bc-gov-observation-review.md) |  |
 | `Syntax/Elab/Stmt.lean`: `extDispatchWith` and `callValueWith` → `extCallStmt` / typed `Stmt.tryCall`. | [bc-gov-observation-review.md](examples.d/bc-gov-observation-review.md) |  |
 | `Semantics/Run.lean`: `TRun.tryCall ... (sargs : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf) (sbody : TStep C (ρ ++ ps) Γf) (self : Bool) : TStep C Γ Γ`. | [bc-gov-observation-review.md](examples.d/bc-gov-observation-review.md) |  |
