@@ -1,14 +1,18 @@
+import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Lowering.G19.ReturnTail
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
 
-/-! Constructor residual boundary for `Solidity.Goals.loweringBySimulationV3`.
-The published fixtures, SameInput, production and acceptance are unchanged.
-These obstructions add no semantic interface or constructive association.
-Constructive source reconstruction and substantive producer/consumer review
-remain required before interface adoption. DiagramV4 retains integration; the callee consumer
-retains universal coverage. Constructive residual coverage, forward/backward
-simulation and parent acceptance remain open after this bounded checkpoint. -/
+/-! Constructor residual boundary and bounded empty-body producer for
+`Solidity.Goals.loweringBySimulationV3`. The original fixtures, SameInput,
+production and acceptance are unchanged. The retained obstruction results
+concern the existing diagram and full-header reconstruction.
+`ConstructorPrototype` separately exports a conditional empty-body producer:
+actual inference selects the candidate, and original production supplies the
+placement evidence needed for matching and nil runtime. It adds no association
+branch and proves no universal success or refusal elimination. DiagramV4 retains
+shared integration; universal coverage, full simulations and parent acceptance
+remain open. -/
 namespace Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
@@ -606,13 +610,8 @@ theorem source_stable {b : Body} (empty : b.input.resolved = .block .nil)
     (G : Source.Glob b.E) (F : Source.Fr) (n n' nps : Nat) (ph : Option (Source.Ph b.E))
     (src : Source.EMState b.E b.ctx) (le : n ≤ n')
     (complete : (sourceRun b G F n nps ph src).1 ≠ .error .timeout) :
-    sourceRun b G F n' nps ph src = sourceRun b G F n nps ph src := by
-  have low : ¬ n < 2 := by
-    intro h
-    simp only [source_run_cases empty, h, ↓reduceIte] at complete
-    exact complete rfl
-  have low' : ¬ n' < 2 := Nat.not_lt_of_ge (Nat.le_trans (Nat.le_of_not_gt low) le)
-  simp only [source_run_cases empty, low, low', ↓reduceIte]
+    sourceRun b G F n' nps ph src = sourceRun b G F n nps ph src :=
+  Solidity.Correctness.Lowering.Sim.source_stable b G F nps ph src le complete
 
 theorem target_nil {C : Contract} {Γ : Ctx} (n : Nat) (t : State C Γ) :
     (Prog.nil : Prog C Γ Γ).runF n t = .ok ⟨t, List.prefix_refl _⟩ := rfl
