@@ -1387,4 +1387,26 @@ private theorem original_public_loop_callback [FreshNames]
   unfold Solidity.hoist
   erw [original_signed_condition_probe (calls := Solidity.panicProducerRec probeContract ()), checked]
 
+/-- The actual original-condition callback for `while ((a+b)<0) {}` succeeds and places locally.
+This computes the empty body and its own-context chain, not original public-entry admission. -/
+private theorem original_empty_loop_callback_success [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    ∃ value : Val probeContract Γ.ctx .bool,
+      comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt).elabStmt1
+        (.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) [])
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .ok (([SStmt.of Γ (.loop .auto value .nil)],
+          ([("a", .val .int), ("b", .val .int)], counter)), memo) ∧
+      SProg.chain Γ.names Γ.ctx [SStmt.of Γ (.loop .auto value .nil)] =
+        .ok ⟨Γ.ctx, .cons (.loop .auto value .nil) .nil⟩ := by
+  dsimp only
+  obtain ⟨value, checked, callback⟩ := original_public_loop_callback stmt [] counter memo
+  refine ⟨value, checked, ?_, ?_⟩
+  · rw [callback]
+    rfl
+  · simp [SProg.chain, SStmt.place, SStmt.of]
+    rfl
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
