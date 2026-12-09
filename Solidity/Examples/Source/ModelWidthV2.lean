@@ -1110,4 +1110,33 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_signedShiftRight_nat_model
 
+/-- Actual model sign casts retain the sign bit after unsigned left shift. -/
+example : signedShiftLeftModel ⟨(2^254 : Int), by decide⟩ 1 =
+    some ⟨-(2^255 : Int), by decide⟩ := rfl
+
+/-- Huge counts saturate instead of being reduced modulo the carrier range. -/
+example : signedShiftLeftModel ⟨-201, by decide⟩ (2^256 + 1) = some ⟨0, by decide⟩ := rfl
+
+/-- Actual signed Source left shift preserves an out-of-metadata-range write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.assign .here (.integer (.int (-201) (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [.integer ⟨true, 7⟩] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int (-402) (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- Actual huge constant execution returns zero under either pipeline. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shl (.integer (.int (-201) (by decide)) : Expr E [] (.integer ⟨true, 7⟩))
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms signedShiftLeft_nat_agrees
+#print axioms evalCarrier_signedShiftLeft_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2
