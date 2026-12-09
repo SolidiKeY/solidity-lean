@@ -73,4 +73,86 @@ theorem pop_receiver_error {σ : STy} (F : Fr) (n : Nat)
   rfl
 
 
+/-- Transport a named successful local child result without a correspondence premise. -/
+theorem bind_ok {α β : Type} {m : EM E Γ α} {k : α → EM E Γ β}
+    {s t : Locals E.layout Γ × St E} {a : α}
+    (child : m.run s = (.ok a, t)) : (m >>= k).run s = (k a).run t := by
+  rw [ExceptT.run_bind]
+  show StateT.bind _ _ s = _
+  simp only [StateT.bind, child]
+  rfl
+
+/-- Exact empty-pop result from named receiver and length child executions. -/
+theorem pop_empty {σ : STy} (F : Fr) (n : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t u : Locals E.layout Γ × St E)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (typed : E.pathTy p = some (.array .storage σ none))
+    (length : (readLen F p : EM E Γ Nat).run t = (.ok 0, u)) :
+    (pop F (n + 1) receiver).run s = (.error (.revert (panicData .popEmpty)), u) := by
+  simp only [pop]
+  rw [bind_ok received]
+  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
+  rw [bind_ok length]
+  rfl
+
+/-- Exact successful pop from local receiver, length, deletion and length-write
+results, including their full intervening states and journals. -/
+theorem pop_success {σ : STy} (F : Fr) (n length : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t u v w : Locals E.layout Γ × St E)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (typed : E.pathTy p = some (.array .storage σ none))
+    (measured : (readLen F p : EM E Γ Nat).run t = (.ok length, u))
+    (nonempty : length ≠ 0)
+    (deleted : (deleteStor F n σ (p.go (.index (length - 1))) : EM E Γ Unit).run u = (.ok (), v))
+    (shortened : (writeLen F p (length - 1) : EM E Γ Unit).run v = (.ok (), w)) :
+    (pop F (n + 1) receiver).run s = (.ok (), w) := by
+  simp only [pop]
+  rw [bind_ok received]
+  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
+  rw [bind_ok measured]
+  simp only [if_neg nonempty]
+  rw [bind_ok deleted]
+  exact shortened
+
+/-- Transport a named failed local child, retaining its complete failure state. -/
+theorem bind_error {α β : Type} {m : EM E Γ α} {k : α → EM E Γ β}
+    {s t : Locals E.layout Γ × St E} {h : Halt}
+    (child : m.run s = (.error h, t)) : (m >>= k).run s = (.error h, t) := by
+  rw [ExceptT.run_bind]
+  show StateT.bind _ _ s = _
+  simp only [StateT.bind, child]
+  rfl
+
+/-- Cleanup failure retains the deleted prefix and never executes the shortening. -/
+theorem pop_delete_error {σ : STy} (F : Fr) (n length : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t u v : Locals E.layout Γ × St E) (h : Halt)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (typed : E.pathTy p = some (.array .storage σ none))
+    (measured : (readLen F p : EM E Γ Nat).run t = (.ok length, u))
+    (nonempty : length ≠ 0)
+    (failed : (deleteStor F n σ (p.go (.index (length - 1))) : EM E Γ Unit).run u = (.error h, v)) :
+    (pop F (n + 1) receiver).run s = (.error h, v) := by
+  simp only [pop]
+  rw [bind_ok received]
+  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
+  rw [bind_ok measured]
+  simp only [if_neg nonempty]
+  exact bind_error failed
+
+/-- A length-read failure follows the receiver's effects and bypasses deletion. -/
+theorem pop_length_error {σ : STy} (F : Fr) (n : Nat)
+    (receiver : EM E Γ (Val E.layout (.array .storage σ none))) (p : SPath)
+    (s t u : Locals E.layout Γ × St E) (h : Halt)
+    (received : receiver.run s = (.ok (.storRef rfl p), t))
+    (typed : E.pathTy p = some (.array .storage σ none))
+    (failed : (readLen F p : EM E Γ Nat).run t = (.error h, u)) :
+    (pop F (n + 1) receiver).run s = (.error h, u) := by
+  simp only [pop]
+  rw [bind_ok received]
+  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
+  exact bind_error failed
+
 end Solidity.Source.ArrayMutation.V1
