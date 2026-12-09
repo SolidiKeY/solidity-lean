@@ -1,0 +1,12 @@
+{
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/UnsignedContinuationLaws.lean:Solidity.UncheckedQuotRemProducerV2.UnsignedContinuationLaws.hoist_uint_name_numerical_complete": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/UnsignedContinuationLaws.lean:Solidity.UncheckedQuotRemProducerV2.UnsignedContinuationLaws.hoist_uint_name_numerical_then": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

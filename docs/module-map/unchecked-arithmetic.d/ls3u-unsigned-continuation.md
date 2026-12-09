@@ -1,0 +1,1 @@
+- `Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/UnsignedContinuationLaws.lean`: actual named unsigned candidate capture, canonical placement, complete numerical runtime outcomes and arbitrary typed continuation; public Receipt and Source linkage remain separate.
