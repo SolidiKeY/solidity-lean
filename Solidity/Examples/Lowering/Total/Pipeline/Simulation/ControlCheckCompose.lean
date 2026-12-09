@@ -1,0 +1,158 @@
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
+
+/-! Positive and separating controls for check composition. These are intrinsic
+model claims, not bytecode or external EVM tests. -/
+namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
+open Solidity.Source
+open Correctness.Lowering.Total.Pipeline.Simulation
+open ControlCheckCompose
+
+variable {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat) (x : EMState E Γ)
+  {C : Contract} {Δ : Ctx} (s : State C Δ)
+
+/-- `require(true)` carries an arbitrary local success relation to both runs. -/
+example (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
+    (ok : Rel (.ok RVal.unit, x) (.ok ⟨s, List.prefix_refl _⟩)) :
+    Rel ((evalBuiltin G F (n + 3) .require (.cons (.bool true) .nil) (.tuple [])).run x)
+      (Stmt.run s (.require (.simple (.bool true)))) :=
+  require_compose G F n none true (.bool true) _ s Rel rfl rfl rfl
+    (fun _ => ok) (fun h => nomatch h)
+
+/-- `assert(false)` composes with the code-less target panic, preserving the
+Source panic bytes in the relation's premise. -/
+example (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
+    (err : Rel (.error (.revert (panicData .assert)), x) (.error .panic)) :
+    Rel ((evalBuiltin G F (n + 3) .assert (.cons (.bool false) .nil) (.tuple [])).run x)
+      (Stmt.run s (.assert (.simple (.bool false)))) :=
+  assert_compose G F n none true (.bool false) _ s Rel rfl rfl rfl
+    (fun h => nomatch h) (fun _ => err)
+
+/-- A retained false message composes through conversion and the selected
+revert-data branch, with no premise on the unselected branch. -/
+example (bs : Roadmap.Bytes) (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
+    (err : Rel (.error (.revert (errorData bs)), x)
+      (.error (THalt.ofData (Semantics.encodeError bs)))) :
+    Rel ((evalBuiltin G F (n + 4) .require
+      (.cons (.bool false) (.cons (.str bs) .nil)) (.tuple [])).run x)
+      (Stmt.run s (.ite (.simple (.bool false)) .nil
+        (.cons (.revertData [.bytes (Semantics.encodeError bs)]) .nil))) := by
+  apply requireMsg_compose G F n none true (.bool false) (.str bs) _ _ _ s Rel
+    rfl rfl rfl rfl
+  · intro h; cases h
+  · intro _
+    apply reason_compat F n s Rel (bs := bs) rfl
+    exact err
+
+/-- The selected self-call assert branch carries Panic(1), not the overflow
+panic code. -/
+example (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
+    (err : Rel (.error (.revert (panicData .assert)), x)
+      (.error (THalt.ofData (Semantics.encodePanic 1)))) :
+    Rel ((evalBuiltin G F (n + 3) .assert (.cons (.bool false) .nil) (.tuple [])).run x)
+      (Stmt.run s (.ite (.simple (.bool false)) .nil
+        (.cons (.revertData [.bytes (Semantics.encodePanic 1)]) .nil))) := by
+  apply assert_branch_compose G F n none true (.bool false) _ s Rel _ _ rfl rfl rfl
+  · intro h; cases h
+  · intro _; exact err
+
+/-- Successful eager message evaluation uses the concrete post-message state
+in the relation even when the target true branch is empty. -/
+example (bs : Roadmap.Bytes) :
+    let r := (evalBuiltin G F (n + 4) .require
+      (.cons (.bool true) (.cons (.str bs) .nil)) (.tuple [])).run x
+    let t := Stmt.run s (.ite (.simple (.bool true)) .nil (.cons .revert .nil))
+    r.2 = x ∧ t = .ok ⟨s, List.prefix_refl _⟩ := by
+  apply requireMsg_compose G F n none true (.bool true) (.str bs) _ _ _ s
+    (fun r t => r.2 = x ∧ t = .ok ⟨s, List.prefix_refl _⟩) rfl rfl rfl rfl
+  · intro _; exact ⟨rfl, rfl⟩
+  · intro h; cases h
+
+/-- A well-typed string message times out even though the condition is true.
+The target branch that skips it succeeds: unconditional matching is false. -/
+example :
+    (evalBuiltin G F 4 .require (.cons (.bool true)
+      (.cons (.cond (.bool true) (.str []) (.str [])) .nil)) (.tuple [])).run x =
+        (.error .timeout, x) ∧
+    Stmt.run s (.ite (.simple (.bool true)) .nil (.cons .revert .nil)) =
+      .ok ⟨s, List.prefix_refl _⟩ :=
+  ⟨(ControlAbrupt.Src.requireMsg_operand G F 0 none true (.bool true) _).2 rfl rfl, rfl⟩
+
+/-- `require(true, a = b)` updates the first memory-string reference before
+succeeding. Success does not license discarding the message's local effects. -/
+example {Γ₀ : RCtx} (l : Locals E.layout Γ₀) (st : St E) (a b : Nat) :
+    (evalBuiltin G F (n + 6) .require
+      (.cons (.bool true) (.cons
+        (.assign (.local .here) (.local (.there .here))) .nil)) (.tuple [])).run
+      ((.cons (.memRef (τ := .string .memory) rfl a)
+        (.cons (.memRef (τ := .string .memory) rfl b) l)), st) =
+      (.ok RVal.unit, (.cons (.memRef rfl b) (.cons (.memRef rfl b) l), st)) :=
+  (ControlAbrupt.Src.requireMsg_eq G F (n + 2) none true (.bool true) _
+    (b := true) rfl rfl rfl).trans rfl
+
+/-- Distinct references make the eager update observationally different from
+the unchanged locals of a skipped evaluation. -/
+example {Γ₀ : RCtx} (l : Locals E.layout Γ₀) :
+    (Locals.cons (.memRef (τ := .string .memory) rfl 1)
+      (.cons (.memRef (τ := .string .memory) rfl 1) l)) ≠
+    (.cons (.memRef rfl 0) (.cons (.memRef rfl 1) l)) := by
+  intro h; cases h
+
+/-- Concrete payload agreement for `require(false)` is derived, not supplied
+as a whole-run premise. -/
+example :
+    let r := (evalBuiltin G F (n + 3) .require (.cons (.bool false) .nil) (.tuple [])).run x
+    let t := Stmt.run s (.require (.simple (.bool false)))
+    ∃ d, r.1 = .error (.revert d) ∧ t = .error (THalt.ofData d) := by
+  apply require_compose G F n none true (.bool false) _ s
+    (fun r t => ∃ d, r.1 = .error (.revert d) ∧ t = .error (THalt.ofData d)) rfl rfl rfl
+  · intro h; cases h
+  · intro _; exact ⟨[], rfl, rfl⟩
+
+/-- A conversion failure and a target guard operand failure retain their exact
+halts, including exhaustion; neither is changed into divergence. -/
+example {τ : STy} (mv : RVal E.layout τ) (y : EMState E Γ)
+    (hb : (bytesOfRV F (n + 3) mv).run x = (.error .timeout, y))
+    (g : Solidity.Val C Δ .bool) (hg : g.evalT s = .error .exhausted) (k : TStep C Δ Δ) :
+    ((do EM.halt (.revert (errorData (← bytesOfRV F (n + 3) mv))) :
+      EM E Γ (RVal E.layout (.tuple []))).run x).1 = .error .timeout ∧
+    TRun.seq (OFMode.ignoring.guardStmt g false).runR k s = .error .exhausted := by
+  constructor
+  · exact reason_error_compat F n s (fun r (_ : TRes (Solidity.Out C s.H Δ)) =>
+      r.1 = .error .timeout) (t := .error .exhausted) hb rfl
+  · exact overflow_error_compose .ignoring false g k s ()
+      (fun _ t => t = .error .exhausted) hg rfl
+
+/-- Retained versus unretained message payloads remain separated for every
+message, even the empty string. -/
+example (bs : Roadmap.Bytes) : ¬ ControlAbrupt.Agree.HaltAgrees (errorData bs) .revert :=
+  ControlAbrupt.Agree.requireMsg_unretained bs
+
+/-- The selected overflow failure composes in every mode without running the
+continuation, whose result is unconstrained. -/
+example (mode : OFMode) (self : Bool) (k : TStep C Δ Δ)
+    (Rel : Unit → TRes (Solidity.Out C s.H Δ) → Prop)
+    (err : Rel () (.error (ControlScope.Tgt.overflowHalt mode self))) :
+    Rel () (TRun.seq (mode.guardStmt (.simple (.bool false)) self).runR k s) :=
+  overflow_compose mode self _ k s () Rel rfl (fun h => nomatch h) (fun _ => err)
+
+/-- Passing overflow guards preserve the actual continuation result in all
+modes; ordinary and self-call failures carry different concrete halts. -/
+example (mode : OFMode) (self : Bool) (k : TStep C Δ Δ) :
+    TRun.seq (mode.guardStmt (.simple (.bool true)) self).runR k s = k s ∧
+    TRun.seq (OFMode.checking.guardStmt (.simple (.bool false)) false).runR k s = .error .panic ∧
+    TRun.seq (OFMode.checking.guardStmt (.simple (.bool false)) true).runR k s =
+      .error (THalt.ofData (Semantics.encodePanic 0x11)) :=
+  ⟨ControlScope.Tgt.guard_pass mode self _ k s rfl,
+    ControlScope.Tgt.guard_fail .checking false _ k s rfl,
+    ControlScope.Tgt.guard_fail .checking true _ k s rfl⟩
+
+/-- Ignoring overflow exhausts and cannot be reclassified as divergence. -/
+example (k : TStep C Δ Δ) :
+    TRun.seq (OFMode.ignoring.guardStmt (.simple (.bool false)) false).runR k s =
+      .error .exhausted ∧
+    TRun.seq (OFMode.ignoring.guardStmt (.simple (.bool false)) false).runR k s ≠
+      .error .diverge := by
+  rw [ControlScope.Tgt.guard_fail .ignoring false _ k s rfl]
+  exact ⟨rfl, nofun⟩
+
+end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
