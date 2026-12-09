@@ -1024,4 +1024,34 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_unsignedShiftLeft_nat_model
 
+/-- Actual unsigned right shift divides the full carrier, independent of metadata. -/
+example : unsignedShiftRightModel ⟨200, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨100, by decide⟩ := rfl
+
+/-- The actual operator returns zero at the carrier-width threshold. -/
+example : unsignedShiftRightModel ⟨200, by decide⟩ ⟨256, by decide⟩ =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata does not restrict the carrier or amount. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (a : Value D (.integer ⟨false, 0⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v, unsignedShiftRightModel (toModel ⟨false, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shr k.val.toNat a =
+        .ok (ofModel ⟨false, 0⟩ v) := unsignedShiftRight_agrees 0 checked a k
+
+#print axioms unsignedShiftRight_agrees
+
+/-- Decoder-compatible arithmetic spelling keeps the unsigned carrier and write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .sar (.assign .here (.integer (.int 200 (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [uint7] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 100 (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedShiftRight_spelling
+#print axioms unsignedShiftRight_sar_agrees
+#print axioms evalCarrier_unsignedShiftRight_sar_model
+
 end Solidity.Examples.Source.ModelWidthV2
