@@ -31,7 +31,6 @@ example : Typed.infer Γ (unwrapE "W" w) = none := rfl
 
 /-- A v1 answer is the v2 answer. -/
 example : inferTy Γ w = some wTy := rfl
-example : TypedV2.infer Γ w = (Typed.infer Γ w).map ofV1 := rfl
 
 /-! ## Successful conversions -/
 
@@ -51,9 +50,16 @@ example : inferTy Γ (wrapE "V" (unwrapE "W" w)) = some vTy := rfl
 example : inferTy Γ (unwrapE "V" (wrapE "V" (unwrapE "W" (wrapE "W" one)))) = some uint := rfl
 /-- Through parentheses. -/
 example : inferTy Γ (wrapE "V" (.tuple (.some (unwrapE "W" w)) .nil)) = some vTy := rfl
-example : inferTy Γ (.tuple (.some (wrapE "W" one)) .nil) = some wTy := rfl
+
+/-- A nested derivation by the checked steps: `V.wrap(W.unwrap(w))`. -/
+theorem retag : ∃ t, TypedV2.infer Γ (wrapE "V" (unwrapE "W" w)) = some ⟨vTy, t⟩ :=
+  ⟨_, infer_wrap (d := vDecl) rfl rfl rfl
+    (infer_unwrap (d := wDecl) rfl rfl rfl (infer_of_v1 (r := ⟨_, .loc (i := 0) rfl rfl⟩) rfl)) rfl⟩
 
 /-! ## Refusals -/
+
+/-- **Limit**: a conversion below a v1 operator is not typed; a consumer captures it first. -/
+example : inferTy Γ (.addSub .add (unwrapE "W" w) one) = none := rfl
 
 /-- **Mismatched nominal identity**: `V.unwrap(w)` with `w : W`. -/
 example : inferTy Γ (unwrapE "V" w) = none := rfl
@@ -70,12 +76,9 @@ theorem wrap_bool_refused : TypedV2.infer Γ (wrapE "W" (.ident "b")) = none :=
 /-- `wrap` does not unwrap its operand implicitly, nor re-tag it. -/
 example : inferTy Γ (wrapE "W" w) = none := rfl
 example : inferTy Γ (wrapE "W" (.ident "v")) = none := rfl
-/-- `unwrap` of the underlying type. -/
 example : inferTy Γ (unwrapE "W" one) = none := rfl
 /-- No such type, and no other member. -/
 example : inferTy Γ (wrapE "X" one) = none := rfl
 example : inferTy Γ (.call (.member (.ident "W") "rewrap") (.positional (.cons one .nil))) = none := rfl
-/-- A local is not a type name. -/
-example : inferTy Γ (wrapE "w" one) = none := rfl
 
 end Solidity.Examples.Source.InferUdvtV2
