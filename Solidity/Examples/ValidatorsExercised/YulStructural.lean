@@ -36,7 +36,7 @@ example (table) (h : checkDeclarationTable [declaration 1, declaration 2] = some
     table.entries.length = 2 := by
   rw [(YulStructural.declarationTable _ _ _ h).1]; rfl
 
-/-! Clauses 9, 10, 12 and 15: the importers accept a memory-safe empty block and
+/-! Clauses 9, 10, 12 and 15 (importers): the importers accept a memory-safe empty block and
 refuse an unsafe one, a missing `AST` and an exhausted decoder bound. -/
 #guard (ScopedJson.check input [] [] 8 safe).isOk
 #guard (ScopedJson.check input [] [] 8 (assembly #[])).toOption.isNone
@@ -53,6 +53,16 @@ refuse an unsafe one, a missing `AST` and an exhausted decoder bound. -/
 /-- The retained AST of an accepted import is the node's own `AST` field. -/
 example (r) (h : ScopedJson.check input [] [] 8 safe = .ok r) : field safe "AST" = .ok r.ast :=
   (YulStructural.scopedJson _ _ _ _ _ _ _ _ r h).2.1
+
+/-- An accepted forward import covers every provided reference. -/
+example (r) (h : ForwardJson.check input [] [] 8 safe = .ok r) :
+    Nonempty (ReferenceCover.All noTable [] r.imported.ast r.imported.imported.references.entries) :=
+  YulStructural.forwardJson _ _ _ _ _ _ _ _ r h
+
+/-- A guarded JSON import has no bare builtin use in its tree. -/
+example (r : BuiltinGuard.JsonChecked input [] [] 8 safe) :
+    Nonempty (Solidity.Yul.BuiltinUse.Checked r.original.imported.shaped.tree) :=
+  YulStructural.builtinJsonChecked _ _ _ _ _ _ _ _ r
 
 /-- A word import never carries external references. -/
 example (r : Words.Checked [] 8 safe) : r.imported.references.entries = [] :=
@@ -77,6 +87,10 @@ example (r : CheckedExpression env 8 number) : expression 8 number = .ok r.tree 
 example (doc src) (r : ScopedParse.Checked .closed .A [] [] doc src) :
     (r.parsed.flags.filter (· == "memory-safe")).length ≤ 1 :=
   (YulStructural.scopedParse _ _ _ _ _ _ _ r).1
+
+example (doc src) (r : BuiltinGuard.Parsed .closed .A [] [] doc src) :
+    Nonempty (Solidity.Yul.BuiltinUse.Checked r.original.parsed.body) :=
+  YulStructural.builtinParsed _ _ _ _ _ _ _ r
 
 /-! Clause 16: an attached reference is usable at the root scope unless a local shadows it. -/
 private def refNode : Json := Json.mkObj [
