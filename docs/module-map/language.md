@@ -326,6 +326,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
+| `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean` | [ls3u-unchecked-quotrem-producer-repair.md](language.d/ls3u-unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
 | `elabCallRetCoreTraceV2_erase` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
