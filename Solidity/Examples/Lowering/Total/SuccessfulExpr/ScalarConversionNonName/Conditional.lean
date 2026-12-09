@@ -1,0 +1,106 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
+import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar
+
+/-! Non-name initializers: the conditional `true ? b : b` is captured fresh and the literal
+`true` passes through; `bool z = …` is accepted and `uint8 z = …` refused on both branches.
+Child equations come from `ArgumentInference.inferN_cond` and `Capture.infer_capture`. -/
+namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
+open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName
+open Solidity.Correctness.Lowering.Total.ArgumentInference (inferN_cond)
+open Source
+
+private def C : Contract := { vars := [] }
+private def S : Source.Ctx := { env := ⟨[]⟩, scope := none, locals := [] }
+private def u8 : ScalarKind := .integer ⟨false, 8, by decide⟩
+/-- `bool b;` in both layers. -/
+private def ec : ECtx := [("b", .val .bool 256 [])]
+private def source : List (String × STy) := [("b", .bool)]
+private def cond : RawExpr := .ternary (.bool true) (.name "b") (.name "b")
+private def condSyntax : Syn .expr := .cond (.lit (.bool true)) (.ident "b") (.ident "b")
+private def decl (k : ScalarKind) (a : Syn .expr) : Syn .simple :=
+  .declVar (.varDecl (.elem k.elem) none "z") (.some a)
+
+/-- The decoder spells both initializers as the Source children used below. -/
+theorem spellings : Correctness.Lowering.Total.Decode.expr cond = some condSyntax ∧
+    Correctness.Lowering.Total.Decode.expr (.bool true) = some (.lit (.bool true)) :=
+  ⟨rfl, rfl⟩
+
+/-- The conditional's child equation, from the existing concrete inference lemmas. -/
+theorem cond_child : ∃ d, Typed.infer (S.at source) condSyntax = some ⟨.bool, d⟩ := by
+  obtain ⟨d, branch⟩ := infer_capture S [] "b" .bool 3
+  exact ⟨_, inferN_cond (k := 4) (Γ := S.at source) (dc := .bool true) rfl branch branch⟩
+
+theorem literal_child :
+    ∃ d, Typed.infer (S.at source) (.lit (.bool true)) = some ⟨.bool, d⟩ := ⟨_, rfl⟩
+
+/-- Fresh branch: the actual run allocates `bool se1 = true ? b : b`. -/
+theorem cond_run : captureExpr C cond { funs := [] } (ec, 1) {} =
+    .ok ((([.of ec.toNCtx (.declLocal .bool (.fresh "se" 1)
+      (some (.ternary (.simple (.bool true)) (.simple (.local .here))
+        (.simple (.local .here)))))], .name "se1"),
+      (("se1", .val .bool 256 (scalarShape C ec cond)) :: ec, 2)), {}) := by
+  exact (capture_scalar_conditional_eq C "b" true .bool 256 [] [] _ 1 {}).trans rfl
+
+/-- Passthrough branch: the literal is kept with both state layers. -/
+theorem literal_run : captureExpr C (.bool true) { funs := [] } (ec, 1) {} =
+    .ok ((([], .bool true), (ec, 1)), {}) := by
+  simp [captureExpr, RawExpr.isLit]; rfl
+
+theorem cond_conversion (k : ScalarKind) :
+    NonNameConversion C k S source "z" cond condSyntax .bool ec 1
+      ([.of ec.toNCtx (.declLocal .bool (.fresh "se" 1)
+        (some (.ternary (.simple (.bool true)) (.simple (.local .here))
+          (.simple (.local .here)))))], .name "se1")
+      (("se1", .val .bool 256 (scalarShape C ec cond)) :: ec) 2 := by
+  obtain ⟨_, child⟩ := cond_child
+  exact (capture_scalar_nonname_conversion C k S source "z" cond child cond_run).2
+
+theorem literal_conversion (k : ScalarKind) :
+    NonNameConversion C k S source "z" (.bool true) (.lit (.bool true)) .bool ec 1
+      ([], .bool true) ec 1 := by
+  obtain ⟨_, child⟩ := literal_child
+  exact (capture_scalar_nonname_conversion C k S source "z" _ child literal_run).2
+
+/-- The fresh run lands in the scalar branch, at width 256 with primitive `bool`. -/
+theorem cond_fresh_slot : ∃ sd, StmtD.inferSimple S (k := .body) source
+      (.declVar (.varDecl (.elem ScalarKind.boolean.elem) none "se1") (.some condSyntax)) =
+        some ⟨("se1", .bool) :: source, sd⟩ := by
+  rcases (cond_conversion .boolean).2 with ⟨bad, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, own, _, _⟩ | ⟨_, _, _, base, name, out, _⟩
+  · cases bad
+  · exact own .boolean rfl
+  · cases out
+    rcases base with rfl | rfl <;> exact absurd name (by decide)
+
+/-- `bool z = true ? b : b`: accepted unchanged and over the actual capture `se1`. -/
+theorem cond_accepted :
+    (∃ sd, StmtD.inferSimple S (k := .body) source (decl .boolean condSyntax) =
+      some ⟨("z", .bool) :: source, sd⟩) ∧
+    ∃ w, w = "se1" ∧ ∃ sd, StmtD.inferSimple S (k := .body) ((w, .bool) :: source)
+      (decl .boolean (.ident w)) = some ⟨("z", .bool) :: (w, .bool) :: source, sd⟩ := by
+  have unchanged := (cond_conversion .boolean).1.accepted
+  obtain ⟨_, _, branch⟩ := (cond_conversion .boolean).accepted C unchanged.choose_spec
+  rcases branch with bad | ⟨w, out, accepted⟩
+  · cases bad
+  · cases out; exact ⟨unchanged, _, rfl, accepted⟩
+
+/-- `uint8 z = true ? b : b`: refused unchanged and over the actual capture `se1`. -/
+theorem cond_refused :
+    StmtD.inferSimple S (k := .body) source (decl u8 condSyntax) = none ∧
+    StmtD.inferSimple S (k := .body) (("se1", .bool) :: source) (decl u8 (.ident "se1")) =
+      none := by
+  have unchanged := (cond_conversion u8).1.refused
+  obtain ⟨_, branch⟩ := (cond_conversion u8).refused C unchanged
+  rcases branch with bad | ⟨w, out, refused⟩
+  · cases bad
+  · cases out; exact ⟨unchanged, refused⟩
+
+/-- `bool z = true` is accepted and `uint8 z = true` refused; nothing is allocated. -/
+theorem literal_boundary :
+    (∃ sd, StmtD.inferSimple S (k := .body) source (decl .boolean (.lit (.bool true))) =
+      some ⟨("z", .bool) :: source, sd⟩) ∧
+    StmtD.inferSimple S (k := .body) source (decl u8 (.lit (.bool true))) = none :=
+  ⟨(literal_conversion .boolean).1.accepted, (literal_conversion u8).1.refused⟩
+end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
