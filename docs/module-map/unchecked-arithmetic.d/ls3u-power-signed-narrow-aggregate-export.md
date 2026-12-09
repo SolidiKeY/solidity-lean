@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrowAcceptance.lean` | Aggregate narrow signed power export: simulation, complete returned state before any continuation, locals/globals, frame, alias-safe reads and exact operand failures through the actual two-capture prefix. |
