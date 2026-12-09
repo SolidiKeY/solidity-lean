@@ -333,6 +333,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/UnsignedAcceptance.lean` | [ls3u-power-unsigned-aggregate-export.md](unchecked-arithmetic.d/ls3u-power-unsigned-aggregate-export.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/KnotV2Production.lean` | [ls3u-ring-knotv2-production.md](unchecked-arithmetic.d/ls3u-ring-knotv2-production.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing/KnotV2Production.lean` | [ls3u-ring-knotv2-production.md](unchecked-arithmetic.d/ls3u-ring-knotv2-production.md) |  |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/PublicConditional.lean` | [ls3u-ring-public-conditional.md](unchecked-arithmetic.d/ls3u-ring-public-conditional.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing/PublicConditional.lean` | [ls3u-ring-public-conditional.md](unchecked-arithmetic.d/ls3u-ring-public-conditional.md) |  |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | [ls3u-short-circuit-controls-adoption.md](unchecked-arithmetic.d/ls3u-short-circuit-controls-adoption.md) |  |
 | `Syntax/Elab/UncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
 | `Goals/LoweringUncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
@@ -584,6 +586,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/RecursiveCallFrame.lean` | [w3l-recursive-call-frame-execution.md](unchecked-arithmetic.d/w3l-recursive-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
 | `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | [w3l-refine-core.md](unchecked-arithmetic.d/w3l-refine-core.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [w3l-straight-execution.md](unchecked-arithmetic.d/w3l-straight-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean` | [w3l-straight-push-tuple-execution.md](unchecked-arithmetic.d/w3l-straight-push-tuple-execution.md) |  |

@@ -541,6 +541,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
+import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.PublicConditional
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
@@ -657,6 +658,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatemen
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Examples.Lowering.Total.PrefixProjection
