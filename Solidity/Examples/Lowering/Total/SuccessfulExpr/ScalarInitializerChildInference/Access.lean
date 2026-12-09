@@ -121,6 +121,26 @@ example (C : Contract) [FreshNames] (T : Decode.Tables) {sc locals next memo out
 example : Typed.infer (S.at (L u8)) (.payableConv (.positional (.cons (.ident "i") .nil))) = none :=
   inferN_payable_refused (da := i u8) rfl rfl
 
+/-- `x[i]` has only its canonical spelling, and `Typed.infer` is the predecessor fuel plus one. -/
+example (T : Decode.Tables) (R : Registry) {a : Syn .expr}
+    (h : ExprX T R (.index (.name "x") (.name "i")) a) : a = ix ∧
+      Typed.infer S a = Typed.inferN (a.nodes.length + 1) S a := by
+  obtain ⟨_, _, rfl, hb, hk⟩ := spell_index h
+  cases hb; cases hk
+  exact ⟨rfl, infer_eq _⟩
+/-- `s.a` has only its canonical member spelling. -/
+example (T : Decode.Tables) (R : Registry) {a : Syn .expr}
+    (h : ExprX T R (.field (.name "x") "a") a) : a = .member (.ident "x") "a" := by
+  obtain ⟨_, rfl, hb⟩ := spell_field h
+  cases hb
+  rfl
+/-- An unbound base `y` refuses `y[i]`. -/
+example : Typed.infer (S.at (L u8)) (.index (.ident "y") (.some (.ident "i"))) = none :=
+  inferN_index_child_refused (.inl rfl)
+/-- An unbound argument `y` refuses `payable(y)`. -/
+example : Typed.infer (S.at (L u8)) (.payableConv (.positional (.cons (.ident "y") .nil))) = none :=
+  inferN_payable_child_refused rfl
+
 /-! A fully concrete composition: the actual capture of `se7[0]` over a storage `uint[]` alias. -/
 private def ec : ECtx := [("se7", .alias (.array (.prim .uint)) [])]
 private def Ls : List (String × STy) := [("se7", .array .storage u8 none)]
