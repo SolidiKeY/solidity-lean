@@ -4,7 +4,8 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 
 /-! Capture-preserving adapters for the unchecked signed-negation producer.
 These equations retain both producer temporaries and the complete target state.
-The receipt-derived producer equation and Source simulation are separate obligations.
+Source simulation is derived for repaired-helper placement; the installed public-entry
+receipt and remaining conversion families are separate obligations.
 -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerNegation
 
@@ -189,10 +190,9 @@ theorem captures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
 #print axioms captures_matching
 #print axioms captures_simulates
 open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
-/-- Exact raw producer lookup and actual Source resolution select the same
-aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
-the mapping is derived from the retained spelling order, not assumed. -/
-theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+/-- Shared raw-slot proof for arbitrary naming instances, including the default
+instance retained by the public mapping theorem. -/
+private theorem raw_local_mapped_with [FreshNames] (E : Source.Env) (names : List String) (scope : Option String)
     (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
     (aligned : Aligned m) (retained : locals.map Prod.fst = names)
     {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
@@ -210,6 +210,24 @@ theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option 
   rw [selected, Option.map_some, retained, atSource] at position
   exact ⟨input, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 input
     ((aligned.positional source).trans (Option.some.inj position).symm)⟩
+
+
+open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
+/-- Exact raw producer lookup and actual Source resolution select the same
+aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
+the mapping is derived from the retained spelling order, not assumed. -/
+theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
+    (resolved : E.resolve names scope x = some (.loc source.toNat))
+    (bits : Nat) (metadata : List (String × Nat))
+    (found : Semantics.lookupBy x locals = some (.val .int bits metadata)) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals x = some ⟨.val .int bits metadata,input⟩ ∧
+      m.slot source = ⟨.val .int,input⟩ := by
+  exact raw_local_mapped_with E names scope locals m aligned retained source x
+    resolved bits metadata found
 
 #print axioms raw_local_mapped
 
@@ -275,23 +293,10 @@ theorem placed_from_source [FreshNames] (E : Source.Env) (names : List String)
             (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
               (.simple (.lit 0 (by decide))) (.simple (.local .here))))⟩,
           (after,j+2)),memo)) := by
-  have select {τ : Source.STy} (source : Source.Idx srcΓ τ) (name : String)
-      (resolved : E.resolve names scope name = some (.loc source.toNat))
-      (width : Nat) (metadata : List (String × Nat))
-      (found : Semantics.lookupBy name locals = some (.val .int width metadata)) :
-      ∃ i : Idx locals.toNCtx.ctx (.val .int),
-        UncheckedNegationProducerV2.rawFind locals name = some ⟨.val .int width metadata,i⟩ ∧
-        m.slot source = ⟨.val .int,i⟩ := by
-    obtain ⟨i, selected⟩ := UncheckedNegationProducerV2.rawFind_exists locals name _ found
-    have atSource : names.idxOf? name = some source.toNat := by
-      cases Source.Env.resolve_sound resolved with
-      | inLocals j index => exact index
-    have position := UncheckedNegationProducerV2.rawFind_position locals name
-    rw [selected, Option.map_some, retained, atSource] at position
-    exact ⟨i, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 i
-      ((aligned.positional source).trans (Option.some.inj position).symm)⟩
-  obtain ⟨input, selectedInput, mappedInput⟩ := select operand a ar bits am ha
-  obtain ⟨out, selectedOutput, mappedOutput⟩ := select dest d dr destBits dm hd
+  obtain ⟨input, selectedInput, mappedInput⟩ := raw_local_mapped_with E names scope locals m
+    aligned retained operand a ar bits am ha
+  obtain ⟨out, selectedOutput, mappedOutput⟩ := raw_local_mapped_with E names scope locals m
+    aligned retained dest d dr destBits dm hd
   refine ⟨input, out, mappedInput, mappedOutput, ?_⟩
   exact UncheckedNegationProducerV2.placedRaw_run C rc locals d a bits destBits counter
     valid am dm input out selectedInput selectedOutput sc memo
@@ -373,15 +378,15 @@ theorem source_resolved (Q : Source.Ctx) (L : List (String × Source.STy))
         (.inl (integer_identity Q.env _)) := rfl
 
 
-/-- The actual fit check succeeds for the newly captured signed value at its
-own width. Caller names and metadata cannot shadow this newest binding. -/
-private theorem fit_capture_same [FreshNames] (C : Contract) (locals : ECtx)
-    (name : String) (bits : Nat) :
-    fitCheck C ((name, .val .int bits) :: locals) .int bits (.name name) = .ok () := by
+/-- The actual fit check accepts a newest signed capture in a destination at
+least as wide. No fit-success equation is required from the caller. -/
+theorem fit_capture_widen [FreshNames] (C : Contract) (locals : ECtx)
+    (name : String) (bits destBits : Nat) (le : bits ≤ destBits) :
+    fitCheck C ((name, .val .int bits) :: locals) .int destBits (.name name) = .ok () := by
   have found : Semantics.lookupBy name ((name, .val .int bits) :: locals) =
       some (.val .int bits) := by simp [Semantics.lookupBy]
   have ty := UncheckedQuotRemProducerV2.raw_name_type C _ name .int bits [] found
-  simp [fitCheck, RawExpr.litVal?, ty, Nat.lt_irrefl]
+  simp [fitCheck, RawExpr.litVal?, ty, Nat.not_lt_of_ge le]
   rfl
 
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
@@ -428,7 +433,7 @@ theorem placed_simulates [FreshNames] {E : Source.Env} {R : List Source.STy} {M 
   obtain ⟨input, out, readMap, destMap, placed⟩ := placed_from_source E names scope locals m
     aligned retained operand dest a d ar dr bits bits counter valid am dm ha hd rc sc memo
   dsimp only at placed ⊢
-  rw [fit_capture_same] at placed
+  rw [fit_capture_widen C _ _ bits bits (Nat.le_refl bits)] at placed
   simp only [bind, Except.bind, pure, Except.pure] at placed
   refine ⟨_,placed,?_⟩
   exact captures_simulates (R := R) (M := M) G F nps ph src target m related glob frame
@@ -492,17 +497,6 @@ theorem widening_negation_conversion {E : Source.Env} {srcΓ : Source.RCtx}
         (implicit_integer_range t u allowed (t.wrap (-x)) (t.wrap_mem (-x))))),src) := by
   exact integer_conversion_run F fuel src _ _
     (signed_widen_allowed bits destBits valid destValid le) _ _
-
-/-- The actual fit check accepts a newest signed capture in a destination at
-least as wide. No fit-success equation is required from the caller. -/
-theorem fit_capture_widen [FreshNames] (C : Contract) (locals : ECtx)
-    (name : String) (bits destBits : Nat) (le : bits ≤ destBits) :
-    fitCheck C ((name, .val .int bits) :: locals) .int destBits (.name name) = .ok () := by
-  have found : Semantics.lookupBy name ((name, .val .int bits) :: locals) =
-      some (.val .int bits) := by simp [Semantics.lookupBy]
-  have ty := UncheckedQuotRemProducerV2.raw_name_type C _ name .int bits [] found
-  simp [fitCheck, RawExpr.litVal?, ty, Nat.not_lt_of_ge le]
-  rfl
 
 #print axioms widening_negation_conversion
 #print axioms fit_capture_widen
