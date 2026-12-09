@@ -530,6 +530,33 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
   rw [comparisonBuilt, Expr.eval_compare G F 2]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+private def constantComparisonEntry : CallSpelling := ⟨"#constantCompare", fun _ =>
+  some (.order .lt (Decode.num 1) (Decode.num 2))⟩
+/-- Constant comparison succeeds at inference fuel one although neither child infers at zero. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [constantComparisonEntry] Γ "#constantCompare" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.bool, Expr.compareConst .lt (Q.ofInt 1) (Q.ofInt 2) mode⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧
+      Typed.inferN 0 Γ (Decode.num 1) = none ∧ Typed.inferN 0 Γ (Decode.num 2) = none := by
+  refine ⟨?_, rfl, rfl⟩
+  exact Registered.infer_compareConst (n := 0) (entry := constantComparisonEntry)
+    (s := .order .lt (Decode.num 1) (Decode.num 2)) false rfl rfl rfl rfl rfl rfl
+    (fun _ => true) mode
+/-- Static rational operands have no resolved expression descendants at any suffix. -/
+example {Γ} (mode : Mode) (i : Nat) (suffix : List Nat) :
+    (Expr.compareConst (E := E) (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).at
+      (i :: suffix) = none := Expr.compareConst_child _ _ _ _ _ _
+/-- Both pipelines compute the ordered constant result with only the root evaluation tick. -/
+example {Γ} (G : Glob E) (F : Fr) (mode : Mode) :
+    (Expr.compareConst (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).eval G F 1 =
+      pure (.val (.bool true)) := by
+  rw [Expr.eval_compareConst G F 0]
+  rfl
+/-- Zero fuel still refuses before the constant comparison kernel. -/
+example {Γ} (G : Glob E) (F : Fr) (mode : Mode) :
+    (Expr.compareConst (Γ := Γ) .lt (Q.ofInt 1) (Q.ofInt 2) mode).eval G F 0 =
+      halt .timeout := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

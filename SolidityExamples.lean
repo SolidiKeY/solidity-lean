@@ -612,11 +612,13 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapRepresentation
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.History
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryElements
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
@@ -689,6 +691,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Call
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
@@ -1044,6 +1047,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.Tools
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.IrAtoms
+import Solidity.Examples.ValidatorsExercised.IrChecks
 import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.ValidatorsExercised.Reader
