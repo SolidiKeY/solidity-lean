@@ -40,6 +40,7 @@ import Solidity.Examples.Benchmark.Bytes.HexDigit
 import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
+import Solidity.Examples.Benchmark.CorpusCensus
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
@@ -653,6 +654,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookupAcceptance
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.UDVT
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
