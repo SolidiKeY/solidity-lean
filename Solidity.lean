@@ -2540,6 +2540,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
@@ -2617,7 +2618,9 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Spi
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
