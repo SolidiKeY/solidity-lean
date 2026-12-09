@@ -588,6 +588,7 @@ import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPathsAcceptance
 import Solidity.Examples.Lowering.Total.FullDomain.CarrierCoherence
+import Solidity.Examples.Lowering.Total.FullDomain.Concrete
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
 import Solidity.Examples.Lowering.Total.FullDomain.LocatedFrameLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
