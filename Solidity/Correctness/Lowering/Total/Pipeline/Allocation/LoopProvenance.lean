@@ -684,7 +684,8 @@ theorem reserved_run_provenance [FreshNames] (extra : List String) (rs : Option 
 
 /-- Every name a successful reserved run declares or binds, at any depth of its
 output, is admitted by `P` (which admits the input's own) or is a supported flag
-spelling at an index the run allocated, separated from every protected name. -/
+spelling at an index of the run's counter interval, separated from every protected
+name. Names the input itself declares are only admitted, not separated. -/
 theorem reserved_run_declarations [FreshNames] (extra : List String) (rs : Option (List String))
     (input output : List RawStmt) (scope : ElabScope) (locals : ECtx) (start : Nat)
     (memo memo' : CallMemo) (after : ECtx × Nat) (P : String → Prop) (admitted : OkL P input)
