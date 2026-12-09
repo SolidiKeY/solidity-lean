@@ -484,4 +484,27 @@ example {α} (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (cont
   cases capture
   simp
 
+section Comparison
+open Source Source.EM
+variable {E : Source.Env}
+example {Γ} (G : Glob E) (F : Fr) :
+    (Expr.compare .eq false (⟨.bool true, fun _ => true⟩ : Expr E Γ .bool)
+      ⟨.bool false, fun _ => false⟩).eval G F 3 = pure (.val (.bool false)) := by
+  rw [Expr.eval_compare G F 1]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- The comparison pair helper can time out before either operand executes. -/
+example {Γ τ} (G : Glob E) (F : Fr) (op : Source.BinOp) (checked : Bool)
+    (a b : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.compare op checked a b).eval G F 1 p known = halt .timeout := by
+  cases known <;> rfl
+/-- Every suffix of the left operand mode survives the Boolean parent. -/
+example {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) (suffix : List Nat) :
+    (Expr.compare op checked a b).mode (0 :: suffix) = a.mode suffix := rfl
+example {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
+    (Expr.compare op checked a b).at [0] = some ⟨τ, a⟩ ∧
+      (Expr.compare op checked a b).at [1] = some ⟨τ, b⟩ :=
+  ⟨Expr.compare_left op checked a b, Expr.compare_right op checked a b⟩
+end Comparison
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -310,7 +310,7 @@ def census1 : List Entry := [
   md% Governance.DutchAuction "Solidity by Example Dutch auction: constructor and price formula proved; `buy` (one sale, refund of the excess) retained as unknown with the nonlinear refund-leaf gap." {
   DutchAuction: [constructor ✓, getPrice ✓, buy ⁇ buy_obligation] }, md% Governance.EnglishAuction {
   EnglishAuction: [constructor ✓, bid ✓, withdraw ✓, auctionEnd ✓] }, md% Governance.GovernorCounting {
-  GovernorCounting: [hasVoted ✓, quorumReached ✓, voteSucceeded ✓, castVote ✓] }, md% Governance.ModelLeaves { },
+  GovernorCounting: [hasVoted ✓, quorumReached ✓, voteSucceeded ✓, castVote ✓] },
   md% Governance.Multisig "Two-owner Ether multisig: constructor, revocation and threshold execution proved; fresh submission and no-double-confirmation specifications retained as unknown with snapshot/Boolean closer gaps." {
   Multisig: [constructor ✓, submit ✓ Governance.ModelLeaves.submit_retained,
   confirm ✓ Governance.ModelLeaves.confirm_retained, revoke ✓, execute ✓] }, md% Governance.Ownable {
