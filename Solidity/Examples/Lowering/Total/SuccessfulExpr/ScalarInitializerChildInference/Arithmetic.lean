@@ -105,8 +105,7 @@ example : Typed.infer Γ (.and (.addSub .add c x) c) = none :=
 example : Typed.infer Γ (castSpelling false (.addSub .add c x)) = none :=
   inferN_convert_child_refused rfl
 
-/-! Modes: an unchecked left operand and a checked right operand under a checked root keep
-their own annotations; the evaluation export applies to any operands of such a root. -/
+/-! Modes: an unchecked left and a checked right operand keep their own annotations. -/
 example : ∃ built : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16,
     built.at [0, 0] = some ⟨u8, ⟨dx.toR, fun _ => false⟩⟩ ∧
     built.at [1, 0] = some ⟨u16, ⟨dy.toR, fun _ => true⟩⟩ ∧ built.mode [] = true ∧
@@ -125,6 +124,10 @@ example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) 
   Decode.AnnotatedExpr.Expr.eval_binary G F n _ (logical_iff (s := sum) rfl) true l r p known
 
 example := annotated_logical (s := .and c c) (da := dc) (db := dc) rfl (fun _ => false) (fun _ => true) true
+/-- `x < y`: the local comparison node erases to the inferred derivation. -/
+example := compare_erase (s := .order .lt x y) (τ := u16) (da := dx) (db := dy) false rfl rfl rfl
+  (fun _ => false) (fun _ => true) true
+example (l r : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16) := compare_spec .lt true l r
 /-! Declarations at production fuel: `uint16 z = x + y` is accepted, `uint8 z = x + y` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
 private def decl (k : ScalarKind) (a : Syn .expr) : Syn .simple :=
