@@ -75,9 +75,9 @@ def candidateA : Prop :=
 
 /-- **Candidate B.** Candidate A restricted to the shipped examples, given the
 AST the pinned compiler produces for each (`compile`, generated from soljson;
-not available in this checkout), plus admission: every shipped example is
-decoded (no refused request) and none of its rows is `unsupported` except
-where expected. -/
+not available in this checkout), plus admission: every shipped example's
+request is decoded (the runtime does not refuse it). Its `unsupported` rows
+(e.g. `Identity.caller`) are allowed and claim nothing. -/
 def candidateB (compile : Example → Json) : Prop :=
   ∀ e ∈ examples, ∃ rows goals,
     checkWithGoals (Json.mkObj [("contract", compile e)]) = .ok (rows, goals) ∧
