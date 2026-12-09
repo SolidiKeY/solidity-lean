@@ -98,6 +98,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Spells.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Boundary.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
+| `Correctness/Lowering/Total/SemanticAdapter/Stage1.lean` | [e2b-loops-stage1-contract.md](unchecked-arithmetic.d/e2b-loops-stage1-contract.md) |  |
+| `Examples/Lowering/Total/SemanticAdapter/Stage1.lean` | [e2b-loops-stage1-contract.md](unchecked-arithmetic.d/e2b-loops-stage1-contract.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/MetadataOwnerLaws.lean` | [e2b-metadata-owner-enumeration-laws.md](unchecked-arithmetic.d/e2b-metadata-owner-enumeration-laws.md) |  |
 | `Examples/Lowering/Total/FullDomain/MetadataOwnerLaws.lean` | [e2b-metadata-owner-enumeration-laws.md](unchecked-arithmetic.d/e2b-metadata-owner-enumeration-laws.md) |  |
 | `Correctness/Lowering/Total/ObservationRefinement.lean`, `Examples/Lowering/Total/ObservationRefinement.lean` | [e2b-observation-refinement.md](unchecked-arithmetic.d/e2b-observation-refinement.md) |  |
@@ -130,8 +132,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowReference/RememberedRhs.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Examples/Lowering/Total/OperationOverflowReference/StatePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/StoragePrimitives.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/MemoryElements.lean` | [e2b-operation-overflow-reference.md](unchecked-arithmetic.d/e2b-operation-overflow-reference.md) |  |
 | `Correctness/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
 | `Examples/Lowering/Total/PrefixProjection.lean` | [e2b-prefix-projection.md](unchecked-arithmetic.d/e2b-prefix-projection.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/RecordedThunk.lean` | [e2b-recorded-frame-thunk-correspondence.md](unchecked-arithmetic.d/e2b-recorded-frame-thunk-correspondence.md) |  |
+| `Examples/Lowering/Total/FullDomain/RecordedThunk.lean` | [e2b-recorded-frame-thunk-correspondence.md](unchecked-arithmetic.d/e2b-recorded-frame-thunk-correspondence.md) |  |
 | `Correctness/Lowering/Total/RecursiveObservationRefinement.lean` | [e2b-recursive-observation-policy-rest.md](unchecked-arithmetic.d/e2b-recursive-observation-policy-rest.md) |  |
 | `Examples/Lowering/Total/RecursiveObservationRefinement.lean` | [e2b-recursive-observation-policy-rest.md](unchecked-arithmetic.d/e2b-recursive-observation-policy-rest.md) |  |
 | — | [e2b-segment-event-horizon.md](unchecked-arithmetic.d/e2b-segment-event-horizon.md) |  |
@@ -299,6 +307,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Signed256.lean` | [ls3u-power-capture-signed256-transport.md](unchecked-arithmetic.d/ls3u-power-capture-signed256-transport.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/Unsigned.lean` | [ls3u-power-capture-unsigned-transport.md](unchecked-arithmetic.d/ls3u-power-capture-unsigned-transport.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/Unsigned.lean` | [ls3u-power-capture-unsigned-transport.md](unchecked-arithmetic.d/ls3u-power-capture-unsigned-transport.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrowAcceptance.lean` | [ls3u-power-signed-narrow-acceptance-controls.md](unchecked-arithmetic.d/ls3u-power-signed-narrow-acceptance-controls.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/UnsignedAcceptance.lean` | [ls3u-power-unsigned-acceptance-controls.md](unchecked-arithmetic.d/ls3u-power-unsigned-acceptance-controls.md) |  |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | [ls3u-short-circuit-controls-adoption.md](unchecked-arithmetic.d/ls3u-short-circuit-controls-adoption.md) |  |
 | `Syntax/Elab/UncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
 | `Goals/LoweringUncheckedEntryV2.lean` | [ls3u-unchecked-entry-migration.md](unchecked-arithmetic.d/ls3u-unchecked-entry-migration.md) |  |
