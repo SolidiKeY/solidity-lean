@@ -645,6 +645,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
@@ -1047,6 +1048,8 @@ import Solidity.Examples.ValidatorsExercised.IrAtoms
 import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.ValidatorsExercised.Reader
+import Solidity.Examples.ValidatorsExercised.YulJsonText
+import Solidity.Examples.ValidatorsExercised.YulStructural
 import Solidity.Examples.Verify
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
