@@ -1294,4 +1294,48 @@ private theorem empty_entries_complete (C : Contract) [FreshNames]
   refine ⟨ho, hv, hc, ?_⟩
   simp only [entry_choice, prepared_first, hc]
 
+/-- Checking the prepared Solidity conversion retains the existing unsupported-call diagnostic. -/
+private theorem prepared_comparison_refusal (C : Contract) [FreshNames] (Γ : NCtx) :
+    comparison_value C Γ preparedConversion (.num 0) =
+      .error "the call int(…) under a short-circuit operator or in a conditional's branch" := by
+  simp [comparison_value, preparedConversion, RawExpr.isLit, synth]
+  rfl
+
+/-- The actual candidate entry for `while ((a + b) < 0)` retains each refusal branch.
+The unchecked fullwidth fixture and recursively prepared body are explicit. This is a result
+identity, not operational termination of public hoisting or a repaired-entry theorem. -/
+private theorem prepared_entry_refusal [FreshNames] (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    let sc : ElabScope := { funs := [], unchecked := true }
+    let st : ECtx × Nat := ([("a", .val .int), ("b", .val .int)], counter)
+    UncheckedQuotRemProducerV2.elabStmtsP probeContract
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body] sc st memo =
+      match Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0)) sc st memo with
+      | .error err => .error err
+      | .ok (((P, _), _), _) =>
+        if P.isEmpty then
+          .error "the call int(…) under a short-circuit operator or in a conditional's branch"
+        else
+          .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+            a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  dsimp only
+  rw [prepared_actual_entry, ← prepared_actual_step, prepared_actual_step_outcome]
+  simp only [prepared_comparison_refusal]
+
+/-- The candidate cannot return a successful tuple for this unchecked Solidity loop fixture.
+This extensional result does not assert termination of its opaque public callbacks. -/
+private theorem prepared_entry_no_success [FreshNames] (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    ∃ err, UncheckedQuotRemProducerV2.elabStmtsP probeContract
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .error err := by
+  rw [prepared_entry_refusal]
+  cases Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0))
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => exact ⟨err, rfl⟩
+  | ok output =>
+    rcases output with ⟨⟨⟨P, e⟩, after⟩, afterMemo⟩
+    cases h : P.isEmpty <;> simp only [h, Bool.false_eq_true, if_false, if_true] <;> exact ⟨_, rfl⟩
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
