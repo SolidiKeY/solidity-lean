@@ -59,7 +59,7 @@ example (C : Contract) [FreshNames] (T : Decode.Tables) (R : Registry) :
       ∃ sd, Source.StmtD.inferSimple S (k := .body) L
         (.declVar (.varDecl (.elem i8.elem) none "z") (.some (litSyn (-6)))) =
           some ⟨("z", i8.ty) :: L, sd⟩ :=
-  let r := folded (e := .unop .neg (.binop .mul (.num 2) (.num 3))) rfl rfl i8 C T R (.neg (.num 6))
+  let r := folded (e := .unop .neg (.binop .mul (.num 2) (.num 3))) rfl rfl i8 C T R (spell_litRaw (-6))
   ⟨rfl, ⟨_, r.2.2.2.2.2.1⟩, r.2.2.2.2.2.2.2.accepted⟩
 
 /-- `int8 z = -(2 * 3)` at the user's own spelling: Source infers the producer's folded value
