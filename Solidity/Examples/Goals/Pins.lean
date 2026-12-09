@@ -346,4 +346,4 @@ end Solidity.Examples.Goals.Pins.InferencePreparationFixture
 -- Exhaustively compare the complete result with the former implementation.
 example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
     (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
-  cases b <;> cases a <;> rfl
+  cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b
