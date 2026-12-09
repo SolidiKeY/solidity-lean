@@ -106,6 +106,33 @@ theorem boundary_dispatch (p : Pipeline) (b : Bool) (input : Bytes) :
 
 def interfaceInput : Bytes := (wordBytes zero).take 4
 
+/-- Actual instance-return handling, including rollback for a reverted child. -/
+def restoreCall (result : Except Halt Bytes) : EM environment [] Outcome := do
+  modSt fun s => { s with heap := entry.heap }
+  match result with
+  | .ok data => pure (.success data)
+  | .error (.revert data) => do
+    rollbackTo (entry.ex.journal.length, entry.logs.length, entry.heap)
+    pure (.revert data)
+  | .error h => halt h
+
+/-- Before any child outcome is supplied, self-call reduction enters its dispatcher. -/
+theorem self_call_prefix (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
+    (hd : d < 1024) :
+    (callAddr (global p) (frame d b input) (n + 2) address zero interfaceInput true).run
+      (L0 environment, entry) =
+    ((do
+      let r ← attempt (dispatch (global p) (frame (d + 1) true interfaceInput) n interfaceInput)
+      restoreCall r) : EM environment [] Outcome).run (L0 environment, entry) := by
+  rw [callAddr]
+  simp only [FailureExecution.preflight, frame, zero, Nat.not_le.mpr hd,
+    ne_eq, not_true_eq_false, decide_false, Bool.and_false, Bool.false_eq_true, if_false]
+  change (enterInstance (global p) (n + 1) address address zero interfaceInput true "C"
+    (d + 1) (entry.ex.journal.length, entry.logs.length, entry.heap)).run
+      (L0 environment, entry) = _
+  rw [enterInstance, run_bind]
+  rfl
+
 theorem self_call_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
     (hd : d < 1024)
     (h : (dispatch (global p) (frame (d + 1) true interfaceInput) n interfaceInput).run
@@ -114,7 +141,7 @@ theorem self_call_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
       (L0 environment, entry) = (.ok (.success []), (L0 environment, entry)) := by
   rw [callAddr]
   simp only [FailureExecution.preflight, frame, zero, Nat.not_le.mpr hd,
-    Nat.zero_eq, ne_eq, not_true_eq_false, decide_false, Bool.and_false,
+    ne_eq, not_true_eq_false, decide_false, Bool.and_false,
     Bool.false_eq_true, if_false]
   change (enterInstance (global p) (n + 1) address address zero interfaceInput true "C"
     (d + 1) (entry.ex.journal.length, entry.logs.length, entry.heap)).run
@@ -135,11 +162,20 @@ theorem self_call_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
   rw [h]
   rfl
 
-theorem dispatch_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
-    (h : (callAddr (global p) (frame d b input) (n + 4) address zero interfaceInput true).run
-      (L0 environment, entry) = (.ok (.success []), (L0 environment, entry))) :
-    (dispatch (global p) (frame d b input) (n + 8) input).run (L0 environment, entry) =
-      (.ok [], (L0 environment, entry)) := by
+/-- The fixed continuation of this fallback after its interface call. -/
+def afterCall (p : Pipeline) (F : Fr) (n : Nat) (out : Outcome) : EM environment [] Bytes :=
+  match out with
+  | .success _ => pure []
+  | .revert _ => do
+    let _ ← evalE (global p) F n probe
+    pure []
+
+theorem dispatch_prefix (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
+    : (dispatch (global p) (frame d b input) (n + 8) input).run (L0 environment, entry) =
+      ((do
+        let out ← callAddr (global p) (frame d b input) (n + 4) address zero interfaceInput true
+        afterCall p (frame d b input) (n + 2) out) : EM environment [] Bytes).run
+          (L0 environment, entry) := by
   rw [dispatch_body, run_bind]
   rw [runMods, run_bind]
   simp only [body]
@@ -172,8 +208,34 @@ theorem dispatch_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
   have hm : (interfaceDecl.fnMut == some Mutability.view ||
       interfaceDecl.fnMut == some Mutability.pure) = true := rfl
   simp only [sig, sel, hm]
-  simp only [zero] at h
-  rw [h]
+  simp only [zero]
+  generalize result : (callAddr (global p) (frame d b input) (n + 4) address ⟨0, by decide⟩ interfaceInput true).run
+    (L0 environment, entry) = r
+  rcases r with ⟨out, l, state⟩
+  cases l
+  cases out with
+  | error e => rfl
+  | ok out =>
+    cases out with
+    | success data =>
+      simp only [List.length_nil, Nat.mul_zero, Nat.not_lt_zero, if_false]
+      rfl
+    | revert data =>
+      have hpure {α : Type} (a : α) (x : Locals environment.layout [] × St environment) :
+          (pure a : EM environment [] α).run x = (.ok a, x) := rfl
+      simp only [execItems, execS, run_bind, run_sub, afterCall, hpure]
+      generalize terminal : (evalE (global p) (frame d b input) (n + 2) probe).run
+        (L0 environment, state) = t
+      rcases t with ⟨answer, locals, state'⟩
+      cases locals
+      cases answer <;> rfl
+
+theorem dispatch_success (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
+    (h : (callAddr (global p) (frame d b input) (n + 4) address zero interfaceInput true).run
+      (L0 environment, entry) = (.ok (.success []), (L0 environment, entry))) :
+    (dispatch (global p) (frame d b input) (n + 8) input).run (L0 environment, entry) =
+      (.ok [], (L0 environment, entry)) := by
+  rw [dispatch_prefix, run_bind, h]
   rfl
 
 /-- Six evaluator layers per self-call; the induction uses the actual child dispatch. -/
@@ -193,5 +255,41 @@ theorem dispatch_chain (p : Pipeline) (k : Nat) (d : Nat) (b : Bool) (input : By
     have result := dispatch_success p d (6 * k + 18) b input
       (by simpa [Nat.add_assoc] using call)
     simpa [Nat.mul_succ, Nat.add_assoc] using result
+
+def finalState : St environment :=
+  { entry with
+    ex := entry.ex.endTx
+    heap := Heap.empty
+    events := entry.events ++ [.tx address address zero zero [] (.success [])] }
+
+theorem transaction_of_dispatch (p : Pipeline) (n : Nat)
+    (execution : (dispatch (global p) (frame 0 false) n []).run (L0 environment, entry) =
+      (.ok [], (L0 environment, entry))) :
+    (runTx (global p) n request).run (L0 environment, initial) =
+      (.ok (.success []), (L0 environment, finalState)) := by
+  have root : ((do
+      credit address zero
+      dispatch (global p) (frame 0 false) n []) : EM environment [] Bytes).run
+      (L0 environment, initial) = (.ok [], (L0 environment, entry)) := by
+    exact execution
+  have hm : (mark : EM environment [] _).run (L0 environment, initial) =
+      (.ok (0, 0, Heap.empty), (L0 environment, initial)) := rfl
+  have hi : (instanceAt (global p) address : EM environment [] _).run (L0 environment, initial) =
+      (.ok (some "C"), (L0 environment, initial)) := rfl
+  have hg : { global p with timestamp := request.timestamp } = global p := rfl
+  rw [runTx]
+  simp only [request, run_bind, hm]
+  dsimp only [request] at hg
+  rw [hg]
+  simp only [hi, run_bind]
+  simp only [EM.attempt, ExceptT.run, ExceptT.mk]
+  simp only [ExceptT.run, frame] at root
+  rw [root]
+  rfl
+
+theorem transaction_execution (p : Pipeline) :
+    (runTx (global p) (6 * 1024 + 20) request).run (L0 environment, initial) =
+      (.ok (.success []), (L0 environment, finalState)) :=
+  transaction_of_dispatch p _ (dispatch_chain p 1024 0 false [] rfl)
 
 end Solidity.Backend.WorldCalls.StaticDepthReachability
