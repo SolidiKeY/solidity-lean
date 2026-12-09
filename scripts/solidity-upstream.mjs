@@ -6,8 +6,8 @@ import {preparePaymentSource,certifyPaymentEvidence} from './payment-source.mjs'
 /** Pinned upstream corpus, exact compiler diagnostics and typed runtime replay.
  * See docs/solidity-upstream-tests.md. No npm or Lake dependency is added.
  */
-import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, existsSync, statSync, renameSync, rmSync} from 'node:fs';
-import {resolve, dirname, join, relative} from 'node:path';
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, existsSync, statSync, renameSync, rmSync, realpathSync, openSync, closeSync, fstatSync, constants as fsConstants} from 'node:fs';
+import {resolve, dirname, join, relative, posix, win32} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -65,12 +65,105 @@ export function verifySnapshot(destination = join(ROOT, '.lake/upstream/solidity
   return {manifest, directory:destination};
 }
 
+function externalSourceFailure(category, message, cause) {
+  const error = new Error(`external-source ${category}: ${message}`, cause ? {cause} : undefined);
+  error.code = 'EXTERNAL_SOURCE_'+category.toUpperCase();
+  return error;
+}
+
+function decodeExternalSource(bytes) {
+  try { return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes); }
+  catch (error) { throw externalSourceFailure('utf8', 'invalid UTF-8 bytes', error); }
+}
+
+/** Opt-in source loader, not approval of an arbitrary manifest or a compiler
+ * import resolver. Callers must first verify their approved snapshot identities.
+ * Linux directory descriptors anchor every component; no source symlink is followed.
+ */
+export function createSnapshotExternalSourceReader(verifiedSnapshot, fixtureMember) {
+  const {manifest, directory} = verifiedSnapshot ?? {};
+  if (!Array.isArray(manifest?.files) || typeof directory !== 'string')
+    throw externalSourceFailure('manifest', 'verified snapshot files and directory required');
+  const index = new Map();
+  for (const file of manifest.files) {
+    const member = file?.path;
+    if (typeof member !== 'string' || !member || member.includes('\0') || member.includes('\\')
+        || posix.isAbsolute(member) || posix.normalize(member) !== member
+        || member === '..' || member.startsWith('../') || member === '.' || index.has(member)
+        || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || !/^[a-f0-9]{64}$/.test(file.sha256 ?? ''))
+      throw externalSourceFailure('manifest', 'invalid or duplicate snapshot member');
+    // Copy primitive identity fields: later mutation of the caller's manifest
+    // must not change this reader's expected source identities.
+    index.set(member, {bytes:file.bytes, sha256:file.sha256});
+  }
+  if (typeof fixtureMember !== 'string' || !index.has(fixtureMember))
+    throw externalSourceFailure('manifest', 'fixture is not a snapshot member');
+  if (process.platform !== 'linux')
+    throw externalSourceFailure('platform', 'descriptor-bound snapshot reader requires Linux');
+  const root = realpathSync(directory);
+  const rootIdentity = statSync(root, {bigint:true});
+  if (!rootIdentity.isDirectory()) throw externalSourceFailure('path', 'snapshot root is not a directory');
+  return ({sourceName, target, lineNumber}) => {
+    if (typeof sourceName !== 'string' || !sourceName || typeof target !== 'string' || !target
+        || target.includes('\0') || posix.isAbsolute(target) || win32.isAbsolute(target)
+        || /^[a-zA-Z]:/.test(target) || target.startsWith('\\'))
+      throw externalSourceFailure('path', `invalid relative target at line ${lineNumber}`);
+    const member = posix.normalize(posix.join(posix.dirname(fixtureMember), target));
+    if (member === '..' || member.startsWith('../') || posix.isAbsolute(member))
+      throw externalSourceFailure('path', `target escapes snapshot at line ${lineNumber}`);
+    const expected = index.get(member);
+    if (!expected) throw externalSourceFailure('membership', `target is not a snapshot member: ${member}`);
+    const descriptors = [];
+    try {
+      let fd = openSync('/', fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+      descriptors.push(fd);
+      for (const part of root.split('/').filter(Boolean)) {
+        fd = openSync(`/proc/self/fd/${fd}/${part}`,
+          fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+        descriptors.push(fd);
+      }
+      const currentRoot = fstatSync(fd, {bigint:true});
+      if (currentRoot.dev !== rootIdentity.dev || currentRoot.ino !== rootIdentity.ino)
+        throw externalSourceFailure('identity', 'snapshot root was replaced');
+      const parts = member.split('/');
+      for (const part of parts.slice(0, -1)) {
+        fd = openSync(`/proc/self/fd/${fd}/${part}`,
+          fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
+        descriptors.push(fd);
+      }
+      fd = openSync(`/proc/self/fd/${fd}/${parts.at(-1)}`,
+        fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
+      descriptors.push(fd);
+      const before = fstatSync(fd, {bigint:true});
+      if (!before.isFile()) throw externalSourceFailure('path', 'target is not a regular file: '+member);
+      if (before.size !== BigInt(expected.bytes)) throw externalSourceFailure('identity', 'target byte length changed: '+member);
+      const bytes = readFileSync(fd);
+      const after = fstatSync(fd, {bigint:true});
+      if (before.size !== after.size || before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs
+          || bytes.length !== expected.bytes || sha(bytes) !== expected.sha256)
+        throw externalSourceFailure('identity', 'target changed or hash mismatched: '+member);
+      decodeExternalSource(bytes);
+      return {bytes, member, sha256:expected.sha256, byteLength:bytes.length};
+    } catch (error) {
+      if (error.code?.startsWith('EXTERNAL_SOURCE_')) throw error;
+      throw externalSourceFailure(['ELOOP','ENOTDIR'].includes(error.code) ? 'path' : 'read',
+        `cannot read ${member} for ${sourceName} at line ${lineNumber}`, error);
+    } finally {
+      for (const fd of descriptors.reverse()) closeSync(fd);
+    }
+  };
+}
+
 /** Match TestCaseReader's byte-preserving source/settings/expectation sections. */
-export function parseFixture(text) {
+export function parseFixture(text, {readExternalSource} = {}) {
+  const enabled = typeof readExternalSource === 'function';
+  const externalSources = new Map();
   const sources = new Map(), settings = {};
   let name = '', source = '', mode = 'source';
   const expectations = [];
+  let lineNumber = 0;
   for (const line of text.split('\n').slice(0, text.endsWith('\n') ? -1 : undefined)) {
+    lineNumber++;
     if (mode === 'expectations') {
       if (line === '//') expectations.push('');
       else if (line.startsWith('// ')) expectations.push(line.slice(3));
@@ -90,13 +183,32 @@ export function parseFixture(text) {
           sources.set(name, source);
         }
         name = match[1]; source = '';
-      } else if (line.startsWith('==== ExternalSource:')) throw new Error('external-source fixture needs upstream filesystem callback');
+      } else if (line.startsWith('==== ExternalSource:')) {
+        if (!enabled) throw new Error('external-source fixture needs upstream filesystem callback');
+        if (!line.endsWith('====')) throw externalSourceFailure('directive', `malformed header at line ${lineNumber}`);
+        const payload = line.slice('==== ExternalSource:'.length, -4).trim();
+        const equal = payload.indexOf('=');
+        const sourceName = (equal < 0 ? payload : payload.slice(0, equal)).trim();
+        const target = (equal < 0 ? payload : payload.slice(equal+1)).trim();
+        if (!sourceName || !target) throw externalSourceFailure('directive', `empty name or target at line ${lineNumber}`);
+        if (target.includes('\0') || posix.isAbsolute(target) || win32.isAbsolute(target)
+            || /^[a-zA-Z]:/.test(target) || target.startsWith('\\'))
+          throw externalSourceFailure('path', `invalid relative target at line ${lineNumber}`);
+        if (sources.has(sourceName)) throw new Error('duplicate source: '+sourceName);
+        const loaded = readExternalSource({sourceName, target, lineNumber});
+        if (!Buffer.isBuffer(loaded?.bytes) || typeof loaded.member !== 'string' || !loaded.member
+            || loaded.byteLength !== loaded.bytes.length || !/^[a-f0-9]{64}$/.test(loaded.sha256 ?? '')
+            || sha(loaded.bytes) !== loaded.sha256)
+          throw externalSourceFailure('identity', `invalid callback bytes or identity at line ${lineNumber}`);
+        sources.set(sourceName, decodeExternalSource(loaded.bytes));
+        externalSources.set(sourceName, {target, member:loaded.member, sha256:loaded.sha256, byteLength:loaded.byteLength});
+      }
       else source += line+'\n';
     }
   }
   if (sources.has(name)) throw new Error('duplicate source: '+name);
   sources.set(name, source);
-  return {sources, settings, expectations, mainSource:name};
+  return {sources, settings, expectations, mainSource:name, ...(enabled ? {externalSources} : {})};
 }
 
 export function withPreamble(source, v1 = false) {
