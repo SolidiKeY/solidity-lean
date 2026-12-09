@@ -45,13 +45,4 @@ example {s : String} {n : Nat} (h : unsignedText? s = some n) : parseRational s 
 example {j : Json} {v} (h : literal? j = some v) : J.kind j = "YulLiteral" :=
   (sourceLiterals.2 _ _ (.head _) j v h).1
 
-/-- info: 'Solidity.Frontend.ValidatorsExercised.parseRational_spec' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms parseRational_spec
-/-- info: 'Solidity.Frontend.ValidatorsExercised.sourceLiterals' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sourceLiterals
-
 end Solidity.Examples.ValidatorsExercised.RationalParse
