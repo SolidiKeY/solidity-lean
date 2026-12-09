@@ -29,10 +29,28 @@ Proved:
 * `recorded_thunk_levels`: the returned call installs the thunk of one input
   family whose base is the recorded run input and whose every member pushes
   `⟨f, params, rets, n, below⟩` with the recorded scope, self flag and body.
+* `ScopeInvariant` (function scope a view of the contract's, every frame names a
+  contract function): holds at the entry shape (`ScopeInvariant.initial`), is
+  preserved by the first frame push of a public call (`pushed_frame_invariant`),
+  and repackages into the reading `recordedFrame_of_invariant` (from the view
+  half alone): each frame is unread (name not in scope) or read as the contract's
+  declaration of its name, a reading that may still be `none`.
+* `RecordedRequest`, `FullDomainV2`: the additive v2 input domain carrying the
+  invariant (v1 untouched; `FullDomain.v2`, `RecordedRequest.entry`), with the
+  request-level `RecordedRequest.frame` over `rf ∈ r.input.scope.recs`.
 
 NOT proved (the goal's request-level correspondence is open):
-* No statement quantifies over `rf ∈ r.input.scope.recs` of a succeeding
-  request; by `succeeds_with_any_frames` none can hold from `Succeeds` alone.
+* That every pipeline request is a `RecordedRequest` is proved only at the entry
+  shape and for the base frame of a public-call push; no theorem threads it
+  through the whole elaboration. By `succeeds_with_any_frames` nothing about
+  frames holds from `Succeeds` alone. The invariant does not
+  cover params, rets, depth or the thunk's program (only its contract), nor
+  levels below the base member or pushes nested inside a frame run.
+* The unread disjunct is not excluded for member frames: a frame's name is in
+  the contract, not necessarily in the filtered function scope (only the pushed
+  head is shown to look up).
+* `FullDomainV2` has no consumer: `Residual` and its laws still take v1, and a
+  callee request reads its callee's scope, which the invariant does not bind.
   `pushed_frame_recorded` takes the request's function-scope equation as a
   premise, excludes `r.callee = some _`, and does not require `rf` to be in the
   request's frames.
@@ -41,7 +59,7 @@ NOT proved (the goal's request-level correspondence is open):
 * The tail `sc.recs` (outer frames of a nested push) is not characterised.
 * No concrete pushing call is exhibited (the kernel does not evaluate one).
 * The declaration is selected in the caller's `sc.funs`; that this lookup of `f`
-  agrees with the contract's is a premise of the reading clause, not derived.
+  agrees with the contract's is derived only under `ScopeInvariant`.
 * The installed body is the `calleeBody` lowering under the call's renaming and
   locals; `recordedFrame` reads the raw `d.body` with none. No theorem equates
   the reading with the installed thunk, for any frame kind.
@@ -265,22 +283,29 @@ a field separate from the caller scope in which the declaration was selected. -/
 theorem frame_scope_funs (input : RecursiveFrameInput C F) :
     input.scope.funs = input.funs := rfl
 
-/-! ### The recorded base frame and every unrolled level -/
+/-! ### The recorded base frame and the installed input family -/
 
-private theorem lookup_filter (f : String) (P : String → Bool) (hP : P f = true)
-    (l : List (Name × FunDecl)) :
-    Semantics.lookupBy f (l.filter fun e => P e.1) = Semantics.lookupBy f l := by
+private theorem lookup_filter_eq (g : String) (P : String → Bool) (l : List (Name × FunDecl)) :
+    Semantics.lookupBy g (l.filter fun e => P e.1) =
+      if P g = true then Semantics.lookupBy g l else none := by
   induction l with
-  | nil => rfl
+  | nil => simp only [List.filter_nil, Semantics.lookupBy, ite_self]
   | cons p rest ih =>
     obtain ⟨k, v⟩ := p
-    by_cases hk : f = k
+    by_cases hk : g = k
     · subst hk
-      simp only [List.filter_cons, hP, ↓reduceIte, Semantics.lookupBy]
+      by_cases hq : P g = true
+      · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy]
+      · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, ih]
     · by_cases hq : P k = true
       · simp only [List.filter_cons, hq, ↓reduceIte, Semantics.lookupBy, if_neg hk, ih]
       · simp only [List.filter_cons, hq, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy,
           if_neg hk, ih]
+
+private theorem lookup_filter (f : String) (P : String → Bool) (hP : P f = true)
+    (l : List (Name × FunDecl)) :
+    Semantics.lookupBy f (l.filter fun e => P e.1) = Semantics.lookupBy f l := by
+  rw [lookup_filter_eq, if_pos hP]
 
 /-- Keeping a prefix and filtering the rest by a predicate that holds of `f`
 does not change the lookup of `f`. -/
@@ -401,5 +426,136 @@ theorem pushed_frame_recorded (hk : Solidity.Goals.elabKernelTotal) (C : Contrac
   rw [hcal, hname]
   change Semantics.lookupBy f r.input.scope.funs = _
   rw [hrf, hfuns, ← hagree, hsel]
+
+/-! ### The scope invariant (candidate field of the enriched input domain)
+
+`ScopeInvariant` is the recs well-formedness a request-level statement needs:
+the function scope is a view of the contract's functions, and every frame names
+a contract function. It holds initially, the base frame of each public-call
+push preserves it (not other thunk levels or nested pushes), and under it
+every frame of a request is unread or read as the contract's declaration. -/
+
+/-- `funs` only ever answers as the contract does. -/
+def FunsView (C : Contract) (funs : List (Name × FunDecl)) : Prop :=
+  ∀ g d, Semantics.lookupBy g funs = some d → Semantics.lookupBy g C.funs = some d
+
+/-- The frame names a function of `C` and its thunk is over `C`. -/
+def FrameDeclared (C : Contract) (rf : RecFrame) : Prop :=
+  (∃ d, Semantics.lookupBy rf.name C.funs = some d) ∧ rf.below.ctr = C
+
+/-- Recs well-formedness of an elaboration scope against its contract. -/
+def ScopeInvariant (C : Contract) (sc : ElabScope) : Prop :=
+  FunsView C sc.funs ∧ ∀ rf ∈ sc.recs, FrameDeclared C rf
+
+/-- A kept prefix followed by any name-filter of the rest is a view. -/
+theorem view_take_filter (P : String → Bool) (l : List (Name × FunDecl)) (i : Nat) (g : String)
+    (d : FunDecl)
+    (h : Semantics.lookupBy g (l.take i ++ (l.drop i).filter fun e => P e.1) = some d) :
+    Semantics.lookupBy g l = some d := by
+  induction l generalizing i with
+  | nil => simpa only [List.take_nil, List.drop_nil, List.filter_nil, List.append_nil] using h
+  | cons p rest ih =>
+    cases i with
+    | zero =>
+      rw [List.take_zero, List.drop_zero, List.nil_append, lookup_filter_eq] at h
+      split at h
+      · exact h
+      · cases h
+    | succ i =>
+      obtain ⟨k, v⟩ := p
+      by_cases hk : g = k
+      · simpa only [List.take_succ_cons, List.cons_append, Semantics.lookupBy, if_pos hk] using h
+      · simp only [List.take_succ_cons, List.drop_succ_cons, List.cons_append,
+          Semantics.lookupBy, if_neg hk] at h ⊢
+        exact ih i h
+
+/-- The pipeline's entry scope shape satisfies the invariant. -/
+theorem ScopeInvariant.initial (C : Contract) (sc : ElabScope) (hf : sc.funs = C.funs)
+    (hr : sc.recs = []) : ScopeInvariant C sc := by
+  refine ⟨fun g d h => hf ▸ h, fun rf hm => ?_⟩
+  rw [hr] at hm
+  cases hm
+
+/-- **The first frame push preserves the invariant.** The frame scope of a pushing public
+call satisfies it whenever the caller's scope does, and the selected declaration
+is then the contract's declaration of `f`. -/
+theorem pushed_frame_invariant (hk : Solidity.Goals.elabKernelTotal) (C : Contract)
+    [FreshNames] (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
+    (memo finalMemo : CallMemo) (out : CallResult C)
+    (h : elabCallRet C f args res w targets ctor fresh self sc st memo =
+      .ok ((out, finalSt), finalMemo)) (inv : ScopeInvariant C sc) :
+    ∃ observed, elabCallRetWithTraceV2 C (elabRec C ()) f args res w targets ctor fresh self
+        sc st memo = .ok (((out, observed), finalSt), finalMemo) ∧
+      ∀ event, observed = some event →
+        Semantics.lookupBy f C.funs = some event.declaration ∧
+        Semantics.lookupBy f event.frameInput.scope.funs = some event.declaration ∧
+        ScopeInvariant C event.frameInput.scope := by
+  obtain ⟨observed, traced, facts⟩ := pushed_frame_recorded hk C f args res w targets ctor
+    fresh self sc st finalSt memo finalMemo out h
+  refine ⟨observed, traced, fun event he => ?_⟩
+  obtain ⟨hrecs, _, hsel, hfuns, _, push, _⟩ := facts event he
+  have hd := inv.1 f _ hsel
+  refine ⟨hd, hfuns.trans hd, fun g d hg => ?_, fun rf hm => ?_⟩
+  · rw [frame_scope_funs, push.2.2.2.2.2.2.1] at hg
+    exact view_take_filter (fun n => (recPartnersC C f).contains n) _ _ g d hg
+  · rw [hrecs] at hm
+    rcases List.mem_cons.mp hm with rfl | hm
+    · exact ⟨⟨_, hd⟩, rfl⟩
+    · exact inv.2 rf hm
+
+/-- **Request level, under the invariant.** In a request over `C` whose scope
+satisfies the invariant and that has no callee, every frame is either unread
+because its name is not in the function scope, or read as the raw body of the
+contract's declaration of its name (a reading that may still be `none`). -/
+theorem recordedFrame_of_invariant (hc : r.callee = none)
+    (inv : ScopeInvariant r.contract r.input.scope) :
+    Semantics.lookupBy rf.name r.input.scope.funs = none ∧ recordedFrame T R r rf = none ∨
+      ∃ d, Semantics.lookupBy rf.name r.contract.funs = some d ∧
+        recordedFrame T R r rf =
+          callee T R { r with input.raw := d.body } ⟨d, [], false, false, [], [], 0⟩ := by
+  have hs : (r.callee.map (·.scope) |>.getD r.input.scope.funs) = r.input.scope.funs := by
+    rw [hc]; rfl
+  cases hl : Semantics.lookupBy rf.name r.input.scope.funs with
+  | none => exact .inl ⟨rfl, recordedFrame_lookup_none T R r rf (by rw [hs]; exact hl)⟩
+  | some d => exact .inr ⟨d, inv.1 _ _ hl, recordedFrame_lookup_some T R r rf (by rw [hs]; exact hl)⟩
+
+/-! ### The enriched input domain, version 2
+
+Additive, next to the unchanged `Request.Succeeds` and `FullDomain`: the v2
+domain carries `ScopeInvariant` as a field. -/
+
+/-- A v2 input: the whole pipeline succeeds and the scope's frames are well
+formed against the request's contract. -/
+structure RecordedRequest (r : Request) : Prop where
+  succeeds : r.Succeeds
+  invariant : ScopeInvariant r.contract r.input.scope
+
+/-- `FullDomain` restricted to v2 inputs. -/
+def FullDomainV2 (b : SemanticBoundary) : Prop :=
+  ∀ r, RecordedRequest r → b.reference.entry r
+
+/-- The v1 domain statement gives the v2 one. -/
+theorem FullDomain.v2 {b : SemanticBoundary} (h : FullDomain b) : FullDomainV2 b :=
+  fun r v => h r v.succeeds
+
+/-- A succeeding request at the entry scope shape is a v2 input. -/
+theorem RecordedRequest.entry {r : Request} (h : r.Succeeds)
+    (hf : r.input.scope.funs = r.contract.funs) (hr : r.input.scope.recs = []) :
+    RecordedRequest r :=
+  ⟨h, ScopeInvariant.initial _ _ hf hr⟩
+
+/-- **Request level, v2.** Every recursive frame of a v2 input without a callee
+names a contract function (the invariant's field), and is unread (name not in
+the function scope) or read as the raw body of the contract's declaration of its
+name, a reading that may still be `none`. -/
+theorem RecordedRequest.frame {r : Request} (v : RecordedRequest r) (hc : r.callee = none)
+    {rf : RecFrame} (hm : rf ∈ r.input.scope.recs) :
+    FrameDeclared r.contract rf ∧
+      (Semantics.lookupBy rf.name r.input.scope.funs = none ∧ recordedFrame T R r rf = none ∨
+        ∃ d, Semantics.lookupBy rf.name r.contract.funs = some d ∧
+          recordedFrame T R r rf =
+            callee T R { r with input.raw := d.body } ⟨d, [], false, false, [], [], 0⟩) :=
+  ⟨v.invariant.2 rf hm, recordedFrame_of_invariant T R r rf hc v.invariant⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.RecordedThunk
