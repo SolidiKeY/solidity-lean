@@ -2,7 +2,11 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Pr
 import Solidity.Goals.ElabTotal
 
 /-! The local ring fragment at the public `elabStmtP`, from the one hypothesis
-`hk : Solidity.Goals.elabKernelTotal`. -/
+`hk : Solidity.Goals.elabKernelTotal`. The public statement and hoister equations are read
+off `hk`'s clauses. The public run equals the V2 run: unsigned at every measure, signed
+under the three measure admissions (met by `level`). The actual `unchecked { d = a op b; }`
+block, entered from any scope, is composed with lowering, placement and the simulations.
+No emitted-program equation is assumed, and `hk` is not discharged here. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
 open Solidity.Goals.Shrink.Lowering Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
 open Solidity.ElabAgree
