@@ -2639,6 +2639,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf

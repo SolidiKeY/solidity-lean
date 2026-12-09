@@ -644,6 +644,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
