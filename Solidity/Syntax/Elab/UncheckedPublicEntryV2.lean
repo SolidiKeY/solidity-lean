@@ -2,11 +2,13 @@ import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 /-!
-# PN3 closed callback functional
+# PN3 additive public entry
 
-This module constructs the rank-independent functional above frozen `Stmt`.
-The recursive callbacks are explicit inputs: this is not yet a recursive
-public entry or a certificate for `elabKernelTotal`.
+The rank-independent functional above frozen `Stmt`, with explicit recursive
+callbacks, and the public names over a supplied recursive triple (`statement`,
+`record`, `scope`) with premise-free unchecked-negation receipts. This is not
+yet a recursive public entry: no fixed-point triple is constructed here, and
+the module is not a certificate for `elabKernelTotal`.
 -/
 namespace Solidity.UncheckedPublicEntryV2
 
@@ -325,6 +327,159 @@ theorem unchecked_negation_placed (C : Contract) (k : Callbacks C) (Γ : ECtx)
   rw [singleton, unchecked_negation C k Γ d a m n counter rd ra _ memo hd ha,
     UncheckedNegationProducerV2.uncheckedScope_run]
   simp only [UncheckedNegationProducerV2.placedRaw, bind_assoc, pure_bind]
+
+/-! ## Public installation
+
+The public names over a supplied recursive triple `k`: two `step`s, so the
+first two levels of branch, scope and statement-list callbacks are the guarded
+v2 functional; below them the callbacks are `k`'s own. Every equation here
+holds for each `k` without a premise. `installed` identifies the names with the
+entries of a fixed-point triple (`step C k = k`), at which every level is v2.
+No such triple is constructed here: that is the unconditional
+modified-callback closure, a separate obligation, as is `elabKernelTotal`. -/
+
+/-- The callbacks of the public record: one `step` over the triple. -/
+def entry (C : Contract) (k : Callbacks C) : Callbacks C := step C k
+
+/-- Public v2 statement entry. -/
+def statement (C : Contract) (k : Callbacks C) : RawStmt → ElabM (SProg C) :=
+  statementWith C (entry C k)
+
+/-- Public v2 helper record; its statement callback is `statement`. -/
+def record (C : Contract) (k : Callbacks C) : ElabRec C := callbacks C (step C (entry C k))
+
+/-- Public v2 statement list. -/
+def statements (C : Contract) (k : Callbacks C) : List RawStmt → ElabM (SProg C) :=
+  (record C k).elabStmtsP
+
+/-- Public v2 scope, placed with the actual `SProg.chain`. -/
+def scope (C : Contract) (k : Callbacks C) (Γ : NCtx) (ss : List RawStmt) :
+    ElabM (Blk C Γ.ctx) :=
+  (record C k).elabScope Γ ss
+
+/-- Over a fixed-point triple the public names are the triple's own entries.
+The hypothesis is not discharged in this module. -/
+theorem installed (C : Contract) (k : Callbacks C) (closed : step C k = k) :
+    entry C k = k ∧ statement C k = k.statement ∧ record C k = callbacks C k := by
+  have h : entry C k = k := closed
+  refine ⟨h, ?_, ?_⟩
+  · rw [statement, h]; exact congrArg Callbacks.statement closed
+  · rw [record, h, closed]
+
+/-- The public statement entry is the guarded endpoint over its own closed
+direct-self callback. -/
+theorem statement_closed_self (C : Contract) (k : Callbacks C) :
+    statement C k = UncheckedNegationProducerV2.statementRaw C
+      {callbacks C (entry C k) with elabStmtP := statement C k} :=
+  statementWith_closed_self C (entry C k)
+
+/-- First-level routes of the public record: its statement, list, branch and
+scope callbacks and a panic producer over them use `statement`; its call and
+hoist callbacks are one `step` lower, over `statementWith C k`. -/
+theorem record_routes (C : Contract) (k : Callbacks C) :
+    (record C k).elabStmtP = statement C k ∧
+    statements C k = elabStmtsPWith C (statement C k) ∧
+    (record C k).elabBranch = elabBranchWith C (statement C k) ∧
+    scope C k = elabScopeWith C (elabBranchWith C (statement C k)) ∧
+    (let pr := panicProducerWithCallbacks C (statement C k) (step C (entry C k)).callRet;
+      pr.elabStmtsP = statements C k ∧ pr.elabScope = scope C k ∧
+      pr.extDispatch = extDispatchWith C (elabBranchWith C (statement C k))) ∧
+    (entry C k).statement = statementWith C k ∧
+    (step C (entry C k)).callRet = (fun f args res w t c rn sf =>
+      elabCallRetWith C (callbacks C (entry C k)) f args res w t c rn sf) ∧
+    (step C (entry C k)).hoistCall = hoistWith C (callbacks C (entry C k)) :=
+  ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+
+/-- Complete public dispatch: outside the guarded arm the whole frozen closed
+action is kept, with its state, memo and errors. -/
+theorem statement_dispatch (C : Contract) (k : Callbacks C) (origin : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    let rc := callbacks C (entry C k)
+    let closed := {rc with elabStmtP := elabStmtPClosedWith C rc}
+    statement C k origin sc (Γ,n) memo =
+      (match origin with
+      | .assign (.name d) (.unop .neg (.name a)) =>
+        match Semantics.lookupBy a Γ, Semantics.lookupBy d Γ with
+        | some (.val .int w _), some (.val .int _ _) =>
+          if sc.unchecked then elabStmtPWith C
+            (UncheckedNegationProducerV2.withRawHook C closed w d a) origin
+          else elabStmtPClosedWith C rc origin
+        | _, _ => elabStmtPClosedWith C rc origin
+      | _ => elabStmtPClosedWith C rc origin) sc (Γ,n) memo :=
+  statementWith_dispatch C (entry C k) origin sc Γ n memo
+
+/-- Checked mode keeps every whole closed statement action. -/
+theorem statement_checked (C : Contract) (k : Callbacks C) (s : RawStmt) (sc : ElabScope) (Γ : ECtx)
+    (n : Nat) (memo : CallMemo) (checked : sc.unchecked = false) :
+    statement C k s sc (Γ,n) memo =
+      elabStmtPClosedWith C (callbacks C (entry C k)) s sc (Γ,n) memo :=
+  statementWith_checked C (entry C k) s sc Γ n memo checked
+
+/-- Caller-written conversions keep the whole closed action. -/
+theorem statement_cast (C : Contract) (k : Callbacks C) (l : RawExpr) (f : String) (args : List RawExpr) :
+    statement C k (.assign l (.call f args)) =
+      elabStmtPClosedWith C (callbacks C (entry C k)) (.assign l (.call f args)) :=
+  statementWith_cast C (entry C k) l f args
+
+/-- Every explicit `unchecked { … }` at the public entry: preprocessing by
+`uncheckStmts` (its error first), the branch over the v2 callback with
+`unchecked := true` and `top := false`, the caller's context restored, the
+final counter and the memo kept. -/
+theorem statement_unchecked (C : Contract) (k : Callbacks C) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    statement C k (.unchecked ss) sc (Γ,n) memo = (do
+      let prepared ← uncheckStmts ss
+      let ((out, finalState), finalMemo) ←
+        elabStmtsPWith C (statementWith C k) prepared
+          { sc with unchecked := true, top := false } (Γ,n) memo
+      pure ((out, (Γ, finalState.2)), finalMemo)) := by
+  rw [statement, statementWith_unchecked, unchecked_run]
+  rfl
+
+/-- Every public scope: the list over the public statement entry with
+`top := false`, then the actual `SProg.chain`, whose failure stays an error. -/
+theorem scope_placed (C : Contract) (k : Callbacks C) (ss : List RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    scope C k Γ.toNCtx ss sc (Γ,n) memo = (do
+      let ((out, finalState), finalMemo) ←
+        elabStmtsPWith C (statement C k) ss { sc with top := false } (Γ,n) memo
+      let program ← SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx out
+      pure ((program, (Γ, finalState.2)), finalMemo)) :=
+  scope_run C (step C (entry C k)) ss sc Γ n memo
+
+/-- **Premise-free public receipt.** An explicit unchecked signed negation at the
+public statement entry is the published raw producer under the branch scope.
+The producer ignores its record, so `rc` is arbitrary: nothing about `k`,
+a callback result or the emitted program is assumed. -/
+theorem statement_unchecked_negation (C : Contract) (k : Callbacks C) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    statement C k (.unchecked [.assign (.name d) (.unop .neg (.name a))])
+      sc (Γ,counter) memo =
+    UncheckedNegationProducerV2.uncheckedScope
+      (UncheckedNegationProducerV2.produceRaw C rc n d a) sc (Γ,counter) memo := by
+  rw [statement, entry, unchecked_negation C k Γ d a m n counter rd ra sc memo hd ha,
+    producer_callback_independent C _ rc]
+
+/-- **Premise-free public placement receipt.** The public scope places the unchecked
+negation by the actual `SProg.chain` over the published producer's output,
+restores the caller's context and keeps the final counter and memo. -/
+theorem scope_unchecked_negation (C : Contract) (k : Callbacks C) (rc : ElabRec C) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    scope C k Γ.toNCtx [.unchecked [.assign (.name d) (.unop .neg (.name a))]]
+      sc (Γ,counter) memo = (do
+      let ((program, st), mm) ← UncheckedNegationProducerV2.placedRaw C rc
+        n d a {sc with unchecked := true, top := false} Γ counter memo
+      pure ((program, (Γ,st.2)),mm)) := by
+  rw [scope, record, entry,
+    unchecked_negation_placed C k Γ d a m n counter rd ra sc memo hd ha]
+  simp only [UncheckedNegationProducerV2.placedRaw,
+    producer_callback_independent C (callbacks C k) rc]
 
 namespace ComputationTransfer
 
