@@ -112,4 +112,16 @@ example := snapshot_readback layout inputs ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 example := snapshot_readback layout aliased ⟨0, rfl⟩ ⟨0, rfl⟩ rfl rfl
 example := snapshot_readback layout emptyName ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 
+-- A differently typed local forces the postcondition to follow the actual
+-- weakened output context rather than treating it as the initial ghost context.
+private def pushesLocal : Prog C Inputs (.val .bool :: Inputs) :=
+  .cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil
+
+example : execution layout pushesLocal =
+    .upd .diamond (ghostUpdate layout)
+      (.upd .diamond (Problem.deployUpd C)
+        (.modal .diamond
+          (.cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil) .nil
+          (postcondition layout (.there .here) (.there (.there .here))))) := rfl
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
