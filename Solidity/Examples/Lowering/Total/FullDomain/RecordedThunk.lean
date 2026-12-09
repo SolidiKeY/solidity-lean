@@ -135,4 +135,17 @@ example : Semantics.lookupBy "f" (contract.funs.take 1 ++
     Semantics.lookupBy "f" contract.funs :=
   Recursive.RecordedThunk.lookup_take_filter "f" (fun g => ["f"].contains g) rfl _ 1
 
+/-- The entry scope shape satisfies the invariant; so does the control `one`,
+whose frames are then read as the contract's declarations or left unread. -/
+example : Recursive.RecordedThunk.ScopeInvariant contract { funs := contract.funs } :=
+  Recursive.RecordedThunk.ScopeInvariant.initial _ _ rfl rfl
+/-- The control `one` (one `f` frame over the contract scope) satisfies the invariant. -/
+theorem one_invariant : Recursive.RecordedThunk.ScopeInvariant contract one.scope :=
+  ⟨fun _ _ h => h, fun rf hm => by
+    rw [List.mem_singleton.mp hm]; exact ⟨⟨recursive, rfl⟩, rfl⟩⟩
+example (rf : RecFrame) := Recursive.RecordedThunk.recordedFrame_of_invariant tables []
+  (inside one.scope) rf rfl one_invariant
+example := @Recursive.RecordedThunk.pushed_frame_invariant
+example := @Recursive.RecordedThunk.view_take_filter
+
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
