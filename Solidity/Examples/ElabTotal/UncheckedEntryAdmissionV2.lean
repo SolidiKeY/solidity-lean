@@ -1274,4 +1274,24 @@ private theorem entry_choice_then (C : Contract) [FreshNames] (ss : List RawStmt
     cases ho : Solidity.elabStmtsP C ss sc st memo <;>
       simpa only [entry_choice, hp, ho] using h
 
+/-- Empty input preserves the complete snapshot for original, plain v2, candidate and private choice. -/
+private theorem empty_entries_complete (C : Contract) [FreshNames]
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    Solidity.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    UncheckedEntryV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    UncheckedQuotRemProducerV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    entry_choice C [] sc st memo = .ok (([], st), memo) := by
+  have hp : UncheckedEntryV2.prepareEntry sc.unchecked [] = [] := by
+    cases sc.unchecked <;> simp [UncheckedEntryV2.prepareEntry, UncheckedEntryV2.prepareList]
+  have ho : Solidity.elabStmtsP C [] sc st memo = .ok (([], st), memo) := rfl
+  have hv : UncheckedEntryV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) := by
+    change Solidity.elabStmtsP C (UncheckedEntryV2.prepareEntry sc.unchecked []) sc st memo = _
+    rw [hp]; rfl
+  have hc : UncheckedQuotRemProducerV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) := by
+    change elabStmtsPWith C (UncheckedQuotRemProducerV2.elabStmtP C)
+      (UncheckedEntryV2.prepareEntry sc.unchecked []) sc st memo = _
+    rw [hp]; rfl
+  refine ⟨ho, hv, hc, ?_⟩
+  simp only [entry_choice, prepared_first, hc]
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
