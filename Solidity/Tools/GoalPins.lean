@@ -713,10 +713,10 @@ private def rememberInference (env : Environment) (task : Task) :
     return ⟨entry.result, rfl⟩
 private def foldedWithLabel
     (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label)
-    (t : Task) (ci : ConstantInfo) (args : List Task) : Except Error (Label × List Task) := do
-  let ty ← raw ci.levelParams 0 ci.type
+    (t : Task) (ci : ConstantInfo) (args : List Task) : Except Error (Label × List Task) :=
+  (raw ci.levelParams 0 ci.type).bind fun ty =>
   let next := if t.active.contains ci.name then [] else [template t ci ci.type]
-  pure (← mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty], args ++ next)
+  (mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty]).bind fun lab => pure (lab, args ++ next)
 private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
     (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
   let e := erase t.expression
@@ -1345,14 +1345,15 @@ termination_by structural tasks
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
   | 0, task, initial => pure ⟨.error .resource, by
       intro tree bs hd hb
-      simp [derive] at hd⟩
+      exact Except.noConfusion hd⟩
   | fuel + 1, task, initial => do
     let next ← query env fuel task
     match hn : next.val with
     | .error err => return ⟨.error err, by
         intro tree bs hd hb
         have hs := next.property.trans hn
-        simp [derive, hs, bind, Except.bind] at hd⟩
+        rw [derive, hs] at hd
+        exact Except.noConfusion hd⟩
     | .ok (lab, tasks) =>
       have hs := next.property.trans hn
       match hl : Streaming.framedLabel termLength (fun d e => termLength_eq e d)
@@ -1360,7 +1361,8 @@ termination_by structural tasks
       | none => return ⟨.error .unsupported, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          simp [Streaming.framedLabel, hh] at hl⟩
+          rw [Streaming.framedLabel, hh] at hl
+          exact Option.noConfusion hl⟩
       | some start => do
         let output ← feedChildren env push fuel (fun t before => feed env push fuel t before) tasks start
         return ⟨output.val, by
@@ -1368,7 +1370,7 @@ termination_by structural tasks
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
           have same : (Encoding.number head.length ++ head).foldl push initial = start :=
             Option.some.inj (by simpa only [Streaming.framedLabel, hh, Option.map_some] using hl)
-          simpa [he, ← same, List.foldl_append] using output.property trees tail hc ht⟩
+          simpa only [he, ← same, List.foldl_append] using output.property trees tail hc ht⟩
 termination_by structural fuel _ _ => fuel
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
