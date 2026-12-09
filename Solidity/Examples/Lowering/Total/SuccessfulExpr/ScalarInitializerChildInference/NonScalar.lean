@@ -35,6 +35,17 @@ example (C : Contract) [FreshNames] (sc : ElabScope) (locals : ECtx) (next : Nat
 example (C : Contract) [FreshNames] (locals : ECtx) :
     synth C locals.toNCtx (.newArr (.named "bytes") (.num 4)) = .error refusal :=
   synth_newArr C _ _ _
+-- Hence no capture of the new-array root succeeds.
+example (C : Contract) [FreshNames] (sc : ElabScope) (locals : ECtx) (next : Nat)
+    (memo : CallMemo) {out : SProg C × RawExpr} {locals' : ECtx} {next' : Nat}
+    {memo' : CallMemo} :
+    captureExpr C raw sc (locals, next) memo ≠ .ok ((out, (locals', next')), memo') :=
+  capture_no_success C _ _ sc locals next memo
+-- Declaration side: a scalar check of the hoisted memory local is refused.
+example (C : Contract) [FreshNames] (Γ : NCtx) (R : RefTy)
+    (bound : Γ.lookupTy (Var.ofName "mv") = some (.mem R)) (v : Val C Γ.ctx .uint) :
+    check C Γ .uint (.name "mv") ≠ .ok v :=
+  check_mem_name_refused C Γ _ "mv" R bound v
 
 -- Source root: `new uint256[](n)` infers the memory array from the named length equation.
 example : ∃ d, Typed.infer Γ (newSyn arrTy len) =
