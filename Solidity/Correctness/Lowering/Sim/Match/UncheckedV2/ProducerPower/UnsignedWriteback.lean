@@ -495,4 +495,55 @@ theorem preprocess_unsigned_power_actual [FreshNames] (C : Contract) (Γ : ECtx)
     ctx, get_run, wd, Option.any, Bool.false_eq_true, ↓reduceIte, List.nil_append]
   rfl
 
+/-- The versioned unsigned transparent entry composes actual recursive callbacks
+with placement and execution. Raw metadata and parsed intrinsic lookups remain
+separate; no opaque public selection or Source-slot equality is assumed. -/
+theorem unsigned_entry_execute_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (out input power : Idx names.toNCtx.ctx (.val .uint))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok out)
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true)
+    (state : State K names.toNCtx.ctx) :
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    (elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo :
+        Except String ((SProg K × (ECtx × Nat)) × CallMemo)).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = (do
+      fitCheck K names .uint destinationWidth
+        (lowBits width (.binop .powW (.name base) (.name exponent)))
+      let executed : TRes (Sigma (Out K state.H)) := do
+        let value ← (TypedPower.value (UnsignedNarrowing.ty width valid)
+          (.simple (.local input)) (.simple (.local power))).evalT state
+        pure ⟨names.toNCtx.ctx, ⟨state.setLocal out value, List.prefix_refl _⟩⟩
+      pure (.ok executed, (names, counter), memo)) := by
+  dsimp only
+  rw [preprocess_unsigned_power_actual K names destination base exponent
+    destinationWidth width exponentWidth counter destinationRows rows exponentRows
+    scope memo unchecked rawDestination rawBase rawExponent]
+  obtain ⟨body, pub⟩ : ∃ body, elabStmt1 K = elabStmt1With K body := ⟨_, by
+    unfold elabStmt1
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [pub]
+  exact unsigned_assignment_execute K names destination base exponent width destinationWidth
+    counter valid rows destinationRows rawBase rawDestination out input power
+    destinationType destinationIndex baseType baseIndex exponentType exponentIndex
+    body scope memo state
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
