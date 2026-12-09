@@ -92,7 +92,7 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @elabCallRet_hit_le _ C; have _ := @inlinedBody_ran _ C; have _ := @elabCallRet_ran _ C
   have _ := @fresh_spelling_inj; have _ := @freshCapture_ran; have _ := @calleeBody_keeps _ C
   have _ := @keeps_pure; have _ := @keeps_throw; have _ := @keeps_lift; have _ := @keeps_forIn
-  have _ := @keeps_freshCapture; have _ := @keeps_read
+  have _ := @keeps_freshCapture; have _ := @keeps_read; have _ := @renameStmts_keeps
   have _ := @lowerLoops_keeps; trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
