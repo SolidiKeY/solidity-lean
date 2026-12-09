@@ -103,11 +103,10 @@ example (rf : RecFrame) (h : rf ∈ nested.scope.recs.tail) :
   refine Recursive.RecordedThunk.recordedFrame_lookup_some _ _ _ _ ?_
   rw [List.mem_singleton.mp h]; rfl
 
-/-- Level 6 of the lazy thunk of `one`'s family pushes depth 5. -/
-example (stmt : List RawStmt → ElabM (SProg contract)) : True :=
+/-- The frame run for level 6 of `one`'s lazy thunk pushes depth 5 with `one`'s body. -/
+example (stmt : List RawStmt → ElabM (SProg contract)) :=
   letI : FreshNames := names
-  have := ((Recursive.RecordedThunk.unrolled_frame stmt one).2 5).2.1
-  trivial
+  ((Recursive.RecordedThunk.unrolled_frame stmt one).2 5).2
 
 /-- The empty request succeeds with a hand-built frame; a modified declaration
 is refused by the reader's guard. -/
@@ -119,7 +118,7 @@ example (r : Request) (rf : RecFrame) (d : FunDecl) (m : ModApp)
       some { d with mods := [m] }) : Recursive.recordedFrame tables [] r rf = none :=
   Recursive.RecordedThunk.recordedFrame_refused _ _ _ _ h (.inl rfl)
 
-/-- The remaining laws, at the controls' values. -/
+/-- The remaining laws: instances at the controls' values, then name checks. -/
 example : unreadable.scope.funs = [] := Recursive.RecordedThunk.frame_scope_funs unreadable
 example (o : ProductionOutput) := Recursive.RecordedThunk.recorded_success_iff
   (inside one.scope) recursive o
@@ -128,5 +127,12 @@ example := (Recursive.RecordedThunk.recordedFrame_none_iff tables [] (inside unr
 example := @Recursive.RecordedThunk.constructor_frame_never_pushed contract names
 example := @Recursive.RecordedThunk.self_frame_lowering contract names
 example := @Recursive.RecordedThunk.pushed_frame_correspondence
+example := @Recursive.RecordedThunk.pushed_frame_recorded
+example := @Recursive.RecordedThunk.recorded_thunk_levels contract
+/-- `f`'s lookup survives keeping a prefix and filtering the rest by a set holding `f`. -/
+example : Semantics.lookupBy "f" (contract.funs.take 1 ++
+    (contract.funs.drop 1).filter fun e => ["f"].contains e.1) =
+    Semantics.lookupBy "f" contract.funs :=
+  Recursive.RecordedThunk.lookup_take_filter "f" (fun g => ["f"].contains g) rfl _ 1
 
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
