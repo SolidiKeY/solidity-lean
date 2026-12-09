@@ -372,6 +372,72 @@ theorem source_resolved (Q : Source.Ctx) (L : List (String × Source.STy))
         (Source.Idx.ofGet? _ di dt) (Source.Idx.ofGet? _ ai ah)
         (.inl (integer_identity Q.env _)) := rfl
 
+
+/-- The actual fit check succeeds for the newly captured signed value at its
+own width. Caller names and metadata cannot shadow this newest binding. -/
+private theorem fit_capture_same [FreshNames] (C : Contract) (locals : ECtx)
+    (name : String) (bits : Nat) :
+    fitCheck C ((name, .val .int bits) :: locals) .int bits (.name name) = .ok () := by
+  have found : Semantics.lookupBy name ((name, .val .int bits) :: locals) =
+      some (.val .int bits) := by simp [Semantics.lookupBy]
+  have ty := UncheckedQuotRemProducerV2.raw_name_type C _ name .int bits [] found
+  simp [fitCheck, RawExpr.litVal?, ty, Nat.lt_irrefl]
+  rfl
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Actual repaired-helper placement and all four simulation guarantees for
+same-width signed locals. Both slot selection and emitted syntax are derived;
+fit checking and identity conversion are discharged. Public-entry selection and
+remaining conversion families are separate obligations, not exclusions here. -/
+theorem placed_simulates [FreshNames] {E : Source.Env} {R : List Source.STy} {M : Bool}
+    (names : List String) (scope : Option String) (locals : ECtx) {srcΓ : Source.RCtx}
+    (m : ContextMap srcΓ locals.toNCtx.ctx) (aligned : Aligned m)
+    (retained : locals.map Prod.fst = names)
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (target : State C locals.toNCtx.ctx)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (glob : diagramV3.globRel src.2 target) (frame : FrameRel G F target)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (operand dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (a d : String)
+    (ar : E.resolve names scope a = some (.loc operand.toNat))
+    (dr : E.resolve names scope d = some (.loc dest.toNat))
+    (am dm : List (String × Nat))
+    (ha : Semantics.lookupBy a locals = some (.val .int bits am))
+    (hd : Semantics.lookupBy d locals = some (.val .int bits dm))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : src.1.get operand = .int x hx)
+    (rc : ElabRec C) (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
+    let j := UncheckedNegationProducerV2.start C locals sc d a counter
+    let after : ECtx := (toString (Var.fresh "se" (j+1)),.val .int bits)::
+      (toString (Var.fresh "se" j),.val .uint 256)::locals
+    let run := fun n => (Source.execS G F n nps ph
+      (negationBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) dest operand
+        (.inl (integer_identity E _))) src.1).run (.nil,src.2)
+    ∃ program : Prog C locals.toNCtx.ctx (.val .int::.val .uint::locals.toNCtx.ctx),
+      UncheckedNegationProducerV2.placedRaw C rc bits d a sc locals counter memo =
+        .ok ((⟨_,program⟩,(after,j+2)),memo) ∧
+      (∀ n, (run n).1 ≠ .error .timeout →
+        diagramV3.Final m (.drop (.drop .refl)) (run n)
+          (program.runF (diagramV3.fuel n) target)) ∧
+      (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+      (∀ n, program.runF n target ≠ .error .diverge →
+        ∃ j, diagramV3.Final m (.drop (.drop .refl)) (run j) (program.runF n target)) ∧
+      (∀ n, ∃ post, program.runF n target = .ok post ∧ FrameRel G F post.st) := by
+  obtain ⟨input, out, readMap, destMap, placed⟩ := placed_from_source E names scope locals m
+    aligned retained operand dest a d ar dr bits bits counter valid am dm ha hd rc sc memo
+  dsimp only at placed ⊢
+  rw [fit_capture_same] at placed
+  simp only [bind, Except.bind, pure, Except.pure] at placed
+  refine ⟨_,placed,?_⟩
+  exact captures_simulates (R := R) (M := M) G F nps ph src target m related glob frame
+    bits valid operand dest input out readMap destMap (.inl (integer_identity E _))
+    x hx read (.fresh "se" (UncheckedNegationProducerV2.start C locals sc d a counter))
+    (.fresh "se" (UncheckedNegationProducerV2.start C locals sc d a counter+1))
+
+#print axioms placed_simulates
+
 #print axioms integer_identity
 #print axioms source_spelled
 #print axioms source_resolved
