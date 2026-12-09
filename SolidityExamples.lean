@@ -40,8 +40,6 @@ import Solidity.Examples.Benchmark.Bytes.HexDigit
 import Solidity.Examples.Benchmark.Bytes.SliceCopy
 import Solidity.Examples.Benchmark.Bytes.StringEquality
 import Solidity.Examples.Benchmark.Coin
-import Solidity.Examples.Benchmark.CorpusCensus
-import Solidity.Examples.Benchmark.CorpusStatement
 import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.DataStructures.BitMap
 import Solidity.Examples.Benchmark.DataStructures.EnumerableSet
@@ -175,6 +173,8 @@ import Solidity.Examples.Benchmark.Tokens.ERC721
 import Solidity.Examples.Benchmark.Tokens.ERC721Burnable
 import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.Benchmark.Tokens.SolmateERC20
+import Solidity.Examples.BenchmarkCorpus.CorpusCensus
+import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
