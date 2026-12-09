@@ -669,4 +669,229 @@ theorem erc7201_effectfulWrongArity (μ : ElabV2.Call → ElabScope → α) (sc 
   apply ElabKnotLaws.Hoist.erc7201BadArity_dispatch
   exact ⟨rfl, rfl, by decide⟩
 
+/-- `abi.encodePacked(())` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem packed_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodePacked" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inl rfl⟩
+
+/-- `string.concat((0,))` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem concat_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "string.concat" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inr (Or.inl rfl)⟩
+
+/-- `bytes.concat((x++,))` refuses before encoder callbacks or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem concat_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "bytes.concat" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.packedTupleRefusal_dispatch
+  exact ⟨rfl, Or.inr (Or.inr rfl)⟩
+
+/-- `abi.encode(())` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encode((0,))` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encode((x++,))` refuses before standard encoding or tuple effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem standard_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encode" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.standardTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(())` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector((0,))` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector((x++,), y++)` refuses at the tuple selector before remaining effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selector_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(0, ())` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(0, (0,))` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSelector(0, (x++,), y++)` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem selectorPayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSelector" [.num 0, .tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.selectorPayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl⟩
+
+/-- `abi.encodeWithSignature("f()", ())` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- `abi.encodeWithSignature("f()", (0,))` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- `abi.encodeWithSignature("f()", (x++,), y++)` preserves marks then refuses at the first payload.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem signaturePayload_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.signaturePayloadTupleRefusal_dispatch
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- `#bytesIndex((),0,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [], .num 0, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#bytesIndex((0,),1,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [.num 0], .num 1, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#bytesIndex((x++,),0,32)` refuses the tuple base before subsequent effects.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem bytesIndex_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#bytesIndex" [.tuple [.incDec .postInc (.name "x")], .num 0, .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.bytesIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceIndex(0,32,(),32)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.num 0, .num 32, .tuple [], .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceIndex(0,32,(0,),32)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.num 0, .num 32, .tuple [.num 0], .num 32]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceIndex(x++,32,(y++,),z++)` refuses the tuple index before capture or addition.
+The arbitrary measure and full run equality retain refusal outcomes and state. -/
+theorem sliceIndex_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceIndex" [.incDec .postInc (.name "x"), .num 32, .tuple [.incDec .postInc (.name "y")], .incDec .postInc (.name "z")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceIndexTupleRefusal_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

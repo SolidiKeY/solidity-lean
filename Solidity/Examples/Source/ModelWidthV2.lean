@@ -929,4 +929,99 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms signedComplement_agrees
 #print axioms evalCarrier_signedComplement_model
 
+/-- Actual model bitwise results on full words, including values above uint7 range. -/
+example : Bitwise.and.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨128, by decide⟩ := rfl
+example : Bitwise.or.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨200, by decide⟩ := rfl
+example : Bitwise.xor.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨72, by decide⟩ := rfl
+
+/-- Bitwise children retain the actual pipeline-dependent failure effects. -/
+def bitwiseOrder (E : Solidity.Source.Env) : Expr E [uint7] uint7 :=
+  .binary .bitXor (.assign .here (.integer (.int 200 (by decide))))
+    (.binary .div (.integer (.int 1 (by decide))) (.integer (.int 0 (by decide))))
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms unsignedBitwise_agrees
+#print axioms evalCarrier_unsignedBitwise_model
+
+/-- A uint7 annotation does not mask a full-carrier shift or its RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.assign .here (.integer (.int 200 (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [uint7] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 400 (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- The extra pair tick prevents either child from running at fuel one. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (a b : Expr E Γ uint7) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G F 1 (.power a b rfl)).run initial = (.error .timeout, initial) := rfl
+
+#print axioms evalCarrier_shift_run
+#print axioms evalCarrier_power_run
+
+/-- Actual model left shift retains all256 carrier bits, not metadata bits. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨400, by decide⟩ := rfl
+
+/-- The actual operator's large-amount branch returns zero. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨256, by decide⟩ =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata imposes no extra input restriction on this carrier law. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (a : Value D (.integer ⟨false, 0⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v, unsignedShiftLeftModel (toModel ⟨false, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shl k.val.toNat a =
+        .ok (ofModel ⟨false, 0⟩ v) := unsignedShiftLeft_agrees 0 checked a k
+
+#print axioms unsignedShiftLeft_agrees
+
+/-- A large shift amount can itself write an out-of-metadata value; zero result
+must retain that write under either actual pipeline. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [uint7] uint7)
+        (.assign .here (.integer (.int 256 (by decide)))) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 256 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedCarrier_amount
+#print axioms evalCarrier_unsignedShiftLeft_model
+
+/-- A Source count outside the uint carrier range is represented without loss
+of left-shift behavior, rather than wrapped modulo256 bits. -/
+example : leftShiftAmount (2^256 + 1) = ⟨256, by decide⟩ := rfl
+example : unsignedShiftLeftModel ⟨200, by decide⟩ (leftShiftAmount (2^256 + 1)) =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Small counts remain exact. -/
+example : leftShiftAmount 1 = ⟨1, by decide⟩ := rfl
+
+#print axioms unsignedShiftLeft_count
+#print axioms unsignedShiftLeft_nat_agrees
+
+/-- Actual legacy constant evaluation admits a count beyond the uint carrier;
+the resulting left shift is zero in both pipelines. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [] uint7)
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_unsignedShiftLeft_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2
