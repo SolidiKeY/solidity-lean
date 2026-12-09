@@ -534,4 +534,175 @@ def decodeHeap (H : HTy) (objects : List MemoryObject) : Option (Heap H) := deco
 theorem decodeHeap_encode (H : HTy) (heap : Heap H) :
     decodeHeap H (encodeHeap H heap) = some heap := decodeObjects_encode H heap
 
+/-- Untrusted storage-path data retains dynamic/fixed tags and exact key kinds. -/
+inductive StoragePath where
+  | nil
+  | field (name : Name) (memberType : Ty) (tail : StoragePath)
+  | at (index : Primitive) (tail : StoragePath)
+  | atF (index : Primitive) (tail : StoragePath)
+  | key (value : Primitive) (tail : StoragePath)
+  deriving Repr, DecidableEq
+
+def encodePath : {T U : Ty} → Path T U → StoragePath
+  | _, _, .nil => .nil
+  | _, _, @Path.field _ f T _ _ p => .field f T (encodePath p)
+  | _, _, .at i p => .at (encodePrim .uint i) (encodePath p)
+  | _, _, .atF i p => .atF (encodePrim .uint i) (encodePath p)
+  | _, _, @Path.key K _ _ k p => .key (encodePrim K k) (encodePath p)
+
+/-- Decode only the intrinsic Path conditions. Array indices are unchecked by Path. -/
+def decodePath : StoragePath → (T U : Ty) → Option (Path T U)
+  | .nil, T, U => if h : T = U then some (h ▸ Path.nil) else none
+  | .field f V tail, .ref (.struct s), U =>
+    if h : Semantics.lookupBy f (Semantics.structDef s) = some V then
+      (decodePath tail V U).map (Path.field h)
+    else none
+  | .at i tail, .ref (.array E), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.at i p)
+  | .atF i tail, .ref (.fixed E _), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.atF i p)
+  | .key k tail, .ref (.mapping K V), U => do
+    let k ← decodePrim K k
+    let p ← decodePath tail V U
+    pure (.key k p)
+  | _, _, _ => none
+
+/-- Every path reconstructs, including paths whose later storage access fails. -/
+theorem decodePath_encode {T U : Ty} (p : Path T U) :
+    decodePath (encodePath p) T U = some p := by
+  induction p with
+  | nil => simp only [encodePath, decodePath, dite_true]
+  | field h p ih => simp only [encodePath, decodePath, h, dite_true, ih, Option.map_some]
+  | «at» i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | atF i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | key k p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Explicit root/type identity; proofs and the original typed reference are not payloads. -/
+structure StorageReference where
+  root : Name
+  rootType : Ty
+  path : StoragePath
+  deriving Repr, DecidableEq
+
+def encodeReference {C : Contract} {U : Ty} (r : SRef C U) : StorageReference :=
+  ⟨r.root, r.ty, encodePath r.path⟩
+
+def decodeReference (C : Contract) (U : Ty) (r : StorageReference) : Option (SRef C U) :=
+  if h : C.rootType r.root = some r.rootType then
+    (decodePath r.path r.rootType U).map (fun p => ⟨r.root, h, p⟩)
+  else none
+
+/-- Root names, root types and every path segment survive reconstruction. -/
+theorem decodeReference_encode {C : Contract} {U : Ty} (r : SRef C U) :
+    decodeReference C U (encodeReference r) = some r := by
+  cases r with
+  | mk root h p =>
+    simp only [encodeReference, decodeReference, h, dite_true, decodePath_encode, Option.map_some]
+
+def decodeOptional (decode : α → Option β) : Option α → Option (Option β)
+  | none => some none
+  | some a => (decode a).map some
+
+theorem decodeOptional_map (encode : α → β) (decode : β → Option α)
+    (inverse : ∀ a, decode (encode a) = some a) (v : Option α) :
+    decodeOptional decode (v.map encode) = some v := by
+  cases v with
+  | none => rfl
+  | some a => simp only [Option.map_some, decodeOptional, inverse]
+
+/-- Every local kind is retained, including unset references and saved whole worlds. -/
+inductive LocalValue where
+  | value (value : Primitive)
+  | alias (value : Option StorageReference)
+  | memory (value : Option MemoryValue)
+  | old (value : StorageCodec.Fields)
+  | oldNet (value : List (Int × Int))
+  | kint (value : Int)
+
+def encodeLocal {C : Contract} {H : HTy} : (t : LTy) → t.TDenote C H → LocalValue
+  | .val p, v => .value (encodePrim p v)
+  | .alias _, v => .alias (v.map encodeReference)
+  | .mem R, v => .memory (v.map (encodeMemoryValue (.ref R)))
+  | .old, v => .old (StorageCodec.encodeFields v)
+  | .oldNet, v => .oldNet (encodeLedger v)
+  | .kint, v => .kint v
+
+def decodeLocal (C : Contract) (H : HTy) : (t : LTy) → LocalValue → Option (t.TDenote C H)
+  | .val p, .value v => decodePrim p v
+  | .alias R, .alias v => decodeOptional (decodeReference C (.ref R)) v
+  | .mem R, .memory v => decodeOptional (decodeMemoryValue H (.ref R)) v
+  | .old, .old v => StorageCodec.decodeFields v C.vars
+  | .oldNet, .oldNet v => decodeLedger v
+  | .kint, .kint v => some v
+  | _, _ => none
+
+/-- Reconstruction covers arbitrary locals, not just initialized generated-program locals. -/
+theorem decodeLocal_encode {C : Contract} {H : HTy} (t : LTy) (v : t.TDenote C H) :
+    decodeLocal C H t (encodeLocal t v) = some v := by
+  cases t with
+  | val p => exact decodePrim_encodePrim p v
+  | alias R => exact decodeOptional_map _ _ decodeReference_encode v
+  | mem R => exact decodeOptional_map _ _ (decodeMemoryValue_encode (.ref R)) v
+  | old => exact StorageCodec.decodeFields_encode v
+  | oldNet => exact decodeLedger_encodeLedger v
+  | kint => rfl
+
+def encodeEnvironment {C : Contract} {H : HTy} : (Γ : Ctx) → TEnv C H Γ → List LocalValue
+  | [], _ => []
+  | t :: Γ, v => encodeLocal t v.1 :: encodeEnvironment Γ v.2
+
+def decodeEnvironment (C : Contract) (H : HTy) : (Γ : Ctx) → List LocalValue → Option (TEnv C H Γ)
+  | [], [] => some ()
+  | t :: Γ, v :: vs => do
+    let v ← decodeLocal C H t v
+    let vs ← decodeEnvironment C H Γ vs
+    pure (v, vs)
+  | _, _ => none
+
+theorem decodeEnvironment_encode {C : Contract} {H : HTy} : (Γ : Ctx) → (v : TEnv C H Γ) →
+    decodeEnvironment C H Γ (encodeEnvironment Γ v) = some v
+  | [], () => rfl
+  | t :: Γ, (v, vs) => by
+    simp only [encodeEnvironment, decodeEnvironment, decodeLocal_encode,
+      decodeEnvironment_encode Γ vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Complete raw State fields. Type syntax is explicit data, not a typed-state payload.
+Wire encoding and authentication of contract/context/type identities remain separate. -/
+structure StateData where
+  storage : StorageCodec.Fields
+  heapTypes : HTy
+  objects : List MemoryObject
+  locals : List LocalValue
+  net : List (Int × Int)
+  selfBalance : Int
+  tx : Transaction
+
+def encodeState {C : Contract} {Γ : Ctx} (s : State C Γ) : StateData :=
+  ⟨StorageCodec.encodeFields s.storage, s.H, encodeHeap s.H s.heap,
+   encodeEnvironment Γ s.env, encodeLedger s.net, s.selfBalance.val, encodeTx s.tx⟩
+
+def decodeState (C : Contract) (Γ : Ctx) (s : StateData) : Option (State C Γ) := do
+  let storage ← StorageCodec.decodeFields s.storage C.vars
+  let heap ← decodeHeap s.heapTypes s.objects
+  let env ← decodeEnvironment C s.heapTypes Γ s.locals
+  let net ← decodeLedger s.net
+  let balance ← decodeWord s.selfBalance
+  let tx ← decodeTx s.tx
+  pure ⟨storage, s.heapTypes, heap, env, net, balance, tx⟩
+
+/-- Universal full-State reconstruction, with no generated-state or well-formedness premise. -/
+theorem decodeState_encode {C : Contract} {Γ : Ctx} (s : State C Γ) :
+    decodeState C Γ (encodeState s) = some s := by
+  cases s
+  simp only [encodeState, decodeState, StorageCodec.decodeFields_encode,
+    decodeHeap_encode, decodeEnvironment_encode, decodeLedger_encodeLedger,
+    decodeWord_value, decodeTx_encodeTx, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
 end Solidity.Tools.DifferentialObservationV2.Codec
