@@ -1,4 +1,4 @@
-import Solidity.Source.ArrayMutation.V1
+import Solidity.Source.ArrayMutation
 
 namespace Solidity.Examples.Source.ArrayMutationV1
 open Solidity.Source Solidity.Source.EM

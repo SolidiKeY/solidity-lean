@@ -91,8 +91,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/Agreement/Primitive.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Agreement/Locals.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Agreement/NormalStatement.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Source/ArrayMutation/V1.lean` | [array-mutation-v1.md](source-definitions.d/array-mutation-v1.md) |  |
-| `Examples/Source/ArrayMutationV1.lean` | [array-mutation-v1.md](source-definitions.d/array-mutation-v1.md) |  |
+| `Source/ArrayMutation.lean` | [array-mutation.md](source-definitions.d/array-mutation.md) |  |
+| `Examples/Source/ArrayMutationV1.lean` | [array-mutation.md](source-definitions.d/array-mutation.md) |  |
 | `Source/MonetaryFit.lean` | [balances-fit.md](source-definitions.d/balances-fit.md) |  |
 | `Source/InferHelpers.lean` | [infer-helpers.md](source-definitions.d/infer-helpers.md) |  |
 | `Source/ModelWidthV2.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
