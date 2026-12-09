@@ -658,6 +658,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
