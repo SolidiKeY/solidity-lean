@@ -141,6 +141,7 @@ example : (Prog.runT State.exampleStore (sol[StandardExample]{ delete values[0];
 #print axioms declTuple_compose
 /-- An alias declaration from an existing storage root succeeds. -/
 example : (Prog.runT State.exampleStore (sol[StandardExample]{ Person storage p = alice; })).isOk = true := by decide +kernel
+#print axioms storageVar_ok
 #print axioms storageVar_compose_total
 #print axioms storageVar_compose
 #print axioms storageInit_compose_total

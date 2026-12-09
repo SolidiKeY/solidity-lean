@@ -379,7 +379,9 @@ theorem storageVar_compose_total (Rel : (pair).Relation)
   (pair).compose_total Rel hcases
 
 /-- Agreement removes mixed outcomes only when the caller proves it locally. -/
-theorem storageVar_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+theorem storageVar_compose (Rel : (pair).Relation)
+    (ha : StorageVarAgree (R := R) (M := M) (k := k) G F n nps ph ops path calls
+      l outer st τ pre ρ σ hpre)
     (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
       Rel (.error w, after) (.error e))
     (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
