@@ -20,6 +20,7 @@ import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
 import Solidity.Examples.Backend.BytesFullMachine.TerminalLifetime
+import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -672,6 +673,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
