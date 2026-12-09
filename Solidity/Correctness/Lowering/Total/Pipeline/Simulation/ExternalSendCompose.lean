@@ -205,5 +205,31 @@ theorem compose
                   simpa only [hw, hc, finish, restore, ok_bind, agreed.1] using
                     hb (σ.canPay addr amt) (after.1, next.2) _ (sendT σ pv addr amt)
                       agreed.2 (sendT_st σ pv addr amt)
+
+/-- A raw payment-callback failure, without delegation to `PaymentStep`.
+Each target operand outcome has a local halt/payment-state bridge. The parent
+retains any horizon transport needed to relate canonical payment successors. -/
+theorem compose_pay_failure (why : AssumptionV2.Halt E) (after : SrcState E Γ)
+    (hpay : (ops.pay path a v).run st = (.error why, after))
+    (hr : ∀ e, r.evalT σ = .error e → Halts why after e)
+    (ha : ∀ addr e, r.evalT σ = .ok addr → value.evalT σ = .error e → Halts why after e)
+    (hp : ∀ addr amt, r.evalT σ = .ok addr → value.evalT σ = .ok amt →
+      Failed why after (if σ.canPay addr amt then σ.pay addr amt.1 else σ))
+    (hh : ∀ why after e, Halts why after e → Rel (.error why, after) (.error e))
+    (he : ∀ why after paid b (o : Solidity.Out C σ.H Γi), Failed why after paid →
+      o.st = paid.setLocal pv b → Rel (.error why, after) (.ok o)) :
+    Rel ((ExpressionStep.run G F n known ops path (.send a v)).run st)
+      ((Solidity.Stmt.send pv r value full).runR σ) := by
+  rw [source_send_run, hpay, send_runR, send_eq]
+  cases hi : r.evalT σ with
+  | error e => simpa only [error_bind] using hh why after e (hr e hi)
+  | ok addr =>
+    simp only [ok_bind]
+    cases hj : value.evalT σ with
+    | error e => simpa only [error_bind] using hh why after e (ha addr e hi hj)
+    | ok amt =>
+      simpa only [ok_bind] using he why after _ (σ.canPay addr amt) (sendT σ pv addr amt)
+        (hp addr amt hi hj) (sendT_st σ pv addr amt)
+
 end Compose
 end Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose

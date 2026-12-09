@@ -150,6 +150,46 @@ theorem separating_halt (x : Address) (w : Word) (middle after : SrcState E Γ)
     why next global hr ha hc, ?_, ?_⟩
   · rw [send_runR, send_eq, ir, ia]; rfl
   · rw [send_runR, send_eq, ir, ia]; intro h; cases h
+
+/-- Raw `pay` failure composes without a delegation equation, preserving its
+entire Source error state and the target's actual output/payment binding. -/
+theorem compose_raw_pay_failure (why : AssumptionV2.Halt E) (after : SrcState E Γ)
+    (addr amt : PrimTy.uint.Denote)
+    (hpay : (ops.pay path a v).run st = (.error why, after))
+    (ir : r.evalT σ = .ok addr) (ia : value.evalT σ = .ok amt) :
+    (ExpressionStep.run G F n known ops path (.send a v)).run st = (.error why, after) ∧
+    (Solidity.Stmt.send pv r value full).runR σ = .ok (sendT σ pv addr amt) ∧
+    (sendT σ pv addr amt).st =
+      (if σ.canPay addr amt then σ.pay addr amt.1 else σ).setLocal pv (σ.canPay addr amt) := by
+  have result := compose_pay_failure ops path a v st G F n known pv r value full σ
+    (fun s t => s = (.error why, after) ∧ ∃ o, t = .ok o)
+    (fun _ _ _ => False) (fun why' after' _ => why' = why ∧ after' = after)
+    why after hpay
+    (fun e h => by rw [ir] at h; cases h)
+    (fun addr' e _ h => by rw [ia] at h; cases h)
+    (fun _ _ _ _ => ⟨rfl, rfl⟩)
+    (fun _ _ _ h => h.elim)
+    (fun why' after' _ _ o h _ => by
+      rcases h with ⟨rfl, rfl⟩; exact ⟨rfl, o, rfl⟩)
+  refine ⟨result.1, ?_, sendT_st σ pv addr amt⟩
+  rw [send_runR, send_eq, ir, ia]; rfl
+
+/-- A raw failing pay callback and successful payment successor are distinct.
+The successor's success follows from individual receiver/amount/address steps;
+a same-record delegation equation cannot be assumed without transport. -/
+theorem separating_raw_pay (why : AssumptionV2.Halt E) (failed : SrcState E Γ)
+    (x : Address) (w : Word) (middle after : SrcState E Γ)
+    (out : Outcome) (next : Locals E.layout []) (global : St E)
+    (raw : (ops.pay path a v).run st = (.error why, failed))
+    (hr : receiver ops path a st = (.ok x, middle))
+    (ha : amount ops path v middle = (.ok w, after))
+    (hc : (ops.address (path ++ [2]) x w [] false).run (L0 E, after.2) =
+      (.ok out, (next, global))) :
+    (ops.pay path a v).run st ≠ (PaymentStep.run ops path a v).run st := by
+  have neq : (Except.error why, failed) ≠ (Except.ok out, (after.1, global)) := by
+    intro h
+    cases (congrArg Prod.fst h)
+  simpa only [raw, payment_run, hr, ha, hc, restore] using neq
 end Compose
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
