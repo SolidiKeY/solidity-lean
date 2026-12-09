@@ -358,4 +358,11 @@ theorem modifiedKnotF_unaryCertified (C : Contract)
       (unaryCallCertified C op f args sc (fun i sc' _ => k i sc')).val :=
   modifiedKnotF_unaryCall C (fun i sc' => (k i sc').val) op f args sc
 
+/-- Block certification preserves the actual modified functional as a whole action. -/
+theorem modifiedKnotF_blockCertified (C : Contract) (ss : List RawStmt)
+    (sc : ElabScope) (k : CertifiedKnot (OutputBound C)) :
+    modifiedKnotF C (erase (OutputBound C) k) (.stmt (.block ss)) sc =
+      (blockCertified C ss sc (fun i scope _ => k i scope)).val :=
+  modifiedKnotF_block C ss sc (erase (OutputBound C) k)
+
 end Solidity.ModifiedCallbackClosureV2

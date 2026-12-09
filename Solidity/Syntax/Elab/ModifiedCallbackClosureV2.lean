@@ -515,4 +515,15 @@ def unaryCallCertified [FreshNames] (C : Contract) (op : UnOp) (f : String)
   intro _ st memo out st' memo' run
   exact result sc st memo out st' memo' run
 
+/-- Package the complete descended block action. Its statement certificate is
+trivial; child actions and all their state/error effects are retained exactly. -/
+def blockCertified (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.stmt (.block ss)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i scope action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.stmt (.block ss)) //
+      OutputBound C (.stmt (.block ss)) sc action} :=
+  ⟨blockAction C ss sc (fun i scope h => (recur i scope h).val), trivial⟩
+
 end Solidity.ModifiedCallbackClosureV2

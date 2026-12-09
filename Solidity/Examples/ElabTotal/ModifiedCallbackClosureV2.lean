@@ -967,4 +967,13 @@ theorem capturedNegation (st : ECtx × Nat) (memo : CallMemo) :
 
 end UnaryCapture
 
+/-- Certified empty blocks preserve both mutable layers without requesting a child. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (k : CertifiedKnot (OutputBound C))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    modifiedKnotF C (erase (OutputBound C) k) (.stmt (.block [])) sc st memo =
+      .ok (([], st), memo) := by
+  rw [modifiedKnotF_blockCertified]
+  cases st
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls
