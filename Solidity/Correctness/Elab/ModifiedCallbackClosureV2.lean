@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.KnotV2
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -210,5 +211,25 @@ theorem modifiedKnotF_checked (C : Contract) (o : OFMode) (ss : List RawStmt)
   cases ‹Option OFMode› with
   | none => rfl
   | some prior => cases prior <;> cases o <;> rfl
+
+/-- Actual hoist entry correspondence for every callback family and reader.
+No recursive callback or successful-run premise is used. -/
+theorem modifiedKnotF_atomicHoist (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : AtomicHoist)
+    (sc : ElabScope) :
+    modifiedKnotF C k (.hoist a.expr) sc = atomicHoistAction C a := by
+  change hoistWith C (ElabAgree.callBodyRec C k) a.expr sc = _
+  cases a with
+  | num n => rw [AtomicHoist.expr, Correctness.Lowering.Sim.hoist_num]; rfl
+  | name x => rfl
+  | bool b => rfl
+  | env key => rfl
+
+/-- The concrete tuple refusal is the complete modified functional action. -/
+theorem modifiedKnotF_tupleHoist (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.tuple args)) sc = tupleHoistAction C args := by
+  rfl
 
 end Solidity.ModifiedCallbackClosureV2

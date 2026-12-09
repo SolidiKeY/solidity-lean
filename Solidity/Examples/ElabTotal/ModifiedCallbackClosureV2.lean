@@ -341,4 +341,51 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   rw [h, modifiedKnotF_checked]
   rfl
 
+/-- Arbitrary callbacks cannot affect actual atomic public-step hoists;
+reader, context, counter and memo are all retained without normalization. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (a : AtomicHoist) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).hoistCall a.expr sc st memo =
+      .ok ((([], a.expr), st), memo) := by
+  have h := congrFun (step_correspondence C k) (.hoist a.expr)
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist a.expr) sc st memo = _
+  rw [h, modifiedKnotF_atomicHoist]
+  rfl
+
+/-- Even arbitrary tuple elements and callbacks preserve the exact production
+refusal; no element callback is evaluated before this error. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).hoistCall (.tuple args) sc st memo =
+      .error "a tuple is the right-hand side of a tuple assignment or of a `return`" := by
+  have h := congrFun (step_correspondence C k) (.hoist (.tuple args))
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.tuple args)) sc st memo = _
+  rw [h, modifiedKnotF_tupleHoist]
+  rfl
+
+/-- The internal certificate transfers to the actual public-step output. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (a : AtomicHoist) (sc : ElabScope) (st st' : ECtx × Nat)
+    (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : (UncheckedPublicEntryV2.step C k).hoistCall a.expr sc st memo =
+      .ok ((out, st'), memo')) :
+    ElabCallHeight.height out.2 ≤ ElabCallHeight.height a.expr := by
+  have eq := congrFun (step_correspondence C k) (.hoist a.expr)
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist a.expr) sc st memo = _ at h
+  rw [eq, modifiedKnotF_atomicHoist] at h
+  exact atomicHoistAction_height C a st st' memo memo' out h
+
+/-- The refusal certificate also transfers through the exact public functional;
+this success implication does not suppress the unconditional error control. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (args : List RawExpr) (sc : ElabScope) (st st' : ECtx × Nat)
+    (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : (UncheckedPublicEntryV2.step C k).hoistCall (.tuple args) sc st memo =
+      .ok ((out, st'), memo')) :
+    ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.tuple args) := by
+  have eq := congrFun (step_correspondence C k) (.hoist (.tuple args))
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.tuple args)) sc st memo = _ at h
+  rw [eq, modifiedKnotF_tupleHoist] at h
+  exact tupleHoistAction_height C args st st' memo memo' out h
+
 end Solidity.ModifiedCallbackClosureV2.Controls
