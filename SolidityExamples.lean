@@ -611,11 +611,13 @@ import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.History
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryElements
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
