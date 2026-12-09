@@ -1290,7 +1290,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
   split <;> simp only [Nat.lt_irrefl, ↓reduceIte] <;> rfl
 
 /-- The non-native uint248 base accepts a full-word exponent: 20 squared returns
-400 while the wider destination and every other state field are preserved. -/
+400 in the wider destination, with every other state field preserved. -/
 example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C []) :
