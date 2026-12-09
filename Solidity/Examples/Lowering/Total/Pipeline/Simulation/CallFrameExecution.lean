@@ -96,7 +96,7 @@ example : True := by
   have := @SourceCall.family_body_nil; have := @SourceCall.family_timeout
   have := @IntrinsicCall.unrolled_frame; have := @IntrinsicCall.call_halt
   have := @IntrinsicCall.exit_flag; have := @IntrinsicCall.exit_none
-  have := @IntrinsicCall.exit_val; have := @IntrinsicCall.exit_rets
+  have := @IntrinsicCall.exit_val; have := @IntrinsicCall.exit_rets; have := @related
   trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
