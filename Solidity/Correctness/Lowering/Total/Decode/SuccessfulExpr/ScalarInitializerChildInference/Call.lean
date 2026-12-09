@@ -190,7 +190,7 @@ theorem internal_annotation {ts : Syn (.list .expr)} (da : TypedArgs Γ ts σs)
   exact ⟨rfl, rfl, fun path => (Expr.internalCall_at ..).trans (Args.convert_at ..)⟩
 
 open AnnotatedExpr in
-/-- The annotated builtin keeps the unconverted arguments (`Expr.eval_builtin` converts). -/
+/-- The annotated builtin's term is the inferred root's; arguments stay unconverted. -/
 theorem builtin_annotation {ts : Syn (.list .expr)} {b : Source.Builtin} {feature : String}
     {τ : STy} (da : TypedArgs Γ ts σs) (hr : Γ.resolve f = some (.builtin b))
     (hst : b.status = .admitted feature) (hτ : b.callTy Γ.isBase Γ.mapFree σs = some τ)
@@ -283,9 +283,9 @@ theorem root_refused_decl {a : Syn .expr} (refused : Typed.infer (S.at L) a = no
     · rfl
   · rfl
 
-/-- What an actual capture run of the unchanged initializer fixes once its root has Source
-type `σ`: the exact producer outcome, and the verdict of `T z = …` both as written and over
-any name the capture returns, whose slot has the initializer's own type. -/
+/-- An actual capture run of the unchanged initializer whose root has Source type `σ`: the
+exact producer outcome, and the Source verdict of `T z = …` as written and over a returned name
+bound at `σ`. That the produced slot corresponds to `σ` (`RetainedContext`) is not claimed. -/
 def CaptureResult (C : Contract) [FreshNames] (e : RawExpr) (a : Syn .expr) (σ : STy)
     (locals : ECtx) (next : Nat) (out : SProg C × RawExpr) (locals1 : ECtx) (next1 : Nat) : Prop :=
   Outcome C e locals next out locals1 next1 ∧
