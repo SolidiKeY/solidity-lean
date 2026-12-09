@@ -344,6 +344,85 @@ def ReturnedFrame {C : Contract} [FreshNames] (sc : ElabScope)
       { call with s := call.s.withPanics } else call],
       mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets)
 
+/-- `CheckedFrameThunk` together with the exact frame input family that was used:
+every unrolled level is the checked base input with only depth and below replaced. -/
+def RecordedFrameThunk {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C)) (names : List Var)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C) : Prop :=
+  ∃ (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (output : RecursiveFrameOutput C F),
+    runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) = .ok output ∧
+    (input (recDepth - 1) (fun _ => Prog.recBase)).placementNames = names ∧
+    event = FirstFrameEvent.ofFrame event.declaration event.callerIndex event.contractIndex
+      event.«renaming» event.loweringScope event.beforeLower event.afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) output ∧
+    thunk = recursiveFrameThunk stmt input ∧
+    ∀ n below, input n below =
+      { input (recDepth - 1) (fun _ => Prog.recBase) with depth := n, below := below }
+
+/-- The actual assembled recursive call contains the recorded lazy thunk. -/
+def RecordedAssembledFrame {C : Contract} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C)) (f : String)
+    (Γ : NCtx) {ps : Ctx} (args : Args C Γ.ctx ps)
+    (call : SStmt C) (event : FirstFrameEvent C) : Prop :=
+  ∃ (slots out : Ctx) (ret : CallRet Γ.ctx slots out) (thunk : Unit → Prog C (slots ++ ps) (slots ++ ps)),
+    RecordedFrameThunk stmt (ret.names ++ args.names) thunk event ∧
+    call = .of Γ (.callRec f recDepth args ret thunk)
+
+/-- `ReturnedFrame` with the recorded frame input family. -/
+def RecordedReturnedFrame {C : Contract} [FreshNames] (sc : ElabScope)
+    (stmt : List RawStmt → ElabM (SProg C)) (f : String)
+    (result : CallResult C) (event : FirstFrameEvent C) : Prop :=
+  ∃ (Γ : NCtx) (ps : Ctx) (args : Args C Γ.ctx ps)
+    (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy)) (call : SStmt C),
+    RecordedAssembledFrame stmt f Γ args call event ∧ args.separated Γ.names = true ∧
+    result = ([if sc.retainFailureData && sc.top then
+      { call with s := call.s.withPanics } else call],
+      mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets)
+
+/-- Forgetting the family law recovers the published checked thunk. -/
+theorem RecordedFrameThunk.checked {C : Contract} {F : Ctx} [FreshNames]
+    {stmt : List RawStmt → ElabM (SProg C)} {names : List Var}
+    {thunk : Unit → Prog C F F} {event : FirstFrameEvent C}
+    (h : RecordedFrameThunk stmt names thunk event) :
+    CheckedFrameThunk stmt names thunk event := by
+  obtain ⟨input, output, hr, hn, he, ht, _⟩ := h
+  exact ⟨input, output, hr, hn, he, ht⟩
+
+/-- Forgetting the family law recovers the published returned frame. -/
+theorem RecordedReturnedFrame.returned {C : Contract} [FreshNames] {sc : ElabScope}
+    {stmt : List RawStmt → ElabM (SProg C)} {f : String}
+    {result : CallResult C} {event : FirstFrameEvent C}
+    (h : RecordedReturnedFrame sc stmt f result event) :
+    ReturnedFrame sc stmt f result event := by
+  obtain ⟨Γ, ps, args, mret, mrets, call, ⟨slots, out, ret, thunk, ht, hc⟩, hs, hr⟩ := h
+  exact ⟨Γ, ps, args, mret, mrets, call, ⟨slots, out, ret, thunk, ht.checked, hc⟩, hs, hr⟩
+
+/-- The recorded input is the family's unrolled base; only then are its depth
+and below read off as `recDepth - 1` and `Prog.recBase`. -/
+theorem RecordedFrameThunk.base {C : Contract} {F : Ctx} [FreshNames]
+    {stmt : List RawStmt → ElabM (SProg C)} {names : List Var}
+    {thunk : Unit → Prog C F F} {event : FirstFrameEvent C}
+    (h : RecordedFrameThunk stmt names thunk event) :
+    event.frameInput.depth = recDepth - 1 ∧
+    event.frameInput.below = fun _ => Prog.recBase := by
+  obtain ⟨input, output, _, _, he, _, hfamily⟩ := h
+  rw [he]
+  change (input (recDepth - 1) (fun _ => Prog.recBase)).depth = recDepth - 1 ∧
+    (input (recDepth - 1) (fun _ => Prog.recBase)).below = fun _ => Prog.recBase
+  rw [hfamily]
+  exact ⟨rfl, rfl⟩
+
+/-- Every present returned event has the recorded base depth and below. -/
+theorem RecordedReturnedFrame.base {C : Contract} [FreshNames] {sc : ElabScope}
+    {stmt : List RawStmt → ElabM (SProg C)} {f : String}
+    {result : CallResult C} {event : FirstFrameEvent C}
+    (h : RecordedReturnedFrame sc stmt f result event) :
+    event.frameInput.depth = recDepth - 1 ∧
+    event.frameInput.below = fun _ => Prog.recBase := by
+  obtain ⟨_, _, _, _, _, _, ⟨_, _, _, _, ht, _⟩, _, _⟩ := h
+  exact ht.base
+
 private def ResultPost {C : Contract} {α : Type} (sc : ElabScope)
     (Q : α → FirstFrameEvent C → Prop)
     (action : ElabM (α × Option (FirstFrameEvent C))) : Prop :=
@@ -564,8 +643,8 @@ private theorem resultPost_assemble {C : Contract} [FreshNames]
     (mrets : List (Var × LocalTy)) (P : SProg C) (recursive : Option (Nat × Maker C))
     (makers : ∀ n mk, recursive = some (n, mk) → ∀ F ns,
       ResultPost sc (fun thunk event => Q event ∧ n = recDepth ∧
-        CheckedFrameThunk stmt ns thunk event) (mk F ns)) :
-    ResultPost sc (fun call event => Q event ∧ AssembledFrame stmt f Γ args call event)
+        RecordedFrameThunk stmt ns thunk event) (mk F ns)) :
+    ResultPost sc (fun call event => Q event ∧ RecordedAssembledFrame stmt f Γ args call event)
       (assembleCallTrace f ps Γ args kind res Γp mrets P recursive) := by
   intro locals memo call event final finalMemo h
   obtain ⟨p, ls, ms, _, hd⟩ := (assemble_success f ps Γ args kind res Γp mrets P
@@ -611,8 +690,8 @@ private theorem resultPost_finish {C : Contract} [FreshNames]
     (f : String) (Γ : NCtx) {ps : Ctx} (args : Args C Γ.ctx ps)
     (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy))
     (action : ElabM (SStmt C × Option (FirstFrameEvent C)))
-    (source : ResultPost sc (fun call event => Q event ∧ AssembledFrame stmt f Γ args call event) action) :
-    ResultPost sc (fun result event => Q event ∧ ReturnedFrame sc stmt f result event) (do
+    (source : ResultPost sc (fun call event => Q event ∧ RecordedAssembledFrame stmt f Γ args call event) action) :
+    ResultPost sc (fun result event => Q event ∧ RecordedReturnedFrame sc stmt f result event) (do
       let checked ← action
       (fun result => (result, checked.2)) <$> finishCallResultV2 C f Γ args mret mrets checked.1) := by
   intro locals memo result event final finalMemo h
@@ -757,6 +836,26 @@ private def HeaderProvenance (C : Contract) (f : String) (ctor : Bool)
     (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
     event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0
 
+/-- The actual first-frame input fields used at the selected frame push: its
+alias, names, raw body, locals, outer reader, the recursive function scope at the
+event's contract index and the combined self-frame flag. Depth and below come
+separately from the recorded family's unrolled base (`RecordedFrameThunk.base`). -/
+def FirstFramePush (C : Contract) (f : String) (selfFrame : Bool)
+    (sc : ElabScope) (event : FirstFrameEvent C) : Prop :=
+  event.frameInput.alias = f ∧ event.frameInput.params = event.parameterNames ∧
+    event.frameInput.rets = event.returnNames ∧ event.frameInput.raw = event.loweredRaw ∧
+    event.frameInput.locals = event.calleeLocals ∧ event.frameInput.outer = sc ∧
+    event.frameInput.funs = C.funs.take event.contractIndex ++
+      (C.funs.drop event.contractIndex).filter (fun entry => (recPartnersC C f).contains entry.1) ∧
+    event.frameInput.selfFrame = (selfFrame || sc.selfFrame)
+
+/-- A recursive selection returns the actual recursive function scope. -/
+private def SelectedScope (C : Contract) (f : String) (recursive : Bool)
+    (scope : List (Name × FunDecl)) : Prop :=
+  recursive = true → scope = C.funs.take ((C.funs.findIdx? (·.1 == f)).getD 0) ++
+    (C.funs.drop ((C.funs.findIdx? (·.1 == f)).getD 0)).filter
+      (fun entry => (recPartnersC C f).contains entry.1)
+
 /-- The nonconstructor continuation retains the actual first-index lookup and
 its selected declaration. Constructor handling does not assume this lookup. -/
 private def SelectedHeader (funs : List (Name × FunDecl)) (f : String)
@@ -789,13 +888,14 @@ private theorem core_event_provenance
     (result : CallResult C) (event : FirstFrameEvent C)
     (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
         resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
-    InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event := by
+    InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event ∧
+      FirstFramePush C f selfFrame sc event := by
   suffices hp : EventPost sc (fun ev => InputLinks ctor selfFrame sc ev ∧
-      HeaderProvenance C f ctor sc ev)
+      HeaderProvenance C f ctor sc ev ∧ FirstFramePush C f selfFrame sc ev)
       (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
     hp locals memo result event final finalMemo h
   generalize hQ : (fun ev => InputLinks ctor selfFrame sc ev ∧
-    HeaderProvenance C f ctor sc ev) = Q
+    HeaderProvenance C f ctor sc ev ∧ FirstFramePush C f selfFrame sc ev) = Q
   unfold elabCallRetCoreTraceV2
   -- Share continuations before splitting cases, as in the published erasure proof.
   extract_lets dispatch value stmts rho0 gp0 pj0 pnames0 mret0 mrets0 P0 rb j partners
@@ -810,8 +910,9 @@ private theorem core_event_provenance
     apply eventPost_read
     extract_lets recs site recursive pick selected
     have hs : ∀ ds, SelectedHeader funs f ctor ds.1 →
+        SelectedScope C f recursive ds.2 →
         EventPost sc Q (selected ds) := by as_aux_lemma =>
-      intro ds hSelected
+      intro ds hSelected hScope
       simp -zeta only [selected]
       clear_value selected
       extract_lets values params arity
@@ -869,12 +970,11 @@ private theorem core_event_provenance
               apply eventPost_checked
               intro output
               rw [← hQ]
-              refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_⟩
+              refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_,
+                rfl, rfl, rfl, rfl, rfl, rfl, hScope hrec, rfl⟩
               refine ⟨hctor, hNoFrame, hRecursive, rfl, ?_, ?_, rfl⟩
-              · change funs.findIdx? (·.1 == f) =
-                  some ((funs.findIdx? (·.1 == f)).getD 0)
-                rw [hlookup]
-                rfl
+              · change funs.findIdx? (·.1 == f) = some ((funs.findIdx? (·.1 == f)).getD 0)
+                rw [hlookup]; rfl
               · change (funs[(funs.findIdx? (·.1 == f)).getD 0]?.map Prod.snd) =
                   some ds.1
                 simpa only [hlookup, Option.getD_some] using hdecl
@@ -891,9 +991,7 @@ private theorem core_event_provenance
             intro F ns
             dsimp -zeta only
             split
-            · apply eventPost_pure
-              intro ev he
-              cases he
+            · apply eventPost_pure; intro ev he; cases he
             · apply eventPost_throw
         clear_value finish
         -- No loop definitions are unfolded: prefixes return arbitrary values
@@ -913,16 +1011,18 @@ private theorem core_event_provenance
     · rename_i hctor
       simp only [pure_bind]
       apply hs
-      intro hfalse
-      simp only [hfalse, Bool.false_eq_true] at hctor
+      · exact fun hfalse => by simp only [hfalse, Bool.false_eq_true] at hctor
+      · exact fun hrec => by
+          simp only [recursive, hctor, Bool.not_true, Bool.false_and, Bool.false_eq_true] at hrec
     · cases hlookup : funs.findIdx? (·.1 == f) with
       | none => apply eventPost_throw
       | some index =>
         simp only
         split <;> simp only [pure_bind] <;> apply hs
-        all_goals
-          intro hfalse
-          exact ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
+        all_goals try exact fun _ => ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
+        · exact fun _ => rfl
+        · rename_i hnrec
+          exact fun hrec => absurd hrec hnrec
   clear_value named
   have hd : ∀ u, EventPost sc Q (dispatchCont u) := by as_aux_lemma =>
     intro u
@@ -941,12 +1041,13 @@ private theorem core_event_result_provenance
     (result : CallResult C) (event : FirstFrameEvent C)
     (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
         resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
-    (InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event) ∧
-      ReturnedFrame sc rc.elabStmtsP f result event := by
+    (InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event ∧
+      FirstFramePush C f selfFrame sc event) ∧
+      RecordedReturnedFrame sc rc.elabStmtsP f result event := by
   refine ⟨core_event_provenance C rc f args res resW targets ctor resNew selfFrame
     sc locals final memo finalMemo result event h, ?_⟩
   let Q := fun (_ : FirstFrameEvent C) => True
-  let R := fun r ev => Q ev ∧ ReturnedFrame sc rc.elabStmtsP f r ev
+  let R := fun r ev => Q ev ∧ RecordedReturnedFrame sc rc.elabStmtsP f r ev
   suffices hp : ResultPost sc R
       (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
     (hp locals memo result event final finalMemo h).2
@@ -991,14 +1092,14 @@ private theorem core_event_result_provenance
           have hj : ∀ P rb u,
               (∀ n mk, rb = some (n, mk) → ∀ F ns,
                 ResultPost sc (fun thunk ev => Q ev ∧ n = recDepth ∧
-                  CheckedFrameThunk stmts ns thunk ev) (mk F ns)) →
+                  RecordedFrameThunk stmts ns thunk ev) (mk F ns)) →
               ResultPost sc R (assemble P rb u) := by as_aux_lemma =>
             intro P rb u hmk
             simp -zeta only [assemble]
             apply resultPost_bind
             intro wk
             extract_lets as
-            change ResultPost sc (fun r ev => Q ev ∧ ReturnedFrame sc stmts f r ev) _
+            change ResultPost sc (fun r ev => Q ev ∧ RecordedReturnedFrame sc stmts f r ev) _
             apply resultPost_finish
             exact resultPost_assemble sc Q stmts _ _ _ _ _ _ _ _ _ _ hmk
           clear_value assemble
@@ -1017,7 +1118,7 @@ private theorem core_event_result_provenance
               apply resultPost_read
               apply resultPost_checked
               intro output hr
-              exact ⟨True.intro, rfl, _, output, hr, rfl, rfl, rfl⟩
+              exact ⟨True.intro, rfl, _, output, hr, rfl, rfl, rfl, fun _ _ => rfl⟩
             · apply resultPost_bind
               intro inline
               apply hj
@@ -1092,7 +1193,7 @@ theorem core_event_header_provenance
     (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
     event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0 := by
   exact (core_event_provenance C rc f args res resW targets ctor resNew selfFrame
-    sc locals final memo finalMemo result event h).2
+    sc locals final memo finalMemo result event h).2.1
 
 /-- Transfer the proved input links and lowering computation through the memo wrapper.
 The published success API preserves exact enter/core/leave computations;
@@ -1228,7 +1329,7 @@ theorem core_event_occurrence
         resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
     ReturnedFrame sc rc.elabStmtsP f result event :=
   (core_event_result_provenance C rc f args res resW targets ctor resNew selfFrame
-    sc locals final memo finalMemo result event h).2
+    sc locals final memo finalMemo result event h).2.returned
 
 /-- Memo entry/exit preserves occurrence in the same returned call result. -/
 theorem wrapper_event_occurrence
@@ -1275,5 +1376,97 @@ theorem caller_event_occurrence
   exact ⟨observed, traced, fun event he => ⟨wrapper_event_occurrence C rc f args res resW
     targets ctor resNew selfFrame sc locals final memo finalMemo result event (he ▸ traced),
     provenance event he⟩⟩
+
+/-- The selected first-frame push, assembled from the recorded fields: the
+pushed frame has the recorded base depth and below, and the pushed inlined entry
+pairs the recorded start counter with the actual after-lowering counter. -/
+theorem FirstFramePush.scope {C : Contract} {f : String} {selfFrame : Bool}
+    {sc : ElabScope} {event : FirstFrameEvent C}
+    (push : FirstFramePush C f selfFrame sc event)
+    (base : event.frameInput.depth = recDepth - 1 ∧
+      event.frameInput.below = fun _ => Prog.recBase)
+    (counter : event.frameInput.afterLowerCounter = event.afterLower.1.2) :
+    event.frameInput.scope =
+      { sc with
+        funs := event.frameInput.funs, top := false, selfFrame := (selfFrame || sc.selfFrame),
+        unchecked := false,
+        inlined := (event.frameInput.start, event.afterLower.1.2) :: sc.inlined,
+        recs := RecFrame.mk f event.parameterNames event.returnNames (recDepth - 1)
+          ⟨C, event.frameContext, fun _ => Prog.recBase⟩ ::
+          sc.recs } := by
+  obtain ⟨ha, hp, hr, _, _, ho, _, hs⟩ := push
+  obtain ⟨hd, hb⟩ := base
+  unfold RecursiveFrameInput.scope
+  rw [ha, hp, hr, ho, hs, hd, hb, counter]
+
+/-- A present fresh event of the callback-parametric core records the frame input
+family that was used, its unrolled base, and the exact selected first-frame push. -/
+theorem core_event_recorded_frame
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    RecordedReturnedFrame sc rc.elabStmtsP f result event ∧
+      FirstFramePush C f selfFrame sc event := by
+  obtain ⟨⟨_, _, push⟩, recorded⟩ := core_event_result_provenance C rc f args res resW
+    targets ctor resNew selfFrame sc locals final memo finalMemo result event h
+  exact ⟨recorded, push⟩
+
+/-- Memo entry/exit preserves the recorded frame family and the selected push. -/
+theorem wrapper_event_recorded_frame
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetWithTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    RecordedReturnedFrame sc rc.elabStmtsP f result event ∧
+      FirstFramePush C f selfFrame sc event := by
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, _, hc, _⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff C rc f args res resW targets ctor resNew selfFrame
+      sc locals final memo finalMemo (result, some event)).mp h
+  exact core_event_recorded_frame C rc f args res resW targets ctor resNew selfFrame
+    sc inside coreSt entered coreMemo result event hc
+
+/-- Original callback-parametric success supplies the actual optional trace. Each
+present event records the frame input family used by the returned lazy thunk,
+the depth and below of its unrolled base, and the exact selected first-frame push
+(depth, below, function scope and self frame; its inlined entry pairs the recorded
+start counter with the actual after-lowering counter). The recorded start counter
+is not identified here with any caller counter. An absent event carries nothing. -/
+theorem caller_event_recorded_frame
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C)
+    (h : elabCallRetWith C rc f args res resW targets ctor resNew selfFrame sc locals memo =
+      .ok ((result, final), finalMemo)) :
+    ∃ observed, elabCallRetWithTraceV2 C rc f args res resW targets ctor resNew selfFrame
+        sc locals memo = .ok (((result, observed), final), finalMemo) ∧
+      ∀ event, observed = some event →
+        RecordedReturnedFrame sc rc.elabStmtsP f result event ∧
+        FirstFramePush C f selfFrame sc event ∧
+        (event.frameInput.depth = recDepth - 1 ∧
+          event.frameInput.below = fun _ => Prog.recBase) ∧
+        event.frameInput.scope =
+          { sc with
+            funs := event.frameInput.funs, top := false, selfFrame := (selfFrame || sc.selfFrame),
+            unchecked := false,
+            inlined := (event.frameInput.start, event.afterLower.1.2) :: sc.inlined,
+            recs := RecFrame.mk f event.parameterNames event.returnNames (recDepth - 1)
+              ⟨C, event.frameContext, fun _ => Prog.recBase⟩ ::
+              sc.recs } := by
+  obtain ⟨observed, traced, links⟩ := caller_event_input_links C rc f args res resW
+    targets ctor resNew selfFrame sc locals final memo finalMemo result h
+  refine ⟨observed, traced, fun event he => ?_⟩
+  obtain ⟨recorded, push⟩ := wrapper_event_recorded_frame C rc f args res resW targets
+    ctor resNew selfFrame sc locals final memo finalMemo result event (he ▸ traced)
+  exact ⟨recorded, push, recorded.base,
+    push.scope recorded.base (links event he).2.2.1⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance

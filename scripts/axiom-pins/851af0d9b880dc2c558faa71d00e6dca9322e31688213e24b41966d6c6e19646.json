@@ -1,0 +1,30 @@
+{
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_add": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_div": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_int": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_make": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_mul": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_pow": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ValidatorsExercised/RationalArith.lean:Solidity.Frontend.ValidatorsExercised.rational_sub": [
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -924,4 +924,34 @@ theorem bytesIndex_index_effectfulTuple (μ : ElabV2.Call → ElabScope → α) 
   apply ElabKnotLaws.Hoist.bytesIndexTupleIndexRefusal_dispatch
   trivial
 
+/-- `#sliceLength(())` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceLength_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceLengthTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceLength((0,))` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceLength_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceLengthTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceLength((x++,))` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceLength_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceLengthTupleRefusal_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
