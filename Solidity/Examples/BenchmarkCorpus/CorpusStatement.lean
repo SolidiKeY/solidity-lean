@@ -1,4 +1,4 @@
-import Solidity.Examples.Benchmark.CorpusCensus
+import Solidity.Examples.BenchmarkCorpus.CorpusCensus
 import Solidity.Examples.Benchmark.Patterns.CircuitBreaker
 import Solidity.Examples.Benchmark.Patterns.CommitReveal
 import Solidity.Examples.Benchmark.Patterns.Mutex
@@ -78,7 +78,7 @@ proposes one candidate, **corpus verdict closure**, for the separate semantic, i
 exact-theorem review H7326 requires before binding; it binds nothing and no module imports it
 (only the generated root `SolidityExamples.lean`).  Per H9259 the census is split across two
 merges: `census1` (with the types, the `md%` notation and `bench_close`) lives in
-`Examples/Benchmark/CorpusCensus.lean`, `census2` here.  The review chose this shape (H9268):
+`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here.  The review chose this shape (H9268):
 closure over the proved and refuted verdicts plus the census partition, saying nothing about how
 verdicts may change later.
 
@@ -342,7 +342,7 @@ is a contract constant of its module, every corpus contract passes `contractOk` 
 elab "#bench_census" : command => do
   let env ← getEnv
   let corpus := env.header.moduleNames.toList.filter fun m =>
-    (`Solidity.Examples.Benchmark).isPrefixOf m && m != `Solidity.Examples.Benchmark.CorpusCensus
+    (`Solidity.Examples.Benchmark).isPrefixOf m && m != `Solidity.Examples.BenchmarkCorpus.CorpusCensus
   elabCommand (← `(#guard sameOnce (census.map (·.module)) $(quote corpus)))
   let mut pairs : List (Lean.Name × Lean.Name) := []
   let mut fns : Array Term := #[]
