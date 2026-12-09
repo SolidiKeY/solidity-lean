@@ -1,0 +1,101 @@
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
+import Solidity.Tools.Run
+
+/-! Controls for the push, delete and tuple execution equations
+(`Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean`).
+
+Each program is elaborated by the production lowering (`sol[…]{ … }`) and run
+typed from `State.exampleStore` (`Prog.runT`).  An empty `pop` and a checked
+overflow revert with no data (`docs/semantic-gaps.md`, "Revert data"), which
+`pop_empty` and `pushOpAssign_place` state. -/
+namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
+
+open Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
+
+/-! `values.push();` appends the default; `values.push(7);` appends `7`. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    values.push(); uint n = values.length; assert(n == 1); assert(values[0] == 0); })).isOk
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    values.push(7); assert(values[0] == 7); })).isOk
+
+/-! `values.push() += 5;` appends `0` and adds `5`; `values.push() -= 1;`
+underflows on the fresh slot and reverts. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    values.push() += 5; assert(values[0] == 5); })).isOk
+
+/-- info: "Solidity.THalt.revert" -/
+#guard_msgs in
+#eval match Prog.runT State.exampleStore (sol[StandardExample]{ values.push() -= 1; }) with
+  | .ok _ => "ok" | .error h => reprStr h
+
+/-! `Person storage p = people.push();`: the alias names the appended element. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    Person storage p = people.push(); p.age = 3; assert(people[0].age == 3); })).isOk
+
+/-! `delete alice.age;` resets the storage slot. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    alice.age = 30; delete alice.age; assert(alice.age == 0); })).isOk
+
+/-! `(uint a, , uint c) = (1, 2, 3);`: the omitted component is not bound. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval (Prog.runT State.exampleStore (sol[StandardExample]{
+    (uint a, , uint c) = (1, 2, 3); assert(a == 1); assert(c == 3); })).isOk
+
+/-! `(a, b) = (values[5], 3);` on an empty array: the right-hand side reverts
+before any target is written. -/
+
+/-- info: "Solidity.THalt.revert" -/
+#guard_msgs in
+#eval match Prog.runT State.exampleStore (sol[StandardExample]{
+    uint a = 1; uint b = 2; (a, b) = (values[5], 3); }) with
+  | .ok _ => "ok" | .error h => reprStr h
+
+/-! `values.pop();` on an empty array reverts. -/
+
+/-- info: "Solidity.THalt.revert" -/
+#guard_msgs in
+#eval match Prog.runT State.exampleStore (sol[StandardExample]{ values.pop(); }) with
+  | .ok _ => "ok" | .error h => reprStr h
+
+/-- `b.push(a)` at a full array is exhaustion, never divergence. -/
+theorem full_push_exhausts {C Γ E} {b : SPath C Γ (.array E)} {v : Option (Src C Γ E)}
+    {σ : State C Γ} {ref : SRef C (.ref (.array E))} {x : Option (SVal E)}
+    (hb : b.resolveT σ = .ok ref) (hx : pushArg v σ = .ok x) (hf : σ.storage.full ref = true) :
+    TRun.push b v σ = .error .exhausted ∧ TRun.push b v σ ≠ .error .diverge :=
+  ⟨push_full hb hx hf, push_noDiv b v σ⟩
+
+/-- `b.push() += r`: a failing right-hand side wins over a failing receiver. -/
+theorem pushOpAssign_rhs_first {C Γ p} (op : BinOp) (b : SPath C Γ (.array (.prim p)))
+    {rhs : Val C Γ p} {σ : State C Γ} (hr : rhs.evalT σ = .error .panic) :
+    TRun.pushOpAssign op b rhs σ = .error .panic :=
+  pushOpAssign_rhs_error op b hr
+
+/-- `(T a, , U c) = e`: an omitted component is skipped, not converted. -/
+theorem omitted_component {E : Source.Env} {Γ' : Source.RCtx} (F : Source.Fr) (n : Nat)
+    {σ : Source.STy} (x : Source.RVal E.layout σ) {Γ : Source.RCtx}
+    (l : Source.Locals E.layout Γ) :
+    Source.pushVals (Γ' := Γ') F n [none] (.cons x .nil) l = pure l :=
+  pushVals_omitted F n [] x .nil l
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple.push_noDiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms push_noDiv
+
+end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
