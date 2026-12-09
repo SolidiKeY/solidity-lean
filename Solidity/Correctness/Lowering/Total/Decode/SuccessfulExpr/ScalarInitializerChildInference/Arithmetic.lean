@@ -4,11 +4,10 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarC
 /-! Source child inference for scalar initializers rooted in a binary arithmetic, comparison,
 bitwise, logical, shift-like or conversion operator.
 The root equation of the actual `Source.Typed.inferN` is derived from operand equations at the
-predecessor fuel; operands are local hypotheses (`Operand` is their induction-ready form) and no
-root equation, completeness, decoding or correspondence is assumed. The declaration `T z = s`
-reads its initializer through `Typed.infer`, that is at fuel `s.nodes.length + 1`.
-Whole-constant, evaluation-mode-wrapper, registered-call and tuple roots are not treated here.
-The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
+predecessor fuel (`Operand` is their induction-ready form); `T z = s` reads `s` through
+`Typed.infer`, at fuel `s.nodes.length + 1`. `S.at L` is any Source context: relating it to the
+producer's locals, and whole-constant, mode-wrapper, registered-call and tuple roots, are the
+composition's. The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference
 open Source (Syn STy Typed)
 open ArithmeticInference (Family Reason binTy)
@@ -18,7 +17,6 @@ variable {Γ : Source.Ctx} {n : Nat} {s a b : Syn .expr} {τa τb τ : STy}
   {da : Typed Γ a τa} {db : Typed Γ b τb}
 
 /-! ## Root equations at the predecessor fuel -/
-
 /-- A nonconstant binary root reads both operands, left then right, one fuel unit lower. -/
 theorem inferN_root {k : Source.BinKind} (kind : s.binOp? = some (k, a, b))
     (constant : s.const = none) :
@@ -106,7 +104,6 @@ theorem inferN_convert {el : Source.Elem} {h : el ≠ .addressPayable} {σ : STy
   rw [child]; simp [Source.STy.convLoc]; exact ⟨explicit, rfl⟩
 
 /-! ## Source refusals -/
-
 /-- A refused operand refuses the root; no family repairs it. -/
 theorem inferN_binary_child_refused {k : Family} (kind : s.binOp? = some (k.kind, a, b))
     (constant : s.const = none) (both : (k.cmp && (a.const.isSome && b.const.isSome)) = false)
@@ -123,15 +120,6 @@ theorem inferN_binary_refused {k : Family} {r : Reason} (kind : s.binOp? = some 
     Typed.inferN (n + 1) Γ s = none := by
   rw [inferN_root kind constant, left, right]
   exact ArithmeticInference.inferBin_error kind both check
-
-/-- The same check decides acceptance, at exactly the checked result type. -/
-theorem inferN_binary_accepted {k : Family} (kind : s.binOp? = some (k.kind, a, b))
-    (constant : s.const = none) (both : (k.cmp && (a.const.isSome && b.const.isSome)) = false)
-    (left : Typed.inferN n Γ a = some ⟨τa, da⟩) (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
-    (check : binTy Γ k s.isDivMod (a.const.isSome && b.const.isSome) τa τb = .ok τ) :
-    ∃ d, Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩ := by
-  rw [inferN_root kind constant, left, right]
-  exact ArithmeticInference.inferBin_ok kind both da db check
 
 /-- `&& ||` refuse a refused operand. -/
 theorem inferN_logical_child_refused (kind : s.binOp? = some (.logic, a, b))
@@ -165,7 +153,6 @@ theorem inferN_convert_child_refused {el : Source.Elem} {h : el ≠ .addressPaya
   rw [child]; rfl
 
 /-! ## Operands by induction -/
-
 /-- Induction-ready operand equation: one exact result at every fuel above the operand's size. -/
 def Operand (Γ : Source.Ctx) (a : Syn .expr) (τ : STy) (d : Typed Γ a τ) : Prop :=
   ∀ m, a.nodes.length < m → Typed.inferN m Γ a = some ⟨τ, d⟩
@@ -178,15 +165,8 @@ theorem binOp_nodes {k : Source.BinKind} (kind : s.binOp? = some (k, a, b)) :
     s.nodes.length = a.nodes.length + b.nodes.length + 1 := by
   cases s <;> cases kind <;> simp [Syn.nodes] <;> omega
 
-/-- The two operand equations a binary initializer needs at its production predecessor fuel. -/
-theorem Operand.predecessor {k : Source.BinKind} (kind : s.binOp? = some (k, a, b))
-    (left : Operand Γ a τa da) (right : Operand Γ b τb db) :
-    Typed.inferN s.nodes.length Γ a = some ⟨τa, da⟩ ∧
-      Typed.inferN s.nodes.length Γ b = some ⟨τb, db⟩ := by
-  have size := binOp_nodes kind
-  exact ⟨left _ (by omega), right _ (by omega)⟩
-
-/-- A one-step root equation turns two operands into an operand, so nesting is by induction. -/
+/-- A one-step root equation, read at the production predecessor fuel `s.nodes.length` and
+above, turns two operands into an operand, so nesting is by induction. -/
 theorem Operand.binary {k : Source.BinKind} {dt : Typed Γ s τ} (kind : s.binOp? = some (k, a, b))
     (left : Operand Γ a τa da) (right : Operand Γ b τb db)
     (step : ∀ n, Typed.inferN n Γ a = some ⟨τa, da⟩ → Typed.inferN n Γ b = some ⟨τb, db⟩ →
@@ -208,8 +188,6 @@ theorem Operand.convert {el : Source.Elem} {h : el ≠ .addressPayable} {σ : ST
   exact step n (child n (by simp [Syn.nodes] at size; omega))
 
 /-! ## Annotated operands -/
-
-open AnnotatedExpr in
 /-- Every decoded binary spelling has one Source family, and its operands keep their order. -/
 theorem decoded_kind {op : Solidity.BinOp} {f : Syn .expr → Syn .expr → Syn .expr}
     (decoded : Decode.binop op = some f) :
@@ -222,40 +200,44 @@ theorem logical_iff {k : Source.BinKind} (kind : s.binOp? = some (k, a, b)) :
   cases s <;> cases kind <;> first | rfl | (rename_i op; cases op <;> rfl)
 
 open AnnotatedExpr in
-/-- Annotated roots over the listed exports. Each operand keeps its own complete mode; the root
-and the inserted conversions carry the root's `ambient` mode; operand order is unchanged. -/
+/-- Annotated roots over the listed exports erase to the inferred derivation, and each operand
+stays at its original position with its complete annotation, hence its own checked or
+unchecked mode; the root and the inserted conversions carry `ambient`. Common-type roots
+convert both operands, shift-like roots only the base. Comparison roots have no export. -/
 theorem annotated_roots (ma mb : Mode) (ambient : Bool) :
     let ea : Expr Γ.env Γ.tys τa := ⟨da.toR, ma⟩
     let eb : Expr Γ.env Γ.tys τb := ⟨db.toR, mb⟩
-    (∀ (kind : s.binOp? = some (.arith, a, b))
-        (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) numeric division,
-      (Expr.binary s.binOpName ambient (ea.convert ambient (Source.common?_left common))
-        (eb.convert ambient (Source.common?_right common))).erase =
-        (Typed.arith kind da db common numeric division).toR) ∧
-    (∀ (kind : s.binOp? = some (.bit, a, b))
-        (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) bits,
-      (Expr.binary s.binOpName ambient (ea.convert ambient (Source.common?_left common))
-        (eb.convert ambient (Source.common?_right common))).erase =
-        (Typed.bit kind da db common bits).toR) ∧
-    (∀ (kind : s.binOp? = some (.shift, a, b)) bits amount both,
-      (Expr.shiftLike s.binOpName ambient (ea.convert ambient Source.shiftTy_conv) eb amount).erase =
-        (Typed.shift kind da db bits amount both).toR) ∧
-    (∀ (kind : s.binOp? = some (.exp, a, b)) integer amount both,
-      (Expr.shiftLike .exp ambient (ea.convert ambient Source.shiftTy_conv) eb amount).erase =
-        (Typed.exp kind da db integer amount both).toR) ∧
+    (∀ (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ),
+      let built := Expr.binary s.binOpName ambient
+        (ea.convert ambient (Source.common?_left common))
+        (eb.convert ambient (Source.common?_right common))
+      built.at [0, 0] = some ⟨τa, ea⟩ ∧ built.at [1, 0] = some ⟨τb, eb⟩ ∧
+      built.mode [] = ambient ∧
+      (∀ kind numeric division,
+        built.erase = (Typed.arith (e := s) kind da db common numeric division).toR) ∧
+      ∀ kind bits, built.erase = (Typed.bit (e := s) kind da db common bits).toR) ∧
+    (∀ (op : Source.BinOp) (amount : τb.isAmount = true),
+      let built := Expr.shiftLike op ambient (ea.convert ambient Source.shiftTy_conv) eb amount
+      built.at [0, 0] = some ⟨τa, ea⟩ ∧ built.at [1] = some ⟨τb, eb⟩ ∧
+      built.mode [] = ambient ∧
+      (∀ kind bits both, op = s.binOpName →
+        built.erase = (Typed.shift (e := s) kind da db bits amount both).toR) ∧
+      ∀ kind integer both, op = .exp →
+        built.erase = (Typed.exp (e := s) kind da db integer amount both).toR) ∧
     (∀ (conversion : τa.explicit Γ.isBase Γ.mapFree τ = true),
       (Expr.convertExplicit ambient ea conversion).at [0] = some ⟨τa, ea⟩) :=
-  ⟨fun _ _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl, fun _ _ _ _ => rfl, fun _ => rfl⟩
+  ⟨fun _ => ⟨rfl, rfl, rfl, fun _ _ _ => rfl, fun _ _ => rfl⟩,
+    fun _ _ => ⟨rfl, rfl, rfl, fun _ _ _ h => h ▸ rfl, fun _ _ _ h => h ▸ rfl⟩, fun _ => rfl⟩
 
 open AnnotatedExpr in
-/-- Logical roots take both `bool` operands unconverted. -/
+/-- Logical roots take both `bool` operands unconverted, each with its own annotation. -/
 theorem annotated_logical {da : Typed Γ a .bool} {db : Typed Γ b .bool}
     (kind : s.binOp? = some (.logic, a, b)) (ma mb : Mode) (ambient : Bool) :
-    (Expr.binary s.binOpName ambient (⟨da.toR, ma⟩ : Expr Γ.env Γ.tys .bool) ⟨db.toR, mb⟩).erase =
-      (Typed.logic kind da db).toR := rfl
+    let built := Expr.binary s.binOpName ambient (⟨da.toR, ma⟩ : Expr Γ.env Γ.tys .bool) ⟨db.toR, mb⟩
+    built.erase = (Typed.logic kind da db).toR ∧ built.at [0] = some ⟨.bool, ⟨da.toR, ma⟩⟩ ∧
+      built.at [1] = some ⟨.bool, ⟨db.toR, mb⟩⟩ ∧ built.mode [] = ambient := ⟨rfl, rfl, rfl, rfl⟩
 
 /-! ## The scalar initializer -/
-
 /-- Source verdicts of a scalar initializer `s` inferred at `σ`, in the production context: the
 unchanged `T z = s`, the capture `y` read at `σ`, the capture's own declaration at every
 elementary spelling of `σ`, and `T z = y` with the same conversion verdict. -/
@@ -282,26 +264,77 @@ theorem initializer_refused (S : Source.Ctx) (L : List (String × STy)) (z : Str
     {kind : Source.SCtx} (t : Syn .typeName) (l : Option Source.DataLoc) {s : Syn .expr}
     (root : Typed.inferN (s.nodes.length + 1) (S.at L) s = none) :
     Source.StmtD.inferSimple S (k := kind) L (.declVar (.varDecl t l z) (.some s)) = none := by
-  have refused : Typed.infer (S.at L) s = none := root
   simp only [Source.StmtD.inferSimple]
   split
   · split
-    · simp only [refused, Option.bind_none]
+    · simp only [show Typed.infer (S.at L) s = none from root, Option.bind_none]
     · rfl
   · rfl
 
-/-- Actual capture of an unchanged scalar initializer: the run fixes memo, outcome and the
-canonical `se` name; the root equation fixes the Source verdicts over that name. The slot's
+/-- What an actual capture run of the initializer `e`, spelled `s` and inferred at `σ`, fixes:
+memo and exact outcome; the verdict of the unchanged `T z = s`; on the passthrough branch
+nothing else; on the scalar branch the Source verdicts over the canonical `se` name. The slot's
 retained-row correspondence at `σ` is the composition's obligation and is not claimed. -/
-theorem capture_initializer (C : Contract) [FreshNames] (k : ScalarKind) (S : Source.Ctx)
-    (L : List (String × STy)) (z : String) (e : RawExpr) {s : Syn .expr} {σ : STy}
-    {d : Typed (S.at L) s σ}
-    (root : Typed.inferN (s.nodes.length + 1) (S.at L) s = some ⟨σ, d⟩)
+def CaptureResult (C : Contract) [FreshNames] (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (z : String) (e : RawExpr) (s : Syn .expr) (σ : STy)
+    (locals : ECtx) (next : Nat) (memo : CallMemo) (out : SProg C × RawExpr) (locals' : ECtx)
+    (next' : Nat) (memo' : CallMemo) : Prop :=
+  memo' = memo ∧ Outcome C e locals next out locals' next' ∧
+  ScalarDeclResult k S L z s (σ.implicit S.isBase S.mapFree k.ty) ∧
+  ((out = ([], e) ∧ locals' = locals ∧ next' = next) ∨
+    (out.2 = .name (toString (Var.fresh "se" next)) →
+      InitializerResult k S L z (toString (Var.fresh "se" next)) s σ))
+
+variable {T : Tables} {R : CallSpellExt.Registry}
+
+private theorem capture_result (C : Contract) [FreshNames] (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (z : String) {e : RawExpr} {s : Syn .expr} {σ : STy}
+    {d : Typed (S.at L) s σ} (root : Operand (S.at L) s σ d)
     {sc locals next memo out locals' next' memo'}
     (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
-    memo' = memo ∧ Outcome C e locals next out locals' next' ∧
-      ContextOutcome C e locals next out locals' next' ∧
-      InitializerResult k S L z (toString (Var.fresh "se" next)) s σ :=
-  let ⟨same, outcome, context⟩ := captureExpr_success C e sc locals next memo out locals' next' memo' run
-  ⟨same, outcome, context, initializer_result k S L z _ root⟩
+    CaptureResult C k S L z e s σ locals next memo out locals' next' memo' := by
+  obtain ⟨same, outcome, _⟩ := captureExpr_success C e sc locals next memo out locals' next' memo' run
+  have result := initializer_result k S L z (toString (Var.fresh "se" next)) root.infer
+  refine ⟨same, outcome, result.1, ?_⟩
+  cases outcome with
+  | kept => exact .inl ⟨rfl, rfl, rfl⟩
+  | _ => exact .inr fun _ => result
+
+/-- A binary initializer entering capture unchanged: its canonical spelling is the decoded
+operator over the operand spellings, and its root equation comes from the two operand
+equations through the family's one-step lemma `step`; no root equation is assumed. -/
+theorem capture_binary_initializer (C : Contract) [FreshNames] (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (z : String) {op : Solidity.BinOp} {f} {ea eb : RawExpr}
+    {a b : Syn .expr} {τa τb σ : STy} {da : Typed (S.at L) a τa} {db : Typed (S.at L) b τb}
+    {d : Typed (S.at L) (f a b) σ} (decoded : Decode.binop op = some f)
+    (spellA : CallSpellExt.ExprX T R ea a) (spellB : CallSpellExt.ExprX T R eb b)
+    (left : Operand (S.at L) a τa da) (right : Operand (S.at L) b τb db)
+    (step : ∀ n, Typed.inferN n (S.at L) a = some ⟨τa, da⟩ →
+      Typed.inferN n (S.at L) b = some ⟨τb, db⟩ →
+      Typed.inferN (n + 1) (S.at L) (f a b) = some ⟨σ, d⟩)
+    {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.binop op ea eb) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    CallSpellExt.ExprX T R (.binop op ea eb) (f a b) ∧ Operand (S.at L) (f a b) σ d ∧
+      CaptureResult C k S L z (.binop op ea eb) (f a b) σ locals next memo out locals' next' memo' :=
+  let ⟨_, kind⟩ := decoded_kind decoded
+  let root := Operand.binary (kind a b) left right step
+  ⟨.binop decoded spellA spellB rfl, root, capture_result C k S L z root run⟩
+
+/-- A cast initializer entering capture unchanged, at its elementary-call spelling. -/
+theorem capture_cast_initializer (C : Contract) [FreshNames] (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (z : String) (signed : Bool) {ea : RawExpr} {a : Syn .expr}
+    {τa : STy} {da : Typed (S.at L) a τa} (spell : CallSpellExt.ExprX T R ea a)
+    (child : Operand (S.at L) a τa da)
+    (explicit : τa.explicit S.isBase S.mapFree
+      ((if signed then Decode.intElem else Decode.uintElem).ty τa.convLoc) = true)
+    {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.unop (if signed then .toInt else .toUint) ea) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    CallSpellExt.ExprX T R (.unop (if signed then .toInt else .toUint) ea) (castSpelling signed a) ∧
+      CaptureResult C k S L z (.unop (if signed then .toInt else .toUint) ea) (castSpelling signed a)
+        ((if signed then Decode.intElem else Decode.uintElem).ty τa.convLoc)
+        locals next memo out locals' next' memo' :=
+  ⟨by cases signed <;> first | exact .toInt spell | exact .toUint spell,
+    capture_result C k S L z (Operand.convert child fun _ l => inferN_convert l explicit) run⟩
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference

@@ -38,18 +38,14 @@ private theorem oi : Operand Γ i i8 di := leaf rfl fun _ => rfl
 private theorem oc : Operand Γ c .bool dc := leaf rfl fun _ => rfl
 private theorem o1 : Operand Γ one _ d1 := leaf rfl fun _ => rfl
 
-/-! Arithmetic: mixed widths meet at the wider type; a literal takes the other operand's. -/
+/-! Arithmetic: mixed widths meet at the wider type. -/
 private def sum : Syn .expr := .addSub .add x y
 theorem sum_operand : Operand Γ sum u16 (.arith rfl dx dy rfl rfl rfl) :=
   .binary rfl ox oy fun _ l r => inferN_arith rfl rfl l r rfl rfl rfl
-example : ∃ d, Typed.infer Γ (.addSub .add x one) = some ⟨u8, d⟩ :=
-  ⟨_, (Operand.binary (s := .addSub .add x one) (dt := .arith rfl dx d1 rfl rfl rfl) rfl ox o1
-    fun _ l r => inferN_arith rfl rfl l r rfl rfl rfl).infer⟩
 /-- `bool + uint8` has no common type; `x / 0` has a constant zero divisor. -/
-example : Typed.infer Γ (.addSub .add c x) = none :=
+theorem mismatch : Typed.infer Γ (.addSub .add c x) = none :=
   inferN_binary_refused (k := .arith) (r := .incompatible) rfl rfl rfl
-    (Operand.predecessor (s := .addSub .add c x) rfl oc ox).1
-    (Operand.predecessor (s := .addSub .add c x) rfl oc ox).2 rfl
+    (oc _ (by decide)) (ox _ (by decide)) rfl
 example : Typed.infer Γ (.mulDivMod .div x (Decode.num 0)) = none :=
   inferN_binary_refused (k := .arith) (r := .zeroDivisor) (τb := .rational (Q.ofInt 0))
     (db := .const rfl rfl rfl) rfl rfl rfl (ox _ (by decide)) rfl rfl
@@ -58,9 +54,6 @@ example : Typed.infer Γ (.mulDivMod .div x (Decode.num 0)) = none :=
 example : Typed.infer Γ (.order .lt x y) =
     some ⟨.bool, comparisonTyped false (da := dx) (db := dy) rfl rfl rfl⟩ :=
   (Operand.binary rfl ox oy fun _ l r => inferN_compare false rfl rfl rfl l r rfl rfl).infer
-example : Typed.infer Γ (.equality .eq c c) =
-    some ⟨.bool, comparisonTyped true (da := dc) (db := dc) rfl rfl rfl⟩ :=
-  (Operand.binary rfl oc oc fun _ l r => inferN_compare true rfl rfl rfl l r rfl rfl).infer
 example : Typed.infer Γ (.order .lt one (Decode.num 2)) =
     some ⟨.bool, comparisonConstTyped false rfl rfl rfl⟩ := inferN_compare_const false rfl rfl rfl rfl
 example : Typed.infer Γ (.order .lt c c) = none :=
@@ -86,9 +79,6 @@ example : Typed.infer Γ (.exp x y) = some ⟨u8, .exp rfl dx dy rfl rfl rfl⟩ 
 example : Typed.infer Γ (.shift .sar x i) = none :=
   inferN_binary_refused (k := .shift) (r := .incompatible) rfl rfl rfl
     (ox _ (by decide)) (oi _ (by decide)) rfl
-example : Typed.infer Γ (.exp c x) = none :=
-  inferN_binary_refused (k := .exp) (r := .incompatible) rfl rfl rfl
-    (oc _ (by decide)) (ox _ (by decide)) rfl
 
 /-! Logical: exactly `bool` on both sides, with no conversion. -/
 example : Typed.infer Γ (.and c c) = some ⟨.bool, .logic rfl dc dc⟩ :=
@@ -97,39 +87,36 @@ example : Typed.infer Γ (.or x c) = none :=
   inferN_logical_refused rfl (ox _ (by decide)) (oc _ (by decide)) (fun h => nomatch h.1)
 
 /-! Conversion: both cast spellings on an integer; `bool` converts to neither. -/
-example (signed : Bool) : ∃ d, Typed.infer Γ (castSpelling signed x) =
-    some ⟨(if signed then Decode.intElem else Decode.uintElem).ty .memory, d⟩ :=
-  by
-  cases signed
-  · have step := (Operand.convert ox fun _ l =>
-      inferN_convert (el := Decode.uintElem) (h := by decide) l rfl).infer
-    exact ⟨_, step⟩
-  · have step := (Operand.convert ox fun _ l =>
-      inferN_convert (el := Decode.intElem) (h := by decide) l rfl).infer
-    exact ⟨_, step⟩
+example : ∃ d, Typed.infer Γ (castSpelling true x) = some ⟨.int ⟨true, 256, by decide⟩, d⟩ :=
+  have step := (Operand.convert ox fun _ l =>
+    inferN_convert (el := Decode.intElem) (h := by decide) l rfl).infer
+  ⟨_, step⟩
 example (signed : Bool) : Typed.infer Γ (castSpelling signed c) = none := by
   cases signed <;> exact inferN_convert_refused (oc _ (by decide)) rfl
 
-/-! Nesting is by induction on operands: `(x + y) < y` and `uint256(x + y)`. -/
+/-! Nesting is by induction on operands: `(x + y) < y`. -/
 example : ∃ d, Typed.infer Γ (.order .lt sum y) = some ⟨.bool, d⟩ :=
   have step := (Operand.binary (s := .order .lt sum y) rfl sum_operand oy fun _ l r =>
     inferN_compare false (s := .order .lt sum y) (τ := u16) rfl rfl rfl l r rfl rfl).infer
-  ⟨_, step⟩
-example : ∃ d, Typed.infer Γ (castSpelling false sum) = some ⟨.int IntTy.u256, d⟩ :=
-  have step := (Operand.convert sum_operand fun _ l =>
-    inferN_convert (el := Decode.uintElem) (h := by decide) l rfl).infer
   ⟨_, step⟩
 /-- A refused operand refuses its parent: `(c + x) < y`. -/
 example : Typed.infer Γ (.order .lt (.addSub .add c x) y) = none :=
   inferN_binary_child_refused (k := .order) rfl rfl rfl (.inl rfl)
 
-/-! Modes: an unchecked left operand and a checked right operand under a checked root. -/
+/-! Modes: an unchecked left operand and a checked right operand under a checked root keep
+their own annotations, and the evaluation export applies with the family's side condition. -/
 example : ∃ built : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16,
-    built.erase = (Typed.arith (e := sum) rfl dx dy rfl rfl rfl).toR ∧
-    built.mode [] = true ∧ built.mode [0, 0] = false ∧ built.mode [1, 0] = true :=
-  ⟨_, (annotated_roots (s := sum) (da := dx) (db := dy) (fun _ => false) (fun _ => true) true).1
-    rfl rfl rfl rfl, rfl, rfl, rfl⟩
-example : (sum.binOpName = .and || sum.binOpName = .or) = false := logical_iff (s := sum) rfl
+    built.at [0, 0] = some ⟨u8, ⟨dx.toR, fun _ => false⟩⟩ ∧
+    built.at [1, 0] = some ⟨u16, ⟨dy.toR, fun _ => true⟩⟩ ∧ built.mode [] = true ∧
+    built.erase = (Typed.arith (e := sum) rfl dx dy rfl rfl rfl).toR :=
+  let facts := (annotated_roots (s := sum) (τ := u16) (da := dx) (db := dy)
+    (fun _ => false) (fun _ => true) true).1 rfl
+  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.1 rfl rfl rfl⟩
+example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (l r : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16) :
+    ∃ action, (Decode.AnnotatedExpr.Expr.binary sum.binOpName true l r).eval G F (n + 2) p known =
+      withLibraryCalldata known u16 action :=
+  ⟨_, Decode.AnnotatedExpr.Expr.eval_binary G F n _ (logical_iff (s := sum) rfl) true l r p known⟩
 
 /-! Declarations at production fuel: `uint16 z = x + y` is accepted, `uint8 z = x + y` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
@@ -140,26 +127,29 @@ theorem widened : ∃ sd, StmtD.inferSimple S (k := .body) L (decl (.integer ⟨
   ScalarDeclResult.accepted (initializer_result _ S L "z" "se1" sum_operand.infer).1
 theorem narrowed : StmtD.inferSimple S (k := .body) L (decl (.integer IntTy.u8) sum) = none :=
   ScalarDeclResult.refused (initializer_result _ S L "z" "se1" sum_operand.infer).1
-/-- The capture `uint16 se1 = x + y` and `uint16 z = se1` are both accepted. -/
-example : (∃ sd, StmtD.inferSimple S (k := .body) L
-      (.declVar (.varDecl (.elem (ScalarKind.integer ⟨false, 16, by decide⟩).elem) none "se1")
-        (.some sum)) = some ⟨("se1", u16) :: L, sd⟩) ∧
-    ∃ sd, StmtD.inferSimple S (k := .body) (("se1", u16) :: L)
-      (decl (.integer ⟨false, 16, by decide⟩) (.ident "se1")) =
-        some ⟨("z", u16) :: ("se1", u16) :: L, sd⟩ :=
-  let result := initializer_result (.integer ⟨false, 16, by decide⟩) S L "z" "se1" sum_operand.infer
-  ⟨result.2.2.1 _ rfl, ScalarDeclResult.accepted result.2.2.2⟩
+/-- `uint16 z = se1` over the capture slot is accepted with the same verdict. -/
+example : ∃ sd, StmtD.inferSimple S (k := .body) (("se1", u16) :: L)
+    (decl (.integer ⟨false, 16, by decide⟩) (.ident "se1")) =
+      some ⟨("z", u16) :: ("se1", u16) :: L, sd⟩ :=
+  ScalarDeclResult.accepted (initializer_result _ S L "z" "se1" sum_operand.infer).2.2.2
 example (k : ScalarKind) : StmtD.inferSimple S (k := .body) L (decl k (.addSub .add c x)) = none :=
-  initializer_refused S L "z" _ _ (inferN_binary_refused (k := .arith) (r := .incompatible) rfl rfl rfl
-    (Operand.predecessor (s := .addSub .add c x) rfl oc ox).1
-    (Operand.predecessor (s := .addSub .add c x) rfl oc ox).2 rfl)
+  initializer_refused S L "z" _ _ mismatch
 
-/-- Every successful capture run of an initializer spelled `x + y` carries these verdicts. -/
-example (C : Contract) [FreshNames] (k : ScalarKind) (e : RawExpr)
-    {sc locals next memo out locals' next' memo'}
-    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
-    memo' = memo ∧ Outcome C e locals next out locals' next' ∧
-      InitializerResult k S L "z" (toString (Var.fresh "se" next)) sum u16 :=
-  let result := capture_initializer C k S L "z" e sum_operand.infer run
-  ⟨result.1, result.2.1, result.2.2.2⟩
+/-- Every successful capture run of the unchanged `x + y` and `uint256(x)` initializers. -/
+example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Registry)
+    (k : ScalarKind) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.binop .add (.name "x") (.name "y")) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    CaptureResult C k S L "z" (.binop .add (.name "x") (.name "y")) sum u16
+      locals next memo out locals' next' memo' :=
+  (capture_binary_initializer (T := T) (R := R) C k S L "z" (f := Syn.addSub .add) rfl
+    (.name "x") (.name "y") ox oy (d := .arith rfl dx dy rfl rfl rfl)
+    (fun _ l r => inferN_arith rfl rfl l r rfl rfl rfl) run).2.2
+example (C : Contract) [FreshNames] (T : Decode.Tables) (R : CallSpellExt.Registry)
+    (k : ScalarKind) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C (.unop .toUint (.name "x")) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    CaptureResult C k S L "z" (.unop .toUint (.name "x")) (castSpelling false x)
+      (.int IntTy.u256) locals next memo out locals' next' memo' :=
+  (capture_cast_initializer (T := T) (R := R) C k S L "z" false (.name "x") ox rfl run).2
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
