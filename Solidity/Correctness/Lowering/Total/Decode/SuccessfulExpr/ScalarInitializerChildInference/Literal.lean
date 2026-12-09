@@ -5,8 +5,9 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSel
 /-! Source child inference for scalar initializers rooted in a literal, an environment read
 or an expression the producer constant-folds. The initializer enters scalar capture after the
 producer's actual `RawExpr.foldConst`; the Source equation is derived at the production context
-`S.at L` and the canonical spelling of the captured expression, whose wrapper fuel is
-`a.nodes.length + 1` (`infer_eq`). Literal and Boolean leaves bypass capture; environment
+`S.at L`, both at the canonical spelling of the folded literal (`scalarInit_folded`) and at the
+user's own spelling of the original tree (`scalarInit_folded_original`), with the wrapper's fuel
+`a.nodes.length + 1` (`Typed.infer`, `infer_eq`). Literal and Boolean leaves bypass capture; environment
 leaves keep the actual capture `Outcome`. Every declaration verdict is Source's own conversion
 check (`ScalarKind.decl_result`); for integer kinds it is exactly `Q.FitsInt` of the folded
 value, so oversized, fractional and negative-at-unsigned initializers stay refused. No
@@ -143,6 +144,37 @@ theorem scalarInit_folded {e lit : RawExpr} {an ad : Int} {a : Syn .expr}
     spell_litRaw_eq spelled, inferN_litSyn _, rfl, kind.decl_result S L z (inferN_litSyn _)⟩
 
 omit [FreshNames] in
+theorem litRaw_inj {j k : Int} (h : litRaw j = litRaw k) : j = k := by
+  cases j <;> cases k <;> simp only [litRaw_ofNat, litRaw_negSucc] at h <;> cases h <;> rfl
+
+omit [FreshNames] in
+/-- The same folded initializer at the user's own spelling `s` of the original raw tree:
+Source either refuses it (a bounded intermediate) or infers the producer's folded value
+`an / ad` as a resolved constant, with Source's own verdict at every scalar kind. -/
+theorem scalarInit_folded_original {e lit : RawExpr} {an ad : Int} {s : Syn .expr}
+    (raw : e.constRat? = some (an, ad)) (fold : e.foldConst = .ok lit)
+    (spelled : ExprX T R e s) (kind : ScalarKind) (z : String) :
+    Typed.infer (S.at L) s = none ∨
+      ∃ d : Typed (S.at L) s (.rational (Source.Q.ofInt (an / ad))),
+        Typed.infer (S.at L) s = some ⟨_, d⟩ ∧ d.toR = .const (Source.Q.ofInt (an / ad)) ∧
+        ScalarDeclResult kind S L z s
+          ((STy.rational (Source.Q.ofInt (an / ad))).implicit S.isBase S.mapFree kind.ty) := by
+  cases inferred : Typed.infer (S.at L) s with
+  | none => exact .inl rfl
+  | some r =>
+    obtain ⟨τ, d⟩ := r
+    obtain ⟨q, constant, rfl, erased⟩ := Normalize.constRat_typed_constant spelled raw d
+    obtain ⟨_, _, output⟩ := foldConst_result raw fold
+    have value : q = Source.Q.ofInt (an / ad) := by
+      rcases Normalize.foldConst_source_value spelled constant fold with same | ⟨k, rfl, folded⟩
+      · subst same
+        cases (spell_litRaw_eq (output ▸ spelled))
+        exact Option.some.inj (constant.symm.trans (litSyn_const _))
+      · exact congrArg _ (litRaw_inj (folded.symm.trans output))
+    subst value
+    exact .inr ⟨d, rfl, eq_of_heq erased, kind.decl_result S L z inferred⟩
+
+omit [FreshNames] in
 /-- A fractional raw constant: the producer refuses it, and Source either refuses the
 original spelling or infers a rational that no integer declaration accepts. -/
 theorem scalarInit_fraction_refused {e : RawExpr} {an ad : Int} {s : Syn .expr}
@@ -204,6 +236,7 @@ theorem inferN_msg_ident {Γ : Source.Ctx} {g : String} (n : Nat)
     simp only [Option.orElse]
     split <;> simp_all
 
+omit [FreshNames] in
 /-- The `msg.value` guard refuses the read outside a payable context. -/
 theorem scalarInit_msgValue_refused {g : String}
     (resolved : (S.at L).resolve g = some (.builtin .msg)) (nonpayable : (S.at L).msgValue = false) :
