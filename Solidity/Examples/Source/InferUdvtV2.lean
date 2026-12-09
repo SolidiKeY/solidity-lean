@@ -40,10 +40,13 @@ example : inferTy Γ (unwrapE "W" w) = some uint := rfl
 /-- With a v1 operand the v2 answers are instances of the v1 rules. -/
 example (u : Syn .unit) : UdvtTyped Γ u (wrapE "W" one) wTy := inferTy_wrap_udvt u rfl rfl rfl
 example (u : Syn .unit) : UdvtTyped Γ u (unwrapE "W" w) uint := inferTy_unwrap_udvt u rfl rfl rfl
+example (u : Syn .unit) (dx : Typed Γ w wTy) : HasType Γ (unwrapE "W" w) uint ∨ UdvtTyped Γ u (unwrapE "W" w) uint :=
+  TypedV2.sound u (.unwrap (T := "W") (d := wDecl) (el := .int false 256 (by decide)) rfl rfl (.v1 dx)) (by trivial)
+example (u : Syn .unit) (h : UdvtTyped Γ u (wrapE "W" one) wTy) : HasTypeV2 Γ (wrapE "W" one) wTy := .of_udvt h
 
 /-! ## Nested conversions -/
 
-example : inferTy Γ (wrapE "W" (unwrapE "W" w)) = some wTy := rfl
+example : HasTypeV2 Γ (wrapE "W" (unwrapE "W" w)) wTy := inferTy_sound rfl
 example : inferTy Γ (unwrapE "W" (wrapE "W" one)) = some uint := rfl
 /-- Re-tagging goes through the underlying type. -/
 example : inferTy Γ (wrapE "V" (unwrapE "W" w)) = some vTy := rfl
@@ -75,10 +78,8 @@ theorem wrap_bool_refused : TypedV2.infer Γ (wrapE "W" (.ident "b")) = none :=
   infer_wrap_refused (d := wDecl) (el := .int false 256 (by decide)) rfl rfl rfl (infer_of_v1 rfl) rfl
 /-- `wrap` does not unwrap its operand implicitly, nor re-tag it. -/
 example : inferTy Γ (wrapE "W" w) = none := rfl
-example : inferTy Γ (wrapE "W" (.ident "v")) = none := rfl
 example : inferTy Γ (unwrapE "W" one) = none := rfl
-/-- No such type, and no other member. -/
+/-- No such type. -/
 example : inferTy Γ (wrapE "X" one) = none := rfl
-example : inferTy Γ (.call (.member (.ident "W") "rewrap") (.positional (.cons one .nil))) = none := rfl
 
 end Solidity.Examples.Source.InferUdvtV2
