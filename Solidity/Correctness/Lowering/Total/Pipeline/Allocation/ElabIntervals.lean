@@ -269,4 +269,56 @@ theorem renameStmts_keeps [FreshNames] (n : Nat) :
             | rw [renameStmts_doWhile] | rw [renameStmts_loop]
            repeat keeps_step)
 
+theorem renameStmts_keeps' [FreshNames] (ρ : List (String × String)) (ss : List RawStmt) :
+    Keeps (renameStmts ρ ss) :=
+  renameStmts_keeps _ ρ ss (Nat.le_refl _)
+
+/-- `lowerLoops` on the elaboration side, from the landed lowering export. -/
+theorem lowerLoops_keeps [FreshNames] (rs : Option (List String)) (ss : List RawStmt) :
+    Keeps (lowerLoops rs ss) := fun sc st m b st' m' h =>
+  LoopCounter.lowerLoops_preserves rs ss b sc ⟨st, m⟩ ⟨st', m'⟩ h
+
+theorem keeps_read : Keeps (read : ElabM ElabScope) := by
+  intro sc st m b st' m' h; cases h; exact ⟨rfl, Nat.le_refl _, rfl⟩
+
+-- A `Keeps` proof over a `do` block whose calls are the lemmas above (`known`: unhygienic).
+set_option hygiene false in
+local macro "keeps_one" : tactic => `(tactic| (first
+  | with_reducible exact keeps_pure _ | with_reducible exact keeps_throw _
+  | with_reducible exact keeps_freshCapture _ | with_reducible exact keeps_lift _
+  | with_reducible exact renameStmts_keeps' _ _ | with_reducible exact lowerLoops_keeps _ _
+  | with_reducible exact keeps_read | with_reducible apply known
+  | with_reducible apply keeps_bind | with_reducible apply keeps_forIn
+  | (with_reducible intro _; try dsimp only) | split))
+
+-- By rounds: `repeat` nests one macro expansion per step and runs out of recursion depth.
+local macro "keeps_auto" : tactic => `(tactic| repeat (any_goals keeps_one))
+
+theorem modifierFrame_keeps [FreshNames] (C : Contract) (d : FunDecl) (ρ incoming : List (String × String))
+    (inner : List RawStmt) : Keeps (modifierFrame C d ρ incoming inner) := by
+  unfold modifierFrame
+  keeps_auto
+
+theorem wrapMod_keeps [FreshNames] (C : Contract) (frame : Option (FunDecl × List (String × String)))
+    (m : ModApp) (inner : List RawStmt) : Keeps (wrapMod C frame m inner) := by
+  have known := modifierFrame_keeps C
+  unfold wrapMod
+  keeps_auto
+
+theorem wrapMods_keeps [FreshNames] (C : Contract) (body : List RawStmt)
+    (frame : Option (FunDecl × List (String × String))) (ms : List ModApp) :
+    Keeps (wrapMods C body frame ms) := by
+  induction ms with
+  | nil => exact keeps_pure _
+  | cons m ms ih => exact keeps_bind ih fun inner => wrapMod_keeps C frame m inner
+
+/-- **A callee's body, prepared** (`renameStmts`, `lowerLoops`, `lowerReturns`,
+`wrapMods`, `freshenBlocks`): the caller's locals and memo are kept and the
+counter does not decrease; its allocations are the callee-local identifiers. -/
+theorem calleeBody_keeps [FreshNames] (C : Contract) (d : FunDecl) (ρ : List (String × String))
+    (ctor selfFrame : Bool) (Γf : ECtx) : Keeps (calleeBody C d ρ ctor selfFrame Γf) := by
+  have known := wrapMods_keeps C
+  unfold calleeBody
+  keeps_auto
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
