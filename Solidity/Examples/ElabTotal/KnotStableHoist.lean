@@ -984,4 +984,64 @@ theorem sliceAt_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : Ela
   apply ElabKnotLaws.Hoist.sliceAtTupleRefusal_dispatch
   trivial
 
+/-- `#sliceDecode(())` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceDecode_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceDecode" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDecodeTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceDecode((0,),0)` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceDecode_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceDecode" [.tuple [.num 0], .num 0]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDecodeTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceDecode((x++,),y++)` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceDecode_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceDecode" [.tuple [.incDec .postInc (.name "x")], .incDec .postInc (.name "y")]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDecodeTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceCopy(())` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceCopy_emptyTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceCopy" [.tuple []]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceCopyTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceCopy((0,))` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceCopy_numericTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceCopy" [.tuple [.num 0]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceCopyTupleRefusal_dispatch
+  trivial
+
+/-- `#sliceCopy((x++,))` preserves fresh capture and refuses the tuple view.
+The arbitrary measure and full run equality retain errors and returned state. -/
+theorem sliceCopy_effectfulTuple (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceCopy" [.tuple [.incDec .postInc (.name "x")]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceCopyTupleRefusal_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
