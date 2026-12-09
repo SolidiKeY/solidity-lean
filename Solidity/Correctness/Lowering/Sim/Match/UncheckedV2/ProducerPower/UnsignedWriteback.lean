@@ -256,4 +256,73 @@ theorem unsigned_assignment_result [FreshNames] {E : Source.Env}
     simp only [Except.map]
     rw [runtime]
 
+/-- In `unchecked { destination = base ** exponent; }`, an undersized unsigned
+destination is refused before parsed destination/operand checking. The exact
+fit diagnostic therefore needs no successful parsed lookup or exponent lookup. -/
+theorem unsigned_assignment_fit_error [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth counter : Nat)
+    (rows destinationRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (belowWord : destinationWidth < 256) (tooNarrow : destinationWidth < width)
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let rhs ← narrowPure K true names (.binop .powW (.name base) (.name exponent))
+      elabStmt1With K rc (.assign (.name destination) rhs) scope (names, counter) memo) =
+      .error s!"a {tyName .uint width} where a {tyName .uint destinationWidth} is expected: write {tyName .uint destinationWidth}(…)" := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) := raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (lowBits width (.binop .powW (.name base) (.name exponent))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [lowBits, narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  have fit := unsigned_power_fit K names base exponent width destinationWidth rows rawBase
+  simp only [Nat.not_le_of_lt belowWord, tooNarrow, ↓reduceIte] at fit
+  have post := unsigned_post K names destination base exponent width destinationWidth counter
+    rows destinationRows rawBase rawDestination scope memo
+  rw [fit] at post
+  simp only [bind, Except.bind] at post
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) scope (names, counter) memo =
+        (do let ((v, st), m) ← x scope (names, counter) memo; f v scope st m) := rfl
+  rw [narrowed]
+  simp only [bind, Except.bind]
+  by_cases wide : 256 ≤ width
+  all_goals simp only [lowBits, wide, ↓reduceIte] at post ⊢
+  all_goals unfold elabStmt1With
+  all_goals simp only [run_bind, post]
+  all_goals rfl
+
+/-- The actual public hoister between unsigned preprocessing and assignment
+elaboration preserves the entire receipt, including errors and both state
+layers. This does not identify the opaque public statement entry. -/
+theorem unsigned_assignment_hoisted [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width counter : Nat)
+    (rows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo) :
+    (do
+      let rhs ← narrowPure K true names (.binop .powW (.name base) (.name exponent))
+      (do
+        let (pre, stmt) ← hoistStmt K (.assign (.name destination) rhs)
+        let code ← elabStmt1With K rc stmt
+        pure (pre ++ code) : ElabM (SProg K)) scope (names, counter) memo) =
+    (do
+      let rhs ← narrowPure K true names (.binop .powW (.name base) (.name exponent))
+      elabStmt1With K rc (.assign (.name destination) rhs) scope (names, counter) memo) := by
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) := raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (lowBits width (.binop .powW (.name base) (.name exponent))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [lowBits, narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  rw [narrowed]
+  simp only [bind, Except.bind, ReaderT.bind, StateT.bind,
+    hoist_unsigned_assignment, pure, ReaderT.pure, StateT.pure, Except.pure, List.nil_append]
+  cases elabStmt1With K rc (.assign (.name destination)
+    (lowBits width (.binop .powW (.name base) (.name exponent)))) scope (names, counter) memo <;> rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

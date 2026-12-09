@@ -103,11 +103,10 @@ example (rf : RecFrame) (h : rf ∈ nested.scope.recs.tail) :
   refine Recursive.RecordedThunk.recordedFrame_lookup_some _ _ _ _ ?_
   rw [List.mem_singleton.mp h]; rfl
 
-/-- Level 6 of the lazy thunk of `one`'s family pushes depth 5. -/
-example (stmt : List RawStmt → ElabM (SProg contract)) : True :=
+/-- The frame run for level 6 of `one`'s lazy thunk pushes depth 5 with `one`'s body. -/
+example (stmt : List RawStmt → ElabM (SProg contract)) :=
   letI : FreshNames := names
-  have := ((Recursive.RecordedThunk.unrolled_frame stmt one).2 5).2.1
-  trivial
+  ((Recursive.RecordedThunk.unrolled_frame stmt one).2 5).2
 
 /-- The empty request succeeds with a hand-built frame; a modified declaration
 is refused by the reader's guard. -/
@@ -119,7 +118,7 @@ example (r : Request) (rf : RecFrame) (d : FunDecl) (m : ModApp)
       some { d with mods := [m] }) : Recursive.recordedFrame tables [] r rf = none :=
   Recursive.RecordedThunk.recordedFrame_refused _ _ _ _ h (.inl rfl)
 
-/-- The remaining laws, at the controls' values. -/
+/-- The remaining laws: instances at the controls' values, then name checks. -/
 example : unreadable.scope.funs = [] := Recursive.RecordedThunk.frame_scope_funs unreadable
 example (o : ProductionOutput) := Recursive.RecordedThunk.recorded_success_iff
   (inside one.scope) recursive o
@@ -128,5 +127,40 @@ example := (Recursive.RecordedThunk.recordedFrame_none_iff tables [] (inside unr
 example := @Recursive.RecordedThunk.constructor_frame_never_pushed contract names
 example := @Recursive.RecordedThunk.self_frame_lowering contract names
 example := @Recursive.RecordedThunk.pushed_frame_correspondence
+example := @Recursive.RecordedThunk.pushed_frame_recorded
+example := @Recursive.RecordedThunk.recorded_thunk_levels contract
+/-- `f`'s lookup survives keeping a prefix and filtering the rest by a set holding `f`. -/
+example : Semantics.lookupBy "f" (contract.funs.take 1 ++
+    (contract.funs.drop 1).filter fun e => ["f"].contains e.1) =
+    Semantics.lookupBy "f" contract.funs :=
+  Recursive.RecordedThunk.lookup_take_filter "f" (fun g => ["f"].contains g) rfl _ 1
+
+/-- The entry scope shape satisfies the invariant; so does the control `one`,
+whose frames are then read as the contract's declarations or left unread. -/
+example : Recursive.RecordedThunk.ScopeInvariant contract { funs := contract.funs } :=
+  Recursive.RecordedThunk.ScopeInvariant.initial _ _ rfl rfl
+/-- The control `one` (one `f` frame over the contract scope) satisfies the invariant. -/
+theorem one_invariant : Recursive.RecordedThunk.ScopeInvariant contract one.scope :=
+  ⟨fun _ _ h => h, fun rf hm => by
+    rw [List.mem_singleton.mp hm]; exact ⟨⟨recursive, rfl⟩, rfl⟩⟩
+example (rf : RecFrame) := Recursive.RecordedThunk.recordedFrame_of_invariant tables []
+  (inside one.scope) rf rfl one_invariant
+example := @Recursive.RecordedThunk.pushed_frame_invariant
+example := @Recursive.RecordedThunk.view_take_filter
+
+/-- The v2 domain: v1 gives it, the empty entry request is a v2 input, and a v2
+input over the control scope has each frame declared and read or unread. -/
+example (b : SemanticBoundary) (h : FullDomain b) : Recursive.RecordedThunk.FullDomainV2 b :=
+  Recursive.RecordedThunk.FullDomain.v2 h
+example : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs }, ⟨([], 0), {}⟩⟩, none⟩ :=
+  .entry (Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _) rfl rfl
+/-- A v2 input whose frame list is `one`'s (an empty request; no call is run). -/
+theorem framed : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs, recs := one.scope.recs },
+      ⟨([], 0), {}⟩⟩, none⟩ :=
+  ⟨Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _, one_invariant⟩
+example (rf : RecFrame) (hm : rf ∈ one.scope.recs) :=
+  Recursive.RecordedThunk.RecordedRequest.frame tables [] framed rfl hm
 
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk

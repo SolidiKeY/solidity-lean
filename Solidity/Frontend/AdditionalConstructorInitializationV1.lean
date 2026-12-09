@@ -125,6 +125,24 @@ theorem copied_roots_readback {H : HTy} (layout : Layout C)
     default_overlay_copy, SFields.get_set_ne _ layout.symbol layout.name hs, SFields.get_set_same]
   rfl
 
+/-- The actual snapshot expression preserves both complete input copies.
+The input references may alias; the equalities identify their initialized values,
+not extra storage, range or distinctness assumptions. -/
+theorem snapshot_readback (layout : Layout C) (σ : State C Inputs)
+    (name symbol : HRef σ.H BytesRef)
+    (hn : TEnv.get (.there (.there .here)) σ.env = some name)
+    (hs : TEnv.get (.there .here) σ.env = some symbol) :
+    ((snapshot layout).eval σ >>= fun saved => do
+      return (← saved.find (SRef.ofRoot "name" layout.name),
+              ← saved.find (SRef.ofRoot "symbol" layout.symbol))) =
+      some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name,
+            MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) := by
+  have cn := copyInput_eval σ (.there (.there .here)) name hn
+  have cs := copyInput_eval σ (.there .here) symbol hs
+  simp only [snapshot, Tm.eval_app3, cn, cs, Tm.eval_app0,
+    Op0.eval, Op3.eval, Option.bind_eq_bind, Option.bind_some]
+  exact copied_roots_readback layout σ.heap name symbol
+
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
   .decl (.decl .nil (.fresh "u01InputStorage" 0) (.store (snapshot layout)))

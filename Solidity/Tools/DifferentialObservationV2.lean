@@ -83,4 +83,626 @@ theorem StepCapture.rollback {C} (c : StepCapture C) (h : c.RegularCallCoherent)
   · rw [hr]; rfl
   · rw [hr]; rfl
 
+/-! Range-erased data prerequisites for the complete state codec. These are not
+JSON bytes or a structure hiding an original typed State. The eventual wire
+layer and the remaining storage/heap/environment codecs need separate proofs. -/
+namespace Codec
+open Semantics
+
+inductive Primitive where
+  | bool (value : Bool)
+  | uint (value : Int)
+  | int (value : Int)
+  deriving Repr, DecidableEq
+
+def encodePrim : (p : PrimTy) → p.Denote → Primitive
+  | .bool, v => .bool v
+  | .uint, v => .uint v.1
+  | .int, v => .int v.1
+
+def decodePrim : (p : PrimTy) → Primitive → Option p.Denote
+  | .bool, .bool v => some v
+  | .uint, .uint v => PrimTy.ofInt? .uint v
+  | .int, .int v => PrimTy.ofInt? .int v
+  | _, _ => none
+
+theorem decodePrim_encodePrim (p : PrimTy) (v : p.Denote) :
+    decodePrim p (encodePrim p v) = some v := by
+  cases p with
+  | bool => rfl
+  | uint => simp only [decodePrim, encodePrim, PrimTy.ofInt?, v.property, ↓reduceDIte,
+      Option.some.injEq]; exact Subtype.ext rfl
+  | int => simp only [decodePrim, encodePrim, PrimTy.ofInt?, v.property, ↓reduceDIte,
+      Option.some.injEq]; exact Subtype.ext rfl
+
+def encodeCall : CallValue → Primitive
+  | .bool v => .bool v
+  | .uint v => .uint v.1
+  | .int v => .int v.1
+
+def decodeCall : Primitive → Option CallValue
+  | .bool v => some (.bool v)
+  | .uint v => (PrimTy.ofInt? .uint v).map CallValue.uint
+  | .int v => (PrimTy.ofInt? .int v).map CallValue.int
+
+theorem decodeCall_encodeCall (v : CallValue) : decodeCall (encodeCall v) = some v := by
+  cases v with
+  | bool v => rfl
+  | uint v => simp only [decodeCall, encodeCall, PrimTy.ofInt?, v.property, ↓reduceDIte,
+      Option.map_some, Option.some.injEq, CallValue.uint.injEq]; exact Subtype.ext rfl
+  | int v => simp only [decodeCall, encodeCall, PrimTy.ofInt?, v.property, ↓reduceDIte,
+      Option.map_some, Option.some.injEq, CallValue.int.injEq]; exact Subtype.ext rfl
+
+/-- Ordered decoding: no lookup normalization, sorting, deduplication or fuel. -/
+def decodeList (decode : α → Option β) : List α → Option (List β)
+  | [] => some []
+  | x :: xs => do
+    let v ← decode x
+    let vs ← decodeList decode xs
+    pure (v :: vs)
+
+theorem decodeList_map (encode : α → β) (decode : β → Option α)
+    (inverse : ∀ a, decode (encode a) = some a) (xs : List α) :
+    decodeList decode (xs.map encode) = some xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp only [List.map_cons, decodeList, inverse, ih, Option.pure_def,
+      Option.bind_eq_bind, Option.bind_some]
+
+def decodeWord (n : Int) : Option Word := PrimTy.ofInt? .uint n
+
+theorem decodeWord_value (w : Word) : decodeWord w.1 = some w := by
+  simp only [decodeWord, PrimTy.ofInt?, w.property, ↓reduceDIte, Option.some.injEq]
+  exact Subtype.ext rfl
+
+structure Key where
+  addr : Int
+  fn : String
+  args : List Primitive
+  deriving Repr, DecidableEq
+
+def encodeKey (k : ExtKey) : Key := ⟨k.addr.1, k.fn, k.args.map encodeCall⟩
+
+def decodeKey (k : Key) : Option ExtKey := do
+  let addr ← decodeWord k.addr
+  let args ← decodeList decodeCall k.args
+  pure ⟨addr, k.fn, args⟩
+
+theorem decodeKey_encodeKey (k : ExtKey) : decodeKey (encodeKey k) = some k := by
+  cases k
+  simp only [decodeKey, encodeKey, decodeWord_value,
+      decodeList_map encodeCall decodeCall decodeCall_encodeCall, Option.pure_def,
+      Option.bind_eq_bind, Option.bind_some]
+
+inductive Result where
+  | ok (words : List Int)
+  | error (bytes : List UInt8)
+  | panic (word : Int)
+  | other (bytes : List UInt8)
+  deriving Repr, DecidableEq
+
+def encodeResult : ExtResult → Result
+  | .ok ws => .ok (ws.map Subtype.val)
+  | .error bs => .error bs
+  | .panic w => .panic w.1
+  | .other bs => .other bs
+
+def decodeResult : Result → Option ExtResult
+  | .ok ws => (decodeList decodeWord ws).map ExtResult.ok
+  | .error bs => some (.error bs)
+  | .panic w => (decodeWord w).map ExtResult.panic
+  | .other bs => some (.other bs)
+
+theorem decodeResult_encodeResult (r : ExtResult) :
+    decodeResult (encodeResult r) = some r := by
+  cases r with
+  | ok ws =>
+    rw [encodeResult, decodeResult, decodeList_map Subtype.val decodeWord decodeWord_value]
+    rfl
+  | error bs => rfl
+  | panic w => simp only [decodeResult, encodeResult, decodeWord_value, Option.map_some]
+  | other bs => rfl
+
+def encodeExternal (e : ExtKey × ExtResult) : Key × Result :=
+  (encodeKey e.1, encodeResult e.2)
+
+def decodeExternal (e : Key × Result) : Option (ExtKey × ExtResult) := do
+  let k ← decodeKey e.1
+  let r ← decodeResult e.2
+  pure (k, r)
+
+theorem decodeExternal_encodeExternal (e : ExtKey × ExtResult) :
+    decodeExternal (encodeExternal e) = some e := by
+  cases e
+  simp only [decodeExternal, encodeExternal, decodeKey_encodeKey, decodeResult_encodeResult,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+structure Transaction where
+  msgSender : Int
+  selfAddress : Int
+  msgValue : Int
+  timestamp : Int
+  ext : List (Key × Result)
+  deriving Repr, DecidableEq
+
+def encodeTx (t : TTx) : Transaction :=
+  ⟨t.msgSender.1, t.selfAddress.1, t.msgValue.1, t.timestamp.1, t.ext.map encodeExternal⟩
+
+def decodeTx (t : Transaction) : Option TTx := do
+  let sender ← decodeWord t.msgSender
+  let self ← decodeWord t.selfAddress
+  let value ← decodeWord t.msgValue
+  let timestamp ← decodeWord t.timestamp
+  let ext ← decodeList decodeExternal t.ext
+  pure ⟨sender, self, value, timestamp, ext⟩
+
+/-- No empty-ext, unique-key, or generated-program premise. -/
+theorem decodeTx_encodeTx (t : TTx) : decodeTx (encodeTx t) = some t := by
+  cases t
+  simp only [decodeTx, encodeTx, decodeWord_value,
+      decodeList_map encodeExternal decodeExternal decodeExternal_encodeExternal, Option.pure_def,
+      Option.bind_eq_bind, Option.bind_some]
+
+def encodeLedger (l : Ledger) : List (Int × Int) := Ledger.entries l
+
+def decodeLedgerEntry (e : Int × Int) : Option (PrimTy.uint.Denote × Int) :=
+  (decodeWord e.1).map fun addr => (addr, e.2)
+
+def decodeLedger (l : List (Int × Int)) : Option Ledger := decodeList decodeLedgerEntry l
+
+/-- Signed amounts and duplicate addresses survive in their original order. -/
+theorem decodeLedger_encodeLedger (l : Ledger) : decodeLedger (encodeLedger l) = some l := by
+  apply decodeList_map (fun e => (e.1.1, e.2)) decodeLedgerEntry
+  intro e
+  cases e
+  simp only [decodeLedgerEntry, decodeWord_value, Option.map_some]
+
+end Codec
+
 end Solidity.Tools.DifferentialObservationV2
+
+
+namespace Solidity.Tools.DifferentialObservationV2.Codec.StorageCodec
+open Semantics
+
+/-! Untyped trees, without hidden source values. Type/contract identity remains
+an explicit decoder input and still needs the producer's independent binding. -/
+mutual
+inductive Value where
+  | prim (value : Primitive)
+  | struct (fields : Fields)
+  | array (length : Nat) (live : Vector) (shadow : Values)
+  | fixed (live : Vector)
+  | map (entries : Entries) (dflt : Value)
+inductive Fields where
+  | nil
+  | cons (value : Value) (rest : Fields)
+inductive Values where
+  | nil
+  | cons (value : Value) (rest : Values)
+inductive Vector where
+  | nil
+  | cons (value : Value) (rest : Vector)
+inductive Entries where
+  | nil
+  | cons (key : Primitive) (value : Value) (rest : Entries)
+end
+
+def encoding : Fold where
+  V := fun _ => Value
+  F := fun _ => Fields
+  L := fun _ => Values
+  W := fun _ _ => Vector
+  M := fun _ _ => Entries
+  prim := fun {p} v => .prim (encodePrim p v)
+  struct := fun _ fs => .struct fs
+  array := fun {_E} {n} _ _ _ live shadow => .array n live shadow
+  fixed := fun _ live => .fixed live
+  map := fun _ _ entries dflt => .map entries dflt
+  fnil := .nil
+  fcons := fun _ _ v rest => .cons v rest
+  lnil := .nil
+  lcons := fun _ _ v rest => .cons v rest
+  wnil := .nil
+  wcons := fun _ _ v rest => .cons v rest
+  mnil := .nil
+  mcons := fun {K} {_U} key _ _ v rest => .cons (encodePrim K key) v rest
+
+def encodeValue {T} (v : SVal T) : Value := v.fold encoding
+def encodeFields {fs} (v : SFields fs) : Fields := v.fold encoding
+def encodeValues {T} (v : SList T) : Values := v.fold encoding
+def encodeVector {T n} (v : SVec T n) : Vector := v.fold encoding
+def encodeEntries {K T} (v : SMap K T) : Entries := v.fold encoding
+
+/-! Recursion descends the supplied raw tree, including struct fields and
+mapping defaults. It does not impose a new depth/fuel bound or normalize keys. -/
+mutual
+def decodeValue : Value → (T : Ty) → Option (SVal T)
+  | .prim v, .prim p => (decodePrim p v).map SVal.prim
+  | .struct fs, .ref (.struct s) => (decodeFields fs (structDef s)).map SVal.struct
+  | .array n live shadow, .ref (.array E) =>
+    if h : n < 2 ^ 256 then do
+      let live ← decodeVector live E n
+      let shadow ← decodeValues shadow E
+      pure (.array live shadow h)
+    else none
+  | .fixed live, .ref (.fixed E n) => (decodeVector live E n).map SVal.fixed
+  | .map entries dflt, .ref (.mapping K V) => do
+    let entries ← decodeEntries entries K V
+    let dflt ← decodeValue dflt V
+    pure (.map entries dflt)
+  | _, _ => none
+
+def decodeFields : Fields → (fs : List (Name × Ty)) → Option (SFields fs)
+  | .nil, [] => some .nil
+  | .cons v rest, (_, T) :: fs => do
+    let v ← decodeValue v T
+    let rest ← decodeFields rest fs
+    pure (.cons v rest)
+  | _, _ => none
+
+def decodeValues : Values → (T : Ty) → Option (SList T)
+  | .nil, _ => some .nil
+  | .cons v rest, T => do
+    let v ← decodeValue v T
+    let rest ← decodeValues rest T
+    pure (.cons v rest)
+
+def decodeVector : Vector → (T : Ty) → (n : Nat) → Option (SVec T n)
+  | .nil, _, 0 => some .nil
+  | .cons v rest, T, n + 1 => do
+    let v ← decodeValue v T
+    let rest ← decodeVector rest T n
+    pure (.cons v rest)
+  | _, _, _ => none
+
+def decodeEntries : Entries → (K : PrimTy) → (T : Ty) → Option (SMap K T)
+  | .nil, _, _ => some .nil
+  | .cons k v rest, K, T => do
+    let k ← decodePrim K k
+    let v ← decodeValue v T
+    let rest ← decodeEntries rest K T
+    pure (.cons k v rest)
+end
+
+mutual
+theorem decodeValue_encode : {T : Ty} → (v : SVal T) →
+    decodeValue (encodeValue v) T = some v
+  | _, .prim v => by
+    change (decodePrim _ (encodePrim _ v)).map SVal.prim = _
+    rw [decodePrim_encodePrim]; rfl
+  | _, .struct fs => by
+    change (decodeFields (encodeFields fs) _).map SVal.struct = _
+    rw [decodeFields_encode fs]; rfl
+  | _, .array live shadow h => by
+    change decodeValue (.array _ (encodeVector live) (encodeValues shadow)) _ = _
+    simp only [decodeValue, h, dite_true, decodeVector_encode live, decodeValues_encode shadow,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | _, .fixed live => by
+    change (decodeVector (encodeVector live) _ _).map SVal.fixed = _
+    rw [decodeVector_encode live]; rfl
+  | _, .map entries dflt => by
+    change decodeValue (.map (encodeEntries entries) (encodeValue dflt)) _ = _
+    simp only [decodeValue, decodeEntries_encode entries, decodeValue_encode dflt,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+theorem decodeFields_encode : {fs : List (Name × Ty)} → (v : SFields fs) →
+    decodeFields (encodeFields v) fs = some v
+  | _, .nil => rfl
+  | _, .cons v rest => by
+    change decodeFields (.cons (encodeValue v) (encodeFields rest)) _ = _
+    simp only [decodeFields, decodeValue_encode v, decodeFields_encode rest,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+theorem decodeValues_encode : {T : Ty} → (v : SList T) →
+    decodeValues (encodeValues v) T = some v
+  | _, .nil => rfl
+  | _, .cons v rest => by
+    change decodeValues (.cons (encodeValue v) (encodeValues rest)) _ = _
+    simp only [decodeValues, decodeValue_encode v, decodeValues_encode rest,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+theorem decodeVector_encode : {T : Ty} → {n : Nat} → (v : SVec T n) →
+    decodeVector (encodeVector v) T n = some v
+  | _, _, .nil => rfl
+  | _, _, .cons v rest => by
+    change decodeVector (.cons (encodeValue v) (encodeVector rest)) _ _ = _
+    simp only [decodeVector, decodeValue_encode v, decodeVector_encode rest,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+theorem decodeEntries_encode : {K : PrimTy} → {T : Ty} → (v : SMap K T) →
+    decodeEntries (encodeEntries v) K T = some v
+  | _, _, .nil => rfl
+  | _, _, .cons k v rest => by
+    change decodeEntries (.cons (encodePrim _ k) (encodeValue v) (encodeEntries rest)) _ _ = _
+    simp only [decodeEntries, decodePrim_encodePrim _ k, decodeValue_encode v, decodeEntries_encode rest,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+end
+
+end Solidity.Tools.DifferentialObservationV2.Codec.StorageCodec
+
+namespace Solidity.Tools.DifferentialObservationV2.Codec
+
+/-- References remain identities, rather than copies of their current referents.
+Heap typing and type identities still require the producer's separate binding. -/
+inductive MemoryValue where
+  | primitive (value : Primitive)
+  | reference (id : Nat)
+  deriving Repr, DecidableEq
+
+def encodeMemoryValue {H : HTy} : (T : Ty) → MVal H T → MemoryValue
+  | .prim p, v => .primitive (encodePrim p v)
+  | .ref _, r => .reference r.id
+
+def decodeMemoryValue (H : HTy) : (T : Ty) → MemoryValue → Option (MVal H T)
+  | .prim p, .primitive v => decodePrim p v
+  | .ref R, .reference id => HRef.ofId? H R id
+  | _, _ => none
+
+/-- This covers arbitrary valid references, including shared and repeated IDs. -/
+theorem decodeMemoryValue_encode {H : HTy} (T : Ty) (v : MVal H T) :
+    decodeMemoryValue H T (encodeMemoryValue T v) = some v := by
+  cases T with
+  | prim p => exact decodePrim_encodePrim p v
+  | ref R => simp only [decodeMemoryValue, encodeMemoryValue, HRef.ofId?, v.get?, dite_true]; cases v; rfl
+
+/-- Struct fields retain declaration order and reference identities; no field is omitted. -/
+def encodeMemoryFields {H : HTy} : (fs : List (Name × Ty)) → MFields H fs → List MemoryValue
+  | [], _ => []
+  | (_, T) :: fs, v => encodeMemoryValue T v.1 :: encodeMemoryFields fs v.2
+
+def decodeMemoryFields (H : HTy) : (fs : List (Name × Ty)) → List MemoryValue → Option (MFields H fs)
+  | [], [] => some ()
+  | (_, T) :: fs, v :: vs => do
+    let v ← decodeMemoryValue H T v
+    let vs ← decodeMemoryFields H fs vs
+    pure (v, vs)
+  | _, _ => none
+
+/-- Reconstruction requires no uniqueness premise on field names or reference IDs. -/
+theorem decodeMemoryFields_encode {H : HTy} : (fs : List (Name × Ty)) → (v : MFields H fs) →
+    decodeMemoryFields H fs (encodeMemoryFields fs v) = some v
+  | [], () => rfl
+  | (_, T) :: fs, (v, vs) => by
+    simp only [encodeMemoryFields, decodeMemoryFields, decodeMemoryValue_encode,
+      decodeMemoryFields_encode fs vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Object tags retain shape; slots contain IDs rather than recursively copied objects. -/
+inductive MemoryObject where
+  | fields (values : List MemoryValue)
+  | array (values : List MemoryValue)
+  | fixed (values : List MemoryValue)
+  deriving Repr, DecidableEq
+
+def encodeMemoryObject {H : HTy} : (R : RefTy) → MObj H R → MemoryObject
+  | .struct s, v => .fields (encodeMemoryFields (Semantics.structDef s) v)
+  | .array T, v => .array (v.val.map (encodeMemoryValue T))
+  | .fixed T _, v => .fixed (v.val.map (encodeMemoryValue T))
+  | .mapping _ _, v => v.elim
+
+def decodeMemoryObject (H : HTy) : (R : RefTy) → MemoryObject → Option (MObj H R)
+  | .struct s, .fields vs => decodeMemoryFields H (Semantics.structDef s) vs
+  | .array T, .array vs => do
+    let vs ← decodeList (decodeMemoryValue H T) vs
+    if h : vs.length < 2 ^ 256 then some ⟨vs, h⟩ else none
+  | .fixed T n, .fixed vs => do
+    let vs ← decodeList (decodeMemoryValue H T) vs
+    if h : vs.length = n then some ⟨vs, h⟩ else none
+  | _, _ => none
+
+/-- Every intrinsic object reconstructs, including its exact order and sharing.
+Mapping objects are already Empty in MObj; storage mappings remain supported separately. -/
+theorem decodeMemoryObject_encode {H : HTy} : (R : RefTy) → (v : MObj H R) →
+    decodeMemoryObject H R (encodeMemoryObject R v) = some v
+  | .struct s, v => decodeMemoryFields_encode (Semantics.structDef s) v
+  | .array T, ⟨vs, h⟩ => by
+    simp only [encodeMemoryObject, decodeMemoryObject,
+      decodeList_map (encodeMemoryValue T) (decodeMemoryValue H T) (decodeMemoryValue_encode T),
+      Option.bind_eq_bind, Option.bind_some, h, dite_true]
+  | .fixed T n, ⟨vs, h⟩ => by
+    simp only [encodeMemoryObject, decodeMemoryObject,
+      decodeList_map (encodeMemoryValue T) (decodeMemoryValue H T) (decodeMemoryValue_encode T),
+      Option.bind_eq_bind, Option.bind_some, h, dite_true]
+  | .mapping _ _, v => v.elim
+
+/-- Preserve every object in identity order, including objects not reachable from locals. -/
+def encodeObjects {H : HTy} : (Rs : List RefTy) → Objs H Rs → List MemoryObject
+  | [], _ => []
+  | R :: Rs, vs => encodeMemoryObject R vs.1 :: encodeObjects Rs vs.2
+
+def decodeObjects (H : HTy) : (Rs : List RefTy) → List MemoryObject → Option (Objs H Rs)
+  | [], [] => some ()
+  | R :: Rs, v :: vs => do
+    let v ← decodeMemoryObject H R v
+    let vs ← decodeObjects H Rs vs
+    pure (v, vs)
+  | _, _ => none
+
+/-- No reachability or distinct-content premise restricts full heap reconstruction. -/
+theorem decodeObjects_encode {H : HTy} : (Rs : List RefTy) → (v : Objs H Rs) →
+    decodeObjects H Rs (encodeObjects Rs v) = some v
+  | [], () => rfl
+  | R :: Rs, (v, vs) => by
+    simp only [encodeObjects, decodeObjects, decodeMemoryObject_encode,
+      decodeObjects_encode Rs vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+def encodeHeap (H : HTy) (heap : Heap H) : List MemoryObject := encodeObjects H heap
+
+def decodeHeap (H : HTy) (objects : List MemoryObject) : Option (Heap H) := decodeObjects H H objects
+
+/-- The complete typed heap, not just its reachable projection, is reconstructed. -/
+theorem decodeHeap_encode (H : HTy) (heap : Heap H) :
+    decodeHeap H (encodeHeap H heap) = some heap := decodeObjects_encode H heap
+
+/-- Untrusted storage-path data retains dynamic/fixed tags and exact key kinds. -/
+inductive StoragePath where
+  | nil
+  | field (name : Name) (memberType : Ty) (tail : StoragePath)
+  | at (index : Primitive) (tail : StoragePath)
+  | atF (index : Primitive) (tail : StoragePath)
+  | key (value : Primitive) (tail : StoragePath)
+  deriving Repr, DecidableEq
+
+def encodePath : {T U : Ty} → Path T U → StoragePath
+  | _, _, .nil => .nil
+  | _, _, @Path.field _ f T _ _ p => .field f T (encodePath p)
+  | _, _, .at i p => .at (encodePrim .uint i) (encodePath p)
+  | _, _, .atF i p => .atF (encodePrim .uint i) (encodePath p)
+  | _, _, @Path.key K _ _ k p => .key (encodePrim K k) (encodePath p)
+
+/-- Decode only the intrinsic Path conditions. Array indices are unchecked by Path. -/
+def decodePath : StoragePath → (T U : Ty) → Option (Path T U)
+  | .nil, T, U => if h : T = U then some (h ▸ Path.nil) else none
+  | .field f V tail, .ref (.struct s), U =>
+    if h : Semantics.lookupBy f (Semantics.structDef s) = some V then
+      (decodePath tail V U).map (Path.field h)
+    else none
+  | .at i tail, .ref (.array E), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.at i p)
+  | .atF i tail, .ref (.fixed E _), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.atF i p)
+  | .key k tail, .ref (.mapping K V), U => do
+    let k ← decodePrim K k
+    let p ← decodePath tail V U
+    pure (.key k p)
+  | _, _, _ => none
+
+/-- Every path reconstructs, including paths whose later storage access fails. -/
+theorem decodePath_encode {T U : Ty} (p : Path T U) :
+    decodePath (encodePath p) T U = some p := by
+  induction p with
+  | nil => simp only [encodePath, decodePath, dite_true]
+  | field h p ih => simp only [encodePath, decodePath, h, dite_true, ih, Option.map_some]
+  | «at» i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | atF i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | key k p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Explicit root/type identity; proofs and the original typed reference are not payloads. -/
+structure StorageReference where
+  root : Name
+  rootType : Ty
+  path : StoragePath
+  deriving Repr, DecidableEq
+
+def encodeReference {C : Contract} {U : Ty} (r : SRef C U) : StorageReference :=
+  ⟨r.root, r.ty, encodePath r.path⟩
+
+def decodeReference (C : Contract) (U : Ty) (r : StorageReference) : Option (SRef C U) :=
+  if h : C.rootType r.root = some r.rootType then
+    (decodePath r.path r.rootType U).map (fun p => ⟨r.root, h, p⟩)
+  else none
+
+/-- Root names, root types and every path segment survive reconstruction. -/
+theorem decodeReference_encode {C : Contract} {U : Ty} (r : SRef C U) :
+    decodeReference C U (encodeReference r) = some r := by
+  cases r with
+  | mk root h p =>
+    simp only [encodeReference, decodeReference, h, dite_true, decodePath_encode, Option.map_some]
+
+def decodeOptional (decode : α → Option β) : Option α → Option (Option β)
+  | none => some none
+  | some a => (decode a).map some
+
+theorem decodeOptional_map (encode : α → β) (decode : β → Option α)
+    (inverse : ∀ a, decode (encode a) = some a) (v : Option α) :
+    decodeOptional decode (v.map encode) = some v := by
+  cases v with
+  | none => rfl
+  | some a => simp only [Option.map_some, decodeOptional, inverse]
+
+/-- Every local kind is retained, including unset references and saved whole worlds. -/
+inductive LocalValue where
+  | value (value : Primitive)
+  | alias (value : Option StorageReference)
+  | memory (value : Option MemoryValue)
+  | old (value : StorageCodec.Fields)
+  | oldNet (value : List (Int × Int))
+  | kint (value : Int)
+
+def encodeLocal {C : Contract} {H : HTy} : (t : LTy) → t.TDenote C H → LocalValue
+  | .val p, v => .value (encodePrim p v)
+  | .alias _, v => .alias (v.map encodeReference)
+  | .mem R, v => .memory (v.map (encodeMemoryValue (.ref R)))
+  | .old, v => .old (StorageCodec.encodeFields v)
+  | .oldNet, v => .oldNet (encodeLedger v)
+  | .kint, v => .kint v
+
+def decodeLocal (C : Contract) (H : HTy) : (t : LTy) → LocalValue → Option (t.TDenote C H)
+  | .val p, .value v => decodePrim p v
+  | .alias R, .alias v => decodeOptional (decodeReference C (.ref R)) v
+  | .mem R, .memory v => decodeOptional (decodeMemoryValue H (.ref R)) v
+  | .old, .old v => StorageCodec.decodeFields v C.vars
+  | .oldNet, .oldNet v => decodeLedger v
+  | .kint, .kint v => some v
+  | _, _ => none
+
+/-- Reconstruction covers arbitrary locals, not just initialized generated-program locals. -/
+theorem decodeLocal_encode {C : Contract} {H : HTy} (t : LTy) (v : t.TDenote C H) :
+    decodeLocal C H t (encodeLocal t v) = some v := by
+  cases t with
+  | val p => exact decodePrim_encodePrim p v
+  | alias R => exact decodeOptional_map _ _ decodeReference_encode v
+  | mem R => exact decodeOptional_map _ _ (decodeMemoryValue_encode (.ref R)) v
+  | old => exact StorageCodec.decodeFields_encode v
+  | oldNet => exact decodeLedger_encodeLedger v
+  | kint => rfl
+
+def encodeEnvironment {C : Contract} {H : HTy} : (Γ : Ctx) → TEnv C H Γ → List LocalValue
+  | [], _ => []
+  | t :: Γ, v => encodeLocal t v.1 :: encodeEnvironment Γ v.2
+
+def decodeEnvironment (C : Contract) (H : HTy) : (Γ : Ctx) → List LocalValue → Option (TEnv C H Γ)
+  | [], [] => some ()
+  | t :: Γ, v :: vs => do
+    let v ← decodeLocal C H t v
+    let vs ← decodeEnvironment C H Γ vs
+    pure (v, vs)
+  | _, _ => none
+
+theorem decodeEnvironment_encode {C : Contract} {H : HTy} : (Γ : Ctx) → (v : TEnv C H Γ) →
+    decodeEnvironment C H Γ (encodeEnvironment Γ v) = some v
+  | [], () => rfl
+  | t :: Γ, (v, vs) => by
+    simp only [encodeEnvironment, decodeEnvironment, decodeLocal_encode,
+      decodeEnvironment_encode Γ vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Complete raw State fields. Type syntax is explicit data, not a typed-state payload.
+Wire encoding and authentication of contract/context/type identities remain separate. -/
+structure StateData where
+  storage : StorageCodec.Fields
+  heapTypes : HTy
+  objects : List MemoryObject
+  locals : List LocalValue
+  net : List (Int × Int)
+  selfBalance : Int
+  tx : Transaction
+
+def encodeState {C : Contract} {Γ : Ctx} (s : State C Γ) : StateData :=
+  ⟨StorageCodec.encodeFields s.storage, s.H, encodeHeap s.H s.heap,
+   encodeEnvironment Γ s.env, encodeLedger s.net, s.selfBalance.val, encodeTx s.tx⟩
+
+def decodeState (C : Contract) (Γ : Ctx) (s : StateData) : Option (State C Γ) := do
+  let storage ← StorageCodec.decodeFields s.storage C.vars
+  let heap ← decodeHeap s.heapTypes s.objects
+  let env ← decodeEnvironment C s.heapTypes Γ s.locals
+  let net ← decodeLedger s.net
+  let balance ← decodeWord s.selfBalance
+  let tx ← decodeTx s.tx
+  pure ⟨storage, s.heapTypes, heap, env, net, balance, tx⟩
+
+/-- Universal full-State reconstruction, with no generated-state or well-formedness premise. -/
+theorem decodeState_encode {C : Contract} {Γ : Ctx} (s : State C Γ) :
+    decodeState C Γ (encodeState s) = some s := by
+  cases s
+  simp only [encodeState, decodeState, StorageCodec.decodeFields_encode,
+    decodeHeap_encode, decodeEnvironment_encode, decodeLedger_encodeLedger,
+    decodeWord_value, decodeTx_encodeTx, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+end Solidity.Tools.DifferentialObservationV2.Codec
