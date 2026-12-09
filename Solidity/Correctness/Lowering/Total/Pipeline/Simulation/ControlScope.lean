@@ -1,6 +1,8 @@
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Syntax.Checked
 import Solidity.Source.Hoare
+import Solidity.Semantics.RunWk
+import Solidity.Syntax.Elab.Context
 
 /-! # Scope executions for the loop-lowering simulation (w3l-control-scope-execution)
 
@@ -11,14 +13,16 @@ own complete results; no agreement, decoder or relation is assumed.
 
 Source: a block runs its items in the same frame, then `Out.close` restores
 the outer locals; `unchecked` runs its inner items with `checked := false` and
-the rest in the original frame. The `EMState` (heap, globals, events, logs)
+the rest in the original frame. `checked(o) { … }` has no source statement:
+it is `block_run` in the frame's mode `F.checked`, whatever `o`. The `EMState` (heap, globals, events, logs)
 is the body's; a failure keeps its exact halt and reached state (rollback is a
 frame's, at calls). Fuel exhaustion is `.timeout`, never produced by a close.
 
 Intrinsic: no scope statement is emitted. `elabBranch` returns the body's
 statements, spliced after what precedes them; it restores only the *name*
 context, so what follows is weakened past the body's locals (`SStmt.place`),
-which stay in the typed state: there is no local drop. `checked(o)` guards each
+which stay in the typed state: there is no local drop. Placement is
+exported as `Tgt.place_self`/`Tgt.place_wk` with its run (`Tgt.place_wk_run`). `checked(o)` guards each
 emitted statement (`SStmt.withOF`): a failing guard panics (`checking`),
 reverts with panic `0x11` data (`checking` in a self-call frame) or exhausts
 (`ignoring`), never diverges. An error carries no state. -/
@@ -98,12 +102,10 @@ theorem close_normal_eq {Γ Γ' : RCtx} (l₁ : Source.Locals E.layout Γ') (y :
   simp only [closeResult, Source.Out.close]
   cases l₁.restore Γ <;> rfl
 
-/-- Normal completion: the outer locals restored, the state the body left. -/
 theorem close_normal {Γ Γ' : RCtx} (l₁ : Source.Locals E.layout Γ') {l₀ : Source.Locals E.layout Γ}
     (y : EMState E []) (h : l₁.restore Γ = .ok l₀) :
     closeResult ((.ok (.normal l₁), y) : Except Halt (Source.Out E.layout Γ Γ') × EMState E []) =
-      (.ok (.normal l₀), y) := by
-  rw [close_normal_eq, h]
+      (.ok (.normal l₀), y) := by rw [close_normal_eq, h]
 
 /-- A failure inside the body leaves the block with its exact halt and the
 state it reached: the scope rolls nothing back. -/
@@ -170,19 +172,6 @@ theorem unchecked_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {
       rw [Hoare.run_bind]
       cases hr : l₁.restore Γ <;> simp only [uncheckedResult, hr] <;> rfl
 
-/-- An unchecked scope alone: the inner state, the outer locals restored. -/
-theorem unchecked_close (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {lp : Bool}
-    {Γ Γ₁ : RCtx} (inner : RItems E Rs M ⟨lp, true⟩ Γ Γ₁) (l : Source.Locals E.layout Γ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) (x y : EMState E [])
-    {l₁ : Source.Locals E.layout Γ₁} {l₀ : Source.Locals E.layout Γ}
-    (hbody : (execItems G { F with checked := false } (n + 1) nps ph inner l plan known).run x =
-      (.ok (.normal l₁), y)) (hr : l₁.restore Γ = .ok l₀) :
-    (execItems G F (n + 2) nps ph (.unchecked inner .nil) l plan known).run x =
-      (.ok (.normal l₀), y) := by
-  rw [unchecked_run G F (n + 1) nps ph inner .nil l plan known x hbody]
-  simp only [uncheckedResult, hr]
-  rfl
-
 /-- Exhaustion, not divergence: before the rest, an unchecked scope times out
 exactly when its inner items do. -/
 theorem unchecked_timeout_iff {Γ Γ₁ Γ₂ : RCtx}
@@ -218,20 +207,6 @@ theorem unchecked_timeout_iff {Γ Γ₁ Γ₂ : RCtx}
         rintro ⟨_, _, _, ⟨rfl, rfl⟩, h', e⟩
         rw [hr] at h'; cases h'; exact e
 
-/-- **Checked.** `checked(o) { … }` has no source statement: its source run
-is `block_run` in the ambient frame `F`, unchanged for what follows. The source
-arithmetic mode is `F.checked`, whatever `o`: `true` in a function body
-(`callInternal`), so an overflow panics (`binVal true`), and `false` inside
-`unchecked`, where only `checked(.ignoring)` is accepted (`uncheckStmts`) and
-the source wraps while the intrinsic guard exhausts. -/
-theorem checked_run (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) {k : SCtx}
-    {Γ Γ' : RCtx} (b : RItems E Rs M k Γ Γ') (l : Source.Locals E.layout Γ)
-    (plan : FailureExecution.RuntimePlan) (known : Bool) (x : EMState E [])
-    {body : Except Halt (Source.Out E.layout Γ Γ') × EMState E []}
-    (hbody : (execItems G F n nps ph b l plan known).run x = body) :
-    (execS G F (n + 1) nps ph (.block b) l plan known).run x = closeResult body :=
-  block_run G F n nps ph b l plan known x hbody
-
 end Src
 
 /-! ## Intrinsic side -/
@@ -254,13 +229,6 @@ theorem scope_run {Γ Δ Ε : Ctx} (body : Prog C Γ Δ) (rest : Prog C Δ Ε) (
   subst hbody
   rw [DeferredSource.join_run]
   rfl
-
-/-- A scope ending the block: exactly the body's result, its locals kept. -/
-theorem scope_alone {Γ Δ : Ctx} (body : Prog C Γ Δ) (σ : State C Γ) :
-    (body.join .nil).run σ = body.run σ := by
-  rw [scope_run body .nil σ rfl]
-  unfold thenRest
-  cases body.run σ <;> rfl
 
 /-- Failure: the body's exact halt (revert data, panic, exhaustion or
 divergence), the rest unrun, or the rest's from the body's state. -/
@@ -319,13 +287,44 @@ theorem guard_fail {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool
   simp only [Stmt.run, hg, ok_bind, boolT, Bool.false_eq_true, if_false] at this
   simp only [TRun.seq, this]
 
-/-- A guard whose condition fails to evaluate halts with that failure. -/
-theorem guard_halt {Γ Γ₁ : Ctx} (o : OFMode) (sf : Bool) (g : Val C Γ .bool)
-    (k : TStep C Γ Γ₁) (σ : State C Γ) (e : THalt) (hg : g.evalT σ = .error e) :
-    TRun.seq (o.guardStmt g sf).runR k σ = .error e := by
-  have := guard_run o sf g σ
-  simp only [Stmt.run, hg, error_bind] at this
-  simp only [TRun.seq, this]
+
+/-! ### Placement: the target counterpart of a scope close
+
+What follows a scope is put in place by `SStmt.place`: unchanged where it was
+elaborated, else weakened past the scope's locals (`NCtx.thinInto`, `Stmt.wk`).
+Nothing is popped; the weakened statement runs as the statement on the locals
+it names and keeps the others (`Stmt.run_wk`). -/
+
+/-- Placed where it was elaborated, a statement is kept as it is. -/
+theorem place_self [FreshNames] (p : SStmt C) : p.place p.Γ.names p.Γ.ctx = pure ⟨p.Γ', p.s⟩ := by
+  unfold SStmt.place
+  rw [dif_pos ⟨rfl, rfl⟩]
+
+/-- Placed elsewhere, it is the statement weakened by the thinning. -/
+theorem place_wk [FreshNames] (p : SStmt C) (ns : List Var) (Δ : Ctx)
+    (hne : ¬(p.Γ.ctx = Δ ∧ p.Γ.names = ns)) {th : Thin p.Γ.ctx Δ}
+    (hth : NCtx.thinInto p.Γ ns Δ = some th) :
+    p.place ns Δ = pure ⟨(p.s.wk th).1, (p.s.wk th).2.2⟩ := by
+  unfold SStmt.place
+  rw [dif_neg hne]
+  split
+  · rename_i th' h; rw [hth] at h; cases h; rfl
+  · rename_i h; rw [hth] at h; cases h
+
+/-- **The weakened run**: the statement's own run, its states lifted over the
+locals it does not name, which keep their values; a halt is the same halt. -/
+theorem place_wk_run (p : SStmt C) {Δ : Ctx} (th : Thin p.Γ.ctx Δ) (τ : State C p.Γ.ctx)
+    (d : TEnv C τ.H Δ) :
+    TWkRel (p.s.wk th).2.1 (TEnv.off th d) (p.s.run τ) ((p.s.wk th).2.2.run (τ.lift th d)) :=
+  Stmt.run_wk p.s th τ d
+
+/-- The weakened statement halts exactly as the statement does. -/
+theorem place_wk_error (p : SStmt C) {Δ : Ctx} (th : Thin p.Γ.ctx Δ) (τ : State C p.Γ.ctx)
+    (d : TEnv C τ.H Δ) {e : THalt} (he : p.s.run τ = .error e) :
+    (p.s.wk th).2.2.run (τ.lift th d) = .error e := by
+  have h := place_wk_run p th τ d
+  rw [he] at h
+  revert h; cases (p.s.wk th).2.2.run (τ.lift th d) <;> intro h <;> cases h; rfl
 
 end Tgt
 

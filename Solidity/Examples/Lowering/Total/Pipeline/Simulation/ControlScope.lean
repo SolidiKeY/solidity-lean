@@ -12,7 +12,7 @@ open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 
 section Intrinsic
 
-variable {C : Contract} {Γ : Ctx}
+variable {C : Contract} {Γ Δ : Ctx}
 
 /-- The `uint` literal `n`. -/
 abbrev litU (n : Int) (h : PrimTy.uint.inRange n = true) : Val C Γ .uint := .simple (.lit n h)
@@ -62,18 +62,36 @@ theorem ignoring_guard (k : TStep C Γ Γ) (σ : State C Γ) :
       .error .exhausted :=
   Tgt.guard_fail .ignoring false _ k σ rfl
 
-/-- `ignoringOverflow { … }` where the guard holds: the guarded statement
-runs from the same state. -/
-theorem ignoring_pass (k : TStep C Γ Γ) (σ : State C Γ) :
-    TRun.seq (OFMode.ignoring.guardStmt (.simple (.bool true)) false).runR k σ = k σ :=
-  Tgt.guard_pass .ignoring false _ k σ rfl
-
 /-- `{ uint x = 1; revert(); } rest`: the body's revert leaves the scope, the
 rest unrun and the state discarded. -/
 theorem body_failure {Δ : Ctx} (rest : Prog C (.val .uint :: Γ) Δ) (σ : State C Γ) :
     (Prog.join (.cons (.declLocal .uint (.user "x") (some (litU 1 (by decide))))
       (.cons .revert .nil)) rest).run σ = .error .revert :=
   (Tgt.scope_error_iff _ rest σ .revert).mpr (.inl rfl)
+
+/-! ### Placement after a scope (`SStmt.place`) -/
+
+/-- `uint x; { uint y = 2; } s`: `s`, elaborated at `x`, is placed past `y`
+(`NCtx.thinInto` drops it), which stays in the typed state. -/
+theorem after_block_thin :
+    NCtx.thinInto [(.user "x", .val .uint)] [.user "y", .user "x"] [.val .uint, .val .uint] =
+      some (.drop (.keep .refl)) := rfl
+
+/-- Names alone select the newest `x`: placement relies on the elaborator never
+placing a statement past a local that shadows one it reads. `sol[…]{ uint x = 1;
+{ uint x = 2; } z = x; }` is rejected ("already declared"); in `contract!{ … }`,
+`#run` gives `z = 1`, the outer `x`. -/
+theorem shadow_thin :
+    NCtx.thinInto [(.user "x", .val .uint)] [.user "x", .user "x"] [.val .uint, .val .uint] =
+      some (.keep (.drop .refl)) := rfl
+
+/-- `{ … } revert();`: the placed, weakened `revert` halts as it does where it
+was elaborated. -/
+theorem after_block_revert (th : Thin [.val .uint] Δ) (τ : State C [.val .uint])
+    (d : TEnv C τ.H Δ) :
+    ((Stmt.revert : Stmt C [.val .uint] [.val .uint]).wk th).2.2.run (τ.lift th d) =
+      .error .revert :=
+  Tgt.place_wk_error (SStmt.of [(.user "x", .val .uint)] .revert) th τ d rfl
 
 end Intrinsic
 
@@ -128,18 +146,18 @@ end Source
 #print axioms Src.close_error
 #print axioms Src.close_state
 #print axioms Src.close_timeout_iff
-#print axioms Src.unchecked_close
 #print axioms Src.unchecked_timeout_iff
-#print axioms Src.checked_run
-#print axioms Tgt.scope_alone
 #print axioms Tgt.wrap_ops
-#print axioms Tgt.guard_halt
+#print axioms Tgt.place_self
+#print axioms Tgt.place_wk
+#print axioms after_block_thin
+#print axioms shadow_thin
+#print axioms after_block_revert
 #print axioms shadow_run
 #print axioms unchecked_wraps
 #print axioms checked_add_fails
 #print axioms checked_guard_fails
 #print axioms ignoring_guard
-#print axioms ignoring_pass
 #print axioms body_failure
 #print axioms source_unchecked_wraps
 #print axioms source_checked_fails
