@@ -14,6 +14,7 @@ def node (kind sort value : String) : Json :=
 
 -- hex, underscores
 #guard val "0x1F" == some (31, 1) && val "0X_ff" == some (255, 1) && val "1_000" == some (1000, 1)
+-- a bare `0x` is NOT refused by `parseRational` (empty digit list, value 0); `unsignedText?` refuses it
 #guard val "0x" == some (0, 1)
 -- fractions, `E`/`e`, negative exponents, the zero mantissa before the bound
 #guard val "1.5" == some (3, 2) && val "2.50" == some (5, 2) && val "1e3" == some (1000, 1)
