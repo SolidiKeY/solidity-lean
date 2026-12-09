@@ -270,4 +270,21 @@ theorem modifiedKnotF_terminalStatement (C : Contract)
   rw [terminalStatement_prefix C _ a (by cases a <;> rfl)]
   cases a <;> rfl
 
+
+/-- Whole-action field correspondence retains the actual structural base wrapper. -/
+theorem modifiedKnotF_field (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : RawExpr) (f : String) :
+    modifiedKnotF C k (.hoist (.field a f)) =
+      fieldWithBase C f ((ElabAgree.callBodyRec C k).hoist a) := by
+  rfl
+
+/-- The field's call operand uses the descended callback without changing its action. -/
+theorem modifiedKnotF_fieldCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f g : String)
+    (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.field (.call g args) f)) sc =
+      fieldCallAction C f g args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_field, callBodyRec_hoist_call]
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2

@@ -652,4 +652,37 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
     pure, StateT.pure, Except.pure]
   cases sc.selfFrame || sc.retainFailureData <;> rfl
 
+
+/-- A field base's actual callback error propagates before field inspection. -/
+example [FreshNames] (C : Contract) (err f g : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (.field (.call g args) f) sc st memo = .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (.field (.call g args) f)) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_fieldCall]
+  rfl
+
+private def fieldObserver (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist (.call g args) => fun sc st memo =>
+      .ok (((P, .name g), ([], st.2 + args.length)),
+        {memo with starts := (g, if sc.unchecked then 1 else 0) :: memo.starts})
+  | _ => throw "unexpected field base"
+
+/-- The descended field call retains the base's program, changed context,
+counter and memo, and supplies its original reader and argument list. -/
+example [FreshNames] (C : Contract) (P : SProg C) (f g : String)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P))).hoistCall
+      (.field (.call g args) f) sc st memo =
+      .ok (((P, .field (.name g) f), ([], st.2 + args.length)),
+        {memo with starts := (g, if sc.unchecked then 1 else 0) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (fieldObserver C P)))
+    (.hoist (.field (.call g args) f)) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_fieldCall]
+  simp only [fieldCallAction, fieldWithBase, fieldObserver, bind, ReaderT.bind,
+    StateT.bind, Except.bind, pure, ReaderT.pure, StateT.pure, Except.pure,
+    RawExpr.hasIndex, RawExpr.any, Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+
 end Solidity.ModifiedCallbackClosureV2.Controls

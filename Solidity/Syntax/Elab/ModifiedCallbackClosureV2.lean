@@ -320,4 +320,28 @@ def terminalStatementAction [FreshNames] (C : Contract) :
       pure [.of (← nctx) (.revertData [.bytes (Semantics.encodeError message.toUTF8.toList)])]
     else pure [.of (← nctx) .revert]
 
+
+/-- The actual field suffix, including fixed-array length capture after the base. -/
+def fieldWithBase [FreshNames] (C : Contract) (f : String)
+    (base : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  let (P, e) ← base
+  if f == "length" && e.hasIndex then
+    match synth C (← nctx) e with
+    | .ok (.path (.ref (.fixed ..)) _) | .ok (.mpath (.ref (.fixed ..)) _) =>
+      let (Pc, e) ← captureExpr C e
+      return (P ++ Pc, .field e f)
+    | _ => pure ()
+  pure (P, .field e f)
+
+/-- The call-valued base is requested at the original reader with strict descent. -/
+def fieldCallAction [FreshNames] (C : Contract) (f g : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.field (.call g args) f)) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.field (.call g args) f)) :=
+  fieldWithBase C f (fun _ => recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
+
 end Solidity.ModifiedCallbackClosureV2
