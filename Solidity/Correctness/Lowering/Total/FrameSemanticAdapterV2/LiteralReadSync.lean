@@ -16,8 +16,8 @@ The five archived literal-caller subjects (`seed_get_primitive`,
 `literal_initial_bool`, `literal_initial_not_true`, `named_bool_operand`,
 `initial_agreement_forces_false`) get literal counterparts here, at every state, as
 `literal_get_primitive`, `literal_operand_bool`, `literal_operand_not_true`,
-`literal_bool_operand` and `literal_agreement_forces_false`. Their archived
-occurrence receipts are UNVERIFIABLE. The existing statements are unchanged.
+`literal_bool_operand` and `literal_agreement_forces_false`. The archived
+statements and receipts (LiteralCaller.lean, b6c8668fd446) are UNVERIFIABLE (H151). The existing statements are unchanged.
 
 Not claimed: prestate preservation at reached reads, state authority,
 reachability, the remaining obligations of the five subjects, both refinements,
