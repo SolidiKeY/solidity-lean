@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
-import Solidity.Syntax.Elab.MeasureV3.Foundation
+import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -270,7 +270,8 @@ theorem assignRaw_independent (C : Contract) (rc other : ElabRec C) (d r : Strin
       UncheckedNegationProducerV2.assignRaw C other d r := by
   have named := ElabAgree.StmtConditional.nonCall_assign_independent
     C rc other (.name d) (.name r) rfl
-  simp only [UncheckedNegationProducerV2.assignRaw, named]
+  simp only [UncheckedNegationProducerV2.assignRaw,
+    UncheckedNegationComputationV2.assignRaw, named]
 
 /-- The selected producer is independent of every callback for all widths.
 This preserves complete successful outputs and errors, not only emitted code. -/
@@ -562,11 +563,9 @@ private theorem powerBytes (bs : List Nat) :
 
 private theorem powerAtom {e : RawExpr} (h : CaptureAtom e) :
     exprPotential powerBodyWeights e ≤ 2 := by
-  rcases captureAtom_cases e h with
-    ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨bs, rfl⟩
-  all_goals first
-    | exact powerBytes _
-    | simp [exprPotential, powerBodyWeights, v2Weights]
+  simpa only [powerBodyWeights, v2Weights,
+    show ElabCallHeight.cost bytesLitName = 1 from rfl] using
+    ElabV3.captureAtom_potential_le powerBodyWeights e h
 
 private theorem powerBodyBound {a b : RawExpr} {ss : List RawStmt}
     (body : ElabAgree.PowerBody a b ss) (ha : CaptureAtom a) (hb : CaptureAtom b) :
@@ -622,6 +621,477 @@ theorem powerBody_capture_potential_lt (C : Contract)
     omega
 
 #print axioms powerBody_capture_potential_lt
+
+/-- The actual compound-assignment action retains its target refusal, exact
+child errors and complete state/memo threading through the supplied callback. -/
+theorem functional_opAssign (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (op : BinOp) (l r : RawExpr) :
+    functional C k (.hoist (.opAssign op l r)) = (do
+      if l.hasIncDec then
+        throw s!"{(RawExpr.opAssign op l r).toStr}: a compound assignment's value, its target with an effect"
+      let Q ← k (.stmt (.opAssign op l r))
+      pure (Q, l)) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.opAssign op l r).foldConst : ElabM RawExpr) =
+      pure (.opAssign op l r) := rfl
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  change (do
+    if l.hasIncDec then
+      throw s!"{(RawExpr.opAssign op l r).toStr}: a compound assignment's value, its target with an effect"
+    let Q ← elabStmtsPWith C (fun s => k (.stmt s)) [.opAssign op l r]
+    pure (Q, l)) = _
+  rw [stmts_single]
+  simp only [pure_bind]
+
+/-- Every successful compound-assignment hoist returns the original target,
+independently of the callback's program and its returned context and memo. -/
+theorem functional_opAssign_output (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.opAssign op l r)))
+      (fun out => out.2 = l) := by
+  rw [functional_opAssign]
+  repeat first
+    | (with_reducible apply ElabControlProof.obs_pure; rfl)
+    | (with_reducible exact ElabControlProof.obs_throw)
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Compound-assignment output does not increase any nonnegative constructor
+potential. No output invariant or equation is assumed for the child callback. -/
+theorem functional_opAssign_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.opAssign op l r)))
+      (fun out => ElabV3.exprPotential w out.2 ≤
+        ElabV3.exprPotential w (.opAssign op l r)) := by
+  intro sc st memo out st' memo' run
+  rw [functional_opAssign_output C k op l r sc st memo out st' memo' run]
+  simp only [ElabV3.exprPotential]
+  omega
+
+/-- A successful allocation hoist returns an actual captured name, even when
+its size callback has no output-shape invariant. All original refusals remain. -/
+theorem functional_newArr_output_name (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.newArr T n)))
+      (fun out => ∃ x, out.2 = .name x) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.newArr T n).foldConst : ElabM RawExpr) =
+      pure (.newArr T n) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [fold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; exact ⟨_, rfl⟩)
+    | exact ElabControlProof.obs_throw
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Increment/decrement captures a name on success; callback outputs and
+numeric-type refusals require no extra premise. -/
+theorem functional_incDec_output_name (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : IncDec) (e : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.incDec op e)))
+      (fun out => ∃ x, out.2 = .name x) := by
+  rw [functional_hoist]
+  have fold : (liftM (RawExpr.incDec op e).foldConst : ElabM RawExpr) =
+      pure (.incDec op e) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [fold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply ElabControlProof.obs_pure; exact ⟨_, rfl⟩)
+    | exact ElabControlProof.obs_throw
+    | (with_reducible apply ElabControlProof.obs_any; intro value)
+    | split
+
+/-- Allocation output has exactly the atom potential for arbitrary weights. -/
+theorem functional_newArr_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.newArr T n)))
+      (fun out => ElabV3.exprPotential w out.2 = w.atom) := by
+  intro sc st memo out st' memo' run
+  obtain ⟨name, shape⟩ := functional_newArr_output_name C k T n sc st memo out st' memo' run
+  rw [shape]
+  rfl
+
+/-- Increment/decrement output has exactly the atom potential for arbitrary weights. -/
+theorem functional_incDec_output_potential (w : ElabV3.ExprWeights) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : IncDec) (e : RawExpr) :
+    ElabControlProof.Obs (functional C k (.hoist (.incDec op e)))
+      (fun out => ElabV3.exprPotential w out.2 = w.atom) := by
+  intro sc st memo out st' memo' run
+  obtain ⟨name, shape⟩ := functional_incDec_output_name C k op e sc st memo out st' memo' run
+  rw [shape]
+  rfl
+
+section WeightedHoist
+open Semantics ElabControlProof ElabV3
+
+/-- Actual argument preparation preserves the input maximum, including captures.
+Callback bounds remain explicit obligations for the supplied argument list. -/
+theorem args_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (args : List RawExpr)
+    (hh : ∀ a, a ∈ args → Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
+    Obs (hoistArgsWith C H args) (fun out => exprPotentials w out.2 ≤ exprPotentials w args) := by
+  intro sc st m out st' m' run
+  have hn : ∀ x, exprPotential w (.name x) ≤ exprPotentials w args := by
+    intro x
+    simp only [exprPotential, hz]
+    exact Nat.zero_le _
+  have hcallback : ∀ e, e ∈ args →
+      Obs (H e) (fun out => exprPotential w out.2 ≤ exprPotentials w args) := by
+    intro e he sc st m out st' m' hrun
+    exact Nat.le_trans (hh e he sc st m out st' m' hrun) (argument_le w he)
+  exact potentials_le w out.2 _
+    (ElabCallArgsGood.ordinary_good C _ hn H args hcallback sc st m out st' m' run)
+
+/-- Weighted output preservation through the actual unop arm. -/
+theorem unop_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a : RawExpr) (op : UnOp)
+    (hf : e.foldConst = .ok (.unop op a))
+    (ha : Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.unop op a)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop op a) := by rw [hf]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  with_reducible apply obs_bind ha
+  rintro ⟨P, a'⟩ ha'
+  with_reducible apply obs_bind (narrowCapture_potential_bound w hz C (.unop op a'))
+  rintro ⟨Q, out⟩ hout
+  apply obs_pure
+  simp only [exprPotential, hz] at hout ⊢
+  exact Nat.le_trans hout (Nat.add_le_add_left ha' w.unary)
+
+/-- Weighted output preservation through the actual field arm. -/
+theorem field_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a : RawExpr) (f : String)
+    (hf : e.foldConst = .ok (.field a f))
+    (ha : Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.field a f)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.field a f) := by rw [hf]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  with_reducible apply obs_bind ha
+  rintro ⟨P, a'⟩ ha'
+  repeat' first
+    | (with_reducible apply obs_bind (captureExpr_potential_bound w hz C a'); rintro ⟨Pc, a''⟩ hcap)
+    | (with_reducible apply obs_pure; simp only [exprPotential, hz] at *; omega)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Weighted output preservation through the actual index arm. -/
+theorem index_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a b : RawExpr)
+    (hf : e.foldConst = .ok (.index a b))
+    (ha : Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : Obs (rc.hoist b) (fun out => exprPotential w out.2 ≤ exprPotential w b)) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.index a b)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.index a b) := by rw [hf]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  with_reducible apply obs_bind ha
+  rintro ⟨P, a'⟩ ha'
+  repeat' first
+    | (with_reducible apply obs_bind (captureExpr_potential_bound w hz C a'); rintro ⟨Pc, a''⟩ hcap)
+    | (with_reducible apply obs_bind (forceArg_potential_bound w hz C a' none); rintro ⟨Pc, a''⟩ hcap)
+    | (with_reducible apply obs_bind hb; rintro ⟨Q, b'⟩ hb')
+    | (with_reducible apply obs_pure; simp only [exprPotential, hz] at *; omega)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Weighted output preservation through the actual ternary arm. -/
+theorem ternary_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e c a b : RawExpr)
+    (hf : e.foldConst = .ok (.ternary c a b))
+    (hc : Obs (rc.hoist c) (fun out => exprPotential w out.2 ≤ exprPotential w c)) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.ternary c a b)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.ternary c a b) := by rw [hf]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  with_reducible apply obs_bind hc
+  rintro ⟨P, c'⟩ hc'
+  have hname (Q : SProg C) (x : String) :
+      Obs (pure (Q, RawExpr.name x) : ElabM (SProg C × RawExpr))
+        (fun out => exprPotential w out.2 ≤ exprPotential w (.ternary c a b)) := by
+    apply obs_pure
+    simp only [exprPotential, hz]
+    exact Nat.zero_le _
+  have hkeep (Q : SProg C) :
+      Obs (pure (Q, RawExpr.ternary c' a b) : ElabM (SProg C × RawExpr))
+        (fun out => exprPotential w out.2 ≤ exprPotential w (.ternary c a b)) := by
+    apply obs_pure
+    simp only [exprPotential, hz]
+    simp only at hc'
+    omega
+  repeat' first
+    | (with_reducible exact hname _ _)
+    | (with_reducible exact hkeep _)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Weighted output preservation through the actual binary arm. -/
+theorem binary_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
+    (hf : e.foldConst = .ok (.binop op a b))
+    (ha : Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hbin : Obs (rc.hoistBinop op a b)
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.binop op a b))) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.binop op a b)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.binop op a b) := by rw [hf]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply obs_bind ha; rintro ⟨P, a'⟩ ha')
+    | (with_reducible apply obs_bind hbin; rintro ⟨P, e'⟩ he')
+    | (with_reducible apply obs_bind (narrowCapture_potential_bound w hz C e'); rintro ⟨Q, out⟩ hout)
+    | (with_reducible apply obs_pure; simp only [exprPotential, hz] at *; omega)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Weighted output preservation through the actual modular arm. -/
+theorem modular_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a b k : RawExpr) (op : ModOp)
+    (hf : e.foldConst = .ok (.modular op a b k))
+    (hk : Obs (rc.hoist k) (fun out => exprPotential w out.2 ≤ exprPotential w k))
+    (hleft : Obs (rc.hoistArgs [a, b, k]) (fun out => exprPotentials w out.2 ≤ exprPotentials w [a, b, k]))
+    (hright : Obs (rc.hoistArgs [b, a]) (fun out => exprPotentials w out.2 ≤ exprPotentials w [b, a])) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w (.modular op a b k)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.modular op a b k) := by rw [hf]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  repeat' first
+    | (with_reducible apply obs_bind hk; rintro ⟨P, k'⟩ hk')
+    | (with_reducible apply obs_bind hleft; rintro ⟨P, args⟩ hargs)
+    | (with_reducible apply obs_bind hright; rintro ⟨Q, args⟩ hargs)
+    | (with_reducible apply obs_bind (captureExpr_potential_bound w hz C k'); rintro ⟨Pc, k''⟩ hcap)
+    | (with_reducible apply obs_pure; simp_all only [exprPotential, exprPotentials, hz]; omega)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Weighted output preservation through the actual assignment arm. -/
+theorem assignment_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e l r : RawExpr)
+    (hf : e.foldConst = .ok (.assign l r))
+    (hr : Obs (rc.hoist r) (fun out => exprPotential w out.2 ≤ exprPotential w r)) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w r) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.assign l r) := by rw [hf]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  with_reducible apply obs_bind hr
+  rintro ⟨P, r'⟩ hr'
+  repeat' first
+    | (with_reducible apply obs_bind (captureExpr_potential_bound w hz C r'); rintro ⟨Pc, r''⟩ hcap)
+    | (with_reducible apply obs_bind (forceArg_potential_bound w hz C r' none); rintro ⟨Pc, r''⟩ hcap)
+    | (with_reducible apply obs_pure; exact Nat.le_trans hcap hr')
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- Constant folding is nonincreasing at zero atom and unary reserves. This
+includes the negative-literal syntax produced by the actual folder. -/
+theorem foldConst_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (hu : w.unary = 0) (e out : RawExpr) (run : e.foldConst = .ok out) :
+    exprPotential w out ≤ exprPotential w e := by
+  rcases ElabHoist.foldConst_same_or_lit e out run with same | lit
+  · exact same ▸ Nat.le_refl _
+  · have zero : exprPotential w out = 0 := by
+      cases out <;> simp only [RawExpr.isLit, Bool.false_eq_true] at lit
+      · exact hz
+      · rename_i op a
+        cases op <;> cases a <;> simp_all [exprPotential]
+    rw [zero]
+    exact Nat.zero_le _
+
+/-- Allocation and increment/decrement return captured names on success. -/
+private theorem captured_folded_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (rc : ElabRec C) (e s : RawExpr) (hf : e.foldConst = .ok s)
+    (shape : match s with | .newArr .. | .incDec .. => True | _ => False) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w s) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure s := by rw [hf]; rfl
+  cases s <;> simp only at shape
+  all_goals try contradiction
+  all_goals
+    unfold hoistWith
+    extract_lets
+    rw [hfold]
+    simp -zeta only [pure_bind]
+    dsimp +zetaDelta only
+    repeat' first
+      | (with_reducible apply obs_pure; simp only [exprPotential, hz]; omega)
+      | (with_reducible exact obs_throw)
+      | (with_reducible apply obs_any; intro value)
+      | split
+
+/-- All folded structural arms compose the actual helper bounds. -/
+theorem structural_folded_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (rc : ElabRec C) (e s : RawExpr)
+    (hf : e.foldConst = .ok s) (hs : ElabHoist.structural s = true)
+    (hh : ∀ a, Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : rc.hoistBinop = hoistBinopWith C rc.hoist)
+    (hargs : rc.hoistArgs = hoistArgsWith C rc.hoist) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w s) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure s := by rw [hf]; rfl
+  cases s with
+  | call f args => simp [ElabHoist.structural] at hs
+  | named f ns args => simp [ElabHoist.structural] at hs
+  | field a f => exact field_output_potential w hz C rc e a f hf (hh a)
+  | index a b => exact index_output_potential w hz C rc e a b hf (hh a) (hh b)
+  | unop op a => exact unop_output_potential w hz C rc e a op hf (hh a)
+  | binop op a b =>
+    apply binary_output_potential w hz C rc e a b op hf (hh a)
+    rw [hb]; exact ElabV3.binop_output_potential w hz C rc.hoist op a b (hh a) (hh b)
+  | ternary c a b => exact ternary_output_potential w hz C rc e c a b hf (hh c)
+  | modular op a b k =>
+    apply modular_output_potential w hz C rc e a b k op hf (hh k)
+    all_goals rw [hargs]; exact args_output_potential w hz C rc.hoist _ (fun x _ => hh x)
+  | assign l r =>
+    intro sc st m out st' m' run
+    have bound := assignment_output_potential w hz C rc e l r hf (hh r) sc st m out st' m' run
+    simp only [exprPotential]; omega
+  | opAssign op l r =>
+    intro sc st m out st' m' run
+    have shape := ElabCallHeight.compound_assignment_output C rc e l r op hf sc st m out st' m' run
+    simp only [shape, exprPotential]; omega
+  | incDec op a => exact captured_folded_output_potential w hz C rc e _ hf trivial
+  | newArr T a => exact captured_folded_output_potential w hz C rc e _ hf trivial
+  | _ =>
+    unfold hoistWith
+    extract_lets
+    rw [hfold]
+    simp -zeta only [pure_bind]
+    try dsimp +zetaDelta only
+    repeat' first
+      | (with_reducible apply obs_pure; simp only [exprPotential, hz]; omega)
+      | (with_reducible exact obs_throw)
+      | (with_reducible apply obs_any; intro value)
+      | split
+
+/-- Every successful structural preprocessing result respects the original potential. -/
+theorem structural_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (hu : w.unary = 0) (C : Contract) (rc : ElabRec C) (e : RawExpr)
+    (hs : ElabHoist.structural e = true)
+    (hh : ∀ a, Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : rc.hoistBinop = hoistBinopWith C rc.hoist)
+    (hargs : rc.hoistArgs = hoistArgsWith C rc.hoist) :
+    Obs (hoistWith C rc e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  cases hf : e.foldConst with
+  | error err =>
+    have hfold : (liftM e.foldConst : ElabM RawExpr) = throw err := by rw [hf]; rfl
+    unfold hoistWith
+    extract_lets
+    rw [hfold]
+    exact obs_throw
+  | ok s =>
+    have hs' : ElabHoist.structural s = true := by
+      rcases ElabHoist.foldConst_same_or_lit e s hf with same | lit
+      · subst s; exact hs
+      · cases s <;> simp_all only [ElabHoist.structural, RawExpr.isLit, Bool.false_eq_true]
+    intro sc st m out st' m' run
+    exact Nat.le_trans (structural_folded_output_potential w hz C rc e s hf hs' hh hb hargs
+      sc st m out st' m' run) (foldConst_output_potential w hz hu e s hf)
+
+/-- Successful named rewriting respects the bound even with defaults and duplicates. -/
+theorem named_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (rc : ElabRec C) (f : String) (ns : List String) (args : List RawExpr)
+    (hh : ∀ a, Obs (rc.hoist a) (fun out => exprPotential w out.2 ≤ exprPotential w a)) :
+    Obs (hoistWith C rc (.named f ns args))
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.named f ns args)) := by
+  have hrequest : Obs (rc.hoist (.call f ((C.structFields f).map fun p =>
+      (lookupBy p.1 (ns.zip args)).getD (.num 0))))
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.named f ns args)) := by
+    intro sc st m out st' m' run
+    have bound := hh _ sc st m out st' m' run
+    have sel : exprPotentials w ((C.structFields f).map fun p =>
+        (lookupBy p.1 (ns.zip args)).getD (.num 0)) ≤ exprPotentials w args := by
+      simpa only [List.map_map, Function.comp_def, hz, Nat.zero_max] using
+        named_selection_potential w ((C.structFields f).map Prod.fst) ns args
+    apply Nat.le_trans bound
+    simp only [exprPotential]
+    omega
+  have hfold : (liftM (RawExpr.named f ns args).foldConst : ElabM RawExpr) =
+      pure (.named f ns args) := rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  simp only [List.map_map, Function.comp_def]
+  repeat' first
+    | (with_reducible exact hrequest)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+    | split
+
+/-- The actual structural-and-named wrapper preserves a supplied fallback
+output bound. This proves neither fallback termination nor recursive equations. -/
+theorem hoistWithCallbacks_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (hu : w.unary = 0) (C : Contract)
+    (fallback : RawExpr → ElabM (SProg C × RawExpr))
+    (stmt : RawStmt → ElabM (SProg C)) (callRet : (f : String) → (args : List RawExpr) → (res : Option (Var × PrimTy)) →
+      Nat → Bool → Bool → Bool → Bool →
+      ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)))
+    (hh : ∀ e, Obs (fallback e) (fun out => exprPotential w out.2 ≤ exprPotential w e)) :
+    ∀ e, Obs (hoistWithCallbacks C fallback stmt callRet e)
+      (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+  have named (rc : ElabRec C) (e : RawExpr) :
+      Obs (ElabHoist.namedClosure C rc fallback e)
+        (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+    cases e <;> simp only [ElabHoist.namedClosure] <;> try exact hh _
+    exact named_output_potential w hz C _ _ _ _ hh
+  have fuel (record) (stmts) (n : Nat) (e : RawExpr) :
+      Obs (ElabHoist.hoistFuel C record stmts (ElabHoist.namedClosure C (record fallback) fallback) n e)
+        (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+    induction n generalizing e with
+    | zero => exact named _ e
+    | succ n ih =>
+      simp only [ElabHoist.hoistFuel]
+      split
+      · exact structural_output_potential w hz hu C _ e ‹_› ih rfl rfl
+      · exact named _ e
+  exact fun e => fuel _ _ e.nodes e
+
+/-- The actual named-to-ordinary request decreases when its reserve is positive. -/
+theorem named_request_potential_lt (w : ExprWeights) (hz : w.atom = 0)
+    (hn : 0 < w.named) (C : Contract) (f : String) (ns : List String) (args : List RawExpr) :
+    exprPotential w (.call f (((C.structFields f).map Prod.fst).map
+      fun p => (lookupBy p (ns.zip args)).getD (.num 0))) <
+      exprPotential w (.named f ns args) := by
+  have bound := named_selection_potential w ((C.structFields f).map Prod.fst) ns args
+  simp only [exprPotential, hz, Nat.zero_max] at *
+  omega
+
+#print axioms args_output_potential
+#print axioms structural_output_potential
+#print axioms hoistWithCallbacks_output_potential
+end WeightedHoist
+
+#print axioms functional_newArr_output_name
+#print axioms functional_incDec_output_name
+#print axioms functional_newArr_output_potential
+#print axioms functional_incDec_output_potential
+
+#print axioms functional_opAssign
+#print axioms functional_opAssign_output
+#print axioms functional_opAssign_output_potential
 
 #print axioms opAssign_rank
 #print axioms functional_opAssign_rank_agree
