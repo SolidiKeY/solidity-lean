@@ -1434,8 +1434,7 @@ theorem functional_selector_output_potential (w : ExprWeights) (C : Contract)
     exact he
   exact bound sc st memo out st' memo' run
 
-/-- Actual ERC-7201 dispatch transports the helper bound without assuming that
-its nonliteral callback terminates or succeeds. Builtin shadowing is retained. -/
+/-- Actual ERC-7201 dispatch transports the helper bound with builtin shadowing. -/
 theorem functional_erc7201_output_potential (w : ExprWeights) (hz : w.atom = 0)
     (band : w.binary .band = 0) (sub : w.binary .subW = 0)
     (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)

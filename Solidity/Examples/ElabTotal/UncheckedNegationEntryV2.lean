@@ -52,6 +52,7 @@ variable [FreshNames] (C : Contract)
 #check functional_selector_output_potential
 #check functional_publicDecode_output_potential
 #check erc7201_output_potential
+#check functional_erc7201_output_potential
 #check erc7201_request_potential_lt
 #check decode_request_potential_lt
 #check functional_modifiedKnotF
