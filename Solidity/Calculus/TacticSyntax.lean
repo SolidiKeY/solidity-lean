@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Syntax.Quote
 import Solidity.Calculus.Hyp
 
@@ -28,7 +29,7 @@ open Lean Meta in
 /-- A lemma `type` proved by `value`, checked by the kernel now, as
 `decide +kernel` checks one. -/
 def kernelLemma (type value : Expr) : MetaM Expr := do
-  let n ← withOptions (Elab.async.set · false) <| mkAuxLemma [] type value
+  let n ← U01Telemetry.withKernel <| withOptions (Elab.async.set · false) <| mkAuxLemma [] type value
   return mkConst n
 
 end Derive

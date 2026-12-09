@@ -2930,6 +2930,7 @@ import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Finish.Assembly
 import Solidity.FreshNames
+import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.Admission.DeclarationOccurrences
 import Solidity.Frontend.Admission.ElementaryFeatures
@@ -4564,6 +4565,7 @@ import Solidity.Tools.Show
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet
+import Solidity.Tools.U01Telemetry
 import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
