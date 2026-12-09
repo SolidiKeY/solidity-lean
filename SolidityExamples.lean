@@ -636,6 +636,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExample
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Examples.Lowering.Total.PrefixProjection
@@ -688,6 +689,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInf
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Modular
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps

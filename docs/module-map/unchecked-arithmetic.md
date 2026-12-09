@@ -464,6 +464,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Tuple.lean` | [w2e-scalar-init-child-tuple.md](unchecked-arithmetic.d/w2e-scalar-init-child-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean` | [w2e-scalar-init-child-wrapping.md](unchecked-arithmetic.d/w2e-scalar-init-child-wrapping.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean` | [w2e-scalar-init-child-wrapping.md](unchecked-arithmetic.d/w2e-scalar-init-child-wrapping.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps/ExternalCatch.lean` | [w2s-external-catch-inference-equations-r.md](unchecked-arithmetic.d/w2s-external-catch-inference-equations-r.md) |  |
@@ -478,6 +480,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
