@@ -42,10 +42,11 @@ private theorem o1 : Operand Γ one _ d1 := leaf rfl fun _ => rfl
 private def sum : Syn .expr := .addSub .add x y
 theorem sum_operand : Operand Γ sum u16 (.arith rfl dx dy rfl rfl rfl) :=
   .binary rfl ox oy fun _ l r => inferN_arith rfl rfl l r rfl rfl rfl
-/-- `bool + uint8` has no common type; `x / 0` has a constant zero divisor. -/
+/-- `bool + uint8` has no common type. -/
 theorem mismatch : Typed.infer Γ (.addSub .add c x) = none :=
   inferN_binary_refused (k := .arith) (r := .incompatible) rfl rfl rfl
     (oc _ (by decide)) (ox _ (by decide)) rfl
+/-- `x / 0` has a constant zero divisor. -/
 example : Typed.infer Γ (.mulDivMod .div x (Decode.num 0)) = none :=
   inferN_binary_refused (k := .arith) (r := .zeroDivisor) (τb := .rational (Q.ofInt 0))
     (db := .const rfl rfl rfl) rfl rfl rfl (ox _ (by decide)) rfl rfl
@@ -86,7 +87,7 @@ example : Typed.infer Γ (.and c c) = some ⟨.bool, .logic rfl dc dc⟩ :=
 example : Typed.infer Γ (.or x c) = none :=
   inferN_logical_refused rfl (ox _ (by decide)) (oc _ (by decide)) (fun h => nomatch h.1)
 
-/-! Conversion: both cast spellings on an integer; `bool` converts to neither. -/
+/-! Conversion: the signed cast spelling on an integer; `bool` converts to neither cast. -/
 example : ∃ d, Typed.infer Γ (castSpelling true x) = some ⟨.int ⟨true, 256, by decide⟩, d⟩ :=
   have step := (Operand.convert ox fun _ l =>
     inferN_convert (el := Decode.intElem) (h := by decide) l rfl).infer
@@ -104,19 +105,23 @@ example : Typed.infer Γ (.order .lt (.addSub .add c x) y) = none :=
   inferN_binary_child_refused (k := .order) rfl rfl rfl (.inl rfl)
 
 /-! Modes: an unchecked left operand and a checked right operand under a checked root keep
-their own annotations, and the evaluation export applies with the family's side condition. -/
+their own annotations; the evaluation export applies to any operands of such a root. -/
 example : ∃ built : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16,
     built.at [0, 0] = some ⟨u8, ⟨dx.toR, fun _ => false⟩⟩ ∧
     built.at [1, 0] = some ⟨u16, ⟨dy.toR, fun _ => true⟩⟩ ∧ built.mode [] = true ∧
     built.erase = (Typed.arith (e := sum) rfl dx dy rfl rfl rfl).toR :=
   let facts := (annotated_roots (s := sum) (τ := u16) (da := dx) (db := dy)
     (fun _ => false) (fun _ => true) true).1 rfl
-  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.1 rfl rfl rfl⟩
+  ⟨_, facts.1, facts.2.1, facts.2.2.1, facts.2.2.2.2.1 rfl rfl rfl⟩
 example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
     (l r : Decode.AnnotatedExpr.Expr Γ.env Γ.tys u16) :
-    ∃ action, (Decode.AnnotatedExpr.Expr.binary sum.binOpName true l r).eval G F (n + 2) p known =
-      withLibraryCalldata known u16 action :=
-  ⟨_, Decode.AnnotatedExpr.Expr.eval_binary G F n _ (logical_iff (s := sum) rfl) true l r p known⟩
+    (Decode.AnnotatedExpr.Expr.binary sum.binOpName true l r).eval G F (n + 2) p known =
+      withLibraryCalldata known u16 (do
+        let (a, b) ← match G.pipeline with
+          | .legacy => do let b ← r.eval G F n p known; let a ← l.eval G F n p known; pure (a, b)
+          | .viaIR => do let a ← l.eval G F n p known; let b ← r.eval G F n p known; pure (a, b)
+        return .val (← EM.lift (binVal true sum.binOpName (← getV a) (← getV b)))) :=
+  Decode.AnnotatedExpr.Expr.eval_binary G F n _ (logical_iff (s := sum) rfl) true l r p known
 
 /-! Declarations at production fuel: `uint16 z = x + y` is accepted, `uint8 z = x + y` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
