@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryElements
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
