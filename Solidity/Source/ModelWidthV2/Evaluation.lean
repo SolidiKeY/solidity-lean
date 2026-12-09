@@ -9,66 +9,6 @@ Metadata-width checks, model mode dispatch and consumer adoption remain separate
 -/
 namespace Solidity.Source.ModelWidthV2
 
-/-- Existing Source integer values widen from their own intrinsic bounds.
-This does not restrict model caller values or provide inverse narrowing. -/
-theorem legacyInteger_implicit (t : Source.IntTy) :
-    t.implicit (Integer.ofSource t).carrier = true := by
-  simp only [Source.IntTy.implicit, Integer.ofSource, Integer.carrier,
-    beq_self_eq_true, Bool.true_and, decide_eq_true t.valid.2.2, Bool.true_or]
-
-theorem legacyInteger_range (t : Source.IntTy) (x : Int)
-    (h : t.lo ≤ x ∧ x ≤ t.hi) :
-    (Integer.ofSource t).carrier.lo ≤ x ∧ x ≤ (Integer.ofSource t).carrier.hi := by
-  have bounds := Source.implicit_int_range (legacyInteger_implicit t)
-  exact ⟨Int.le_trans bounds.1 h.1, Int.le_trans h.2 bounds.2⟩
-
-def legacyInteger {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) : Value D (.integer (Integer.ofSource t)) := by
-  cases v with
-  | int x h => exact .int x (legacyInteger_range t x h)
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-theorem legacyInteger_conv {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) :
-    Source.convVal (.int (Integer.ofSource t).carrier) v = .ok (legacyInteger v) := by
-  cases v with
-  | int x h =>
-    simp only [Source.convVal, Source.mkInt, dif_pos (legacyInteger_range t x h)]
-    rfl
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-theorem legacyInteger_key {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) : (legacyInteger v).key = v.key := by
-  cases v with
-  | int x h => rfl
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-/-- Widen only a returned legacy value; retain every error and the full post-state. -/
-def widenAction {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
-    (m : Source.EM E Γ (Source.Val E.layout (.int t))) :
-    Source.EM E Γ (Value E.layout (.integer (Integer.ofSource t))) :=
-  ExceptT.mk fun initial =>
-    let (result, post) := m.run initial
-    (result.map legacyInteger, post)
-
-theorem widenAction_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
-    (m : Source.EM E Γ (Source.Val E.layout (.int t)))
-    (initial : Source.Locals E.layout Γ × Source.St E) :
-    (widenAction m).run initial =
-      let (result, post) := m.run initial
-      (result.map legacyInteger, post) := by
-  rfl
-
-def legacyRValue {D : Source.Layout} {t : Source.IntTy} :
-    Source.RVal D (.int t) → Source.RVal D (.int (Integer.ofSource t).carrier)
-  | .val v => .val (legacyInteger v)
-
 /-- Actual legacy integer evaluation, widened at unchanged fuel. This covers
 all existing integer-result Source expressions, not model-width arithmetic. -/
 def evalSourceInteger {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
@@ -1477,6 +1417,52 @@ theorem evalCarrier_signedShiftRight_nat_model {E : Source.Env} {Γ : Ctx} {σ :
           refine ⟨v, hm, ?_⟩
           simp only [hk, Shift.toSource] at run
           change _ = ((Source.shiftVal F.checked .sar count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual model signed left-shift composition. This does not evaluate translated target children. -/
+theorem evalCarrier_signedShiftLeft_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.int.Denote,
+          signedShiftLeftModel (toModel ⟨true, bits⟩ x) count = some v ∧
+          (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shl G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := signedShiftLeft_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shl count x).map Source.RVal.val, post) at run
           rw [hs] at run; exact run
 
 end Solidity.Source.ModelWidthV2
