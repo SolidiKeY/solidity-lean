@@ -229,7 +229,7 @@ theorem literal_read_sync (kernel : Goals.elabKernelTotal) :
         (Source.evalE e.glob e.frame (n + 1) sourceCondition
           (plan := e.plan) (calldataKnown := e.calldataKnown)).run e.initial =
           (.ok (.val (.bool false)), e.initial) := by
-  refine ⟨pipeline kernel, fun s h => Option.some.inj (decoded.symm.trans h) |>.symm, rfl, rfl, ?_⟩
+  refine ⟨pipeline kernel, fun s h => Option.some.inj (Eq.trans (Eq.symm decoded) h) |>.symm, rfl, rfl, ?_⟩
   intro o after parts' p hp
   obtain ⟨-, -, -, rfl⟩ := pipeline_unique kernel hp
   exact ⟨rfl, rfl, rfl, literal_bool_operand _ _, fun st =>
