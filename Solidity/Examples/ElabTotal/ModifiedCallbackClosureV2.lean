@@ -220,4 +220,66 @@ example [FreshNames] (C : Contract)
       modifiedKnotF C k (.stmt s) :=
   congrArg (fun callbacks => callbacks.statement s) (step_fromKnot C k)
 
+private def blockObserver (C : Contract) (P Q : SProg C) : UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun _ => throw "unexpected block hoist"
+  statement := fun s sc st memo =>
+    if sc.top then .error "block child kept top reader"
+    else .ok (((match s with | .eval [.num 0] => P | _ => Q), ([], st.2 + 2)),
+      {memo with starts := ("block", st.2 + st.1.length) :: memo.starts})
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected block call"
+
+/-- Two actual block children see the branch reader and the preceding child's
+state. Program order, counters and memo survive; only the outer context returns. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) (P Q : SProg C) :
+    (UncheckedPublicEntryV2.step C (blockObserver C P Q)).statement
+      (.block [.eval [.num 0], .eval [.num 1]]) sc (Γ,counter) memo =
+    .ok ((P ++ Q, (Γ,(counter + 2) + 2)),
+      {memo with starts := ("block",counter + 2) ::
+        ("block",counter + Γ.length) :: memo.starts}) := by
+  have h := congrFun (step_correspondence C (blockObserver C P Q))
+    (.stmt (.block [.eval [.num 0], .eval [.num 1]]))
+  change toKnot C (UncheckedPublicEntryV2.step C (blockObserver C P Q))
+    (.stmt (.block [.eval [.num 0], .eval [.num 1]])) sc (Γ,counter) memo = _
+  rw [h, modifiedKnotF_block]
+  change Except.ok (ε := String) ((P ++ (Q ++ []), (Γ,(counter + 2) + 2)),
+    {memo with starts := ("block",counter + 2) ::
+      ("block",counter + Γ.length) :: memo.starts}) = _
+  simp only [List.append_nil]
+
+/-- A later child failure is propagated exactly, after the first child ran.
+The descended action neither fabricates success nor invokes later children. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
+    (counter : Nat) (memo : CallMemo) (err : String) :
+    let k := {blockObserver C [] [] with statement := fun s =>
+      match s with
+      | .eval [.num 1] => throw err
+      | _ => (blockObserver C [] []).statement s}
+    (UncheckedPublicEntryV2.step C k).statement
+      (.block [.eval [.num 0], .eval [.num 1], .eval [.num 2]])
+      sc (Γ,counter) memo = .error err := by
+  dsimp only
+  have h := congrFun (step_correspondence C
+    {blockObserver C [] [] with statement := fun s =>
+      match s with
+      | .eval [.num 1] => throw err
+      | _ => (blockObserver C [] []).statement s})
+    (.stmt (.block [.eval [.num 0], .eval [.num 1], .eval [.num 2]]))
+  change toKnot C (UncheckedPublicEntryV2.step C _)
+    (.stmt (.block [.eval [.num 0], .eval [.num 1], .eval [.num 2]]))
+      sc (Γ,counter) memo = _
+  rw [h, modifiedKnotF_block]
+  rfl
+
+/-- The actual empty block preserves all state and requests no callback. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.block []) sc st memo =
+      .ok (([],st),memo) := by
+  have h := congrFun (step_correspondence C k) (.stmt (.block []))
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.stmt (.block [])) sc st memo = _
+  rw [h, modifiedKnotF_block]
+  cases st
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls

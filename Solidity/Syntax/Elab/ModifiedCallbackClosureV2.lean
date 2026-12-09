@@ -114,4 +114,33 @@ theorem closeCertified_eq_of_representation (μ : ι → ElabScope → α)
   (congrArg (erase Q) (closeCertified_eq μ Q body)).trans
     (represents (closeCertified μ Q body))
 
+/-- Execute each real source child in order. Membership is retained at the
+callback boundary, so no callback outside the source list is requested. -/
+def sequenceMembers (C : Contract) (ss : List RawStmt)
+    (child : (s : RawStmt) → s ∈ ss → Action (β := ElabV2.Call.Res C) (.stmt s)) :
+    StateT (ECtx × Nat) (StateT CallMemo (Except String)) (SProg C) :=
+  match ss with
+  | [] => pure []
+  | s :: rest => do
+    let P ← child s (List.mem_cons_self ..)
+    let Q ← sequenceMembers C rest (fun t ht => child t (List.mem_cons_of_mem s ht))
+    pure (P ++ Q)
+
+/-- The actual block arm, using only smaller statement callbacks. The published
+child-rank theorem discharges every requested site's descent, including the
+branch reader change. Restoration changes only the successful final context. -/
+def blockAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.block ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.block ss)) := do
+  let (Γ, _) ← get
+  let P ← sequenceMembers C ss (fun s hs =>
+    recur (.stmt s) { sc with top := false }
+      (ElabV2.rank_child C (ElabV2.callRank_branch C sc)
+        (by simp only [RawStmt.blocks, List.mem_singleton]) hs))
+  let (_, n) ← get
+  set (Γ, n)
+  pure P
+
 end Solidity.ModifiedCallbackClosureV2

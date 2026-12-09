@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.KnotV2
-import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 
 namespace Solidity.ModifiedCallbackClosureV2
@@ -148,5 +148,39 @@ theorem step_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.R
     UncheckedPublicEntryV2.step C (fromKnot C k) = fromKnot C (modifiedKnotF C k) := by
   have h := congrArg (fromKnot C) (step_correspondence C (fromKnot C k))
   simpa only [fromKnot_toKnot, toKnot_fromKnot] using h
+
+omit [FreshNames] in
+/-- Membership-indexed execution is the complete production list action,
+not just equality of its successful program outputs. -/
+theorem sequenceMembers_eq (C : Contract) (ss : List RawStmt)
+    (stmt : RawStmt → ElabM (SProg C)) (sc : ElabScope) :
+    sequenceMembers C ss (fun s _ => stmt s sc) = elabStmtsPWith C stmt ss sc := by
+  induction ss with
+  | nil => rfl
+  | cons s ss ih =>
+    simp only [sequenceMembers, elabStmtsPWith]
+    rw [ih]
+    rfl
+
+omit [FreshNames] in
+/-- The descended block arm reproduces the actual branch action, including
+reader changes, both state layers and exact errors. -/
+theorem blockAction_eq (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    blockAction C ss sc (fun i sc' _ => k i sc') =
+      elabBranchWith C (fun s => k (.stmt s)) ss sc := by
+  unfold blockAction
+  rw [sequenceMembers_eq C ss (fun s => k (.stmt s))]
+  rfl
+
+/-- The actual modified functional's block entry is implemented by the
+upstream descended action. This supplies one real arm, not a closed triple. -/
+theorem modifiedKnotF_block (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.block ss)) sc =
+      blockAction C ss sc (fun i sc' _ => k i sc') := by
+  rw [blockAction_eq]
+  funext st memo
+  exact ElabAgree.knotF_block C k ss sc st memo
 
 end Solidity.ModifiedCallbackClosureV2
