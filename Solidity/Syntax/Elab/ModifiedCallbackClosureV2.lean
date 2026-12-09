@@ -114,4 +114,132 @@ theorem closeCertified_eq_of_representation (μ : ι → ElabScope → α)
   (congrArg (erase Q) (closeCertified_eq μ Q body)).trans
     (represents (closeCertified μ Q body))
 
+/-- Execute each real source child in order. Membership is retained at the
+callback boundary, so no callback outside the source list is requested. -/
+def sequenceMembers (C : Contract) (ss : List RawStmt)
+    (child : (s : RawStmt) → s ∈ ss → Action (β := ElabV2.Call.Res C) (.stmt s)) :
+    StateT (ECtx × Nat) (StateT CallMemo (Except String)) (SProg C) :=
+  match ss with
+  | [] => pure []
+  | s :: rest => do
+    let P ← child s (List.mem_cons_self ..)
+    let Q ← sequenceMembers C rest (fun t ht => child t (List.mem_cons_of_mem s ht))
+    pure (P ++ Q)
+
+/-- The actual block arm, using only smaller statement callbacks. The published
+child-rank theorem discharges every requested site's descent, including the
+branch reader change. Restoration changes only the successful final context. -/
+def blockAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.block ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.block ss)) := do
+  let (Γ, _) ← get
+  let P ← sequenceMembers C ss (fun s hs =>
+    recur (.stmt s) { sc with top := false }
+      (ElabV2.rank_child C (ElabV2.callRank_branch C sc)
+        (by simp only [RawStmt.blocks, List.mem_singleton]) hs))
+  let (_, n) ← get
+  set (Γ, n)
+  pure P
+
+/-- Execute the unchanged source children of a checked entry at its chosen
+mode. The overflow field does not affect call rank; every child is strictly
+below the original checked statement, with the branch reader's top=false. -/
+def checkedBranchAction (C : Contract) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (mode : Option OFMode)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.checked o ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.checked o ss)) := do
+  let (Γ, _) ← get
+  let P ← sequenceMembers C ss (fun s hs =>
+    recur (.stmt s) { sc with overflow := mode, top := false }
+      (ElabV2.rank_child C (ElabV2.callRank_branch C sc)
+        (by simp only [RawStmt.blocks, List.mem_singleton]) hs))
+  let (_, n) ← get
+  set (Γ, n)
+  pure P
+
+/-- The actual checked arm: reject conflicting nested modes before requesting
+children, reuse a matching mode, or guard the outermost returned program.
+These local V2 descent witnesses still require reconciliation with the final
+shared rank before complete-body acceptance. -/
+def checkedAction (C : Contract) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.checked o ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.checked o ss)) :=
+  match sc.overflow with
+  | some prior =>
+    if prior == o then checkedBranchAction C o ss sc sc.overflow recur
+    else throw "`checked { … }` and `ignoringOverflow { … }` do not nest in each other"
+  | none => do
+    let P ← checkedBranchAction C o ss sc (some o) recur
+    pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))
+
+/-- The actual callback-free successful hoist inputs. This local enumeration
+is not an admission restriction on the eventual public callback. -/
+inductive AtomicHoist where
+  | num (n : Nat)
+  | name (x : String)
+  | bool (b : Bool)
+  | env (key : EnvKey)
+
+def AtomicHoist.expr : AtomicHoist → RawExpr
+  | .num n => .num n
+  | .name x => .name x
+  | .bool b => .bool b
+  | .env key => .env key
+
+/-- The complete leaf action, with neither state layer projected away. -/
+def atomicHoistAction (C : Contract) (a : AtomicHoist) :
+    Action (β := ElabV2.Call.Res C) (.hoist a.expr) :=
+  pure ([], a.expr)
+
+/-- An internally proved successful-output certificate for these actual leaves.
+Recursive hoist arms still need their own certificates and descent proofs. -/
+theorem atomicHoistAction_height (C : Contract) (a : AtomicHoist)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : atomicHoistAction C a st memo = .ok ((out, st'), memo')) :
+    ElabCallHeight.height out.2 ≤ ElabCallHeight.height a.expr := by
+  cases h
+  exact Nat.le_refl _
+
+/-- The actual tuple hoist refusal never requests its elements. -/
+def tupleHoistAction (C : Contract) (args : List RawExpr) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.tuple args)) :=
+  throw "a tuple is the right-hand side of a tuple assignment or of a `return`"
+
+/-- The same successful-output obligation is discharged internally for refusal,
+without assuming success or changing the error behavior. -/
+theorem tupleHoistAction_height (C : Contract) (args : List RawExpr)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : tupleHoistAction C args st memo = .ok ((out, st'), memo')) :
+    ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.tuple args) := by
+  cases h
+
+/-- Execute actual unchecked preprocessing and request only normalized children.
+The downstream specialization supplies the published descent proof; it is not
+an admission hypothesis on the concrete action or eventual public closure. -/
+def uncheckedActionWith (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (descend : ∀ out s, uncheckStmts ss = .ok out → s ∈ out →
+      WellFoundedRelation.rel
+        (ElabV2.rank C (.stmt s) {sc with unchecked := true, top := false})
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc))
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) :=
+  match run : uncheckStmts ss with
+  | .error err => throw err
+  | .ok out => do
+    let (Γ, _) ← get
+    let P ← sequenceMembers C out (fun s member =>
+      recur (.stmt s) {sc with unchecked := true, top := false}
+        (descend out s run member))
+    let (_, n) ← get
+    set (Γ, n)
+    pure P
+
 end Solidity.ModifiedCallbackClosureV2
