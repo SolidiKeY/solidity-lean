@@ -446,6 +446,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Conditional.lean` | [w2e-scalar-init-child-conditional.md](unchecked-arithmetic.d/w2e-scalar-init-child-conditional.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Conditional.lean` | [w2e-scalar-init-child-conditional.md](unchecked-arithmetic.d/w2e-scalar-init-child-conditional.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Unary.lean` | [w2e-scalar-init-child-unary.md](unchecked-arithmetic.d/w2e-scalar-init-child-unary.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | [w2e-tuple.md](unchecked-arithmetic.d/w2e-tuple.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps/ExternalCatch.lean` | [w2s-external-catch-inference-equations-r.md](unchecked-arithmetic.d/w2s-external-catch-inference-equations-r.md) |  |

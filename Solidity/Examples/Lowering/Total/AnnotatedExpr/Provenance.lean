@@ -1218,10 +1218,22 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context :
     (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
         next program out) sc st memo =
       .error "`++` or `−−` under a short-circuit operator or in a conditional's branch" := by
-  exact Tree.hoistSyntax_neg_bind_capture_error (k := 2) (a := .incDec .preInc (.name "x"))
-    t C (uncapturedUpdateRec C rc context) ambient next sc st (("x", .val .int 8) :: context, st.2 + 3) memo
-    {memo with starts := ("child", st.2) :: memo.starts} [] rfl rfl
-    (uncapturedUpdate_narrow C sc context (st.2 + 3) _)
+  let stop := fun (_ : SProg C) (_ : Σ out, Tree (.binop .sub (.num 1) (.num 3)) × Tree out) =>
+    (throw "unreached continuation" : ElabM Nat)
+  refine Eq.trans (b := (do let (program, out) ← t.hoistSyntax C (uncapturedUpdateRec C rc context) ambient
+                            stop program out) sc st memo) ?_ ?_
+  · apply Tree.hoistSyntax_neg_continuation_congr (k := 2) t C _ ambient next stop sc st memo rfl
+    intro P a st₁ memo₁ Q out st₂ memo₂ child capture
+    change Except.ok ((([], .incDec .preInc (.name "x")),
+      (("x", .val .int 8) :: context, st.2 + 3)),
+      {memo with starts := ("child", st.2) :: memo.starts}) = .ok (((P, a), st₁), memo₁) at child
+    cases child
+    rw [uncapturedUpdate_narrow] at capture
+    cases capture
+  · exact Tree.hoistSyntax_neg_bind_capture_error (k := 2) (a := .incDec .preInc (.name "x"))
+      t C (uncapturedUpdateRec C rc context) ambient stop sc st (("x", .val .int 8) :: context, st.2 + 3) memo
+      {memo with starts := ("child", st.2) :: memo.starts} [] rfl rfl
+      (uncapturedUpdate_narrow C sc context (st.2 + 3) _)
 /-- Real named selection pads the missing zipped value before a state-changing callback.
 The output order is declaration order, while original provenance remains the named input. -/
 example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (context : ECtx)
