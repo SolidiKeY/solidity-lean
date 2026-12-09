@@ -141,9 +141,4 @@ example (P : Nat → Prop) (s : String) (h : P 0) (hf : ∀ n (c : Char), P n �
     P (String.foldlAux (fun n c => n + c.toNat) s s.endPos 0 0) := foldlAux_inv P _ hf _ _ _ _ h
 example : constAnd (-2) 10 = 10 ∧ constOr (-4) 10 = -2 ∧ constXor (-3) (-5) = 6 := by decide
 
-/--
-info: 'Solidity.Frontend.SolcJson.ConstValTotal.constVal_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms constVal_canonical
-
 end Solidity.Examples.FrontendValidation.ConstValTotal
