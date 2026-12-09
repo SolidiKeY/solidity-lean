@@ -4,8 +4,8 @@ import Solidity.Source.UserOps
 /-!
 # Source inference v2: UDVT `wrap` and `unwrap`
 
-Additive beside the frozen v1 `Typed`, `Typed.infer`, `HasType` and `UdvtTyped`
-(H128/H314; assignment H9303).  `TypedV2` embeds every v1 derivation and adds
+Additive beside the frozen v1 `Typed`, `Typed.infer`, `HasType` and `UdvtTyped`.
+`TypedV2` embeds every v1 derivation and adds
 `T.wrap(x)` and `T.unwrap(x)` with the premises of `UdvtTyped.wrap` and
 `UdvtTyped.unwrap` (`Solidity/Source/UserOps.lean`): exact nominal resolution
 `Γ.resolve T = some (.decls [d])`, the underlying element `d.underlying?` and,
