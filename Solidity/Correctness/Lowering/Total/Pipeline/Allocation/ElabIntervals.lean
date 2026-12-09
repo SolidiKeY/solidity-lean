@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
-import Solidity.Goals.ElabTotal
+import Solidity.Goals.ElabKernelTotalV2
 
 /-!
 # Elaboration-side fresh-counter facts of successful runs (w3l-allocation-elab-intervals)
@@ -32,6 +32,11 @@ counter predicate is false (`grows_step_refuted`, example file). No other
 route from `elabKernelTotal` was found: its equations would need a
 well-founded measure of the knot, which is open (`Syntax/Elab/MeasureV3.lean`).
 This is not a proof that (a) is underivable.
+
+Version 2 (H9591, `Goals.elabKernelTotalV2`) adds induction over the three
+generators. `counter_le_of_step` reduces (a) for whole runs to its step: the
+three arms over assembled records. That step is not proved here; (b)–(d) for
+whole runs, over allocation events (H9594), are not stated yet.
 
 Source patterns that bound (b) and (c), read off the source and not proved of
 the knot: the ternary probe (`hoistWith`) restores the saved state after a
@@ -378,6 +383,26 @@ theorem inlinedBody_ran (rc : ElabRec C) (f : String) (d : FunDecl) (ρ : List (
     refine ⟨body, st1, m1, hb, ?_⟩
     change (rc.elabStmtsP body (bodyScope sc scope selfFrame k₀ st1.2) (Γf, st1.2) m1).map _ = _
     rw [show rc.elabStmtsP body _ (Γf, st1.2) m1 = _ from hx]; rfl
+
+/-! ## Whole runs, from version 2 (H9591) -/
+
+open Solidity.Goals (ElabSat) in
+open Solidity.Correctness.Lowering.Sim.CompositionV2 in
+/-- **(a) for whole runs, reduced to the arms**: from `elabKernelTotalV2`, if the
+three arms keep "the counter is not lowered" over every assembled record whose
+generators do (`step`, not proved here), then every successful run of `hoist`,
+`elabStmtP` and `elabCallRet` does not lower the counter. -/
+theorem counter_le_of_step (hk : Solidity.Goals.elabKernelTotalV2)
+    (step : ∀ h p c, ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) h →
+      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) p →
+      CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) c →
+      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (hoistWith C (assembled C h p c)) ∧
+        ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (elabStmtPWith C (assembled C h p c)) ∧
+        CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) (callRetArm C (assembled C h p c))) :
+    ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (hoist C) ∧
+      ElabSat (fun _ _ st _ st' => st.2 ≤ st'.2) (elabStmtP C) ∧
+      CallSat C (fun _ _ _ _ st _ st' => st.2 ≤ st'.2) (@elabCallRet C _) :=
+  hk.2 C _ _ _ step
 
 end Knot
 

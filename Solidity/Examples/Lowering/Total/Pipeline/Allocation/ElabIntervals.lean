@@ -107,6 +107,6 @@ example [FreshNames] (C : Contract) : True := by
   -- the closure lemmas the proofs apply through tactic macros
   have _ := @keeps_pure; have _ := @keeps_throw; have _ := @keeps_lift; have _ := @keeps_forIn
   have _ := @keeps_freshCapture; have _ := @keeps_read; have _ := @renameStmts_keeps'
-  have _ := @lowerLoops_keeps; trivial
+  have _ := @lowerLoops_keeps; have _ := @counter_le_of_step _ C; trivial
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
