@@ -2285,6 +2285,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
@@ -2395,6 +2396,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower
@@ -2536,6 +2538,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Unary
@@ -2567,6 +2570,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHori
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws

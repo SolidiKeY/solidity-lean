@@ -590,6 +590,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwnerLaws
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk
 import Solidity.Examples.Lowering.Total.FullDomain.SourceLocationLaws
+import Solidity.Examples.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
@@ -676,6 +677,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Access
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Conditional
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
