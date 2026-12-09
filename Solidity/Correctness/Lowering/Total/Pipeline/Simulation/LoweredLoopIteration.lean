@@ -26,11 +26,9 @@ open ControlBranch (SrcState SrcResult SrcStmt GuardOutcome bool_val)
 /-! ## Source -/
 section Source
 variable {E : Env} {R : List STy} {M u : Bool} {Γ Δ Θ : RCtx}
-
 /-- A Source continuation from the locals and state a loop goes on at. -/
 abbrev Again (E : Env) (Γ : RCtx) := Locals E.layout Γ → SrcState E → SrcResult E Γ Γ
 private abbrev SOut (E : Env) (Γ Δ : RCtx) := Solidity.Source.Out E.layout Γ Δ
-
 /-- A condition read, then the Boolean read (`ControlBranch.guard` is the instance at `path ++ [0]`). -/
 def readGuard (action : AM E Γ (Solidity.Source.RVal E.layout .bool)) (locals : Locals E.layout Γ)
     (before : SrcState E) : GuardOutcome E Γ :=
@@ -40,14 +38,12 @@ def readGuard (action : AM E Γ (Solidity.Source.RVal E.layout .bool)) (locals :
     match value.get with
     | .ok (.bool b) => .decided b next middle
     | .error why => .failed (.source why) middle
-
 /-- A pre-tested head: a failed read halts, `false` leaves normally at its locals, `true` enters. -/
 def headOutcome (g : GuardOutcome E Γ) (enter : Again E Γ) : SrcResult E Γ Γ :=
   match g with
   | .failed why after => (.error why, after)
   | .decided false next after => (.ok (.normal next), after)
   | .decided true next after => enter next after
-
 /-- The loop's reading of one body result: a normal exit restores the loop scope (or halts `stuck
 "scope"`) and goes on, `continue` goes on, `break` ends normally, `return` and failures pass. -/
 def resume (again : Again E Γ) : SrcResult E Γ Δ → SrcResult E Γ Γ
@@ -59,7 +55,6 @@ def resume (again : Again E Γ) : SrcResult E Γ Δ → SrcResult E Γ Γ
   | (.ok (.cont l), after) => again l after
   | (.ok (.brk l), after) => (.ok (.normal l), after)
   | (.ok (.ret l), after) => (.ok (.ret l), after)
-
 /-- Steps a condition read, leaving the `false` and the `true` goal. -/
 local macro "read_guard" : tactic => `(tactic|
   (rw [AM.run_bind]; generalize (AM.sub _ _).run _ = r; rcases r with ⟨why | ⟨value, next⟩, middle⟩; rfl
@@ -67,7 +62,6 @@ local macro "read_guard" : tactic => `(tactic|
    rw [AM.run_bind, AM.lift_run]; simp only [Solidity.Source.getV]
    rcases hget : value.get with why | v; rfl
    obtain ⟨b, hb⟩ := bool_val v; subst hb; cases b))
-
 /-- A body result bound to a loop continuation is the loop's reading of it. -/
 private theorem resume_bind (action : AM E [] (SOut E Γ Δ)) (next : SOut E Γ Δ → AM E [] (SOut E Γ Γ))
     (go : Locals E.layout Γ → AM E [] (SOut E Γ Γ)) (again : Again E Γ) (before : SrcState E)
@@ -93,7 +87,6 @@ private theorem resume_bind (action : AM E [] (SOut E Γ Δ)) (next : SOut E Γ 
 
 variable (ops : StatementCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
   (path : List Nat) (calls : List Decl) (locals : Locals E.layout Γ) (before : SrcState E)
-
 /-- Complete result equation of one `while` visit. -/
 theorem while_run {lp : Bool} (cond : RExpr E Γ .bool) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
     (whileLoop ops F nps ph path calls (lp := lp) cond body locals).run before =
@@ -104,7 +97,6 @@ theorem while_run {lp : Bool} (cond : RExpr E Γ .bool) (body : SrcStmt E R M �
   read_guard
   · rfl
   · exact resume_bind _ _ _ _ _ (fun _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-
 /-- The `do`/`while` condition step after a resumed body. -/
 private def doTail {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool)
     (l : Locals E.layout Γ) : AM E [] (SOut E Γ Γ) := do
@@ -112,7 +104,6 @@ private def doTail {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond 
   match ← AM.lift (Solidity.Source.getV cv) with
   | .bool true => ops.statement F path calls nps ph (.doWhile (l := lp) body cond) l3
   | _ => pure (.normal l3)
-
 /-- One `do`/`while` visit: the body, then the condition at the resumed locals and post-body state. -/
 theorem do_run {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool) :
     (doWhile ops F nps ph path calls (lp := lp) body cond locals).run before =
@@ -125,14 +116,12 @@ theorem do_run {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RE
     unfold doTail readGuard headOutcome
     read_guard <;> rfl
   all_goals intro _; rfl
-
 /-- The `for` condition: an absent one is `true` at the unchanged locals and state. -/
 def forGuard (ops : ForCalls E) (F : Fr) (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ)
     (locals : Locals E.layout Γ) (before : SrcState E) : GuardOutcome E Γ :=
   match cond with
   | .none => .decided true locals before
   | .some e => readGuard (ops.expression F (path ++ [0]) calls e) locals before
-
 /-- The `for` update before the next visit: value discarded, locals and state kept, failure halts. -/
 def forPost (ops : ForCalls E) (F : Fr) (path : List Nat) (calls : List Decl) (post : ROptExpr E Γ)
     (again : Again E Γ) : Again E Γ := fun l s =>
@@ -142,7 +131,6 @@ def forPost (ops : ForCalls E) (F : Fr) (path : List Nat) (calls : List Decl) (p
     match (AM.sub l (ops.expression F (path ++ [2]) calls e)).run s with
     | (.error why, after) => (.error why, after)
     | (.ok (_, l3), after) => again l3 after
-
 /-- The `for` update step and the next visit, after a resumed body. -/
 private def forGo (ops : ForCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
     (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
@@ -151,7 +139,6 @@ private def forGo (ops : ForCalls E) (F : Fr) (nps : Nat) (ph : Option (Continua
     | .none => pure l2
     | .some e => do pure (← AM.sub l2 (ops.expression F (path ++ [2]) calls e)).2
   ops.loop F path calls nps ph cond post body l3
-
 /-- Complete result equation of one `for` visit (`ForStep.run`), for every condition and update. -/
 theorem for_iter_run (ops : ForCalls E) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
     (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
@@ -184,7 +171,6 @@ theorem for_iter_run (ops : ForCalls E) (cond : ROptBool E Γ) (post : ROptExpr 
     · rfl
     · refine resume_bind (ops.statement F (path ++ [1]) calls nps ph body _) _ _ _ _ tail ?_ ?_ ?_ ?_
       all_goals intro _; rfl
-
 /-- The `for` exit: `normal` and `return` leave the initializer scope; `break`/`continue` are stuck. -/
 def forExit : SrcResult E Δ Δ → SrcResult E Γ Γ
   | (.error why, after) => (.error why, after)
@@ -193,7 +179,6 @@ def forExit : SrcResult E Δ Δ → SrcResult E Γ Γ
   | (.ok (.ret l), after) =>
     (match l.restore Γ with | .ok r => .ok (.ret r) | .error why => .error (.source why), after)
   | (.ok _, after) => (.error (.source (.stuck "for loop")), after)
-
 /-- The `for` statement, for every initializer: only its normal completion enters the loop. -/
 theorem for_run (init : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : ROptBool E Δ) (post : ROptExpr E Δ)
     (body : SrcStmt E R M ⟨true, u⟩ Δ Θ) :
@@ -250,7 +235,6 @@ theorem family_for (init : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : ROptBool E
       forLoop ((family G program plan n).statementCalls known) F nps ph path calls init cond post body
         locals := by
   cases shape <;> rfl
-
 /-- A `for` visit at horizon `n + 1` reads condition, body and update at `n`. -/
 theorem family_loop (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
     (family G program plan (n + 1)).loop F known path calls nps ph cond post body locals =
@@ -263,17 +247,14 @@ section Intrinsic
 open Solidity.Correctness.Lowering.Loops (notB)
 
 variable {C : Contract} {Γ Γ₁ : Ctx}
-
 /-- After one body result: its halt, or its locals dropped and the loop again, heap growth carried. -/
 def again (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) {H : HTy} :
     TRes (Solidity.Out C H Γ₁) → TRes (Solidity.Out C H Γ)
   | .error e => .error e
   | .ok o => (TRun.loop c h body (o.st.drop h)).map fun o' => ⟨o'.st, o.ext.trans o'.ext⟩
-
 /-- A lowered head: a set exit flag or a `false` read stays, a failed read halts, `true` enters. -/
 def intHead {α : Type} (exited : Bool) (read : TRes Bool) (stay enter : TRes α) : TRes α :=
   if exited then stay else match read with | .error e => .error e | .ok false => stay | .ok true => enter
-
 /-- One iteration of the intrinsic loop (`TRun.loop` is `Stmt.run` of `.loop`, `Stmt.run_loop`). -/
 theorem loop_unfold (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ) :
     TRun.loop c h body σ =
@@ -287,7 +268,6 @@ theorem loop_unfold (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ �
   · exact TLoop.run_map
       (fun o' : Solidity.Out C o.st.H Γ => (⟨o'.st, o.ext.trans o'.ext⟩ : Solidity.Out C σ.H Γ))
       (fun _ => rfl) (fun a => by cases body a.st <;> rfl) ⟨o.st.drop h, List.prefix_refl _⟩
-
 /-- The emitted loop: its ordered break/return flags come first; the condition is read if none is set. -/
 theorem lowered_unfold (flags : List (Idx Γ (.val .bool))) (tail : Val C Γ .bool) (h : Ext Γ Γ₁)
     (body : TStep C Γ Γ₁) (σ : State C Γ) :
@@ -297,7 +277,6 @@ theorem lowered_unfold (flags : List (Idx Γ (.val .bool))) (tail : Val C Γ .bo
   rw [loop_unfold, orderedExitGuardResult]
   unfold intHead
   cases flags.any fun flag => TEnv.get flag σ.env <;> rfl
-
 /-- The emitted `do`/`while` loop: the first flag enters the body without reading the condition. -/
 theorem lowered_do_unfold (flags : List (Idx Γ (.val .bool))) (first : Idx Γ (.val .bool))
     (cond : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ) :
@@ -308,7 +287,6 @@ theorem lowered_do_unfold (flags : List (Idx Γ (.val .bool))) (first : Idx Γ (
         (again (orderedExitGuard flags (.binop .or rfl rfl (.simple (.local first)) cond)) h body (body σ)) := by
   rw [lowered_unfold]
   exact congrArg (fun read => intHead _ read _ _) (doFirstGuardResult [] first cond σ)
-
 /-- A break or return flag set by the body ends the loop at the dropped post-body state. -/
 theorem again_exit (flags : List (Idx Γ (.val .bool))) (tail : Val C Γ .bool) (h : Ext Γ Γ₁)
     (body : TStep C Γ Γ₁) {H : HTy} (o : Solidity.Out C H Γ₁)
@@ -318,19 +296,16 @@ theorem again_exit (flags : List (Idx Γ (.val .bool))) (tail : Val C Γ .bool) 
   rw [lowered_unfold]
   simp only [intHead, exited, if_true]
   rfl
-
 /-- A one-statement program runs as its statement. -/
 theorem single_run {Γ' : Ctx} (s : Stmt C Γ Γ') (σ : State C Γ) : (Prog.cons s .nil).run σ = s.run σ := by
   cases hs : s.run σ with
   | error e => show TRun.seq s.runR _ σ = _; simp only [TRun.seq, Stmt.run] at hs ⊢; rw [hs]
   | ok o => rw [Prog.run_cons_ok hs]; rfl
-
 /-- An emitted flag declaration (`first = true`; `brk`/`ret`, and `cnt` once per iteration, `false`). -/
 theorem declFlag_run (name : Var) (v : Bool) (rest : Prog C (.val .bool :: Γ) Γ₁) (σ : State C Γ) :
     (Prog.cons (.declLocal .bool name (some (.simple (.bool v)))) rest).run σ =
       (rest.run (σ.push (t := .val .bool) v)).map fun out => ⟨out.st, (List.prefix_refl _).trans out.ext⟩ :=
   Prog.run_cons_ok (o := (⟨σ.push (t := .val .bool) v, List.prefix_refl _⟩ : Solidity.Out C σ.H _)) rfl
-
 /-- The emitted `for` update under exits: skipped when a flag is set, else run and its locals dropped. -/
 theorem guardedUpdate_run (earlier : List (Idx Γ (.val .bool))) (last : Idx Γ (.val .bool))
     (update : Prog C Γ Γ₁) (σ : State C Γ) :
@@ -343,7 +318,6 @@ end Intrinsic
 /-! ## Composition -/
 section Compose
 variable {E : Env} {Γ Δ : RCtx} {α β : Type}
-
 /-- One body result on both sides. The body enters only as `bodySimulation`; a case split on the
 Source outcome through the real restore (`resume`); the intrinsic continuation `againI` is abstract. -/
 theorem compose_body (Rel : SrcResult E Γ Γ → TRes β → Prop) (BodyRel : SrcResult E Γ Δ → TRes α → Prop)
