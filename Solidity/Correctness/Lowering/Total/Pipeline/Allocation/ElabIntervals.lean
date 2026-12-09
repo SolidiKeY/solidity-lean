@@ -15,7 +15,7 @@ Proved:
 * `bracket_ran`, and from `hk` `elabCallRet_ran`: a successful `elabCallRet` is
   its core between `CallMemo.enter` and `CallMemo.leave`: unshared, first shared
   call (start recorded), or memo hit (the core runs from the recorded start,
-  memo unchanged, the caller ends at `max end n`; `elabCallRet_hit_le`: (a)).
+  `enter` keeps the memo, the caller ends at `max end n`; `elabCallRet_hit_le`: (a)).
   The core's own allocations are not characterized.
 * `inlinedBody_ran` (every record): `calleeBody`, then the record's block in the
   frame from `k₁` under `bodyScope`; the caller's locals after are those passed.
