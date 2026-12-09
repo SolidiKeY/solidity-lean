@@ -428,6 +428,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Examples/ElabTotal/KnotStableHoist.lean` | [w1t-stable-hoist.md](language.d/w1t-stable-hoist.md) |  |
+| `Correctness/Elab/KnotStable/StmtArmConditional.lean` | [w1t-stable-stmt-arm-conditional.md](language.d/w1t-stable-stmt-arm-conditional.md) |  |
+| `Examples/ElabTotal/StmtArmConditional.lean` | [w1t-stable-stmt-arm-conditional.md](language.d/w1t-stable-stmt-arm-conditional.md) |  |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | [w1t-statement-preprocessing-control.md](language.d/w1t-statement-preprocessing-control.md) |  |
 | `Correctness/Elab/StmtClosureFallback.lean` | [w1t-stmt-closure-fallback.md](language.d/w1t-stmt-closure-fallback.md) |  |
