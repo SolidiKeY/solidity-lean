@@ -4,18 +4,25 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 (`RawExpr.newArr`), for `Solidity.Goals.lowerLoopsCorrect`. The case split is read
 off the actual definitions, not assumed:
 
-* producer: `synth` throws on every `.newArr`, so the actual scalar capture
-  `captureExpr` refuses it with that exact message at every scope, state and memo;
-  no `Capture.Outcome` exists for it;
+* scalar capture: `synth` throws on every `.newArr`, so the actual scalar capture
+  `captureExpr` (the entry used by the sibling `Access` and `Conditional` steps)
+  refuses it with that exact message at every scope, state and memo; no
+  `Capture.Outcome` exists for it;
+* declaration: in the statement producer a `.decl` initializer does not reach
+  `captureExpr` as a `.newArr`; `hoistTop` falls through to the `.newArr` hoist arm
+  (`Syntax/Elab/Arms.lean`), which allocates a fresh `mv` memory local and leaves
+  its name. `check_mem_name_refused` proves that the declaration's `checkIn` of a
+  scalar type then refuses any name bound to a memory local. Composing this with
+  the hoist arm's exact output (fresh name, extended locals) is not proved here;
 * Source: at the production context `S.at L`, canonical spelling
   `.call (.new t) (.positional (.cons n' .nil))` and predecessor fuel
   `fuel t n'`, the root infers exactly `.newArray` from the named length child
   equation `len`, and its type is always `newable`; a scalar declaration of any
   `Capture.ScalarKind` is therefore refused, whatever the length child infers.
 
-Both sides refuse: there is no producer success that Source refuses. The
-array-typed declaration remains accepted (`decl_array`). The target remains
-Unstated (H3285). -/
+No producer success that Source refuses was found, so no counterexample is
+recorded. The array-typed declaration remains accepted (`decl_array`). The
+target remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.NonScalar
 
 open Source (Syn STy Typed)
@@ -63,6 +70,20 @@ theorem capture_no_success [FreshNames] (U : RawTy) (n : RawExpr) (sc : ElabScop
     {locals' : ECtx} {next' : Nat} {memo' : CallMemo} :
     captureExpr C (.newArr U n) sc (locals, next) memo ≠ .ok ((out, (locals', next')), memo') := by
   rw [capture_refused]; exact fun h => by cases h
+
+/-- The declaration side of the producer: once hoisting has replaced the
+allocation by a name bound to a memory local, the scalar check of that name is
+refused at every primitive type. -/
+theorem check_mem_name_refused [FreshNames] (Γ : NCtx) (p : PrimTy) (x : String) (R : RefTy)
+    (bound : Γ.lookupTy (Var.ofName x) = some (.mem R)) (v : Val C Γ.ctx p) :
+    check C Γ p (.name x) ≠ .ok v := by
+  unfold check checkVia
+  simp only [synth, bound]
+  split
+  · cases Γ.idx (Var.ofName x) (.mem R) <;>
+      simp [bind, Except.bind, pure, Except.pure, TExpr.toVal?, throw, throwThe,
+        MonadExceptOf.throw]
+  · simp [bind, Except.bind]
 
 /-! ## Source: root equation and scalar declaration refusal -/
 
