@@ -143,4 +143,39 @@ def blockAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
   set (Γ, n)
   pure P
 
+/-- Execute the unchanged source children of a checked entry at its chosen
+mode. The overflow field does not affect call rank; every child is strictly
+below the original checked statement, with the branch reader's top=false. -/
+def checkedBranchAction (C : Contract) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (mode : Option OFMode)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.checked o ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.checked o ss)) := do
+  let (Γ, _) ← get
+  let P ← sequenceMembers C ss (fun s hs =>
+    recur (.stmt s) { sc with overflow := mode, top := false }
+      (ElabV2.rank_child C (ElabV2.callRank_branch C sc)
+        (by simp only [RawStmt.blocks, List.mem_singleton]) hs))
+  let (_, n) ← get
+  set (Γ, n)
+  pure P
+
+/-- The actual checked arm: reject conflicting nested modes before requesting
+children, reuse a matching mode, or guard the outermost returned program.
+These local V2 descent witnesses still require reconciliation with the final
+shared rank before complete-body acceptance. -/
+def checkedAction (C : Contract) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.checked o ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.checked o ss)) :=
+  match sc.overflow with
+  | some prior =>
+    if prior == o then checkedBranchAction C o ss sc sc.overflow recur
+    else throw "`checked { … }` and `ignoringOverflow { … }` do not nest in each other"
+  | none => do
+    let P ← checkedBranchAction C o ss sc (some o) recur
+    pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))
+
 end Solidity.ModifiedCallbackClosureV2

@@ -282,4 +282,63 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
   cases st
   rfl
 
+private def checkedObserver (C : Contract) (mode : OFMode) (P : SProg C) :
+    UncheckedPublicEntryV2.Callbacks C :=
+  { blockObserver C P P with
+    statement := fun s sc st memo =>
+      if sc.overflow = some mode then
+        (blockObserver C P P).statement s sc st memo
+      else
+        .error "checked child lost overflow reader" }
+
+/-- Matching nested modes preserve the arbitrary returned program without
+wrapping it again, and restore only the caller's context after child effects. -/
+example [FreshNames] (C : Contract) (o : OFMode) (P : SProg C)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (checkedObserver C o P)).statement
+      (.checked o [.eval [.num 0]]) {sc with overflow := some o} (Γ,counter) memo =
+    .ok ((P, (Γ,counter + 2)),
+      {memo with starts := ("block",counter + Γ.length) :: memo.starts}) := by
+  have h := congrFun (step_correspondence C (checkedObserver C o P))
+    (.stmt (.checked o [.eval [.num 0]]))
+  change toKnot C (UncheckedPublicEntryV2.step C (checkedObserver C o P))
+    (.stmt (.checked o [.eval [.num 0]])) _ _ _ = _
+  rw [h, modifiedKnotF_checked]
+  cases o <;>
+    change Except.ok (ε := String) ((P ++ [], (Γ,counter + 2)),
+      {memo with starts := ("block",counter + Γ.length) :: memo.starts}) = _
+  all_goals simp only [List.append_nil]
+
+/-- The outermost mode reaches the child in its selected reader and applies
+exactly the production overflow wrapper with the original frame flags. -/
+example [FreshNames] (C : Contract) (o : OFMode) (P : SProg C)
+    (sc : ElabScope) (Γ : ECtx) (counter : Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (checkedObserver C o P)).statement
+      (.checked o [.eval [.num 0]]) {sc with overflow := none} (Γ,counter) memo =
+    .ok ((P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)),
+      (Γ,counter + 2)),
+      {memo with starts := ("block",counter + Γ.length) :: memo.starts}) := by
+  have h := congrFun (step_correspondence C (checkedObserver C o P))
+    (.stmt (.checked o [.eval [.num 0]]))
+  change toKnot C (UncheckedPublicEntryV2.step C (checkedObserver C o P))
+    (.stmt (.checked o [.eval [.num 0]])) _ _ _ = _
+  rw [h, modifiedKnotF_checked]
+  cases o <;>
+    change Except.ok (ε := String) (((P ++ []).flatMap _, (Γ,counter + 2)),
+      {memo with starts := ("block",counter + Γ.length) :: memo.starts}) = _
+  all_goals simp only [List.append_nil]
+
+/-- A conflicting nested mode refuses arbitrary source children before any
+callback, for every reader, both input states and callback family. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (ss : List RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.checked .ignoring ss)
+      {sc with overflow := some .checking} st memo =
+    .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" := by
+  have h := congrFun (step_correspondence C k) (.stmt (.checked .ignoring ss))
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt (.checked .ignoring ss)) _ _ _ = _
+  rw [h, modifiedKnotF_checked]
+  rfl
+
 end Solidity.ModifiedCallbackClosureV2.Controls

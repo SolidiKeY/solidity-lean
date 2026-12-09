@@ -1,6 +1,6 @@
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.KnotV2
-import Solidity.Correctness.Elab.KnotEdges
+import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 
 namespace Solidity.ModifiedCallbackClosureV2
@@ -182,5 +182,33 @@ theorem modifiedKnotF_block (C : Contract) (ss : List RawStmt) (sc : ElabScope)
   rw [blockAction_eq]
   funext st memo
   exact ElabAgree.knotF_block C k ss sc st memo
+
+omit [FreshNames] in
+/-- The descended checked branch is the full production branch action for any
+chosen overflow mode, including state restoration and exact errors. -/
+theorem checkedBranchAction_eq (C : Contract) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (mode : Option OFMode)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    checkedBranchAction C o ss sc mode (fun i sc' _ => k i sc') =
+      elabBranchWith C (fun s => k (.stmt s)) ss {sc with overflow := mode} := by
+  unfold checkedBranchAction
+  rw [sequenceMembers_eq C ss (fun s => k (.stmt s))]
+  rfl
+
+/-- Complete correspondence of the actual modified checked entry, without a
+nesting admission premise or assumed callback equation. The conflicting-mode
+refusal and outermost overflow guards are part of the equality. -/
+theorem modifiedKnotF_checked (C : Contract) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.checked o ss)) sc =
+      checkedAction C o ss sc (fun i sc' _ => k i sc') := by
+  funext st memo
+  change knotF C k (.stmt (.checked o ss)) sc st memo = _
+  rw [ElabAgree.StmtConditional.knotF_checked]
+  simp only [checkedAction, checkedBranchAction_eq]
+  cases sc
+  cases ‹Option OFMode› with
+  | none => rfl
+  | some prior => cases prior <;> cases o <;> rfl
 
 end Solidity.ModifiedCallbackClosureV2
