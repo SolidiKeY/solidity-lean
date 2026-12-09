@@ -1184,6 +1184,28 @@ theorem Registered.infer_arith {T R Γ f args c s a b τa τb τ n} {da : Typed 
       some (⟨τ, ⟨.binary s.binOpName (.conv da.toR (Source.common?_left hc)) (.conv db.toR (Source.common?_right hc)), m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   have hi : Typed.inferN (n + 1) Γ s = some ⟨τ, .arith hk da db hc hn hz⟩ := by rw [ArithmeticInference.inferN_bin hk, ArithmeticInference.tryConst_none hconst, Option.orElse_none, ha, hb]; exact ArithmeticInference.inferBin_arith hk hc hn hz
   exact infer_project hl hs hi rawMode m
+/-- Actual registered bitwise inference retains both conversions and the bits-type guard. -/
+theorem Registered.infer_bit {T R Γ f args entry s a b τa τb τ n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.bit, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) (bits : τ.isBits = true)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let rhs := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary s.binOpName checked lhs rhs
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨τ, .bit kind da db common bits⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    exact ArithmeticInference.inferBin_bit kind common bits
+  exact infer_project selected spelled inferred rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
@@ -1207,6 +1229,56 @@ theorem Registered.infer_exp_assembled {T R Γ f args c s a b τa τb n} {da : T
       ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ hm
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   Registered.infer_exp hl hs hk hconst ha hb hi hm hboth rawMode _
+/-- Registered nonconstant comparisons retain the actual common-type conversions and guards.
+The supplied child modes still require provenance coherence from the caller. -/
+theorem Registered.infer_compare {T R Γ f args entry s a b τa τb τ n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb} (equality : Bool)
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (both : (a.const.isSome && b.const.isSome) = false)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (allowed : (if equality then τ.hasEq else τ.isOrdered) = true)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let rhs := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.compare s.binOpName checked lhs rhs
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonTyped equality kind common allowed (da := da) (db := db)⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    cases equality
+    · exact ArithmeticInference.inferBin_order kind both common allowed
+    · exact ArithmeticInference.inferBin_eq kind both common allowed
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode _
+/-- The constant-comparison branch precedes child inference and creates no runtime children. -/
+theorem Registered.infer_compareConst {T R f args entry s a b qa qb n} {Γ : Source.Ctx}
+    (equality : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (left : a.const = some qa) (right : b.const = some qb)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+      AnnotatedExpr.Expr.compareConst s.binOpName qa qb mode
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonConstTyped equality kind left right⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode mode
 /-- Actual conditional inference preserves both mobile and common-type conversions on each branch. -/
 theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
     {dc : Typed Γ c .bool} {da : Typed Γ a τa} {db : Typed Γ b τb}

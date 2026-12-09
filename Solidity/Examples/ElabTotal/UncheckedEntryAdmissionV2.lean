@@ -1387,4 +1387,111 @@ private theorem original_public_loop_callback [FreshNames]
   unfold Solidity.hoist
   erw [original_signed_condition_probe (calls := Solidity.panicProducerRec probeContract ()), checked]
 
+/-- The actual original-condition callback for `while ((a+b)<0) {}` succeeds and places locally.
+This computes the empty body and its own-context chain, not original public-entry admission. -/
+private theorem original_empty_loop_callback_success [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    ∃ value : Val probeContract Γ.ctx .bool,
+      comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt).elabStmt1
+        (.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) [])
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .ok (([SStmt.of Γ (.loop .auto value .nil)],
+          ([("a", .val .int), ("b", .val .int)], counter)), memo) ∧
+      SProg.chain Γ.names Γ.ctx [SStmt.of Γ (.loop .auto value .nil)] =
+        .ok ⟨Γ.ctx, .cons (.loop .auto value .nil) .nil⟩ := by
+  dsimp only
+  obtain ⟨value, checked, callback⟩ := original_public_loop_callback stmt [] counter memo
+  refine ⟨value, checked, ?_, ?_⟩
+  · rw [callback]
+    rfl
+  · simp [SProg.chain, SStmt.place, SStmt.of]
+    rfl
+
+/-- The actual local prefix preserves the original Solidity condition `(a+b)<0` at signed256. -/
+private theorem original_signed_prefix [FreshNames] :
+    let c : RawExpr := .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)
+    local_loop_prefix probeContract { funs := [], unchecked := true }
+      [("a", .val .int), ("b", .val .int)] {} c = .ok (({}, c), ({}, c)) := by
+  let Γ : ECtx := [("a", .val .int), ("b", .val .int)]
+  let c : RawExpr := .binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)
+  have ho : map_loop_pair (RawExpr.orderNamed []) {} c = .ok ({}, c) := by rfl
+  have hf : map_loop_pair (fnPure probeContract Γ) {} c = .ok ({}, c) := by
+    simp [map_loop_pair, RawLoopSpec.mapM, c, fnPure]
+    rfl
+  have hb : map_loop_pair (bytesPure probeContract Γ) {} c = .ok ({}, c) := by
+    simp [map_loop_pair, RawLoopSpec.mapM, c, bytesPure, bytesOf?_binop, bytesOf?_other, toBytesAt?, joinBytes]
+    rfl
+  have hw : local_loop_whole (m := Except String) probeContract Γ [c] = .ok () := by
+    simp [local_loop_whole, c, narrowWholeUse?, narrowWhole, placeShape, widthPath?, Γ, probeContract]
+    rfl
+  have hn : narrowPure probeContract true Γ c = .ok c := by
+    have ta : intTyOf probeContract Γ (.name "a") = some (.int, 256) := by
+      change (match lookupBy "a" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "a" with
+          | some (.prim p) => some (p, (lookupBy "a" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have tb : intTyOf probeContract Γ (.name "b") = some (.int, 256) := by
+      change (match lookupBy "b" Γ with
+        | some (.val p n _) => some (p, n)
+        | some _ => some (.uint, 256)
+        | none => match probeContract.rootType "b" with
+          | some (.prim p) => some (p, (lookupBy "b" probeContract.widths).getD 256)
+          | _ => some (.uint, 256)) = _
+      rfl
+    have ts : intTyOf probeContract Γ (.binop .add (.name "a") (.name "b")) =
+        some (.int, 256) := by
+      change joinIT (intTyOf probeContract Γ (.name "a")) (intTyOf probeContract Γ (.name "b")) = _
+      rw [ta, tb]; rfl
+    have node : narrowWrapNode probeContract true Γ (.binop .add (.name "a") (.name "b")) =
+        .ok (.binop .add (.name "a") (.name "b")) := by
+      simp only [narrowWrapNode, ts]
+      rfl
+    have outer (l : RawExpr) : narrowWrapNode probeContract true Γ (.binop .lt l (.num 0)) =
+        .ok (.binop .lt l (.num 0)) := by
+      have ty : intTyOf probeContract Γ (.binop .lt l (.num 0)) = some (.bool, 256) := by
+        change (if !BinOp.lt.isArith then some (PrimTy.bool, 256) else _) = _
+        rfl
+      simp only [narrowWrapNode, ty]
+      rfl
+    simp only [c, narrowPure, pure_bind, node, outer]
+    rfl
+  change local_loop_prefix probeContract _ Γ {} c = _
+  simp only [local_loop_prefix, ho, bind, Except.bind, hf, hb, RawLoopSpec.exprs,
+    List.flatMap, List.map_nil, List.flatten, Option.toList, List.nil_append, hw]
+  simp only [map_loop_pair, RawLoopSpec.mapM, List.mapM_nil, Option.mapM_none, pure_bind, hn, bind, Except.bind, pure, Except.pure]
+  rfl
+
+/-- Actual preprocessing of `while ((a+b)<0) {}` reaches a successful locally placed loop.
+This uses the displayed callback assembly, not an equation for opaque original public entry. -/
+private theorem original_empty_loop_preprocessing_success [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    ∃ value : Val probeContract Γ.ctx .bool,
+      comparison_value probeContract Γ (.binop .add (.name "a") (.name "b")) (.num 0) = .ok value ∧
+      elabStmtPWith probeContract
+        (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt)
+        (.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) [])
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .ok (([SStmt.of Γ (.loop .auto value .nil)],
+          ([("a", .val .int), ("b", .val .int)], counter)), memo) ∧
+      SProg.chain Γ.names Γ.ctx [SStmt.of Γ (.loop .auto value .nil)] =
+        .ok ⟨Γ.ctx, .cons (.loop .auto value .nil) .nil⟩ := by
+  dsimp only
+  obtain ⟨value, checked, callback, placed⟩ := original_empty_loop_callback_success stmt counter memo
+  refine ⟨value, checked, ?_, placed⟩
+  let rc := UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt
+  have assembled : rc.hoistStmt = hoistStmtWith probeContract rc := callback_statement_hoister _ _ _
+  have updated : { rc with hoistStmt := hoistStmtWith probeContract rc } = rc := by
+    rw [← assembled]
+  have preprocessed := local_loop_prefix_complete probeContract rc {}
+    (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) []
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo
+  rw [updated, original_signed_prefix] at preprocessed
+  exact preprocessed.trans callback
+
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2

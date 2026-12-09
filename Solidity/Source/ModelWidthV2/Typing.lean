@@ -359,4 +359,95 @@ theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solid
   | here => rfl
   | there i ih => exact ih vs.2
 
+/-- Explicit guard behavior, not an inferred raw-region or arithmetic mode.
+Consumer dispatch must derive the policy at each actual check phase. -/
+inductive GuardPolicy where
+  | require | assert | panicData | assume
+
+/-- Ordinary Source failures remain intact. Assumption rejection is neither
+Source timeout nor revert, and does not fabricate a legacy refusal receipt. -/
+inductive GuardFailure where
+  | source (why : Source.Halt)
+  | rejected (policy : GuardPolicy)
+
+abbrev GuardM (E : Source.Env) (Γ : Source.RCtx) :=
+  ExceptT GuardFailure (StateM (Source.Locals E.layout Γ × Source.St E))
+
+/-- Transport an existing computation; this is not an expression admission rule. -/
+def liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) : GuardM E Γ α :=
+  ExceptT.mk fun initial =>
+    let (result, post) := action.run initial
+    (result.mapError GuardFailure.source, post)
+
+/-- An operational check: evaluate once and keep every success/failure post-state. -/
+def checkGuard {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool) : GuardM E Γ Unit :=
+  ExceptT.mk fun initial =>
+    let (result, post) := condition.run initial
+    (match result with
+      | .error why => .error (.source why)
+      | .ok true => .ok ()
+      | .ok false => .error (.rejected policy), post)
+
+/-- Existing Source integer values widen from their own intrinsic bounds.
+This does not restrict model caller values or provide inverse narrowing. -/
+theorem legacyInteger_implicit (t : Source.IntTy) :
+    t.implicit (Integer.ofSource t).carrier = true := by
+  simp only [Source.IntTy.implicit, Integer.ofSource, Integer.carrier,
+    beq_self_eq_true, Bool.true_and, decide_eq_true t.valid.2.2, Bool.true_or]
+
+theorem legacyInteger_range (t : Source.IntTy) (x : Int)
+    (h : t.lo ≤ x ∧ x ≤ t.hi) :
+    (Integer.ofSource t).carrier.lo ≤ x ∧ x ≤ (Integer.ofSource t).carrier.hi := by
+  have bounds := Source.implicit_int_range (legacyInteger_implicit t)
+  exact ⟨Int.le_trans bounds.1 h.1, Int.le_trans h.2 bounds.2⟩
+
+def legacyInteger {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : Value D (.integer (Integer.ofSource t)) := by
+  cases v with
+  | int x h => exact .int x (legacyInteger_range t x h)
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+theorem legacyInteger_conv {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) :
+    Source.convVal (.int (Integer.ofSource t).carrier) v = .ok (legacyInteger v) := by
+  cases v with
+  | int x h =>
+    simp only [Source.convVal, Source.mkInt, dif_pos (legacyInteger_range t x h)]
+    rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+theorem legacyInteger_key {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (legacyInteger v).key = v.key := by
+  cases v with
+  | int x h => rfl
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Widen only a returned legacy value; retain every error and the full post-state. -/
+def widenAction {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (m : Source.EM E Γ (Source.Val E.layout (.int t))) :
+    Source.EM E Γ (Value E.layout (.integer (Integer.ofSource t))) :=
+  ExceptT.mk fun initial =>
+    let (result, post) := m.run initial
+    (result.map legacyInteger, post)
+
+theorem widenAction_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
+    (m : Source.EM E Γ (Source.Val E.layout (.int t)))
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (widenAction m).run initial =
+      let (result, post) := m.run initial
+      (result.map legacyInteger, post) := by
+  rfl
+
+def legacyRValue {D : Source.Layout} {t : Source.IntTy} :
+    Source.RVal D (.int t) → Source.RVal D (.int (Integer.ofSource t).carrier)
+  | .val v => .val (legacyInteger v)
+
 end Solidity.Source.ModelWidthV2

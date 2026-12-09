@@ -1,6 +1,7 @@
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.Logic
 import Solidity.Calculus.RefInputs
+import Solidity.Calculus.Problem
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
@@ -125,10 +126,67 @@ theorem copied_roots_readback {H : HTy} (layout : Layout C)
     default_overlay_copy, SFields.get_set_ne _ layout.symbol layout.name hs, SFields.get_set_same]
   rfl
 
+/-- The actual snapshot expression preserves both complete input copies.
+The input references may alias; the equalities identify their initialized values,
+not extra storage, range or distinctness assumptions. -/
+theorem snapshot_readback (layout : Layout C) (σ : State C Inputs)
+    (name symbol : HRef σ.H BytesRef)
+    (hn : TEnv.get (.there (.there .here)) σ.env = some name)
+    (hs : TEnv.get (.there .here) σ.env = some symbol) :
+    ((snapshot layout).eval σ >>= fun saved => do
+      return (← saved.find (SRef.ofRoot "name" layout.name),
+              ← saved.find (SRef.ofRoot "symbol" layout.symbol))) =
+      some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name,
+            MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) := by
+  have cn := copyInput_eval σ (.there (.there .here)) name hn
+  have cs := copyInput_eval σ (.there .here) symbol hs
+  simp only [snapshot, Tm.eval_app3, cn, cs, Tm.eval_app0,
+    Op0.eval, Op3.eval, Option.bind_eq_bind, Option.bind_some]
+  exact copied_roots_readback layout σ.heap name symbol
+
+/-- Exact snapshot contents follow from the original initialized-reference domain.
+No separate reference-initialization, storage, range or distinctness premise is
+required; both complete copies are read from the same successfully saved state. -/
+theorem snapshot_exact (layout : Layout C) (σ : State C Inputs)
+    (h : holds σ (Fml.refInputs C Inputs)) :
+    ∃ (name symbol : HRef σ.H BytesRef) (saved : Storage C),
+      TEnv.get (.there (.there .here)) σ.env = some name ∧
+      TEnv.get (.there .here) σ.env = some symbol ∧
+      (snapshot layout).eval σ = some saved ∧
+      saved.find (SRef.ofRoot "name" layout.name) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name) ∧
+      saved.find (SRef.ofRoot "symbol" layout.symbol) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) := by
+  obtain ⟨saved, hv⟩ := snapshot_total layout σ h
+  have hn : TEnv.get (.there (.there .here)) σ.env ≠ none := by
+    intro hn
+    simp [snapshot, Tm.eval, Op0.eval, Op2.eval, Op3.eval, hn] at hv
+  have hs : TEnv.get (.there .here) σ.env ≠ none := by
+    intro hs
+    simp [snapshot, Tm.eval, Op0.eval, Op2.eval, Op3.eval, hs] at hv
+  obtain ⟨name, hn⟩ := Option.ne_none_iff_exists'.mp hn
+  obtain ⟨symbol, hs⟩ := Option.ne_none_iff_exists'.mp hs
+  have hr := snapshot_readback layout σ name symbol hn hs
+  simp only [hv, Option.bind_eq_bind, Option.bind_some] at hr
+  refine ⟨name, symbol, saved, hn, hs, hv, ?_⟩
+  cases ha : saved.find (SRef.ofRoot "name" layout.name) <;>
+    cases hb : saved.find (SRef.ofRoot "symbol" layout.symbol) <;> simp_all
+
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
   .decl (.decl .nil (.fresh "u01InputStorage" 0) (.store (snapshot layout)))
     (.fresh "u01InputDecimals" 0) (.val (.pvV .here))
+
+/-- Ghost capture preserves the original global state and decimals and stores
+the exact evaluated snapshot. This is an update equation, not constructor admission. -/
+theorem ghostUpdate_capture (layout : Layout C) (σ : State C Inputs)
+    (saved : Storage C) (hs : (snapshot layout).eval σ = some saved) :
+    ((ghostUpdate layout).applyV σ).map (fun p =>
+      (p.1, p.2 (.val .uint) .here, p.2 .old (.there .here))) =
+      some (σ.globG, TEnv.get .here σ.env, saved) := by
+  simp only [ghostUpdate, Upd.applyV_eq_applyVM, Upd.applyVM, Rhs.eval,
+    hs, Option.bind_some]
+  rfl
 
 private def readUInt {Γ : Ctx} (store : Tm C Γ .st)
     (path : Tm C Γ (.path (.prim .uint))) : Tm C Γ (.val .uint) :=
@@ -170,5 +228,19 @@ def postcondition {Γ : Ctx} (layout : Layout C)
             (.app2 (.at .map) (.app0 (.root "allowance" layout.allowance))
               (.pvV (.there .here))) (.pvV .here)))
           (.app0 (.lit ⟨0, rfl⟩)))))))))
+
+/-- The approved execution suffix: snapshot, unchanged deployment update, then
+one diamond execution with the combined postcondition. This is not a closed
+constructor obligation: exact captured input binders and call precondition must
+still surround it, and the producer must supply the unchanged imported call. -/
+def execution {Γout : Ctx} (layout : Layout C)
+    (P : Prog C Inputs Γout) : Fml C Inputs :=
+  let weakened := P.wk (.drop (.drop .refl))
+  let keepInput := Thin.ofExt weakened.2.2.ext
+  .upd .diamond (ghostUpdate layout)
+    (.upd .diamond (Problem.deployUpd C)
+      (.modal .diamond weakened.2.2 .nil
+        (postcondition layout (Idx.wk keepInput .here)
+          (Idx.wk keepInput (.there .here)))))
 
 end Solidity.Frontend.AdditionalConstructorInitializationV1

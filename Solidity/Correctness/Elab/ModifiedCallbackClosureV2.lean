@@ -1,3 +1,5 @@
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
@@ -8,11 +10,6 @@ import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 namespace Solidity.ModifiedCallbackClosureV2
 
 variable [FreshNames]
-
-/-- The selected guarded arm is a leaf: its entire action uses no recursive
-callback. This is a local arm fact, not a closed public callback triple. -/
-def negationLeaf (C : Contract) (width : Nat) (dst arg : String) : ElabM (SProg C) :=
-  UncheckedNegationProducerV2.produceRaw C default width dst arg
 
 /-- Actual dispatch through the modified functional reaches the callback-free
 leaf. Errors, contexts, counters and memo are included in the equality. The
@@ -62,94 +59,6 @@ theorem step_hoist_output_height (C : Contract) (k : UncheckedPublicEntryV2.Call
     (panicProducerWithCallbacks C k.statement k.callRet)
     (panicProducerWithCallbacks C k.statement k.callRet) e (fun a _ => bound a)
     ElabCallHeight.inlineSliceOpen_raw_height
-
-/-- Index the actual public callback triple without changing any action. -/
-def toKnot (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) :
-    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
-  | .hoist e => k.hoistCall e
-  | .stmt s => k.statement s
-  | .callRet f args res w t c rn sf => k.callRet f args res w t c rn sf
-
-/-- The modified functional expressed using the original three-entry body.
-Only the existing guarded negation case is replaced by a callback-free leaf. -/
-def modifiedKnotF (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
-    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
-  | .stmt s => fun sc (Γ,n) memo =>
-    (match s with
-    | .assign (.name d) (.unop .neg (.name a)) =>
-      match Semantics.lookupBy a Γ, Semantics.lookupBy d Γ with
-      | some (.val .int w _), some (.val .int _ _) =>
-        if sc.unchecked then negationLeaf C w d a else knotF C k (.stmt s)
-      | _, _ => knotF C k (.stmt s)
-    | _ => knotF C k (.stmt s)) sc (Γ,n) memo
-  | i => knotF C k i
-
-/-- Exact, unconditional correspondence of all three complete actions. This
-identifies the functional; it does not assert that a recursive knot exists. -/
-theorem step_correspondence (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) :
-    toKnot C (UncheckedPublicEntryV2.step C k) = modifiedKnotF C (toKnot C k) := by
-  have base (s : RawStmt) : knotF C (toKnot C k) (.stmt s) =
-      elabStmtPClosedWith C (UncheckedPublicEntryV2.callbacks C k) s := by
-    dsimp only [knotF, toKnot, UncheckedPublicEntryV2.callbacks]
-  funext i
-  cases i with
-  | hoist e =>
-    dsimp only [toKnot, modifiedKnotF, UncheckedPublicEntryV2.step,
-      UncheckedPublicEntryV2.callbacks, knotF]
-  | callRet f args res w t c rn sf =>
-    dsimp only [toKnot, modifiedKnotF, UncheckedPublicEntryV2.step,
-      UncheckedPublicEntryV2.callbacks, knotF]
-  | stmt s =>
-    funext sc st memo
-    rcases st with ⟨Γ,n⟩
-    change UncheckedPublicEntryV2.statementWith C k s sc (Γ,n) memo = _
-    rw [UncheckedPublicEntryV2.statementWith_dispatch]
-    simp only [modifiedKnotF, base]
-    split <;> (try simp_all only) <;> (try rfl)
-    rename_i d a
-    split <;> (try simp_all only) <;> (try rfl)
-    rename_i unc
-    cases ha : Semantics.lookupBy a Γ with
-    | none => rfl
-    | some ty =>
-      cases ty <;> try (rfl)
-      rename_i p w am
-      cases p <;> try (rfl)
-      cases hd : Semantics.lookupBy d Γ with
-      | none => rfl
-      | some ty =>
-        cases ty <;> try (rfl)
-        rename_i p dw dm
-        cases p <;> try (rfl)
-        dsimp only
-        rw [UncheckedNegationProducerV2.withRawHook_run C _ Γ d a dw w n dm am sc memo unc hd ha]
-        exact congrFun (congrFun (congrFun
-          (UncheckedPublicEntryV2.producer_callback_independent C _ default w d a) sc)
-            (Γ,n)) memo
-
-/-- Reconstruct all public callbacks from their indexed complete actions. -/
-def fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
-    UncheckedPublicEntryV2.Callbacks C where
-  hoistCall := fun e => k (.hoist e)
-  statement := fun s => k (.stmt s)
-  callRet := fun f args res w t c rn sf => k (.callRet f args res w t c rn sf)
-
-omit [FreshNames] in
-/-- Indexing and reconstructing the public triple loses no callback. -/
-theorem fromKnot_toKnot (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C) :
-    fromKnot C (toKnot C k) = k := by cases k; rfl
-
-omit [FreshNames] in
-/-- Reconstructing and indexing loses no complete indexed action. -/
-theorem toKnot_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
-    toKnot C (fromKnot C k) = k := by funext i; cases i <;> rfl
-
-/-- The correspondence also reconstructs the exact public functional.
-This transports one application, without supplying a recursive fixed point. -/
-theorem step_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
-    UncheckedPublicEntryV2.step C (fromKnot C k) = fromKnot C (modifiedKnotF C k) := by
-  have h := congrArg (fromKnot C) (step_correspondence C (fromKnot C k))
-  simpa only [fromKnot_toKnot, toKnot_fromKnot] using h
 
 omit [FreshNames] in
 /-- Membership-indexed execution is the complete production list action,
@@ -261,5 +170,121 @@ theorem modifiedKnotF_unchecked (C : Contract) (ss : List RawStmt) (sc : ElabSco
     dsimp only
     rw [sequenceMembers_eq C out (fun s => k (.stmt s))]
     rfl
+
+omit [FreshNames] in
+/-- The upstream specialization changes only proof witnesses, preserving the
+existing downstream action for every restricted callback family. -/
+theorem uncheckedBranchAction_eq (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    uncheckedBranchAction C ss sc recur = uncheckedAction C ss sc recur := by
+  rfl
+
+/-- The actual modified functional's entire unchecked action is implemented
+upstream without a downstream correctness import or a caller descent premise. -/
+theorem modifiedKnotF_uncheckedBranch (C : Contract) (ss : List RawStmt)
+    (sc : ElabScope) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.unchecked ss)) sc =
+      uncheckedBranchAction C ss sc (fun i sc' _ => k i sc') := by
+  rw [uncheckedBranchAction_eq]
+  exact modifiedKnotF_unchecked C ss sc k
+
+/-- Keep the production structural wrapper for arbitrary size expressions. -/
+theorem modifiedKnotF_newArr (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    modifiedKnotF C k (.hoist (.newArr T n)) =
+      allocationWithSize C T ((ElabAgree.callBodyRec C k).hoist n) := by
+  rfl
+
+/-- A call operand routes through the actual wrapper to the hoist callback. -/
+theorem callBodyRec_hoist_call (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr) :
+    (ElabAgree.callBodyRec C k).hoist (.call f args) = k (.hoist (.call f args)) := by
+  change ElabHoist.namedStructural C _ _ _ (.call f args) = _
+  exact ElabHoist.namedStructural_call C _ _ _ f args
+
+/-- Whole-action correspondence at the actual descended call operand. -/
+theorem modifiedKnotF_allocationCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (.call f args))) sc =
+      allocationCallAction C T f args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_newArr, callBodyRec_hoist_call]
+  rfl
+
+/-- The real call-return wrapper and core refuse function-value tuple targets
+without invoking any callback, for all reader and state inputs. -/
+theorem modifiedKnotF_callValueTargets (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (resNew selfFrame : Bool) :
+    modifiedKnotF C k (.callRet callValueName args res w true false resNew selfFrame) =
+      callValueTargetsAction C args := by
+  funext sc st memo
+  cases args <;> rfl
+
+
+local macro "terminal_prefix " c:term " at " s:term " using " h:term : tactic =>
+  `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+                RawStmt.mapExprsM f $s = pure $s := rfl
+             have hbytes (Γ : ECtx) : bytesStmt $c Γ $s = pure $s := rfl
+             have lift_pure {β : Type} (x : β) :
+                ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+             funext sc st memo
+             simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, ($h)]
+             rfl))
+
+private theorem revert_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .revert = pure ([], .revert)) :
+    elabStmtPWith C rc .revert = rc.elabStmt1 .revert := by
+  terminal_prefix C at RawStmt.revert using hh
+
+private theorem assumeFalse_prefix (C : Contract) (rc : ElabRec C)
+    (hh : rc.hoistStmt .assumeFalse = pure ([], .assumeFalse)) :
+    elabStmtPWith C rc .assumeFalse = rc.elabStmt1 .assumeFalse := by
+  terminal_prefix C at RawStmt.assumeFalse using hh
+
+private theorem revertMsg_prefix (C : Contract) (rc : ElabRec C) (message : String)
+    (hh : rc.hoistStmt (.revertMsg message) = pure ([], .revertMsg message)) :
+    elabStmtPWith C rc (.revertMsg message) = rc.elabStmt1 (.revertMsg message) := by
+  terminal_prefix C at (RawStmt.revertMsg message) using hh
+
+private theorem terminalStatement_prefix (C : Contract) (rc : ElabRec C)
+    (a : TerminalStatement)
+    (hh : rc.hoistStmt a.raw = pure ([], a.raw)) :
+    elabStmtPWith C rc a.raw = rc.elabStmt1 a.raw := by
+  cases a with
+  | revert => exact revert_prefix C rc hh
+  | assumeFalse => exact assumeFalse_prefix C rc hh
+  | revertMsg message => exact revertMsg_prefix C rc message hh
+
+/-- Actual preprocessing and dispatch of terminal leaves, as complete actions. -/
+theorem modifiedKnotF_terminalStatement (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : TerminalStatement) :
+    modifiedKnotF C k (.stmt a.raw) = terminalStatementAction C a := by
+  have entry : modifiedKnotF C k (.stmt a.raw) =
+      elabStmtPClosedWith C (ElabAgree.callBodyRec C k) a.raw := by
+    cases a <;> rfl
+  rw [entry]
+  unfold elabStmtPClosedWith
+  rw [terminalStatement_prefix C _ a (by cases a <;> rfl)]
+  cases a <;> rfl
+
+
+/-- Whole-action field correspondence retains the actual structural base wrapper. -/
+theorem modifiedKnotF_field (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : RawExpr) (f : String) :
+    modifiedKnotF C k (.hoist (.field a f)) =
+      fieldWithBase C f ((ElabAgree.callBodyRec C k).hoist a) := by
+  rfl
+
+/-- The field's call operand uses the descended callback without changing its action. -/
+theorem modifiedKnotF_fieldCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f g : String)
+    (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.field (.call g args) f)) sc =
+      fieldCallAction C f g args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_field, callBodyRec_hoist_call]
+  rfl
 
 end Solidity.ModifiedCallbackClosureV2
