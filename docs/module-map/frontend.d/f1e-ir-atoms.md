@@ -1,0 +1,2 @@
+| `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | `irAtoms : Interfaces.FrontendValidation.IrAtoms`: all ten clauses about the unchanged IR atoms (`toByte?`, `hexDigit?`, `stringWord`, `findVar`, `findFn`, `freshNames`, `namesNodup`, `escapeByte`, `decodeString` against `DecodedBytes`, `LitTok.decode`). |
+| `Examples/ValidatorsExercised/IrAtoms.lean` | Controls: simple, `\x` and 1/2/3-byte `\u` escapes; malformed escapes and refused characters; 32- versus 33-byte string words; duplicate, shadowing and reserved names; uses of `irAtoms`. |
