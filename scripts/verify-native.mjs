@@ -1,4 +1,4 @@
-import {withTelemetryPhase} from './bench/telemetry.mjs';
+import {withTelemetryPhase, leanTelemetryFinish} from './bench/telemetry.mjs';
 /** Compiled-only adapter. There is deliberately no interpreted fallback. */
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {resolve, join, dirname, basename} from 'node:path';
@@ -109,7 +109,7 @@ function inputArtifact(fixtureBytes,contract,options) {
 function inputArtifactImpl(fixtureBytes,contract,options) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract)) throw new Error('unsupported contract name: '+contract);
   const self=options.selfAddress===undefined?'':` self ${BigInt(options.selfAddress)}`;
-  const key=sourceHash(Buffer.concat([fixtureBytes,Buffer.from(JSON.stringify({contract,self,format:3}))]));
+  const key=sourceHash(Buffer.concat([fixtureBytes,Buffer.from(JSON.stringify({contract,self,format:3,...(leanTelemetryFinish()?{u01Telemetry:1}:{})}))]));
   const module='VerifyInput'+key;
   const directory=join(root,'.lake/verify/inputs',key);
   mkdirSync(directory,{recursive:true});
@@ -122,7 +122,7 @@ function inputArtifactImpl(fixtureBytes,contract,options) {
 solc_import "source.ast.json" hash 0x${hash.toString(16)} as ${namespace} testing
 solc_scoped_problems ${namespace} decl${self}
 #fast_export ${namespace}
-`);
+${leanTelemetryFinish()}`);
   const output=join(root,'.lake/verify/native',key);
   try {nativeBuild(output);}
   catch(error) {

@@ -2473,6 +2473,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwnerLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.RecordedThunk
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.SourceLocationLaws
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypeCarriers
@@ -2913,6 +2914,8 @@ import Solidity.Evm.Sim
 import Solidity.Evm.SimLemmas
 import Solidity.Evm.Stmt
 import Solidity.Evm.StorageLemmas
+import Solidity.Evm.Transient
+import Solidity.Evm.TransientExamples
 import Solidity.Evm.TryByteCapture
 import Solidity.Evm.TryByteImage
 import Solidity.Evm.TryPanicCallMetadata
@@ -2926,8 +2929,11 @@ import Solidity.Evm.TryPanicSourceDeterminism
 import Solidity.Evm.TryPanicSourceExecution
 import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
+import Solidity.Evm.WideStack
+import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.FreshNames
+import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.Admission.DeclarationOccurrences
 import Solidity.Frontend.Admission.ElementaryFeatures
@@ -4477,6 +4483,7 @@ import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Syntax.Elab.Values
@@ -4563,6 +4570,7 @@ import Solidity.Tools.Show
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet
+import Solidity.Tools.U01Telemetry
 import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
