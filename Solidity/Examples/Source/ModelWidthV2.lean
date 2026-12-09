@@ -739,4 +739,289 @@ example {D : Solidity.Source.Layout} {C : Solidity.Contract} {Γ : Solidity.Ctx}
 #print axioms carrierSign_toInt_modelRun
 #print axioms carrierSign_toUint_modelRun
 
+/-- Negative callers use the full signed carrier, irrespective of metadata. -/
+example : WrappingArithmetic.add.evalSigned ⟨-1, by decide⟩ ⟨2, by decide⟩ =
+    some ⟨1, by decide⟩ := rfl
+
+example : WrappingArithmetic.sub.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨((2^255 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.add.evalSigned
+    ⟨((2^255 - 1 : Nat) : Int), by decide⟩ ⟨1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example : WrappingArithmetic.mul.evalSigned
+    ⟨-((2^255 : Nat) : Int), by decide⟩ ⟨-1, by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+example (D : Solidity.Source.Layout) (op : WrappingArithmetic) (bits : Nat)
+    (a b : Value D (.integer ⟨true, bits⟩)) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      op.evalSigned (toModel ⟨true, bits⟩ a) (toModel ⟨true, bits⟩ b) = some v ∧
+      Solidity.Source.binVal false op.toInteger.toSource a b =
+        .ok (ofModel ⟨true, bits⟩ v) := signedWrapping_agrees op bits a b
+
+#print axioms signedWrappingComposition_agrees
+#print axioms signedWrapping_source
+#print axioms signedWrapping_agrees
+#print axioms evalCarrier_signedWrapping_model
+
+/-- A left-hand write survives short-circuit success; the failing right is skipped. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20
+      (.logical .or
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.ok (.val (.bool true)), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- When the right child is selected, its error retains the left-hand write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20
+      (.logical .and
+        (.compare .eq (.assign .here (.integer (.int 200 (by decide))))
+          (.integer (.int 200 (by decide))))
+        (.compare .eq (nativeDivZero E) (nativeDivZero E)))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Logical constructors use no pair tick: two units suffice for literals. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 2
+      (.logical .and (.boolean true) (.boolean false))).run (.cons v .nil, state) =
+      (.ok (.val (.bool false)), (.cons v .nil, state)) := rfl
+
+example {C : Solidity.Contract} {Γ : Solidity.Ctx} (op : Logical)
+    (a b : Solidity.Val C Γ .bool) (state : Solidity.State C Γ) :
+    (op.modelExpr a b).evalT state =
+      match a.evalT state with
+      | .error why => .error why
+      | .ok value => if op.short value then .ok value else b.evalT state :=
+  op.modelExpr_run a b state
+
+#print axioms evalCarrier_logical_run
+#print axioms Logical.modelExpr_run
+
+example : Solidity.UnOp.evalT .neg (p := .int) rfl (⟨-200, by decide⟩ : Solidity.PrimTy.int.Denote) =
+    some ⟨200, by decide⟩ := rfl
+
+example : Solidity.UnOp.evalT .neg (p := .int) rfl
+    (⟨-((2^255 : Nat) : Int), by decide⟩ : Solidity.PrimTy.int.Denote) = none := rfl
+
+/-- The arithmetic error retains the actual child's write of the signed minimum. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int (-((2^255 : Nat) : Int)) (by decide)))))).run
+      (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int (-((2^255 : Nat) : Int)) (by decide)) .nil, state)) := rfl
+
+example (D : Solidity.Source.Layout) (bits : Nat) (v : Value D (.integer ⟨true, bits⟩)) :
+    Solidity.Source.unaryVal true .neg v =
+      match Solidity.UnOp.evalT .neg rfl (toModel ⟨true, bits⟩ v) with
+      | some w => .ok (ofModel ⟨true, bits⟩ w)
+      | none => .error (.revert (Solidity.Source.panicData .arithmetic)) :=
+  checkedSignedNegation_agrees bits v
+
+#print axioms checkedSignedNegation_agrees
+#print axioms evalCarrier_unary_run
+#print axioms evalCarrier_checkedSignedNegation_model
+
+#print axioms checkedUnsignedNegation_agrees
+/-- Native word negation keeps unrestricted metadata, including zero and wide widths. -/
+example : uncheckedNegationModel ⟨false, 7⟩ ⟨1, by decide⟩ =
+    some ⟨((2^256 - 1 : Nat) : Int), by decide⟩ := rfl
+
+example : uncheckedNegationModel ⟨true, 0⟩ ⟨-200, by decide⟩ = some ⟨200, by decide⟩ := rfl
+
+example : uncheckedNegationModel ⟨true, 257⟩ ⟨-((2^255 : Nat) : Int), by decide⟩ =
+    some ⟨-((2^255 : Nat) : Int), by decide⟩ := rfl
+
+/-- The child write remains after successful unsigned word negation. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := false } 8
+      (.unary .neg (.assign .here (.integer (.int 1 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 1 : Nat) : Int) (by decide))),
+        (.cons (.int 1 (by decide)) .nil, state)) := rfl
+
+/-- Unary evaluation does not change the child's pipeline-dependent failure effects. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } { F with checked := false } 20
+      (.unary .neg (nativeOrder E))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } { F with checked := false } 20
+      (.unary .neg (nativeOrder E))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+example {D : Solidity.Source.Layout} (t : Integer) (v : Value D (.integer t)) :
+    ∃ w : t.prim.Denote, uncheckedNegationModel t (toModel t v) = some w ∧
+      Solidity.Source.unaryVal false .neg v = .ok (ofModel t w) := uncheckedNegation_agrees t v
+
+#print axioms uncheckedNegation_agrees
+#print axioms evalCarrier_uncheckedNegation_model
+
+/-- Checked negation retains the successful RHS write on arithmetic failure. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .arithmetic)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- Negating zero succeeds and retains the actual RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G { F with checked := true } 8
+      (.unary .neg (.assign .here (.integer (.int 0 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 0 (by decide)) .nil, state)) := rfl
+
+#print axioms evalCarrier_checkedUnsignedNegation_model
+
+/-- Bit-not uses the full carrier even for uint7 metadata and retains the RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int ((2^256 - 201 : Nat) : Int) (by decide))),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+/-- The model complement bridge permits width zero and every intrinsic caller value. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (v : Value D (.integer ⟨false, 0⟩)) :
+    ∃ w : Solidity.PrimTy.uint.Denote,
+      Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, 0⟩ v) = some w ∧
+      Solidity.Source.unaryVal checked .bitNot v = .ok (ofModel ⟨false, 0⟩ w) :=
+  unsignedComplement_agrees 0 checked v
+
+#print axioms unsignedComplement_agrees
+#print axioms evalCarrier_unsignedComplement_model
+
+/-- Actual model signed complement maps the carrier minimum to its maximum. -/
+example : signedComplementModel ⟨-((2^255 : Nat) : Int), by decide⟩ =
+    some ⟨((2^255-1 : Nat) : Int), by decide⟩ := rfl
+
+/-- Signed metadata zero does not exclude an initial carrier outside [-1,0]. -/
+example {D : Solidity.Source.Layout} (checked : Bool) :
+    Solidity.Source.unaryVal checked .bitNot
+      (.int (-200) (by decide) : Value D (.integer ⟨true, 0⟩)) =
+      .ok (.int 199 (by decide)) := rfl
+
+/-- Signed bit-not retains the actual RHS write under either ambient checkedness. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout (.integer ⟨true, 7⟩)) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) G F 8
+      (.unary .bitNot (.assign .here (.integer (.int 200 (by decide)))))).run (.cons v .nil, state) =
+      (.ok (.val (.int (-201) (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms signedComplement_agrees
+#print axioms evalCarrier_signedComplement_model
+
+/-- Actual model bitwise results on full words, including values above uint7 range. -/
+example : Bitwise.and.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨128, by decide⟩ := rfl
+example : Bitwise.or.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨200, by decide⟩ := rfl
+example : Bitwise.xor.evalModel ⟨200, by decide⟩ ⟨128, by decide⟩ = some ⟨72, by decide⟩ := rfl
+
+/-- Bitwise children retain the actual pipeline-dependent failure effects. -/
+def bitwiseOrder (E : Solidity.Source.Env) : Expr E [uint7] uint7 :=
+  .binary .bitXor (.assign .here (.integer (.int 200 (by decide))))
+    (.binary .div (.integer (.int 1 (by decide))) (.integer (.int 0 (by decide))))
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .legacy } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)), (.cons v .nil, state)) := rfl
+
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier { G with pipeline := .viaIR } F 20 (bitwiseOrder E)).run (.cons v .nil, state) =
+      (.error (.revert (Solidity.Source.panicData .divZero)),
+        (.cons (.int 200 (by decide)) .nil, state)) := rfl
+
+#print axioms unsignedBitwise_agrees
+#print axioms evalCarrier_unsignedBitwise_model
+
+/-- A uint7 annotation does not mask a full-carrier shift or its RHS write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.assign .here (.integer (.int 200 (by decide))))
+        (.integer (.int 1 (by decide)) : Expr E [uint7] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 400 (by decide))), (.cons (.int 200 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- The extra pair tick prevents either child from running at fuel one. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (a b : Expr E Γ uint7) (initial : Solidity.Source.Locals E.layout (eraseCtx Γ) × Solidity.Source.St E) :
+    (evalCarrier G F 1 (.power a b rfl)).run initial = (.error .timeout, initial) := rfl
+
+#print axioms evalCarrier_shift_run
+#print axioms evalCarrier_power_run
+
+/-- Actual model left shift retains all256 carrier bits, not metadata bits. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨1, by decide⟩ =
+    some ⟨400, by decide⟩ := rfl
+
+/-- The actual operator's large-amount branch returns zero. -/
+example : unsignedShiftLeftModel ⟨200, by decide⟩ ⟨256, by decide⟩ =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata imposes no extra input restriction on this carrier law. -/
+example {D : Solidity.Source.Layout} (checked : Bool)
+    (a : Value D (.integer ⟨false, 0⟩)) (k : Solidity.PrimTy.uint.Denote) :
+    ∃ v, unsignedShiftLeftModel (toModel ⟨false, 0⟩ a) k = some v ∧
+      Solidity.Source.shiftVal checked .shl k.val.toNat a =
+        .ok (ofModel ⟨false, 0⟩ v) := unsignedShiftLeft_agrees 0 checked a k
+
+#print axioms unsignedShiftLeft_agrees
+
+/-- A large shift amount can itself write an out-of-metadata value; zero result
+must retain that write under either actual pipeline. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7]) { G with pipeline := pipeline } F 12
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [uint7] uint7)
+        (.assign .here (.integer (.int 256 (by decide)))) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int 0 (by decide))), (.cons (.int 256 (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedCarrier_amount
+#print axioms evalCarrier_unsignedShiftLeft_model
+
+/-- A Source count outside the uint carrier range is represented without loss
+of left-shift behavior, rather than wrapped modulo256 bits. -/
+example : leftShiftAmount (2^256 + 1) = ⟨256, by decide⟩ := rfl
+example : unsignedShiftLeftModel ⟨200, by decide⟩ (leftShiftAmount (2^256 + 1)) =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Small counts remain exact. -/
+example : leftShiftAmount 1 = ⟨1, by decide⟩ := rfl
+
+#print axioms unsignedShiftLeft_count
+#print axioms unsignedShiftLeft_nat_agrees
+
+/-- Actual legacy constant evaluation admits a count beyond the uint carrier;
+the resulting left shift is zero in both pipelines. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shl (.integer (.int 200 (by decide)) : Expr E [] uint7)
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_unsignedShiftLeft_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2

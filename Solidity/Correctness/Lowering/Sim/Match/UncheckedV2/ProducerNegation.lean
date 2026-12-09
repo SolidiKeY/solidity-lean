@@ -1,3 +1,4 @@
+import Solidity.Syntax.Elab.UncheckedNegationProducerV2
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 
@@ -86,6 +87,131 @@ theorem captures_wrapped_run (unsignedName signedName : Var) (out : Idx Γ (.val
     rw [same]
 
 #print axioms captures_wrapped_run
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Writing the mapped destination and retaining both captures preserves all
+other mapped locals, the complete global relation, and the original frame. -/
+theorem captures_matching {E : Source.Env} {srcΓ : Source.RCtx}
+    (G : Source.Glob E) (F : Source.Fr) (src : Source.EMState E srcΓ)
+    (target : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (glob : diagramV3.globRel src.2 target) (frame : FrameRel G F target)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (out : Idx Γ (.val .int)) (mapped : m.slot dest = ⟨.val .int,out⟩)
+    (z : Int) (hz : (SignedWidthCasts.ty bits valid).lo ≤ z ∧ z ≤ (SignedWidthCasts.ty bits valid).hi)
+    (u : PrimTy.uint.Denote) :
+    let v := integerValue (SignedWidthCasts.ty bits valid) z hz
+    let post := ((target.setLocal out v).push (t := .val .uint) u).push (t := .val .int) v
+    (m.wk (.drop (.drop .refl))).Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz)) post.env ∧
+      diagramV3.globRel src.2 post ∧ FrameRel G F post := by
+  dsimp only
+  refine ⟨?_,glob,frame⟩
+  have written : m.Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz))
+      (TEnv.set out (integerValue (SignedWidthCasts.ty bits valid) z hz) target.env) :=
+    m.related_write (fun τ u => diagramV3.valRel τ u) src.1 target.env
+    related dest out mapped (.int z hz) (integerValue (SignedWidthCasts.ty bits valid) z hz)
+    ⟨rfl,integer_related (SignedWidthCasts.ty bits valid) z hz⟩
+  intro τ i
+  exact m.related_wk (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz))
+    (fun τ u => diagramV3.valRel τ u) (src.1.set dest (.int z hz)) written
+    (.drop (.drop .refl) : Thin Γ (.val .int :: .val .uint :: Γ))
+    (integerValue (SignedWidthCasts.ty bits valid) z hz,u,
+      (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz)).env) i
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Compose published negation simulation with the exact two-capture execution.
+The conversion is explicit and unchanged; this typed-index theorem does not
+assert public producer selection or impose a restriction on the parent goal. -/
+theorem captures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (a dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (input out : Idx Γ (.val .int))
+    (readMap : m.slot a = ⟨.val .int,input⟩) (destMap : m.slot dest = ⟨.val .int,out⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid)))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (read : src.1.get a = .int x hx) (unsignedName signedName : Var) :
+    let program := captures unsignedName signedName out
+      (.unop .toUint rfl rfl (.simple (.local input)))
+      (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
+        (.simple (.lit 0 (by decide))) (.simple (.local .here))))
+    let thin : Thin Γ (.val .int :: .val .uint :: Γ) := .drop (.drop .refl)
+    let run := fun n => (Source.execS G F n nps ph
+      (negationBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) dest a h)
+      src.1).run (.nil,src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m thin (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m thin (run j) (program.runF n tgt)) ∧
+    (∀ n, ∃ post, program.runF n tgt = .ok post ∧ FrameRel G F post.st) := by
+  let t := SignedWidthCasts.ty bits valid
+  let statement := negationBlock (E := E) (R := R) (M := M) t dest a h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil,src.2)
+  have family := integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => a) (fun _ => input) (fun _ => readMap)
+  have operand : (Val.simple (.local input)).evalT tgt = .ok (integerValue t x hx) :=
+    congrArg Except.ok (family.read () x hx read)
+  have base := negation_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    bits valid a dest input out readMap destMap h x hx read
+    (.cons (.assignLocal out (SignedNegation.negValue bits (.simple (.local input)))) .nil) rfl
+  have targetRun := captures_wrapped_run unsignedName signedName out tgt bits valid
+    (.simple (.local input)) x hx operand
+  have matched := captures_matching G F src tgt m related glob frame bits valid dest out destMap
+    (t.wrap (-x)) (t.wrap_mem (-x))
+    (integerValue .u256 (Source.IntTy.u256.wrap x) (Source.IntTy.u256.wrap_mem x))
+  have sourceRun : run 8 = (.ok (.normal (src.1.set dest (Source.intWrap t (-x)))), (.nil,src.2)) :=
+    negation_source G F 0 nps ph src bits valid dest a h x hx read
+  have done8 : (run 8).1 ≠ .error .timeout := by rw [sourceRun]; intro bad; cases bad
+  refine ⟨?_,base.2.1,?_,?_⟩
+  · intro n hn
+    have same : run n = run 8 := by
+      rcases Nat.le_total n 8 with le | le
+      · exact (base.2.1 n 8 le hn).symm
+      · exact base.2.1 8 n le done8
+    change diagramV3.Final m (.drop (.drop .refl)) (run n) _
+    rw [same,sourceRun,targetRun]
+    exact ⟨matched.1,matched.2.1⟩
+  · intro n _
+    refine ⟨8,?_⟩
+    change diagramV3.Final m (.drop (.drop .refl)) (run 8) _
+    rw [sourceRun,targetRun]
+    exact ⟨matched.1,matched.2.1⟩
+  · intro n
+    exact ⟨_,targetRun n,matched.2.2⟩
+#print axioms captures_matching
+#print axioms captures_simulates
+open Solidity.Lowering.V07 Solidity.Goals.Shrink.Lowering in
+/-- Exact raw producer lookup and actual Source resolution select the same
+aligned slot. Parsed-name collisions, shadowing and aliases are unrestricted;
+the mapping is derived from the retained spelling order, not assumed. -/
+theorem raw_local_mapped (E : Source.Env) (names : List String) (scope : Option String)
+    (locals : ECtx) {srcΓ : Source.RCtx} (m : ContextMap srcΓ locals.toNCtx.ctx)
+    (aligned : Aligned m) (retained : locals.map Prod.fst = names)
+    {τ : Source.STy} (source : Source.Idx srcΓ τ) (x : String)
+    (resolved : E.resolve names scope x = some (.loc source.toNat))
+    (bits : Nat) (metadata : List (String × Nat))
+    (found : Semantics.lookupBy x locals = some (.val .int bits metadata)) :
+    ∃ input : Idx locals.toNCtx.ctx (.val .int),
+      UncheckedNegationProducerV2.rawFind locals x = some ⟨.val .int bits metadata,input⟩ ∧
+      m.slot source = ⟨.val .int,input⟩ := by
+  obtain ⟨input, selected⟩ := UncheckedNegationProducerV2.rawFind_exists locals x _ found
+  have atSource : names.idxOf? x = some source.toNat := by
+    cases Source.Env.resolve_sound resolved with
+    | inLocals i index => exact index
+  have position := UncheckedNegationProducerV2.rawFind_position locals x
+  rw [selected, Option.map_some, retained, atSource] at position
+  exact ⟨input, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 input
+    ((aligned.positional source).trans (Option.some.inj position).symm)⟩
+
+#print axioms raw_local_mapped
 
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=

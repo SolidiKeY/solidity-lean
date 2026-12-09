@@ -432,6 +432,125 @@ theorem preparation_refuses_before_final :
 #print axioms preparation_then_final
 #print axioms preparation_refuses_before_final
 
+private def selectedSites : List DecodeSite :=
+  [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩,
+   ⟨.stmt .revert, { scope with top := false }, (boolState, 10), preparedMemo⟩,
+   ⟨.stmt .brk, { scope with top := false }, (boolState, 12), thenMemo⟩]
+
+/-- The selected callbacks observe the previous callback's complete snapshot. -/
+theorem selected_callback_threading :
+    probe false (.hoist (.call "condition" [])) scope (boolState, 3) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) ∧
+    probe false (.stmt .revert) { scope with top := false } (boolState, 10) preparedMemo =
+      .ok (([], (boolState, 12)), thenMemo) ∧
+    probe false (.stmt .brk) { scope with top := false } (boolState, 12) thenMemo =
+      .ok (([], (boolState, 24)), returnedMemo) := by
+  exact ⟨prepared_result, rfl, rfl⟩
+
+/-- Entering the else callback before the then callback fails its actual snapshot check. -/
+theorem else_before_then_refuses :
+    probe false (.stmt .brk) { scope with top := false } (boolState, 10) preparedMemo =
+      .error "else snapshot" := by rfl
+
+private theorem successful_scope_trace (s : RawStmt) (n m : Nat)
+    (before after : CallMemo)
+    (returned : probe false (.stmt s) { scope with top := false } (boolState, n) before =
+      .ok (([], (boolState, m)), after)) :
+    DecodeTraceV2 contract (probe false)
+      (fun K => elabScopeWith contract
+        (elabBranchWith contract (fun t => K (.stmt t))) boolState.toNCtx [s])
+      scope (boolState, n) before
+      [⟨.stmt s, { scope with top := false }, (boolState, n), before⟩] := by
+  have list_returned :
+      elabStmtsPWith contract (fun t => probe false (.stmt t)) [s]
+        { scope with top := false } (boolState, n) before =
+        .ok (([], (boolState, m)), after) := by
+    change (do
+      let ((P, next), memo) ← probe false (.stmt s)
+        { scope with top := false } (boolState, n) before
+      pure ((P ++ [], next), memo)) = _
+    rw [returned]
+    rfl
+  have branch_returned :
+      elabBranchWith contract (fun t => probe false (.stmt t)) [s]
+        scope (boolState, n) before = .ok (([], (boolState, m)), after) := by
+    change (do
+      let ((P, next), memo) ← elabStmtsPWith contract (fun t => probe false (.stmt t)) [s]
+        { scope with top := false } (boolState, n) before
+      pure ((P, (boolState, next.2)), memo)) = _
+    rw [list_returned]
+    rfl
+  unfold elabScopeWith
+  apply DecodeTraceV2.bindOk (es := [⟨.stmt s, { scope with top := false },
+    (boolState, n), before⟩]) (fs := []) (returned := branch_returned)
+  · unfold elabBranchWith
+    apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+    apply DecodeTraceV2.bindOk (es := [⟨.stmt s, { scope with top := false },
+      (boolState, n), before⟩]) (fs := []) (returned := list_returned)
+    · apply DecodeTraceV2.reader
+      simp only [elabStmtsPWith]
+      apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) returned
+      exact .ofV1 (.constant _ _ _ _)
+    · exact .ofV1 (.constant _ _ _ _)
+  · exact .ofV1 (.constant _ _ _ _)
+
+private theorem successful_final_trace :
+    DecodeTraceV2 contract (probe false)
+      (fun K => (callBodyRec contract K).elabStmt1 (.ite (.name "ok") [.revert] [.brk]))
+      scope (boolState, 10) preparedMemo selectedSites.tail := by
+  simp only [StmtConditional.statementFinal_eq, final_ite_eq, finalIte]
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _))
+  · simp only [checkIn, ElabM.lift, checked_condition]
+    rfl
+  · apply DecodeTraceV2.bindOk (successful_scope_trace .revert 10 12 preparedMemo thenMemo rfl)
+    · rfl
+    · apply DecodeTraceV2.bindOk (successful_scope_trace .brk 12 24 thenMemo returnedMemo rfl)
+      · rfl
+      · exact .ofV1 (.constant _ _ _ _)
+
+/-- The actual successful entry selects preparation, then revert, then break,
+at the reader, counter and memo reached by each preceding callback. -/
+theorem preparation_then_final_trace :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.stmt root))
+      scope (boolState, 3) seed selectedSites := by
+  simp only [root_entry]
+  apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) prepared_result
+  exact .bindOk successful_final_trace final_result (.ofV1 (.constant _ _ _ _))
+
+/-- The same three-site certificate accompanies the complete intrinsic result. -/
+theorem preparation_then_final_certified :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.stmt root))
+      scope (boolState, 3) seed selectedSites ∧
+    knotF contract (probe false) (.stmt root) scope (boolState, 3) seed =
+      .ok (([.of boolState.toNCtx (.ite (.simple (.local .here)) .nil .nil)],
+        (boolState, 24)), returnedMemo) :=
+  ⟨preparation_then_final_trace, preparation_then_final⟩
+
+/-- Arbitrary ranks give whole-entry cut equality when the three
+selected callbacks strictly descend. This makes no unconditional stability claim. -/
+theorem preparation_then_final_cut
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α)
+    (prepare_lt : WellFoundedRelation.rel (μ (.hoist (.call "condition" [])) scope) level)
+    (then_lt : WellFoundedRelation.rel (μ (.stmt .revert) { scope with top := false }) level)
+    (else_lt : WellFoundedRelation.rel (μ (.stmt .brk) { scope with top := false }) level) :
+    knotF contract (probe false) (.stmt root) scope (boolState, 3) seed =
+      knotF contract (cut μ level (probe false)) (.stmt root) scope (boolState, 3) seed := by
+  apply knotF_stmt_cut_intermediate_v2 contract μ level (probe false) root scope (boolState, 3) seed
+  refine ⟨selectedSites, preparation_then_final_trace, ?_⟩
+  intro site hs
+  simp only [selectedSites, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl
+  · exact prepare_lt
+  · exact then_lt
+  · exact else_lt
+
+#print axioms preparation_then_final_trace
+#print axioms preparation_then_final_certified
+#print axioms preparation_then_final_cut
+
 private def finalRefusal : DecodeKnot contract
   | .stmt .revert => do
     let _ ← probe false (.stmt .revert)
@@ -499,6 +618,89 @@ theorem preparation_then_final_refusal :
 
 #print axioms preparation_then_final_refusal_trace
 #print axioms preparation_then_final_refusal
+
+private def sliceLengthExpr : RawExpr :=
+  .call "#sliceLength" [.call "#sliceDesc" [.name "ok", .num 0, .call "condition" []]]
+
+private theorem slice_length_entry (k : DecodeKnot contract) :
+    knotF contract k (.hoist sliceLengthExpr) = (do
+      let _ ← freshCapture "mv"
+      let (P, e) ← k (.hoist (.call "condition" []))
+      pure (P, e)) := by
+  change hoistWith contract (callBodyRec contract k) sliceLengthExpr = _
+  unfold hoistWith
+  rw [show (liftM (RawExpr.foldConst sliceLengthExpr) : ElabM RawExpr) =
+    pure sliceLengthExpr from rfl]
+  simp -zeta only [pure_bind]
+  have hc : (callBodyRec contract k).hoist (.call "condition" []) =
+      k (.hoist (.call "condition" [])) := by
+    change hoistWithCallbacks contract _ _ _ _ = _
+    simp only [hoistWithCallbacks, ElabHoist.namedStructural_call]
+  change (do
+    let _ ← freshCapture "mv"
+    let (P, e) ← (callBodyRec contract k).hoist (.call "condition" [])
+    pure (P, e)) = _
+  rw [hc]
+
+/-- The raw slice-length arm allocates `mv2` before reaching the condition callback.
+This is Hoist execution, without a claim that the callback returns a numeric length. -/
+theorem slice_length_result :
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := by
+  rw [slice_length_entry]
+  rfl
+
+/-- The fresh allocation is not a callback; the only selected site starts at counter 3. -/
+theorem slice_length_trace :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.hoist sliceLengthExpr))
+      scope (boolState, 2) seed
+      [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩] := by
+  simp only [slice_length_entry]
+  apply DecodeTraceV2.bindOk (.ofV1 (.constant _ _ _ _)) (by rfl)
+  apply DecodeTraceV2.bindOk (.ofV1 (.call _ _ _ _)) prepared_result
+  exact .ofV1 (.constant _ _ _ _)
+
+/-- The exact selected witness and complete result describe the same actual Hoist run. -/
+theorem slice_length_certified :
+    DecodeTraceV2 contract (probe false) (fun K => knotF contract K (.hoist sliceLengthExpr))
+      scope (boolState, 2) seed
+      [⟨.hoist (.call "condition" []), scope, (boolState, 3), seed⟩] ∧
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) :=
+  ⟨slice_length_trace, slice_length_result⟩
+
+/-- Starting at 3 instead reaches the callback at 4 and fails its actual snapshot guard. -/
+theorem slice_length_offset_refuses :
+    knotF contract (probe false) (.hoist sliceLengthExpr) scope (boolState, 3) seed =
+      .error "preparation snapshot" := by
+  rw [slice_length_entry]
+  rfl
+
+/-- Successful fresh allocation does not hide a refusal at the selected condition call. -/
+theorem slice_length_callback_refuses :
+    knotF contract (probe true) (.hoist sliceLengthExpr) scope (boolState, 2) seed =
+      .error "preparation refused" := by
+  rw [slice_length_entry]
+  rfl
+
+/-- The same singleton trace yields the complete cut result when its selected site descends. -/
+theorem slice_length_cut {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (level : α)
+    (descends : WellFoundedRelation.rel (μ (.hoist (.call "condition" [])) scope) level) :
+    knotF contract (cut μ level (probe false)) (.hoist sliceLengthExpr)
+      scope (boolState, 2) seed =
+      .ok ((([], .name "ok"), (boolState, 10)), preparedMemo) := by
+  rw [← slice_length_trace.cut_run μ level (by
+    intro site hs
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    subst site
+    exact descends)]
+  exact slice_length_result
+
+#print axioms slice_length_trace
+#print axioms slice_length_certified
+#print axioms slice_length_cut
 
 end CrossPart
 

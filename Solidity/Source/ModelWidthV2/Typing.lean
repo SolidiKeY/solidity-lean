@@ -27,37 +27,6 @@ def Idx.erase {Γ : Ctx} {τ : Ty} : Idx Γ τ → Source.Idx (eraseCtx Γ) τ.e
   | .here => .here
   | .there i => .there i.erase
 
-/-- Integer-result operations, separate from comparisons and amount operations. -/
-inductive IntegerOp where
-  | add | sub | mul | div | mod | bitAnd | bitOr | bitXor
-
-def IntegerOp.toSource : IntegerOp → Source.BinOp
-  | .add => .add | .sub => .sub | .mul => .mul | .div => .div | .mod => .mod
-  | .bitAnd => .bitAnd | .bitOr => .bitOr | .bitXor => .bitXor
-
-inductive Comparison where
-  | lt | gt | le | ge | eq | ne
-
-def Comparison.toSource : Comparison → Source.BinOp
-  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eq | .ne => .ne
-
-inductive Shift where
-  | shl | sar | shr
-
-def Shift.toSource : Shift → Source.BinOp
-  | .shl => .shl | .sar => .sar | .shr => .shr
-
-inductive Logical where
-  | and | or
-  deriving DecidableEq
-
-/-- Resolved native operations; this is not a new Source front-end typing rule. -/
-inductive IntegerUnary where
-  | neg | bitNot
-
-def IntegerUnary.toSource : IntegerUnary → Source.PrefixOp
-  | .neg => .neg | .bitNot => .bitNot
-
 /-- Intrinsic review prototype with explicit legacy integer embedding.
 The context index prevents legacy effects from accessing model-width slots
 through a width-forgetting cast. Model assignments use the exact new index. -/
@@ -95,5 +64,299 @@ Evaluation and state transport for this embedding remain separate obligations. -
 def liftTyped {C : Source.Ctx} {e : Source.Syn .expr} {τ : Source.STy}
     (d : Source.Typed C e τ) : Expr C.env (C.tys.map Ty.source) (.source τ) :=
   .legacy d.toR
+
+/-- An order-preserving selection of exactly typed slots. Erased type equality
+cannot be used to select a model-width slot as a legacy slot. -/
+inductive Embedding : Ctx → Ctx → Type where
+  | nil : Embedding [] []
+  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
+  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
+
+namespace Embedding
+
+variable {Γ Δ : Ctx} {τ : Ty} {D : Source.Layout}
+
+def index : {Γ Δ : Ctx} → {τ : Ty} → Embedding Γ Δ → Idx Γ τ → Idx Δ τ
+  | _, _, _, .keep _, .here => .here
+  | _, _, _, .keep e, .there i => .there (e.index i)
+  | _, _, _, .skip e, i => .there (e.index i)
+
+def project : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
+    Source.Locals D (eraseCtx Γ)
+  | _, _, .nil, .nil => .nil
+  | _, _, .keep e, .cons v rest => .cons v (e.project rest)
+  | _, _, .skip e, .cons _ rest => e.project rest
+
+def writeback : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
+    Source.Locals D (eraseCtx Γ) → Source.Locals D (eraseCtx Δ)
+  | _, _, .nil, .nil, .nil => .nil
+  | _, _, .keep e, .cons _ rest, .cons v inner => .cons v (e.writeback rest inner)
+  | _, _, .skip e, .cons v rest, inner => .cons v (e.writeback rest inner)
+
+theorem project_get (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ))
+    (i : Idx Γ τ) :
+    (e.project outer).get i.erase = outer.get (e.index i).erase := by
+  induction e with
+  | nil => cases i
+  | keep e ih => cases outer; cases i <;> simp only [project, index, Idx.erase, Source.Locals.get, ih]
+  | skip e ih => cases outer; simp only [project, index, Idx.erase, Source.Locals.get, ih]
+
+theorem project_writeback (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
+    e.project (e.writeback outer inner) = inner := by
+  induction e with
+  | nil => cases outer; cases inner; rfl
+  | keep e ih => cases outer; cases inner; simp only [writeback, project, ih]
+  | skip e ih => cases outer; simp only [writeback, project, ih]
+
+theorem writeback_project (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ)) :
+    e.writeback outer (e.project outer) = outer := by
+  induction e with
+  | nil => cases outer; rfl
+  | keep e ih => cases outer; simp only [writeback, project, ih]
+  | skip e ih => cases outer; simp only [writeback, project, ih]
+
+theorem writeback_writeback (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ))
+    (a b : Source.Locals D (eraseCtx Γ)) :
+    e.writeback (e.writeback outer a) b = e.writeback outer b := by
+  induction e with
+  | nil => cases outer; cases a; cases b; rfl
+  | keep e ih => cases outer; cases a; cases b; simp only [writeback, ih]
+  | skip e ih => cases outer; simp only [writeback, ih]
+
+theorem writeback_set (e : Embedding Γ Δ)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ))
+    (i : Idx Γ τ) (v : Value D τ) :
+    e.writeback outer (inner.set i.erase v) =
+      (e.writeback outer inner).set (e.index i).erase v := by
+  induction e with
+  | nil => cases i
+  | keep e ih => cases outer; cases inner; cases i <;>
+      simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
+  | skip e ih => cases outer; simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
+
+/-- The selected indices are positional and cannot alias each other. -/
+theorem index_injective (e : Embedding Γ Δ) {i j : Idx Γ τ}
+    (h : e.index i = e.index j) : i = j := by
+  induction e with
+  | nil => cases i
+  | keep e ih =>
+    cases i with
+    | here => cases j with
+      | here => rfl
+      | there j => cases h
+    | there i => cases j with
+      | here => cases h
+      | there j => exact congrArg Idx.there (ih (Idx.there.inj h))
+  | skip e ih => exact ih (Idx.there.inj h)
+
+/-- A position omitted by the exact-type selection. -/
+inductive Skipped : {Γ Δ : Ctx} → Embedding Γ Δ → Idx Δ τ → Prop where
+  | keep {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
+      Skipped e i → Skipped (e.keep (τ := σ)) (.there i)
+  | here {Γ Δ : Ctx} {e : Embedding Γ Δ} : Skipped (e.skip (τ := τ)) .here
+  | there {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
+      Skipped e i → Skipped (e.skip (τ := σ)) (.there i)
+
+theorem writeback_skipped (e : Embedding Γ Δ) (i : Idx Δ τ) (h : Skipped e i)
+    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
+    (e.writeback outer inner).get i.erase = outer.get i.erase := by
+  induction h with
+  | keep h ih => cases outer; cases inner; exact ih _ _
+  | here => cases outer; rfl
+  | there h ih => cases outer; exact ih _ _
+
+/-- Retain the inner post-state even on failure. Unlike EM.sub, this writes
+back selected locals. Stored skipped values are preserved; their reachable
+heap/storage contents are not claimed unchanged. -/
+def lift {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α) : Source.EM E (eraseCtx Δ) α :=
+  ExceptT.mk fun (outer, s) =>
+    let (result, (inner, s')) := m.run (e.project outer, s)
+    (result, (e.writeback outer inner, s'))
+
+theorem lift_run {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (s : Source.St E) :
+    (e.lift m).run (outer, s) =
+      let (result, (inner, s')) := m.run (e.project outer, s)
+      (result, (e.writeback outer inner, s')) := rfl
+
+/-- Both success and every Source failure retain the complete run pair. -/
+theorem lift_result {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
+    (m : Source.EM E (eraseCtx Γ) α)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (s s' : Source.St E)
+    (result : Except Source.Halt α) (inner : Source.Locals E.layout (eraseCtx Γ))
+    (h : m.run (e.project outer, s) = (result, (inner, s'))) :
+    (e.lift m).run (outer, s) = (result, (e.writeback outer inner, s')) := by
+  rw [lift_run, h]
+
+end Embedding
+
+/-- Neutral scalar caller metadata. Shape and names are retained verbatim;
+this is not a conversion of non-scalar elaborator locals. -/
+structure ScalarRow where
+  name : String
+  prim : Solidity.PrimTy
+  bits : Nat
+  shape : List (String × Nat)
+
+def ScalarRow.ty (r : ScalarRow) : Ty :=
+  match r.prim with
+  | .bool => .source .bool
+  | .uint => .integer ⟨false, r.bits⟩
+  | .int => .integer ⟨true, r.bits⟩
+
+def scalarCtx (rows : List ScalarRow) : Ctx := rows.map ScalarRow.ty
+
+def scalarModelCtx (rows : List ScalarRow) : Solidity.Ctx :=
+  rows.map fun r => .val r.prim
+
+/-- Metadata travels with each positional row, including duplicate names. -/
+def scalarDeclarations (rows : List ScalarRow) :
+    List (String × Solidity.PrimTy × Nat × List (String × Nat)) :=
+  rows.map fun r => (r.name, r.prim, r.bits, r.shape)
+
+theorem scalarDeclarations_names (rows : List ScalarRow) :
+    (scalarDeclarations rows).map Prod.fst = rows.map ScalarRow.name := by
+  simp only [scalarDeclarations, List.map_map]
+  rfl
+
+theorem scalarDeclarations_shapes (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => r.2.2.2) = rows.map ScalarRow.shape := by
+  simp only [scalarDeclarations, List.map_map]
+  rfl
+
+/-- Reconstruct every row; no name uniqueness, shape or width premise. -/
+theorem scalarDeclarations_reconstruct (rows : List ScalarRow) :
+    (scalarDeclarations rows).map (fun r => ScalarRow.mk r.1 r.2.1 r.2.2.1 r.2.2.2) =
+      rows := by
+  induction rows with
+  | nil => rfl
+  | cons r rs ih =>
+    cases r
+    simpa only [scalarDeclarations, List.map_cons] using congrArg (List.cons _) ih
+
+def ScalarRow.toModel {D : Source.Layout} (r : ScalarRow)
+    (v : Value D r.ty) : r.prim.Denote := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.toModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.toModel ⟨true, bits⟩ v
+    | bool => cases v with
+      | bool b => exact b
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+
+def ScalarRow.ofModel {D : Source.Layout} (r : ScalarRow)
+    (v : r.prim.Denote) : Value D r.ty := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.ofModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.ofModel ⟨true, bits⟩ v
+    | bool => exact .bool v
+
+theorem ScalarRow.toModel_ofModel {D : Source.Layout} (r : ScalarRow)
+    (v : r.prim.Denote) : r.toModel (D := D) (r.ofModel v) = v := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | bool => rfl
+    | uint => exact ModelWidthV2.toModel_ofModel (D := D) ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.toModel_ofModel (D := D) ⟨true, bits⟩ v
+
+theorem ScalarRow.ofModel_toModel {D : Source.Layout} (r : ScalarRow)
+    (v : Value D r.ty) : r.ofModel (r.toModel v) = v := by
+  cases r with
+  | mk name prim bits shape =>
+    cases prim with
+    | uint => exact ModelWidthV2.ofModel_toModel ⟨false, bits⟩ v
+    | int => exact ModelWidthV2.ofModel_toModel ⟨true, bits⟩ v
+    | bool => cases v with
+      | bool b => rfl
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+
+/-- Actual model environments, not a surrogate list of numeric observations. -/
+def scalarToModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
+    (rows : List ScalarRow) → Source.Locals D (eraseCtx (scalarCtx rows)) →
+      Solidity.TEnv C H (scalarModelCtx rows)
+  | [], .nil => ()
+  | r :: rs, .cons v vs => (r.toModel v, scalarToModel rs vs)
+
+def scalarOfModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
+    (rows : List ScalarRow) → Solidity.TEnv C H (scalarModelCtx rows) →
+      Source.Locals D (eraseCtx (scalarCtx rows))
+  | [], _ => .nil
+  | r :: rs, vs => .cons (r.ofModel vs.1) (scalarOfModel rs vs.2)
+
+theorem scalarToModel_ofModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    (rows : List ScalarRow) (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
+    scalarToModel (D := D) rows (scalarOfModel rows vs) = vs := by
+  induction rows with
+  | nil => cases vs; rfl
+  | cons r rs ih =>
+    simp only [scalarToModel, scalarOfModel, ScalarRow.toModel_ofModel, ih]
+    cases vs; rfl
+
+theorem scalarOfModel_toModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    (rows : List ScalarRow) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarOfModel rows (scalarToModel (C := C) (H := H) rows vs) = vs := by
+  induction rows with
+  | nil => cases vs; rfl
+  | cons r rs ih =>
+    cases vs with
+    | cons v vs =>
+      simp only [scalarToModel, scalarOfModel, ScalarRow.ofModel_toModel, ih]
+
+/-- A position retains the complete caller row, not just its erased value type. -/
+inductive ScalarIdx : List ScalarRow → ScalarRow → Type where
+  | here {r rs} : ScalarIdx (r :: rs) r
+  | there {r s rs} : ScalarIdx rs r → ScalarIdx (s :: rs) r
+
+def ScalarIdx.source {rows r} : ScalarIdx rows r → Idx (scalarCtx rows) r.ty
+  | .here => .here
+  | .there i => .there i.source
+
+def ScalarIdx.model {rows r} : ScalarIdx rows r → Solidity.Idx (scalarModelCtx rows) (.val r.prim)
+  | .here => .here
+  | .there i => .there i.model
+
+/-- Actual model lookup commutes with transport at the exact position. -/
+theorem scalarToModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    Solidity.TEnv.get i.model (scalarToModel (C := C) (H := H) rows vs) =
+      r.toModel (vs.get i.source.erase) := by
+  induction i with
+  | here => cases vs; rfl
+  | there i ih => cases vs with | cons v vs => exact ih vs
+
+/-- Actual model update commutes with the intrinsic Source slot update. -/
+theorem scalarToModel_set {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (v : Value D r.ty) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
+    scalarToModel (C := C) (H := H) rows (vs.set i.source.erase v) =
+      Solidity.TEnv.set i.model (r.toModel v) (scalarToModel rows vs) := by
+  induction i with
+  | here => cases vs; rfl
+  | there i ih =>
+    cases vs with
+    | cons w ws => exact congrArg (Prod.mk _) (ih v ws)
+
+/-- Reverse positional lookup uses the actual model environment. -/
+theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
+    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
+    (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
+    (scalarOfModel (D := D) rows vs).get i.source.erase =
+      r.ofModel (Solidity.TEnv.get i.model vs) := by
+  induction i with
+  | here => rfl
+  | there i ih => exact ih vs.2
 
 end Solidity.Source.ModelWidthV2
