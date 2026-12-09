@@ -448,6 +448,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize/ShiftPower.lean` | [w2e-normalize.md](unchecked-arithmetic.d/w2e-normalize.md) |  |
 | `Correctness/Lowering/Total/Decode/CaptureReferenceAssignment.lean` | [w2e-reference-assignment-inference-rest.md](unchecked-arithmetic.d/w2e-reference-assignment-inference-rest.md) |  |
 | `Examples/Lowering/Total/CaptureReferenceAssignment.lean` | [w2e-reference-assignment-inference-rest.md](unchecked-arithmetic.d/w2e-reference-assignment-inference-rest.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarConversionNonName/Conditional.lean` | [w2e-scalar-conversion-non-name-conditional.md](unchecked-arithmetic.d/w2e-scalar-conversion-non-name-conditional.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean` | [w2e-scalar-conversion-non-name-conditional.md](unchecked-arithmetic.d/w2e-scalar-conversion-non-name-conditional.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Access.lean` | [w2e-scalar-init-child-access.md](unchecked-arithmetic.d/w2e-scalar-init-child-access.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean` | [w2e-scalar-init-child-assignment.md](unchecked-arithmetic.d/w2e-scalar-init-child-assignment.md) |  |
