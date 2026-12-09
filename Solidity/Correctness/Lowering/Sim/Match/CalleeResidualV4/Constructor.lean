@@ -246,7 +246,7 @@ private theorem keep_forIn {a b : Type} (xs : List a) (init : b)
     | yield value => exact ih value
 
 set_option hygiene false in
-local macro "counter_steps" : tactic => `(tactic|
+scoped macro "constructor_counter_steps" : tactic => `(tactic|
   repeat' first
     | assumption
     | solve_by_elim
@@ -264,7 +264,7 @@ private theorem keep_rename [FreshNames] (rho : List (String × String)) (ss : L
     Preserves (renameStmts rho ss) := by
   induction rho, ss using renameStmts.induct
   all_goals rw [renameStmts]
-  all_goals counter_steps
+  all_goals constructor_counter_steps
 
 /-- Actual successful renaming preserves caller locals and memo, while its fresh
 allocations can only increase the counter. No syntax family is excluded. -/
@@ -293,7 +293,7 @@ private theorem keep_loops [FreshNames] (rs : Option (List String)) (ss : List R
     ⟨before, memo⟩ ⟨after, memo'⟩ run
 
 set_option hygiene false in
-local macro "modifier_step" : tactic => `(tactic|
+scoped macro "constructor_modifier_step" : tactic => `(tactic|
   first
     | assumption
     | with_reducible apply keep_bind
@@ -314,7 +314,7 @@ private theorem keep_frame [FreshNames] (C : Contract) (d : FunDecl)
     (rho incoming : List (String × String)) (inner : List RawStmt) :
     Preserves (modifierFrame C d rho incoming inner) := by
   unfold modifierFrame
-  repeat' modifier_step
+  repeat' constructor_modifier_step
 
 private theorem keep_wrapMod [FreshNames] (C : Contract)
     (frame : Option (FunDecl × List (String × String))) (m : ModApp) (inner : List RawStmt) :
@@ -322,11 +322,11 @@ private theorem keep_wrapMod [FreshNames] (C : Contract)
   cases frame with
   | none =>
     unfold wrapMod
-    repeat' first | with_reducible apply keep_bind | with_reducible apply keep_frame | modifier_step
+    repeat' first | with_reducible apply keep_bind | with_reducible apply keep_frame | constructor_modifier_step
   | some pair =>
     rcases pair with ⟨d, rho⟩
     unfold wrapMod
-    repeat' first | with_reducible apply keep_bind | with_reducible apply keep_frame | modifier_step
+    repeat' first | with_reducible apply keep_bind | with_reducible apply keep_frame | constructor_modifier_step
 
 private theorem keep_wrapMods [FreshNames] (C : Contract) (body : List RawStmt)
     (frame : Option (FunDecl × List (String × String))) (mods : List ModApp) :
@@ -341,7 +341,7 @@ private theorem keep_callee [FreshNames] (C : Contract) (d : FunDecl)
     (rho : List (String × String)) (ctor selfFrame : Bool) (locals : ECtx) :
     Preserves (calleeBody C d rho ctor selfFrame locals) := by
   unfold calleeBody
-  repeat' first | with_reducible apply keep_wrapMods | modifier_step
+  repeat' first | with_reducible apply keep_wrapMods | constructor_modifier_step
 
 /-- Actual successful callee lowering, including all modifier/frame modes. -/
 theorem callee_preserves [FreshNames] (C : Contract) (d : FunDecl)
