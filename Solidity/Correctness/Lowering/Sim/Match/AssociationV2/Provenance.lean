@@ -973,10 +973,8 @@ private theorem core_event_provenance
               refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_,
                 rfl, rfl, rfl, rfl, rfl, rfl, hScope hrec, rfl⟩
               refine ⟨hctor, hNoFrame, hRecursive, rfl, ?_, ?_, rfl⟩
-              · change funs.findIdx? (·.1 == f) =
-                  some ((funs.findIdx? (·.1 == f)).getD 0)
-                rw [hlookup]
-                rfl
+              · change funs.findIdx? (·.1 == f) = some ((funs.findIdx? (·.1 == f)).getD 0)
+                rw [hlookup]; rfl
               · change (funs[(funs.findIdx? (·.1 == f)).getD 0]?.map Prod.snd) =
                   some ds.1
                 simpa only [hlookup, Option.getD_some] using hdecl
@@ -993,9 +991,7 @@ private theorem core_event_provenance
             intro F ns
             dsimp -zeta only
             split
-            · apply eventPost_pure
-              intro ev he
-              cases he
+            · apply eventPost_pure; intro ev he; cases he
             · apply eventPost_throw
         clear_value finish
         -- No loop definitions are unfolded: prefixes return arbitrary values
@@ -1015,24 +1011,18 @@ private theorem core_event_provenance
     · rename_i hctor
       simp only [pure_bind]
       apply hs
-      · intro hfalse
-        simp only [hfalse, Bool.false_eq_true] at hctor
-      · intro hrec
-        simp only [recursive, hctor, Bool.not_true, Bool.false_and,
-          Bool.false_eq_true] at hrec
+      · exact fun hfalse => by simp only [hfalse, Bool.false_eq_true] at hctor
+      · exact fun hrec => by
+          simp only [recursive, hctor, Bool.not_true, Bool.false_and, Bool.false_eq_true] at hrec
     · cases hlookup : funs.findIdx? (·.1 == f) with
       | none => apply eventPost_throw
       | some index =>
         simp only
         split <;> simp only [pure_bind] <;> apply hs
-        all_goals try
-          intro hfalse
-          exact ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
-        · intro _
-          rfl
+        all_goals try exact fun _ => ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
+        · exact fun _ => rfl
         · rename_i hnrec
-          intro hrec
-          exact absurd hrec hnrec
+          exact fun hrec => absurd hrec hnrec
   clear_value named
   have hd : ∀ u, EventPost sc Q (dispatchCont u) := by as_aux_lemma =>
     intro u
