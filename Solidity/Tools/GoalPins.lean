@@ -449,77 +449,79 @@ theorem derive_mono (env : Environment) (fuel : Nat) :
 before a result is reused. Unsupported equality cases merely miss the cache. -/
 def sameLevel : (a b : Level) → Option (PLift (a = b))
   | .zero, .zero => some ⟨rfl⟩
-  | .succ a, .succ b => do
-    let ⟨h⟩ ← sameLevel a b
-    pure ⟨congrArg Level.succ h⟩
-  | .max a b, .max c d => do
-    let ⟨h⟩ ← sameLevel a c
-    let ⟨k⟩ ← sameLevel b d
-    pure ⟨congr (congrArg Level.max h) k⟩
-  | .imax a b, .imax c d => do
-    let ⟨h⟩ ← sameLevel a c
-    let ⟨k⟩ ← sameLevel b d
-    pure ⟨congr (congrArg Level.imax h) k⟩
+  | .succ a, .succ b =>
+    (sameLevel a b).bind fun ⟨h⟩ =>
+    some ⟨congrArg Level.succ h⟩
+  | .max a b, .max c d =>
+    (sameLevel a c).bind fun ⟨h⟩ =>
+    (sameLevel b d).bind fun ⟨k⟩ =>
+    some ⟨congr (congrArg Level.max h) k⟩
+  | .imax a b, .imax c d =>
+    (sameLevel a c).bind fun ⟨h⟩ =>
+    (sameLevel b d).bind fun ⟨k⟩ =>
+    some ⟨congr (congrArg Level.imax h) k⟩
   | .param a, .param b => if h : a = b then some ⟨congrArg Level.param h⟩ else none
   | _, _ => none
 def sameLevels : (a b : List Level) → Option (PLift (a = b))
   | [], [] => some ⟨rfl⟩
-  | a :: as, b :: bs => do
-    let ⟨h⟩ ← sameLevel a b
-    let ⟨k⟩ ← sameLevels as bs
-    pure ⟨congr (congrArg List.cons h) k⟩
+  | a :: as, b :: bs =>
+    (sameLevel a b).bind fun ⟨h⟩ =>
+    (sameLevels as bs).bind fun ⟨k⟩ =>
+    some ⟨congr (congrArg List.cons h) k⟩
   | _, _ => none
-def sameBinder (a b : BinderInfo) : Option (PLift (a = b)) := by
-  cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none
+def sameBinder : (a b : BinderInfo) → Option (PLift (a = b))
+  | .default, .default | .implicit, .implicit | .strictImplicit, .strictImplicit
+    | .instImplicit, .instImplicit => some ⟨rfl⟩
+  | _, _ => none
 def sameLiteral : (a b : Literal) → Option (PLift (a = b))
   | .natVal a, .natVal b => if h : a = b then some ⟨congrArg Literal.natVal h⟩ else none
   | .strVal a, .strVal b => if h : a = b then some ⟨congrArg Literal.strVal h⟩ else none
   | _, _ => none
 def sameExpr : (a b : Expr) → Option (PLift (a = b))
   | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
-  | .sort a, .sort b => do
-    let h ← sameLevel a b
-    pure ⟨congrArg Expr.sort h.down⟩
-  | .const a us, .const b vs => do
+  | .sort a, .sort b =>
+    (sameLevel a b).bind fun h =>
+    some ⟨congrArg Expr.sort h.down⟩
+  | .const a us, .const b vs =>
     if h : a = b then
-      let k ← sameLevels us vs
-      pure ⟨congr (congrArg Expr.const h) k.down⟩
+      (sameLevels us vs).bind fun k =>
+      some ⟨congr (congrArg Expr.const h) k.down⟩
     else none
-  | .app a b, .app c d => do
-    let h ← sameExpr a c
-    let k ← sameExpr b d
-    pure ⟨congr (congrArg Expr.app h.down) k.down⟩
-  | .lam n t b i, .lam m u c j => do
+  | .app a b, .app c d =>
+    (sameExpr a c).bind fun h =>
+    (sameExpr b d).bind fun k =>
+    some ⟨congr (congrArg Expr.app h.down) k.down⟩
+  | .lam n t b i, .lam m u c j =>
     if hn : n = m then
-      let ht ← sameExpr t u
-      let hb ← sameExpr b c
-      let hi ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
+      (sameExpr t u).bind fun ht =>
+      (sameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
     else none
-  | .forallE n t b i, .forallE m u c j => do
+  | .forallE n t b i, .forallE m u c j =>
     if hn : n = m then
-      let ht ← sameExpr t u
-      let hb ← sameExpr b c
-      let hi ← sameBinder i j
-      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
+      (sameExpr t u).bind fun ht =>
+      (sameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
     else none
-  | .letE n t v b d, .letE m u w c e => do
+  | .letE n t v b d, .letE m u w c e =>
     if hn : n = m then
       if hd : d = e then
-        let ht ← sameExpr t u
-        let hv ← sameExpr v w
-        let hb ← sameExpr b c
-        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
+        (sameExpr t u).bind fun ht =>
+        (sameExpr v w).bind fun hv =>
+        (sameExpr b c).bind fun hb =>
+        some ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
       else none
     else none
-  | .lit a, .lit b => do
-    let h ← sameLiteral a b
-    pure ⟨congrArg Expr.lit h.down⟩
-  | .proj n i a, .proj m j b => do
+  | .lit a, .lit b =>
+    (sameLiteral a b).bind fun h =>
+    some ⟨congrArg Expr.lit h.down⟩
+  | .proj n i a, .proj m j b =>
     if hn : n = m then
       if hi : i = j then
-        let h ← sameExpr a b
-        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
+        (sameExpr a b).bind fun h =>
+        some ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
       else none
     else none
   | _, _ => none
@@ -533,16 +535,16 @@ private def recursiveSameExpr (a b : Expr) (self : (sameExpr b b).isSome = true)
   RecursiveComparator.recursive recursiveLeaves sameExpr recursive_unfolds b a self
 open Solidity.Goals.GoalPinSpecV2
 def sameLocal : (a b : Local) → Option (PLift (a = b))
-  | ⟨t, i⟩, ⟨u, j⟩ => do
-    let ⟨ht⟩ ← sameExpr t u
-    let ⟨hi⟩ ← sameBinder i j
-    pure ⟨congr (congrArg Local.mk ht) hi⟩
+  | ⟨t, i⟩, ⟨u, j⟩ =>
+    (sameExpr t u).bind fun ⟨ht⟩ =>
+    (sameBinder i j).bind fun ⟨hi⟩ =>
+    some ⟨congr (congrArg Local.mk ht) hi⟩
 def sameLocals : (a b : List Local) → Option (PLift (a = b))
   | [], [] => some ⟨rfl⟩
-  | a :: as, b :: bs => do
-    let ⟨ha⟩ ← sameLocal a b
-    let ⟨ht⟩ ← sameLocals as bs
-    pure ⟨congr (congrArg List.cons ha) ht⟩
+  | a :: as, b :: bs =>
+    (sameLocal a b).bind fun ⟨ha⟩ =>
+    (sameLocals as bs).bind fun ⟨ht⟩ =>
+    some ⟨congr (congrArg List.cons ha) ht⟩
   | _, _ => none
 section
 open RecursiveComparator
@@ -784,7 +786,7 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task, by
       have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
         funext tag names numbers extras
-        simp [mkLabel, label, hr]
+        rw [label, hr]
         rfl
       have hOracle : oracle = inferred env :=
         funext fun t => (inferenceOracle env state.types t).property.symm
@@ -806,14 +808,14 @@ private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name)
 @[csimp] private theorem recompute_eq_queries : recompute = recomputeQueries := by
   funext env fuel name
   cases h : root env name with
-  | error err => simp [recompute, recomputeQueries, h, bind, Except.bind]
+  | error err => simp only [recompute, recomputeQueries, h, bind, Except.bind]
   | ok pair =>
     rcases pair with ⟨lab, task⟩
     have same : ((deriveQueries env fuel task).run {}).1.val =
         ((deriveMemo env fuel task).run {}).1.val :=
       ((deriveQueries env fuel task).run {}).1.property.symm.trans
         ((deriveMemo env fuel task).run {}).1.property
-    simp [recompute, recomputeQueries, h, bind, Except.bind, same]
+    simp only [recompute, recomputeQueries, h, bind, Except.bind, same]
 /-- Digest the canonical graph; malformed encodings fail closed. -/
 def digest (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) := do
   let tree ← recompute env fuel name
