@@ -363,6 +363,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/CheckedOverflowV4.lean` | [ls3v-checked-overflow-association.md](unchecked-arithmetic.d/ls3v-checked-overflow-association.md) |  |
 | `Correctness/Lowering/Sim/Match/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |
 | `Examples/Lowering/Sim/ConstructorV4.lean` | [ls3v-constructor-association.md](unchecked-arithmetic.d/ls3v-constructor-association.md) |  |
+| `Correctness/Lowering/Sim/Match/DiagramV4/Freshness.lean` | [ls3v-diagram-freshness.md](unchecked-arithmetic.d/ls3v-diagram-freshness.md) |  |
+| `Examples/Lowering/Sim/DiagramV4/Freshness.lean` | [ls3v-diagram-freshness.md](unchecked-arithmetic.d/ls3v-diagram-freshness.md) |  |
 | `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | [ls3v-ordinary-callee-association.md](unchecked-arithmetic.d/ls3v-ordinary-callee-association.md) |  |
 | `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | [ls3v-ordinary-callee-association.md](unchecked-arithmetic.d/ls3v-ordinary-callee-association.md) |  |
 | `Examples/Lowering/Total/CalleeBinding.lean` | [ls3v-p2-callee-binding.md](unchecked-arithmetic.d/ls3v-p2-callee-binding.md) |  |
@@ -464,6 +466,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | [w2e-calls.md](unchecked-arithmetic.d/w2e-calls.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/NominalErasure.lean` | [w2e-capture-nominal-erasure.md](unchecked-arithmetic.d/w2e-capture-nominal-erasure.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/SelfConversion.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/SelfConversion.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Inventory.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |
