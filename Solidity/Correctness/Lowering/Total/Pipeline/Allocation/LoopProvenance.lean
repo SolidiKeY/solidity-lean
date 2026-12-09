@@ -703,8 +703,8 @@ theorem reserved_run_declarations [FreshNames] (extra : List String) (rs : Optio
   · exact .inr ⟨base, supported, i, above, below, rfl,
       interval_separated names start floor i base (Nat.le_refl _) above supported⟩
 
-#print axioms lowerStmt_walk
-#print axioms lowerLoop_walk
+#print axioms lowerStmt_cache_between
+#print axioms lowerLoop_cache_between
 #print axioms reserved_run_provenance
 #print axioms reserved_run_declarations
 
