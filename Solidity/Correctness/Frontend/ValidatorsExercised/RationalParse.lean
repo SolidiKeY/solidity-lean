@@ -1,6 +1,6 @@
 import Solidity.Interfaces.FrontendValidation
 import Solidity.Frontend.SolcJson.ConstValTotal
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! The `parseRational` clause of `RationalChecks` and the `SourceLiterals`
 conjunct of `frontendValidatorsExercised`, over the unchanged readers. The
@@ -8,6 +8,7 @@ first half relates core's byte-position string loops to character lists. -/
 namespace Solidity.Frontend.ValidatorsExercised
 open Lean Solidity.Frontend Solidity.Interfaces.FrontendValidation
 open Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Str
+open Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip (next_at foldl_mk toNat?_mk natL)
 open Solidity.Frontend.SolcJson.ConstValTotal (parseRational_canonical make_canonical)
 
 open Lean Elab Tactic Meta in
@@ -20,45 +21,6 @@ open Lean Elab Term in
 /-- The same private loop, as a term (to state its law). -/
 elab "replaceLoop%" : term =>
   return mkConst (mkPrivateNameCore `Init.Data.String.Basic `String.replace.loop)
-
-private theorem next_at (l r : List Char) (c : Char) :
-    (String.mk (l ++ c :: r)).next ⟨ulen l⟩ = ⟨ulen (l ++ [c])⟩ := by
-  simp [String.next, get_at, ulen_append, String.Pos.addChar_eq]
-
-private theorem foldlAux_eq {α : Type} (f : α → Char → α) (l r : List Char) (a : α) :
-    String.foldlAux f ⟨l ++ r⟩ ⟨ulen (l ++ r)⟩ ⟨ulen l⟩ a = r.foldl f a := by
-  induction r generalizing l a with
-  | nil => unfold String.foldlAux; simp
-  | cons c r ih =>
-    have := c.utf8Size_pos
-    have h := ih (l ++ [c]) (f a c)
-    rw [List.append_assoc] at h
-    unfold String.foldlAux
-    rw [dif_pos (by simp [ulen_append]; omega)]; simp only [get_at, next_at]; exact h
-
-theorem foldl_eq {α : Type} (f : α → Char → α) (a : α) (s : String) :
-    s.foldl f a = s.toList.foldl f a := by
-  obtain ⟨d⟩ := s
-  exact (show String.foldlAux f ⟨d⟩ ⟨(String.mk d).utf8ByteSize⟩ ⟨ulen []⟩ a = _ from
-    utf8ByteSize_mk d ▸ foldlAux_eq f [] d a)
-
-private theorem anyAux_eq (p : Char → Bool) (l r : List Char) :
-    String.anyAux ⟨l ++ r⟩ ⟨ulen (l ++ r)⟩ p ⟨ulen l⟩ = r.any p := by
-  induction r generalizing l with
-  | nil => unfold String.anyAux; simp
-  | cons c r ih =>
-    have := c.utf8Size_pos
-    have h := ih (l ++ [c])
-    rw [List.append_assoc] at h
-    unfold String.anyAux
-    rw [dif_pos (by simp [ulen_append]; omega)]; simp only [get_at, next_at]
-    rw [show l ++ c :: r = l ++ ([c] ++ r) from rfl, h]; cases hp : p c <;> simp [hp]
-
-theorem all_eq (p : Char → Bool) (s : String) : s.all p = s.toList.all p := by
-  obtain ⟨d⟩ := s
-  have : String.anyAux ⟨d⟩ ⟨(String.mk d).utf8ByteSize⟩ (fun c => !p c) 0 = _ :=
-    utf8ByteSize_mk d ▸ anyAux_eq (fun c => !p c) [] d
-  simp [String.all, String.any, String.endPos, this, String.toList, List.all_eq_not_any_not]
 
 private theorem substrEq_ne (l r : List Char) (c p : Char) (hc : c ≠ p) :
     String.substrEq ⟨l ++ c :: r⟩ ⟨ulen l⟩ ⟨[p]⟩ 0 (String.mk [p]).endPos.byteIdx = false := by
@@ -168,7 +130,8 @@ private theorem hexFold {l : List Char} {k : Nat} {q : Q}
 private theorem parseRational_hex {s : String}
     (hx : ((s.replace "_" "").startsWith "0x" || (s.replace "_" "").startsWith "0X") = true) :
     parseRational s = ((s.replace "_" "").toList.drop 2).foldl hexStep (some (Q.ofInt 0)) := by
-  unfold parseRational; dsimp only; rw [if_pos hx, foldl_eq, toList_drop]
+  unfold parseRational; dsimp only; rw [if_pos hx, ← toList_drop]
+  refine (foldl_mk _ _ ((s.replace "_" "").drop 2).toList).trans ?_
   congr 1; funext acc c
   cases acc <;> simp only [hexStep, hexDigit?, bind, Option.bind] <;> (repeat' split) <;> simp_all
 
@@ -382,7 +345,9 @@ private theorem unsigned_dec {s : String} (hx : (s.startsWith "0x" || s.startsWi
   have h4 : s.splitOn "." = [s] := splitOn_none s '.' (nm _ (by decide))
   have h5 : s.isEmpty = false := by obtain ⟨d⟩ := s; rw [isEmpty_mk]; exact hne
   have h6 : s.toNat? = some (s.toList.foldl (fun n c => n * 10 + (c.toNat - '0'.toNat)) 0) := by
-    simp [String.toNat?, String.isNat, all_eq, foldl_eq, h5]; exact List.all_eq_true.mp hd
+    refine (toNat?_mk s.toList).trans ?_
+    have : s.toList ≠ [] := by intro h; rw [h] at hne; cases hne
+    unfold natL; rw [if_pos ⟨this, hd⟩]
   unfold parseRational
   simp only [h1, hx, h2, h3, h4, String.append_empty, h5, h6, bind, Option.bind, pure]
   generalize List.foldl _ 0 s.toList = n
