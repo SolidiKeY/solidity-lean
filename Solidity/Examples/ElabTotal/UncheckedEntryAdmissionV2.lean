@@ -8,8 +8,11 @@ import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 /-!
 Kernel controls for existing guard and loop-probe outcomes in unchecked-entry reconciliation.
-These laws describe panic-guard continuations and complete loop-probe results.
-They do not define a repaired entry or select an admission/error policy.
+These laws describe panic-guard continuations, complete loop-probe results, and private
+result-selection controls. The controls select prepared success first, retry the original
+action on prepared failure, and retain the prepared error on joint failure. The list-entry
+instance pairs the original entry with the unapproved quotient/remainder producer candidate.
+These private controls do not establish semantic repair or adopt a public entry interface.
 -/
 namespace Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 open Semantics
@@ -1170,5 +1173,169 @@ private theorem prepared_public_hoist [FreshNames] (counter : Nat) (memo : CallM
   exact prepared_condition_hoist _ _
     (panicProducerWithCallbacks probeContract (Solidity.elabStmtP probeContract)
       (@Solidity.elabCallRet probeContract _)) counter memo
+
+/-- A private elaboration control retries the original action from the identical input snapshot. -/
+private def prepared_first {α : Type} (original prepared : ElabM α) : ElabM α :=
+  fun sc st memo => match prepared sc st memo with
+    | .ok out => .ok out
+    | .error ep => match original sc st memo with
+      | .ok out => .ok out
+      | .error _ => .error ep
+
+/-- The control has exact success union over full output tuples and prepared-error priority. -/
+private theorem prepared_first_policy {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((∃ out, prepared_first original prepared sc st memo = .ok out) ↔
+      (∃ out, original sc st memo = .ok out) ∨ (∃ out, prepared sc st memo = .ok out)) ∧
+    (∀ eo ep, original sc st memo = .error eo → prepared sc st memo = .error ep →
+      prepared_first original prepared sc st memo = .error ep) := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
+/-- A selected action's complete output feeds the continuation; continuation failure does not retry. -/
+private theorem prepared_first_then {α β : Type} (original prepared : ElabM α)
+    (next : α → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (prepared_first original prepared >>= next) sc st memo =
+      match prepared sc st memo with
+      | .ok ((value, after), afterMemo) => next value sc after afterMemo
+      | .error ep => match original sc st memo with
+        | .ok ((value, after), afterMemo) => next value sc after afterMemo
+        | .error _ => .error ep := by
+  cases hp : prepared sc st memo with
+  | error ep =>
+    cases ho : original sc st memo with
+    | error eo => simp [prepared_first, hp, ho, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+    | ok out =>
+      rcases out with ⟨⟨value, after⟩, afterMemo⟩
+      simp [prepared_first, hp, ho, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  | ok out =>
+    rcases out with ⟨⟨value, after⟩, afterMemo⟩
+    simp [prepared_first, hp, Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+
+/-- A selected complete success comes from prepared, or from original after prepared failed. -/
+private theorem prepared_first_success_iff {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (out : (α × (ECtx × Nat)) × CallMemo) :
+    prepared_first original prepared sc st memo = .ok out ↔
+      prepared sc st memo = .ok out ∨
+        ((∃ ep, prepared sc st memo = .error ep) ∧ original sc st memo = .ok out) := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
+/-- An exact selected error requires joint failure and equals the prepared error. -/
+private theorem prepared_first_error_iff {α : Type} (original prepared : ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (err : String) :
+    prepared_first original prepared sc st memo = .error err ↔
+      prepared sc st memo = .error err ∧ ∃ eo, original sc st memo = .error eo := by
+  unfold prepared_first
+  cases original sc st memo <;> cases prepared sc st memo <;> simp_all
+
+/-- Private selection between `Solidity.elabStmtsP` and the unapproved
+`UncheckedQuotRemProducerV2.elabStmtsP` candidate, which performs its own preparation
+and quotient/remainder production. The candidate is not the plain `UncheckedEntryV2.elabStmtsP`
+entry. This control does not establish semantic repair or public interface adoption. -/
+private def entry_choice (C : Contract) [FreshNames] (ss : List RawStmt) : ElabM (SProg C) :=
+  prepared_first (Solidity.elabStmtsP C ss) (UncheckedQuotRemProducerV2.elabStmtsP C ss)
+
+/-- Original/candidate result union and candidate-error priority, without a termination claim. -/
+private theorem entry_choice_policy (C : Contract) [FreshNames] (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((∃ out, entry_choice C ss sc st memo = .ok out) ↔
+      (∃ out, Solidity.elabStmtsP C ss sc st memo = .ok out) ∨
+        (∃ out, UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .ok out)) ∧
+    (∀ eo ep, Solidity.elabStmtsP C ss sc st memo = .error eo →
+      UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .error ep →
+      entry_choice C ss sc st memo = .error ep) := by
+  exact prepared_first_policy _ _ _ _ _
+
+/-- The selected original or quotient/remainder candidate supplies the exact program and snapshot. -/
+private theorem entry_choice_success (C : Contract) [FreshNames] (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (out : (SProg C × (ECtx × Nat)) × CallMemo) :
+    entry_choice C ss sc st memo = .ok out ↔
+      UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .ok out ∨
+        ((∃ ep, UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo = .error ep) ∧
+          Solidity.elabStmtsP C ss sc st memo = .ok out) := by
+  exact prepared_first_success_iff _ _ _ _ _ _
+
+/-- Selected original/candidate output feeds the continuation; its failure never retries the other entry. -/
+private theorem entry_choice_then (C : Contract) [FreshNames] (ss : List RawStmt)
+    {α : Type} (next : SProg C → ElabM α)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (entry_choice C ss >>= next) sc st memo =
+      match UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo with
+      | .ok ((P, after), afterMemo) => next P sc after afterMemo
+      | .error ep => match Solidity.elabStmtsP C ss sc st memo with
+        | .ok ((P, after), afterMemo) => next P sc after afterMemo
+        | .error _ => .error ep := by
+  have h := prepared_first_then (Solidity.elabStmtsP C ss)
+    (UncheckedQuotRemProducerV2.elabStmtsP C ss) next sc st memo
+  cases hp : UncheckedQuotRemProducerV2.elabStmtsP C ss sc st memo <;>
+    cases ho : Solidity.elabStmtsP C ss sc st memo <;>
+      simpa only [entry_choice, hp, ho] using h
+
+/-- Empty input preserves the complete snapshot for original, plain v2, candidate and private choice. -/
+private theorem empty_entries_complete (C : Contract) [FreshNames]
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    Solidity.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    UncheckedEntryV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    UncheckedQuotRemProducerV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) ∧
+    entry_choice C [] sc st memo = .ok (([], st), memo) := by
+  have hp : UncheckedEntryV2.prepareEntry sc.unchecked [] = [] := by
+    cases sc.unchecked <;> simp [UncheckedEntryV2.prepareEntry, UncheckedEntryV2.prepareList]
+  have ho : Solidity.elabStmtsP C [] sc st memo = .ok (([], st), memo) := rfl
+  have hv : UncheckedEntryV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) := by
+    change Solidity.elabStmtsP C (UncheckedEntryV2.prepareEntry sc.unchecked []) sc st memo = _
+    rw [hp]; rfl
+  have hc : UncheckedQuotRemProducerV2.elabStmtsP C [] sc st memo = .ok (([], st), memo) := by
+    change elabStmtsPWith C (UncheckedQuotRemProducerV2.elabStmtP C)
+      (UncheckedEntryV2.prepareEntry sc.unchecked []) sc st memo = _
+    rw [hp]; rfl
+  refine ⟨ho, hv, hc, ?_⟩
+  simp only [entry_choice, prepared_first, hc]
+
+/-- Checking the prepared Solidity conversion retains the existing unsupported-call diagnostic. -/
+private theorem prepared_comparison_refusal (C : Contract) [FreshNames] (Γ : NCtx) :
+    comparison_value C Γ preparedConversion (.num 0) =
+      .error "the call int(…) under a short-circuit operator or in a conditional's branch" := by
+  simp [comparison_value, preparedConversion, RawExpr.isLit, synth]
+  rfl
+
+/-- The actual candidate entry for `while ((a + b) < 0)` retains each refusal branch.
+The unchecked fullwidth fixture and recursively prepared body are explicit. This is a result
+identity, not operational termination of public hoisting or a repaired-entry theorem. -/
+private theorem prepared_entry_refusal [FreshNames] (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    let sc : ElabScope := { funs := [], unchecked := true }
+    let st : ECtx × Nat := ([("a", .val .int), ("b", .val .int)], counter)
+    UncheckedQuotRemProducerV2.elabStmtsP probeContract
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body] sc st memo =
+      match Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0)) sc st memo with
+      | .error err => .error err
+      | .ok (((P, _), _), _) =>
+        if P.isEmpty then
+          .error "the call int(…) under a short-circuit operator or in a conditional's branch"
+        else
+          .error s!"{(RawExpr.binop .lt preparedConversion (.num 0)).toStr}: a loop's {"condition"} needs a statement before it (an effect, a call, \
+            a cast, a narrow operation or a constructor), and is evaluated again each iteration" := by
+  dsimp only
+  rw [prepared_actual_entry, ← prepared_actual_step, prepared_actual_step_outcome]
+  simp only [prepared_comparison_refusal]
+
+/-- The candidate cannot return a successful tuple for this unchecked Solidity loop fixture.
+This extensional result does not assert termination of its opaque public callbacks. -/
+private theorem prepared_entry_no_success [FreshNames] (body : List RawStmt)
+    (counter : Nat) (memo : CallMemo) :
+    ∃ err, UncheckedQuotRemProducerV2.elabStmtsP probeContract
+      [.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) body]
+      { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .error err := by
+  rw [prepared_entry_refusal]
+  cases Solidity.hoist probeContract (.binop .lt preparedConversion (.num 0))
+    { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo with
+  | error err => exact ⟨err, rfl⟩
+  | ok output =>
+    rcases output with ⟨⟨⟨P, e⟩, after⟩, afterMemo⟩
+    cases h : P.isEmpty <;> simp only [h, Bool.false_eq_true, if_false, if_true] <;> exact ⟨_, rfl⟩
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
