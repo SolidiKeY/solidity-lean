@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.MeasureV2
+import Solidity.Syntax.Elab.MeasureV3.Narrow
 
 /-!
 Closing infrastructure for callbacks whose recursive sites carry descent proofs.
@@ -241,5 +242,17 @@ def uncheckedActionWith (C : Contract) (ss : List RawStmt) (sc : ElabScope)
     let (_, n) ← get
     set (Γ, n)
     pure P
+
+/-- Actual unchecked execution below `Stmt`, with every normalized child's
+strict descent supplied by the published preprocessing theorem. This is a
+local V2 arm, not a complete shared rank or recursively closed public entry. -/
+def uncheckedBranchAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) :=
+  uncheckedActionWith C ss sc
+    (fun out s run member =>
+      ElabV3.rank_unchecked_child C sc ss out s run member) recur
 
 end Solidity.ModifiedCallbackClosureV2

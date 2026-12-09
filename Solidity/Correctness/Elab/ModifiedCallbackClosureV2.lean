@@ -170,4 +170,23 @@ theorem modifiedKnotF_unchecked (C : Contract) (ss : List RawStmt) (sc : ElabSco
     rw [sequenceMembers_eq C out (fun s => k (.stmt s))]
     rfl
 
+omit [FreshNames] in
+/-- The upstream specialization changes only proof witnesses, preserving the
+existing downstream action for every restricted callback family. -/
+theorem uncheckedBranchAction_eq (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    uncheckedBranchAction C ss sc recur = uncheckedAction C ss sc recur := by
+  rfl
+
+/-- The actual modified functional's entire unchecked action is implemented
+upstream without a downstream correctness import or a caller descent premise. -/
+theorem modifiedKnotF_uncheckedBranch (C : Contract) (ss : List RawStmt)
+    (sc : ElabScope) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    modifiedKnotF C k (.stmt (.unchecked ss)) sc =
+      uncheckedBranchAction C ss sc (fun i sc' _ => k i sc') := by
+  rw [uncheckedBranchAction_eq]
+  exact modifiedKnotF_unchecked C ss sc k
+
 end Solidity.ModifiedCallbackClosureV2

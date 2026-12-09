@@ -460,4 +460,44 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx)
     change Except.ok (ε := String) ((P ++ [], (Γ,counter)), memo) = _
     simp only [List.append_nil]
 
+/-- The upstream action preserves a callback error after successful actual
+preprocessing, before any context restoration or later child callback. -/
+example (C : Contract) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (err : String) :
+    uncheckedBranchAction C [.eval [.num 0], .eval [.num 1]] sc
+      (fun _ _ _ => throw err) st memo = .error err := by
+  unfold uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.eval [.num 0], .eval [.num 1]] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run <;> cases run <;> rfl
+
+private def normalizedObserver (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .stmt s => fun sc st memo => match s with
+    | .opAssign .addW (.name "x") (.num 1) =>
+      if sc.unchecked && !sc.top then
+        .ok ((P, ([], st.2 + 1)),
+          {memo with starts := ("normalized", st.2) :: memo.starts})
+      else .error "wrong unchecked reader"
+    | _ => .error "callback received unprepared syntax"
+  | _ => throw "unexpected entry"
+
+/-- The upstream computation supplies normalized syntax and the selected reader,
+then restores only context while retaining the callback's counter and memo. -/
+example (C : Contract) (sc : ElabScope) (Γ : ECtx) (counter : Nat)
+    (memo : CallMemo) (P : SProg C) :
+    uncheckedBranchAction C [.opAssign .add (.name "x") (.num 1)] sc
+      (fun i sc' _ => normalizedObserver C P i sc') (Γ,counter) memo =
+      .ok ((P, (Γ,counter + 1)),
+        {memo with starts := ("normalized",counter) :: memo.starts}) := by
+  unfold uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.opAssign .add (.name "x") (.num 1)] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run
+  · cases run
+  · cases run
+    change Except.ok (ε := String) ((P ++ [], (Γ,counter + 1)),
+      {memo with starts := ("normalized",counter) :: memo.starts}) = _
+    simp only [List.append_nil]
+
 end Solidity.ModifiedCallbackClosureV2.Controls
