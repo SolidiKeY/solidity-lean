@@ -148,6 +148,7 @@ end Source
 #print axioms Src.close_timeout_iff
 #print axioms Src.unchecked_timeout_iff
 #print axioms Tgt.wrap_ops
+#print axioms Tgt.guard_pass
 #print axioms Tgt.place_self
 #print axioms Tgt.place_wk
 #print axioms after_block_thin
