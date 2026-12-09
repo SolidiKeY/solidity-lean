@@ -338,6 +338,54 @@ theorem storageInit_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end StorageDeclaration
+section StorageDefault
+variable (τ : STy) (pre : TStep C Γ Γ₁) (ρ : RefTy) (σ : State C Γ)
+  {ri : TRes (Solidity.Out C σ.H Γ₁)} (hpre : pre σ = ri)
+local notation "src" => ExceptT.run (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (RStmt.declVar τ) l) (outer, st)
+local notation "tgt" => TRun.seq pre (TRun.declStorage ρ none) σ
+
+/-- A declaration without an initializer beside an unbound storage alias.
+Source zero initialization is evaluated exactly, including its own failure;
+no default-value correspondence or Source success is assumed. -/
+def storageVar : ExactPair src tgt where
+  source := match (zeroVal (E := E) (Γ := Γs) n τ).run (l, st) with
+    | (.ok v, (l', st')) => (.ok (.normal (.cons v l')), (outer, st'))
+    | (.error w, (_, st')) => (.error (.source w), (outer, st'))
+  intrinsic := ri.map fun o =>
+    ⟨o.st.push (t := .alias ρ) none, o.ext.trans (List.prefix_refl _)⟩
+  source_eq := declVar_run G F n nps ph ops path calls τ l outer st
+  intrinsic_eq := by
+    unfold TRun.seq
+    rw [hpre]
+    cases ri <;> rfl
+local notation "pair" => storageVar (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st τ pre ρ σ hpre
+
+/-- Local outcome agreement, without identifying a Source default and an alias. -/
+abbrev StorageVarAgree : Prop := (pair).Agree
+
+/-- Separate declaration failures, with the Source halt's exact post-state. -/
+theorem storageVar_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+
+/-- Exact successes, retaining the actual Source locals and intrinsic alias. -/
+theorem storageVar_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+
+/-- Both mixed pairings remain obligations, including Source failure/alias success. -/
+theorem storageVar_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+
+/-- Agreement removes mixed outcomes only when the caller proves it locally. -/
+theorem storageVar_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end StorageDefault
 end Forms
 
 section Delete
