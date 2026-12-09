@@ -1828,6 +1828,7 @@ import Solidity.Backend.WorldCalls.SourceExpressionConsumer
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceExpressionIssuer
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
+import Solidity.Backend.WorldCalls.StaticDepthReachability
 import Solidity.Backend.WorldCalls.UnknownSourceCall
 import Solidity.Calculus.ActiveReadConstraints
 import Solidity.Calculus.AliasConstraints
