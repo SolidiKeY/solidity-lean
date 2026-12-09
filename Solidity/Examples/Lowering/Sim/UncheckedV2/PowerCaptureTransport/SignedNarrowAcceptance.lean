@@ -5,7 +5,8 @@ import Solidity.Source.SemanticsExamples
 /-! Acceptance controls for the narrow signed power transport. Each control runs
 the actual cast-capture prefix and destination write from a complete caller
 state, and the relational controls also run the Source block in both pipeline
-orders. Admitted widths are byte multiples (`width % 8 = 0`), so int8 and int16
+orders. The target program and its states do not depend on the pipeline; only
+the Source run and the frame relation do. Admitted widths are byte multiples (`width % 8 = 0`), so int8 and int16
 are the narrow widths exercised. These are not producer receipts and do not
 close `loweringBySimulationV3`. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
@@ -241,6 +242,8 @@ theorem int16_alias_negative_even (p : Roadmap.Pipeline) :
     (final negEven16 (.there .here)).glob = (target negEven16).glob ∧
     TEnv.get (.there (.there .here)) (final negEven16 (.there .here)).env =
       (⟨7, by decide⟩ : PrimTy.int.Denote) ∧
+    TEnv.get (.there (.there (.there (.there .here)))) (final negEven16 (.there .here)).env =
+      (⟨2, by decide⟩ : PrimTy.uint.Denote) ∧
     TEnv.get (.there (.there (.there (.there (.there .here))))) (final negEven16 (.there .here)).env =
       true := by
   have h := accepted p negEven16 (.there .here) (.there .here) rfl
@@ -248,7 +251,7 @@ theorem int16_alias_negative_even (p : Roadmap.Pipeline) :
       (.ok (.normal ((source negEven16).1.set (.there .here) (.int (-25536) (by decide)))),
         (.nil, (source negEven16).2)) := by cases p <;> rfl
   refine ⟨src, checks_of p _ _ _ h (by rw [src]; intro e; cases e),
-    fun n => by rw [h.2.2.2.1 n]; rfl, h.2.2.2.2.1, h.2.2.2.2.2.2, rfl, rfl, rfl⟩
+    fun n => by rw [h.2.2.2.1 n]; rfl, h.2.2.2.2.1, h.2.2.2.2.2.2, rfl, rfl, rfl, rfl⟩
 
 /-- `unchecked { z = a ** b; }` with `a = -40, b = 3`: `-64000` wraps to
 `1536`; destination distinct, base unchanged, in both pipeline orders. -/
@@ -266,6 +269,8 @@ theorem int16_distinct_negative_odd (p : Roadmap.Pipeline) :
     (final negOdd16 .here).glob = (target negOdd16).glob ∧
     TEnv.get (.there (.there (.there .here))) (final negOdd16 .here).env =
       (⟨-40, by decide⟩ : PrimTy.int.Denote) ∧
+    TEnv.get (.there (.there (.there (.there .here)))) (final negOdd16 .here).env =
+      (⟨3, by decide⟩ : PrimTy.uint.Denote) ∧
     TEnv.get (.there (.there (.there (.there (.there .here))))) (final negOdd16 .here).env =
       true := by
   have h := accepted p negOdd16 .here .here rfl
@@ -273,9 +278,15 @@ theorem int16_distinct_negative_odd (p : Roadmap.Pipeline) :
       (.ok (.normal ((source negOdd16).1.set .here (.int 1536 (by decide)))),
         (.nil, (source negOdd16).2)) := by cases p <;> rfl
   refine ⟨src, checks_of p _ _ _ h (by rw [src]; intro e; cases e),
-    fun n => by rw [h.2.2.2.1 n]; rfl, h.2.2.2.2.1, h.2.2.2.2.2.2, rfl, rfl, rfl⟩
+    fun n => by rw [h.2.2.2.1 n]; rfl, h.2.2.2.2.1, h.2.2.2.2.2.2, rfl, rfl, rfl, rfl⟩
 
-/-! ### Exact halts -/
+/-! ### Exact halts
+
+These are target-side controls of the actual prefix; they state no Source halt.
+The readback itself (add, mod by a nonzero literal, sub, `toInt`) never fails
+on a word, and `powW` fails only through its exponent, so the readback error is
+an exponent failure carried through `SignedNarrow.readback_error`: it differs
+from the exponent-error control in width, destination and route, not in cause. -/
 
 private def fail {Γ : Ctx} : Val C Γ .uint :=
   .binop .div rfl rfl (.simple (.lit 1 (by decide))) (.simple (.lit 0 (by decide)))
