@@ -1,3 +1,5 @@
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryElements
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimitives
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StatePrimitives
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
