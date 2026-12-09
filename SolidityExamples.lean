@@ -526,6 +526,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed25
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
@@ -607,6 +608,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapSpaces
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.History
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.LocalFrames
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.MemoryElements
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Outcomes
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ReadViews
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.RememberedRhs
