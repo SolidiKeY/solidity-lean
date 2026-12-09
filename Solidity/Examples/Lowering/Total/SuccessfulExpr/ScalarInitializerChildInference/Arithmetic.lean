@@ -67,7 +67,7 @@ example : Typed.infer Γ (.bitOr c c) = none :=
     (oc _ (by decide)) (oc _ (by decide)) rfl
 
 /-! Shift-like: the base keeps its own type against a wider amount; a literal base becomes
-`uint256`; a signed amount and a non-integer base are refused. -/
+`uint256`; a signed amount is refused. -/
 example : Typed.infer Γ (.shift .shl x y) = some ⟨u8, .shift rfl dx dy rfl rfl rfl⟩ :=
   (Operand.binary rfl ox oy fun _ l r => inferN_shift rfl rfl l r rfl rfl rfl).infer
 example : Typed.infer Γ (.shift .shl one x) =
