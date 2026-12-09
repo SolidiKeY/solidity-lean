@@ -287,4 +287,75 @@ theorem modifiedKnotF_fieldCall (C : Contract)
   rw [modifiedKnotF_field, callBodyRec_hoist_call]
   rfl
 
+
+/-- All named-argument guards and the reordered request match the actual functional. -/
+theorem modifiedKnotF_named (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String)
+    (ns : List String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.named f ns args)) sc =
+      namedAction C f ns args sc (fun i sc' _ => k i sc') := by
+  change hoistWith C (ElabAgree.callBodyRec C k) (.named f ns args) sc = _
+  have hfold : (liftM (RawExpr.named f ns args).foldConst : ElabM RawExpr) =
+      pure (.named f ns args) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  rw [callBodyRec_hoist_call]
+  unfold namedAction
+  dsimp only
+  by_cases h1 : ((C.structFields f).map (·.1)).isEmpty = true <;>
+    by_cases h2 : (ns.length == ((C.structFields f).map (·.1)).length &&
+      ((C.structFields f).map (·.1)).all ns.contains) = true <;>
+    by_cases h3 : (ns != (C.structFields f).map (·.1) && args.any (·.hasIncDec)) = true <;>
+    simp only [h1, h2, h3, ↓reduceIte] <;> rfl
+
+/-- The certified arm erases to the actual modified functional on certified callbacks. -/
+theorem modifiedKnotF_namedCertified (C : Contract) (k : CertifiedKnot (OutputBound C))
+    (f : String) (ns : List String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C (erase (OutputBound C) k) (.hoist (.named f ns args)) sc =
+      (namedCertified C f ns args sc (fun i sc' _ => k i sc')).val :=
+  modifiedKnotF_named C (erase (OutputBound C) k) f ns args sc
+
+/-- Actual atomic computation is exactly the value of its constructed certificate. -/
+theorem modifiedKnotF_atomicCertified (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : AtomicHoist) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist a.expr) sc = (atomicHoistCertified C a sc).val :=
+  modifiedKnotF_atomicHoist C k a sc
+
+/-- The actual tuple refusal survives certificate erasure as a complete action. -/
+theorem modifiedKnotF_tupleCertified (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.tuple args)) sc = (tupleHoistCertified C args sc).val :=
+  modifiedKnotF_tupleHoist C k args sc
+
+/-- Allocation correspondence needs no recursive output invariant on its callbacks. -/
+theorem modifiedKnotF_allocationCertified (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (.call f args))) sc =
+      (allocationCallCertified C T f args sc (fun i sc' _ => k i sc')).val :=
+  modifiedKnotF_allocationCall C k T f args sc
+
+/-- Actual unary dispatch retains the structural wrapper and its call routing. -/
+theorem modifiedKnotF_unaryCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : UnOp) (f : String)
+    (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.unop op (.call f args))) sc =
+      unaryCallAction C op f args sc (fun i sc' _ => k i sc') := by
+  change hoistWith C (ElabAgree.callBodyRec C k) (.unop op (.call f args)) sc = _
+  rw [Correctness.Lowering.Sim.hoist_unop C _ op _ (by cases op <;> rfl)]
+  rw [callBodyRec_hoist_call]
+  rfl
+
+/-- The same whole action is retained when smaller callbacks carry certificates. -/
+theorem modifiedKnotF_unaryCertified (C : Contract)
+    (k : (i : ElabV2.Call) → (sc : ElabScope) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i sc action})
+    (op : UnOp) (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C (fun i sc' => (k i sc').val) (.hoist (.unop op (.call f args))) sc =
+      (unaryCallCertified C op f args sc (fun i sc' _ => k i sc')).val :=
+  modifiedKnotF_unaryCall C (fun i sc' => (k i sc').val) op f args sc
+
 end Solidity.ModifiedCallbackClosureV2

@@ -1,3 +1,4 @@
+import Solidity.Correctness.Panic.Capture
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
@@ -701,5 +702,269 @@ example [FreshNames] (C : Contract) (P : SProg C) (f g : String) (args : List Ra
   intro sc st memo out st' memo' h
   cases h
   exact Nat.le_refl _
+
+
+namespace Named
+private def C0 : Contract := {vars := [], structs := [("S", "Pair")]}
+private def expectedRequest : RawExpr → Bool
+  | .call "S" [.num 2, .num 1] => true
+  | _ => false
+private def observer (P : SProg C0) : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C0)
+  | .hoist e => fun sc st memo =>
+      if expectedRequest e then
+        .ok (((P, .bool sc.unchecked), ([], st.2 + 1)),
+          {memo with starts := ("named", st.2) :: memo.starts})
+      else .error "incorrect named request"
+  | _ => throw "incorrect named request"
+
+/-- Actual step reorders the complete argument list and preserves callback effects. -/
+example [FreshNames] (P : SProg C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P))).hoistCall
+      (.named "S" ["b", "a"] [.num 1, .num 2]) sc st memo =
+      .ok (((P, .bool sc.unchecked), ([], st.2 + 1)),
+        {memo with starts := ("named", st.2) :: memo.starts}) := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P)))
+    (.hoist (.named "S" ["b", "a"] [.num 1, .num 2])) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_named]
+  simp [namedAction, C0, Contract.structFields, Contract.structName?,
+    Semantics.structDef, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any, observer, expectedRequest] <;> rfl
+
+/-- The descended ordinary-call callback's exact error survives the valid guards. -/
+example [FreshNames] (err : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 (allocationFailure C0 err)).hoistCall
+      (.named "S" ["a", "b"] [.num 1, .num 2]) sc st memo = .error err := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 (allocationFailure C0 err))
+    (.hoist (.named "S" ["a", "b"] [.num 1, .num 2])) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_named]
+  simp [namedAction, C0, Contract.structFields, Contract.structName?,
+    Semantics.structDef, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any] <;> rfl
+
+/-- Reordered effectful arguments are refused before any arbitrary callback. -/
+example [FreshNames] (k : UncheckedPublicEntryV2.Callbacks C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 k).hoistCall
+      (.named "S" ["b", "a"] [.incDec .postInc (.name "x"), .num 2]) sc st memo =
+      .error "S({…}): an argument with an effect, out of the members' order" := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 k)
+    (.hoist (.named "S" ["b", "a"] [.incDec .postInc (.name "x"), .num 2])) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_named]
+  simp [namedAction, C0, Contract.structFields, Contract.structName?,
+    Semantics.structDef, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any] <;> rfl
+/-- The stateful named-request observer constructs its own output certificate. -/
+private def certifiedObserver (P : SProg C0) : CertifiedKnot (OutputBound C0) := by
+  intro i sc
+  refine ⟨observer P i sc, ?_⟩
+  cases i with
+  | stmt => trivial
+  | callRet => trivial
+  | hoist e =>
+    intro _ st memo out st' memo' run
+    change observer P (.hoist e) sc st memo = .ok ((out, st'), memo') at run
+    unfold observer at run
+    dsimp only at run
+    split at run
+    · cases run
+      exact ElabCallHeight.height_pos _
+    · cases run
+
+/-- The certified constructor preserves the actual reordered callback's effects. -/
+example (P : SProg C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (namedCertified C0 "S" ["b", "a"] [.num 1, .num 2] sc
+      (fun i sc' _ => certifiedObserver P i sc')).val st memo =
+      .ok (((P, .bool sc.unchecked), ([], st.2 + 1)),
+        {memo with starts := ("named", st.2) :: memo.starts}) := by
+  change namedAction C0 "S" ["b", "a"] [.num 1, .num 2] sc
+    (fun i sc' _ => observer P i sc') st memo = _
+  simp [namedAction, C0, Contract.structFields, Contract.structName?,
+    Semantics.structDef, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any, observer, expectedRequest] <;> rfl
+
+/-- The actual functional inherits the internally constructed output certificate. -/
+example [FreshNames] (P : SProg C0) (sc : ElabScope) :
+    OutputBound C0 (.hoist (.named "S" ["b", "a"] [.num 1, .num 2])) sc
+      (toKnot C0 (UncheckedPublicEntryV2.step C0
+        (fromKnot C0 (erase (OutputBound C0) (certifiedObserver P))))
+        (.hoist (.named "S" ["b", "a"] [.num 1, .num 2])) sc) := by
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_namedCertified]
+  exact (namedCertified C0 "S" ["b", "a"] [.num 1, .num 2] sc
+    (fun i sc' _ => certifiedObserver P i sc')).property
+
+end Named
+
+namespace CertifiedLeaves
+
+/-- Packaging an atomic action preserves its complete returned value and both states. -/
+example (C : Contract) (a : AtomicHoist) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (atomicHoistCertified C a sc).val st memo = .ok ((([], a.expr), st), memo) := rfl
+
+/-- The actual public functional carries the internally constructed atomic certificate. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (a : AtomicHoist) (sc : ElabScope) :
+    OutputBound C (.hoist a.expr) sc
+      (toKnot C (UncheckedPublicEntryV2.step C k) (.hoist a.expr) sc) := by
+  rw [step_correspondence, modifiedKnotF_atomicCertified]
+  exact (atomicHoistCertified C a sc).property
+
+/-- A tuple certificate does not turn the production refusal into success. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).hoistCall (.tuple args) sc st memo =
+      .error "a tuple is the right-hand side of a tuple assignment or of a `return`" := by
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.tuple args)) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_tupleCertified]
+  rfl
+
+/-- Packaging retains size-callback error priority over the invalid allocation type. -/
+example [FreshNames] (C : Contract) (err f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (allocationCallCertified C (.named "uint") f args sc
+      (fun i sc' _ => toKnot C (allocationFailure C err) i sc')).val st memo = .error err := rfl
+
+/-- Actual allocation establishes its output certificate for arbitrary callbacks. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (T : RawTy) (f : String) (args : List RawExpr) (sc : ElabScope) :
+    OutputBound C (.hoist (.newArr T (.call f args))) sc
+      (toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.newArr T (.call f args))) sc) := by
+  rw [step_correspondence, modifiedKnotF_allocationCertified]
+  exact (allocationCallCertified C T f args sc (fun i sc' _ => toKnot C k i sc')).property
+
+end CertifiedLeaves
+
+namespace Unary
+
+private def expectedRequest : RawExpr → Bool
+  | .call "source" [.num 7] => true
+  | _ => false
+
+private def observer (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist e => fun sc st memo =>
+      if expectedRequest e then
+        .ok (((P, .bool sc.unchecked), ([], st.2 + 1)),
+          {memo with starts := ("unary", st.2) :: memo.starts})
+      else .error "unexpected unary operand"
+  | _ => throw "unexpected unary operand"
+
+/-- Actual unary dispatch requests the exact source call before its suffix. -/
+example [FreshNames] (C : Contract) (P : SProg C)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (observer C P))).hoistCall
+      (.unop .not (.call "source" [.num 7])) sc st memo =
+      .ok (((P, .unop .not (.bool sc.unchecked)), ([], st.2 + 1)),
+        {memo with starts := ("unary", st.2) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (observer C P)))
+    (.hoist (.unop .not (.call "source" [.num 7]))) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_unaryCall]
+  simp [unaryCallAction, unaryWithOperand, observer, expectedRequest, narrowCapture, checkedNarrow?,
+    ctx, get, getThe, MonadStateOf.get,
+    bind, ReaderT.bind, StateT.bind, Except.bind, pure, ReaderT.pure, StateT.pure, Except.pure]
+  change (Except.ok (((P ++ [], .unop .not (.bool sc.unchecked)), ([], st.2 + 1)),
+    {memo with starts := ("unary", st.2) :: memo.starts}) :
+    Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo)) = _
+  rw [List.append_nil]
+
+/-- Operand errors propagate through actual dispatch before narrow capture. -/
+example [FreshNames] (C : Contract) (err f : String) (op : UnOp)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (.unop op (.call f args)) sc st memo = .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (.unop op (.call f args))) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_unaryCall]
+  rfl
+
+private def certifiedObserver (C : Contract) (P : SProg C) :
+    CertifiedKnot (OutputBound C) := by
+  intro i sc
+  refine ⟨observer C P i sc, ?_⟩
+  cases i with
+  | stmt => trivial
+  | callRet => trivial
+  | hoist e =>
+    intro _ st memo out st' memo' run
+    change observer C P (.hoist e) sc st memo = .ok ((out, st'), memo') at run
+    unfold observer at run
+    dsimp only at run
+    split at run
+    · cases run
+      exact ElabCallHeight.height_pos _
+    · cases run
+
+/-- The actual functional inherits the observer's internally derived certificate. -/
+example [FreshNames] (C : Contract) (P : SProg C) (op : UnOp) (sc : ElabScope) :
+    OutputBound C (.hoist (.unop op (.call "source" [.num 7]))) sc
+      (toKnot C (UncheckedPublicEntryV2.step C
+        (fromKnot C (erase (OutputBound C) (certifiedObserver C P))))
+        (.hoist (.unop op (.call "source" [.num 7]))) sc) := by
+  rw [step_correspondence, toKnot_fromKnot]
+  unfold erase
+  rw [modifiedKnotF_unaryCertified]
+  exact (unaryCallCertified C op "source" [.num 7] sc
+    (fun i sc' _ => certifiedObserver C P i sc')).property
+
+end Unary
+
+namespace UnaryCapture
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+private def C0 : Contract := { vars := [] }
+private def observer : UncheckedPublicEntryV2.Callbacks C0 where
+  hoistCall := fun e sc st memo => match e with
+    | .call "signed" [] => .ok ((([], .name "x"), ([("x", .val .int 8)], 7)),
+        {memo with starts := ("signed", if sc.unchecked then st.2 + 1 else st.2) :: memo.starts})
+    | _ => .error "unexpected signed operand"
+  statement := fun _ => throw "unexpected signed statement"
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected signed call-return"
+
+private def expectedProg : SProg C0 :=
+  [.of [(.user "x", .val .int)]
+      (.declLocal .int (.fresh "se" 7) (some (.unop .neg rfl rfl (.simple (.local .here))))),
+    .of [(.fresh "se" 7, .val .int), (.user "x", .val .int)]
+      (.require (Checked.andB
+        (Checked.cmpI .le rfl rfl (Checked.litI (-128) (by decide)) (.simple (.local .here)))
+        (Checked.cmpI .le rfl rfl (.simple (.local .here)) (Checked.litI 127 (by decide)))))]
+
+/-- Actual unary dispatch emits this exact negation capture and signed range
+guard, retaining operand memo effects and advancing the fresh counter. -/
+theorem capturedNegation (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 observer).hoistCall
+      (.unop .neg (.call "signed" [])) {funs := []} st memo =
+      .ok (((expectedProg, .name "tmp7"), ([("tmp7", .val .int 8), ("x", .val .int 8)], 8)),
+        {memo with starts := ("signed", st.2) :: memo.starts}) := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 observer)
+    (.hoist (.unop .neg (.call "signed" []))) {funs := []} st memo = _
+  rw [step_correspondence, modifiedKnotF_unaryCall]
+  unfold expectedProg
+  have value : check C0 [(.user "x", .val .int)] .int (.unop .neg (.name "x")) =
+      .ok (.unop .neg rfl rfl (.simple (.local .here))) := by
+    rw [check, checkVia, synth, synth] <;> first | rfl | simp
+  have condition := Correctness.Panic.int_narrow_condition_check (C := C0) [(.user "x", .val .int)] "tmp7" 8 (by decide) (by decide)
+  simp only [unaryCallAction, unaryWithOperand, toKnot, observer, narrowCapture,
+    ctx, nctx, checkIn, bind, ReaderT.bind, StateT.bind, pure, ReaderT.pure,
+    StateT.pure, get, getThe, MonadStateOf.get, StateT.get,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift, Except.bind, Except.pure]
+  rw [show checkedNarrow? C0 [("x", .val .int 8)] (.unop .neg (.name "x")) =
+    some (.int, 8) from rfl]
+  simp only [bind, ReaderT.bind, StateT.bind, pure, ReaderT.pure, StateT.pure,
+    StateT.get, Except.bind, Except.pure]
+  have context : ECtx.toNCtx [("x", .val .int 8)] = [(.user "x", .val .int)] := by decide
+  rw [context, value]
+  simp only [narrowCheck, bind, nctx, checkIn, pure, get, getThe, MonadStateOf.get,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift]
+  simp only [captureAs, freshCapture, declare, bind, ReaderT.bind, StateT.bind,
+    pure, ReaderT.pure, StateT.pure, get, getThe, MonadStateOf.get, StateT.get,
+    set, MonadStateOf.set, StateT.set, Except.bind, Except.pure,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift, ElabM.lift, StateT.lift, checkFresh]
+  have spelling : toString (Var.fresh "se" 7) = "tmp7" := rfl
+  have fresh : ((Semantics.lookupBy "tmp7" [("x", LocalTy.val .int 8)]).isSome ||
+    (C0.rootType "tmp7").isSome) = false := by decide
+  simp only [spelling, fresh, Bool.false_eq_true, ↓reduceIte,
+    show ¬256 ≤ 8 by decide, bind, ReaderT.bind, StateT.bind, pure, ReaderT.pure,
+    StateT.pure, StateT.get, Except.bind, Except.pure]
+  have capturedContext : ECtx.toNCtx [("tmp7", .val .int 8), ("x", .val .int 8)] =
+    [(Var.ofName "tmp7", .val .int), (.user "x", .val .int)] := by decide
+  rw [capturedContext, condition]
+  rfl
+
+end UnaryCapture
 
 end Solidity.ModifiedCallbackClosureV2.Controls

@@ -382,4 +382,137 @@ def fieldCallCertified [FreshNames] (C : Contract) (f g : String)
   intro _ st memo out st' memo' run
   exact result sc st memo out st' memo' run
 
+/-- The complete named-argument arm, with all guards and internal request descent. -/
+def namedAction (C : Contract) (f : String) (ns : List String) (args : List RawExpr)
+    (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.named f ns args)) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.named f ns args)) := do
+  let flds := (C.structFields f).map (·.1)
+  if flds.isEmpty then
+    throw s!"{f}(\{…}): {f} is not a struct or a function declared before this one"
+  unless ns.length == flds.length && flds.all ns.contains do
+    throw s!"{f}(\{…}) names each member of {f} once: {flds}"
+  if ns != flds && args.any (·.hasIncDec) then
+    throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
+  recur (.hoist (.call f (flds.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by
+      simpa only [flds, List.map_map, Function.comp_def] using
+        ElabCallHeight.named_request_lt C f ns args)))
+
+/-- Named-argument execution constructs its certificate from the selected child.
+The three production refusals remain complete error actions. -/
+def namedCertified (C : Contract) (f : String) (ns : List String) (args : List RawExpr)
+    (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.named f ns args)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i sc' action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.named f ns args)) //
+      OutputBound C (.hoist (.named f ns args)) sc action} := by
+  refine ⟨namedAction C f ns args sc (fun i sc' h => (recur i sc' h).val), ?_⟩
+  let request := RawExpr.call f (((C.structFields f).map (·.1)).map fun g =>
+    (Semantics.lookupBy g (ns.zip args)).getD (.num 0))
+  have smaller : ElabCallHeight.height request <
+      ElabCallHeight.height (.named f ns args) := by
+    simpa only [request, List.map_map, Function.comp_def] using
+      ElabCallHeight.named_request_lt C f ns args
+  let child := recur (.hoist request) sc (ElabV2.rank_hoist C sc (Or.inl smaller))
+  intro _ st memo out st' memo' run
+  by_cases h0 : ((C.structFields f).map (·.1)).isEmpty = true <;>
+    by_cases h1 : (ns.length == ((C.structFields f).map (·.1)).length &&
+      ((C.structFields f).map (·.1)).all ns.contains) = true <;>
+    by_cases h2 : (ns != (C.structFields f).map (·.1) && args.any (·.hasIncDec)) = true
+  all_goals simp only [namedAction, h0, h1, h2, Bool.false_eq_true, ↓reduceIte, pure_bind] at run
+  all_goals first
+    | (solve | cases run)
+    | exact Nat.le_trans (child.property sc st memo out st' memo'
+        run)
+        (Nat.le_of_lt smaller)
+
+/-- Actual atomic leaves construct their certificates without recursive callbacks. -/
+def atomicHoistCertified (C : Contract) (a : AtomicHoist) (sc : ElabScope) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist a.expr) //
+      OutputBound C (.hoist a.expr) sc action} :=
+  ⟨atomicHoistAction C a, fun _ st memo out st' memo' run =>
+    atomicHoistAction_height C a st st' memo memo' out run⟩
+
+/-- The actual refusal is retained; only its successful-output obligation is vacuous. -/
+def tupleHoistCertified (C : Contract) (args : List RawExpr) (sc : ElabScope) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.tuple args)) //
+      OutputBound C (.hoist (.tuple args)) sc action} :=
+  ⟨tupleHoistAction C args, fun _ st memo out st' memo' run =>
+    tupleHoistAction_height C args st st' memo memo' out run⟩
+
+/-- Allocation constructs a name, so its certificate needs no size-output bound.
+The actual smaller call and all its effects/errors are retained in the value. -/
+def allocationCallCertified [FreshNames] (C : Contract) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.newArr T (.call f args))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.newArr T (.call f args))) //
+      OutputBound C (.hoist (.newArr T (.call f args))) sc action} := by
+  refine ⟨allocationCallAction C T f args sc recur, ?_⟩
+  let child := recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))
+  intro _ st memo out st' memo' run
+  have height := allocationWithSize_height C T (fun _ => child)
+    sc st memo out st' memo' run
+  rw [height]
+  exact ElabCallHeight.height_pos _
+
+/-- Actual unary suffix, retaining operand effects before narrow capture. -/
+def unaryWithOperand [FreshNames] (C : Contract) (op : UnOp)
+    (operand : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  let (P, a) ← operand
+  let (Q, e) ← narrowCapture C (.unop op a)
+  pure (P ++ Q, e)
+
+/-- The unary suffix composes the actual operand and narrow-capture bounds. -/
+theorem unaryWithOperand_height [FreshNames] (C : Contract) (op : UnOp)
+    (a : RawExpr) (operand : ElabM (SProg C × RawExpr))
+    (bound : ElabControlProof.Obs operand
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height a)) :
+    ElabControlProof.Obs (unaryWithOperand C op operand)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.unop op a)) := by
+  unfold unaryWithOperand
+  with_reducible apply ElabControlProof.obs_bind bound
+  rintro ⟨P, a'⟩ ha
+  with_reducible apply ElabControlProof.obs_bind (ElabCallHeight.narrowCapture_height_bound C (.unop op a'))
+  rintro ⟨Q, e⟩ he
+  apply ElabControlProof.obs_pure
+  exact Nat.le_trans he (Nat.add_le_add_left ha 1)
+
+/-- A call operand is requested once at the original reader with internal descent. -/
+def unaryCallAction [FreshNames] (C : Contract) (op : UnOp) (f : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.unop op (.call f args))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.unop op (.call f args))) :=
+  unaryWithOperand C op (fun _ => recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
+
+/-- Erasure keeps the unary action; the smaller callback constructs its certificate. -/
+def unaryCallCertified [FreshNames] (C : Contract) (op : UnOp) (f : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.unop op (.call f args))) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i sc' action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.unop op (.call f args))) //
+      OutputBound C (.hoist (.unop op (.call f args))) sc action} := by
+  refine ⟨unaryCallAction C op f args sc (fun i sc' h => (recur i sc' h).val), ?_⟩
+  let child := recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))
+  have result := unaryWithOperand_height C op (.call f args)
+    (fun _ => child.val) child.property
+  intro _ st memo out st' memo' run
+  exact result sc st memo out st' memo' run
+
 end Solidity.ModifiedCallbackClosureV2
