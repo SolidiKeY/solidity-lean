@@ -320,6 +320,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
 | `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
 | `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
+| `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
+| `Examples/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Examples/ValidatorsExercised/JsonFields.lean` | [f1e-json-fields.md](frontend.d/f1e-json-fields.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/RationalParse.lean` | [f1e-rational-parse-literals.md](frontend.d/f1e-rational-parse-literals.md) |  |
