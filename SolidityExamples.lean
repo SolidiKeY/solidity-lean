@@ -569,6 +569,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.Exhaustion
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStaticLiteralReadSync
 import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
@@ -644,7 +645,9 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 import Solidity.Examples.Lowering.Total.PrefixProjection
