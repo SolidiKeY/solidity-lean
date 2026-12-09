@@ -708,6 +708,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInf
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Literal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Modular
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.NonScalar
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Registered
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
