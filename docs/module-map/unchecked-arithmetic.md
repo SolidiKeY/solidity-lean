@@ -532,6 +532,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean` | [w3l-lowered-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-lowered-loop-iteration-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/BoundaryV2.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |

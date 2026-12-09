@@ -636,6 +636,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
