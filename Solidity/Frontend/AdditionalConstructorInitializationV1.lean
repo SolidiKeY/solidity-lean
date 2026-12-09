@@ -1,6 +1,7 @@
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.Logic
 import Solidity.Calculus.RefInputs
+import Solidity.Calculus.Problem
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
@@ -188,5 +189,19 @@ def postcondition {Γ : Ctx} (layout : Layout C)
             (.app2 (.at .map) (.app0 (.root "allowance" layout.allowance))
               (.pvV (.there .here))) (.pvV .here)))
           (.app0 (.lit ⟨0, rfl⟩)))))))))
+
+/-- The approved execution suffix: snapshot, unchanged deployment update, then
+one diamond execution with the combined postcondition. This is not a closed
+constructor obligation: exact captured input binders and call precondition must
+still surround it, and the producer must supply the unchanged imported call. -/
+def execution {Γout : Ctx} (layout : Layout C)
+    (P : Prog C Inputs Γout) : Fml C Inputs :=
+  let weakened := P.wk (.drop (.drop .refl))
+  let keepInput := Thin.ofExt weakened.2.2.ext
+  .upd .diamond (ghostUpdate layout)
+    (.upd .diamond (Problem.deployUpd C)
+      (.modal .diamond weakened.2.2 .nil
+        (postcondition layout (Idx.wk keepInput .here)
+          (Idx.wk keepInput (.there .here)))))
 
 end Solidity.Frontend.AdditionalConstructorInitializationV1
