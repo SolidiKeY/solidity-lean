@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | Complete source and intrinsic result equations for `{ … }`, `unchecked { … }` and `checked(o) { … }`: scope close and local drop, frame mode restored, exact failure payloads, guard halts per `OFMode`, exhaustion versus divergence; bodies enter as named result hypotheses. |
+| `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | Shadowing nested block, wrapping unchecked sum, failing checked sum and guard, ignoring-mode exhaustion and scope, body failure leaving a block. |
