@@ -1,7 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.CarrierCoherence
 
-/-! Kernel-checked controls for the H7462 coherent local-carrier reading.
-The fixtures are the unchanged ones of `Concrete.lean` (`V2.CarrierCoherence`). -/
+/-! Kernel-checked controls for the H7462 coherent local-carrier reading. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.CarrierCoherence
 open Solidity.Correctness.Lowering.Total
 open Solidity.Correctness.Lowering.Total.Decode.FullDomain
@@ -80,8 +79,10 @@ example (refs : Refs) (E : Source.Env) (scope : Option String) (p : PrimTy)
     slotCoherent refs E scope ⟨scalarRequest p, entries⟩ .caller 0 row =
       LocalReading.slot refs E scope ⟨scalarRequest p, entries⟩ .caller 0 row ∧
     Binding (.val p 256 []) (Source.Agreement.sourceTy p) := by
-  have hs := slotCoherent_frozen refs E scope ⟨scalarRequest p, entries⟩ .caller 0 row
-    [("b", .val p 256 [])] "b" _ _ rfl rfl rfl
+  have hs := slotCoherent_agrees refs E scope ⟨scalarRequest p, entries⟩ .caller 0 row
+    [("b", .val p 256 [])] "b" _ _ rfl rfl
+    (LocalReading.slot_frozen refs E scope _ .caller 0 row _ "b" _ _ rfl rfl rfl)
+    (frozen_binding rfl)
   exact ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, hs,
     hs.trans (slotCoherent_slot refs E scope _ .caller 0 row _ hs).symm,
     frozen_binding rfl⟩
@@ -209,10 +210,10 @@ theorem not_binding (m : Source.Mutability) :
 example (E : Source.Env) (scope : Option String) (m : Source.Mutability) :
     (input m).request.Succeeds ∧
     readCoherent (refsTo .bool) E scope (input m) .caller 0 0 = some (output .bool m) ∧
-    ¬ Binding (output .bool m).original (output .bool m).ty :=
-  ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline request rfl rfl⟩,
-    (readCoherent_eq_some _ E scope _ .caller 0 0 _).mpr ⟨read E scope .bool m, rfl⟩,
-    not_binding m⟩
+    ¬ Binding (.val .uint 256 (output .bool m).original.shape) (output .bool m).ty := by
+  have hc := (readCoherent_eq_some _ E scope _ .caller 0 0 _).mpr ⟨read E scope .bool m, rfl⟩
+  exact ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline request rfl rfl⟩, hc,
+    mt (readCoherent_binding_iff _ E scope _ .caller 0 0 _ hc).2.mpr (not_binding m)⟩
 
 end Residual
 
