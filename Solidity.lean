@@ -4351,6 +4351,8 @@ import Solidity.Source.HorizonFuel
 import Solidity.Source.HorizonGrow
 import Solidity.Source.Infer
 import Solidity.Source.InferHelpers
+import Solidity.Source.InferV2.Udvt
+import Solidity.Source.InferV2.UdvtTyping
 import Solidity.Source.Inheritance
 import Solidity.Source.InlineExamples
 import Solidity.Source.Ledger
