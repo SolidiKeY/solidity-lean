@@ -2612,6 +2612,7 @@ import Solidity.Correctness.Lowering.Total.ReferenceStateDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStatePlacement
 import Solidity.Correctness.Lowering.Total.Relation
 import Solidity.Correctness.Lowering.Total.SemanticAdapter
+import Solidity.Correctness.Lowering.Total.SemanticAdapter.Stage1
 import Solidity.Correctness.Lowering.Total.Spells
 import Solidity.Correctness.Lowering.Total.StructDecode
 import Solidity.Correctness.Lowering.Total.StructRows

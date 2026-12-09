@@ -98,6 +98,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Spells.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
 | `Correctness/Lowering/Total/Boundary.lean` | [e2b-loops-producer.md](unchecked-arithmetic.d/e2b-loops-producer.md) |  |
+| `Correctness/Lowering/Total/SemanticAdapter/Stage1.lean` | [e2b-loops-stage1-contract.md](unchecked-arithmetic.d/e2b-loops-stage1-contract.md) |  |
+| `Examples/Lowering/Total/SemanticAdapter/Stage1.lean` | [e2b-loops-stage1-contract.md](unchecked-arithmetic.d/e2b-loops-stage1-contract.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/MetadataOwnerLaws.lean` | [e2b-metadata-owner-enumeration-laws.md](unchecked-arithmetic.d/e2b-metadata-owner-enumeration-laws.md) |  |
 | `Examples/Lowering/Total/FullDomain/MetadataOwnerLaws.lean` | [e2b-metadata-owner-enumeration-laws.md](unchecked-arithmetic.d/e2b-metadata-owner-enumeration-laws.md) |  |
 | `Correctness/Lowering/Total/ObservationRefinement.lean`, `Examples/Lowering/Total/ObservationRefinement.lean` | [e2b-observation-refinement.md](unchecked-arithmetic.d/e2b-observation-refinement.md) |  |
