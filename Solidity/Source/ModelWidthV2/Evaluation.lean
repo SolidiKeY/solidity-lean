@@ -27,17 +27,6 @@ theorem evalSourceInteger_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.In
       let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
       (result.map legacyRValue, post) := rfl
 
-/-- The extra pair horizon and child order match the native Source pair step. -/
-def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
-    (left : Nat → Source.EM E Γ α) (right : Nat → Source.EM E Γ β) :
-    Source.EM E Γ (α × β) :=
-  match fuel with
-  | 0 => Source.EM.halt .timeout
-  | n + 1 => match pipeline with
-    | .legacy => do let y ← right n; let x ← left n; pure (x, y)
-    | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
-
 /-- Ordinary constructors retain Source's horizon and calldata wrapper. -/
 def carrierStep {E : Source.Env} {Γ : Source.RCtx} (τ : Source.STy)
     (known : Bool) (fuel : Nat)
@@ -57,6 +46,7 @@ def evalCarrier {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat
     Source.EM E (eraseCtx Γ) (Source.RVal E.layout τ.erase) :=
   match e with
   | .legacy e => transportAction (eraseCtx_source _).symm (Source.evalE G F fuel e plan known)
+  | .embed selection inner => selection.lift (evalCarrier G F fuel inner plan known)
   | .fromSourceInteger a => mapCarrierResult legacyRValue (evalCarrier G F fuel a plan known)
   | .local i => carrierStep _ known fuel fun _ => do
       return .val ((← Source.EM.locals).get i.erase)
@@ -1481,5 +1471,17 @@ theorem evalCarrier_signedLogicalShiftRight_nat_model {E : Source.Env} {Γ : Ctx
           simp only [hk, Shift.toSource] at run
           change _ = ((Source.shiftVal F.checked .shr count x).map Source.RVal.val, post) at run
           rw [hs] at run; exact run
+
+/-- Exact-type context embedding is administrative: it preserves fuel, actual
+errors and complete global post-state, writing back only selected local slots. -/
+theorem evalCarrier_embed_run {E : Source.Env} {Γ Δ : Ctx} {τ : Ty}
+    (selection : Embedding Γ Δ) (inner : Expr E Γ τ)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (state : Source.St E) :
+    (evalCarrier G F fuel (.embed selection inner) plan known).run (outer, state) =
+      let (result, (post, state')) :=
+        (evalCarrier G F fuel inner plan known).run (selection.project outer, state)
+      (result, (selection.writeback outer post, state')) := rfl
 
 end Solidity.Source.ModelWidthV2

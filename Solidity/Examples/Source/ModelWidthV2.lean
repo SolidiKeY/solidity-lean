@@ -1178,4 +1178,38 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms evalCarrier_signedLogicalShiftRight_nat_model
 
+/-- A legacy constant can be evaluated inside a mixed model context without
+exposing its model-width slot to legacy indices. The other child retains its write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.shift .shr (.assign .here (.integer (.int (-201) (by decide))))
+        (.embed (.skip .nil) (.legacy (E := E) (Γ := [])
+          (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int))))) (by decide))).run
+      (.cons v .nil, state) =
+        (.ok (.val (.int 0 (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- Positional embedding writes the selected duplicate-typed slot only. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (first second : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7, uint7]) G F 8
+      (.embed (.skip (.keep .nil))
+        (.assign .here (.integer (.int 200 (by decide)))))).run
+      (.cons first (.cons second .nil), state) =
+        (.ok (.val (.int 200 (by decide))), (.cons first (.cons (.int 200 (by decide)) .nil), state)) := rfl
+
+/-- Failure still writes back the selected slot while preserving the skipped slot. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (first second : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7, uint7]) G { F with checked := true } 10
+      (.embed (.skip (.keep .nil))
+        (.unary .neg (.assign .here (.integer (.int 200 (by decide))))))).run
+      (.cons first (.cons second .nil), state) =
+        (.error (.revert (Solidity.Source.panicData .arithmetic)),
+          (.cons first (.cons (.int 200 (by decide)) .nil), state)) := rfl
+
+#print axioms evalCarrier_embed_run
+
 end Solidity.Examples.Source.ModelWidthV2

@@ -27,12 +27,22 @@ def Idx.erase {Γ : Ctx} {τ : Ty} : Idx Γ τ → Source.Idx (eraseCtx Γ) τ.e
   | .here => .here
   | .there i => .there i.erase
 
+/-- An order-preserving selection of exactly typed slots. Erased type equality
+cannot be used to select a model-width slot as a legacy slot. -/
+inductive Embedding : Ctx → Ctx → Type where
+  | nil : Embedding [] []
+  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
+  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
+
 /-- Intrinsic review prototype with explicit legacy integer embedding.
 The context index prevents legacy effects from accessing model-width slots
 through a width-forgetting cast. Model assignments use the exact new index. -/
 inductive Expr (E : Source.Env) : Ctx → Ty → Type where
   | legacy {Γ : Source.RCtx} {τ : Source.STy} (e : Source.RExpr E Γ τ) :
       Expr E (Γ.map Ty.source) (.source τ)
+  /-- Exact-type context selection; no inverse from erased types is admitted. -/
+  | embed {Γ Δ : Ctx} {τ : Ty} (selection : Embedding Γ Δ)
+      (e : Expr E Γ τ) : Expr E Δ τ
   | local {Γ : Ctx} {τ : Ty} (i : Idx Γ τ) : Expr E Γ τ
   | integer {Γ : Ctx} {t : Integer} (v : Value E.layout (.integer t)) :
       Expr E Γ (.integer t)
@@ -64,13 +74,6 @@ Evaluation and state transport for this embedding remain separate obligations. -
 def liftTyped {C : Source.Ctx} {e : Source.Syn .expr} {τ : Source.STy}
     (d : Source.Typed C e τ) : Expr C.env (C.tys.map Ty.source) (.source τ) :=
   .legacy d.toR
-
-/-- An order-preserving selection of exactly typed slots. Erased type equality
-cannot be used to select a model-width slot as a legacy slot. -/
-inductive Embedding : Ctx → Ctx → Type where
-  | nil : Embedding [] []
-  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
-  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
 
 namespace Embedding
 
@@ -478,5 +481,16 @@ def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
   ExceptT.mk fun initial =>
     let (result, post) := m.run initial
     (result.map f, post)
+
+/-- The extra pair horizon and child order match the native Source pair step. -/
+def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
+    (left : Nat → Source.EM E Γ α) (right : Nat → Source.EM E Γ β) :
+    Source.EM E Γ (α × β) :=
+  match fuel with
+  | 0 => Source.EM.halt .timeout
+  | n + 1 => match pipeline with
+    | .legacy => do let y ← right n; let x ← left n; pure (x, y)
+    | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
 
 end Solidity.Source.ModelWidthV2
