@@ -315,6 +315,10 @@ theorem descent_step (p : Pipeline) (k d : Nat) (b : Bool) (input : Bytes)
   rw [descent, run_bind]
   rfl
 
+theorem run_attempt {α : Type} (m : EM environment [] α)
+    (x : Locals environment.layout [] × St environment) :
+    (attempt m).run x = match m.run x with | (r, y) => (.ok r, y) := rfl
+
 /-- The boundary frame's own interface call is refused by the depth guard. -/
 theorem boundary_refusal (p : Pipeline) (b : Bool) (input : Bytes) (n : Nat) :
     (callAddr (global p) (frame 1024 b input) (n + 1) address zero interfaceInput true).run
@@ -338,8 +342,11 @@ theorem dispatch_descent (p : Pipeline) (k d : Nat) (b : Bool) (input : Bytes)
     rw [show 6 * (k + 1) + 20 = (6 * k + 18) + 8 from by omega, dispatch_prefix, run_bind,
       show 6 * k + 18 + 4 = (6 * k + 20) + 2 from by omega,
       self_call_prefix p d (6 * k + 20) b input hd, descent_step, run_bind,
-      ← ih (d + 1) true interfaceInput (by omega)]
-    rfl
+      ← ih (d + 1) true interfaceInput (by omega), run_attempt]
+    generalize (dispatch (global p) (frame (d + 1) true interfaceInput) (6 * k + 20)
+      interfaceInput).run (L0 environment, entry) = t
+    rcases t with ⟨r, y⟩
+    exact (run_bind _ _ _).symm
 
 /-- Root-to-boundary execution and its endpoints, for either pipeline: the
 transaction's exact outcome and final state; its root dispatch as the 1024-level
