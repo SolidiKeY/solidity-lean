@@ -183,6 +183,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/LexicalScope.lean` | [e2b-versioned-decoder-lexical-scope.md](unchecked-arithmetic.d/e2b-versioned-decoder-lexical-scope.md) |  |
 | `Examples/Lowering/Total/LexicalScope.lean` | [e2b-versioned-decoder-lexical-scope.md](unchecked-arithmetic.d/e2b-versioned-decoder-lexical-scope.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/Concrete/Decoder.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [e2b-versioned-full-domain-decoder.md](unchecked-arithmetic.d/e2b-versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Contract.lean` | [e2c-loops-contract-rest.md](unchecked-arithmetic.d/e2c-loops-contract-rest.md) |  |

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete.Decoder
 
 /-! Controls for the fixed concrete full-domain decoder: an unchecked block, a
 nested loop body, an entered callee body and a recursive recorded frame
@@ -88,5 +88,31 @@ example : Concrete.program frozen = Decode.decode frozen := by
   cases h : Decode.decode frozen with
   | none => exact absurd (show (Decode.decode frozen).isSome = true from rfl) (by simp [h])
   | some s => exact Concrete.program_frozen h
+
+/-! The definitional laws at these requests. -/
+
+example : Concrete.program nested = Recursive.caller tables1 (Calls.expr tables1 []) nested :=
+  Concrete.program_caller rfl
+example : Concrete.program nested = (Recursive.decodeV2 tables1 [] nested).1 :=
+  Concrete.program_decodeV2 rfl
+example : Concrete.program entered = (Concrete.declEntry contract recursive).bind
+    (fun e => Recursive.Contextual.body tables1 [] e recursive.body) :=
+  Concrete.program_entered (c := ⟨recursive, [("r", "r1"), ("n", "n1")], false, false,
+    [("r1", .val .uint), ("n1", .val .uint)], [("f", recursive)], 0⟩) rfl
+example {c : CalleeRequest} (h : entered.callee = some c) :
+    Concrete.program entered =
+      Recursive.Contextual.enteredWithLexicalScopes tables1 [] Concrete.contexts entered c :=
+  Concrete.program_entered_lexical h
+example {p : SourceProgram} (h : Concrete.program entered = some p) : p.control = .body :=
+  Concrete.program_entered_control rfl h
+example {e : Recursive.Contextual.Entry} (h : Concrete.declEntry contract recursive = some e) :
+    e.2.1 = .body := Concrete.declEntry_body h
+example : (Concrete.decode entered).2 = Recursive.Contextual.frames tables1 []
+    Concrete.contexts entered entered.input.scope.recs := Concrete.frames_eq entered
+example (rf : RecFrame) : Recursive.Contextual.recorded tables1 [] Concrete.contexts entered rf =
+    (Semantics.lookupBy rf.name [("f", recursive)]).bind (fun d =>
+      (Concrete.declEntry contract d).bind
+        (fun e => Recursive.Contextual.body tables1 [] e d.body)) :=
+  Concrete.recorded_eq entered rf
 
 end Solidity.Examples.Lowering.Total.FullDomain.Concrete
