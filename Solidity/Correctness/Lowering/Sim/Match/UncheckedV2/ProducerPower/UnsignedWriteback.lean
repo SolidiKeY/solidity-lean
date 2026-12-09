@@ -194,4 +194,66 @@ theorem unsigned_assignment_execute [FreshNames] (K : Contract) (names : ECtx)
     cases (TypedPower.value (UnsignedNarrowing.ty width valid)
       (.simple (.local input)) (.simple (.local power))).evalT state <;> rfl
 
+/-- For `unchecked { destination = base ** exponent; }`, the actual unsigned
+preprocessing/assignment receipt returns the wrapped mathematical power after
+placement and execution. Operand reads concern parsed slots, not Source-name
+correspondence; every destination alias and complete prior state is retained. -/
+theorem unsigned_assignment_result [FreshNames] {E : Source.Env}
+    (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth counter : Nat)
+    (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
+    (rows destinationRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (out input power : Idx names.toNCtx.ctx (.val .uint))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .uint))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .uint) = .ok out)
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (rc : ElabRec K) (scope : ElabScope) (memo : CallMemo)
+    (state : State K names.toNCtx.ctx) (bits : Nat)
+    (exponentValid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (x y : Int)
+    (hx : (UnsignedNarrowing.ty width valid).lo ≤ x ∧
+      x ≤ (UnsignedNarrowing.ty width valid).hi)
+    (hy : (UnsignedNarrowing.ty bits exponentValid).lo ≤ y ∧
+      y ≤ (UnsignedNarrowing.ty bits exponentValid).hi)
+    (readBase : TEnv.get input state.env = integerValue (UnsignedNarrowing.ty width valid) x hx)
+    (readExponent : TEnv.get power state.env =
+      integerValue (UnsignedNarrowing.ty bits exponentValid) y hy) :
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    (do
+      let rhs ← narrowPure K true names (.binop .powW (.name base) (.name exponent))
+      elabStmt1With K rc (.assign (.name destination) rhs) scope (names, counter) memo :
+        Except String ((SProg K × (ECtx × Nat)) × CallMemo)).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = (do
+      fitCheck K names .uint destinationWidth
+        (lowBits width (.binop .powW (.name base) (.name exponent)))
+      let t := UnsignedNarrowing.ty width valid
+      pure (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨state.setLocal out (integerValue t (t.wrap (x^y.toNat)) (t.wrap_mem _)),
+          List.prefix_refl _⟩⟩ : Sigma (Out K state.H))), (names, counter), memo)) := by
+  dsimp only
+  rw [unsigned_assignment_preprocess K names destination base exponent width destinationWidth
+    counter valid rows destinationRows rawBase rawDestination out input power
+    destinationType destinationIndex baseType baseIndex exponentType exponentIndex rc scope memo]
+  have runtime := PowerCaptureTransport.Unsigned.power_run G F st state width valid bits
+    exponentValid out input power x y hx hy readBase readExponent
+  simp only [PowerCaptureTransport.Unsigned.program,
+    PowerCaptureTransport.Unsigned.value_typed width valid] at runtime
+  cases fit : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent))) with
+  | error err => rfl
+  | ok success =>
+    cases success
+    simp only [bind, Except.bind, pure, Except.pure, Except.map]
+    rw [ProducerRing.chain_assignment]
+    simp only [Except.map]
+    rw [runtime]
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
