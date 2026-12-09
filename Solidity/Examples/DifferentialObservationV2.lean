@@ -197,3 +197,45 @@ example (fs : List (Name × Ty)) (v : MFields H fs) :
   decodeMemoryFields_encode fs v
 
 end Solidity.Examples.DifferentialObservationV2.MemoryCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.HeapCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2.Codec
+
+private def R : RefTy := .array (.prim .uint)
+private def H : HTy := [R, R, .array (.ref R), .fixed (.prim .uint) 2]
+private def a : HRef H R := ⟨0, rfl⟩
+private def b : HRef H R := ⟨1, rfl⟩
+private def heap : Heap H :=
+  (⟨[⟨3, by decide⟩], by decide⟩,
+   ⟨[⟨9, by decide⟩], by decide⟩,
+   ⟨[a, a, b], by decide⟩,
+   ⟨[⟨4, by decide⟩, ⟨5, by decide⟩], rfl⟩, ())
+
+-- Two distinct leaf objects, shared IDs and a fixed object all survive.
+example : encodeHeap H heap =
+    [.array [.primitive (.uint 3)], .array [.primitive (.uint 9)],
+     .array [.reference 0, .reference 0, .reference 1],
+     .fixed [.primitive (.uint 4), .primitive (.uint 5)]] := rfl
+example : decodeHeap H (encodeHeap H heap) = some heap := decodeHeap_encode H heap
+example (H : HTy) (heap : Heap H) : decodeHeap H (encodeHeap H heap) = some heap :=
+  decodeHeap_encode H heap
+example (H : HTy) (R : RefTy) (v : MObj H R) :
+    decodeMemoryObject H R (encodeMemoryObject R v) = some v := decodeMemoryObject_encode R v
+example (H : HTy) (Rs : List RefTy) (vs : Objs H Rs) :
+    decodeObjects H Rs (encodeObjects Rs vs) = some vs := decodeObjects_encode Rs vs
+
+-- Object count, shape, length and slot validity are checked independently.
+example : decodeHeap H [] = none := rfl
+example : decodeHeap [] [.array []] = none := rfl
+example : decodeMemoryObject H R (.fixed [.primitive (.uint 3)]) = none := rfl
+example : decodeMemoryObject H (.fixed (.prim .uint) 2)
+    (.fixed [.primitive (.uint 3)]) = none := rfl
+example : decodeMemoryObject H (.array (.ref R)) (.array [.reference 4]) = none := rfl
+example : decodeMemoryObject H (.array (.ref R)) (.array [.reference 2]) = none := rfl
+example : decodeMemoryObject H R (.array [.primitive (.uint (-1))]) = none := rfl
+example : decodeMemoryObject H (.mapping .uint (.prim .uint)) (.array []) = none := rfl
+-- Changing a leaf changes the full capture even without a reference from another object.
+example : encodeHeap [R] (⟨[⟨3, by decide⟩], by decide⟩, ()) ≠
+    encodeHeap [R] (⟨[⟨9, by decide⟩], by decide⟩, ()) := by decide
+
+end Solidity.Examples.DifferentialObservationV2.HeapCodecControls
