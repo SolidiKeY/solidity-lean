@@ -242,6 +242,62 @@ theorem raw_operand_run (E : Source.Env) (names : List String) (scope : Option S
 
 #print axioms raw_operand_run
 
+
+open Solidity.Goals.Shrink.Lowering Solidity.Lowering.V07 in
+/-- Source resolution derives both physical indices in the actual producer and
+its chain placement. The real destination fit check and every elaboration state
+remain in the equation; this helper boundary is not a public-entry receipt. -/
+theorem placed_from_source [FreshNames] (E : Source.Env) (names : List String)
+    (scope : Option String) (locals : ECtx) {srcΓ : Source.RCtx}
+    (m : ContextMap srcΓ locals.toNCtx.ctx) (aligned : Aligned m)
+    (retained : locals.map Prod.fst = names)
+    {operandTy destTy : Source.STy}
+    (operand : Source.Idx srcΓ operandTy) (dest : Source.Idx srcΓ destTy)
+    (a d : String)
+    (ar : E.resolve names scope a = some (.loc operand.toNat))
+    (dr : E.resolve names scope d = some (.loc dest.toNat))
+    (bits destBits counter : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (am dm : List (String × Nat))
+    (ha : Semantics.lookupBy a locals = some (.val .int bits am))
+    (hd : Semantics.lookupBy d locals = some (.val .int destBits dm))
+    (rc : ElabRec C) (sc : ElabScope) (memo : CallMemo) :
+    ∃ input out : Idx locals.toNCtx.ctx (.val .int),
+      m.slot operand = ⟨.val .int,input⟩ ∧ m.slot dest = ⟨.val .int,out⟩ ∧
+      let j := UncheckedNegationProducerV2.start C locals sc d a counter
+      let y := toString (Var.fresh "se" (j+1))
+      let after : ECtx := (y,.val .int bits)::
+        (toString (Var.fresh "se" j),.val .uint 256)::locals
+      UncheckedNegationProducerV2.placedRaw C rc bits d a sc locals counter memo = (do
+        fitCheck C after .int destBits (.name y)
+        pure ((⟨.val .int::.val .uint::locals.toNCtx.ctx,
+          captures (.fresh "se" j) (.fresh "se" (j+1)) out
+            (.unop .toUint rfl rfl (.simple (.local input)))
+            (UncheckedEntryV2.signedWord bits (.binop .subW rfl rfl
+              (.simple (.lit 0 (by decide))) (.simple (.local .here))))⟩,
+          (after,j+2)),memo)) := by
+  have select {τ : Source.STy} (source : Source.Idx srcΓ τ) (name : String)
+      (resolved : E.resolve names scope name = some (.loc source.toNat))
+      (width : Nat) (metadata : List (String × Nat))
+      (found : Semantics.lookupBy name locals = some (.val .int width metadata)) :
+      ∃ i : Idx locals.toNCtx.ctx (.val .int),
+        UncheckedNegationProducerV2.rawFind locals name = some ⟨.val .int width metadata,i⟩ ∧
+        m.slot source = ⟨.val .int,i⟩ := by
+    obtain ⟨i, selected⟩ := UncheckedNegationProducerV2.rawFind_exists locals name _ found
+    have atSource : names.idxOf? name = some source.toNat := by
+      cases Source.Env.resolve_sound resolved with
+      | inLocals j index => exact index
+    have position := UncheckedNegationProducerV2.rawFind_position locals name
+    rw [selected, Option.map_some, retained, atSource] at position
+    exact ⟨i, selected, Total.Simulation.slot_eq_of_toNat (m.slot source).2 i
+      ((aligned.positional source).trans (Option.some.inj position).symm)⟩
+  obtain ⟨input, selectedInput, mappedInput⟩ := select operand a ar bits am ha
+  obtain ⟨out, selectedOutput, mappedOutput⟩ := select dest d dr destBits dm hd
+  refine ⟨input, out, mappedInput, mappedOutput, ?_⟩
+  exact UncheckedNegationProducerV2.placedRaw_run C rc locals d a bits destBits counter
+    valid am dm input out selectedInput selectedOutput sc memo
+
+#print axioms placed_from_source
+
 /-- The actual Source spelling of one primitive local negation assignment. -/
 def sourceExpr (dest operand : String) : Source.Syn .expr :=
   .assign .assign (.ident dest) (.unaryPrefix .neg (.ident operand))
