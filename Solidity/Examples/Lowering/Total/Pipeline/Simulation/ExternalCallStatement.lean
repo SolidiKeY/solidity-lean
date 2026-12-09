@@ -88,8 +88,9 @@ example (xcalls : ExpressionCalls E) (known : Bool) (a : RExpr E Γ (.address tr
   rw [source_send_run, source_send_run, hpay, hrev]; exact ⟨rfl, rfl⟩
 end Source
 
-#print axioms try_self_caught
-#print axioms source_try_run
-#print axioms source_pay_run
+#print axioms try_zero #print axioms try_world_none #print axioms try_world_undecoded
+#print axioms try_self_ok #print axioms try_self_caught #print axioms try_self_halt
+#print axioms source_try_run #print axioms sourceEnter_run #print axioms sourceClause_success_run
+#print axioms sourceClause_bound_run #print axioms source_pay_run
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
