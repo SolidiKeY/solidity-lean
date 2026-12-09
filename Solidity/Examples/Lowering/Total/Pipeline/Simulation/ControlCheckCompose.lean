@@ -5,7 +5,7 @@ model claims, not bytecode or external EVM tests. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 open Solidity.Source
 open Correctness.Lowering.Total.Pipeline.Simulation
-open ControlCheckCompose
+open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 
 variable {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat) (x : EMState E Γ)
   {C : Contract} {Δ : Ctx} (s : State C Δ)
@@ -108,19 +108,33 @@ example :
   · intro h; cases h
   · intro _; exact ⟨[], rfl, rfl⟩
 
+/-- The intrinsic Boolean expression `8 / 0 == 0` fails while reading its operand. -/
+private def badGuard : Solidity.Val C Δ .bool :=
+  .binop .eq (p := .uint) rfl rfl
+    (.binop .div rfl rfl (.simple (.lit 8 rfl)) (.simple (.lit 0 rfl)))
+    (.simple (.lit 0 rfl))
+
+/-- Concrete operand failures compose without identifying timeout and revert. -/
+example :
+    ((evalBuiltin G F 3 .require
+      (.cons (.cond (.bool true) (.bool true) (.bool false)) .nil) (.tuple [])).run x).1 =
+        .error .timeout ∧ Stmt.run s (.require badGuard) = .error .revert :=
+  (check_error_compose G F 0 none true _ badGuard s
+    (fun r t => r.1 = .error .timeout ∧ t = .error .revert) rfl rfl ⟨rfl, rfl⟩).1
+
 /-- A conversion failure and a target guard operand failure retain their exact
-halts, including exhaustion; neither is changed into divergence. -/
+halts, as local propagation obligations; the operand halt is a revert, not exhaustion. -/
 example {τ : STy} (mv : RVal E.layout τ) (y : EMState E Γ)
     (hb : (bytesOfRV F (n + 3) mv).run x = (.error .timeout, y))
-    (g : Solidity.Val C Δ .bool) (hg : g.evalT s = .error .exhausted) (k : TStep C Δ Δ) :
+    (g : Solidity.Val C Δ .bool) (hg : g.evalT s = .error .revert) (k : TStep C Δ Δ) :
     ((do EM.halt (.revert (errorData (← bytesOfRV F (n + 3) mv))) :
       EM E Γ (RVal E.layout (.tuple []))).run x).1 = .error .timeout ∧
-    TRun.seq (OFMode.ignoring.guardStmt g false).runR k s = .error .exhausted := by
+    TRun.seq (OFMode.ignoring.guardStmt g false).runR k s = .error .revert := by
   constructor
   · exact reason_error_compat F n s (fun r (_ : TRes (Solidity.Out C s.H Δ)) =>
-      r.1 = .error .timeout) (t := .error .exhausted) hb rfl
+      r.1 = .error .timeout) (t := .error .revert) hb rfl
   · exact overflow_error_compose .ignoring false g k s ()
-      (fun _ t => t = .error .exhausted) hg rfl
+      (fun _ t => t = .error .revert) hg rfl
 
 /-- Retained versus unretained message payloads remain separated for every
 message, even the empty string. -/
@@ -145,6 +159,13 @@ example (mode : OFMode) (self : Bool) (k : TStep C Δ Δ) :
   ⟨ControlScope.Tgt.guard_pass mode self _ k s rfl,
     ControlScope.Tgt.guard_fail .checking false _ k s rfl,
     ControlScope.Tgt.guard_fail .checking true _ k s rfl⟩
+
+/-- Neither ignoring-mode exhaustion nor divergence matches any Source revert
+payload under the existing exact halt compatibility. -/
+example (d : Roadmap.Bytes) :
+    ¬ ControlAbrupt.Agree.HaltAgrees d .exhausted ∧
+    ¬ ControlAbrupt.Agree.HaltAgrees d .diverge := by
+  cases d <;> simp [ControlAbrupt.Agree.HaltAgrees, THalt.ofData]
 
 /-- Ignoring overflow exhausts and cannot be reclassified as divergence. -/
 example (k : TStep C Δ Δ) :

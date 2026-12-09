@@ -69,6 +69,16 @@ theorem assert_branch_compose {Δ₁ Δ₂ : Ctx} (yes : Prog C Δ Δ₁) (no : 
       (Stmt.run s (.ite v yes no)) := by
   rw [Src.assert_eq G F n plan ck c hc hv, Tgt.ite_eq v yes no s ht]
   cases b <;> first | exact err rfl | exact ok rfl
+/-- The self-call assert also propagates operand errors before branch selection. -/
+theorem assert_branch_error {Δ₁ Δ₂ : Ctx} (yes : Prog C Δ Δ₁) (no : Prog C Δ Δ₂)
+    {x y : EMState E Γ} {h : Halt} {e : THalt}
+    (hc : (evalE G F (n + 1) c plan ck).run x = (.error h, y))
+    (ht : v.evalT s = .error e) (agree : Rel (.error h, y) (.error e)) :
+    Rel ((evalBuiltin G F (n + 3) .assert (.cons c .nil) (.tuple []) plan ck).run x)
+      (Stmt.run s (.ite v yes no)) := by
+  rw [(Src.check_operand G F n plan ck c hc).2, Tgt.guard_operand v yes no s ht]
+  exact agree
+
 /-- Total pairing after a successful Source operand: target read failure and
 both target decisions are explicit. No Boolean agreement is imposed here;
 unmatched pairs must satisfy their own exact local compatibility. -/
