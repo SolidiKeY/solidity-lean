@@ -65,6 +65,17 @@ example : Typed.infer (S.at L) (externalValueSpelling (.ident "x") "get" (Decode
   infer_externalValue_unpayable (dc := receiver) (dv := one) (da := .cons yes .nil) (fd := getDecl)
     ⟨rfl, rfl, rfl⟩ rfl (fun h => nomatch h)
 
+/-- Value-option arity mismatch `x.pay{value: 1}(true)`. -/
+example : Typed.infer (S.at L) (externalValueSpelling (.ident "x") "pay" (Decode.num 1) trueArgs) = none :=
+  infer_externalValue_unselected (dc := receiver) (dv := one) (da := .cons yes .nil) ⟨rfl, rfl, rfl⟩
+    (fun _ h => nomatch h)
+
+/-- The parent consumes the child equation: `bool b = x.get(true)` is accepted at head `b : bool`. -/
+example : ∃ sd, StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
+    (.some (externalSpelling (.ident "x") "get" trueArgs))) = some ⟨("b", .bool) :: L, sd⟩ :=
+  Decode.SuccessfulExpr.Capture.ScalarKind.infer_decl .boolean S L "b"
+    (infer_external (dc := receiver) (da := .cons yes .nil) (r := .bool) ⟨rfl, rfl⟩ rfl rfl)
+
 /-- A tuple return `bool b = x.pair()` is inferred as a tuple and the declaration is refused. -/
 example : STy.ret [.bool, .bool] = .tuple [.bool, .bool] ∧
     StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem .bool) none "b")
@@ -88,6 +99,20 @@ example (T : Decode.Tables) (mt mg : Decode.AnnotatedExpr.Mode) :
     (es := []) (dc := receiver) (da := .cons yes .nil) (fd := getDecl) (ps := [.bool]) (r := .bool)
     rfl rfl rfl rfl ⟨rfl, rfl⟩ rfl rfl mt mg false
   exact ⟨h.1, h.2.1⟩
+
+/-- The same producer fixture yields the inference equation and the receiver slot. -/
+example (T : Decode.Tables) (mt mg : Decode.AnnotatedExpr.Mode) :
+    Typed.infer (S.at L) (externalSpelling (.ident "x") "get" trueArgs) =
+        some ⟨.bool, .extCall (d := getDecl) (ps := [.bool]) (rs := [.bool]) receiver (.cons yes .nil) rfl rfl⟩ ∧
+      (Decode.AnnotatedExpr.Expr.externalCall false ⟨receiver.toR, mt⟩ getDecl rfl
+        ((⟨.const (Q.ofInt 0), fun _ => false⟩ : Decode.AnnotatedExpr.Expr S.env (S.at L).tys _).convert false
+          (.inl (zero_u256 _ _)))
+        ⟨RArgs.convert [.bool] (TypedArgs.cons yes .nil).toR rfl, mg⟩).mode.child 2 = mg := by
+  have h := producer_external (S := S) (L := L) (T := T)
+    (R := [entry (externalSpelling (.ident "x") "get" trueArgs)]) (funs := []) (f := "#ext") (args := [])
+    (es := []) (dc := receiver) (da := .cons yes .nil) (fd := getDecl) (ps := [.bool]) (r := .bool)
+    rfl rfl rfl rfl ⟨rfl, rfl⟩ rfl rfl mt mg false
+  exact ⟨h.2.2.1, h.2.2.2.2.2.2.2.1⟩
 
 /-- Value-option producer: the paid value sits under its conversion at path `[1, 0]`. -/
 example (T : Decode.Tables) (mt mv mg : Decode.AnnotatedExpr.Mode) :

@@ -8,8 +8,11 @@ of a registered external call, the actual `Typed.infer` equation is derived at t
 production-selected context `S.at L` and at `a`'s own predecessor fuel `a.nodes.length`.
 Receiver, value and arguments enter only as explicit local child equations at that fuel
 (`ExternalChildren`, `ExternalValueChildren`); the root equation, decoding and faithfulness
-are never assumed. Overload, payable, value-fit and tuple-return refusals are kept.
-The declaration's own conversion and the capture run stay with their own steps.
+are never assumed. The children sit at the root's predecessor fuel, not at their own
+`Typed.infer` fuel: an inductive caller lifts its hypotheses with an expression fuel-transport
+lemma, which this module does not provide. Overload (both forms), payable, value-fit and
+tuple-return (both forms) refusals are kept. The declaration's own conversion and the capture
+run stay with their own steps.
 The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference
 open Source (Syn STy Typed TypedArgs)
@@ -58,7 +61,7 @@ theorem infer_externalValue {c name v ts σs dn σ fd ps r}
       some ⟨r, .extCallValue dc dv fit da selected signature payable⟩ :=
   inferN_externalValue children.receiver children.value children.arguments fit selected signature payable
 
-/-! ### Original Source refusals -/
+/-! ### Dispatch reductions -/
 
 /-- Source's ordinary external dispatch after the receiver and arguments: a unique fitting
 overload with a signature, else refusal. -/
@@ -219,6 +222,29 @@ theorem infer_externalValue_unpayable {c name v ts σs dn σ fd}
     · rfl
   · rfl
 
+/-- Value-option arity or argument-type mismatch: without a unique overload Source refuses. -/
+theorem infer_externalValue_unselected {c name v ts σs dn σ}
+    {dc : Typed (S.at L) c (.contract dn)} {dv : Typed (S.at L) v σ} {da : TypedArgs (S.at L) ts σs}
+    (children : ExternalValueChildren (S.at L) c name v ts dc dv da)
+    (unselected : ∀ fd, Source.extOverloads S.env S.isBase S.mapFree dn name σs ≠ [fd]) :
+    Typed.infer (S.at L) (externalValueSpelling c name v ts) = none := by
+  unfold Typed.infer
+  rw [inferN_externalValue_dispatch children.receiver children.value children.arguments]
+  unfold externalValueDispatch
+  split
+  · split
+    · rename_i fd selected
+      exact absurd selected (unselected fd)
+    · rfl
+  · rfl
+
+private theorem ret_tuple {rs : List STy} (tuple : ∀ r, rs ≠ [r]) : STy.ret rs = .tuple rs := by
+  cases rs with
+  | nil => rfl
+  | cons r rest => cases rest with
+    | nil => exact absurd rfl (tuple r)
+    | cons _ _ => rfl
+
 /-- A tuple (non-single) return is inferred as a tuple, which no elementary scalar
 declaration accepts: Source refuses `T z = c.name(ts)`. -/
 theorem infer_external_tuple_refused (k : Capture.ScalarKind) (z : String) {c name ts σs dn fd ps rs}
@@ -229,17 +255,30 @@ theorem infer_external_tuple_refused (k : Capture.ScalarKind) (z : String) {c na
     STy.ret rs = .tuple rs ∧
     Source.StmtD.inferSimple S (k := .body) L
       (.declVar (.varDecl (.elem k.elem) none z) (.some (externalSpelling c name ts))) = none := by
-  have ret : STy.ret rs = .tuple rs := by
-    cases rs with
-    | nil => rfl
-    | cons r rest => cases rest with
-      | nil => exact absurd rfl (tuple r)
-      | cons _ _ => rfl
+  have ret := ret_tuple tuple
   refine ⟨ret, ?_⟩
   have child := inferN_external children.receiver children.arguments selected signature
   rcases k.decl_conversion_outcome S L z child with ⟨_, refused⟩ | ⟨accepted, _⟩
   · exact refused
   · rw [ret] at accepted
+    rcases k with _ | _ | (_ | _) | _ <;> cases accepted
+
+/-- The value-option form with a tuple return is refused by every elementary declaration. -/
+theorem infer_externalValue_tuple_refused (k : Capture.ScalarKind) (z : String)
+    {c name v ts σs dn σ fd ps rs}
+    {dc : Typed (S.at L) c (.contract dn)} {dv : Typed (S.at L) v σ} {da : TypedArgs (S.at L) ts σs}
+    (children : ExternalValueChildren (S.at L) c name v ts dc dv da)
+    (fit : σ.implicit S.isBase S.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads S.env S.isBase S.mapFree dn name σs = [fd])
+    (signature : fd.fnSig S.env = some (ps, rs)) (payable : fd.fnMut = some .payable)
+    (tuple : ∀ r, rs ≠ [r]) :
+    Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem k.elem) none z) (.some (externalValueSpelling c name v ts))) = none := by
+  have child := inferN_externalValue children.receiver children.value children.arguments fit selected
+    signature payable
+  rcases k.decl_conversion_outcome S L z child with ⟨_, refused⟩ | ⟨accepted, _⟩
+  · exact refused
+  · rw [ret_tuple tuple] at accepted
     rcases k with _ | _ | (_ | _) | _ <;> cases accepted
 
 /-! ### Producer success and the annotated external-call root -/
@@ -255,8 +294,10 @@ open AnnotatedExpr in
 /-- A registered raw call whose normalizer step succeeds and whose registry entry spells
 `c.name(ts)` is a scalar initializer with the actual Source inference equation at `S.at L`.
 The annotated root built by `Expr.externalCall` keeps the receiver in slot 0, the generated
-zero payment in slot 1 and the converted arguments, in order, in slot 2, each with its own
-mode, and its term is exactly the resolved inferred derivation. -/
+zero payment in slot 1 and the actual converted-argument container in slot 2 with its own mode;
+every argument path below slot 2 is that container's (`Expr.externalCall_at`). Its term is
+exactly the resolved inferred derivation, and at zero fuel nothing runs
+(`Expr.eval_externalCall`, applied to `built`, gives the full action at predecessor fuel). -/
 theorem producer_external {T : Tables} {R : Registry} {funs f args es entry c name ts σs dn fd ps r}
     {dc : Typed (S.at L) c (.contract dn)} {da : TypedArgs (S.at L) ts σs}
     (step : Normalize.orderNamedStep funs (.call f args) = .ok (.call f args))
@@ -279,11 +320,15 @@ theorem producer_external {T : Tables} {R : Registry} {funs f args es entry c na
       Typed.infer (S.at L) (externalSpelling c name ts) = some ⟨r, .extCall dc da selected signature⟩ ∧
       built.term = (Typed.extCall dc da selected signature).toR ∧
       built.at [0] = some ⟨.contract dn, target⟩ ∧ built.at [1] = some ⟨.int Source.IntTy.u256, value⟩ ∧
-      built.mode.child 2 = argsMode := by
+      (Term.expr built.term).at [2] = some (.convArgs converted.term) ∧ built.mode.child 2 = argsMode ∧
+      (∀ path, built.at (2 :: path) = converted.at path) ∧
+      (∀ (G : Source.Glob S.env) (F : Source.Fr) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F 0 plan known = Source.EM.halt .timeout) := by
   have run := Normalize.orderNamed_claimed_call (T := T) step descend registered spelled
   exact ⟨run.1, run.2, infer_external children selected signature, rfl,
     (Expr.externalCall_children ..).1, (Expr.externalCall_children ..).2,
-    (Expr.externalCall_args ..).2⟩
+    (Expr.externalCall_args ..).1, (Expr.externalCall_args ..).2, fun path => Expr.externalCall_at _ _ _ _ _ _ path, fun G F plan known =>
+    Expr.eval_externalCall_zero G F _ _ _ _ _ _ plan known⟩
 
 open AnnotatedExpr in
 /-- Value-option form: the payment child is the independently annotated value under its real
@@ -312,9 +357,13 @@ theorem producer_externalValue {T : Tables} {R : Registry}
         some ⟨r, .extCallValue dc dv fit da selected signature payable⟩ ∧
       built.term = (Typed.extCallValue dc dv fit da selected signature payable).toR ∧
       built.at [0] = some ⟨.contract dn, target⟩ ∧ built.at [1, 0] = some ⟨σ, paid⟩ ∧
-      built.mode.child 2 = argsMode := by
+      (Term.expr built.term).at [2] = some (.convArgs converted.term) ∧ built.mode.child 2 = argsMode ∧
+      (∀ path, built.at (2 :: path) = converted.at path) ∧
+      (∀ (G : Source.Glob S.env) (F : Source.Fr) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F 0 plan known = Source.EM.halt .timeout) := by
   have run := Normalize.orderNamed_claimed_call (T := T) step descend registered spelled
   exact ⟨run.1, run.2, infer_externalValue children fit selected signature payable, rfl,
-    (Expr.externalCall_children ..).1, rfl, (Expr.externalCall_args ..).2⟩
+    (Expr.externalCall_children ..).1, rfl, (Expr.externalCall_args ..).1, (Expr.externalCall_args ..).2,
+    fun path => Expr.externalCall_at _ _ _ _ _ _ path, fun G F plan known => Expr.eval_externalCall_zero G F ..⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference
