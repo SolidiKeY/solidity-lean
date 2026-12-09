@@ -316,6 +316,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
 | `Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
+| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
+| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
 | `Frontend/LiteralGrammarH28/BodyPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/BoundaryPins.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/LiteralGrammarH28/Classification.lean` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
