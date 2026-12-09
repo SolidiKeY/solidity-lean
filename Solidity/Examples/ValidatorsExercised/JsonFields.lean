@@ -12,17 +12,17 @@ def node : Json := Json.mkObj
 example : J.str? node "name" = some "f" := by decide
 example : J.id? node = some 7 := by decide
 example : TryPanicSourcePlan.boolField node "flag" = some true := by decide
-example : TryPanicSourcePlan.memberAt node "args" 1 = some (2 : Int) := by decide
+example : TryPanicSourcePlan.memberAt node "args" 1 = some (2 : Int) := rfl
 -- missing key
-example : J.opt node "nope" = none := by decide
+example : J.opt node "nope" = none := rfl
 example : J.ref? node = none := by decide
 -- wrong kind
 example : J.str? node "id" = none := by decide
 example : TryPanicSourcePlan.intField node "name" = none := by decide
-example : J.arr? node "name" = none := by decide
+example : J.arr? node "name" = none := rfl
 -- null for opt
-example : J.opt node "gone" = none := by decide
-example : J.arr? node "gone" = none := by decide
+example : J.opt node "gone" = none := rfl
+example : J.arr? node "gone" = none := rfl
 
 /-- A use: whatever `str?` returns is the string stored at the key. -/
 example (j : Json) (k s : String) (h : J.str? j k = some s) : j.getObjVal? k = .ok (.str s) :=
