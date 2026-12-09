@@ -28,10 +28,6 @@ import Solidity.Yul.Checks.Arithmetic
 import Solidity.Yul.Layout.Main
 import Solidity.Yul.Layout.Pilot
 
--- Temporary seeding query: replace with the reviewed H503 row after obtaining its bytes.
--- This uses the reference digest; it does not register a pin or establish completeness.
-#goal_pin_digest Solidity.Goals.goalPinsCorrect gp_fuel 128
-
 /-! Temporary-environment controls for statement pinning. -/
 
 open Lean Elab Command
