@@ -1,0 +1,2 @@
+- `Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean`: actual named unsigned candidate capture, canonical placement, complete numerical runtime outcomes and arbitrary typed continuation; public Receipt and Source linkage remain separate.
+- Existing proof groups: fullwidth guard/placement laws live in `FullwidthReceiptLaws.lean`; assignment-result helpers live in `WideningCaptureLaws.lean`. Declaration contracts and proofs are preserved.

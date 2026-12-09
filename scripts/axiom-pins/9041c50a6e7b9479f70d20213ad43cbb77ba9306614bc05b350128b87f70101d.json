@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean:Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple.pushOpAssign_place": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
