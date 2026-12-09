@@ -4,6 +4,10 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {machine as referenceMachine} from '../evm-reference/replay.mjs';
 import {EVM} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/evm.js';
+import {Address as WrapperAddress} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Address as EvmAddress} from '../evm-reference/node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Address as ManagerAddress} from '../evm-reference/node_modules/@ethereumjs/statemanager/node_modules/@ethereumjs/util/dist/esm/address.js';
+import {Interpreter} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/interpreter.js';
 import {Memory} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/memory.js';
 import {Stack} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/stack.js';
 import {EVMError} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/errors.js';
@@ -277,6 +281,9 @@ export function captureReferenceWorldV2(manager) {
 const boundarySuppliersV2 = Object.freeze({
   evm: 'e978f659e72aeb8ee22ebc4559bafb37e4760b0557512224f734b5b46da22f46',
   transientStorage: '929184c828a7162df16bd98f0552646a4fa0137a84ba3d31d86c640cf271ea5f',
+  wrapperAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
+  evmAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
+  managerAddress: '5277a11133c853af8bea176c10941af4a543acd3cb1f09dbb2abb66b8670a15d',
   memory: 'd5203f84ad27c8463386b62cc1150d18a322c52ea228fe9f9550c49fc605d83e',
   stack: 'b79441161e8b289daf8090cdd066273188d4b2135f086cdacd2febb374119414',
   errors: 'bd4c90925975559c657b55a74f224bcf15defd1e8666638daff672db901f3b4d',
@@ -288,6 +295,9 @@ function verifyBoundarySuppliers() {
     transientStorage:'node_modules/@ethereumjs/evm/dist/esm/transientStorage.js', referenceMachine:'replay.mjs'};
   for (const name of ['memory','stack','errors','interpreter'])
     files[name] = 'node_modules/@ethereumjs/evm/dist/esm/' + name + '.js';
+  files.wrapperAddress = 'node_modules/@ethereumjs/util/dist/esm/address.js';
+  files.evmAddress = 'node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/address.js';
+  files.managerAddress = 'node_modules/@ethereumjs/statemanager/node_modules/@ethereumjs/util/dist/esm/address.js';
   for (const [name, file] of Object.entries(files))
     captureCheck(createHash('sha256').update(readFileSync(new URL('../evm-reference/' + file, import.meta.url)))
       .digest('hex') === boundarySuppliersV2[name], 'reference boundary supplier changed: ' + name);
@@ -466,7 +476,82 @@ function rawStack(value) {
   // pop only decreases _len. Preserve stale suffix as raw data, not active stack.
   return {length, maxHeight, active:backing.slice(0, _len), backing};
 }
-function rawRunCore(value) {
+// Context data is copied from the supplied environment, never reconstructed
+// from the committed world or assumed equal to flattened returned fields.
+function rawAddressObject(value) {
+  const implementation = [[WrapperAddress, 'wrapperAddress'], [EvmAddress, 'evmAddress'],
+    [ManagerAddress, 'managerAddress']].find(([type]) => Object.getPrototypeOf(value) === type.prototype)?.[1];
+  captureCheck(implementation !== undefined, 'unsupported address implementation');
+  const {bytes} = ownData(value, ['bytes'], 'address');
+  captureCheck(bytes instanceof Uint8Array && bytes.length === 20, 'malformed address bytes');
+  return {implementation, bytes:captureBytes(bytes)};
+}
+function rawBoolean(value) {
+  captureCheck(typeof value === 'boolean', 'unsupported raw boolean'); return value;
+}
+function rawBlock(value) {
+  const source = rawRecord(value), fields = {}, pendingFields = [];
+  for (const [key, data] of Object.entries(source)) {
+    if (key !== 'header') { pendingFields.push(key); continue; }
+    fields.header = rawPresence(data, header => {
+      const entries = rawRecord(header), fields = {}, pendingFields = [];
+      for (const [key, data] of Object.entries(entries)) {
+        let encode;
+        if (['number','timestamp','difficulty','gasLimit','baseFeePerGas','slotNumber'].includes(key)) encode = rawBigint;
+        else if (key === 'coinbase') encode = rawAddressObject;
+        else if (key === 'prevRandao') encode = captureBytes;
+        else { pendingFields.push(key); continue; }
+        fields[key] = rawPresence(data, encode);
+      }
+      // In particular, never call getBlobGasPrice or authenticate it by name.
+      return {fields, pendingFields};
+    });
+  }
+  return {fields, pendingFields};
+}
+function environmentEncoder(key) {
+  if (['address','caller','origin','codeAddress'].includes(key)) return rawAddressObject;
+  if (['callData','code'].includes(key)) return captureBytes;
+  if (['callValue','gasPrice','gasRefund'].includes(key)) return rawBigint;
+  if (['isStatic','isCreate','chargeCodeAccesses'].includes(key)) return rawBoolean;
+  if (key === 'depth') return v => captureNatural(v, 'number');
+  if (key === 'contract') return captureAccount;
+  if (key === 'block') return rawBlock;
+  if (key === 'createdAddresses') return rawCreated;
+  if (key === 'initialLogs') return rawLogs;
+  if (key === 'blobVersionedHashes') return v => rawArray(v, hash => {
+    captureCheck(typeof hash === 'string' && /^0x[0-9a-fA-F]{64}$/.test(hash), 'malformed versioned hash');
+    return hash; // retain exact case and order, not a normalized identity
+  });
+  return null;
+}
+function rawEnvironment(value) {
+  const source = rawRecord(value), fields = {}, pendingFields = [];
+  for (const [key, data] of Object.entries(source)) {
+    const encode = environmentEncoder(key);
+    if (encode === null) { pendingFields.push(key); continue; }
+    fields[key] = rawPresence(data, encode);
+  }
+  return {fields, pendingFields};
+}
+function rawInterpreter(value) {
+  captureCheck(Object.getPrototypeOf(value) === Interpreter.prototype, 'unsupported interpreter implementation');
+  const source = ownData(value, ['opDebuggers','_evm','_stateManager','common','_runState',
+    'journal','_env','_result','profilerOpts','performanceLogger'], 'interpreter');
+  const result = rawRecord(source._result), fields = {}, pendingFields = [];
+  const encoders = {logs:rawLogs, returnValue:captureBytes, selfdestruct:rawDestruct, createdAddresses:rawCreated};
+  for (const [key, data] of Object.entries(result)) {
+    if (!Object.hasOwn(encoders, key)) { pendingFields.push(key); continue; }
+    fields[key] = rawPresence(data, encoders[key]);
+  }
+  const state = rawRecord(source._runState);
+  return {runState:rawRunCore(source._runState, false), environment:rawEnvironment(source._env),
+    result:{fields, pendingFields},
+    links:{self:state.interpreter === value, environment:state.env === source._env,
+      stateManager:state.stateManager === source._stateManager},
+    pendingFields:['opDebuggers','_evm','_stateManager','common','journal','profilerOpts','performanceLogger']};
+}
+function rawRunCore(value, includeInterpreter = true) {
   const source = rawRecord(value), fields = {}, pendingFields = [];
   const integers = ['programCounter','opCode','memoryWordCount','highestMemCost','gasRefund',
     'gasLeft','stateGasSpilled','messageGasLimit','lastCallNewAccountStateGas','lastCreateNewAccountStateGas'];
@@ -485,6 +570,11 @@ function rawRunCore(value) {
       captureCheck(/^(0|[1-9][0-9]*)$/.test(pc) && typeof word === 'bigint', 'malformed cached push');
       return [pc, word.toString()];
     }));
+    else if (key === 'interpreter' && includeInterpreter) encode = rawInterpreter;
+    else if (key === 'env') encode = rawEnvironment;
+    else if (key === 'logs') encode = rawLogs;
+    else if (key === 'selfdestruct') encode = rawDestruct;
+    else if (environmentEncoder(key)) encode = environmentEncoder(key);
     else { pendingFields.push(key); continue; }
     fields[key] = rawPresence(data, encode);
   }
@@ -500,6 +590,7 @@ function rawRunCore(value) {
 export function captureReferenceResultComponentsV2(result) {
   try {
     verifyBoundarySuppliers();
+    verifyWorldSuppliers(); // contract accounts use the audited account producers
     const source = rawRecord(result), fields = {};
     captureCheck(Object.hasOwn(source, 'returnValue') && Object.hasOwn(source, 'executionGasUsed'),
       'missing required execution result');
