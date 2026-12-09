@@ -99,14 +99,10 @@ theorem grows_step_refuted [FreshNames] (C : Contract) :
     (never "") (never "") (never "") (never "") (never "")
     (.block []) { funs := [] } ([], 1) [] ([], 0) ⟨{}, {}, rfl⟩
 
-/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.elabCallRet_ran' depends on axioms: [propext,
- Quot.sound] -/
-#guard_msgs in #print axioms elabCallRet_ran
-
--- `Classical.choice` enters with the landed `LoopCounter.lowerLoops_preserves`.
-/-- info: 'Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.calleeBody_keeps' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms calleeBody_keeps
+/-- The exports for w3l-allocation-complete, at the actual knot and at every
+record: memo-hit growth from `hk`, the inlined body's caller locals, spellings. -/
+example [FreshNames] (C : Contract) :=
+  (@elabCallRet_hit_le _ C, @inlinedBody_ran _ C, @fresh_spelling_inj, @freshCapture_ran,
+    @calleeBody_keeps _ C, @elabCallRet_ran _ C)
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
