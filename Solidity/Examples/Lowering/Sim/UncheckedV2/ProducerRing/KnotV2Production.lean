@@ -1,7 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 
-/-! Controls on `elabStmtsPV2` at every measure: actual unsigned output, and any signed receipt. -/
+/-! Controls on `elabStmtsPV2`: actual unsigned output and any signed receipt at every
+measure, and actual signed output at one admitting measure. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing Solidity.Lowering.G16.Arithmetic
 private def C : Contract := contract!{}
@@ -48,8 +49,40 @@ theorem unsigned_alias_overflow {α : Type} [WellFoundedRelation α]
     (by decide) .add rfl rfl rfl .here .here .here rfl rfl rfl rfl rfl rfl sc memo unchecked
   exact ⟨parts, _, receipt, chain, by decide +kernel⟩
 
+/-- A measure admitting the signed chain: statements above call hoists above name casts. -/
+private def level : ElabV2.Call → ElabScope → Nat
+  | .stmt _, _ => 2
+  | .hoist (.call _ [.name _]), _ => 0
+  | .hoist _, _ => 1
+  | _, _ => 0
+
+/-- Actual V2 output at the measure `level` for `x = x + x` on an `int8` local in an
+unchecked scope: the receipt exists, and its placed program takes `64` to `-128`. -/
+theorem signed_alias_actual (sc : ElabScope) (unchecked : sc.unchecked = true) (memo : CallMemo) :
+    ∃ (parts : SProg C)
+      (program : Prog C [.val .int] [.val .int, .val .uint, .val .uint, .val .int]),
+      elabStmtsPV2 level C [rawAssignment .add "x" "x" "x"] sc ([("x", .val .int 8)], 3) memo =
+        .ok ((parts, (KnotV2.signedCtx [("x", .val .int 8)] 8 3, 6)), memo) ∧
+      SProg.chain (ECtx.toNCtx [("x", .val .int 8)]).names [.val .int] parts =
+        .ok ⟨_, program⟩ ∧
+      ((Prog.run ((State.init C).push (t := .val .int) ⟨64, by decide⟩) program).toOption.map
+        fun out => (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int] (.val .int)
+          from .there (.there (.there .here))) out.st.env).val) = some (-128) := by
+  have separate : ∀ j ∈ [3, 4, 5], Var.ofName (toString (Var.fresh "se" j)) ≠ Var.ofName "x" := by
+    intro j member
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl | rfl <;> decide
+  obtain ⟨program, produced, value⟩ :=
+    SignedProduction.produced_signed_component_overflow C.evalOrder.binaryLeftToRight sc memo
+  obtain ⟨parts, receipt, chain⟩ := KnotV2.signed_exists level C [("x", .val .int 8)] "x" "x" "x"
+    8 3 (by decide) .add (by simp only [ite_self]; decide) rfl rfl .here .here rfl rfl rfl rfl
+    sc memo rfl rfl (show 0 < 1 by decide) (show 0 < 1 by decide) rfl .here rfl rfl separate
+    unchecked (show 1 < 2 by decide) _ _ _ produced
+  exact ⟨parts, program, receipt, chain, value⟩
+
 #print axioms signed_alias_overflow
 #print axioms unsigned_alias_overflow
 #print axioms KnotV2.unsigned_production
 #print axioms KnotV2.signed_production
+#print axioms signed_alias_actual
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
