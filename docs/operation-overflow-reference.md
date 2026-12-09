@@ -1439,7 +1439,7 @@ the index panic payload. Pending scalar children pass through without projection
 `element_original_run` compares the actual `Source.memElem` execution for every
 original context/state/address/index/type, preserving the complete returned state
 on success and error. This helper law is not independent annotation association.
-Active heap-space dispatch, aggregate writes, recursive copying and the closed
+Active heap-space dispatch, complete aggregate-write correspondence, recursive copying and the closed
 evaluator/observation/fuel/resource laws remain owed; these exports remain unfrozen.
 
 
