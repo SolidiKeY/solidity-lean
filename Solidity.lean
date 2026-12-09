@@ -2914,6 +2914,8 @@ import Solidity.Evm.Sim
 import Solidity.Evm.SimLemmas
 import Solidity.Evm.Stmt
 import Solidity.Evm.StorageLemmas
+import Solidity.Evm.Transient
+import Solidity.Evm.TransientExamples
 import Solidity.Evm.TryByteCapture
 import Solidity.Evm.TryByteImage
 import Solidity.Evm.TryPanicCallMetadata
@@ -4476,6 +4478,7 @@ import Solidity.Syntax.Elab.UncheckedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Syntax.Elab.Values
