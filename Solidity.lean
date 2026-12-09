@@ -2617,6 +2617,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Spi
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Correctness.Lowering.Total.PrefixProjection
