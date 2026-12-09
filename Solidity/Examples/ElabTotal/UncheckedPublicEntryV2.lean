@@ -346,6 +346,18 @@ theorem nested_unchecked (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ :
   rw [single, inner]
   rfl
 
+/-- Public placement of an explicit unchecked block: the actual chain over
+the empty output, in the caller's context, with the complete returned state. -/
+theorem empty_unchecked_placed (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ : ECtx)
+    (n : Nat) (memo : CallMemo) :
+    scope D k Γ.toNCtx [.unchecked []] sc (Γ,n) memo =
+      .ok ((⟨Γ.toNCtx.ctx, .nil⟩,(Γ,n)),memo) := by
+  have single (s : RawStmt) : elabStmtsPWith D (statement D k) [s] = statement D k s := by
+    simp [elabStmtsPWith]
+  rw [scope_placed, single, statement_unchecked]
+  simp only [uncheckStmts]
+  rfl
+
 /-- The preprocessing error is the public entry's error, before any callback. -/
 theorem preprocessing_error (D : Contract) (k : Callbacks D) (sc : ElabScope) (Γ : ECtx) (n : Nat)
     (memo : CallMemo) :
