@@ -57,8 +57,6 @@ private def mkRoot : Syn .expr := root "P" (names ["p", "q"])
 private def decl (k : ScalarKind) (a : Syn .expr) :=
   Source.StmtD.inferSimple S (k := .body) L (.declVar (.varDecl (.elem k.elem) none "z") (.some a))
 
-/-! ## Registered scalar call -/
-
 /-- `bytes32 z = #hash(x)`: spelled `keccak256(x)`, inferred `bytes32`, declared. -/
 example (C : Contract) [FreshNames] {sc locals next memo out locals1 next1 memo1}
     (run : captureExpr C (.call "#hash" [.name "x"]) sc (locals, next) memo =
@@ -117,6 +115,11 @@ example (C : Contract) [FreshNames] (S : Source.Ctx) (L : List (String × STy)) 
     ch hsel hsig (fun _ => true) (fun _ => false)
   verdict
 
+/-- Internal wrong arity or ambiguity: no singleton overload, so Source refuses the root. -/
+example (Γ : Source.Ctx) {ts σs} (ch : Children Γ ts σs) (other : CalleeInference.NotOther Γ "f")
+    (unselected : ∀ o, (Γ.functions "f").filter (CalleeSelection.fits Γ σs) ≠ [o]) :
+    Typed.infer Γ (root "f" ts) = none := internal_refused ch other unselected
+
 /-! ## Struct result at a scalar declaration -/
 
 /-- `bool z = #mk(p, q)`: Source infers `P memory` and refuses the declaration. -/
@@ -139,8 +142,6 @@ example (k : ScalarKind) : Typed.infer (S.at L) (root "P" (names ["p"])) = none 
 example : Typed.infer (S.at L) (root "P" (names ["q", "p"])) = none :=
   struct_refused (dn := ⟨none, "P"⟩) (children ["q", "p"] [u8, .bool] (by rfl) rfl) rfl rfl
     (fun fs hf => by cases hf; rfl)
-
-/-! ## Named construction -/
 
 /-- The producer reorders `P({b: q, a: p})` to declaration order `(p, q)`. -/
 private theorem reordered (C : Contract)
