@@ -12,7 +12,6 @@ a declaration at another type or location is not treated (see the companion cont
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
 variable (C : Contract) [FreshNames]
-
 omit [FreshNames] in
 /-- A fixed-point type converts to itself. -/
 theorem fix_implicit_self (f : Source.FixTy) : f.implicitOK f = true := by
@@ -20,7 +19,6 @@ theorem fix_implicit_self (f : Source.FixTy) : f.implicitOK f = true := by
     simp only [Source.FixTy.lo, Source.FixTy.hi]
     split <;> have := Nat.pow_pos (n := f.bits - 1) (show 0 < 2 by decide) <;> omega
   simp [Source.FixTy.implicitOK, Source.FixTy.solcImplicit, Source.FixTy.subsumes, range]
-
 omit [FreshNames] in
 private theorem array_self (B : Source.DeclName → Source.DeclName → Bool)
     (M : Source.DeclName → Bool) (loc : Source.DataLoc) (τ : STy) (n : Option Nat)
@@ -31,21 +29,18 @@ private theorem array_self (B : Source.DeclName → Source.DeclName → Bool)
   show ((τ.withLoc loc).same τ && n == n && loc.implicit loc &&
     (loc == loc || τ.noMapping M)) = true
   simp [ih, STy.same_refl, Source.DataLoc.implicit]
-
 omit [FreshNames] in
 private theorem mapping_self (B : Source.DeclName → Source.DeclName → Bool)
     (M : Source.DeclName → Bool) (κ τ : STy) :
     (STy.mapping κ τ).implicit B M (.mapping κ τ) = true := by
   show (κ.same κ && τ.same τ) = true
   simp [STy.same_refl]
-
 omit [FreshNames] in
 private theorem fn_self (B : Source.DeclName → Source.DeclName → Bool)
     (M : Source.DeclName → Bool) (e : Bool) (ps rs : List STy) (m : Option Source.Mutability) :
     (STy.fn e ps rs m).implicit B M (.fn e ps rs m) = true := by
   show (e == e && STy.sameList ps ps && STy.sameList rs rs && m == m) = true
   simp [STy.sameList_refl]
-
 omit [FreshNames] in
 /-- A witnessed type already lies at its location and converts implicitly to itself. -/
 theorem TypeWitness.self_conversion {S loc raw model rows t τ}
@@ -72,7 +67,6 @@ theorem TypeWitness.self_conversion {S loc raw model rows t τ}
   | function => exact ⟨rfl, fn_self _ _ _ _ _ _⟩
   | array _ ih | fixed _ _ _ ih => exact array_self _ _ _ _ _ ih.1
   | mapping | bytesMapping | stringMapping => exact ⟨rfl, mapping_self _ _ _ _⟩
-
 omit [FreshNames] in
 /-- Nominal erasure keeps both facts: a contract is its own base and a UDVT equals itself. -/
 theorem ErasedWitness.self_conversion {S loc raw model rows t τ}
@@ -88,7 +82,6 @@ theorem ErasedWitness.self_conversion {S loc raw model rows t τ}
   | function => exact ⟨rfl, fn_self _ _ _ _ _ _⟩
   | array _ ih | fixed _ _ _ ih => exact array_self _ _ _ _ _ ih.1
   | mapping | bytesMapping | stringMapping => exact ⟨rfl, mapping_self _ _ _ _⟩
-
 omit [FreshNames] in
 /-- Writing the witness location is admitted exactly for a Source reference type. A mapping
 witness exists only at storage, and a UDVT over `bytes` is a value despite its array model. -/
@@ -103,7 +96,6 @@ theorem ErasedWitness.written_location {S loc raw model rows t τ}
     | structureType | array | fixed => cases loc <;> rfl
   | contract | udvt | function | mapping | bytesMapping | stringMapping => rfl
   | array | fixed => cases loc <;> rfl
-
 omit [FreshNames] in
 /-- A reference declared at the type and location of its own initializer is accepted:
 neither Source guard is a premise. -/
@@ -115,7 +107,6 @@ theorem ErasedWitness.infer_reference_decl {S loc raw model rows t τ}
       (.declVar (.varDecl t (some loc) x) (.some a)) = some ⟨(x, τ) :: L, sd⟩ :=
   h.infer_decl C L x (some loc) rfl child ((h.written_location C).trans ref)
     (h.self_conversion C).2
-
 omit [FreshNames] in
 /-- The same written location is refused for a witnessed value type, whatever its model. -/
 theorem ErasedWitness.infer_value_location_refused {S loc raw model rows t τ}
@@ -126,7 +117,6 @@ theorem ErasedWitness.infer_value_location_refused {S loc raw model rows t τ}
   infer_declInit_location_refused S L x a
     (by simp only [Source.Syn.ty, Option.getD_some, h.source C])
     ((h.written_location C).trans value)
-
 omit [FreshNames] in
 /-- A primitive-carried value declared at its own initializer's type is accepted. -/
 theorem ErasedWitness.infer_scalar_decl {S loc raw p rows t τ}
@@ -137,7 +127,6 @@ theorem ErasedWitness.infer_scalar_decl {S loc raw p rows t τ}
       (.declVar (.varDecl t none x) (.some a)) = some ⟨(x, τ) :: L, sd⟩ :=
   (h.primitive_location .memory).infer_decl C L x none rfl child (h.value_location C)
     (h.self_conversion C).2
-
 /-- The capture slot extends the retained context, is read back at its Source type, and its
 unchanged Source declaration is accepted. -/
 def Accepted (S : Source.Ctx) (locals : ECtx) (L : List (String × STy)) (y : String)
@@ -146,12 +135,10 @@ def Accepted (S : Source.Ctx) (locals : ECtx) (L : List (String × STy)) (y : St
   (∃ d, Typed.infer (S.at ((y, τ) :: L)) (.ident y) = some ⟨τ, d⟩) ∧
   ∃ sd, Source.StmtD.inferSimple S (k := .body) L
     (.declVar (.varDecl stx l y) (.some a)) = some ⟨(y, τ) :: L, sd⟩
-
 /-- The Source spelling of the captured child `x[0]`. -/
 abbrev headZero (x : String) : Syn .expr :=
   .index (.ident x) (.some (.lit (.num (.dec 0 0 0))))
-
-/-- Any successful storage capture whose Source child has the witnessed reference type:
+/-- A storage capture outcome whose Source child has the witnessed reference type:
 `storage_retained_context_outcome` with both declaration guards discharged. The child
 equations, the witness and the retained rows remain inputs for an arbitrary expression. -/
 theorem storage_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
@@ -174,7 +161,6 @@ theorem storage_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
     outcome with kept | ⟨x, output, spelling, bindings, retained, declared, read⟩
   · exact .inl kept
   · exact .inr ⟨x, output, spelling, bindings, retained, read, declared⟩
-
 /-- The memory and calldata counterpart of `storage_self_context_outcome`. -/
 theorem memory_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
     (loc : Source.DataLoc) (admitted : loc = .memory ∨ loc = .calldata)
@@ -197,7 +183,6 @@ theorem memory_self_context_outcome (S : Source.Ctx) (L : List (String × STy))
     outcome with kept | ⟨x, output, spelling, bindings, retained, declared, read⟩
   · exact .inl kept
   · exact .inr ⟨x, output, spelling, bindings, retained, read, declared⟩
-
 /-- Actual storage capture of a nested dynamic array child: an accepted declaration. -/
 theorem capture_nested_array_accepted (S : Source.Ctx) (L : List (String × STy))
     (x : String) {raw model canonical t τ}
@@ -216,7 +201,6 @@ theorem capture_nested_array_accepted (S : Source.Ctx) (L : List (String × STy)
   exact ⟨capture_nested_array_context C S L x w rows locals aligned prior run,
     infer_capture S _ _ _ (Syn.ident (toString (Var.fresh "sp" next))).nodes.length,
     (ErasedWitness.array w).infer_reference_decl C rfl _ _ child⟩
-
 /-- Actual memory or calldata capture of a nested dynamic array child. -/
 theorem capture_mem_nested_array_accepted (S : Source.Ctx) (L : List (String × STy))
     (x : String) (loc : Source.DataLoc) (hl : loc = .memory ∨ loc = .calldata)
@@ -235,7 +219,6 @@ theorem capture_mem_nested_array_accepted (S : Source.Ctx) (L : List (String × 
   exact ⟨capture_mem_nested_array_context C S L x loc hl w rows locals aligned prior run,
     infer_capture S _ _ _ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length,
     (ErasedWitness.array w).infer_reference_decl C rfl _ _ child⟩
-
 /-- Actual storage capture of a fixed array's dynamic child; the run excludes length zero. -/
 theorem capture_fixed_nested_accepted (S : Source.Ctx) (L : List (String × STy))
     (x : String) (n : Nat) {raw model canonical t τ}
@@ -260,7 +243,6 @@ theorem capture_fixed_nested_accepted (S : Source.Ctx) (L : List (String × STy)
   exact ⟨capture_fixed_nested_context C S L x n w rows locals aligned prior run,
     infer_capture S _ _ _ (Syn.ident (toString (Var.fresh "sp" next))).nodes.length,
     (ErasedWitness.array w).infer_reference_decl C rfl _ _ child⟩
-
 /-- Actual memory or calldata capture of a fixed array's dynamic child. -/
 theorem capture_mem_fixed_nested_accepted (S : Source.Ctx) (L : List (String × STy))
     (x : String) (n : Nat) (loc : Source.DataLoc)
@@ -287,7 +269,6 @@ theorem capture_mem_fixed_nested_accepted (S : Source.Ctx) (L : List (String × 
   exact ⟨capture_mem_fixed_nested_context C S L x n loc hl w rows locals aligned prior run,
     infer_capture S _ _ _ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length,
     (ErasedWitness.array w).infer_reference_decl C rfl _ _ child⟩
-
 /-- Actual scalar capture of a primitive array element at every input location, including
 nominal elements: the location-free declaration at the element's own type is accepted. -/
 theorem capture_scalar_array_accepted (S : Source.Ctx) (L : List (String × STy))
@@ -307,5 +288,4 @@ theorem capture_scalar_array_accepted (S : Source.Ctx) (L : List (String × STy)
   exact ⟨capture_scalar_array_context C S L memory x loc hl w rows locals aligned prior run,
     infer_capture S _ _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length,
     w.infer_scalar_decl C _ _ child⟩
-
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
