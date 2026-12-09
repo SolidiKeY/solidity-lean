@@ -537,6 +537,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
+import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
@@ -614,6 +615,7 @@ import Solidity.Examples.Lowering.Total.LexicalScope
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
+import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation

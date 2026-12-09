@@ -341,6 +341,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/UncheckedV2/ProducerNegation.lean` | [ls3u-unchecked-negation-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-negation-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerPower/Readback.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerPower/UnsignedWriteback.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
+| `Examples/Lowering/Sim/UncheckedV2/ProducerPower/UnsignedEntry.lean` | [ls3u-unchecked-power-producer-binding-re.md](unchecked-arithmetic.d/ls3u-unchecked-power-producer-binding-re.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerQuotRem.lean` | [ls3u-unchecked-quotrem-producer-binding.md](unchecked-arithmetic.d/ls3u-unchecked-quotrem-producer-binding.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2/ProducerRing/SignedProduction.lean` | [ls3u-unchecked-ring-producer-binding-res.md](unchecked-arithmetic.d/ls3u-unchecked-ring-producer-binding-res.md) |  |
@@ -377,6 +378,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Source/ModelWidthV2.lean` | [ls3v-source-model-width-bridge.md](unchecked-arithmetic.d/ls3v-source-model-width-bridge.md) |  |
 | `Correctness/Lowering/Total/Decode/MetadataRepresentation.lean` | [metadata-representation.md](unchecked-arithmetic.d/metadata-representation.md) |  |
 | `Examples/Lowering/Total/MetadataRepresentation.lean` | [metadata-representation.md](unchecked-arithmetic.d/metadata-representation.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
+| `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |

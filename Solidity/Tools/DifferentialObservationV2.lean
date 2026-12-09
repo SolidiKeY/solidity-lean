@@ -798,4 +798,122 @@ theorem decodeCapture_encode {C : Contract} (c : StepCapture C) :
     decodeOptional_map encodeState (decodeState C []) decodeState_encode,
     Option.pure_def, Option.bind_eq_bind, Option.bind_some]
 
+namespace DecimalWire
+
+abbrev Digit := Fin 10
+
+def encodeDigit (d : Digit) : Char := Char.ofNat (48 + d.val)
+
+def decodeDigit (c : Char) : Option Digit :=
+  if h : 48 ≤ c.toNat ∧ c.toNat < 58 then some ⟨c.toNat - 48, by omega⟩ else none
+
+theorem decodeDigit_encode : ∀ d : Digit, decodeDigit (encodeDigit d) = some d := by decide
+
+/-- Least-significant-first decimal digits, with a single zero for zero.
+Division strictly decreases; there is no externally supplied fuel or size limit. -/
+def digitsReverse (n : Nat) : List Digit :=
+  if h : n < 10 then [⟨n, h⟩]
+  else ⟨n % 10, Nat.mod_lt _ (by decide)⟩ :: digitsReverse (n / 10)
+termination_by n
+decreasing_by exact Nat.div_lt_self (by omega) (by decide)
+
+def valueReverse : List Digit → Nat
+  | [] => 0
+  | d :: ds => d.val + 10 * valueReverse ds
+
+theorem valueReverse_digits (n : Nat) : valueReverse (digitsReverse n) = n := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rw [digitsReverse]
+    split
+    · simp only [valueReverse, Nat.mul_zero, Nat.add_zero]
+    · simp only [valueReverse]
+      rw [ih (n / 10) (Nat.div_lt_self (by omega) (by decide))]
+      exact Nat.mod_add_div n 10
+
+/-- Decimal STRING encoding, not a JSON number susceptible to precision loss. -/
+def encodeNat (n : Nat) : String := String.mk ((digitsReverse n).reverse.map encodeDigit)
+
+/-- Only the unique rendered spelling is accepted; no whitespace, signs or leading-zero aliases. -/
+def decodeNat (s : String) : Option Nat := do
+  let ds ← decodeList decodeDigit s.toList
+  let n := valueReverse ds.reverse
+  if encodeNat n = s then some n else none
+
+theorem decodeNat_encode (n : Nat) : decodeNat (encodeNat n) = some n := by
+  simp only [decodeNat, encodeNat, String.toList,
+    decodeList_map encodeDigit decodeDigit decodeDigit_encode, Option.bind_eq_bind,
+    Option.bind_some, List.reverse_reverse, valueReverse_digits, if_true]
+
+/-- Decoder acceptance binds the exact string, rather than a relaxed numeric interpretation. -/
+theorem decodeNat_canonical {s : String} {n : Nat} (h : decodeNat s = some n) :
+    encodeNat n = s := by
+  cases hd : decodeList decodeDigit s.toList with
+  | none => simp only [decodeNat, hd, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some ds =>
+    simp only [decodeNat, hd, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeNat_iff (s : String) (n : Nat) : decodeNat s = some n ↔ encodeNat n = s :=
+  ⟨decodeNat_canonical, fun h => h ▸ decodeNat_encode n⟩
+
+def encodeInt : Int → String
+  | .ofNat n => encodeNat n
+  | .negSucc n => String.mk ('-' :: (encodeNat (n + 1)).toList)
+
+private def parseInt (s : String) : Option Int :=
+  match decodeNat s with
+  | some n => some (.ofNat n)
+  | none => match s.toList with
+    | '-' :: tail => (decodeNat (String.mk tail)).map (fun n => -(Int.ofNat n))
+    | _ => none
+
+private theorem decodeNat_minus (tail : List Char) :
+    decodeNat (String.mk ('-' :: tail)) = none := rfl
+
+private theorem parseInt_encode (z : Int) : parseInt (encodeInt z) = some z := by
+  cases z with
+  | ofNat n => simp only [parseInt, encodeInt, decodeNat_encode]
+  | negSucc n =>
+    simp only [parseInt, encodeInt, decodeNat_minus, String.toList,
+      decodeNat_encode, Option.map_some]
+    rw [show String.mk (encodeNat (n + 1)).data = encodeNat (n + 1) by
+      cases encodeNat (n + 1); rfl, decodeNat_encode]
+    rfl
+
+/-- Canonical signed decimals: in particular negative zero is never accepted. -/
+def decodeInt (s : String) : Option Int := do
+  let z ← parseInt s
+  if encodeInt z = s then some z else none
+
+/-- The negative branch still requires a canonical magnitude and exact signed spelling. -/
+theorem decodeInt_minus (tail : List Char) :
+    decodeInt (String.mk ('-' :: tail)) =
+      (decodeNat (String.mk tail)).bind (fun n =>
+        let z := -(Int.ofNat n)
+        if encodeInt z = String.mk ('-' :: tail) then some z else none) := by
+  cases h : decodeNat (String.mk tail) <;>
+    simp only [decodeInt, parseInt, decodeNat_minus, String.toList, h,
+      Option.map_none, Option.map_some, Option.bind_eq_bind, Option.bind_none, Option.bind_some]
+
+theorem decodeInt_encode (z : Int) : decodeInt (encodeInt z) = some z := by
+  simp only [decodeInt, parseInt_encode, Option.bind_eq_bind, Option.bind_some, if_true]
+
+theorem decodeInt_canonical {s : String} {z : Int} (h : decodeInt s = some z) :
+    encodeInt z = s := by
+  cases hp : parseInt s with
+  | none => simp only [decodeInt, hp, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some v =>
+    simp only [decodeInt, hp, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeInt_iff (s : String) (z : Int) : decodeInt s = some z ↔ encodeInt z = s :=
+  ⟨decodeInt_canonical, fun h => h ▸ decodeInt_encode z⟩
+
+end DecimalWire
+
 end Solidity.Tools.DifferentialObservationV2.Codec

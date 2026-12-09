@@ -2285,6 +2285,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
 import Solidity.Correctness.Elab.KnotStable.HoistSliceAtRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSliceCopyRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceDecodeRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
@@ -2608,6 +2609,7 @@ import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
+import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
