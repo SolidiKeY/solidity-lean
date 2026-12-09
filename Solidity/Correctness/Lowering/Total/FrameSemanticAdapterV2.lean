@@ -1004,3 +1004,43 @@ example (D : Source.Layout) (L T : Roadmap.Address → Source.SPath → Source.S
   cases bad
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- `if (b) {}` terminates with the complete native input unchanged, for every
+Boolean caller slot. This retains the literal local read and both selected
+branches; it is ordinary intrinsic execution, not a framed-runtime theorem. -/
+theorem empty_local_branch_run {C : Contract} {Γ : Ctx}
+    (i : Idx Γ (.val .bool)) (st : State C Γ) :
+    (Prog.cons (.ite (.simple (.local i)) .nil .nil) .nil).runR st =
+      .ok ⟨st, List.prefix_refl _⟩ := by
+  have branchRun :
+      TRun.ite (.simple (.local i)) .refl TRun.nil .refl TRun.nil st =
+        .ok ⟨st, List.prefix_refl _⟩ := by
+    have read : (Val.simple (Simple.local i)).evalT st = .ok (TEnv.get i st.env) := rfl
+    simp only [TRun.ite, read]
+    cases TEnv.get i st.env <;> rfl
+  change TRun.seq (TRun.ite (.simple (.local i)) .refl TRun.nil .refl TRun.nil)
+    TRun.nil st = _
+  simp only [TRun.seq, branchRun]
+  rfl
+
+namespace CallerCondition
+
+/-- The actual producer and placement for `if (b) {}` yield a finite intrinsic
+exit at every native input. The execution observation is derived, not supplied.
+This does not establish that the default seed represents a Source caller. -/
+theorem pipeline_finite_exit (kernel : Goals.elabKernelTotal) :
+    request.pipeline output before parts program ∧
+    ∀ st : State contract [.val .bool],
+      IntrinsicExhaustionSites.PipelineObservation request output before parts program st
+        (Solidity.ExecutionObservation.execute program.2 st) ∧
+      (Solidity.ExecutionObservation.execute program.2 st).result =
+        .ok ⟨st, List.prefix_refl _⟩ := by
+  refine ⟨pipeline kernel, fun st => ⟨?_, ?_⟩⟩
+  · exact IntrinsicExhaustionSites.pipelineObservation_execute (pipeline kernel) st
+  · exact empty_local_branch_run .here st
+
+end CallerCondition
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2

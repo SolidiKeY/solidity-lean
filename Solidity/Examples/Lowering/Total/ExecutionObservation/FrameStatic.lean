@@ -347,3 +347,26 @@ theorem caller_seed_pipeline_read_boundary (kernel : Solidity.Goals.elabKernelTo
       (FrameExecution.LiteralSeed.state _ _) _
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+
+
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+open Solidity.Correctness.Lowering.Total
+
+/-- Both choices of the actual local condition terminate without changing their
+respective complete inputs. The different reads remain observable: these are
+not equal results across states and do not supply caller-state authority. -/
+theorem caller_empty_branch_controls (C : Contract) :
+    let seed := FrameExecution.LiteralSeed.state C [.val .bool]
+    let other := (State.init C).push (t := .val .bool) true
+    let p : Prog C [.val .bool] [.val .bool] :=
+      .cons (.ite (.simple (.local .here)) .nil .nil) .nil
+    p.runR seed = .ok ⟨seed, List.prefix_refl _⟩ ∧
+    p.runR other = .ok ⟨other, List.prefix_refl _⟩ ∧
+    (Val.simple (Simple.local .here)).evalT seed = .ok false ∧
+    (Val.simple (Simple.local .here)).evalT other = .ok true := by
+  exact ⟨FrameSemanticAdapterV2.empty_local_branch_run .here _,
+    FrameSemanticAdapterV2.empty_local_branch_run .here _,
+    FrameExecution.LiteralSeed.literal_initial_bool C _ _,
+    FrameExecution.LiteralSeed.arbitrary_local_true_control C⟩
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
