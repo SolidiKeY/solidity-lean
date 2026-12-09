@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Frontend.Import
 import Solidity.Calculus.Problem
 import Solidity.Calculus.Spec
@@ -224,12 +225,12 @@ def declareObligations (N : Lean.Name) (compile : Bool) (selfAddr : Option Nat :
       let tn := N ++ `problems
       let tt := mkApp2 (mkConst ``Fml.tt) (mkConst N) nilCtx
       let value := Lean.ShareCommon.shareCommon (← mkListLit fmlTy (entries.toList.map (·.2)))
-      addDecl <| Declaration.defnDecl {
+      U01Telemetry.withKernel <| addDecl <| Declaration.defnDecl {
         name := tn, levelParams := [], type := mkApp (mkConst ``List [0]) fmlTy,
         value, hints := .abbrev, safety := .safe }
       defined := defined.push tn
       for (dn, _) in entries, i in [0:entries.size] do
-        addDecl <| Declaration.defnDecl {
+        U01Telemetry.withKernel <| addDecl <| Declaration.defnDecl {
           name := dn, levelParams := [], type := fmlTy,
           value := mkApp4 (mkConst ``List.getD [0]) fmlTy (mkConst tn) (mkRawNatLit i) tt,
           hints := .abbrev, safety := .safe }

@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Calculus.SurfaceNotation
 import Solidity.Calculus.NotationResolve
 import Solidity.Calculus.Quote
@@ -512,7 +513,7 @@ def cacheLookups (e : Lean.Expr) : MetaM Lean.Expr :=
     unless h.isAppOf ``Eq.refl do return .continue
     let .forallE _ d _ _ ← whnf (← inferType (mkAppN e.getAppFn args.pop)) | return .continue
     if d.hasLooseBVars || d.hasFVar || d.hasMVar then return .continue
-    let l ← mkAuxLemma [] d h
+    let l ← U01Telemetry.withKernel <| mkAuxLemma [] d h
     return .done (mkAppN e.getAppFn (args.pop.push (mkConst l))))
 
 open Lean Elab Term Meta in
