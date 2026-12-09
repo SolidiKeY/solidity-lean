@@ -683,6 +683,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup
@@ -696,6 +697,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.SelfConversion
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookupAcceptance
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
