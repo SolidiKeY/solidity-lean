@@ -27,7 +27,6 @@ private def di : Typed Γ i i8 := ((Typed.inferN 2 Γ i).get (by rfl)).2
 private def dc : Typed Γ c .bool := ((Typed.inferN 2 Γ c).get (by rfl)).2
 private def d1 : Typed Γ one (.rational (Q.ofInt 1)) := ((Typed.inferN 2 Γ one).get (by rfl)).2
 
-/-- Leaves are operands at every positive fuel; the composition supplies them by induction. -/
 private theorem leaf {a : Syn .expr} {τ : STy} {d : Typed Γ a τ} (size : a.nodes.length = 1)
     (step : ∀ n, Typed.inferN (n + 1) Γ a = some ⟨τ, d⟩) : Operand Γ a τ d := fun m bound => by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
@@ -38,15 +37,14 @@ private theorem oi : Operand Γ i i8 di := leaf rfl fun _ => rfl
 private theorem oc : Operand Γ c .bool dc := leaf rfl fun _ => rfl
 private theorem o1 : Operand Γ one _ d1 := leaf rfl fun _ => rfl
 
-/-! Arithmetic: mixed widths meet at the wider type. -/
+/-! Arithmetic: mixed widths meet at the wider type; `bool + uint8` has no common type and
+`x / 0` has a constant zero divisor. -/
 private def sum : Syn .expr := .addSub .add x y
 theorem sum_operand : Operand Γ sum u16 (.arith rfl dx dy rfl rfl rfl) :=
   .binary rfl ox oy fun _ l r => inferN_arith rfl rfl l r rfl rfl rfl
-/-- `bool + uint8` has no common type. -/
 theorem mismatch : Typed.infer Γ (.addSub .add c x) = none :=
   inferN_binary_refused (k := .arith) (r := .incompatible) rfl rfl rfl
     (oc _ (by decide)) (ox _ (by decide)) rfl
-/-- `x / 0` has a constant zero divisor. -/
 example : Typed.infer Γ (.mulDivMod .div x (Decode.num 0)) = none :=
   inferN_binary_refused (k := .arith) (r := .zeroDivisor) (τb := .rational (Q.ofInt 0))
     (db := .const rfl rfl rfl) rfl rfl rfl (ox _ (by decide)) rfl rfl
@@ -95,14 +93,17 @@ example : ∃ d, Typed.infer Γ (castSpelling true x) = some ⟨.int ⟨true, 25
 example (signed : Bool) : Typed.infer Γ (castSpelling signed c) = none := by
   cases signed <;> exact inferN_convert_refused (oc _ (by decide)) rfl
 
-/-! Nesting is by induction on operands: `(x + y) < y`. -/
+/-! Nesting is by induction on operands: `(x + y) < y`; a refused operand refuses its parent. -/
 example : ∃ d, Typed.infer Γ (.order .lt sum y) = some ⟨.bool, d⟩ :=
   have step := (Operand.binary (s := .order .lt sum y) rfl sum_operand oy fun _ l r =>
     inferN_compare false (s := .order .lt sum y) (τ := u16) rfl rfl rfl l r rfl rfl).infer
   ⟨_, step⟩
-/-- A refused operand refuses its parent: `(c + x) < y`. -/
 example : Typed.infer Γ (.order .lt (.addSub .add c x) y) = none :=
   inferN_binary_child_refused (k := .order) rfl rfl rfl (.inl rfl)
+example : Typed.infer Γ (.and (.addSub .add c x) c) = none :=
+  inferN_logical_child_refused rfl (.inl rfl)
+example : Typed.infer Γ (castSpelling false (.addSub .add c x)) = none :=
+  inferN_convert_child_refused rfl
 
 /-! Modes: an unchecked left operand and a checked right operand under a checked root keep
 their own annotations; the evaluation export applies to any operands of such a root. -/
@@ -123,6 +124,7 @@ example (G : Glob Γ.env) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) 
         return .val (← EM.lift (binVal true sum.binOpName (← getV a) (← getV b)))) :=
   Decode.AnnotatedExpr.Expr.eval_binary G F n _ (logical_iff (s := sum) rfl) true l r p known
 
+example := annotated_logical (s := .and c c) (da := dc) (db := dc) rfl (fun _ => false) (fun _ => true) true
 /-! Declarations at production fuel: `uint16 z = x + y` is accepted, `uint8 z = x + y` is
 refused by conversion, and a refused initializer refuses every declaration of it. -/
 private def decl (k : ScalarKind) (a : Syn .expr) : Syn .simple :=
