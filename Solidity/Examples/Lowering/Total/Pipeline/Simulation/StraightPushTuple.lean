@@ -98,4 +98,50 @@ theorem omitted_component {E : Source.Env} {Γ' : Source.RCtx} (F : Source.Fr) (
 #guard_msgs (whitespace := lax) in
 #print axioms pushOpAssign_place
 
+/-! The axiom audit of every equation of this step (standard axioms only). -/
+
+#print axioms pushArg
+#print axioms push_eq
+#print axioms push_receiver_error
+#print axioms push_value_error
+#print axioms push_full
+#print axioms push_ok
+#print axioms push_store_none
+#print axioms pushOpAssign_rhs_error
+#print axioms pushOpAssign_receiver_error
+#print axioms pushOpAssign_full
+#print axioms pushOpAssign_place_none
+#print axioms pushIncDec_receiver_error
+#print axioms pushIncDec_full
+#print axioms pushIncDec_place
+#print axioms assignLocalPush_eq
+#print axioms arhsPush_receiver_error
+#print axioms arhsPush_full
+#print axioms arhsPush_place
+#print axioms declStorage_some_eq
+#print axioms rebind_eq
+#print axioms pop_eq
+#print axioms pop_empty
+#print axioms pop_ok
+#print axioms delete_eq
+#print axioms delete_ok
+#print axioms delete_location_error
+#print axioms seq_error
+#print axioms seq_ok
+#print axioms declLocal_some
+#print axioms declLocal_none
+#print axioms assignLocal_eq
+#print axioms block_eq
+#print axioms execS_expr_eq
+#print axioms evalE_delete_eq
+#print axioms deleteLoc_stor
+#print axioms execS_declTuple_eq
+#print axioms pushVals_omitted
+#print axioms pushVals_kept
+#print axioms sub_error
+#print axioms sub_ok
+#print axioms source_tuple_lval_paren
+#print axioms source_tuple_lval_none
+#print axioms SourceGap
+
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
