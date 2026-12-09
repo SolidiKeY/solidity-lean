@@ -1434,6 +1434,39 @@ theorem functional_selector_output_potential (w : ExprWeights) (C : Contract)
     exact he
   exact bound sc st memo out st' memo' run
 
+/-- Actual ERC-7201 dispatch transports the helper bound without assuming that
+its nonliteral callback terminates or succeeds. Builtin shadowing is retained. -/
+theorem functional_erc7201_output_potential (w : ExprWeights) (hz : w.atom = 0)
+    (band : w.binary .band = 0) (sub : w.binary .subW = 0)
+    (cast : w.call "uint256" = 0) (hash : w.call "keccak256" = 0)
+    (encode : w.call "abi.encode" = 0) (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (args : List RawExpr)
+    (hh : ∀ a, args = [a] → a.bytesLit? = none →
+      Obs ((ElabAgree.callBodyRec C k).hoist (ElabAgree.erc7201Synth a))
+        (fun out => exprPotential w out.2 ≤ exprPotential w (ElabAgree.erc7201Synth a)))
+    (sc : ElabScope) (builtin : sc.funs.all (·.1 != "erc7201") = true)
+    (st : ECtx × Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (st' : ECtx × Nat) (memo' : CallMemo)
+    (run : functional C k (.hoist (.call "erc7201" args)) sc st memo =
+      .ok ((out, st'), memo')) :
+    exprPotential w out.2 ≤ exprPotential w (.call "erc7201" args) := by
+  change hoistWith C (ElabAgree.callBodyRec C k) (.call "erc7201" args) sc st memo = _ at run
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call "erc7201" args).foldConst : ElabM RawExpr) =
+      pure (.call "erc7201" args) := rfl
+  unfold hoistWith at run
+  rw [fold] at run
+  simp -zeta only [pure_bind] at run
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _ at run
+  rw [read_at] at run
+  have hprefix : "erc7201".startsWith "#bytesPrefix" = false := by decide
+  have name : ("erc7201" == "erc7201") = true := rfl
+  simp -zeta only [builtin, hprefix, name, Bool.true_and, Bool.false_eq_true,
+    if_false, if_true, bind_pure] at run
+  exact erc7201_output_potential w hz band sub cast hash encode C
+    (ElabAgree.callBodyRec C k).hoist args hh sc st memo out st' memo' run
+
 end WeightedHoist
 
 #print axioms functional_newArr_output_name
