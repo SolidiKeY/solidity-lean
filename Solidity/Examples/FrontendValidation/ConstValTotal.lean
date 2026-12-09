@@ -78,6 +78,23 @@ def both (js : List Json) : List (Bool × Option (Int × Nat)) :=
   Json.mkObj [("nodeType", "BinaryOperation"), ("operator", "+"), ("leftExpression", lit "1")],
   bin "==" (lit "1") (lit "1"), Json.mkObj [("nodeType", "UnaryOperation"), ("subExpression", lit "1")]]
 
+/-- info: [(true, some (10, 1)), (true, some (-2, 1)), (true, some (-11, 1)), (true, some (-8, 1)), (true, some (-1, 1)), (true, none), (true, none), (true, none), (true, none)] -/
+#guard_msgs (whitespace := lax) in #eval both [bin "&" (lit "10") (un "-" (lit "2")),
+  bin "|" (lit "10") (un "-" (lit "4")), bin "^" (lit "11") (un "-" (lit "2")),
+  bin "&" (un "-" (lit "3")) (un "-" (lit "6")), bin "|" (un "-" (lit "3")) (un "-" (lit "6")),
+  bin ">>" (lit "1.5") (lit "1"), un "-" (lit "x"), bin "+" (lit "1") (lit "x"), bin "+" (lit "x") (lit "1")]
+
+#guard Frontend.constVal (bin "<<" (lit "1") (lit "4096")) == ConstValTotal.constVal (bin "<<" (lit "1") (lit "4096"))
+#guard (ConstValTotal.constVal (bin "<<" (lit "1") (lit "4096"))).any fun q => q.num == 2 ^ 4096 && q.den == 1
+
+/-- info: [(true, some (1, 1)), (true, some (0, 1)), (true, some (7, 1)), (true, none), (true, none), (true, none), (true, none)] -/
+#guard_msgs (whitespace := lax) in #eval both [bin ">>" (lit "8") (lit "3"), bin ">>" (lit "8") (lit "4"),
+  Json.mkObj [("nodeType", "Literal"), ("value", "7"), ("subdenomination", .null)],
+  Json.mkObj [("nodeType", "BinaryOperation"), ("operator", "+"), ("rightExpression", lit "1")],
+  Json.mkObj [("nodeType", "BinaryOperation"), ("leftExpression", lit "1"), ("rightExpression", lit "1")],
+  Json.mkObj [("nodeType", "TupleExpression"), ("components", .null)],
+  Json.mkObj [("nodeType", "TupleExpression"), ("components", lit "1")]]
+
 /-! Kernel-checked uses. -/
 
 example {j : Json} {q : Q} (h : ConstValTotal.constVal j = some q) :
