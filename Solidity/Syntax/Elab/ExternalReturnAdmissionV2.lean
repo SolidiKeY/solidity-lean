@@ -291,6 +291,139 @@ theorem program_functionTupleV2 (C : Contract) (d : FunDecl) (f : String)
   simp only [Bool.false_eq_true, reduceIte, bind_pure, pure_bind]
   rfl
 
+/-- Exact non-wrapper route for one primitive return: both wrapper selectors are
+false, and the capture declares `abiRawTy` of that return from the original
+call. Every preparation and entryProgParts error is production's own. -/
+theorem program_singlePrimV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (x : String) (p : PrimTy) (hrets : d.rets = [(x, .prim p)]) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.decl (abiRawTy (.prim p) d.widths x) (abiRetNameV2 0) (some (.call f args))]
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call "abi.encode" [.name (abiRetNameV2 0)]))] none funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  simp only [hrets]
+  rfl
+
+/-- Exact non-wrapper route for one reference return with `retStorage` set:
+the capture is production's `declStorage` at `abiRawTy`. -/
+theorem program_singleStorageV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (x : String) (R : RefTy) (hrets : d.rets = [(x, .ref R)])
+    (hstorage : d.retStorage = true) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.declStorage (abiRawTy (.ref R) d.widths x) (abiRetNameV2 0) (some (.call f args))]
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call "abi.encode" [.name (abiRetNameV2 0)]))] none funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  simp only [hrets, hstorage]
+  rfl
+
+/-- Exact non-wrapper route for one reference return without `retStorage`:
+the capture is production's `declMemory` at `abiRawTy`. Single bytes, string,
+array and struct returns take this route; it is not their ABI correctness. -/
+theorem program_singleMemoryV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (x : String) (R : RefTy) (hrets : d.rets = [(x, .ref R)])
+    (hstorage : d.retStorage = false) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.declMemory (abiRawTy (.ref R) d.widths x) (abiRetNameV2 0) (some (.call f args))]
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call "abi.encode" [.name (abiRetNameV2 0)]))] none funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  simp only [hrets, hstorage]
+  rfl
+
+/-- Exact non-wrapper route with no returns: a bare call statement and an
+empty `abi.encode` output declaration. -/
+theorem program_noReturnsV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (hrets : d.rets = []) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre [.call (.name f) args]
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call "abi.encode" []))] none funs) := by
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  simp only [hrets]
+  rfl
+
+/-- The tuple-target preparation succeeds exactly when no target is a reference. -/
+private theorem primTargetsV2 (ws : List (String × Nat)) :
+    ∀ (l : List ((String × Ty) × Nat)), (l.any fun ((_, T), _) => T matches .ref _) = false →
+      l.mapM (fun ((x, T), i) => match T with
+        | .prim _ => (pure (some (abiRawTy T ws x, abiRetNameV2 i)) : Except String _)
+        | .ref _ => throw "multiple reference returns need a typed return adapter") =
+      pure (l.map fun ((x, T), i) => some (abiRawTy T ws x, abiRetNameV2 i))
+  | [], _ => rfl
+  | ((x, T), i) :: l, h => by
+    cases T with
+    | ref R => simp at h
+    | prim p =>
+      simp only [List.any_cons, Bool.false_or] at h
+      simp only [List.mapM_cons, List.map_cons, primTargetsV2 ws l h]
+      rfl
+
+/-- Exact non-wrapper route for several returns when both wrapper selectors are
+false: one tuple declaration of `abiRawTy` targets in declaration order. -/
+theorem program_primTupleV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (hlen : 1 < d.rets.length)
+    (hmemory : (d.rets.any fun (_, T) => T matches .ref _) = false)
+    (hfunction : (d.rets.any fun (n, _) => (fnRow? d.widths n).isSome) = false) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.tupleDecl (d.rets.zipIdx.map fun ((x, T), i) =>
+              some (abiRawTy T d.widths x, abiRetNameV2 i)) (.call f args)]
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call "abi.encode"
+              ((List.range d.rets.length).map fun i => .name (abiRetNameV2 i))))]
+          none funs) := by
+  have hzip : (d.rets.zipIdx.any fun ((_, T), _) => T matches .ref _) = false := by
+    simp only [List.any_eq_false] at hmemory ⊢
+    rintro ⟨⟨x, T⟩, i⟩ he
+    exact hmemory (x, T) (List.fst_mem_of_mem_zipIdx he)
+  have h1 : (d.rets.length == 1) = false := by simp; omega
+  have h0 : d.rets.isEmpty = false := by cases h : d.rets <;> simp_all
+  unfold Tools.Upstream.ABI.program withPreparedInputsV2
+  -- `erw`: production's selector and target lambdas use their own matchers.
+  erw [hmemory, hfunction]
+  simp only [h1, h0, Bool.and_false, Bool.false_eq_true, Bool.not_false, Bool.true_and,
+    if_false]
+  erw [primTargetsV2 _ _ hzip]
+  rfl
+
+/-- The adapter refusal is unreachable outside probe and constructor modes:
+whenever several returns include a reference, the memory selector holds. -/
+theorem adapter_unreachableV2 (d : FunDecl) (ctor probe : Bool)
+    (hprobe : probe = false) (hctor : ctor = false) (hlen : 1 < d.rets.length)
+    (href : (d.rets.any fun (_, T) => T matches .ref _) = true) :
+    (!probe && !ctor && d.rets.length > 1 &&
+      d.rets.any (fun (_, T) => T matches .ref _)) = true := by
+  subst hprobe hctor
+  simp only [href, hlen, decide_true, Bool.not_false, Bool.and_true]
+
+/-- Consequently such a request takes the actual memory wrapper. -/
+theorem program_adapterAvoidedV2 (C : Contract) (d : FunDecl) (f : String)
+    (bytes : List Nat) (funs : Option (List (String × FunDecl)))
+    (hlen : 1 < d.rets.length)
+    (href : (d.rets.any fun (_, T) => T matches .ref _) = true) :
+    Tools.Upstream.ABI.program C d f false false bytes funs =
+      withPreparedInputsV2 C d bytes (fun pre args =>
+        Tools.Upstream.entryProgParts C pre
+          [.declMemory (.named "bytes") abiOutputNameV2
+            (some (.call Tools.EntryReturn.wrapperName args))]
+          [] (some (f, .memory)) funs) :=
+  program_memoryV2 C d f false false bytes funs
+    (adapter_unreachableV2 d false false rfl rfl hlen href)
+
 /-- Keep elaboration refusal separate from the complete typed runtime outcome. -/
 abbrev ProducedOutcomeV2 {C : Contract} (σ : State C []) :=
   Except String ((Δ : Ctx) × TRes (Out C σ.H Δ))

@@ -247,4 +247,92 @@ theorem selected_overrides_refused :
   | .error e => e == "invalid calldata byte"
   | .ok _ => false
 
+private def uintReturn : FunDecl :=
+  { params := [], body := [], rets := [("r", .prim .uint)] }
+private def bytesReturn : FunDecl :=
+  { params := [], body := [], rets := [("r", .ref bytesR)], retMem := true }
+private def storageReturn : FunDecl :=
+  { params := [], body := [], rets := [("r", .ref (.array (.prim .uint)))], retStorage := true }
+private def emptyReturn : FunDecl := { params := [], body := [] }
+private def uintPairReturn : FunDecl :=
+  { params := [], body := [], rets := [("r", .prim .uint), ("s", .prim .uint)] }
+private def twoReferences : FunDecl :=
+  { params := [], body := [], rets := [("r", .ref bytesR), ("s", .ref bytesR)] }
+
+/-- A single uint return captures the call at its `abiRawTy` and encodes it. -/
+theorem single_uint_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 uintReturn "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.decl (abiRawTy (.prim .uint) [] "r") "__upstream_return0" (some (.call "g" []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" [.name "__upstream_return0"]))] none funs := by
+  rw [program_singlePrimV2 C0 uintReturn "g" [] funs "r" .uint rfl]
+  rfl
+
+/-- A single bytes memory return takes the declMemory capture, not a wrapper.
+This is routing only; bytes ABI correctness remains unproved. -/
+theorem single_bytes_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 bytesReturn "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declMemory (abiRawTy (.ref bytesR) [] "r") "__upstream_return0" (some (.call "g" []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" [.name "__upstream_return0"]))] none funs := by
+  rw [program_singleMemoryV2 C0 bytesReturn "g" [] funs "r" bytesR rfl rfl]
+  rfl
+
+/-- A single storage-reference return takes the declStorage capture. -/
+theorem single_storage_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 storageReturn "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declStorage (abiRawTy (.ref (.array (.prim .uint))) [] "r") "__upstream_return0"
+          (some (.call "g" []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" [.name "__upstream_return0"]))] none funs := by
+  rw [program_singleStorageV2 C0 storageReturn "g" [] funs "r" _ rfl rfl]
+  rfl
+
+/-- An empty return is a bare call statement with an empty encoding. -/
+theorem empty_return_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 emptyReturn "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.call (.name "g") []]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" []))] none funs := by
+  rw [program_noReturnsV2 C0 emptyReturn "g" [] funs rfl]
+  rfl
+
+/-- A (uint,uint) return without function rows is one tuple declaration in
+declaration order; neither wrapper is selected. -/
+theorem uint_pair_route (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 uintPairReturn "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.tupleDecl [some (abiRawTy (.prim .uint) [] "r", "__upstream_return0"),
+          some (abiRawTy (.prim .uint) [] "s", "__upstream_return1")] (.call "g" [])]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call "abi.encode" [.name "__upstream_return0", .name "__upstream_return1"]))]
+        none funs := by
+  rw [program_primTupleV2 C0 uintPairReturn "g" [] funs (by decide) rfl rfl]
+  rfl
+
+/-- Two reference returns outside probe/constructor mode select the memory
+wrapper, so the typed-return-adapter refusal is never reached. -/
+theorem two_references_avoid_adapter (funs : Option (List (String × FunDecl))) :
+    Tools.Upstream.ABI.program C0 twoReferences "g" false false [] funs =
+      Tools.Upstream.entryProgParts C0
+        [.declMemory (.named "bytes") "__upstream_data" (some (.bytesLit []))]
+        [.declMemory (.named "bytes") "__upstream_output"
+          (some (.call Tools.EntryReturn.wrapperName []))] [] (some ("g", .memory)) funs :=
+  program_adapterAvoidedV2 C0 twoReferences "g" [] funs (by decide) rfl
+
+-- Executed: the actual producer never reports the adapter refusal here.
+#guard [none, some []].all fun funs =>
+  match Tools.Upstream.ABI.program C0 twoReferences "g" false false [] funs with
+  | .error e => e != "multiple reference returns need a typed return adapter"
+  | .ok _ => true
+
 end Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
