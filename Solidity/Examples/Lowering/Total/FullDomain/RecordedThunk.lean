@@ -148,4 +148,15 @@ example (rf : RecFrame) := Recursive.RecordedThunk.recordedFrame_of_invariant ta
 example := @Recursive.RecordedThunk.pushed_frame_invariant
 example := @Recursive.RecordedThunk.view_take_filter
 
+/-- The v2 domain: v1 gives it, the empty entry request is a v2 input, and a v2
+input over the control scope has each frame declared and read or unread. -/
+example (b : SemanticBoundary) (h : FullDomain b) : Recursive.RecordedThunk.FullDomainV2 b :=
+  Recursive.RecordedThunk.FullDomain.v2 h
+example : Recursive.RecordedThunk.RecordedRequest
+    ⟨contract, ⟨names, none, [], { funs := contract.funs }, ⟨([], 0), {}⟩⟩, none⟩ :=
+  .entry (Recursive.RecordedThunk.succeeds_with_any_frames _ _ _ _) rfl rfl
+example (v : Recursive.RecordedThunk.RecordedRequest (inside one.scope)) (rf : RecFrame)
+    (hm : rf ∈ one.scope.recs) :=
+  Recursive.RecordedThunk.RecordedRequest.frame tables [] v rfl hm
+
 end Solidity.Examples.Lowering.Total.FullDomain.RecordedThunk

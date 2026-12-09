@@ -34,10 +34,13 @@ Proved:
   preserved by every push (`pushed_frame_invariant`), and gives the request-level
   reading `recordedFrame_of_invariant`: each frame is unread (name not in scope)
   or read as the contract's declaration of its name.
+* `RecordedRequest`, `FullDomainV2`: the additive v2 input domain carrying the
+  invariant (v1 untouched; `FullDomain.v2`, `RecordedRequest.entry`), with the
+  request-level `RecordedRequest.frame` over `rf ∈ r.input.scope.recs`.
 
 NOT proved (the goal's request-level correspondence is open):
-* That a pipeline request satisfies `ScopeInvariant` is not proved here: it is
-  to be a field of the enriched input domain. By `succeeds_with_any_frames`
+* That every pipeline request is a `RecordedRequest` is proved only at the entry
+  shape and per push; no theorem threads it through the whole elaboration. By `succeeds_with_any_frames`
   nothing about frames holds from `Succeeds` alone. The invariant does not
   cover params, rets, depth or thunk, nor levels below the base member.
   `pushed_frame_recorded` takes the request's function-scope equation as a
@@ -517,5 +520,42 @@ theorem recordedFrame_of_invariant (hc : r.callee = none)
   cases hl : Semantics.lookupBy rf.name r.input.scope.funs with
   | none => exact .inl ⟨rfl, recordedFrame_lookup_none T R r rf (by rw [hs]; exact hl)⟩
   | some d => exact .inr ⟨d, inv.1 _ _ hl, recordedFrame_lookup_some T R r rf (by rw [hs]; exact hl)⟩
+
+/-! ### The enriched input domain, version 2
+
+Additive, next to the unchanged `Request.Succeeds` and `FullDomain`: the v2
+domain carries `ScopeInvariant` as a field. -/
+
+/-- A v2 input: the whole pipeline succeeds and the scope's frames are well
+formed against the request's contract. -/
+structure RecordedRequest (r : Request) : Prop where
+  succeeds : r.Succeeds
+  invariant : ScopeInvariant r.contract r.input.scope
+
+/-- `FullDomain` restricted to v2 inputs. -/
+def FullDomainV2 (b : SemanticBoundary) : Prop :=
+  ∀ r, RecordedRequest r → b.reference.entry r
+
+/-- The v1 domain statement gives the v2 one. -/
+theorem FullDomain.v2 {b : SemanticBoundary} (h : FullDomain b) : FullDomainV2 b :=
+  fun r v => h r v.succeeds
+
+/-- A succeeding request at the entry scope shape is a v2 input. -/
+theorem RecordedRequest.entry {r : Request} (h : r.Succeeds)
+    (hf : r.input.scope.funs = r.contract.funs) (hr : r.input.scope.recs = []) :
+    RecordedRequest r :=
+  ⟨h, ScopeInvariant.initial _ _ hf hr⟩
+
+/-- **Request level, v2.** Every recursive frame of a v2 input without a callee
+names a contract function, and is unread (name not in the function scope) or
+read as the raw body of the contract's declaration of its name. -/
+theorem RecordedRequest.frame {r : Request} (v : RecordedRequest r) (hc : r.callee = none)
+    {rf : RecFrame} (hm : rf ∈ r.input.scope.recs) :
+    FrameDeclared r.contract rf ∧
+      (Semantics.lookupBy rf.name r.input.scope.funs = none ∧ recordedFrame T R r rf = none ∨
+        ∃ d, Semantics.lookupBy rf.name r.contract.funs = some d ∧
+          recordedFrame T R r rf =
+            callee T R { r with input.raw := d.body } ⟨d, [], false, false, [], [], 0⟩) :=
+  ⟨v.invariant.2 rf hm, recordedFrame_of_invariant T R r rf hc v.invariant⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.RecordedThunk
