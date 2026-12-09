@@ -622,6 +622,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Abrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
