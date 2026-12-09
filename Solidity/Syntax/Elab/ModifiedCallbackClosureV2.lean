@@ -1,3 +1,4 @@
+import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 
@@ -254,5 +255,35 @@ def uncheckedBranchAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
   uncheckedActionWith C ss sc
     (fun out s run member =>
       ElabV3.rank_unchecked_child C sc ss out s run member) recur
+
+/-- Allocation suffix with the actual size action supplied unchanged. -/
+def allocationWithSize [FreshNames] (C : Contract) (T : RawTy)
+    (size : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  let (P, n) ← size
+  let ⟨R, hR⟩ ← elabNewTy C T
+  let (Q, ⟨Γ, se⟩) ← elabSize C n
+  let x ← captureRef C "mv" (.mem R) (.newArr T n)
+  pure (P ++ Q ++ [.of Γ (.declMem R x (some (.newArr se hR)) rfl
+    (Solidity.MRhs.newArr (C := C) se hR).mapFree)], .name (toString x))
+
+/-- The suffix constructs its own output bound, without a size-output premise. -/
+theorem allocationWithSize_height [FreshNames] (C : Contract) (T : RawTy)
+    (size : ElabM (SProg C × RawExpr)) :
+    ElabControlProof.Obs (allocationWithSize C T size)
+      (fun out => ElabCallHeight.height out.2 = 1) := by
+  let rc : ElabRec C := { (default : ElabRec C) with hoist := fun _ => size}
+  change ElabControlProof.Obs (hoistWith C rc (.newArr T (.num 0))) _
+  exact ElabCallHeight.newArr_output_height C rc (.newArr T (.num 0)) (.num 0) T rfl
+
+/-- A real recursive allocation arm, with descent discharged at the call site. -/
+def allocationCallAction [FreshNames] (C : Contract) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.newArr T (.call f args))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.newArr T (.call f args))) :=
+  allocationWithSize C T (fun _ => recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
 
 end Solidity.ModifiedCallbackClosureV2

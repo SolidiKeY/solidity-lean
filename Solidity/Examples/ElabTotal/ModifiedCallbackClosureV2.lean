@@ -503,4 +503,89 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (counter : Nat)
       {memo with starts := ("normalized",counter) :: memo.starts}) = _
     simp only [List.append_nil]
 
+private def allocationFailure (C : Contract) (err : String) :
+    UncheckedPublicEntryV2.Callbacks C where
+  hoistCall := fun _ => throw err
+  statement := fun _ => throw "unexpected allocation statement"
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected allocation call-return"
+
+/-- The actual operand error precedes even an invalid allocation type. -/
+example [FreshNames] (C : Contract) (err f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (.newArr (.named "uint") (.call f args)) sc st memo = .error err := by
+  have h := congrFun (step_correspondence C (allocationFailure C err))
+    (.hoist (.newArr (.named "uint") (.call f args)))
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (.newArr (.named "uint") (.call f args))) sc st memo = _
+  rw [h, modifiedKnotF_allocationCall]
+  rfl
+
+namespace Allocation
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+private def C0 : Contract := { vars := [] }
+private def observer : UncheckedPublicEntryV2.Callbacks C0 where
+  hoistCall := fun e _ st memo => match e with
+    | .call f args => .ok ((([], .num 3), ([], 7)),
+        {memo with starts := (f, args.length + st.2) :: memo.starts})
+    | _ => .error "unexpected allocation operand"
+  statement := fun _ => throw "unexpected allocation statement"
+  callRet := fun _ _ _ _ _ _ _ _ => throw "unexpected allocation call-return"
+
+private def allocatesThree : SProg C0 → Prop
+  | [⟨_, _, .declMem R x (some (.newArr (.lit n _) _)) _ _⟩] =>
+      R = .array (.prim .uint) ∧ x = .fresh "mv" 7 ∧ n = 3
+  | _ => False
+
+/-- A real allocation consumes the operand's changed locals, counter and memo. -/
+example (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : ∃ P : SProg C0,
+    (UncheckedPublicEntryV2.step C0 observer).hoistCall
+      (.newArr (.array (.named "uint")) (.call f args)) sc st memo =
+      .ok (((P, .name "mref7"),
+        ([("mref7", .mem (.array (.prim .uint)))], 8)),
+        {memo with starts := (f, args.length + st.2) :: memo.starts}) ∧
+      allocatesThree P := by
+  have h := congrFun (step_correspondence C0 observer)
+    (.hoist (.newArr (.array (.named "uint")) (.call f args)))
+  change ∃ P, toKnot C0 (UncheckedPublicEntryV2.step C0 observer)
+    (.hoist (.newArr (.array (.named "uint")) (.call f args))) sc st memo = _ ∧ _
+  rw [h, modifiedKnotF_allocationCall]
+  refine ⟨[.of [] (.declMem (.array (.prim .uint)) (.fresh "mv" 7)
+    (some (.newArr (.lit 3 (by decide)) rfl)) rfl rfl)], ?_, ?_⟩
+  · have hn : narrowTy? "uint" = none := by
+      unfold narrowTy?
+      rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "uint".data "uint".data]
+      simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl, ↓reduceIte]
+      rw [Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk "uint".data 4]
+      rfl
+    have hTy : elabTyW C0 (.array (.named "uint")) =
+        .ok (.ref (.array (.prim .uint)), []) := by
+      simp only [elabTyW, valueRows?, hn]
+      rfl
+    simp only [allocationCallAction, allocationWithSize, elabNewTy, hTy]
+    conv => lhs; whnf
+    simp only [elabSize, simpleOf, nctx, checkIn, bind, ReaderT.bind, StateT.bind,
+      Except.bind, get, getThe, MonadStateOf.get, liftM, MonadLift.monadLift,
+      MonadLiftT.monadLift, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure]
+    rw [check.eq_def]
+    conv => lhs; whnf
+    rw [exprShape, hTy]
+    rfl
+  · exact ⟨rfl, rfl, rfl⟩
+end Allocation
+
+/-- The suffix's internally constructed height certificate transfers to the
+actual functional for arbitrary size syntax and callback families. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (T : RawTy) (n : RawExpr) (sc : ElabScope) (st st' : ECtx × Nat)
+    (memo memo' : CallMemo) (out : SProg C × RawExpr)
+    (h : (UncheckedPublicEntryV2.step C k).hoistCall (.newArr T n) sc st memo =
+      .ok ((out, st'), memo')) : ElabCallHeight.height out.2 = 1 := by
+  change toKnot C (UncheckedPublicEntryV2.step C k) (.hoist (.newArr T n))
+    sc st memo = _ at h
+  rw [step_correspondence, modifiedKnotF_newArr] at h
+  exact allocationWithSize_height C T ((ElabAgree.callBodyRec C (toKnot C k)).hoist n)
+    sc st memo out st' memo' h
+
 end Solidity.ModifiedCallbackClosureV2.Controls

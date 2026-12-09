@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -188,5 +189,28 @@ theorem modifiedKnotF_uncheckedBranch (C : Contract) (ss : List RawStmt)
       uncheckedBranchAction C ss sc (fun i sc' _ => k i sc') := by
   rw [uncheckedBranchAction_eq]
   exact modifiedKnotF_unchecked C ss sc k
+
+/-- Keep the production structural wrapper for arbitrary size expressions. -/
+theorem modifiedKnotF_newArr (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (n : RawExpr) :
+    modifiedKnotF C k (.hoist (.newArr T n)) =
+      allocationWithSize C T ((ElabAgree.callBodyRec C k).hoist n) := by
+  rfl
+
+/-- A call operand routes through the actual wrapper to the hoist callback. -/
+theorem callBodyRec_hoist_call (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr) :
+    (ElabAgree.callBodyRec C k).hoist (.call f args) = k (.hoist (.call f args)) := by
+  change ElabHoist.namedStructural C _ _ _ (.call f args) = _
+  exact ElabHoist.namedStructural_call C _ _ _ f args
+
+/-- Whole-action correspondence at the actual descended call operand. -/
+theorem modifiedKnotF_allocationCall (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (.call f args))) sc =
+      allocationCallAction C T f args sc (fun i sc' _ => k i sc') := by
+  rw [modifiedKnotF_newArr, callBodyRec_hoist_call]
+  rfl
 
 end Solidity.ModifiedCallbackClosureV2
