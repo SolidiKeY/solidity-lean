@@ -1,18 +1,24 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
 
-/-! Non-name scalar initializers keep the actual initializer-conversion outcome, conditionally
-on one explicit Source child inference. For an actual successful `captureExpr`/`freshCapture`
-run on the initializer `r` of the unchanged declaration `T z = e`, the only assumption about the
-Source initializer `e` is the named hypothesis `child : Typed.infer (S.at L) e = some ⟨σ, d⟩`,
-the form `ScalarKind.decl_result` and `ScalarDeclResult` consume; the plan step
-`w2e-capture-scalar-conversion-non-name` discharges it (from `w2e-scalar-initializer-child-inference`).
-No spelling or non-name premise is taken: the statement holds for every raw `r` and Source `e`,
-in particular for a non-name `r` with the decoded `T.expr r = some e`. Hence the Source type `σ` of
-the capture slot is the one `child` assigns, not one the run derives: the run fixes the lowered
-primitive, width (`widthIn`), rows (`scalarShape`), name and counter, and their agreement with `σ`
-(exact kind, retained-context extension) is conditional on a `RetainedBinding` of the actual slot.
-The universal rational-initializer execution proof is not claimed here.
+/-! Non-name scalar initializers keep the actual initializer-conversion outcome. For an actual
+successful `captureExpr`/`freshCapture` run on the initializer `r` of the unchanged declaration
+`T z = e`, the only assumption about the Source initializer `e` is the named hypothesis
+`child : Typed.infer (S.at L) e = some ⟨σ, d⟩`, the form `ScalarKind.decl_result` and
+`ScalarDeclResult` consume; the plan step `w2e-capture-scalar-conversion-non-name` discharges it
+(from `w2e-scalar-initializer-child-inference`). Under `child` and the run alone this module proves
+the unchanged verdict, the capture read at `σ` with the same verdict, the emitted statement, the
+lowered primitive, width (`widthIn`), rows (`scalarShape`), generated name, counter, and the
+acceptance and refusal boundaries.
+
+Agreement of the lowered slot with `σ` (exact width and signedness at `σ`, retained-context
+extension) is stated with one further premise: a `RetainedBinding` of the actual slot at `σ`.
+It is not derivable from `child` and the run: nothing ties the raw `r` to `e`, and
+`slot_needs_binding` (in the examples) is an actual `bool` capture with a `uint8` child, where the
+unconditional claim fails. Deriving the binding needs the raw/Source correspondence of `synth`
+for non-name initializers, the obligation of the step that relates `r` to `e` (the universal
+non-name proof); until it lands, a concrete binding is discharged per example
+(`cond_slot_retained`). The universal rational-initializer execution proof is not claimed here.
 The target `Solidity.Goals.lowerLoopsCorrect` remains Unstated (H3285). -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName
 open Capture
@@ -31,8 +37,7 @@ def NonNameConversion (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy
   let y := toString (Var.fresh "se" next)
   let verdict := σ.implicit S.isBase S.mapFree k.ty
   ScalarDeclResult k S L z e verdict ∧
-  ((out = ([], r) ∧ locals1 = locals ∧ next1 = next ∧
-      (RetainedContext locals L → RetainedContext locals1 L)) ∨
+  ((out = ([], r) ∧ locals1 = locals ∧ next1 = next) ∨
     (∃ (p : PrimTy) (t : TExpr C locals.toNCtx.ctx) (v : Val C locals.toNCtx.ctx p),
       synth C locals.toNCtx r = .ok t ∧ t.toVal? = some ⟨p, v⟩ ∧
       out = ([.of locals.toNCtx (.declLocal p (.fresh "se" next) (some v))], .name y) ∧
@@ -43,7 +48,8 @@ def NonNameConversion (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy
       (∀ j : ScalarKind, j.ty = σ → ∃ sd, Source.StmtD.inferSimple S (k := .body) L
         (.declVar (.varDecl (.elem j.elem) none y) (.some e)) = some ⟨(y, σ) :: L, sd⟩) ∧
       ScalarDeclResult k S ((y, σ) :: L) z (.ident y) verdict ∧
-      -- an interpretation of the actual slot extends the context and fixes width and sign
+      -- given a `RetainedBinding` of the actual slot (not derivable from `child`; see the module
+      -- doc), the slot extends the context and has the width and sign of `σ`
       (RetainedBinding (.val p (widthIn C locals r) (scalarShape C locals r)) σ →
         (RetainedContext locals L → RetainedContext locals1 ((y, σ) :: L)) ∧
         ∀ j : ScalarKind, j.ty = σ → p = j.prim ∧ widthIn C locals r = j.bits)) ∨
@@ -72,7 +78,7 @@ theorem capture_scalar_nonname_conversion (k : ScalarKind) (S : Source.Ctx)
       ∃ d, Typed.infer (S.at ((w, σ) :: L)) (.ident w) = some ⟨σ, d⟩ :=
     infer_capture S L w σ (Syn.ident w).nodes.length
   cases outcome with
-  | kept => exact .inl ⟨rfl, rfl, rfl, id⟩
+  | kept => exact .inl ⟨rfl, rfl, rfl⟩
   | scalar p v synthesized fresh =>
     obtain ⟨t, synthesized, value⟩ := synthesized
     obtain ⟨d1, captured⟩ := capture (toString (Var.fresh "se" next))

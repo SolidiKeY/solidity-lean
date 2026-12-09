@@ -4,7 +4,8 @@ import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar
 
 /-! Non-name initializers: the conditional `true ? b : b` is captured fresh and the literal
 `true` passes through; `bool z = …` is accepted and `uint8 z = …` refused on both branches.
-Child equations come from `ArgumentInference.inferN_cond` and `Capture.infer_capture`. -/
+Child equations come from `ArgumentInference.inferN_cond` and `Capture.infer_capture`.
+`slot_needs_binding` shows why slot agreement takes a `RetainedBinding`. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName
@@ -93,6 +94,23 @@ theorem cond_slot_retained :
     exact ⟨extend (.cons _ input .nil), exact .boolean rfl⟩
   · cases out
     rcases base with rfl | rfl <;> exact absurd name (by decide)
+
+/-- The slot premise is needed: the same actual `bool` capture of `true ? b : b` with a
+`uint8` child `n` (Source `uint8 n;`, unrelated to the raw initializer). `child` and the run hold,
+so `NonNameConversion` holds, yet the slot's primitive is not `uint8`'s and no `RetainedBinding`
+of it at `uint8` exists, so width and sign at `σ` cannot follow from `child` and the run. -/
+theorem slot_needs_binding (k : ScalarKind) :
+    (∃ d, Typed.infer (S.at [("n", u8.ty)]) (.ident "n") = some ⟨u8.ty, d⟩) ∧
+    NonNameConversion C k S [("n", u8.ty)] "z" cond (.ident "n") u8.ty ec 1
+      ([.of ec.toNCtx (.declLocal .bool (.fresh "se" 1)
+        (some (.ternary (.simple (.bool true)) (.simple (.local .here))
+          (.simple (.local .here)))))], .name "se1")
+      (("se1", .val .bool 256 (scalarShape C ec cond)) :: ec) 2 ∧
+    PrimTy.bool ≠ u8.prim ∧ ∀ rows, ¬ RetainedBinding (.val .bool 256 rows) u8.ty := by
+  obtain ⟨d, child⟩ := infer_capture S [] "n" u8.ty 3
+  refine ⟨⟨d, child⟩, (capture_scalar_nonname_conversion C k S _ "z" cond child cond_run).2,
+    by decide, fun rows binding => ?_⟩
+  cases (RetainedBinding.kind_exact u8 binding).1
 
 /-- `bool z = true ? b : b`: accepted unchanged and over the actual capture `se1`. -/
 theorem cond_accepted :
