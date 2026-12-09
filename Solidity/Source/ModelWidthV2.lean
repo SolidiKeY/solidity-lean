@@ -1171,4 +1171,35 @@ theorem unsignedShiftRight_sar_agrees {D : Source.Layout} (bits : Nat) (checked 
   obtain ⟨v, hm, hs⟩ := unsignedShiftRight_agrees bits checked a k
   exact ⟨v, hm, (unsignedShiftRight_spelling bits checked a k.val.toNat).trans hs⟩
 
+/-- Operation-specific unsigned right-shift count encoding, not numeric transport. -/
+def rightShiftAmount (k : Nat) : Solidity.PrimTy.uint.Denote := leftShiftAmount k
+
+/-- Encoding arbitrary natural counts preserves the frozen Source unsigned arithmetic right shift,
+including counts larger than the256-bit carrier range. -/
+theorem unsignedShiftRight_sar_count {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    Source.shiftVal checked .sar (rightShiftAmount k).val.toNat a =
+      Source.shiftVal checked .sar k a := by
+  cases a with
+  | int x hx =>
+    change Source.shiftVal checked .sar (min k 256) (.int x hx) = _
+    by_cases h : k < 256
+    · rw [Nat.min_eq_left (Nat.le_of_lt h)]
+    · have large : 256 ≤ k := by omega
+      simp only [Nat.min_eq_right large, Source.shiftVal, Ty.erase, Integer.carrier,
+        Source.IntTy.bits, Bool.false_eq_true, false_and, if_false, Nat.le_refl, large, if_true]
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
+
+/-- Actual model unsigned arithmetic right shift agrees for every natural Source count, without a
+count-range premise. Independent child/constant evaluation remains separate. -/
+theorem unsignedShiftRight_sar_nat_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨false, bits⟩)) (k : Nat) :
+    ∃ v : Solidity.PrimTy.uint.Denote,
+      unsignedShiftRightModel (toModel ⟨false, bits⟩ a) (rightShiftAmount k) = some v ∧
+      Source.shiftVal checked .sar k a = .ok (ofModel ⟨false, bits⟩ v) := by
+  obtain ⟨v, hm, hs⟩ := unsignedShiftRight_sar_agrees bits checked a (rightShiftAmount k)
+  exact ⟨v, hm, (unsignedShiftRight_sar_count bits checked a k).symm.trans hs⟩
+
 end Solidity.Source.ModelWidthV2

@@ -1054,4 +1054,24 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 #print axioms unsignedShiftRight_sar_agrees
 #print axioms evalCarrier_unsignedShiftRight_sar_model
 
+/-- A count beyond the uint carrier range is saturated for unsigned right shift,
+not reduced modulo the carrier range. -/
+example : rightShiftAmount (2^256 + 1) = ⟨256, by decide⟩ := rfl
+example : unsignedShiftRightModel ⟨200, by decide⟩ (rightShiftAmount (2^256 + 1)) =
+    some ⟨0, by decide⟩ := rfl
+
+/-- Actual constant amount evaluation preserves the arithmetic spelling and
+returns zero for the huge count under either pipeline. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .sar (.integer (.int 200 (by decide)) : Expr E [] uint7)
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms unsignedShiftRight_sar_count
+#print axioms unsignedShiftRight_sar_nat_agrees
+#print axioms evalCarrier_unsignedShiftRight_sar_nat_model
+
 end Solidity.Examples.Source.ModelWidthV2

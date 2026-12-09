@@ -1418,4 +1418,50 @@ theorem evalCarrier_unsignedShiftRight_sar_model {E : Source.Env} {Γ : Ctx}
           change _ = ((Source.shiftVal F.checked .sar (toModel ⟨false, amountBits⟩ y).val.toNat x).map Source.RVal.val, post) at run
           rw [hs] at run; exact run
 
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual model unsigned arithmetic right shift. This does not evaluate translated target children. -/
+theorem evalCarrier_unsignedShiftRight_sar_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.uint.Denote,
+          unsignedShiftRightModel (toModel ⟨false, bits⟩ x) (rightShiftAmount count) = some v ∧
+          (evalCarrier G F fuel (.shift .sar a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .sar G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := unsignedShiftRight_sar_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .sar count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
 end Solidity.Source.ModelWidthV2
