@@ -347,3 +347,22 @@ end Solidity.Examples.Goals.Pins.InferencePreparationFixture
 example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
     (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
   cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b
+
+/-! A certified prepared task preserves the complete cache-save result. -/
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : CommandElabM Ident := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains name do throwError "missing private helper {name}"
+    pure (mkIdent name)
+  let save ← helper `Solidity.GoalPins.CountStreamV2.save
+  let cache ← helper `Solidity.GoalPins.CountStreamV2.Cache
+  let counted ← helper `Solidity.GoalPins.CountStreamV2.Counted
+  let forget ← helper `Solidity.GoalPins.forgetTask
+  elabCommand (← `(example (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (prepared : { t : Task // t = ($forget:ident) task })
+      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) :
+      ($save:ident) env fuel task key prepared value state =
+        ($save:ident) env fuel task key ⟨($forget:ident) task, rfl⟩ value state := by
+    obtain ⟨t, h⟩ := prepared
+    cases h
+    rfl))

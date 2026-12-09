@@ -1141,8 +1141,11 @@ private def find (env : Environment) (fuel : Nat) (task : Task)
       | _ => find env fuel task prepared rest
     else find env fuel task prepared rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+    (prepared : { t : Task // t = forgetTask task })
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
-  let saved := forgetTask task
+  let saved := prepared.val
+  have stable : forgetTask saved = saved := by
+    simpa only [saved, prepared.property] using ActiveMembership.normalizeTask_idem task
   if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let normalized := saved
   let supported := (sameLocals normalized.locals normalized.locals).isSome &&
@@ -1151,10 +1154,10 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     else { previous := cache.entries }
   { base with
     entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
-      rw [show forgetTask saved = normalized from ActiveMembership.normalizeTask_idem task]
+      rw [show forgetTask saved = normalized from stable]
       exact Bool.and_eq_true_iff.mp h⟩, value.val, by
-      simpa only [saved, countSpec, derive_forget_active] using value.property,
-      ActiveMembership.normalizeTask_idem task⟩ ::
+      simpa only [saved, prepared.property, countSpec, derive_forget_active] using value.property,
+      stable⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
 private structure State (env : Environment) where
@@ -1249,7 +1252,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
           cases hc : collect (tasks.map (derive env fuel)) <;>
             simp only [countSpec, derive, hs, hc, Except.map, bind, Except.bind,
               Pure.pure, Except.pure, node_length, hhead] <;> rfl⟩
-    modify fun s => { s with counts := save env (fuel + 1) task key value s.counts }
+    modify fun s => { s with counts := save env (fuel + 1) task key ⟨cacheTask, rfl⟩ value s.counts }
     return value
 termination_by structural fuel _ => fuel
 private theorem counted_bytes (value : Counted env fuel task) (tree : Tree) (bs : List Nat)
