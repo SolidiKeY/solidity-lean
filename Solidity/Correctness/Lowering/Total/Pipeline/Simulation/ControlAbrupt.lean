@@ -17,7 +17,9 @@ m]`; `assert` in a self-call as `ite c [] [revertData Panic(1)]`;
 `revertReason`, `revertRaw`, `revertErr` as captures then `revertData`, or `revert`.
 `Agree` states `Simulation.Final`'s error clause and records the named
 counterexamples `requireMsg_unretained` and `revertErr_unretained`. This
-module does not prove `Solidity.Goals.lowerLoopsCorrect`. -/
+module does not prove `Solidity.Goals.lowerLoopsCorrect`. Recorded, unproved
+gap `requireReason_order`: the emitted guard reads a non-literal reason only
+when `c` fails, the Source reads it first (`Src.requireMsg_msg_operand`). -/
 
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 
@@ -188,9 +190,9 @@ theorem revertError_operand {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
   simp only [execS]
   rw [run_bind_err hs]
 
-/-- `assume(false)` in the assumption semantics: a guard read as false is a
-refusal at its site, recording the states before and after the read; it is
-not a Source halt, so in particular not a timeout. -/
+/-- An assumption guard (`AM.check`, any evaluator and site) read as false is
+a refusal recording the states before and after the read, by its `refused`
+constructor, not a Source halt. No Source `assume(false)` statement is bound here. -/
 theorem assume_refused {Γ : RCtx} (evaluate : RExpr E Γ .bool → AssumptionV2.AM E Γ Bool)
     (point : AssumptionV2.Point E Γ) (before after : AssumptionV2.State E Γ)
     (h : (evaluate point.site.guard.expression).run before = (.ok false, after)) :
@@ -321,8 +323,8 @@ theorem assert_panic : HaltAgrees (panicData .assert) .panic := Or.inr ⟨rfl, _
 theorem assert_self : HaltAgrees (panicData .assert) (THalt.ofData (Semantics.encodePanic 1)) :=
   Or.inl (by rw [panicData_transport]; rfl)
 
-/-- A retained reason (`revert("m")`, `require(c, "m")` where a `try` reads it,
-`revert(s)` from memory): `Error(m)`'s bytes on both sides. -/
+/-- A retained reason (`revert("m")`, `require(c, "m")` where a `try` reads it):
+`Error(m)`'s bytes on both sides, for the same bytes. -/
 theorem reason (bs : Roadmap.Bytes) (hb : bs.length < 2 ^ 256) :
     HaltAgrees (errorData bs) (THalt.ofData (Semantics.encodeError bs)) :=
   Or.inl (by rw [errorData_transport bs hb])
