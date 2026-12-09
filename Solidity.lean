@@ -2539,6 +2539,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Assignment
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
