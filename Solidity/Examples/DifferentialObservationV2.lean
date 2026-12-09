@@ -239,3 +239,69 @@ example : encodeHeap [R] (⟨[⟨3, by decide⟩], by decide⟩, ()) ≠
     encodeHeap [R] (⟨[⟨9, by decide⟩], by decide⟩, ()) := by decide
 
 end Solidity.Examples.DifferentialObservationV2.HeapCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.StateCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2.Codec
+
+private def R : RefTy := .array (.prim .uint)
+private def C : Contract := { vars := [("xs", .ref R)] }
+private def root : SRef C (.ref R) := ⟨"xs", rfl, .nil⟩
+private def H : HTy := [R]
+private def ref : HRef H R := ⟨0, rfl⟩
+private def storage : Storage C :=
+  .cons (.array (.cons (.prim ⟨3, by decide⟩) .nil)
+    (.cons (.prim ⟨7, by decide⟩) .nil) (by decide)) .nil
+private def ledger : Ledger := [(⟨1, by decide⟩, -8), (⟨1, by decide⟩, 12)]
+private def Γ : Ctx := [.val .int, .alias R, .alias R, .mem R, .mem R, .old, .oldNet, .kint]
+private def state : State C Γ :=
+  { storage, H, heap := (⟨[⟨6, by decide⟩], by decide⟩, ()),
+    env := (⟨-4, by decide⟩, some root, none, some ref, none, storage, ledger, -1000, ()),
+    net := ledger, selfBalance := ⟨13, by decide⟩,
+    tx := { msgSender := ⟨11, by decide⟩, selfAddress := ⟨19, by decide⟩, msgValue := ⟨5, by decide⟩, timestamp := ⟨23, by decide⟩ } }
+
+example (C : Contract) (Γ : Ctx) (s : State C Γ) :
+    decodeState C Γ (encodeState s) = some s := decodeState_encode s
+example : decodeState C Γ (encodeState state) = some state := decodeState_encode state
+example : (encodeState state).locals =
+    [.value (.int (-4)), .alias (some ⟨"xs", .ref R, .nil⟩), .alias none,
+     .memory (some (.reference 0)), .memory none, .old (StorageCodec.encodeFields storage),
+     .oldNet [(1, -8), (1, 12)], .kint (-1000)] := rfl
+example : (decodeState C Γ (encodeState state)).map (fun s => s.tx.timestamp.val) = some 23 := rfl
+example : decodeState C Γ {encodeState state with selfBalance := -1} = none := rfl
+example : decodeState C Γ {encodeState state with locals := []} = none := rfl
+example : decodeState C Γ {encodeState state with objects := []} = none := rfl
+example : decodeEnvironment C H [] [.kint 0] = none := rfl
+example : decodeLocal C H (.alias R) (.memory none) = none := rfl
+example : decodeLocal C H (.mem R) (.memory (some (.reference 1))) = none := rfl
+example : decodeLocal C H (.alias R) (.alias none) = some none := rfl
+example : decodeLocal C H (.mem R) (.memory none) = some none := rfl
+
+-- A typed alias can point past live/fixed bounds; later reads decide failure.
+private def pastEnd : Path (.ref (.fixed (.prim .uint) 1)) (.prim .uint) :=
+  .atF ⟨9, by decide⟩ .nil
+example : decodePath (encodePath pastEnd) _ _ = some pastEnd := decodePath_encode pastEnd
+example : decodePath (.atF (.uint 9) .nil) (.ref (.fixed (.prim .uint) 1)) (.prim .uint) =
+    some pastEnd := rfl
+private def maxIndex : PrimTy.uint.Denote := ⟨115792089237316195423570985008687907853269984665640564039457584007913129639935, by decide⟩
+private def far : Path (.ref R) (.prim .uint) := .at maxIndex .nil
+example : decodePath (encodePath far) _ _ = some far := decodePath_encode far
+private def member : Path (.ref (.struct "Token")) (.prim .uint) := .field (f := "value") rfl .nil
+example : decodePath (encodePath member) _ _ = some member := decodePath_encode member
+private def signedKey : Path (.ref (.mapping .int (.prim .bool))) (.prim .bool) :=
+  .key ⟨-3, by decide⟩ .nil
+private def boolKey : Path (.ref (.mapping .bool (.prim .uint))) (.prim .uint) := .key true .nil
+example : decodePath (encodePath signedKey) _ _ = some signedKey := decodePath_encode signedKey
+example : decodePath (encodePath boolKey) _ _ = some boolKey := decodePath_encode boolKey
+example : decodeReference C (.ref R) (encodeReference root) = some root := decodeReference_encode root
+example : decodeReference C (.ref R) ⟨"absent", .ref R, .nil⟩ = none := rfl
+example : decodeReference C (.ref R) ⟨"xs", .prim .uint, .nil⟩ = none := rfl
+example : decodePath (.field "absent" (.prim .uint) .nil) (.ref (.struct "Token")) (.prim .uint) = none := rfl
+example : decodePath (.field "value" (.prim .bool) .nil) (.ref (.struct "Token")) (.prim .bool) = none := rfl
+example : decodePath .nil (.prim .uint) (.prim .int) = none := rfl
+example : decodePath (.at (.uint 9) .nil) (.ref (.fixed (.prim .uint) 1)) (.prim .uint) = none := rfl
+example : decodePath (.atF (.uint 9) .nil) (.ref R) (.prim .uint) = none := rfl
+example : decodePath (.at (.uint (-1)) .nil) (.ref R) (.prim .uint) = none := rfl
+example : decodePath (.key (.uint 1) .nil) (.ref (.mapping .bool (.prim .uint))) (.prim .uint) = none := rfl
+example : decodePath (.key (.uint (-1)) .nil) (.ref (.mapping .uint (.prim .uint))) (.prim .uint) = none := rfl
+
+end Solidity.Examples.DifferentialObservationV2.StateCodecControls
