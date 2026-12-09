@@ -78,6 +78,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | [e2b-flag-pipeline-receipt.md](unchecked-arithmetic.d/e2b-flag-pipeline-receipt.md) |  |
 | `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | [e2b-flag-static-erasure.md](unchecked-arithmetic.d/e2b-flag-static-erasure.md) |  |
 | `Examples/Lowering/Total/FullDomain.lean` | [e2b-full-domain-binding.md](unchecked-arithmetic.d/e2b-full-domain-binding.md) |  |
+| `Correctness/Lowering/Total/Decode/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
+| `Examples/Lowering/Total/FullDomain/CarrierCoherence.lean` | [e2b-full-domain-carrier-coherence.md](unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomainCheckedness.lean` | [e2b-full-domain-checkedness-decoder.md](unchecked-arithmetic.d/e2b-full-domain-checkedness-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/ExpressionRoots.lean` | [e2b-full-domain-expression-roots.md](unchecked-arithmetic.d/e2b-full-domain-expression-roots.md) |  |
@@ -493,6 +495,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | [w2s-inference-fuel.md](unchecked-arithmetic.d/w2s-inference-fuel.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | [w2s-stmt-steps.md](unchecked-arithmetic.d/w2s-stmt-steps.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals.lean` | [w3l-allocation-elab-intervals.md](unchecked-arithmetic.d/w3l-allocation-elab-intervals.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameExecution.lean` | [w3l-call-frame-execution.md](unchecked-arithmetic.d/w3l-call-frame-execution.md) |  |
