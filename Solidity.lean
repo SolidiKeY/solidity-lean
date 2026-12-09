@@ -2402,6 +2402,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.Readbac
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerQuotRem
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
