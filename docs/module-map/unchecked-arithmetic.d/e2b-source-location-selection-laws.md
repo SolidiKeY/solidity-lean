@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/FullDomain/SourceLocationLaws.lean` | Source-location positional uniqueness, exact singleton/empty selection and request-table reader/refusal laws; no Source-to-runtime association or parent completeness claim. |
+| `Examples/Lowering/Total/FullDomain/SourceLocationLaws.lean` | Kernel controls for primitive gaps, repeated equal types at distinct indices, memory/calldata selection and owner/index/compatibility refusal. |

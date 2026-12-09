@@ -1,0 +1,231 @@
+{
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.enumCapture_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.factor_condition_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.factor_condition_uint_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.factor_literal_ternary": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.factor_literal_ternary_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.factor_ternary_check_value": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_branch_power": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_branch_trigger": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_hasNarrow": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_hoist": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_hoist_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_hoist_factor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_divisor_hoistDepth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_enum_capture_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_factor_after_uint": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_mobile": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_neg_hasNarrow": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_neg_synth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_cast_action": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_cast_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_enum_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_selected_action": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_outer_selected_collision": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_product_after_uint": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_product_type": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_hoistDepth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_synth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_type": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_uint_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_sign_factor_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_sign_factor_hoist": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_sign_factor_hoist_factor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_sign_factor_hoistDepth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_uint_capture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_uint_hoist_action": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_uint_hoist_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_word_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.literal_ternary_type": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.sign_factor_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.sign_factor_uint_error": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.sign_literal_at": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.sign_literal_synth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_condition": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_divisor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_fullwidth_quotient": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_name": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_neg_one": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_sign_factor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_ternary_step": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_capture_idx_same": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_capture_int_idx_ne": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_capture_lookup": [],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_name_mul_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_name_mul_synth": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.uint_name_mul_toInt_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.word_mul_type": [
+  "Quot.sound",
+  "propext"
+ ]
+}

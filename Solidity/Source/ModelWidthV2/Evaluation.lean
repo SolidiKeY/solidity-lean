@@ -9,134 +9,6 @@ Metadata-width checks, model mode dispatch and consumer adoption remain separate
 -/
 namespace Solidity.Source.ModelWidthV2
 
-/-- An order-preserving selection of exactly typed slots. Erased type equality
-cannot be used to select a model-width slot as a legacy slot. -/
-inductive Embedding : Ctx → Ctx → Type where
-  | nil : Embedding [] []
-  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
-  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
-
-namespace Embedding
-
-variable {Γ Δ : Ctx} {τ : Ty} {D : Source.Layout}
-
-def index : {Γ Δ : Ctx} → {τ : Ty} → Embedding Γ Δ → Idx Γ τ → Idx Δ τ
-  | _, _, _, .keep _, .here => .here
-  | _, _, _, .keep e, .there i => .there (e.index i)
-  | _, _, _, .skip e, i => .there (e.index i)
-
-def project : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
-    Source.Locals D (eraseCtx Γ)
-  | _, _, .nil, .nil => .nil
-  | _, _, .keep e, .cons v rest => .cons v (e.project rest)
-  | _, _, .skip e, .cons _ rest => e.project rest
-
-def writeback : {Γ Δ : Ctx} → Embedding Γ Δ → Source.Locals D (eraseCtx Δ) →
-    Source.Locals D (eraseCtx Γ) → Source.Locals D (eraseCtx Δ)
-  | _, _, .nil, .nil, .nil => .nil
-  | _, _, .keep e, .cons _ rest, .cons v inner => .cons v (e.writeback rest inner)
-  | _, _, .skip e, .cons v rest, inner => .cons v (e.writeback rest inner)
-
-theorem project_get (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ))
-    (i : Idx Γ τ) :
-    (e.project outer).get i.erase = outer.get (e.index i).erase := by
-  induction e with
-  | nil => cases i
-  | keep e ih => cases outer; cases i <;> simp only [project, index, Idx.erase, Source.Locals.get, ih]
-  | skip e ih => cases outer; simp only [project, index, Idx.erase, Source.Locals.get, ih]
-
-theorem project_writeback (e : Embedding Γ Δ)
-    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
-    e.project (e.writeback outer inner) = inner := by
-  induction e with
-  | nil => cases outer; cases inner; rfl
-  | keep e ih => cases outer; cases inner; simp only [writeback, project, ih]
-  | skip e ih => cases outer; simp only [writeback, project, ih]
-
-theorem writeback_project (e : Embedding Γ Δ) (outer : Source.Locals D (eraseCtx Δ)) :
-    e.writeback outer (e.project outer) = outer := by
-  induction e with
-  | nil => cases outer; rfl
-  | keep e ih => cases outer; simp only [writeback, project, ih]
-  | skip e ih => cases outer; simp only [writeback, project, ih]
-
-theorem writeback_writeback (e : Embedding Γ Δ)
-    (outer : Source.Locals D (eraseCtx Δ))
-    (a b : Source.Locals D (eraseCtx Γ)) :
-    e.writeback (e.writeback outer a) b = e.writeback outer b := by
-  induction e with
-  | nil => cases outer; cases a; cases b; rfl
-  | keep e ih => cases outer; cases a; cases b; simp only [writeback, ih]
-  | skip e ih => cases outer; simp only [writeback, ih]
-
-theorem writeback_set (e : Embedding Γ Δ)
-    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ))
-    (i : Idx Γ τ) (v : Value D τ) :
-    e.writeback outer (inner.set i.erase v) =
-      (e.writeback outer inner).set (e.index i).erase v := by
-  induction e with
-  | nil => cases i
-  | keep e ih => cases outer; cases inner; cases i <;>
-      simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
-  | skip e ih => cases outer; simp only [writeback, index, Idx.erase, Source.Locals.set, ih]
-
-/-- The selected indices are positional and cannot alias each other. -/
-theorem index_injective (e : Embedding Γ Δ) {i j : Idx Γ τ}
-    (h : e.index i = e.index j) : i = j := by
-  induction e with
-  | nil => cases i
-  | keep e ih =>
-    cases i with
-    | here => cases j with
-      | here => rfl
-      | there j => cases h
-    | there i => cases j with
-      | here => cases h
-      | there j => exact congrArg Idx.there (ih (Idx.there.inj h))
-  | skip e ih => exact ih (Idx.there.inj h)
-
-/-- A position omitted by the exact-type selection. -/
-inductive Skipped : {Γ Δ : Ctx} → Embedding Γ Δ → Idx Δ τ → Prop where
-  | keep {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
-      Skipped e i → Skipped (e.keep (τ := σ)) (.there i)
-  | here {Γ Δ : Ctx} {e : Embedding Γ Δ} : Skipped (e.skip (τ := τ)) .here
-  | there {Γ Δ : Ctx} {e : Embedding Γ Δ} {i : Idx Δ τ} {σ : Ty} :
-      Skipped e i → Skipped (e.skip (τ := σ)) (.there i)
-
-theorem writeback_skipped (e : Embedding Γ Δ) (i : Idx Δ τ) (h : Skipped e i)
-    (outer : Source.Locals D (eraseCtx Δ)) (inner : Source.Locals D (eraseCtx Γ)) :
-    (e.writeback outer inner).get i.erase = outer.get i.erase := by
-  induction h with
-  | keep h ih => cases outer; cases inner; exact ih _ _
-  | here => cases outer; rfl
-  | there h ih => cases outer; exact ih _ _
-
-/-- Retain the inner post-state even on failure. Unlike EM.sub, this writes
-back selected locals. Stored skipped values are preserved; their reachable
-heap/storage contents are not claimed unchanged. -/
-def lift {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
-    (m : Source.EM E (eraseCtx Γ) α) : Source.EM E (eraseCtx Δ) α :=
-  ExceptT.mk fun (outer, s) =>
-    let (result, (inner, s')) := m.run (e.project outer, s)
-    (result, (e.writeback outer inner, s'))
-
-theorem lift_run {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
-    (m : Source.EM E (eraseCtx Γ) α)
-    (outer : Source.Locals E.layout (eraseCtx Δ)) (s : Source.St E) :
-    (e.lift m).run (outer, s) =
-      let (result, (inner, s')) := m.run (e.project outer, s)
-      (result, (e.writeback outer inner, s')) := rfl
-
-/-- Both success and every Source failure retain the complete run pair. -/
-theorem lift_result {E : Source.Env} {α : Type} (e : Embedding Γ Δ)
-    (m : Source.EM E (eraseCtx Γ) α)
-    (outer : Source.Locals E.layout (eraseCtx Δ)) (s s' : Source.St E)
-    (result : Except Source.Halt α) (inner : Source.Locals E.layout (eraseCtx Γ))
-    (h : m.run (e.project outer, s) = (result, (inner, s'))) :
-    (e.lift m).run (outer, s) = (result, (e.writeback outer inner, s')) := by
-  rw [lift_run, h]
-
-end Embedding
 /-- Existing Source integer values widen from their own intrinsic bounds.
 This does not restrict model caller values or provide inverse narrowing. -/
 theorem legacyInteger_implicit (t : Source.IntTy) :
@@ -363,161 +235,6 @@ theorem evalCarrier_assign_integer_run {E : Source.Env} {Γ : Ctx} {t : Integer}
     | ok value => cases value with
       | val v => rw [Source.Hoare.run_bind, h]; rfl
 
-/-- Neutral scalar caller metadata. Shape and names are retained verbatim;
-this is not a conversion of non-scalar elaborator locals. -/
-structure ScalarRow where
-  name : String
-  prim : Solidity.PrimTy
-  bits : Nat
-  shape : List (String × Nat)
-
-def ScalarRow.ty (r : ScalarRow) : Ty :=
-  match r.prim with
-  | .bool => .source .bool
-  | .uint => .integer ⟨false, r.bits⟩
-  | .int => .integer ⟨true, r.bits⟩
-
-def scalarCtx (rows : List ScalarRow) : Ctx := rows.map ScalarRow.ty
-
-def scalarModelCtx (rows : List ScalarRow) : Solidity.Ctx :=
-  rows.map fun r => .val r.prim
-
-/-- Metadata travels with each positional row, including duplicate names. -/
-def scalarDeclarations (rows : List ScalarRow) :
-    List (String × Solidity.PrimTy × Nat × List (String × Nat)) :=
-  rows.map fun r => (r.name, r.prim, r.bits, r.shape)
-
-theorem scalarDeclarations_names (rows : List ScalarRow) :
-    (scalarDeclarations rows).map Prod.fst = rows.map ScalarRow.name := by
-  simp only [scalarDeclarations, List.map_map]
-  rfl
-
-theorem scalarDeclarations_shapes (rows : List ScalarRow) :
-    (scalarDeclarations rows).map (fun r => r.2.2.2) = rows.map ScalarRow.shape := by
-  simp only [scalarDeclarations, List.map_map]
-  rfl
-
-/-- Reconstruct every row; no name uniqueness, shape or width premise. -/
-theorem scalarDeclarations_reconstruct (rows : List ScalarRow) :
-    (scalarDeclarations rows).map (fun r => ScalarRow.mk r.1 r.2.1 r.2.2.1 r.2.2.2) =
-      rows := by
-  induction rows with
-  | nil => rfl
-  | cons r rs ih =>
-    cases r
-    simpa only [scalarDeclarations, List.map_cons] using congrArg (List.cons _) ih
-
-def ScalarRow.toModel {D : Source.Layout} (r : ScalarRow)
-    (v : Value D r.ty) : r.prim.Denote := by
-  cases r with
-  | mk name prim bits shape =>
-    cases prim with
-    | uint => exact ModelWidthV2.toModel ⟨false, bits⟩ v
-    | int => exact ModelWidthV2.toModel ⟨true, bits⟩ v
-    | bool => cases v with
-      | bool b => exact b
-      | memRef h _ => cases h
-      | storRef h _ => cases h
-      | cdRef h _ _ => cases h
-
-def ScalarRow.ofModel {D : Source.Layout} (r : ScalarRow)
-    (v : r.prim.Denote) : Value D r.ty := by
-  cases r with
-  | mk name prim bits shape =>
-    cases prim with
-    | uint => exact ModelWidthV2.ofModel ⟨false, bits⟩ v
-    | int => exact ModelWidthV2.ofModel ⟨true, bits⟩ v
-    | bool => exact .bool v
-
-theorem ScalarRow.toModel_ofModel {D : Source.Layout} (r : ScalarRow)
-    (v : r.prim.Denote) : r.toModel (D := D) (r.ofModel v) = v := by
-  cases r with
-  | mk name prim bits shape =>
-    cases prim with
-    | bool => rfl
-    | uint => exact ModelWidthV2.toModel_ofModel (D := D) ⟨false, bits⟩ v
-    | int => exact ModelWidthV2.toModel_ofModel (D := D) ⟨true, bits⟩ v
-
-theorem ScalarRow.ofModel_toModel {D : Source.Layout} (r : ScalarRow)
-    (v : Value D r.ty) : r.ofModel (r.toModel v) = v := by
-  cases r with
-  | mk name prim bits shape =>
-    cases prim with
-    | uint => exact ModelWidthV2.ofModel_toModel ⟨false, bits⟩ v
-    | int => exact ModelWidthV2.ofModel_toModel ⟨true, bits⟩ v
-    | bool => cases v with
-      | bool b => rfl
-      | memRef h _ => cases h
-      | storRef h _ => cases h
-      | cdRef h _ _ => cases h
-
-/-- Actual model environments, not a surrogate list of numeric observations. -/
-def scalarToModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
-    (rows : List ScalarRow) → Source.Locals D (eraseCtx (scalarCtx rows)) →
-      Solidity.TEnv C H (scalarModelCtx rows)
-  | [], .nil => ()
-  | r :: rs, .cons v vs => (r.toModel v, scalarToModel rs vs)
-
-def scalarOfModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy} :
-    (rows : List ScalarRow) → Solidity.TEnv C H (scalarModelCtx rows) →
-      Source.Locals D (eraseCtx (scalarCtx rows))
-  | [], _ => .nil
-  | r :: rs, vs => .cons (r.ofModel vs.1) (scalarOfModel rs vs.2)
-
-theorem scalarToModel_ofModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
-    (rows : List ScalarRow) (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
-    scalarToModel (D := D) rows (scalarOfModel rows vs) = vs := by
-  induction rows with
-  | nil => cases vs; rfl
-  | cons r rs ih =>
-    simp only [scalarToModel, scalarOfModel, ScalarRow.toModel_ofModel, ih]
-    cases vs; rfl
-
-theorem scalarOfModel_toModel {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
-    (rows : List ScalarRow) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
-    scalarOfModel rows (scalarToModel (C := C) (H := H) rows vs) = vs := by
-  induction rows with
-  | nil => cases vs; rfl
-  | cons r rs ih =>
-    cases vs with
-    | cons v vs =>
-      simp only [scalarToModel, scalarOfModel, ScalarRow.ofModel_toModel, ih]
-
-/-- A position retains the complete caller row, not just its erased value type. -/
-inductive ScalarIdx : List ScalarRow → ScalarRow → Type where
-  | here {r rs} : ScalarIdx (r :: rs) r
-  | there {r s rs} : ScalarIdx rs r → ScalarIdx (s :: rs) r
-
-def ScalarIdx.source {rows r} : ScalarIdx rows r → Idx (scalarCtx rows) r.ty
-  | .here => .here
-  | .there i => .there i.source
-
-def ScalarIdx.model {rows r} : ScalarIdx rows r → Solidity.Idx (scalarModelCtx rows) (.val r.prim)
-  | .here => .here
-  | .there i => .there i.model
-
-/-- Actual model lookup commutes with transport at the exact position. -/
-theorem scalarToModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
-    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
-    (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
-    Solidity.TEnv.get i.model (scalarToModel (C := C) (H := H) rows vs) =
-      r.toModel (vs.get i.source.erase) := by
-  induction i with
-  | here => cases vs; rfl
-  | there i ih => cases vs with | cons v vs => exact ih vs
-
-/-- Actual model update commutes with the intrinsic Source slot update. -/
-theorem scalarToModel_set {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
-    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
-    (v : Value D r.ty) (vs : Source.Locals D (eraseCtx (scalarCtx rows))) :
-    scalarToModel (C := C) (H := H) rows (vs.set i.source.erase v) =
-      Solidity.TEnv.set i.model (r.toModel v) (scalarToModel rows vs) := by
-  induction i with
-  | here => cases vs; rfl
-  | there i ih =>
-    cases vs with
-    | cons w ws => exact congrArg (Prod.mk _) (ih v ws)
-
 /-- Run actual carrier evaluation with model scalar locals. The remaining state
 is still the complete Source state, not a claimed model-state correspondence. -/
 def evalScalarCarrier {E : Source.Env} {C : Solidity.Contract} {H : Solidity.HTy}
@@ -681,16 +398,6 @@ theorem forgetGuard_liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
   rcases result with ⟨result, post⟩
   cases result <;> rfl
 
-/-- Reverse positional lookup uses the actual model environment. -/
-theorem scalarOfModel_get {D : Source.Layout} {C : Solidity.Contract} {H : Solidity.HTy}
-    {rows : List ScalarRow} {r : ScalarRow} (i : ScalarIdx rows r)
-    (vs : Solidity.TEnv C H (scalarModelCtx rows)) :
-    (scalarOfModel (D := D) rows vs).get i.source.erase =
-      r.ofModel (Solidity.TEnv.get i.model vs) := by
-  induction i with
-  | here => rfl
-  | there i ih => exact ih vs.2
-
 /-- A local guard retains the complete Source state in every policy outcome. -/
 theorem evalGuard_local_run {E : Source.Env} {Γ : Ctx}
     (i : Idx Γ (.source .bool)) (policy : GuardPolicy)
@@ -733,43 +440,6 @@ theorem evalGuard_local_model {E : Source.Env} {C : Solidity.Contract}
     simp only [Solidity.Val.evalT, Solidity.Simple.evalT]
     generalize h : Solidity.TEnv.get i.model model.env = b
     cases b <;> rfl
-
-/-- The actual model operator corresponding to each typed comparison family. -/
-def Comparison.toModel : Comparison → Solidity.BinOp
-  | .lt => .lt | .gt => .gt | .le => .le | .ge => .ge | .eq => .eqB | .ne => .neB
-
-theorem Comparison.model_accepts (op : Comparison) (t : Integer) :
-    op.toModel.accepts t.prim = true := by
-  cases t with | mk signed bits => cases signed <;> cases op <;> rfl
-
-theorem Comparison.model_result (op : Comparison) (t : Integer) :
-    op.toModel.ret t.prim = .bool := by cases op <;> rfl
-
-/-- Actual model operation, with its intrinsic Boolean result transported. -/
-def Comparison.evalModel (op : Comparison) (t : Integer) (a b : t.prim.Denote) : Option Bool :=
-  cast (congrArg (fun p : Solidity.PrimTy => Option p.Denote) (op.model_result t))
-    (op.toModel.evalT (op.model_accepts t) a b)
-
-/-- Both actual endpoints return exactly the same Boolean for every carrier
-value. Metadata widths impose no operand-range or spelling premise. -/
-theorem comparison_agrees {D : Source.Layout} (op : Comparison) (t : Integer)
-    (a b : Value D (.integer t)) :
-    ∃ value : Bool, Source.cmpVal op.toSource a b = .ok value ∧
-      op.evalModel t (toModel t a) (toModel t b) = some value := by
-  cases a with
-  | int x hx =>
-    cases b with
-    | int y hy =>
-      cases t with
-      | mk signed bits =>
-        cases signed <;> cases op <;> refine ⟨_, rfl, ?_⟩ <;>
-          first | rfl | exact congrArg some (decide_not (p := x = y)).symm
-    | memRef h _ => cases h
-    | storRef h _ => cases h
-    | cdRef h _ _ => cases h
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
 
 /-- Complete comparison evaluation: the real pair evaluator determines order,
 fuel and child effects; errors retain its entire post-state. -/
@@ -848,40 +518,6 @@ theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
         | val y =>
           obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
           exact ⟨v, hm, by simpa only [hv] using run⟩
-
-/-- The comparison family also constructs an actual intrinsically typed model expression. -/
-def Comparison.modelExpr {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim) : Solidity.Val C Γ .bool :=
-  .binop op.toModel (op.model_accepts t) (op.model_result t) a b
-
-/-- Actual model expression evaluation, including either operand's error.
-This does not assert correspondence of arbitrary Source/model operand effects. -/
-theorem Comparison.modelExpr_run {C : Solidity.Contract} {Γ : Solidity.Ctx}
-    (op : Comparison) (t : Integer) (a b : Solidity.Val C Γ t.prim)
-    (state : Solidity.State C Γ) :
-    (op.modelExpr t a b).evalT state = (do
-      let x ← a.evalT state
-      let y ← b.evalT state
-      Solidity.TRes.ofOpt (op.evalModel t x y)) := by
-  cases op <;> rfl
-
-/-- Metadata range test on an existing full carrier, with Nat subtraction at
-signed width zero. This never narrows or replaces the input value. -/
-def Integer.fits {D : Source.Layout} (t : Integer) (v : Value D (.integer t)) : Bool := by
-  cases v with
-  | int n _ => exact decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits)
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
-
-/-- Unsigned callers already have the lower bound intrinsically; the metadata
-check is exactly the upper-bound comparison, without a new input premise. -/
-theorem Integer.fits_unsigned {D : Source.Layout} (bits : Nat) (n : Int)
-    (range : (Integer.carrier ⟨false, bits⟩).lo ≤ n ∧ n ≤ (Integer.carrier ⟨false, bits⟩).hi) :
-    Integer.fits (D := D) ⟨false, bits⟩ (.int n range) =
-      decide (n ≤ Source.bitsHi false bits) := by
-  have lower : (0 : Int) ≤ n := range.1
-  simp only [Integer.fits, Source.bitsLo, Bool.false_eq_true, if_false, lower, true_and]
 
 /-- Existing byte-aligned Source values fit their retained metadata after the
 proved widening. This is derived from their constructors, not a caller restriction. -/
@@ -1409,5 +1045,337 @@ theorem evalCarrier_uncheckedNegation_model {E : Source.Env} {Γ : Ctx} (t : Int
         obtain ⟨w, hm, hs⟩ := uncheckedNegation_agrees t v
         refine ⟨w, hm, ?_⟩
         simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Checked unsigned negation is actual model subtraction of the operand from
+zero after the actual Source child. Every fuel, child error, arithmetic panic and
+complete post-state is retained; raw-region mode selection remains downstream. -/
+theorem evalCarrier_checkedUnsignedNegation_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G { F with checked := true } fuel (.unary .neg a) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (evalCarrier G { F with checked := true } n a plan known).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val v) =>
+          (match CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) with
+            | some w => .ok (.val (ofModel ⟨false, bits⟩ w))
+            | none => .error (.revert (Source.panicData .arithmetic)), post) := by
+  rw [evalCarrier_unary_run]
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only
+    generalize h : (evalCarrier G { F with checked := true } n a plan known).run initial = result
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => rfl
+    | ok value => cases value with
+      | val v =>
+        simp only [IntegerUnary.toSource]
+        rw [checkedUnsignedNegation_agrees bits v]
+        cases CheckedArithmetic.sub.evalModel ⟨false, bits⟩
+              (toModel (D := E.layout) ⟨false, bits⟩ (.int 0 (Source.IntTy.u256.wrap_mem 0)))
+              (toModel ⟨false, bits⟩ v) <;> rfl
+
+/-- Actual model unsigned complement after one Source child execution, with
+all fuel, exact child failures and complete post-state. Ambient checkedness is
+preserved; this is a full-carrier law, not metadata-width truncation. -/
+theorem evalCarrier_unsignedComplement_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+        (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G F n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+          (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : Solidity.PrimTy.uint.Denote,
+          Solidity.UnOp.evalT .bnot rfl (toModel ⟨false, bits⟩ v) = some w ∧
+          (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+            (.ok (.val (ofModel ⟨false, bits⟩ w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .bitNot G F (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G F n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := unsignedComplement_agrees bits F.checked v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Actual model signed complement after one Source child execution, with
+all fuel, exact child failures and complete post-state. Ambient checkedness is
+preserved; this is a full-carrier law, not metadata-width truncation. -/
+theorem evalCarrier_signedComplement_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+        (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (evalCarrier G F n a plan known).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+          (.error why, post)
+      | .ok (.val v) =>
+        ∃ w : Solidity.PrimTy.int.Denote,
+          signedComplementModel (toModel ⟨true, bits⟩ v) = some w ∧
+          (evalCarrier G F fuel (.unary .bitNot a) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ w)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_unary_run .bitNot G F (n + 1) a plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (evalCarrier G F n a plan known).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok value => cases value with
+      | val v =>
+        obtain ⟨w, hm, hs⟩ := signedComplement_agrees bits F.checked v
+        refine ⟨w, hm, ?_⟩
+        simpa only [IntegerUnary.toSource, hs] using run
+
+/-- Actual model unsigned bitwise operations after actual Source child execution:
+all fuel, both pipeline orders, exact failures and complete post-state. Ambient
+checkedness is preserved; raw-mode and translated-child correspondence are separate. -/
+theorem evalCarrier_unsignedBitwise_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (op : Bitwise) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨false, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.binary op.toInteger a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.binary op.toInteger a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.uint.Denote,
+          op.evalModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, bits⟩ y) = some v ∧
+          (evalCarrier G F fuel (.binary op.toInteger a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run op.toInteger G F
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedBitwise_agrees op bits F.checked x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [hs] using run
+
+/-- Shift evaluation retains the actual pair order and fuel, then converts the
+amount and executes the frozen operator. Every failure keeps the complete child
+post-state; no metadata-fit or successful-amount premise is imposed. -/
+theorem evalCarrier_shift_run {E : Source.Env} {Γ : Ctx} {t : Integer} {σ : Ty}
+    (op : Shift) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer t)) (b : Expr E Γ σ) (amount : σ.erase.isAmount = true)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F fuel (.shift op a b amount) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (carrierPair G.pipeline n
+          (fun k => evalCarrier G F k a plan known)
+          (fun k => evalCarrier G F k b plan known)).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val x, k) =>
+          ((k.amount >>= fun n =>
+            (Source.shiftVal F.checked op.toSource n x).map Source.RVal.val), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    cases known <;>
+      simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+        Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+    all_goals
+      rw [Source.Hoare.run_bind]
+      generalize h : (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan _)
+        (fun k => evalCarrier G F k b plan _)).run initial = result
+      rcases result with ⟨result, post⟩
+      cases result with
+      | error why => rfl
+      | ok pair =>
+        rcases pair with ⟨x, k⟩
+        cases x with
+        | val x =>
+          cases hk : k.amount with
+          | error why => simp only [hk]; rfl
+          | ok count =>
+            simp only [hk]
+            change ((Source.EM.lift (Source.shiftVal F.checked op.toSource count x) >>=
+              fun v => pure (Source.RVal.val v)) : Source.EM E (eraseCtx Γ) _).run post =
+              ((Source.shiftVal F.checked op.toSource count x).map Source.RVal.val, post)
+            cases Source.shiftVal F.checked op.toSource count x <;> rfl
+
+/-- Power evaluation retains the actual pair order and fuel, then converts the
+amount and executes the frozen operator. Every failure keeps the complete child
+post-state; no metadata-fit or successful-amount premise is imposed. -/
+theorem evalCarrier_power_run {E : Source.Env} {Γ : Ctx} {t : Integer} {σ : Ty}
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer t)) (b : Expr E Γ σ) (amount : σ.erase.isAmount = true)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    (evalCarrier G F fuel (.power a b amount) plan known).run initial =
+      match fuel with
+      | 0 => (.error .timeout, initial)
+      | n + 1 =>
+        let (result, post) := (carrierPair G.pipeline n
+          (fun k => evalCarrier G F k a plan known)
+          (fun k => evalCarrier G F k b plan known)).run initial
+        match result with
+        | .error why => (.error why, post)
+        | .ok (.val x, k) =>
+          ((k.amount >>= fun n =>
+            (Source.shiftVal F.checked .exp n x).map Source.RVal.val), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    cases known <;>
+      simp only [evalCarrier, carrierStep, Source.withLibraryCalldata, Ty.erase,
+        Source.STy.containsCalldata, Bool.false_eq_true, if_false]
+    all_goals
+      rw [Source.Hoare.run_bind]
+      generalize h : (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan _)
+        (fun k => evalCarrier G F k b plan _)).run initial = result
+      rcases result with ⟨result, post⟩
+      cases result with
+      | error why => rfl
+      | ok pair =>
+        rcases pair with ⟨x, k⟩
+        cases x with
+        | val x =>
+          cases hk : k.amount with
+          | error why => simp only [hk]; rfl
+          | ok count =>
+            simp only [hk]
+            change ((Source.EM.lift (Source.shiftVal F.checked .exp count x) >>=
+              fun v => pure (Source.RVal.val v)) : Source.EM E (eraseCtx Γ) _).run post =
+              ((Source.shiftVal F.checked .exp count x).map Source.RVal.val, post)
+            cases Source.shiftVal F.checked .exp count x <;> rfl
+
+/-- Actual model left shift after actual unsigned Source children. This retains
+all fuel/errors/post-state; independent target children are a separate obligation. -/
+theorem evalCarrier_unsignedShiftLeft_model {E : Source.Env} {Γ : Ctx}
+    (bits amountBits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (b : Expr E Γ (.integer ⟨false, amountBits⟩))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) => ∃ v : Solidity.PrimTy.uint.Denote,
+        unsignedShiftLeftModel (toModel ⟨false, bits⟩ x) (toModel ⟨false, amountBits⟩ y) = some v ∧
+        (evalCarrier G F fuel (.shift .shl a b rfl) plan known).run initial =
+          (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shl G F (n + 1) a b rfl plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := unsignedShiftLeft_agrees bits F.checked x (toModel ⟨false, amountBits⟩ y)
+          refine ⟨v, hm, ?_⟩
+          simp only [unsignedCarrier_amount, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shl (toModel ⟨false, amountBits⟩ y).val.toNat x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual model left shift. This does not evaluate translated target children. -/
+theorem evalCarrier_unsignedShiftLeft_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨false, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.uint.Denote,
+          unsignedShiftLeftModel (toModel ⟨false, bits⟩ x) (leftShiftAmount count) = some v ∧
+          (evalCarrier G F fuel (.shift .shl a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨false, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shl G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := unsignedShiftLeft_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shl count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
 
 end Solidity.Source.ModelWidthV2
