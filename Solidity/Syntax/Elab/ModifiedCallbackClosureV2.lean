@@ -1,4 +1,6 @@
+import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.MeasureV2
+import Solidity.Syntax.Elab.MeasureV3.Narrow
 
 /-!
 Closing infrastructure for callbacks whose recursive sites carry descent proofs.
@@ -241,5 +243,143 @@ def uncheckedActionWith (C : Contract) (ss : List RawStmt) (sc : ElabScope)
     let (_, n) ← get
     set (Γ, n)
     pure P
+
+/-- Actual unchecked execution below `Stmt`, with every normalized child's
+strict descent supplied by the published preprocessing theorem. This is a
+local V2 arm, not a complete shared rank or recursively closed public entry. -/
+def uncheckedBranchAction (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) → Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) :=
+  uncheckedActionWith C ss sc
+    (fun out s run member =>
+      ElabV3.rank_unchecked_child C sc ss out s run member) recur
+
+/-- Allocation suffix with the actual size action supplied unchanged. -/
+def allocationWithSize [FreshNames] (C : Contract) (T : RawTy)
+    (size : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  let (P, n) ← size
+  let ⟨R, hR⟩ ← elabNewTy C T
+  let (Q, ⟨Γ, se⟩) ← elabSize C n
+  let x ← captureRef C "mv" (.mem R) (.newArr T n)
+  pure (P ++ Q ++ [.of Γ (.declMem R x (some (.newArr se hR)) rfl
+    (Solidity.MRhs.newArr (C := C) se hR).mapFree)], .name (toString x))
+
+/-- The suffix constructs its own output bound, without a size-output premise. -/
+theorem allocationWithSize_height [FreshNames] (C : Contract) (T : RawTy)
+    (size : ElabM (SProg C × RawExpr)) :
+    ElabControlProof.Obs (allocationWithSize C T size)
+      (fun out => ElabCallHeight.height out.2 = 1) := by
+  let rc : ElabRec C := { (default : ElabRec C) with hoist := fun _ => size}
+  change ElabControlProof.Obs (hoistWith C rc (.newArr T (.num 0))) _
+  exact ElabCallHeight.newArr_output_height C rc (.newArr T (.num 0)) (.num 0) T rfl
+
+/-- A real recursive allocation arm, with descent discharged at the call site. -/
+def allocationCallAction [FreshNames] (C : Contract) (T : RawTy)
+    (f : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.newArr T (.call f args))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.newArr T (.call f args))) :=
+  allocationWithSize C T (fun _ => recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
+
+/-- The actual function-value tuple-target refusal, before any callback.
+Missing callee syntax has its own earlier error. This is a local call-return
+arm, not a domain restriction on a future public entry. -/
+def callValueTargetsAction (C : Contract) (args : List RawExpr) :
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) :=
+  match args with
+  | [] => throw "internal: a call through a value with no callee"
+  | h :: _ => throw s!"{h.toStr}(…): a call through a function value in a tuple assignment"
+
+
+/-- Callback-free statements that elaborate to terminal program statements.
+This case data does not restrict the inputs of the future public entry. -/
+inductive TerminalStatement where
+  | revert
+  | assumeFalse
+  | revertMsg (message : String)
+
+/-- The original syntax of each terminal statement leaf. -/
+def TerminalStatement.raw : TerminalStatement → RawStmt
+  | .revert => .revert
+  | .assumeFalse => .assumeFalse
+  | .revertMsg message => .revertMsg message
+
+/-- Actual successful elaboration of terminal leaves, preserving both states.
+Literal-message revert retains its data exactly when the reader requests it. -/
+def terminalStatementAction [FreshNames] (C : Contract) :
+    TerminalStatement → ElabM (SProg C)
+  | .revert => do pure [.of (← nctx) .revert]
+  | .assumeFalse => do pure [.of (← nctx) .assumeFalse]
+  | .revertMsg message => do
+    if (← read).selfFrame || (← read).retainFailureData then
+      pure [.of (← nctx) (.revertData [.bytes (Semantics.encodeError message.toUTF8.toList)])]
+    else pure [.of (← nctx) .revert]
+
+
+/-- The actual field suffix, including fixed-array length capture after the base. -/
+def fieldWithBase [FreshNames] (C : Contract) (f : String)
+    (base : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  let (P, e) ← base
+  if f == "length" && e.hasIndex then
+    match synth C (← nctx) e with
+    | .ok (.path (.ref (.fixed ..)) _) | .ok (.mpath (.ref (.fixed ..)) _) =>
+      let (Pc, e) ← captureExpr C e
+      return (P ++ Pc, .field e f)
+    | _ => pure ()
+  pure (P, .field e f)
+
+/-- The call-valued base is requested at the original reader with strict descent. -/
+def fieldCallAction [FreshNames] (C : Contract) (f g : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.field (.call g args) f)) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.field (.call g args) f)) :=
+  fieldWithBase C f (fun _ => recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))) sc
+
+
+/-- Field execution preserves a smaller callback's output invariant, including
+fixed-array base capture. The bound is local certificate data, not public admission. -/
+theorem fieldWithBase_height [FreshNames] (C : Contract) (f : String)
+    (a : RawExpr) (base : ElabM (SProg C × RawExpr))
+    (bound : ElabControlProof.Obs base
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height a)) :
+    ElabControlProof.Obs (fieldWithBase C f base)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.field a f)) := by
+  let rc : ElabRec C := {(default : ElabRec C) with hoist := fun _ => base}
+  change ElabControlProof.Obs (hoistWith C rc (.field a f)) _
+  exact ElabCallHeight.field_output_height C rc (.field a f) a f rfl bound
+
+/-- Successful hoist outputs preserve source height at the supplied reader. -/
+def OutputBound (C : Contract) (i : ElabV2.Call) (_sc : ElabScope)
+    (action : Action (β := ElabV2.Call.Res C) i) : Prop :=
+  match i with
+  | .hoist e => ElabControlProof.Obs (fun _ => action)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e)
+  | _ => True
+
+/-- The actual field arm constructs its certificate from its smaller callback. -/
+def fieldCallCertified [FreshNames] (C : Contract) (f g : String)
+    (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (sc' : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i sc')
+        (ElabV2.rank C (.hoist (.field (.call g args) f)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i sc' action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.field (.call g args) f)) //
+      OutputBound C (.hoist (.field (.call g args) f)) sc action} := by
+  refine ⟨fieldCallAction C f g args sc (fun i sc' h => (recur i sc' h).val), ?_⟩
+  let child := recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by simp only [ElabCallHeight.height]; omega)))
+  have result := fieldWithBase_height C f (.call g args)
+    (fun _ => child.val) child.property
+  intro _ st memo out st' memo' run
+  exact result sc st memo out st' memo' run
 
 end Solidity.ModifiedCallbackClosureV2
