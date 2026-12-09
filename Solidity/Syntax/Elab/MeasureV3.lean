@@ -1438,4 +1438,45 @@ example (C : Contract) (sc : ElabScope) :
         (.forLoop {} [.eval []] none [] [])) :=
   compoundBudgetRank_for_eval C sc []
 
+/-- Actual array allocation/write templates use the common concrete component;
+its fixed reserve is discharged, including for an empty source literal. -/
+theorem compoundBudgetRank_array (C : Contract) (sc : ElabScope) (T : RawTy)
+    (args : List RawExpr) (x : String) (s : RawStmt)
+    (hs : s ∈ .declMemory (.fixed T args.length) x none ::
+      args.zipIdx.map (fun (a, i) => RawStmt.assign (.index (.name x) (.num i)) a)) :
+    (compoundBudgetRank 2 signedCompoundWeights C sc s).2.1 <
+      exprPotential signedCompoundWeights (.call "#array" args) := by
+  have bound := arrayWritten_callBudget_lt 2 signedCompoundWeights (by decide) C sc T args x s hs
+  simp only [List.mem_cons, List.mem_map] at hs
+  rcases hs with rfl | ⟨⟨a, i⟩, hi, rfl⟩ <;>
+    simpa [compoundBudgetRank, compoundDeepBudget, compoundRootBudget, tupleRootBudget,
+      requirementExprs, statementCallBudgetRank, statementCallExprs, RawStmt.flatMapDeep,
+      RawStmt.exprs, exprPotentials] using bound
+
+/-- Dynamic bytes allocations and every literal write share the same discharged
+concrete reserve. Recognition and reader correspondence remain with the actual arm. -/
+theorem compoundBudgetRank_bytes (C : Contract) (sc : ElabScope) (f : String)
+    (args : List RawExpr) (bs : List Nat) (x : String) (s : RawStmt)
+    (hs : s ∈ .declMemory (.named "bytes") x
+        (some (.newArr (.named "bytes") (.num bs.length))) ::
+      bs.zipIdx.map (fun (b, i) => RawStmt.assign (.index (.name x) (.num i)) (.num b))) :
+    (compoundBudgetRank 2 signedCompoundWeights C sc s).2.1 <
+      exprPotential signedCompoundWeights (.call f args) := by
+  have bound := bytesWritten_callBudget_lt 2 signedCompoundWeights f (by change (0 : Nat) < 6; decide) C sc args bs x s hs
+  simp only [List.mem_cons, List.mem_map] at hs
+  rcases hs with rfl | ⟨⟨b, i⟩, hi, rfl⟩ <;>
+    simpa [compoundBudgetRank, compoundDeepBudget, compoundRootBudget, tupleRootBudget,
+      requirementExprs, statementCallBudgetRank, statementCallExprs, RawStmt.flatMapDeep,
+      RawStmt.exprs, exprPotentials] using bound
+
+/-- Empty literals still allocate and their allocation fits the common reserve. -/
+example (C : Contract) (sc : ElabScope) (T : RawTy) (x : String) :
+    (compoundBudgetRank 2 signedCompoundWeights C sc (.declMemory (.fixed T 0) x none)).2.1 <
+      exprPotential signedCompoundWeights (.call "#array" []) ∧
+    (compoundBudgetRank 2 signedCompoundWeights C sc
+      (.declMemory (.named "bytes") x (some (.newArr (.named "bytes") (.num 0))))).2.1 <
+      exprPotential signedCompoundWeights (.call "bytes" []) :=
+  ⟨compoundBudgetRank_array C sc T [] x _ (by simp),
+    compoundBudgetRank_bytes C sc "bytes" [] [] x _ (by simp)⟩
+
 end Solidity.ElabV3
