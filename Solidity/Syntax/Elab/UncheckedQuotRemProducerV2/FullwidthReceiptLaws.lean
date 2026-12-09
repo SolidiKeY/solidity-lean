@@ -1,5 +1,7 @@
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
 
+/-! Fullwidth expression closure and guarded placement laws; complete public statement
+receipts and Source/frozen-output correspondence remain separate obligations. -/
 namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
 /-- The literal sign factor has no narrowing trigger in any raw context. -/

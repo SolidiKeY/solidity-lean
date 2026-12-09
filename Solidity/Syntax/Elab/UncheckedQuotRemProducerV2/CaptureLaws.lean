@@ -1,9 +1,10 @@
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
 
-/-! Closed signed quotient capture computations through the existing producer actions.
-These laws retain actual enum, checking and freshness branches; signed quotient
-public receipts and execution preservation remain separate obligations. -/
+/-! Shared capture computations and named unsigned continuation execution laws.
+Actual enum, checking and freshness branches are retained. Fullwidth guard/placement
+laws live in `FullwidthReceiptLaws`; assignment helpers live in `WideningCaptureLaws`.
+Whole-quotient public receipts and Source preservation remain separate obligations. -/
 
 namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
