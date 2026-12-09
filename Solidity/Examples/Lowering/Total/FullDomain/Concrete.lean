@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete.Decoder
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 
 /-! Controls for the fixed concrete full-domain decoder: an unchecked block, a
 nested loop body, an entered callee body and a recursive recorded frame
