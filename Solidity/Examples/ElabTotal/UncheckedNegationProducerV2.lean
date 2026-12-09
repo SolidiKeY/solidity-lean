@@ -597,6 +597,43 @@ theorem endpoint_enum_minimum (rc : ElabRec enumCollision) (fuel : Nat) :
   have v : (SignedWidthCasts.ty 8 (by decide)).wrap (128) = -128 := by decide +kernel
   simpa only [u,v] using result
 
+private def saturatedCaller : ECtx :=
+  [("se1",.val .int 264),("se01",.val .int 257)]
+
+/-- Accepted raw metadata is retained despite its saturated cast spelling.
+The aliasing caller names select distinct physical slots; both generated
+captures avoid them, and the complete memo is preserved. -/
+theorem saturated_caller_computation (rc : ElabRec C) (memo : CallMemo) :
+    statementRaw C rc (.assign (.name "se1") (.unop .neg (.name "se01")))
+      {funs := [],unchecked := true} (saturatedCaller,0) memo =
+      .ok ((emitted C saturatedCaller 256 2 (.there .here) .here,
+        (("se3",.val .int 256)::("se2",.val .uint 256)::saturatedCaller,4)),memo) := by
+  rw [statementRaw_run C rc saturatedCaller "se1" "se01" 264 257 0 [] []
+    {funs := [],unchecked := true} memo rfl rfl rfl,
+    produceRaw_saturated C rc 257 "se1" "se01" (by decide),
+    produceRaw_run_atWidth C rc saturatedCaller "se1" "se01" 257 256 264 0
+      (by decide) [] [] (.there .here) .here rfl rfl
+      {funs := [],unchecked := true} memo]
+  rfl
+
+/-- Actual endpoint execution for the saturated raw-metadata collision writes
+only the destination slot. Execution reuses the retained cast transport. -/
+theorem saturated_caller_execution (rc : ElabRec C) (memo : CallMemo) (fuel : Nat) :
+    runStatement C rc (.assign (.name "se1") (.unop .neg (.name "se01")))
+      {funs := [],unchecked := true} saturatedCaller 0 memo (initial 7 (by decide)) fuel =
+      .ok (.ok (finished (initial 7 (by decide)) .here ⟨7,by decide⟩ ⟨-7,by decide⟩)) := by
+  unfold runStatement placedStatement
+  rw [saturated_caller_computation]
+  simp only [bind,Except.bind,pure,Except.pure]
+  rw [chain_emitted]
+  simp only [bind,Except.bind,pure,Except.pure]
+  have transport := Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures_wrapped_run
+    (.fresh "se" 2) (.fresh "se" 3) .here (initial 7 (by decide))
+    256 (by decide) (.simple (.local (.there .here))) 7 (by decide) rfl fuel
+  unfold Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.captures at transport
+  rw [transport]
+  rfl
+
 end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runProduced_named
@@ -606,3 +643,6 @@ end Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.runStatement_neg
 #print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.endpoint_mixed_alias
+
+#print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.saturated_caller_computation
+#print axioms Solidity.Examples.ElabTotal.UncheckedNegationProducerV2.saturated_caller_execution
