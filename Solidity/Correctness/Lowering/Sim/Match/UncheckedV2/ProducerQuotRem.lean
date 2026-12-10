@@ -253,6 +253,172 @@ theorem signed_narrow_quotient_value {C : Contract} {Γ : Ctx}
       _ = _ := SignedNarrowing.wrap_word bits valid _
   simpa only [residue] using casted
 
+/-- Intrinsic guarded quotient tail after operand capture. The existing cast
+formula and panic statements are reused; this definition makes no emission claim. -/
+def signedNarrowTail {C : Contract} {Γ : Ctx} (bits : Nat) (narrow : bits < 256)
+    (result : Var) (dest a b : Idx Γ (.val .int)) : Prog C Γ (.val .int :: Γ) :=
+  .cons (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local b))
+    (.simple (.lit 0 (by decide)))))
+    (.cons (panicStmt 0x12 (.binop .neB rfl rfl
+      (.simple (.lit ((2^bits : Nat) : Int) (UnsignedNarrowing.modulus_range bits narrow)))
+      (.simple (.lit 0 (by decide)))))
+      (.cons (.declLocal .int result (some (ProducerRing.signedAtValue bits
+        (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local a)) (.simple (.local b)))))))
+        (.cons (.assignLocal (.there dest) (.simple (.local .here))) .nil)))
+
+/-- Complete tail outcomes retain exact zero panic data and all successful state
+fields, including the result capture. No alias or minimum divided by negative one case is excluded. -/
+theorem signedNarrowTail_run {C : Contract} {Γ : Ctx} (target : State C Γ)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (narrow : bits < 256)
+    (result : Var) (dest a b : Idx Γ (.val .int)) (fuel : Nat) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : TEnv.get a target.env = integerValue (SignedWidthCasts.ty bits valid) x hx)
+    (readB : TEnv.get b target.env = integerValue (SignedWidthCasts.ty bits valid) y hy) :
+    let t := SignedWidthCasts.ty bits valid
+    let z := integerValue t (t.wrap (x.tdiv y)) (t.wrap_mem (x.tdiv y))
+    (signedNarrowTail bits narrow result dest a b).runF fuel target =
+      if y = 0 then .error (THalt.ofData (Source.panicData .divZero))
+      else .ok ⟨(target.setLocal dest z).push (t := .val .int) z, List.prefix_refl _⟩ := by
+  let t := SignedWidthCasts.ty bits valid
+  let z := integerValue t (t.wrap (x.tdiv y)) (t.wrap_mem (x.tdiv y))
+  let g1 : Val C Γ .bool := .binop .neB rfl rfl (.simple (.local b))
+    (.simple (.lit 0 (by decide)))
+  let g2 : Val C Γ .bool := .binop .neB rfl rfl
+    (.simple (.lit ((2^bits : Nat) : Int) (UnsignedNarrowing.modulus_range bits narrow)))
+    (.simple (.lit 0 (by decide)))
+  have test1 : g1.evalT target = .ok (decide (y ≠ 0)) := by
+    change Except.ok (!decide ((TEnv.get b target.env).val = 0)) = _
+    rw [readB]
+    change Except.ok (!decide (y = 0)) = _
+    simp only [decide_not]
+  have test2 : g2.evalT target = .ok true := by
+    have positive : (0 : Int) < ((2^bits : Nat) : Int) := by
+      exact_mod_cast Source.two_pow_pos bits
+    change Except.ok (!decide (((2^bits : Nat) : Int) = 0)) = _
+    simp only [show ((2^bits : Nat) : Int) ≠ 0 by omega, decide_false, Bool.not_false]
+  have guard1 := Solidity.Lowering.G16.PanicGuard.run target .divZero g1 _ test1
+  have guard2 := Solidity.Lowering.G16.PanicGuard.run target .divZero g2 true test2
+  simp only [ite_true] at guard2
+  change (signedNarrowTail bits narrow result dest a b).run target = _
+  by_cases zero : y = 0
+  · simp only [zero, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, if_false] at guard1
+    change TRun.seq (Solidity.Lowering.G16.PanicGuard.code .divZero g1).runR _ target = _
+    simp only [TRun.seq, show (Solidity.Lowering.G16.PanicGuard.code .divZero g1).runR target =
+      .error (THalt.ofData (Source.panicData .divZero)) from guard1, if_pos zero]
+  · simp only [zero, ne_eq, not_false_eq_true, decide_true, if_true] at guard1
+    have value := signed_narrow_quotient_value target bits valid narrow
+      (.simple (.local a)) (.simple (.local b)) x y hx hy
+      (congrArg Except.ok readA) (congrArg Except.ok readB) zero
+    have capture : (Stmt.declLocal .int result (some (ProducerRing.signedAtValue bits
+        (.unop .toUint rfl rfl (.binop .div rfl rfl (.simple (.local a)) (.simple (.local b))))))).run target =
+        .ok (⟨target.push (t := .val .int) z, List.prefix_refl _⟩ : Out C target.H _) := by
+      change (do let v ← _; pure (⟨target.push (t := .val .int) v, List.prefix_refl _⟩ : Out C target.H _)) = _
+      rw [value]
+      rfl
+    dsimp only [Solidity.Lowering.G16.PanicGuard.code, Source.PanicCode.code, g1, g2] at guard1 guard2
+    unfold signedNarrowTail
+    rw [Prog.run_cons_ok guard1, Prog.run_cons_ok guard2, Prog.run_cons_ok capture]
+    simp only [if_neg zero]
+    rfl
+
+/-- Both operand schedules followed by the guarded tail. Capture names and old
+slots remain arbitrary; production and freshness are separate receipt obligations. -/
+def signedNarrowCaptures {C : Contract} {Γ : Ctx} (bits : Nat) (narrow : bits < 256)
+    (ltr : Bool) (first second result : Var) (dest a b : Idx Γ (.val .int)) :
+    Prog C Γ (.val .int :: .val .int :: .val .int :: Γ) :=
+  .cons (.declLocal .int first (some (.simple (.local (if ltr then a else b)))))
+    (.cons (.declLocal .int second (some (.simple (.local (.there (if ltr then b else a))))))
+      (signedNarrowTail bits narrow result (.there (.there dest))
+        (if ltr then .there .here else .here) (if ltr then .here else .there .here)))
+
+/-- Complete execution of both capture orders, with exact zero failure and all
+three retained capture values on success. Old slots may alias without restriction. -/
+theorem signedNarrowCaptures_run {C : Contract} {Γ : Ctx} (target : State C Γ)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (narrow : bits < 256)
+    (ltr : Bool) (first second result : Var) (dest a b : Idx Γ (.val .int))
+    (fuel : Nat) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : TEnv.get a target.env = integerValue (SignedWidthCasts.ty bits valid) x hx)
+    (readB : TEnv.get b target.env = integerValue (SignedWidthCasts.ty bits valid) y hy) :
+    let t := SignedWidthCasts.ty bits valid
+    let va := integerValue t x hx
+    let vb := integerValue t y hy
+    let z := integerValue t (t.wrap (x.tdiv y)) (t.wrap_mem (x.tdiv y))
+    (signedNarrowCaptures bits narrow ltr first second result dest a b).runF fuel target =
+      if y = 0 then .error (THalt.ofData (Source.panicData .divZero))
+      else .ok ⟨(((target.setLocal dest z).push (t := .val .int)
+        (if ltr then va else vb)).push (t := .val .int)
+        (if ltr then vb else va)).push (t := .val .int) z, List.prefix_refl _⟩ := by
+  let t := SignedWidthCasts.ty bits valid
+  let va := integerValue t x hx
+  let vb := integerValue t y hy
+  let vf := if ltr then va else vb
+  let vs := if ltr then vb else va
+  let middle := (target.push (t := .val .int) vf).push (t := .val .int) vs
+  let ia : Idx (.val .int :: .val .int :: Γ) (.val .int) := if ltr then .there .here else .here
+  let ib : Idx (.val .int :: .val .int :: Γ) (.val .int) := if ltr then .here else .there .here
+  have captureFirst : (Stmt.declLocal .int first
+      (some (.simple (.local (if ltr then a else b))))).run target =
+      .ok (⟨target.push (t := .val .int) vf, List.prefix_refl _⟩ : Out C target.H _) := by
+    cases ltr <;> simp only [Bool.false_eq_true, if_false, if_true, Stmt.run, Stmt.runR,
+      TRun.declLocal, Val.evalT, Simple.evalT, readA, readB] <;> rfl
+  have captureSecond : (Stmt.declLocal .int second
+      (some (.simple (.local (.there (if ltr then b else a)))))).run
+      (target.push (t := .val .int) vf) =
+      .ok (⟨middle, List.prefix_refl _⟩ : Out C target.H _) := by
+    cases ltr <;> simp only [Bool.false_eq_true, if_false, if_true, Stmt.run, Stmt.runR,
+      TRun.declLocal, Val.evalT, Simple.evalT, State.push, TEnv.get, readA, readB] <;> rfl
+  have readLeft : TEnv.get ia middle.env = va := by cases ltr <;> rfl
+  have readRight : TEnv.get ib middle.env = vb := by cases ltr <;> rfl
+  have tailRun := signedNarrowTail_run middle bits valid narrow result (.there (.there dest))
+    ia ib fuel x y hx hy readLeft readRight
+  change (signedNarrowCaptures bits narrow ltr first second result dest a b).run target = _
+  change (signedNarrowTail bits narrow result (.there (.there dest)) ia ib).run middle = _ at tailRun
+  unfold signedNarrowCaptures
+  rw [Prog.run_cons_ok captureFirst, Prog.run_cons_ok captureSecond, tailRun]
+  by_cases zero : y = 0 <;> simp only [zero, if_true, if_false] <;> rfl
+
+/-- The successful old-slot write and three signed captures preserve the full
+representation and frame. The first two captured values are unrestricted. -/
+theorem signedNarrowCaptures_matching {E : Source.Env} {srcΓ : Source.RCtx}
+    {C : Contract} {Γ : Ctx} (G : Source.Glob E) (F : Source.Fr)
+    (src : Source.EMState E srcΓ) (target : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 target.env)
+    (glob : diagramV3.globRel src.2 target) (frame : FrameRel G F target)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (out : Idx Γ (.val .int)) (mapped : m.slot dest = ⟨.val .int, out⟩)
+    (z : Int) (hz : (SignedWidthCasts.ty bits valid).lo ≤ z ∧ z ≤ (SignedWidthCasts.ty bits valid).hi)
+    (first second : PrimTy.int.Denote) :
+    let value := integerValue (SignedWidthCasts.ty bits valid) z hz
+    let post := (((target.setLocal out value).push (t := .val .int) first).push
+      (t := .val .int) second).push (t := .val .int) value
+    (m.wk (.drop (.drop (.drop .refl)))).Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz)) post.env ∧
+      diagramV3.globRel src.2 post ∧ FrameRel G F post := by
+  dsimp only
+  refine ⟨?_, glob, frame⟩
+  have written : m.Related (fun τ u => diagramV3.valRel τ u)
+      (src.1.set dest (.int z hz))
+      (TEnv.set out (integerValue (SignedWidthCasts.ty bits valid) z hz) target.env) :=
+    m.related_write (fun τ u => diagramV3.valRel τ u) src.1 target.env
+    related dest out mapped (.int z hz) (integerValue (SignedWidthCasts.ty bits valid) z hz)
+    ⟨rfl, integer_related (SignedWidthCasts.ty bits valid) z hz⟩
+  intro τ i
+  exact m.related_wk (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz))
+    (fun τ u => diagramV3.valRel τ u) (src.1.set dest (.int z hz)) written
+    (.drop (.drop (.drop .refl)) : Thin Γ (.val .int :: .val .int :: .val .int :: Γ))
+    (integerValue (SignedWidthCasts.ty bits valid) z hz, second, first,
+      (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz)).env) i
+
+#print axioms signedNarrowCaptures_matching
+
+#print axioms signedNarrowCaptures_run
+
+#print axioms signedNarrowTail_run
+
 #print axioms signed_narrow_quotient_value
 
 #print axioms signed_narrow_quotient_range
