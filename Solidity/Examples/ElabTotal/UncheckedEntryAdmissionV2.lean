@@ -696,26 +696,9 @@ private theorem prepared_signed_prefix [FreshNames] :
   have hw : local_loop_whole (m := Except String) probeContract Γ [c] = .ok () := by
     simp [local_loop_whole, c, narrowWholeUse?, narrowWhole, placeShape, widthPath?, Γ, probeContract]
     rfl
-  unfold local_loop_prefix
-  change (do
-    let (a, c) ← map_loop_pair (RawExpr.orderNamed []) {} c
-    let (a, c) ← map_loop_pair (fnPure probeContract Γ) a c
-    let (a, c) ← map_loop_pair (bytesPure probeContract Γ) a c
-    local_loop_whole probeContract Γ (a.exprs ++ [c])
-    let post ← map_loop_pair (narrowPure probeContract true Γ) a c
-    pure ((a,c),post)) = _
-  rw [ho]
-  simp only [bind, Except.bind]
-  rw [hf]
-  simp only [bind, Except.bind]
-  rw [hb]
-  simp only [bind, Except.bind]
-  change (do
-    local_loop_whole (m := Except String) probeContract Γ [c]
-    let post ← map_loop_pair (narrowPure probeContract true Γ) {} c
-    pure ((({} : RawLoopSpec),c),post)) = _
-  rw [hw]
-  simp only [bind, Except.bind]
+  change local_loop_prefix probeContract _ Γ {} c = _
+  simp only [local_loop_prefix, ho, bind, Except.bind, hf, hb, RawLoopSpec.exprs,
+    List.flatMap, List.map_nil, List.flatten, Option.toList, List.nil_append, hw]
   simp only [map_loop_pair, RawLoopSpec.mapM, List.mapM_nil, Option.mapM_none, pure_bind]
   rw [prepared_signed_condition_syntax.2]
   rfl
@@ -1493,5 +1476,23 @@ private theorem original_closed_loop_callback [FreshNames]
     { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo
   rw [updated, original_signed_prefix] at preprocessed
   exact preprocessed
+
+/-- Closed-wrapper elaboration of `while ((a+b)<0) {}` succeeds and chains in its own context.
+This is not admission at the opaque original public entry or runtime termination. -/
+private theorem original_empty_closed_loop_success [FreshNames]
+    (stmt : RawStmt → ElabM (SProg probeContract)) (counter : Nat) (memo : CallMemo) :
+    let Γ := ECtx.toNCtx [("a", LocalTy.val .int), ("b", LocalTy.val .int)]
+    ∃ P : SProg probeContract,
+      elabStmtPClosedWith probeContract
+        (UncheckedQuotRemProducerV2.callbackRecord probeContract (Solidity.hoist probeContract) stmt)
+        (.loop {} (.binop .lt (.binop .add (.name "a") (.name "b")) (.num 0)) [])
+        { funs := [], unchecked := true } ([("a", .val .int), ("b", .val .int)], counter) memo =
+        .ok ((P, ([("a", .val .int), ("b", .val .int)], counter)), memo) ∧
+      ∃ program : Prog probeContract Γ.ctx Γ.ctx, SProg.chain Γ.names Γ.ctx P = .ok ⟨Γ.ctx, program⟩ := by
+  dsimp only
+  obtain ⟨value, checked, callback, placed⟩ := original_empty_loop_callback_success stmt counter memo
+  refine ⟨_, ?_, _, placed⟩
+  rw [original_closed_loop_callback]
+  exact callback
 
 end Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2

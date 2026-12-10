@@ -27,46 +27,6 @@ theorem evalSourceInteger_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.In
       let (result, post) := (Source.evalE G F fuel e plan calldataKnown).run initial
       (result.map legacyRValue, post) := rfl
 
-/-- Legacy widening has the same model observation, without inverse narrowing. -/
-theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) :
-    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key := by
-  rw [toModel_observe, legacyInteger_key]
-
-/-- A wholly legacy context erases without changing its positions or types. -/
-theorem eraseCtx_source (Γ : Source.RCtx) : eraseCtx (Γ.map Ty.source) = Γ := by
-  induction Γ with
-  | nil => rfl
-  | cons τ Γ ih => exact congrArg (List.cons τ) ih
-
-/-- Administrative context equality transports the complete execution. -/
-def transportAction {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
-    (h : Γ = Δ) (m : Source.EM E Γ α) : Source.EM E Δ α := h ▸ m
-
-theorem transportAction_run {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
-    (h : Γ = Δ) (m : Source.EM E Γ α) (locals : Source.Locals E.layout Γ)
-    (state : Source.St E) :
-    (transportAction h m).run (h ▸ locals, state) =
-      let (result, (post, state')) := m.run (locals, state)
-      (result, (h ▸ post, state')) := by cases h; rfl
-
-def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
-    (f : α → β) (m : Source.EM E Γ α) : Source.EM E Γ β :=
-  ExceptT.mk fun initial =>
-    let (result, post) := m.run initial
-    (result.map f, post)
-
-/-- The extra pair horizon and child order match the native Source pair step. -/
-def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
-    (left : Nat → Source.EM E Γ α) (right : Nat → Source.EM E Γ β) :
-    Source.EM E Γ (α × β) :=
-  match fuel with
-  | 0 => Source.EM.halt .timeout
-  | n + 1 => match pipeline with
-    | .legacy => do let y ← right n; let x ← left n; pure (x, y)
-    | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
-
 /-- Ordinary constructors retain Source's horizon and calldata wrapper. -/
 def carrierStep {E : Source.Env} {Γ : Source.RCtx} (τ : Source.STy)
     (known : Bool) (fuel : Nat)
@@ -86,6 +46,7 @@ def evalCarrier {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat
     Source.EM E (eraseCtx Γ) (Source.RVal E.layout τ.erase) :=
   match e with
   | .legacy e => transportAction (eraseCtx_source _).symm (Source.evalE G F fuel e plan known)
+  | .embed selection inner => selection.lift (evalCarrier G F fuel inner plan known)
   | .fromSourceInteger a => mapCarrierResult legacyRValue (evalCarrier G F fuel a plan known)
   | .local i => carrierStep _ known fuel fun _ => do
       return .val ((← Source.EM.locals).get i.erase)
@@ -427,18 +388,6 @@ theorem evalCarrier_compare_model {E : Source.Env} {Γ : Ctx} {t : Integer}
         | val y =>
           obtain ⟨v, hv, hm⟩ := comparison_agrees op t x y
           exact ⟨v, hm, by simpa only [hv] using run⟩
-
-/-- Existing byte-aligned Source values fit their retained metadata after the
-proved widening. This is derived from their constructors, not a caller restriction. -/
-theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
-    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
-  cases v with
-  | int n h =>
-      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
-      exact decide_eq_true h
-  | memRef h _ => cases h
-  | storRef h _ => cases h
-  | cdRef h _ _ => cases h
 
 /-- A guard-phase operation only. Widths at least 256 generate no guard and
 therefore do not evaluate its expression; capture/write placement is downstream. -/
@@ -1464,5 +1413,85 @@ theorem evalCarrier_signedShiftLeft_nat_model {E : Source.Env} {Γ : Ctx} {σ : 
           simp only [hk, Shift.toSource] at run
           change _ = ((Source.shiftVal F.checked .shl count x).map Source.RVal.val, post) at run
           rw [hs] at run; exact run
+
+/-- Actual Source amount-expression evaluation followed by total count encoding
+and actual model signed logical-right-shift composition. This does not evaluate translated target children. -/
+theorem evalCarrier_signedLogicalShiftRight_nat_model {E : Source.Env} {Γ : Ctx} {σ : Ty}
+    (bits : Nat) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a : Expr E Γ (.integer ⟨true, bits⟩)) (b : Expr E Γ σ)
+    (amount : σ.erase.isAmount = true) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error why, post)
+      | .ok (.val x, k) =>
+        match k.amount with
+        | .error why => (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial = (.error why, post)
+        | .ok count => ∃ v : Solidity.PrimTy.int.Denote,
+          signedLogicalShiftRightModel (toModel ⟨true, bits⟩ x) count = some v ∧
+          (evalCarrier G F fuel (.shift .shr a b amount) plan known).run initial =
+            (.ok (.val (ofModel ⟨true, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_shift_run .shr G F (n + 1) a b amount plan known initial
+    simp only [Nat.add_one] at run
+    generalize h : (carrierPair G.pipeline n (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, k⟩
+      cases x with
+      | val x =>
+        cases hk : k.amount with
+        | error why => simpa only [hk] using run
+        | ok count =>
+          simp only [hk]
+          obtain ⟨v, hm, hs⟩ := signedLogicalShiftRight_nat_agrees bits F.checked x count
+          refine ⟨v, hm, ?_⟩
+          simp only [hk, Shift.toSource] at run
+          change _ = ((Source.shiftVal F.checked .shr count x).map Source.RVal.val, post) at run
+          rw [hs] at run; exact run
+
+/-- Exact-type context embedding is administrative: it preserves fuel, actual
+errors and complete global post-state, writing back only selected local slots. -/
+theorem evalCarrier_embed_run {E : Source.Env} {Γ Δ : Ctx} {τ : Ty}
+    (selection : Embedding Γ Δ) (inner : Expr E Γ τ)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (outer : Source.Locals E.layout (eraseCtx Δ)) (state : Source.St E) :
+    (evalCarrier G F fuel (.embed selection inner) plan known).run (outer, state) =
+      let (result, (post, state')) :=
+        (evalCarrier G F fuel inner plan known).run (selection.project outer, state)
+      (result, (selection.writeback outer post, state')) := rfl
+
+/-- Actual Source typing and evaluation transport through an exact mixed-context
+selection, with no administrative fuel tick and no success-only restriction. -/
+theorem liftTyped_embed_evalCarrier {C : Source.Ctx} {term : Source.Syn .expr}
+    {τ : Source.STy} {Δ : Ctx} (d : Source.Typed C term τ)
+    (selection : Embedding (C.tys.map Ty.source) Δ)
+    (G : Source.Glob C.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (outer : Source.Locals C.env.layout (eraseCtx Δ)) (state : Source.St C.env) :
+    (evalCarrier G F fuel (.embed selection (liftTyped d)) plan known).run (outer, state) =
+      let (result, (post, state')) := (Source.evalE G F fuel d.toR plan known).run
+        ((eraseCtx_source C.tys) ▸ selection.project outer, state)
+      (result, (selection.writeback outer ((eraseCtx_source C.tys).symm ▸ post), state')) := by
+  have cancel {Γ Λ : Source.RCtx} (h : Γ = Λ) (v : Source.Locals C.env.layout Γ) :
+      h.symm ▸ (h ▸ v) = v := by cases h; rfl
+  have run := liftTyped_evalCarrier d G F fuel plan known
+    ((eraseCtx_source C.tys) ▸ selection.project outer) state
+  simp only [cancel] at run
+  rw [evalCarrier_embed_run, run]
+  rcases (Source.evalE G F fuel d.toR plan known).run
+    ((eraseCtx_source C.tys) ▸ selection.project outer, state) with ⟨result, post, state'⟩
+  rfl
 
 end Solidity.Source.ModelWidthV2

@@ -1208,4 +1208,119 @@ theorem ite_empty_branch_threading [FreshNames] (fl : LoopFlags) (cond : RawExpr
   cases he
   exact ⟨actual, parent.run, emptyR.run, left, right, emptyR.run⟩
 
+private theorem allocating_try_clause [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (n : Nat) :
+    let fl := { outer with inLoop := false }
+    ∃ lowered kinds,
+      ((((lowerList none [.loop {} (.bool true) [.brk]]).run fl).run sc).run (locals, n)).run memo =
+        .ok ((((lowered, kinds), fl), (locals, n + 1)), memo) := by
+  refine ⟨?lowered, [], ?_⟩
+  rotate_left
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+  rfl
+
+/-- All four actual try clause positions refuse after zero to three allocating
+nested-loop prefixes, preserving arbitrary outer aliases and the exact input world. -/
+theorem try_clause_refusal_frontier [FreshNames] (high low : Bool) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := false }
+    let passed : List RawStmt := [.loop {} (.bool true) [.brk]]
+    let failed : List RawStmt := [.brk]
+    let ok := if high || low then passed else failed
+    let err := if high then passed else failed
+    let pnc := if high && low then passed else failed
+    let delta := if high then (if low then 3 else 2) else (if low then 1 else 0)
+    let input := RawStmt.tryCall (.name "receiver") "f" [] [] ok err none pnc failed
+    let why := "`break` outside a loop"
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ∃ receipt : ListRefusal none sc names start [input] fl (locals, n) memo why,
+      RefusalVisit receipt input fl (locals, n) memo ∧
+      ∃ child : ClauseRefusal none sc names start why [ok, err, pnc, failed] fl (locals, n) memo,
+        ClauseRefusalVisit child .brk fl (locals, n + delta) memo ∧
+        ((((lowerStmt none .brk).run fl).run sc).run (locals, n + delta)).run memo = .error why ∧
+        n ≤ n + delta ∧ ValuesV2.nextIndex names start ≤ n + delta ∧
+        ∀ k x, selected k fl = some x → ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := false }
+  let passed : List RawStmt := [.loop {} (.bool true) [.brk]]
+  let failed : List RawStmt := [.brk]
+  let ok := if high || low then passed else failed
+  let err := if high then passed else failed
+  let pnc := if high && low then passed else failed
+  let delta := if high then (if low then 3 else 2) else (if low then 1 else 0)
+  let input := RawStmt.tryCall (.name "receiver") "f" [] [] ok err none pnc failed
+  let why := "`break` outside a loop"
+  have grow0 : ValuesV2.nextIndex names start ≤ n := Nat.le_refl _
+  have grow1 : ValuesV2.nextIndex names start ≤ n + 1 := Nat.le_succ n
+  have grow2 : ValuesV2.nextIndex names start ≤ n + 1 + 1 := Nat.le_trans grow1 (Nat.le_succ _)
+  have grow3 : ValuesV2.nextIndex names start ≤ n + 1 + 1 + 1 := Nat.le_trans grow2 (Nat.le_succ _)
+  obtain ⟨out0, ab0, run0⟩ := allocating_try_clause outer sc locals memo n
+  obtain ⟨out1, ab1, run1⟩ := allocating_try_clause outer sc locals memo (n + 1)
+  obtain ⟨out2, ab2, run2⟩ := allocating_try_clause outer sc locals memo (n + 1 + 1)
+  let prefix0 := list_spine_of_run none passed out0 ab0 fl fl sc (locals, n) (locals, n + 1)
+    memo memo names start grow0 run0
+  let prefix1 := list_spine_of_run none passed out1 ab1 fl fl sc (locals, n + 1) (locals, n + 1 + 1)
+    memo memo names start grow1 run1
+  let prefix2 := list_spine_of_run none passed out2 ab2 fl fl sc (locals, n + 1 + 1) (locals, n + 1 + 1 + 1)
+    memo memo names start grow2 run2
+  have badRun (counter : Nat) : ((((lowerStmt none .brk).run fl).run sc).run (locals, counter)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have parentError : ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    cases high <;> cases low <;> rfl
+  let receipt : ListRefusal none sc names start [input] fl (locals, n) memo why := .head grow0 parentError
+  have seen : RefusalVisit receipt input fl (locals, n) memo := .here grow0 parentError
+  obtain ⟨actual, frontier⟩ := seen.try_clause_refusal
+  rcases frontier with ⟨impossible, _, _⟩ | ⟨_, child, _first, follow⟩
+  · cases impossible
+  · have nested : ClauseRefusalVisit child .brk fl (locals, n + delta) memo := by
+      cases high <;> cases low
+      · exact .here (.head grow0 (badRun n)) (.here grow0 (badRun n))
+      · exact .next prefix0 (.here (.head grow1 (badRun (n + 1))) (.here grow1 (badRun (n + 1))))
+      · exact .next prefix0 (.next prefix1
+          (.here (.head grow2 (badRun (n + 1 + 1))) (.here grow2 (badRun (n + 1 + 1)))))
+      · exact .next prefix0 (.next prefix1 (.next prefix2
+          (.here (.head grow3 (badRun (n + 1 + 1 + 1))) (.here grow3 (badRun (n + 1 + 1 + 1))))))
+    have world := follow .brk fl (locals, n + delta) memo nested
+    exact ⟨actual, receipt.run, receipt, seen, child, nested, world.1,
+      world.2.2.2.1, world.2.2.2.2.1, world.2.2.2.2.2⟩
+
+/-- The immediate try error is exactly the classifier-true outcome. This checks
+the actual decision without assuming an answer for the opaque partial traversal. -/
+theorem try_classifier_error_iff [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := true }
+    let input := RawStmt.tryCall (.name "receiver") "f" [] [] [.brk] [] none [] []
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+      .error "`break`, `continue` or `return` inside `try` inside a loop" ↔ input.hasJump = true := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := true }
+  let input := RawStmt.tryCall (.name "receiver") "f" [] [] [.brk] [] none [] []
+  have outside : ((((lowerList none [.brk]).run ({} : LoopFlags)).run sc).run (locals, n)).run memo =
+      .error "`break` outside a loop" := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  change ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+    .error "`break`, `continue` or `return` inside `try` inside a loop" ↔ input.hasJump = true
+  rw [try_error_clauses_iff]
+  constructor
+  · rintro (rejected | ⟨_, bad | ⟨_, _, _, _, _, prefixRun, _⟩⟩)
+    · exact rejected.2.1
+    · change ((((lowerList none [.brk]).run ({} : LoopFlags)).run sc).run (locals, n)).run memo = _ at bad
+      rw [outside] at bad
+      simp at bad
+    · change ((((lowerList none [.brk]).run ({} : LoopFlags)).run sc).run (locals, n)).run memo = _ at prefixRun
+      rw [outside] at prefixRun
+      cases prefixRun
+  · intro jump
+    exact Or.inl ⟨rfl, jump, rfl⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
