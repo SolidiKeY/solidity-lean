@@ -2645,8 +2645,10 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpd
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
+import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
@@ -2667,8 +2669,10 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompo
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
