@@ -54,13 +54,15 @@ theorem nested_preprocessing_error (D : Contract) (k : Callbacks D) (h : Closed 
   simp only [uncheckStmts]
   rfl
 
-/-- The closed-self equation and the call route hold together at the triple. -/
+/-- The closed-self equation, the call route and the hoist route hold together
+at the triple. -/
 theorem self_and_call (D : Contract) (k : Callbacks D) (h : Closed D k) :
     k.statement = statementRaw D {callbacks D k with elabStmtP := k.statement} ∧
     @PanicProducerRec.elabCallRet D (panicProducerWithCallbacks D k.statement k.callRet) =
       (fun f args res w t c rn sf =>
-        elabCallRetWith D (callbacks D k) f args res w t c rn sf) :=
-  ⟨h.closed_self, h.panic.1⟩
+        elabCallRetWith D (callbacks D k) f args res w t c rn sf) ∧
+    k.hoistCall = hoistWith D (callbacks D k) :=
+  ⟨h.closed_self, h.panic.1, h.hoistCall⟩
 
 /-- A statement in checked mode at the triple is the frozen closed action. -/
 theorem checked_top (D : Contract) (k : Callbacks D) (h : Closed D k) (s : RawStmt)
