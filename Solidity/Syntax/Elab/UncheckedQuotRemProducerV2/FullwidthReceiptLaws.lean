@@ -1406,3 +1406,85 @@ theorem public_int_div_fullwidth_receipt_iff
 #guard_msgs in
 #print axioms public_int_div_fullwidth_receipt_iff
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+/-- Complete actual public list computation, including both head and tail errors. -/
+theorem elabStmtsP_quotrem_cons (C : Contract) [FreshNames]
+    (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmtsP C
+      (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = (do
+        let ((P,after),memoAfter) ← elabStmtsP C
+          [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+          sc st memo
+        let ((Q,final),memoFinal) ← elabStmtsP C ss sc after memoAfter
+        pure ((P ++ Q,final),memoFinal)) := by
+  rw [elabStmtsP_single C _ sc st memo (prepareEntry_quotrem sc.unchecked rem d a b)]
+  change elabStmtsPWith C (elabStmtP C) (UncheckedEntryV2.prepareEntry sc.unchecked
+    (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss))
+    sc st memo = _
+  rw [prepareEntry_quotrem_cons]
+  rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.elabStmtsP_quotrem_cons' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms elabStmtsP_quotrem_cons
+end Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft
+variable (C : Contract) [FreshNames]
+
+/-- The actual public list retains exact head failure or subsequent exact tail failure. -/
+theorem quotrem_cons_error_iff (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (err : String) :
+    elabStmtsP C (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = .error err ↔
+    elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo = .error err ∨
+    ∃ (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo),
+      elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+        sc st memo = .ok ((P,after),memoAfter) ∧
+      elabStmtsP C ss sc after memoAfter = .error err := by
+  rw [StatementTailDraft.elabStmtsP_quotrem_cons]
+  cases h : elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo with
+  | error e => simp [bind,Except.bind,pure,Except.pure]
+  | ok out =>
+    rcases out with ⟨⟨P,locals,counter⟩,memoAfter⟩
+    simp only [bind,Except.bind,pure,Except.pure]
+    cases t : elabStmtsP C ss sc (locals,counter) memoAfter <;> simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+
+/-- Success retains the exact intermediate snapshot and complete final tuple. -/
+theorem quotrem_cons_success_iff (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (R : SProg C) (final : ECtx × Nat) (memoFinal : CallMemo) :
+    elabStmtsP C (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = .ok ((R,final),memoFinal) ↔
+    ∃ (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo) (Q : SProg C),
+      elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+        sc st memo = .ok ((P,after),memoAfter) ∧
+      elabStmtsP C ss sc after memoAfter = .ok ((Q,final),memoFinal) ∧ R = P ++ Q := by
+  rw [StatementTailDraft.elabStmtsP_quotrem_cons]
+  cases h : elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo with
+  | error e => simp [bind,Except.bind,pure,Except.pure]
+  | ok out =>
+    rcases out with ⟨⟨P,locals,counter⟩,memoAfter⟩
+    simp only [bind,Except.bind,pure,Except.pure]
+    cases t : elabStmtsP C ss sc (locals,counter) memoAfter with
+    | error err => simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+    | ok out =>
+      rcases out with ⟨⟨Q,final'⟩,memoFinal'⟩
+      simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_error_iff' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms quotrem_cons_error_iff
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_success_iff' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms quotrem_cons_success_iff
+end Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft
