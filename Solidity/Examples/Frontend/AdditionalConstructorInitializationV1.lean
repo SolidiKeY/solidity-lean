@@ -175,4 +175,23 @@ example : checkedFormula layout pushesLocal inputMetadata inputContext = .ok
                 (Var.ofName "_symbol", 0, 255, none)] true)
               (execution layout pushesLocal)))))) := rfl
 
+-- Reconstruction controls use an empty synthetic constructor, not the selected
+-- ERC20 source and not an admitted benchmark member.
+private def constructorControl : Contract := { C with ctor := some {
+  params := [("_name", .ref BytesRef), ("_symbol", .ref BytesRef), ("_decimals", .prim .uint)],
+  paramLocs := [("_name", .memory), ("_symbol", .memory)],
+  widths := [("_decimals", 8)], body := [] } }
+
+example : (checkedLayout C).isOk = true := rfl
+example : (checkedLayout { C with vars := [] }).isOk = false := rfl
+example : (reconstructFormula C inputMetadata).isOk = false := rfl
+-- Runtime elaborator control only; it creates no constructor correctness theorem.
+#guard (reconstructFormula constructorControl inputMetadata).isOk
+example : (reconstructFormula { constructorControl with
+    ctor := constructorControl.ctor.map fun d => { d with payable := true } }
+    inputMetadata).isOk = false := rfl
+example : (reconstructFormula { constructorControl with
+    ctor := constructorControl.ctor.map fun d => { d with paramLocs := [] } }
+    inputMetadata).isOk = false := rfl
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1

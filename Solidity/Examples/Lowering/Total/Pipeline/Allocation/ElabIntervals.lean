@@ -118,7 +118,10 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @hoistWith_sliceDecode_above; have _ := @hoistWith_sliceCopy_above
   have _ := @hoistWith_array_above; have _ := @sliceElementCopy_above
   have _ := @hoistWith_ternary_above; have _ := @above_ite; have _ := @above_dite
-  have _ := @hoistWith_above_of_call
+  have _ := @hoistWith_above_of_call; have _ := @hoistWith_general_above
+  have _ := @hoistWith_call_above; have _ := @hoistWith_above
+  have _ := @abiMarks_above; have _ := @hoistERC_above; have _ := @hoistHash_above
+  have _ := @elabCtor_above; have _ := @extDispatch_above; have _ := @extCallStmt_above
   have _ := @above_throw; have _ := @above_modify; have _ := @above_getMemo; have _ := @above_read
   have _ := @above_modifyMemo; have _ := @above_forIn; have _ := @above_liftM; have _ := @above_set
   have _ := @above_get; have _ := @above_withReader; have _ := @nctx_above; have _ := @ctx_above
@@ -131,5 +134,12 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @keeps_pure; have _ := @keeps_throw; have _ := @keeps_lift; have _ := @keeps_forIn
   have _ := @keeps_freshCapture; have _ := @keeps_read; have _ := @renameStmts_keeps
   have _ := @lowerLoops_keeps; trivial
+
+/-- The whole of `hoistWith` at one record: only the floors of `abiDecodeWith`
+and of `rc.fnMemoryDispatch` are asked beside the record's floors. -/
+example [FreshNames] (C : Contract) (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
+    (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c))
+    (e : RawExpr) : Above n (hoistWith C rc e) := hoistWith_above C n rc hr hd hm e
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
