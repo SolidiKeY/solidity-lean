@@ -6,9 +6,9 @@ import Solidity.Calculus.SoundMem
 
 `RuleShapes.unclaimedTaclets` excuses five memory taclets of
 `solidityProgramRules.key` as architectural: the strategy (`Stmt.step`) never
-fires them, because a memory path is a source as it stands (`mpath`) and a
-value read is captured by the write rules' own capture.  They are rules all
-the same.  This module states the four the scoped syntax can write as lines
+fires them: for four, a memory path is a source as it stands (`mpath`) and a
+value read is captured by the write rules' own capture; the fifth is made by
+the elaborator (below).  They are rules all the same.  This module states the four the scoped syntax can write as lines
 of a judgement of their own, `PortedMemoryTaclet C k m s p`, read as
 `Calculus/Rules.lean` reads its table, and proves each sound over the typed
 state (`PortedMemoryTaclet.sound`): the premise's run is the statement's, the
