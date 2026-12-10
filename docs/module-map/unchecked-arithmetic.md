@@ -388,6 +388,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| — | [operation-overflow-checked-narrow.md](unchecked-arithmetic.d/operation-overflow-checked-narrow.md) | [`OperationOverflowCheckedNarrow.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowCheckedNarrow.lean) |
+| `Correctness/Lowering/Total/OperationOverflowSourceStorageAllocationTrace.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
+| `Examples/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
 | — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
@@ -537,6 +541,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean` | [w3l-control-abrupt-execution.md](unchecked-arithmetic.d/w3l-control-abrupt-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlCheckCompose.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlCheckCompose.lean` | [w3l-control-check-compose.md](unchecked-arithmetic.d/w3l-control-check-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlRevertCompose.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlRevertCompose.lean` | [w3l-control-revert-compose.md](unchecked-arithmetic.d/w3l-control-revert-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |

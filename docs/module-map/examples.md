@@ -158,6 +158,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Benchmark/Bytes/SliceCopy.lean` | [bc-bytes.md](examples.d/bc-bytes.md) |  |
 | `Examples/BenchmarkCorpus/CorpusCensus.lean` | [bc-corpus-statement-draft.md](examples.d/bc-corpus-statement-draft.md) |  |
 | `Examples/BenchmarkCorpus/CorpusStatement.lean` | [bc-corpus-statement-draft.md](examples.d/bc-corpus-statement-draft.md) |  |
+| `Examples/BenchmarkCorpus/CorpusVerdicts.lean` | [bc-corpus-verdict-closure.md](examples.d/bc-corpus-verdict-closure.md) |  |
 | `Examples/Benchmark/DataStructures/BitMap.lean` | [bc-datastructs.md](examples.d/bc-datastructs.md) |  |
 | `Examples/Benchmark/DataStructures/EnumerableSet.lean` | [bc-datastructs.md](examples.d/bc-datastructs.md) |  |
 | `Examples/Benchmark/DataStructures/LinkedList.lean` | [bc-datastructs.md](examples.d/bc-datastructs.md) |  |
