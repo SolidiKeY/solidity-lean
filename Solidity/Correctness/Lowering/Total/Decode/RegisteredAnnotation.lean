@@ -999,6 +999,27 @@ theorem Registered.infer_logical {T R Γ f args entry s a b n}
       Option.orElse_none, left, right]
     rfl
   exact infer_project selected spelled inferred rawMode _
+/-- Boolean negation derives actual inference and retains the complete direct child annotation. -/
+theorem Registered.infer_not {T R Γ f args entry a n} {da : Typed Γ a .bool}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .not a))
+    (child : Typed.inferN n Γ a = some ⟨.bool, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .not checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project selected spelled (ArgumentInference.inferN_not child) rawMode _
+/-- Procedural bitwise complement retains the actual nonconstant and bits-type guards. -/
+theorem Registered.infer_bitNot {T R Γ f args entry a τ n} {da : Typed Γ a τ}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .bitNot a))
+    (nonconstant : a.const = none) (bits : τ.isBits = true)
+    (child : Typed.inferN n Γ a = some ⟨τ, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .bitNot checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project selected spelled (ArithmeticInference.inferN_bitNot nonconstant da bits child) rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
