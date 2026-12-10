@@ -112,4 +112,67 @@ example := snapshot_readback layout inputs ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 example := snapshot_readback layout aliased ⟨0, rfl⟩ ⟨0, rfl⟩ rfl rfl
 example := snapshot_readback layout emptyName ⟨0, rfl⟩ ⟨1, rfl⟩ rfl rfl
 
+-- A differently typed local forces the postcondition to follow the actual
+-- weakened output context rather than treating it as the initial ghost context.
+private def pushesLocal : Prog C Inputs (.val .bool :: Inputs) :=
+  .cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil
+
+example : execution layout pushesLocal =
+    .upd .diamond (ghostUpdate layout)
+      (.upd .diamond (Problem.deployUpd C)
+        (.modal .diamond
+          (.cons (.declLocal .bool (.fresh "u01Control" 0) none) .nil) .nil
+          (postcondition layout (.there .here) (.there (.there .here))))) := rfl
+
+/-- The unchanged domain supplies both exact root copies and exact ghost capture,
+without a separate initialization, range, storage or distinctness premise. -/
+example {B : Contract} (layout : Layout B) (σ : State B Inputs)
+    (h : holds σ (Fml.refInputs B Inputs)) :
+    ∃ (name symbol : HRef σ.H BytesRef) (saved : Storage B),
+      TEnv.get (.there (.there .here)) σ.env = some name ∧
+      TEnv.get (.there .here) σ.env = some symbol ∧
+      saved.find (SRef.ofRoot "name" layout.name) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name) ∧
+      saved.find (SRef.ofRoot "symbol" layout.symbol) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) ∧
+      ((ghostUpdate layout).applyV σ).map (fun p =>
+        (p.1, p.2 (.val .uint) .here, p.2 .old (.there .here))) =
+        some (σ.globG, TEnv.get .here σ.env, saved) := by
+  obtain ⟨name, symbol, saved, hn, hs, hv, hname, hsymbol⟩ := snapshot_exact layout σ h
+  exact ⟨name, symbol, saved, hn, hs, hname, hsymbol, ghostUpdate_capture layout σ saved hv⟩
+
+-- The original guard admits these aliased inputs; no new premise is supplied.
+example := snapshot_exact layout aliased (by intro _ _; trivial)
+example := snapshot_exact layout emptyName (by intro _ _; trivial)
+
+-- Metadata controls only; this synthetic record is not a source/capture receipt.
+private def inputMetadata : Solidity.Frontend.SolcFun := {
+  name := "constructor", sourceSignature := "constructor(string,string,uint8)",
+  line := 0, tag := .skip, params := [("_name", "string memory"),
+    ("_symbol", "string memory"), ("_decimals", "uint8")], body := .ok [],
+  paramRanges := [("_decimals", 0, 255)],
+  elemRanges := [("_name", 0, 255, none), ("_symbol", 0, 255, none)] }
+
+example : checkInputMetadata inputMetadata inputContext = .ok () := rfl
+example : (checkInputMetadata inputMetadata []).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with paramRanges := [] }
+    inputContext).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with elemRanges := [] }
+    inputContext).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with payable := true }
+    inputContext).isOk = false := rfl
+
+-- The closed recipe retains one execution, both reference binders, the original
+-- refInputs guard and the exact existing call precondition with its self bound.
+example : checkedFormula layout pushesLocal inputMetadata inputContext = .ok
+    (.bind .diamond (Var.ofName "_name") (.mem BytesRef)
+      (.bind .diamond (Var.ofName "_symbol") (.mem BytesRef)
+        (.all (Var.ofName "_decimals") .uint
+          (.imp (Fml.refInputs C Inputs)
+            (.imp (Solidity.Frontend.Problem.callPre C inputContext false
+              [(Var.ofName "_decimals", 0, 255)] false
+              [(Var.ofName "_name", 0, 255, none),
+                (Var.ofName "_symbol", 0, 255, none)] true)
+              (execution layout pushesLocal)))))) := rfl
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1

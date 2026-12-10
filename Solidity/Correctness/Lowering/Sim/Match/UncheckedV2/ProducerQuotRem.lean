@@ -29,6 +29,56 @@ theorem raw_lower_returns (rem : Bool) (dest left right : String) (rs : List Str
   simp [raw, lowerReturns_unchecked, leaf, lowerReturns_nil]
   rfl
 
+/-- The consecutive loop/return lowering actions used inside callee preparation
+preserve this body and the complete snapshot. Renaming and later caller stages are separate. -/
+theorem raw_callee_lowering [FreshNames] (rem : Bool) (dest left right : String)
+    (rs : List String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let body ← lowerLoops (some rs) (raw rem dest left right)
+        ElabM.lift (lowerReturns rs body)) sc st memo =
+      .ok ((raw rem dest left right, st), memo) := by
+  have lowered := raw_lower rem dest left right (some rs) sc st memo
+  simp only [ReaderT.run, StateT.run] at lowered
+  simp [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, StateT.lift, lowered, raw_lower_returns, ElabM.lift]
+  rfl
+
+
+/-- Actual renaming retains the opaque expression traversal and the full snapshot. -/
+theorem raw_rename [FreshNames] (ρ : List (String × String)) (rem : Bool)
+    (dest left right : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    renameStmts ρ (raw rem dest left right) sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+  simp only [raw, renameStmts_unchecked, renameStmts_leaf _ _ (.assign _ _) rfl,
+    renameStmts_nil, pure_bind]
+  rfl
+/-- The actual renamed expressions pass through the next two callee lowering stages. -/
+theorem raw_renamed_callee_lowering [FreshNames] (ρ : List (String × String))
+    (rem : Bool) (dest left right : String) (rs : List String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let body ← renameStmts ρ (raw rem dest left right)
+        let body ← lowerLoops (some rs) body
+        ElabM.lift (lowerReturns rs body)) sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+  have leaf := lowerReturns_leaf (r := rs) (ss := [])
+    (.assign ((RawExpr.name dest).rename ρ)
+      ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)) rfl
+  have lowered : lowerLoops (some rs)
+      [.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]] sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+    simp only [lowerLoops, LowerKernel.fixed.1, LowerKernel.listStep, LowerKernel.fixed.2.1,
+      LowerKernel.stmtStep, LowerKernel.stmtOutside, LowerKernel.stmtInside]
+    rfl
+  simp [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, StateT.lift, raw_rename,
+    lowered, ElabM.lift, lowerReturns_unchecked, leaf, lowerReturns_nil]
+  rfl
+
+#print axioms raw_rename
+#print axioms raw_renamed_callee_lowering
+
 #print axioms raw_lower
 #print axioms raw_lower_returns
+#print axioms raw_callee_lowering
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerQuotRem

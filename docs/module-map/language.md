@@ -226,6 +226,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/UncheckedNegationEntryV2/Closure.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Correctness/Elab/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
+| `Correctness/Elab/UncheckedNegationEntryV2/Output.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [cs1-string-length-laws.md](language.d/cs1-string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [cs1-string-length-laws.md](language.d/cs1-string-length-laws.md) |  |
 | `Examples/FreshNamesLaw.lean` | [e2h-freshnames-law.md](language.d/e2h-freshnames-law.md) |  |
@@ -338,13 +339,18 @@ Canonical descriptions and source links are in the linked fragments.
 | `elabCallRetCoreTraceV2_integration_eq`, `elabCallRetWithTraceV2_integration_eq` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
 | Re-entry, body counter dominates (start 7, re-entry 8, final `([], 9)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
 | Reused frame is a no-op (no callback, no event, state `([], 7)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
+| `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
+| `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Syntax/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackFunctionalV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Syntax/Elab/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
+| `Examples/ElabTotal/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
 | `Examples/ElabTotal/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
 | `Syntax/Elab/UncheckedNegationComputationV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |

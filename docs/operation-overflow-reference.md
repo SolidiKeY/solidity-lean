@@ -1439,5 +1439,102 @@ the index panic payload. Pending scalar children pass through without projection
 `element_original_run` compares the actual `Source.memElem` execution for every
 original context/state/address/index/type, preserving the complete returned state
 on success and error. This helper law is not independent annotation association.
-Active heap-space dispatch, aggregate writes, recursive copying and the closed
+Active heap-space dispatch, complete aggregate-write correspondence, recursive copying and the closed
 evaluator/observation/fuel/resource laws remain owed; these exports remain unfrozen.
+
+
+### Heap-local aggregate scalar writes (unfrozen)
+
+`Candidate.SData.setElement` and `HeapView.setElement` replace an already evaluated
+scalar at an already evaluated address/index. Array bounds precede supplied-value
+type checking; structs retain `setNth` errors. No old scalar extraction is performed.
+Failure retains the complete effective heap. Successful preparation retains the
+selected aggregate type, which derives the final `HeapView.put` check and exactly
+one replacement. The allocation counter, other addresses and heap-local reachability
+are preserved; pending replacement values are not projected. Array readback is exact.
+`setElement_original_failure` compares actual `Source.memSet` failure and its complete
+unchanged state when the selected original object's preparation fails. Its local
+lookup/failure hypotheses are not parent admission conditions. Successful original
+write correspondence still requires a relation between staged aggregate contents and
+original data, not structural equality of their representations. Recursive copy,
+active-space dispatch, complete evaluator/observation correspondence and adoption remain owed.
+
+
+### Local ordinary aggregate representation (unfrozen)
+
+`Candidate.DataRep` and `DataListRep` relate original data to explicit staged
+constructors using scalar projection, identical byte/string contents, pointwise
+array children and indexed struct fields. Original mappings remain opaque original
+data. Embedding and outer exposure derive this relation; scalar extraction retains
+exact errors and projected values. `dataListRep_setNth` uses the existing exact-error
+`Unchecked.ResultRel` to compare actual original field updates. `dataRep_array_write`
+relates the staged array write to explicit original replacement data, including all
+unchanged children. It does not assert execution of `Source.memSet` or full heap/state
+correspondence on success. This is a local ordinary-data relation, not a parent input
+condition, independent annotation association or a relation covering every pending
+value. Unprojectable pending scalars remain admitted by the reference carriers;
+full Request.Succeeds, both refinements and the separate pending-failure/observation
+obligations are unchanged. All exports remain unfrozen pending required delivery reviews.
+
+
+### Effective heap and original aggregate-write correspondence (unfrozen)
+
+`Candidate.HeapLookupRep` retains exact absence and shared object type indices;
+`HeapRep` compares every effective address and the allocation counter through the
+ordinary `DataRep` relation. `heapRep_original`, `heapRep_ty`, `heapRep_put` and
+`heapRep_alloc` establish local representation compatibility without equating
+overlay and original heap syntax. `source_heapPut_run` and `source_alloc_run`
+state actual Source execution; `heapRep_heapPut_run` and `heapRep_alloc_run`
+compare exact outcomes, related complete heaps, and every nonheap state field.
+Their ordinary-representation hypotheses are local helper conditions, not
+parent admission conditions or a restriction on pending values.
+
+`HeapStepRep` records exact unit/error outcomes, complete effective heaps and
+unchanged nonheap Source state. `setElement_original_run` proves it for the
+actual `Source.memSet` on every original state, address, index and value. It has
+no successful-producer, projectability or well-typed-state premise. It includes
+array bounds/type priority, struct field failures, missing/nonaggregate errors,
+and successful replacement. The source lookup law is `source_heapObj_run`.
+Allocation and aggregate writes preserve their actual primitive behavior;
+these laws introduce no implicit cleanup, rollback, fuel or guard semantics.
+
+These are local original-primitive laws. Arbitrary pending-state correspondence,
+active-space dispatch, recursive copying and the closed evaluator, independent
+original Source annotation association, recursive provenance, production
+observation/staging, frames/thunks, both refinements, complete fuel/resource
+laws and substantive owner/consumer adoption reviews remain outstanding.
+The interface remains unfrozen; these exports do not constitute H8637 delivery
+or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
+remain unchanged and still owed.
+
+
+### Related incoming heaps and primitive sequencing (unfrozen)
+
+`sourceElementData` is the pure Source-typed data portion of an aggregate write;
+`source_memSet_run` proves its normal form against the actual Source computation.
+It is not called by the staged runtime. `dataRep_array_setElement`,
+`dataRep_struct_setElement` and `dataRep_setElement` retain exact errors and
+related successful data. `setElement_related_run` extends the primitive law to
+ordinary related incoming heaps. `setElement_then_related_run` composes two
+actual writes, short-circuiting the first error and using its reached heap for
+the second. A second failure retains that reached state, without implicit rollback.
+
+`dataListRep_nth`, `dataRep_element` and `heapRep_element` compare ordinary
+related reads. `element_related_run` connects them to actual `Source.memElem`,
+including exact errors and its complete unchanged Source state.
+`setElement_then_element_run` proves actual write-then-read composition,
+including aliasing, using the reached heap and retaining every nonheap field.
+These are closed primitive computations on already evaluated operands; they do
+not evaluate operand expressions or establish their ordering in the evaluator.
+
+Ordinary heap and scalar-projection hypotheses remain local compatibility
+conditions, not restrictions on `Request.Succeeds` or added parent premises.
+The original-input controls discharge them by embedding; in-range wide carriers
+are also exercised. The conditional second-error control uses a first-execution
+equation only as a local test input, not as a producer oracle or interface premise.
+Arbitrary pending-state correspondence, active-space dispatch, recursive copying,
+closed evaluator sequencing, capture/catch/cleanup, independent original Source
+annotation association, provenance, production observation/staging, frames/thunks,
+both refinements, complete fuel/resource laws and substantive adoption reviews
+remain owed. Frozen V2 and ProposedContract are unchanged; these exports are
+unfrozen local proof support and do not deliver H8637 or close the parent goal.

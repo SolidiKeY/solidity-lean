@@ -85,7 +85,7 @@ theorem StepCapture.rollback {C} (c : StepCapture C) (h : c.RegularCallCoherent)
 
 /-! Range-erased data prerequisites for the complete state codec. These are not
 JSON bytes or a structure hiding an original typed State. The eventual wire
-layer and the remaining storage/heap/environment codecs need separate proofs. -/
+layer needs separate proofs; the raw codecs below do not establish wire parsing. -/
 namespace Codec
 open Semantics
 
@@ -533,5 +533,466 @@ def decodeHeap (H : HTy) (objects : List MemoryObject) : Option (Heap H) := deco
 /-- The complete typed heap, not just its reachable projection, is reconstructed. -/
 theorem decodeHeap_encode (H : HTy) (heap : Heap H) :
     decodeHeap H (encodeHeap H heap) = some heap := decodeObjects_encode H heap
+
+/-- Untrusted storage-path data retains dynamic/fixed tags and exact key kinds. -/
+inductive StoragePath where
+  | nil
+  | field (name : Name) (memberType : Ty) (tail : StoragePath)
+  | at (index : Primitive) (tail : StoragePath)
+  | atF (index : Primitive) (tail : StoragePath)
+  | key (value : Primitive) (tail : StoragePath)
+  deriving Repr, DecidableEq
+
+def encodePath : {T U : Ty} → Path T U → StoragePath
+  | _, _, .nil => .nil
+  | _, _, @Path.field _ f T _ _ p => .field f T (encodePath p)
+  | _, _, .at i p => .at (encodePrim .uint i) (encodePath p)
+  | _, _, .atF i p => .atF (encodePrim .uint i) (encodePath p)
+  | _, _, @Path.key K _ _ k p => .key (encodePrim K k) (encodePath p)
+
+/-- Decode only the intrinsic Path conditions. Array indices are unchecked by Path. -/
+def decodePath : StoragePath → (T U : Ty) → Option (Path T U)
+  | .nil, T, U => if h : T = U then some (h ▸ Path.nil) else none
+  | .field f V tail, .ref (.struct s), U =>
+    if h : Semantics.lookupBy f (Semantics.structDef s) = some V then
+      (decodePath tail V U).map (Path.field h)
+    else none
+  | .at i tail, .ref (.array E), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.at i p)
+  | .atF i tail, .ref (.fixed E _), U => do
+    let i ← decodePrim .uint i
+    let p ← decodePath tail E U
+    pure (.atF i p)
+  | .key k tail, .ref (.mapping K V), U => do
+    let k ← decodePrim K k
+    let p ← decodePath tail V U
+    pure (.key k p)
+  | _, _, _ => none
+
+/-- Every path reconstructs, including paths whose later storage access fails. -/
+theorem decodePath_encode {T U : Ty} (p : Path T U) :
+    decodePath (encodePath p) T U = some p := by
+  induction p with
+  | nil => simp only [encodePath, decodePath, dite_true]
+  | field h p ih => simp only [encodePath, decodePath, h, dite_true, ih, Option.map_some]
+  | «at» i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | atF i p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  | key k p ih => simp only [encodePath, decodePath, decodePrim_encodePrim, ih,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Explicit root/type identity; proofs and the original typed reference are not payloads. -/
+structure StorageReference where
+  root : Name
+  rootType : Ty
+  path : StoragePath
+  deriving Repr, DecidableEq
+
+def encodeReference {C : Contract} {U : Ty} (r : SRef C U) : StorageReference :=
+  ⟨r.root, r.ty, encodePath r.path⟩
+
+def decodeReference (C : Contract) (U : Ty) (r : StorageReference) : Option (SRef C U) :=
+  if h : C.rootType r.root = some r.rootType then
+    (decodePath r.path r.rootType U).map (fun p => ⟨r.root, h, p⟩)
+  else none
+
+/-- Root names, root types and every path segment survive reconstruction. -/
+theorem decodeReference_encode {C : Contract} {U : Ty} (r : SRef C U) :
+    decodeReference C U (encodeReference r) = some r := by
+  cases r with
+  | mk root h p =>
+    simp only [encodeReference, decodeReference, h, dite_true, decodePath_encode, Option.map_some]
+
+def decodeOptional (decode : α → Option β) : Option α → Option (Option β)
+  | none => some none
+  | some a => (decode a).map some
+
+theorem decodeOptional_map (encode : α → β) (decode : β → Option α)
+    (inverse : ∀ a, decode (encode a) = some a) (v : Option α) :
+    decodeOptional decode (v.map encode) = some v := by
+  cases v with
+  | none => rfl
+  | some a => simp only [Option.map_some, decodeOptional, inverse]
+
+/-- Every local kind is retained, including unset references and saved whole worlds. -/
+inductive LocalValue where
+  | value (value : Primitive)
+  | alias (value : Option StorageReference)
+  | memory (value : Option MemoryValue)
+  | old (value : StorageCodec.Fields)
+  | oldNet (value : List (Int × Int))
+  | kint (value : Int)
+
+def encodeLocal {C : Contract} {H : HTy} : (t : LTy) → t.TDenote C H → LocalValue
+  | .val p, v => .value (encodePrim p v)
+  | .alias _, v => .alias (v.map encodeReference)
+  | .mem R, v => .memory (v.map (encodeMemoryValue (.ref R)))
+  | .old, v => .old (StorageCodec.encodeFields v)
+  | .oldNet, v => .oldNet (encodeLedger v)
+  | .kint, v => .kint v
+
+def decodeLocal (C : Contract) (H : HTy) : (t : LTy) → LocalValue → Option (t.TDenote C H)
+  | .val p, .value v => decodePrim p v
+  | .alias R, .alias v => decodeOptional (decodeReference C (.ref R)) v
+  | .mem R, .memory v => decodeOptional (decodeMemoryValue H (.ref R)) v
+  | .old, .old v => StorageCodec.decodeFields v C.vars
+  | .oldNet, .oldNet v => decodeLedger v
+  | .kint, .kint v => some v
+  | _, _ => none
+
+/-- Reconstruction covers arbitrary locals, not just initialized generated-program locals. -/
+theorem decodeLocal_encode {C : Contract} {H : HTy} (t : LTy) (v : t.TDenote C H) :
+    decodeLocal C H t (encodeLocal t v) = some v := by
+  cases t with
+  | val p => exact decodePrim_encodePrim p v
+  | alias R => exact decodeOptional_map _ _ decodeReference_encode v
+  | mem R => exact decodeOptional_map _ _ (decodeMemoryValue_encode (.ref R)) v
+  | old => exact StorageCodec.decodeFields_encode v
+  | oldNet => exact decodeLedger_encodeLedger v
+  | kint => rfl
+
+def encodeEnvironment {C : Contract} {H : HTy} : (Γ : Ctx) → TEnv C H Γ → List LocalValue
+  | [], _ => []
+  | t :: Γ, v => encodeLocal t v.1 :: encodeEnvironment Γ v.2
+
+def decodeEnvironment (C : Contract) (H : HTy) : (Γ : Ctx) → List LocalValue → Option (TEnv C H Γ)
+  | [], [] => some ()
+  | t :: Γ, v :: vs => do
+    let v ← decodeLocal C H t v
+    let vs ← decodeEnvironment C H Γ vs
+    pure (v, vs)
+  | _, _ => none
+
+theorem decodeEnvironment_encode {C : Contract} {H : HTy} : (Γ : Ctx) → (v : TEnv C H Γ) →
+    decodeEnvironment C H Γ (encodeEnvironment Γ v) = some v
+  | [], () => rfl
+  | t :: Γ, (v, vs) => by
+    simp only [encodeEnvironment, decodeEnvironment, decodeLocal_encode,
+      decodeEnvironment_encode Γ vs, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Complete raw State fields. Type syntax is explicit data, not a typed-state payload.
+Wire encoding and authentication of contract/context/type identities remain separate. -/
+structure StateData where
+  storage : StorageCodec.Fields
+  heapTypes : HTy
+  objects : List MemoryObject
+  locals : List LocalValue
+  net : List (Int × Int)
+  selfBalance : Int
+  tx : Transaction
+
+def encodeState {C : Contract} {Γ : Ctx} (s : State C Γ) : StateData :=
+  ⟨StorageCodec.encodeFields s.storage, s.H, encodeHeap s.H s.heap,
+   encodeEnvironment Γ s.env, encodeLedger s.net, s.selfBalance.val, encodeTx s.tx⟩
+
+def decodeState (C : Contract) (Γ : Ctx) (s : StateData) : Option (State C Γ) := do
+  let storage ← StorageCodec.decodeFields s.storage C.vars
+  let heap ← decodeHeap s.heapTypes s.objects
+  let env ← decodeEnvironment C s.heapTypes Γ s.locals
+  let net ← decodeLedger s.net
+  let balance ← decodeWord s.selfBalance
+  let tx ← decodeTx s.tx
+  pure ⟨storage, s.heapTypes, heap, env, net, balance, tx⟩
+
+/-- Universal full-State reconstruction, with no generated-state or well-formedness premise. -/
+theorem decodeState_encode {C : Contract} {Γ : Ctx} (s : State C Γ) :
+    decodeState C Γ (encodeState s) = some s := by
+  cases s
+  simp only [encodeState, decodeState, StorageCodec.decodeFields_encode,
+    decodeHeap_encode, decodeEnvironment_encode, decodeLedger_encodeLedger,
+    decodeWord_value, decodeTx_encodeTx, Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- Bytes are range-checked before construction; no modulo reduction accepts malformed input. -/
+def decodeByte (n : Nat) : Option UInt8 :=
+  if n < UInt8.size then some (UInt8.ofNat n) else none
+
+theorem decodeByte_toNat (b : UInt8) : decodeByte b.toNat = some b := by
+  simp only [decodeByte, b.toNat_lt_size, if_true, UInt8.ofNat_toNat]
+
+/-- Keep each actual halt tag, even revertWith [] versus plain revert. -/
+inductive HaltData where
+  | revert
+  | panic
+  | diverge
+  | exhausted
+  | revertWith (bytes : List Nat)
+  deriving Repr, DecidableEq
+
+def encodeHalt : THalt → HaltData
+  | .revert => .revert
+  | .panic => .panic
+  | .diverge => .diverge
+  | .exhausted => .exhausted
+  | .revertWith bytes => .revertWith (bytes.map UInt8.toNat)
+
+def decodeHalt : HaltData → Option THalt
+  | .revert => some .revert
+  | .panic => some .panic
+  | .diverge => some .diverge
+  | .exhausted => some .exhausted
+  | .revertWith bytes => (decodeList decodeByte bytes).map THalt.revertWith
+
+theorem decodeHalt_encode (h : THalt) : decodeHalt (encodeHalt h) = some h := by
+  cases h with
+  | revert | panic | diverge | exhausted => rfl
+  | revertWith bytes =>
+    simp only [encodeHalt, decodeHalt, decodeList_map UInt8.toNat decodeByte decodeByte_toNat,
+      Option.map_some]
+
+/-- Success carries every output-state field; errors carry exactly their available data. -/
+inductive OutcomeData where
+  | ok (state : StateData)
+  | error (halt : HaltData)
+
+def encodeOutcome {C : Contract} {H : HTy} {Γ : Ctx} : TRes (Out C H Γ) → OutcomeData
+  | .ok o => .ok (encodeState o.st)
+  | .error h => .error (encodeHalt h)
+
+/-- Reconstruct the actual extension obligation, rather than trusting a wire assertion. -/
+def decodeOutcome (C : Contract) (H : HTy) (Γ : Ctx) : OutcomeData → Option (TRes (Out C H Γ))
+  | .ok data => do
+    let state ← decodeState C Γ data
+    if h : H <+: state.H then some (.ok ⟨state, h⟩) else none
+  | .error halt => (decodeHalt halt).map Except.error
+
+/-- Every actual outcome reconstructs under its original entry heap and output context. -/
+theorem decodeOutcome_encode {C : Contract} {H : HTy} {Γ : Ctx} (o : TRes (Out C H Γ)) :
+    decodeOutcome C H Γ (encodeOutcome o) = some o := by
+  cases o with
+  | error h => simp only [encodeOutcome, decodeOutcome, decodeHalt_encode, Option.map_some]
+  | ok o =>
+    cases o with
+    | mk s h =>
+      simp only [encodeOutcome, decodeOutcome, decodeState_encode,
+        Option.bind_eq_bind, Option.bind_some, h, dite_true]
+
+/-- Raw fields retain entry, result context, dispatch and optional continuation independently.
+Decoding is reconstruction, not certification of faithful execution or continuation linkage. -/
+structure CaptureData where
+  before : StateData
+  entered : StateData
+  outCtx : Ctx
+  origin : DispatchOrigin
+  actual : OutcomeData
+  committed : Option StateData
+
+def encodeCapture {C : Contract} (c : StepCapture C) : CaptureData :=
+  ⟨encodeState c.before, encodeState c.entered, c.outCtx, c.origin,
+   encodeOutcome c.actual, c.committed.map encodeState⟩
+
+def decodeCapture (C : Contract) (c : CaptureData) : Option (StepCapture C) := do
+  let before ← decodeState C [] c.before
+  let entered ← decodeState C [] c.entered
+  let actual ← decodeOutcome C entered.H c.outCtx c.actual
+  let committed ← decodeOptional (decodeState C []) c.committed
+  pure ⟨before, entered, c.outCtx, c.origin, actual, committed⟩
+
+/-- No regular-call-only premise hides constructor, guard or malformed-producer captures. -/
+theorem decodeCapture_encode {C : Contract} (c : StepCapture C) :
+    decodeCapture C (encodeCapture c) = some c := by
+  cases c
+  simp only [encodeCapture, decodeCapture, decodeState_encode, decodeOutcome_encode,
+    decodeOptional_map encodeState (decodeState C []) decodeState_encode,
+    Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+namespace DecimalWire
+
+abbrev Digit := Fin 10
+
+def encodeDigit (d : Digit) : Char := Char.ofNat (48 + d.val)
+
+def decodeDigit (c : Char) : Option Digit :=
+  if h : 48 ≤ c.toNat ∧ c.toNat < 58 then some ⟨c.toNat - 48, by omega⟩ else none
+
+theorem decodeDigit_encode : ∀ d : Digit, decodeDigit (encodeDigit d) = some d := by decide
+
+/-- Least-significant-first decimal digits, with a single zero for zero.
+Division strictly decreases; there is no externally supplied fuel or size limit. -/
+def digitsReverse (n : Nat) : List Digit :=
+  if h : n < 10 then [⟨n, h⟩]
+  else ⟨n % 10, Nat.mod_lt _ (by decide)⟩ :: digitsReverse (n / 10)
+termination_by n
+decreasing_by exact Nat.div_lt_self (by omega) (by decide)
+
+def valueReverse : List Digit → Nat
+  | [] => 0
+  | d :: ds => d.val + 10 * valueReverse ds
+
+theorem valueReverse_digits (n : Nat) : valueReverse (digitsReverse n) = n := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rw [digitsReverse]
+    split
+    · simp only [valueReverse, Nat.mul_zero, Nat.add_zero]
+    · simp only [valueReverse]
+      rw [ih (n / 10) (Nat.div_lt_self (by omega) (by decide))]
+      exact Nat.mod_add_div n 10
+
+/-- Decimal STRING encoding, not a JSON number susceptible to precision loss. -/
+def encodeNat (n : Nat) : String := String.mk ((digitsReverse n).reverse.map encodeDigit)
+
+/-- Only the unique rendered spelling is accepted; no whitespace, signs or leading-zero aliases. -/
+def decodeNat (s : String) : Option Nat := do
+  let ds ← decodeList decodeDigit s.toList
+  let n := valueReverse ds.reverse
+  if encodeNat n = s then some n else none
+
+theorem decodeNat_encode (n : Nat) : decodeNat (encodeNat n) = some n := by
+  simp only [decodeNat, encodeNat, String.toList,
+    decodeList_map encodeDigit decodeDigit decodeDigit_encode, Option.bind_eq_bind,
+    Option.bind_some, List.reverse_reverse, valueReverse_digits, if_true]
+
+/-- Decoder acceptance binds the exact string, rather than a relaxed numeric interpretation. -/
+theorem decodeNat_canonical {s : String} {n : Nat} (h : decodeNat s = some n) :
+    encodeNat n = s := by
+  cases hd : decodeList decodeDigit s.toList with
+  | none => simp only [decodeNat, hd, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some ds =>
+    simp only [decodeNat, hd, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeNat_iff (s : String) (n : Nat) : decodeNat s = some n ↔ encodeNat n = s :=
+  ⟨decodeNat_canonical, fun h => h ▸ decodeNat_encode n⟩
+
+def encodeInt : Int → String
+  | .ofNat n => encodeNat n
+  | .negSucc n => String.mk ('-' :: (encodeNat (n + 1)).toList)
+
+private def parseInt (s : String) : Option Int :=
+  match decodeNat s with
+  | some n => some (.ofNat n)
+  | none => match s.toList with
+    | '-' :: tail => (decodeNat (String.mk tail)).map (fun n => -(Int.ofNat n))
+    | _ => none
+
+private theorem decodeNat_minus (tail : List Char) :
+    decodeNat (String.mk ('-' :: tail)) = none := rfl
+
+private theorem parseInt_encode (z : Int) : parseInt (encodeInt z) = some z := by
+  cases z with
+  | ofNat n => simp only [parseInt, encodeInt, decodeNat_encode]
+  | negSucc n =>
+    simp only [parseInt, encodeInt, decodeNat_minus, String.toList,
+      decodeNat_encode, Option.map_some]
+    rw [show String.mk (encodeNat (n + 1)).data = encodeNat (n + 1) by
+      cases encodeNat (n + 1); rfl, decodeNat_encode]
+    rfl
+
+/-- Canonical signed decimals: in particular negative zero is never accepted. -/
+def decodeInt (s : String) : Option Int := do
+  let z ← parseInt s
+  if encodeInt z = s then some z else none
+
+/-- The negative branch still requires a canonical magnitude and exact signed spelling. -/
+theorem decodeInt_minus (tail : List Char) :
+    decodeInt (String.mk ('-' :: tail)) =
+      (decodeNat (String.mk tail)).bind (fun n =>
+        let z := -(Int.ofNat n)
+        if encodeInt z = String.mk ('-' :: tail) then some z else none) := by
+  cases h : decodeNat (String.mk tail) <;>
+    simp only [decodeInt, parseInt, decodeNat_minus, String.toList, h,
+      Option.map_none, Option.map_some, Option.bind_eq_bind, Option.bind_none, Option.bind_some]
+
+theorem decodeInt_encode (z : Int) : decodeInt (encodeInt z) = some z := by
+  simp only [decodeInt, parseInt_encode, Option.bind_eq_bind, Option.bind_some, if_true]
+
+theorem decodeInt_canonical {s : String} {z : Int} (h : decodeInt s = some z) :
+    encodeInt z = s := by
+  cases hp : parseInt s with
+  | none => simp only [decodeInt, hp, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some v =>
+    simp only [decodeInt, hp, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeInt_iff (s : String) (z : Int) : decodeInt s = some z ↔ encodeInt z = s :=
+  ⟨decodeInt_canonical, fun h => h ▸ decodeInt_encode z⟩
+
+end DecimalWire
+
+namespace HexWire
+
+abbrev Nibble := Fin 16
+
+def encodeNibble (n : Nibble) : Char :=
+  Char.ofNat (if n.val < 10 then 48 + n.val else 87 + n.val)
+
+def decodeNibble (c : Char) : Option Nibble :=
+  if h : 48 ≤ c.toNat ∧ c.toNat < 58 then some ⟨c.toNat - 48, by omega⟩
+  else if h : 97 ≤ c.toNat ∧ c.toNat < 103 then some ⟨c.toNat - 87, by omega⟩
+  else none
+
+theorem decodeNibble_encode : ∀ n : Nibble, decodeNibble (encodeNibble n) = some n := by decide
+
+private def high (b : UInt8) : Nibble := ⟨b.toNat / 16, by
+  have h := b.toNat_lt_size
+  change b.toNat < 256 at h
+  omega⟩
+private def low (b : UInt8) : Nibble := ⟨b.toNat % 16, Nat.mod_lt _ (by decide)⟩
+
+private theorem reassemble (b : UInt8) : UInt8.ofNat ((low b).val + 16 * (high b).val) = b := by
+  change UInt8.ofNat (b.toNat % 16 + 16 * (b.toNat / 16)) = b
+  rw [Nat.mod_add_div, UInt8.ofNat_toNat]
+
+private def encodeChars : List UInt8 → List Char
+  | [] => []
+  | b :: bs => encodeNibble (high b) :: encodeNibble (low b) :: encodeChars bs
+
+/-- Read exactly two lowercase hex digits per byte. Nibble bounds prevent modulo truncation. -/
+private def decodeChars : List Char → Option (List UInt8)
+  | [] => some []
+  | hi :: lo :: tail => do
+    let hi ← decodeNibble hi
+    let lo ← decodeNibble lo
+    let tail ← decodeChars tail
+    pure (UInt8.ofNat (lo.val + 16 * hi.val) :: tail)
+  | [_] => none
+
+private theorem decodeChars_encode (bs : List UInt8) : decodeChars (encodeChars bs) = some bs := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [encodeChars, decodeChars, decodeNibble_encode, ih, reassemble,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- The approved byte-string format: lowercase, even-length hex with an exact 0x prefix. -/
+def encodeBytes (bs : List UInt8) : String := String.mk ('0' :: 'x' :: encodeChars bs)
+
+private def parseBytes (s : String) : Option (List UInt8) :=
+  match s.toList with
+  | '0' :: 'x' :: tail => decodeChars tail
+  | _ => none
+
+private theorem parseBytes_encode (bs : List UInt8) : parseBytes (encodeBytes bs) = some bs := by
+  simp only [parseBytes, encodeBytes, String.toList, decodeChars_encode]
+
+/-- Acceptance binds the exact string; no case-folding, padding, trimming or implicit prefix. -/
+def decodeBytes (s : String) : Option (List UInt8) := do
+  let bs ← parseBytes s
+  if encodeBytes bs = s then some bs else none
+
+theorem decodeBytes_encode (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := by
+  simp only [decodeBytes, parseBytes_encode, Option.bind_eq_bind, Option.bind_some, if_true]
+
+theorem decodeBytes_canonical {s : String} {bs : List UInt8} (h : decodeBytes s = some bs) :
+    encodeBytes bs = s := by
+  cases hp : parseBytes s with
+  | none => simp only [decodeBytes, hp, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some xs =>
+    simp only [decodeBytes, hp, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeBytes_iff (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  ⟨decodeBytes_canonical, fun h => h ▸ decodeBytes_encode bs⟩
+
+end HexWire
 
 end Solidity.Tools.DifferentialObservationV2.Codec

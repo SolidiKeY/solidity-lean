@@ -1,3 +1,9 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryWrites
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWrites
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryElements
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StatePrimitives

@@ -239,3 +239,235 @@ example : encodeHeap [R] (⟨[⟨3, by decide⟩], by decide⟩, ()) ≠
     encodeHeap [R] (⟨[⟨9, by decide⟩], by decide⟩, ()) := by decide
 
 end Solidity.Examples.DifferentialObservationV2.HeapCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.StateCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2.Codec
+
+private def R : RefTy := .array (.prim .uint)
+private def C : Contract := { vars := [("xs", .ref R)] }
+private def root : SRef C (.ref R) := ⟨"xs", rfl, .nil⟩
+private def H : HTy := [R]
+private def ref : HRef H R := ⟨0, rfl⟩
+private def storage : Storage C :=
+  .cons (.array (.cons (.prim ⟨3, by decide⟩) .nil)
+    (.cons (.prim ⟨7, by decide⟩) .nil) (by decide)) .nil
+private def ledger : Ledger := [(⟨1, by decide⟩, -8), (⟨1, by decide⟩, 12)]
+private def Γ : Ctx := [.val .int, .alias R, .alias R, .mem R, .mem R, .old, .oldNet, .kint]
+private def state : State C Γ :=
+  { storage, H, heap := (⟨[⟨6, by decide⟩], by decide⟩, ()),
+    env := (⟨-4, by decide⟩, some root, none, some ref, none, storage, ledger, -1000, ()),
+    net := ledger, selfBalance := ⟨13, by decide⟩,
+    tx := { msgSender := ⟨11, by decide⟩, selfAddress := ⟨19, by decide⟩, msgValue := ⟨5, by decide⟩, timestamp := ⟨23, by decide⟩ } }
+
+example (C : Contract) (Γ : Ctx) (s : State C Γ) :
+    decodeState C Γ (encodeState s) = some s := decodeState_encode s
+example : decodeState C Γ (encodeState state) = some state := decodeState_encode state
+example : (encodeState state).locals =
+    [.value (.int (-4)), .alias (some ⟨"xs", .ref R, .nil⟩), .alias none,
+     .memory (some (.reference 0)), .memory none, .old (StorageCodec.encodeFields storage),
+     .oldNet [(1, -8), (1, 12)], .kint (-1000)] := rfl
+example : (decodeState C Γ (encodeState state)).map (fun s => s.tx.timestamp.val) = some 23 := rfl
+example : decodeState C Γ {encodeState state with selfBalance := -1} = none := rfl
+example : decodeState C Γ {encodeState state with locals := []} = none := rfl
+example : decodeState C Γ {encodeState state with objects := []} = none := rfl
+example : decodeEnvironment C H [] [.kint 0] = none := rfl
+example : decodeLocal C H (.alias R) (.memory none) = none := rfl
+example : decodeLocal C H (.mem R) (.memory (some (.reference 1))) = none := rfl
+example : decodeLocal C H (.alias R) (.alias none) = some none := rfl
+example : decodeLocal C H (.mem R) (.memory none) = some none := rfl
+
+-- A typed alias can point past live/fixed bounds; later reads decide failure.
+private def pastEnd : Path (.ref (.fixed (.prim .uint) 1)) (.prim .uint) :=
+  .atF ⟨9, by decide⟩ .nil
+example : decodePath (encodePath pastEnd) _ _ = some pastEnd := decodePath_encode pastEnd
+example : decodePath (.atF (.uint 9) .nil) (.ref (.fixed (.prim .uint) 1)) (.prim .uint) =
+    some pastEnd := rfl
+private def maxIndex : PrimTy.uint.Denote := ⟨115792089237316195423570985008687907853269984665640564039457584007913129639935, by decide⟩
+private def far : Path (.ref R) (.prim .uint) := .at maxIndex .nil
+example : decodePath (encodePath far) _ _ = some far := decodePath_encode far
+private def member : Path (.ref (.struct "Token")) (.prim .uint) := .field (f := "value") rfl .nil
+example : decodePath (encodePath member) _ _ = some member := decodePath_encode member
+private def signedKey : Path (.ref (.mapping .int (.prim .bool))) (.prim .bool) :=
+  .key ⟨-3, by decide⟩ .nil
+private def boolKey : Path (.ref (.mapping .bool (.prim .uint))) (.prim .uint) := .key true .nil
+example : decodePath (encodePath signedKey) _ _ = some signedKey := decodePath_encode signedKey
+example : decodePath (encodePath boolKey) _ _ = some boolKey := decodePath_encode boolKey
+example : decodeReference C (.ref R) (encodeReference root) = some root := decodeReference_encode root
+example : decodeReference C (.ref R) ⟨"absent", .ref R, .nil⟩ = none := rfl
+example : decodeReference C (.ref R) ⟨"xs", .prim .uint, .nil⟩ = none := rfl
+example : decodePath (.field "absent" (.prim .uint) .nil) (.ref (.struct "Token")) (.prim .uint) = none := rfl
+example : decodePath (.field "value" (.prim .bool) .nil) (.ref (.struct "Token")) (.prim .bool) = none := rfl
+example : decodePath .nil (.prim .uint) (.prim .int) = none := rfl
+example : decodePath (.at (.uint 9) .nil) (.ref (.fixed (.prim .uint) 1)) (.prim .uint) = none := rfl
+example : decodePath (.atF (.uint 9) .nil) (.ref R) (.prim .uint) = none := rfl
+example : decodePath (.at (.uint (-1)) .nil) (.ref R) (.prim .uint) = none := rfl
+example : decodePath (.key (.uint 1) .nil) (.ref (.mapping .bool (.prim .uint))) (.prim .uint) = none := rfl
+example : decodePath (.key (.uint (-1)) .nil) (.ref (.mapping .uint (.prim .uint))) (.prim .uint) = none := rfl
+
+end Solidity.Examples.DifferentialObservationV2.StateCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2.OutcomeCodecControls
+open Solidity Solidity.Tools.DifferentialObservationV2 Solidity.Tools.DifferentialObservationV2.Codec
+
+example : decodeByte 0 = some 0 := rfl
+example : decodeByte 255 = some 255 := rfl
+example : decodeByte 256 = none := rfl
+example : decodeHalt (.revertWith [0, 255, 0]) = some (.revertWith [0, 255, 0]) := rfl
+example : decodeHalt (.revertWith [0, 256, 0]) = none := rfl
+example : encodeHalt .revert ≠ encodeHalt (.revertWith []) := by decide
+example : decodeHalt (.revertWith []) = some (.revertWith []) := rfl
+example : decodeHalt .panic = some .panic := rfl
+example : decodeHalt .exhausted = some .exhausted := rfl
+example : decodeHalt .diverge = some .diverge := rfl
+example (h : THalt) : decodeHalt (encodeHalt h) = some h := decodeHalt_encode h
+example (C : Contract) (H : HTy) (Γ : Ctx) (o : TRes (Out C H Γ)) :
+    decodeOutcome C H Γ (encodeOutcome o) = some o := decodeOutcome_encode o
+example (C : Contract) (c : StepCapture C) : decodeCapture C (encodeCapture c) = some c :=
+  decodeCapture_encode c
+
+private def C : Contract := { vars := [] }
+private def R : RefTy := .array (.prim .uint)
+private def grown : State C [.kint] :=
+  { storage := .nil, H := [R], heap := (⟨[], by decide⟩, ()), env := (42, ()) }
+private def out : Out C [] [.kint] := ⟨grown, List.nil_prefix⟩
+private def captured : StepCapture C :=
+  { before := State.init C, entered := State.init C, outCtx := [.kint],
+    origin := .interpreter 1000 "growth-control", actual := .ok out, committed := some grown.glob }
+example : decodeOutcome C [] [.kint] (encodeOutcome (.ok out)) = some (.ok out) := rfl
+-- Changing the entry heap or output context must not fabricate extension evidence.
+example : decodeOutcome C [.struct "Token"] [.kint] (encodeOutcome (.ok out)) = none := rfl
+example : decodeOutcome C [R] [] (.ok (encodeState (State.init C))) = none := rfl
+example : decodeOutcome C [] [] (encodeOutcome (.ok out)) = none := rfl
+example : (decodeCapture C (encodeCapture captured)).map (·.outCtx) = some [.kint] := rfl
+example : (decodeCapture C (encodeCapture captured)).map (·.origin) =
+    some (.interpreter 1000 "growth-control") := rfl
+example : decodeCapture C {encodeCapture captured with outCtx := []} = none := rfl
+-- Dispatch tags are retained data; these tests do not certify guard producers.
+example : (encodeCapture {captured with origin := .scalarRangeGuard}).origin = .scalarRangeGuard := rfl
+example : (encodeCapture {captured with origin := .nonpayableConstructorGuard}).origin =
+    .nonpayableConstructorGuard := rfl
+
+end Solidity.Examples.DifferentialObservationV2.OutcomeCodecControls
+
+namespace Solidity.Examples.DifferentialObservationV2
+open Solidity.Tools.DifferentialObservationV2 Solidity.Tools.DifferentialObservationV2.Codec
+
+-- Exercise encoding of the actual existing interpreter captures, not replacement evaluation.
+example : decodeCapture C (encodeCapture first) = some first := decodeCapture_encode first
+example : decodeCapture C (encodeCapture reverted) = some reverted := decodeCapture_encode reverted
+example : decodeCapture C (encodeCapture (captureRun initial "payload" payload)) =
+    some (captureRun initial "payload" payload) := decodeCapture_encode _
+example : (encodeCapture (captureRun initial "payload" payload)).actual =
+    .error (.revertWith [0, 1, 255, 0]) := rfl
+example : (encodeCapture (captureRun initial "exhausted" exhausted)).actual = .error .exhausted := rfl
+example : (encodeCapture (captureRun initial "exhausted" exhausted)).committed = none := rfl
+
+end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.DecimalWire
+
+example (n : Nat) : decodeNat (encodeNat n) = some n := decodeNat_encode n
+example (z : Int) : decodeInt (encodeInt z) = some z := decodeInt_encode z
+example (s : String) (n : Nat) : decodeNat s = some n ↔ encodeNat n = s := decodeNat_iff s n
+example (s : String) (z : Int) : decodeInt s = some z ↔ encodeInt z = s := decodeInt_iff s z
+private theorem encZero : encodeNat 0 = "0" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encOne : encodeNat 1 = "1" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encTen : encodeNat 10 = "10" := by
+  unfold encodeNat
+  rw [digitsReverse]
+  change String.mk (((⟨0, by decide⟩ : Digit) :: digitsReverse 1).reverse.map encodeDigit) = "10"
+  rw [digitsReverse]; rfl
+example : encodeNat 0 = "0" := encZero
+example : encodeNat 10 = "10" := encTen
+example : encodeInt (-10) = "-10" := by
+  change String.mk ('-' :: (encodeNat 10).toList) = "-10"
+  rw [encTen]; rfl
+example : decodeInt "0" = some 0 := by
+  have h : encodeInt 0 = "0" := encZero
+  rw [← h]; exact decodeInt_encode 0
+example : decodeInt "-1" = some (-1) := by
+  have h : encodeInt (-1) = "-1" := by
+    change String.mk ('-' :: (encodeNat 1).toList) = "-1"
+    rw [encOne]; rfl
+  rw [← h]; exact decodeInt_encode (-1)
+example : decodeNat "" = none := by
+  change (if encodeNat 0 = "" then some 0 else none) = none
+  rw [encZero]; rfl
+private theorem leadingZero : decodeNat "01" = none := by
+  change (if encodeNat 1 = "01" then some 1 else none) = none
+  rw [encOne]; rfl
+example : decodeNat "01" = none := leadingZero
+example : decodeNat "+1" = none := by decide
+example : decodeNat "-1" = none := by decide
+example : decodeInt "-0" = none := by
+  change decodeInt (String.mk ('-' :: ['0'])) = none
+  rw [decodeInt_minus]
+  have h : decodeNat "0" = some 0 := by rw [← encZero]; exact decodeNat_encode 0
+  change (decodeNat "0").bind _ = none
+  rw [h]; change (if encodeNat 0 = "-0" then some (0 : Int) else none) = none
+  rw [encZero]; rfl
+example : decodeInt "-01" = none := by
+  change decodeInt (String.mk ('-' :: ['0', '1'])) = none
+  rw [decodeInt_minus]
+  change (decodeNat "01").bind _ = none
+  rw [leadingZero]; rfl
+example : decodeInt "+1" = none := by decide
+example : decodeInt " 1" = none := by decide
+example : decodeInt "1\n" = none := by decide
+example : decodeInt "1.0" = none := by decide
+example : decodeInt "1e0" = none := by decide
+example : decodeInt "١" = none := by decide
+example : decodeInt "１" = none := by decide
+
+-- Executable controls above machine-number range; the arbitrary-size inverse is proved above.
+/-- info: "18446744073709551616" -/
+#guard_msgs in
+#eval encodeNat 18446744073709551616
+/-- info: some 18446744073709551616 -/
+#guard_msgs in
+#eval decodeNat "18446744073709551616"
+/-- info: "-115792089237316195423570985008687907853269984665640564039457584007913129639936" -/
+#guard_msgs in
+#eval encodeInt (-115792089237316195423570985008687907853269984665640564039457584007913129639936)
+/-- info: some (-115792089237316195423570985008687907853269984665640564039457584007913129639936) -/
+#guard_msgs in
+#eval decodeInt "-115792089237316195423570985008687907853269984665640564039457584007913129639936"
+
+end Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.HexWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.HexWire
+
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  decodeBytes_iff s bs
+example : encodeBytes [] = "0x" := rfl
+example : decodeBytes "0x" = some [] := rfl
+example : encodeBytes [0, 1, 15, 16, 255, 0] = "0x00010f10ff00" := rfl
+example : decodeBytes "0x00010f10ff00" = some [0, 1, 15, 16, 255, 0] := rfl
+example : encodeBytes [0, 1] ≠ encodeBytes [1] := by decide
+example : encodeBytes [1, 0] ≠ encodeBytes [0, 1] := by decide
+example : decodeBytes "" = none := rfl
+example : decodeBytes "00" = none := rfl
+example : decodeBytes "0X00" = none := rfl
+example : decodeBytes "0x0" = none := rfl
+example : decodeBytes "0x000" = none := rfl
+example : decodeBytes "0xFF" = none := rfl
+example : decodeBytes "0xfF" = none := rfl
+example : decodeBytes "0xgg" = none := rfl
+example : decodeBytes "0x00 " = none := rfl
+example : decodeBytes " 0x00" = none := rfl
+example : decodeBytes "0x00\n" = none := rfl
+example : decodeBytes "0x-1" = none := rfl
+example : decodeBytes "0xＦＦ" = none := rfl
+
+-- Executable exhaustive alphabet control; the arbitrary-list theorem above is kernel checked.
+/-- info: true -/
+#guard_msgs in
+#eval let bytes := (List.range 256).map UInt8.ofNat
+      decodeBytes (encodeBytes bytes) == some bytes
+
+end Solidity.Examples.DifferentialObservationV2.HexWireControls
