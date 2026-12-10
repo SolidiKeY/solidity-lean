@@ -28,7 +28,23 @@ const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Ex
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
 const trialsPerFile=20;
 const hash=text=>createHash('sha256').update(text).digest('hex');
-function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
+function sources(directory,suffix='.sol'){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name),suffix):e.isFile()&&e.name.endsWith(suffix)?[path.join(directory,e.name)]:[]);}
+// Stdout must say how much of the original corpus a passing run measured: a
+// one-file or --input pass is a budget check for those inputs, not acceptance.
+// originals/measured are original .lean input paths; default mode measures the
+// original whose adjacent same-named .sol was opened.
+function originalCoverage(originals,measured,{subset=false,equivalenceComplete=false}={}){
+  const all=new Set(originals),seen=new Set(measured);
+  assert.equal(all.size,originals.length,'Duplicate original corpus input');
+  assert.equal(seen.size,measured.length,'Duplicate measured original input');
+  for(const input of seen)assert.ok(all.has(input),'Measured input is not an original corpus input: '+input);
+  const unmeasured=originals.filter(input=>!seen.has(input));
+  const complete=!subset&&originals.length>0&&unmeasured.length===0&&equivalenceComplete===true;
+  return {originalInputs:originals.length,measuredInputs:seen.size,unmeasuredInputs:unmeasured.length,unmeasured,subset:!!subset,
+    originalEquivalenceComplete:equivalenceComplete===true,originalCorpusAcceptance:complete,
+    statement:complete?'Every original input was measured with verified source identity':
+      'Budget check of the measured inputs only; not original-corpus acceptance'};
+}
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
 function assertBudgets(perFile,elapsedMs){
@@ -348,7 +364,12 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
-  console.log(JSON.stringify({schemaVersion:3,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  const rel=file=>path.relative(root,file).split(path.sep).join('/');
+  const coverage=originalCoverage(sources(corpus,'.lean').map(rel),
+    selected?selected.map(e=>e.input??e.workload.input):files.map(rel).map(file=>file.replace(/\.sol$/,'.lean')).filter(input=>fs.existsSync(path.join(root,input))),
+    {subset:!!only,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
+  console.error('coverage: measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
+  console.log(JSON.stringify({schemaVersion:3,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
@@ -364,4 +385,4 @@ if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.
   if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
   console.error(error);process.exitCode=1;
 });
-module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
+module.exports={sources,originalCoverage,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
