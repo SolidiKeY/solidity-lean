@@ -372,8 +372,35 @@ theorem caller_empty_branch_controls (C : Contract) :
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 
 
-/-- info: 'Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+open Solidity.Correctness.Lowering.Total
+
+/-- The actual decoded caller request has terminating Source/native witnesses
+whose unchanged returned locals still fail every primitive context relation. -/
+example (kernel : Solidity.Goals.elabKernelTotal) :
+    let source : SourceProgram :=
+      ⟨(Source.Syn.unit
+        (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+        [], false, .body, [.bool], [.bool],
+        .stmt (.ifThen (.local .here) (.block .nil)) .nil⟩
+    ∃ (r : Request) (o : ProductionOutput)
+      (after : Solidity.Correctness.Lowering.Checker.Snapshot)
+      (parts : SProg r.contract) (p : Prog r.contract r.context.ctx r.context.ctx)
+      (st : State r.contract r.context.ctx),
+      r.pipeline o after parts ⟨_, p⟩ ∧ Decode.decode r = some source ∧
+      ∀ e : SourceExecution source, ∃ caller : SourceExecution source,
+        caller.result 5 = (.ok (.normal caller.initial.1), (.nil, e.initial.2)) ∧
+        (Solidity.ExecutionObservation.execute p st).result =
+          .ok ⟨st, List.prefix_refl _⟩ ∧
+        ∀ m : Lowering.V07.ContextMap source.after r.context.ctx,
+          ¬ m.Related (Relation.val source.env r.contract st.H) caller.initial.1 st.env := by
+  dsimp only
+  refine ⟨_, _, _, _, _, FrameExecution.LiteralSeed.state _ _,
+    (FrameSemanticAdapterV2.CallerCondition.pipeline_finite_exit kernel).1, ?_, ?_⟩
+  · rfl
+  · intro e
+    obtain ⟨_, _, hs, ht, hm⟩ :=
+      FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction kernel e 0
+    exact ⟨_, hs, ht, hm⟩
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
