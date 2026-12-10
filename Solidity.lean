@@ -1149,6 +1149,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
 import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
+import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
@@ -2287,6 +2288,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceAtRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSliceCopyRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceDecodeRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistSliceDescriptorLength
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
@@ -2614,6 +2616,8 @@ import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
+import Solidity.Correctness.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -2642,9 +2646,11 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpd
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
+import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistBuiltinCalls
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
@@ -2660,11 +2666,16 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
@@ -4536,6 +4547,7 @@ import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
+import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.MeasureV3.StructLiterals

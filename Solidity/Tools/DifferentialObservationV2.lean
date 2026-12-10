@@ -916,4 +916,83 @@ theorem decodeInt_iff (s : String) (z : Int) : decodeInt s = some z ↔ encodeIn
 
 end DecimalWire
 
+namespace HexWire
+
+abbrev Nibble := Fin 16
+
+def encodeNibble (n : Nibble) : Char :=
+  Char.ofNat (if n.val < 10 then 48 + n.val else 87 + n.val)
+
+def decodeNibble (c : Char) : Option Nibble :=
+  if h : 48 ≤ c.toNat ∧ c.toNat < 58 then some ⟨c.toNat - 48, by omega⟩
+  else if h : 97 ≤ c.toNat ∧ c.toNat < 103 then some ⟨c.toNat - 87, by omega⟩
+  else none
+
+theorem decodeNibble_encode : ∀ n : Nibble, decodeNibble (encodeNibble n) = some n := by decide
+
+private def high (b : UInt8) : Nibble := ⟨b.toNat / 16, by
+  have h := b.toNat_lt_size
+  change b.toNat < 256 at h
+  omega⟩
+private def low (b : UInt8) : Nibble := ⟨b.toNat % 16, Nat.mod_lt _ (by decide)⟩
+
+private theorem reassemble (b : UInt8) : UInt8.ofNat ((low b).val + 16 * (high b).val) = b := by
+  change UInt8.ofNat (b.toNat % 16 + 16 * (b.toNat / 16)) = b
+  rw [Nat.mod_add_div, UInt8.ofNat_toNat]
+
+private def encodeChars : List UInt8 → List Char
+  | [] => []
+  | b :: bs => encodeNibble (high b) :: encodeNibble (low b) :: encodeChars bs
+
+/-- Read exactly two lowercase hex digits per byte. Nibble bounds prevent modulo truncation. -/
+private def decodeChars : List Char → Option (List UInt8)
+  | [] => some []
+  | hi :: lo :: tail => do
+    let hi ← decodeNibble hi
+    let lo ← decodeNibble lo
+    let tail ← decodeChars tail
+    pure (UInt8.ofNat (lo.val + 16 * hi.val) :: tail)
+  | [_] => none
+
+private theorem decodeChars_encode (bs : List UInt8) : decodeChars (encodeChars bs) = some bs := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [encodeChars, decodeChars, decodeNibble_encode, ih, reassemble,
+      Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+
+/-- The approved byte-string format: lowercase, even-length hex with an exact 0x prefix. -/
+def encodeBytes (bs : List UInt8) : String := String.mk ('0' :: 'x' :: encodeChars bs)
+
+private def parseBytes (s : String) : Option (List UInt8) :=
+  match s.toList with
+  | '0' :: 'x' :: tail => decodeChars tail
+  | _ => none
+
+private theorem parseBytes_encode (bs : List UInt8) : parseBytes (encodeBytes bs) = some bs := by
+  simp only [parseBytes, encodeBytes, String.toList, decodeChars_encode]
+
+/-- Acceptance binds the exact string; no case-folding, padding, trimming or implicit prefix. -/
+def decodeBytes (s : String) : Option (List UInt8) := do
+  let bs ← parseBytes s
+  if encodeBytes bs = s then some bs else none
+
+theorem decodeBytes_encode (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := by
+  simp only [decodeBytes, parseBytes_encode, Option.bind_eq_bind, Option.bind_some, if_true]
+
+theorem decodeBytes_canonical {s : String} {bs : List UInt8} (h : decodeBytes s = some bs) :
+    encodeBytes bs = s := by
+  cases hp : parseBytes s with
+  | none => simp only [decodeBytes, hp, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+  | some xs =>
+    simp only [decodeBytes, hp, Option.bind_eq_bind, Option.bind_some] at h
+    split at h
+    · next canonical => cases Option.some.inj h; exact canonical
+    · simp only [reduceCtorEq] at h
+
+theorem decodeBytes_iff (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  ⟨decodeBytes_canonical, fun h => h ▸ decodeBytes_encode bs⟩
+
+end HexWire
+
 end Solidity.Tools.DifferentialObservationV2.Codec
