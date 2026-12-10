@@ -1,0 +1,11 @@
+{
+ "Solidity/Examples/ElabTotal/KnotEdgesV2.lean:Solidity.Examples.ElabTotal.KnotEdgesV2.contract_bytesPure_weighted_height_fresh": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotEdgesV2.lean:Solidity.Examples.ElabTotal.KnotEdgesV2.contract_fnStmt_bytes_narrow_stmtHeight_fresh": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
