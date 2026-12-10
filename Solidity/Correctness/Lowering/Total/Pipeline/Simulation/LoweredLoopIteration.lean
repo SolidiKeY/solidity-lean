@@ -31,7 +31,6 @@ section Source
 variable {E : Env} {R : List STy} {M u : Bool} {Γ Δ Θ : RCtx}
 /-- A Source continuation from the locals and state a loop goes on at. -/
 abbrev Again (E : Env) (Γ : RCtx) := Locals E.layout Γ → SrcState E → SrcResult E Γ Γ
-private abbrev SOut (E : Env) (Γ Δ : RCtx) := Solidity.Source.Out E.layout Γ Δ
 /-- A condition read, then the Boolean read (`ControlBranch.guard` is the instance at `path ++ [0]`). -/
 def readGuard (action : AM E Γ (Solidity.Source.RVal E.layout .bool)) (locals : Locals E.layout Γ)
     (before : SrcState E) : GuardOutcome E Γ :=
