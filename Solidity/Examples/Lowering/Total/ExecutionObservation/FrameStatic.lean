@@ -347,3 +347,60 @@ theorem caller_seed_pipeline_read_boundary (kernel : Solidity.Goals.elabKernelTo
       (FrameExecution.LiteralSeed.state _ _) _
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+
+
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+open Solidity.Correctness.Lowering.Total
+
+/-- Both choices of the actual local condition terminate without changing their
+respective complete inputs. The different reads remain observable: these are
+not equal results across states and do not supply caller-state authority. -/
+theorem caller_empty_branch_controls (C : Contract) :
+    let seed := FrameExecution.LiteralSeed.state C [.val .bool]
+    let other := (State.init C).push (t := .val .bool) true
+    let p : Prog C [.val .bool] [.val .bool] :=
+      .cons (.ite (.simple (.local .here)) .nil .nil) .nil
+    p.runR seed = .ok ⟨seed, List.prefix_refl _⟩ ∧
+    p.runR other = .ok ⟨other, List.prefix_refl _⟩ ∧
+    (Val.simple (Simple.local .here)).evalT seed = .ok false ∧
+    (Val.simple (Simple.local .here)).evalT other = .ok true := by
+  exact ⟨FrameSemanticAdapterV2.empty_local_branch_run .here _,
+    FrameSemanticAdapterV2.empty_local_branch_run .here _,
+    FrameExecution.LiteralSeed.literal_initial_bool C _ _,
+    FrameExecution.LiteralSeed.arbitrary_local_true_control C⟩
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+
+
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+open Solidity.Correctness.Lowering.Total
+
+/-- The actual decoded caller request has terminating Source/native witnesses
+whose unchanged returned locals still fail every primitive context relation. -/
+example (kernel : Solidity.Goals.elabKernelTotal) :
+    let source : SourceProgram :=
+      ⟨(Source.Syn.unit
+        (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+        [], false, .body, [.bool], [.bool],
+        .stmt (.ifThen (.local .here) (.block .nil)) .nil⟩
+    ∃ (r : Request) (o : ProductionOutput)
+      (after : Solidity.Correctness.Lowering.Checker.Snapshot)
+      (parts : SProg r.contract) (p : Prog r.contract r.context.ctx r.context.ctx)
+      (st : State r.contract r.context.ctx),
+      r.pipeline o after parts ⟨_, p⟩ ∧ Decode.decode r = some source ∧
+      ∀ e : SourceExecution source, ∃ caller : SourceExecution source,
+        caller.result 5 = (.ok (.normal caller.initial.1), (.nil, e.initial.2)) ∧
+        (Solidity.ExecutionObservation.execute p st).result =
+          .ok ⟨st, List.prefix_refl _⟩ ∧
+        ∀ m : Lowering.V07.ContextMap source.after r.context.ctx,
+          ¬ m.Related (Relation.val source.env r.contract st.H) caller.initial.1 st.env := by
+  dsimp only
+  refine ⟨_, _, _, _, _, FrameExecution.LiteralSeed.state _ _,
+    (FrameSemanticAdapterV2.CallerCondition.pipeline_finite_exit kernel).1, ?_, ?_⟩
+  · rfl
+  · intro e
+    obtain ⟨_, _, hs, ht, hm⟩ :=
+      FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction kernel e 0
+    exact ⟨_, hs, ht, hm⟩
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
