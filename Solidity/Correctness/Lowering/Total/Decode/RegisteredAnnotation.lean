@@ -591,249 +591,6 @@ theorem Tree.hoistSyntax_named_names_error {α} (C : Contract) [FreshNames] (rc 
   rw [named_struct_eq]
   simp only [nonempty, names, Bool.false_eq_true, reduceIte]
   rfl
-/-- Actual typing of a canonically spelled raw rational determines constant collapse
-and its complete annotated computation. Source constant success is derived from the
-chosen derivation, not assumed from raw folding; the transported derivation is unchanged. -/
-theorem constRat_typed_annotate {T R Γ e s an ad τ} (spelling : ExprX T R e s)
-    (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
-    ∃ (q : Source.Q) (typeEq : τ = .rational q),
-      s.const = some q ∧
-      ∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (AnnotatedExpr.Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
-          pure (.const q) := by
-  obtain ⟨q, constant, typeEq, erased⟩ :=
-    SuccessfulExpr.Normalize.constRat_typed_constant spelling raw d
-  subst τ
-  refine ⟨q, rfl, constant, ?_⟩
-  intro mode G F n plan known
-  have term : d.toR = .const q := eq_of_heq erased
-  rw [term]
-  cases known <;> rfl
-/-- Actual raw computation supplies denominator validity; the chosen typed derivation
-supplies Source success. Together they identify the signed rational value evaluated by
-that same derivation, without imposing raw denominator positivity or a fold-success premise. -/
-theorem constRat_typed_value_annotate {T R Γ e s an ad τ} (spelling : ExprX T R e s)
-    (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
-    ad ≠ 0 ∧ ∃ (q : Source.Q) (typeEq : τ = .rational q),
-      s.const = some q ∧ q.num * ad = an * (q.den : Int) ∧
-      Nat.gcd q.num.natAbs q.den = 1 ∧
-      ∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (AnnotatedExpr.Expr.mk (typeEq ▸ d).toR mode).eval G F (n + 1) plan known =
-          pure (.const q) := by
-  obtain ⟨q, typeEq, constant, evaluated⟩ := constRat_typed_annotate spelling raw d
-  exact ⟨SuccessfulExpr.Normalize.constRat_den_ne_zero e raw, q, typeEq, constant,
-    SuccessfulExpr.Normalize.constRat_source_cross spelling raw constant,
-    SuccessfulExpr.Normalize.constRat_source_coprime spelling raw constant, evaluated⟩
-
-private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
-  let g := Nat.gcd a.num.natAbs a.den
-  have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
-  have hd : ((a.den / g : Nat) : Int) * g = a.den := by
-    simpa only [Int.natCast_mul] using congrArg (fun k : Nat => (k : Int)) (Nat.div_mul_cancel (Nat.gcd_dvd_right a.num.natAbs a.den))
-  change a.num / (g : Int) * (a.den : Int) = a.num * ((a.den / g : Nat) : Int)
-  calc
-    _ = a.num / (g : Int) * (((a.den / g : Nat) : Int) * g) := congrArg (fun z : Int => a.num / (g : Int) * z) hd.symm
-    _ = (a.num / (g : Int) * g) * ((a.den / g : Nat) : Int) := by ac_rfl
-    _ = _ := congrArg (fun z : Int => z * ((a.den / g : Nat) : Int)) hn
-private theorem reduce_coprime (a : Source.Q) : Nat.gcd a.reduce.num.natAbs a.reduce.den = 1 := by
-  have hn : (Nat.gcd a.num.natAbs a.den : Int) ∣ a.num := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
-  simp only [Source.Q.reduce, Int.natAbs_ediv_of_dvd hn, Int.natAbs_natCast]
-  exact Nat.gcd_div_gcd_div_gcd_of_pos_right a.den_pos
-/-- Actual Source bounded reduction preserves rational value and yields coprime fields; no bound is assumed away. -/
-theorem bounded_normalform {a q : Source.Q} (h : a.bounded = some q) : q.Eqv a ∧ Nat.gcd q.num.natAbs q.den = 1 := by
-  unfold Source.Q.bounded at h; dsimp only at h; split at h
-  · cases Option.some.inj h; exact ⟨reduce_eqv a, reduce_coprime a⟩
-  · cases h
-private theorem integer_normalform (q : Source.Q) (k : Int) (hc : Nat.gcd q.num.natAbs q.den = 1)
-    (hn : q.num = k * q.den) : q = Source.Q.ofInt k := by
-  have hd : q.den ∣ q.num.natAbs := Int.ofNat_dvd_left.mp ⟨k, by rw [hn, Int.mul_comm]⟩
-  have hd1 : q.den = 1 := (Nat.gcd_eq_right_iff_dvd.mpr hd).symm.trans hc
-  cases q with
-  | mk num den pos => dsimp at hd1 hn; subst den; simp at hn; subst num; rfl
-/-- An integral pre-reduction rational has exactly the canonical integer result on actual Source success.
-Compose still derives the numerator equation from its original spelling and whole-fold receipt. -/
-theorem bounded_integer {a q : Source.Q} {k : Int} (h : a.bounded = some q)
-    (integer : a.num = k * a.den) : q = Source.Q.ofInt k := by
-  obtain ⟨eqv, coprime⟩ := bounded_normalform h
-  apply integer_normalform q k coprime
-  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
-  calc
-    q.num * (a.den : Int) = a.num * (q.den : Int) := eqv
-    _ = (k * (q.den : Int)) * (a.den : Int) := by rw [integer]; ac_rfl
-/-- Actual inferred folded literal; no separate child typing is required. -/
-structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) where
-  source : Syn .expr
-  value : Source.Q
-  typed : Typed Γ source (.rational value)
-  spelling : ExprX T R out source
-  inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
-  resolved : typed.toR = .const value
-/-- Annotate the actual chosen literal using its complete syntax-derived output provenance.
-Raw descendants remain provenance only: the resolved constant has no expression children. -/
-def Literal.annotate {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
-    AnnotatedExpr.Expr Γ.env Γ.tys (.rational l.value) :=
-  ⟨l.typed.toR, (Tree.fromRaw ambient out).mode ambient⟩
-/-- A folded output root has an actual placement without a pre-fold semantic assumption. -/
-def Literal.placement {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
-    Placement (Tree.fromRaw ambient out) (l.annotate ambient) (l.annotate ambient) where
-  path := []
-  occurrence := rfl
-  rawPath := []
-  original := out
-  tree := Tree.fromRaw ambient out
-  origin := rfl
-  checked := rfl
-/-- Constant collapse does not fabricate runtime children for retained raw syntax. -/
-theorem Literal.annotate_no_child {T R Γ out} (l : Literal T R Γ out)
-    (ambient : Bool) (i : Nat) (path : List Nat) : (l.annotate ambient).at (i :: path) = none := by
-  simp only [Literal.annotate, AnnotatedExpr.Expr.at, l.resolved,
-    AnnotatedExpr.Term.at, AnnotatedExpr.Term.parts]
-  cases i <;> rfl
-/-- The actual literal branch has a complete Source-compatible constant computation. -/
-theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
-    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
-    (AnnotatedExpr.Expr.mk l.typed.toR m).eval G F (n + 1) p known = pure (.const l.value) := by
-  unfold AnnotatedExpr.Expr.eval AnnotatedExpr.Expr.erase; rw [l.resolved]; cases known <;> rfl
-/-- Whole-expression folding either preserves the input or constructs its actual literal.
-The original tree remains available via Tree.produce; this never replays fractional children. -/
-theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
-    out = e ∨ Nonempty (Literal T R Γ out) := (ElabHoist.foldConst_same_or_lit e out run).imp id fun h => by
-  unfold RawExpr.isLit at h; split at h <;> cases h <;>
-    exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
-/-- Actual inferred folding transports an established placement while retaining ORIGINAL
-raw provenance and the complete resolved mode, together with the SAME folded derivation's
-complete evaluator equality at every horizon. Output provenance remains a separate tree. -/
-theorem Placement.foldInput_eval {T R Γ e out s τ σ} {d : Typed Γ s τ}
-    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
-    (input : SuccessfulExpr.Input T R C e s)
-    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
-    (raw : Tree e) (mode : AnnotatedExpr.Mode)
-    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR mode) child) :
-    ∃ t, ∃ folded : Typed Γ t τ,
-      Nonempty (SuccessfulExpr.Input T R C out t) ∧
-      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
-      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
-        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
-        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
-        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-          (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
-            (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known := by
-  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
-    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
-  let moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child := {
-    path := link.path
-    occurrence := by simpa only [← aligned] using link.occurrence
-    rawPath := link.rawPath
-    original := link.original
-    tree := link.tree
-    origin := link.origin
-    checked := link.checked }
-  exact ⟨t, folded, carrier, inferred, moved, rfl, rfl, rfl, evaluated mode⟩
-/-- Actual inferred folding transports an established placement while retaining ORIGINAL
-raw provenance and the complete resolved mode. Output provenance remains a separate tree. -/
-theorem Placement.foldInput {T R Γ e out s τ σ} {d : Typed Γ s τ}
-    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
-    (input : SuccessfulExpr.Input T R C e s)
-    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
-    (raw : Tree e) (mode : AnnotatedExpr.Mode)
-    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR mode) child) :
-    ∃ t, ∃ folded : Typed Γ t τ,
-      Nonempty (SuccessfulExpr.Input T R C out t) ∧
-      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
-      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR mode) child,
-        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
-        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ := by
-  obtain ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, _⟩ :=
-    Placement.foldInput_eval C n input inference run raw mode link
-  exact ⟨t, folded, carrier, inferred, moved, path, rawPath, origin⟩
-/-- Reannotation through a successful fold separates operational flag agreement from
-preservation of the placed child's COMPLETE suffix mode. These are local obligations,
-not a claim that arbitrary raw production constructs coherent resolved annotations. -/
-theorem Placement.foldInput_reannotate {T R Γ e out s τ σ} {d : Typed Γ s τ}
-    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
-    (input : SuccessfulExpr.Input T R C e s)
-    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
-    (raw : Tree e) (before after : AnnotatedExpr.Mode)
-    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR before) child)
-    (suffix : after.at link.path = child.mode)
-    (agree : (AnnotatedExpr.Term.expr d.toR).ModesAgree before after) :
-    ∃ t, ∃ folded : Typed Γ t τ,
-      Nonempty (SuccessfulExpr.Input T R C out t) ∧
-      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
-      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR after) child,
-        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
-        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
-        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-          (AnnotatedExpr.Expr.mk d.toR before).eval G F fuel plan known =
-            (AnnotatedExpr.Expr.mk folded.toR after).eval G F fuel plan known := by
-  obtain ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, evaluated⟩ :=
-    Placement.foldInput_eval C n input inference run raw after (link.reannotate after suffix)
-  refine ⟨t, folded, carrier, inferred, moved, path, rawPath, origin, ?_⟩
-  intro G F fuel plan known
-  have modes := AnnotatedExpr.Term.eval_congr_modes fuel (.expr d.toR) G F
-    before after plan known false agree
-  exact modes.trans (evaluated G F fuel plan known)
-
-/-- Routed inferred folding keeps one chosen folded derivation for both full
-placement preservation and evaluator equality. Whole child suffix agreement and
-operational agreement are separately derived from their actual failed raw queries. -/
-theorem Placement.foldInput_routed {T R Γ e out s τ σ} {d : Typed Γ s τ}
-    {child : AnnotatedExpr.Expr Γ.env Γ.tys σ} (C : Contract) (n : Nat)
-    (input : SuccessfulExpr.Input T R C e s)
-    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
-    (raw : Tree e) (origins : List Nat → Option (List Nat)) (before after : AnnotatedExpr.Mode)
-    (link : Placement raw (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)) child)
-    (suffix : ∀ tail, (origins (link.path ++ tail)).bind raw.at = none →
-      before (link.path ++ tail) = after (link.path ++ tail))
-    (agree : ∀ path {ρ} (term : Source.RExpr Γ.env Γ.tys ρ),
-      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr term) →
-      (origins path).bind raw.at = none → before path = after path) :
-    ∃ t, ∃ folded : Typed Γ t τ,
-      Nonempty (SuccessfulExpr.Input T R C out t) ∧
-      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
-      ∃ moved : Placement raw (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)) child,
-        moved.path = link.path ∧ moved.rawPath = link.rawPath ∧
-        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨link.original, link.tree⟩ ∧
-        ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-          (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
-            (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known :=
-  Placement.foldInput_reannotate C n input inference run raw _ _ link
-    ((raw.routeMode_fallback_at origins before after link.path suffix).symm.trans
-      (AnnotatedExpr.Expr.mode_at_of_at link.occurrence))
-    (raw.routeMode_fallback_agree (.expr d.toR) origins before after agree)
-
-/-- Actual inferred folding preserves routed evaluation even when fallback modes
-change away from unresolved operational origins. Original raw provenance is retained;
-raw fold success alone is not substituted for the required actual Source inference. -/
-theorem foldInput_routed_eval {T R Γ e out s τ} {d : Typed Γ s τ}
-    (C : Contract) (n : Nat) (input : SuccessfulExpr.Input T R C e s)
-    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out)
-    (raw : Tree e) (origins : List Nat → Option (List Nat))
-    (before after : AnnotatedExpr.Mode)
-    (agree : ∀ path {σ} (child : Source.RExpr Γ.env Γ.tys σ),
-      (AnnotatedExpr.Term.expr d.toR).at path = some (.expr child) →
-      (origins path).bind raw.at = none → before path = after path) :
-    ∃ t, ∃ folded : Typed Γ t τ,
-      Nonempty (SuccessfulExpr.Input T R C out t) ∧
-      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧
-      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
-        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
-        (AnnotatedExpr.Expr.mk d.toR (raw.routeMode origins before)).eval G F fuel plan known =
-          (AnnotatedExpr.Expr.mk folded.toR (raw.routeMode origins after)).eval G F fuel plan known := by
-  obtain ⟨t, folded, carrier, inferred, aligned, evaluated⟩ :=
-    SuccessfulExpr.Normalize.foldConst_input_inferN_preserves C n input inference run
-  refine ⟨t, folded, carrier, inferred, ?_⟩
-  intro G F fuel plan known
-  have modes := raw.eval_routeMode_fallback (.expr d.toR) origins before after agree
-    G F fuel plan known false
-  exact modes.trans (evaluated (raw.routeMode origins after) G F fuel plan known)
-
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
@@ -1206,6 +963,42 @@ theorem Registered.infer_bit {T R Γ f args entry s a b τa τb τ n}
       Option.orElse_none, left, right]
     exact ArithmeticInference.inferBin_bit kind common bits
   exact infer_project selected spelled inferred rawMode _
+/-- Actual shift inference converts only the left operand, retaining the amount's own type. -/
+theorem Registered.infer_shift {T R Γ f args entry s a b τa τb n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.shift, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩) (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (bits : τa.shiftTy.isBits = true) (amount : τb.isAmount = true)
+    (both : (a.const.isSome && b.const.isSome) = false)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let built := AnnotatedExpr.Expr.shiftLike s.binOpName checked lhs ⟨db.toR, mb⟩ amount
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨τa.shiftTy, .shift kind da db bits amount both⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    exact ArithmeticInference.inferBin_shift kind bits amount both
+  exact infer_project selected spelled inferred rawMode _
+/-- Logical inference admits both Boolean children while runtime short-circuiting stays in eval_logical. -/
+theorem Registered.infer_logical {T R Γ f args entry s a b n}
+    {da : Typed Γ a .bool} {db : Typed Γ b .bool}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.logic, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨.bool, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨.bool, db⟩)
+    (rawMode ma mb : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.binary s.binOpName checked ⟨da.toR, ma⟩ ⟨db.toR, mb⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool, .logic kind da db⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    rfl
+  exact infer_project selected spelled inferred rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
@@ -1442,32 +1235,4 @@ theorem Registered.infer_delete {T R Γ f raw entry a τ n} {lhs : Source.LVal �
   dsimp only
   rw [Registered.inferSyntax_annotate]
   exact infer_project selected spelled (SuccessfulExpr.inferN_delete location notMapping allowed) _ _
-/-- Actual Source division transports child rational equations, including signed raw denominators. -/
-theorem div_cross {a b result : Source.Q} {an ad bn bd : Int}
-    (left : a.num * ad = an * (a.den : Int)) (right : b.num * bd = bn * (b.den : Int))
-    (run : a.div b = some result) :
-    result.num * (ad * bn) = (an * bd) * (result.den : Int) := by
-  unfold Source.Q.div at run
-  split at run
-  · cases run
-  · cases Option.some.inj run
-    dsimp only
-    rw [Int.natCast_mul]
-    calc
-      _ = (a.num * ad) * (bn * (b.den : Int)) * b.num.sign := by ac_rfl
-      _ = (an * (a.den : Int)) * (b.num * bd) * b.num.sign := by rw [left, ← right]
-      _ = (an * bd) * ((a.den : Int) * (b.num * b.num.sign)) := by ac_rfl
-      _ = _ := by rw [Int.mul_sign_self]
-/-- Transport a local value equation through actual bounded success; do not assume the bound succeeds. -/
-theorem bounded_cross {a q : Source.Q} {n d : Int} (run : a.bounded = some q)
-    (value : a.num * d = n * (a.den : Int)) :
-    q.num * d = n * (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 := by
-  obtain ⟨eqv, coprime⟩ := bounded_normalform run
-  refine ⟨?_, coprime⟩
-  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
-  calc
-    _ = (q.num * (a.den : Int)) * d := by ac_rfl
-    _ = (a.num * (q.den : Int)) * d := by rw [eqv]
-    _ = (a.num * d) * (q.den : Int) := by ac_rfl
-    _ = _ := by rw [value]; ac_rfl
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
