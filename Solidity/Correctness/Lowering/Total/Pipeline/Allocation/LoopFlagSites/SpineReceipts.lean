@@ -1283,7 +1283,7 @@ theorem HeadVisit.try_clause_loop_body [FreshNames] {rs : Option (List String)} 
           (if incoming.inLoop then ({} : LoopFlags) else incoming) pre m
           [ok', err', pnc', other'] flags post m',
         ∀ {s out kinds f f' st st' hm hm'}
-          (shape : (s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) = true)
+          (_shape : (s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) = true)
           {headR : SpineHead rs sc names start s out kinds f f' st st' hm hm'}
           (_nested : ClauseHeadVisit child headR),
           let target := if LowerKernel.loopGuard s then LowerKernel.loopRewrite s else s
