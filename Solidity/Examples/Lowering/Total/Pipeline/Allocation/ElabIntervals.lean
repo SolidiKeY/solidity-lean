@@ -104,6 +104,8 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @canDiscardArg_above; have _ := @hoistArgs_above; have _ := @abiDecode_above
   have _ := @scope_above; have _ := @elabCall_above; have _ := @storageCall_above
   have _ := @inlinedBody_above
+  have _ := @elabSize_above; have _ := @elabNewTy_above; have _ := @elabIncTarget_above
+  have _ := @eagerArgs_above; have _ := @above_liftM_bind; have _ := @hoistBinop_above
   -- arms of `hoistWith`, by the folded expression's head
   have _ := @hoistWith_field_above; have _ := @hoistWith_index_above
   have _ := @hoistWith_binop_above; have _ := @hoistWith_unop_above
