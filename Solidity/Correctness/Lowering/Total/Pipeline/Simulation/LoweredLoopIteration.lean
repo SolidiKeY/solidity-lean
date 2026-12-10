@@ -20,8 +20,10 @@ as `bodySimulation`. `while_at`, `do_at` and `for_at` are the Source equations a
 result (one direction only). `for_iteration` is a body followed by the exit-guarded update (exits
 present; the body is one abstract step), `for_iteration_bare` the unguarded one; `for_block` is a
 block of an initializer and a loop. `while_timeout` is the Source twin of `loop_diverges`: an invariant
-gives the timeout at every horizon; `loop_of_fuel` is the converse of `loop_fuel`. Pending in this step:
-the allocation counter's composition, the pairing of the two invariants (it needs the simulation
+gives the timeout at every horizon; `loop_of_fuel` is the converse of `loop_fuel`. `cnt_iteration` is the
+run-time continue flag across an iteration; `counter_compose` chains the lowerer's fresh-name counter
+across a loop and what follows it (from `LoopCounter`). Pending in this step: the counter's order inside
+one loop (initializer, flags, body, update), the pairing of the two invariants (it needs the simulation
 relation), `while_timeout` for `do` and `for`, the `for` iteration over the spliced emitted body, head
 pairing of condition outcomes, a reverting condition control and a `return` control past the loop.
 -/
@@ -429,7 +431,38 @@ theorem for_block {Γ₀ : Ctx} (h0 : Ext Γ₀ Γ) (init : TStep C Γ₀ Γ) (l
   cases init σ with
   | error e => rfl
   | ok o => dsimp only; generalize loop o.st = r; cases r <;> rfl
+/-- The runtime continue flag across an iteration: declared `false` above the loop state each time
+(`declFlag_run`), live for the rest of the body, forgotten by the iteration's drop (`again`). -/
+theorem cnt_iteration (name : Var) (c : Val C Γ .bool) (rest : Prog C (.val .bool :: Γ) Γ₁) (σ : State C Γ) :
+    TRun.loop c (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) rest).ext
+        (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) rest).runR σ =
+      intHead false (c.evalT σ) (.ok ⟨σ, List.prefix_refl _⟩)
+        (again c (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) rest).ext
+          (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) rest).runR
+          ((rest.run (σ.push (t := .val .bool) false)).map fun out =>
+            ⟨out.st, (List.prefix_refl _).trans out.ext⟩)) := by
+  rw [loop_unfold]
+  exact congrArg (intHead false _ _ <| again c _ _ ·) (declFlag_run name false rest σ)
 end Intrinsic
+
+/-! ## Allocation counter -/
+section Counter
+open Solidity.LowerKernel
+open Pipeline.Allocation.LoopCounter (lowerLoop_preserves_flags lowerList_preserves_flags)
+
+/-- The lowerer's fresh-name counter composed across a loop and the statements after it: the locals
+are unchanged, the counter only grows from the loop's floor, and the memo is unchanged. -/
+theorem counter_compose [FreshNames] (rs : Option (List String)) (loop out : RawStmt)
+    (rest outRest : List RawStmt) (ab ab' : List Abrupt) (fl fl' fl'' : LoopFlags) (scope : ElabScope)
+    (before mid after : ECtx × Nat) (memo memo' memo'' : CallMemo)
+    (first : ((((lowerLoop rs loop).run fl).run scope).run before).run memo = .ok ((((out, ab), fl'), mid), memo'))
+    (second : ((((lowerList rs rest).run fl').run scope).run mid).run memo' =
+      .ok ((((outRest, ab'), fl''), after), memo'')) :
+    after.1 = before.1 ∧ before.2 ≤ mid.2 ∧ mid.2 ≤ after.2 ∧ memo'' = memo := by
+  obtain ⟨l1, c1, m1⟩ := lowerLoop_preserves_flags rs loop out ab fl fl' scope before mid memo memo' first
+  obtain ⟨l2, c2, m2⟩ := lowerList_preserves_flags rs rest outRest ab' fl' fl'' scope mid after memo' memo'' second
+  exact ⟨l2.trans l1, c1, c2, m2.trans m1⟩
+end Counter
 
 /-! ## Composition -/
 section Compose
