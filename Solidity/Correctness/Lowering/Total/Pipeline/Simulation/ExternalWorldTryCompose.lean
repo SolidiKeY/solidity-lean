@@ -279,19 +279,16 @@ theorem clause_agree {T : Type}
     Rel ((sourceClause ops F nps ph path calls okS cbind cat out locals).run st) t := by
   cases out with
   | success data =>
-    rw [sourceClause_success_run]
-    split
-    · next hs => simpa only [ClauseAgree, hs, if_true] using h
-    · next hs =>
-      cases hd : decodeVals E.layout data rs 0 <;>
-        simpa only [ClauseAgree, hs, if_false, hd] using h
+    apply success_compose ops F nps ph path calls okS cbind cat locals st (fun result => Rel result t) data
+    · intro hs; simpa only [ClauseAgree, hs, if_true] using h
+    · intro why hs hd; simpa only [ClauseAgree, hs, if_false, hd] using h
+    · intro vs hs hd; simpa only [ClauseAgree, hs, if_false, hd] using h
   | revert data =>
     cases cbind
-    · rw [sourceClause_plain_run]; exact h
-    · rw [sourceClause_bound_run]
-      cases ha : (allocRef (Data.bytes (D := E.layout) (l := .memory) data)).run st with
-      | mk result st1 =>
-        cases result <;> simpa only [ClauseAgree, ha] using h
+    · exact plain_compose ops F nps ph path calls okS locals st (fun result => Rel result t) cat data h
+    · apply bound_compose ops F nps ph path calls okS locals st (fun result => Rel result t) cat data
+      · intro why st1 ha; simpa only [ClauseAgree, ha] using h
+      · intro ref st1 ha; simpa only [ClauseAgree, ha] using h
 
 variable (G : Glob E) (n : Nat) {dn : DeclName} {psS : List STy}
   (target : RExpr E Γ (.contract dn)) (decl : Decl) (args : RConvArgs E Γ psS)
