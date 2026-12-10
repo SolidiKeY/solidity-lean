@@ -4298,6 +4298,8 @@ import Solidity.Semantics.TryConditions
 import Solidity.Semantics.TryCreateConditions
 import Solidity.Semantics.Value
 import Solidity.Signature
+import Solidity.Site.Playground
+import Solidity.Site.Playground.Examples
 import Solidity.Site.PlaygroundDraft
 import Solidity.SolcValidation.DataLayout
 import Solidity.SolcValidation.DataResolution
