@@ -19,6 +19,9 @@ when a task needs it.
   ([design and speed](docs/contributing.md#design-and-speed)).
 - Before adding a large area or growing Backend, Yul or Lowering, read the
   [direction](docs/audits/direction.md) and [size reduction](docs/audits/size-reduction.md) audits.
+- Never change semantics, Source assumptions or premises to make a compiler proof
+  pass. For "is there progress?" and whether proofs can be trusted, read
+  [semantic fidelity](docs/audits/semantic-fidelity.md).
 
 ## Workflow
 

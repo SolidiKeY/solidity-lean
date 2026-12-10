@@ -214,6 +214,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/semantic-fidelity-tools/sf1-semantics-diffs.md](audits/semantic-fidelity-tools/sf1-semantics-diffs.md)
 - [docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md](audits/semantic-fidelity-tools/sf2-theorem-premises.md)
 - [docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md](audits/semantic-fidelity-tools/sf3-machine-semantics.md)
+- [docs/audits/semantic-fidelity.md](audits/semantic-fidelity.md)
 - [docs/audits/size-duplicates.md](audits/size-duplicates.md)
 - [docs/audits/size-reduction.md](audits/size-reduction.md)
 - [docs/audits/size-test-vectors.md](audits/size-test-vectors.md)
