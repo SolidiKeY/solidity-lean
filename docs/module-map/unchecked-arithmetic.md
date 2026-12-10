@@ -389,8 +389,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
+| — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
+| `Examples/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
