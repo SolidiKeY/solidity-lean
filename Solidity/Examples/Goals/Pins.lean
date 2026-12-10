@@ -398,75 +398,71 @@ end Solidity.Examples.Goals.Pins.PreparedSaveFixture
 namespace Solidity.Examples.Goals.Pins.ComparatorFixture
 open Lean Solidity.GoalPins RecursiveComparator
 run_cmd withoutModifyingEnv do
-  elabCommand (← `(
-    def oldSameExpr : (a b : Expr) → Option (PLift (a = b))
-      | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
-      | .sort a, .sort b =>
-        (sameLevel a b).bind fun h =>
-        some ⟨congrArg Expr.sort h.down⟩
-      | .const a us, .const b vs =>
-        if h : a = b then
-          (sameLevels us vs).bind fun k =>
-          some ⟨congr (congrArg Expr.const h) k.down⟩
-        else none
-      | .app a b, .app c d =>
-        (oldSameExpr a c).bind fun h =>
-        (oldSameExpr b d).bind fun k =>
-        some ⟨congr (congrArg Expr.app h.down) k.down⟩
-      | .lam n t b i, .lam m u c j =>
-        if hn : n = m then
-          (oldSameExpr t u).bind fun ht =>
-          (oldSameExpr b c).bind fun hb =>
-          (sameBinder i j).bind fun hi =>
-          some ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
-        else none
-      | .forallE n t b i, .forallE m u c j =>
-        if hn : n = m then
-          (oldSameExpr t u).bind fun ht =>
-          (oldSameExpr b c).bind fun hb =>
-          (sameBinder i j).bind fun hi =>
-          some ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
-        else none
-      | .letE n t v b d, .letE m u w c e =>
-        if hn : n = m then
-          if hd : d = e then
-            (oldSameExpr t u).bind fun ht =>
-            (oldSameExpr v w).bind fun hv =>
-            (oldSameExpr b c).bind fun hb =>
-            some ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
-          else none
-        else none
-      | .lit a, .lit b =>
-        (sameLiteral a b).bind fun h =>
-        some ⟨congrArg Expr.lit h.down⟩
-      | .proj n i a, .proj m j b =>
-        if hn : n = m then
-          if hi : i = j then
-            (oldSameExpr a b).bind fun h =>
-            some ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
-          else none
-        else none
-      | _, _ => none
-  ))
-  elabCommand (← `(
-    private def leaves : Leaves := ⟨sameLevel, sameLevels, sameBinder, sameLiteral⟩
-  ))
-  elabCommand (← `(
-    private theorem old_unfolds : Unfolds leaves oldSameExpr := by
-      intro a b
-      cases b <;> cases a <;> rfl
-  ))
-  elabCommand (← `(
-    /-- Complete Option equality, with no self-support or supported-input premise. -/
-    theorem exact_old (b a : Expr) : sameExpr a b = oldSameExpr a b := by
-      revert a
-      apply (measure (fun e : Expr => sizeOf e)).wf.induction b
-      intro b ih a
-      rw [sameExpr, ← old_unfolds]
-      change layer leaves a b (fun x y _ => sameExpr x y) =
-        layer leaves a b (fun x y _ => oldSameExpr x y)
-      apply congrArg (layer leaves a b)
-      funext x y hc
-      exact ih y (child_size hc) x
-  ))
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "def oldSameExpr : (a b : Expr) → Option (PLift (a = b))
+  | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
+  | .sort a, .sort b =>
+    (sameLevel a b).bind fun h =>
+    some ⟨congrArg Expr.sort h.down⟩
+  | .const a us, .const b vs =>
+    if h : a = b then
+      (sameLevels us vs).bind fun k =>
+      some ⟨congr (congrArg Expr.const h) k.down⟩
+    else none
+  | .app a b, .app c d =>
+    (oldSameExpr a c).bind fun h =>
+    (oldSameExpr b d).bind fun k =>
+    some ⟨congr (congrArg Expr.app h.down) k.down⟩
+  | .lam n t b i, .lam m u c j =>
+    if hn : n = m then
+      (oldSameExpr t u).bind fun ht =>
+      (oldSameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
+    else none
+  | .forallE n t b i, .forallE m u c j =>
+    if hn : n = m then
+      (oldSameExpr t u).bind fun ht =>
+      (oldSameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
+    else none
+  | .letE n t v b d, .letE m u w c e =>
+    if hn : n = m then
+      if hd : d = e then
+        (oldSameExpr t u).bind fun ht =>
+        (oldSameExpr v w).bind fun hv =>
+        (oldSameExpr b c).bind fun hb =>
+        some ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
+      else none
+    else none
+  | .lit a, .lit b =>
+    (sameLiteral a b).bind fun h =>
+    some ⟨congrArg Expr.lit h.down⟩
+  | .proj n i a, .proj m j b =>
+    if hn : n = m then
+      if hi : i = j then
+        (oldSameExpr a b).bind fun h =>
+        some ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
+      else none
+    else none
+  | _, _ => none")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "private def leaves : Leaves := ⟨sameLevel, sameLevels, sameBinder, sameLiteral⟩")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "private theorem old_unfolds : Unfolds leaves oldSameExpr := by
+  intro a b
+  cases b <;> cases a <;> rfl")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "/-- Complete Option equality, with no self-support or supported-input premise. -/
+theorem exact_old (b a : Expr) : sameExpr a b = oldSameExpr a b := by
+  revert a
+  apply (measure (fun e : Expr => sizeOf e)).wf.induction b
+  intro b ih a
+  rw [sameExpr, ← old_unfolds]
+  change layer leaves a b (fun x y _ => sameExpr x y) =
+    layer leaves a b (fun x y _ => oldSameExpr x y)
+  apply congrArg (layer leaves a b)
+  funext x y hc
+  exact ih y (child_size hc) x")
 end Solidity.Examples.Goals.Pins.ComparatorFixture
