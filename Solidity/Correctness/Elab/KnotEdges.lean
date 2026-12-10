@@ -15,13 +15,6 @@ namespace Solidity.ElabAgree
 open Semantics
 open ElabCallHeight (implicitByteCast_height)
 
-private theorem byteBind_ok {α β : Type} {x : Except String α}
-    {f : α → Except String β} {b : β} (run : (x >>= f) = .ok b) :
-    ∃ a, x = .ok a ∧ f a = .ok b := by
-  cases x with
-  | error err => cases run
-  | ok a => exact ⟨a, rfl, run⟩
-
 section FunctionPreprocessing
 
 open ElabV3 (primitive_cast_height encodeCallActual_height mapM_height_limit call_cost_le
