@@ -370,7 +370,17 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
         }
         await verify(); // restore current report outside language-service measurements
       }
-      perFile.push({file:path.relative(root,file),coldAnalysisMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
+      // Unrecorded control after the last sample: the valid-edit trials only ever
+      // expect an empty error list, so prove the same endpoint reports a real
+      // compiler error for the exact broken bytes, on the inserted line.
+      recording=false;
+      const broken='}\n'+text,brokenVersion=version+1;
+      const refusal=await notificationTiming({waiters,
+        accept:params=>params.uri===uri&&params.version===brokenVersion&&params.sourceHash===hash(broken)&&params.diagnostics?.some(d=>d.severity===1),
+        send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:brokenVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:'}\n'}]})});
+      assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
+      const brokenControlMs=refusal.elapsedMs;
+      perFile.push({file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
       activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
     }
   }finally{
