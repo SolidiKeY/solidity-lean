@@ -716,7 +716,7 @@ theorem child_size {c b : Expr} (h : c ∈ children b) : sizeOf c < sizeOf b := 
     simp [children] at h
 
 /-- One reference-shaped layer; every recursive RHS is an explicit direct child. -/
-def layer (leaf : Leaves) (a b : Expr)
+@[inline] def layer (leaf : Leaves) (a b : Expr)
     (next : (x y : Expr) → y ∈ children b → Option (PLift (x = y))) :
     Option (PLift (a = b)) :=
   match b with

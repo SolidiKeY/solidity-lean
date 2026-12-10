@@ -478,59 +478,16 @@ def sameLiteral : (a b : Literal) → Option (PLift (a = b))
   | .natVal a, .natVal b => if h : a = b then some ⟨congrArg Literal.natVal h⟩ else none
   | .strVal a, .strVal b => if h : a = b then some ⟨congrArg Literal.strVal h⟩ else none
   | _, _ => none
-def sameExpr : (a b : Expr) → Option (PLift (a = b))
-  | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
-  | .sort a, .sort b =>
-    (sameLevel a b).bind fun h =>
-    some ⟨congrArg Expr.sort h.down⟩
-  | .const a us, .const b vs =>
-    if h : a = b then
-      (sameLevels us vs).bind fun k =>
-      some ⟨congr (congrArg Expr.const h) k.down⟩
-    else none
-  | .app a b, .app c d =>
-    (sameExpr a c).bind fun h =>
-    (sameExpr b d).bind fun k =>
-    some ⟨congr (congrArg Expr.app h.down) k.down⟩
-  | .lam n t b i, .lam m u c j =>
-    if hn : n = m then
-      (sameExpr t u).bind fun ht =>
-      (sameExpr b c).bind fun hb =>
-      (sameBinder i j).bind fun hi =>
-      some ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
-    else none
-  | .forallE n t b i, .forallE m u c j =>
-    if hn : n = m then
-      (sameExpr t u).bind fun ht =>
-      (sameExpr b c).bind fun hb =>
-      (sameBinder i j).bind fun hi =>
-      some ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
-    else none
-  | .letE n t v b d, .letE m u w c e =>
-    if hn : n = m then
-      if hd : d = e then
-        (sameExpr t u).bind fun ht =>
-        (sameExpr v w).bind fun hv =>
-        (sameExpr b c).bind fun hb =>
-        some ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
-      else none
-    else none
-  | .lit a, .lit b =>
-    (sameLiteral a b).bind fun h =>
-    some ⟨congrArg Expr.lit h.down⟩
-  | .proj n i a, .proj m j b =>
-    if hn : n = m then
-      if hi : i = j then
-        (sameExpr a b).bind fun h =>
-        some ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
-      else none
-    else none
-  | _, _ => none
-private def recursiveLeaves : RecursiveComparator.Leaves :=
+@[inline] private def recursiveLeaves : RecursiveComparator.Leaves :=
   ⟨sameLevel, sameLevels, sameBinder, sameLiteral⟩
+def sameExpr (a b : Expr) : Option (PLift (a = b)) :=
+  RecursiveComparator.layer recursiveLeaves a b (fun x y _ => sameExpr x y)
+termination_by sizeOf b
+decreasing_by exact RecursiveComparator.child_size ‹_›
 private theorem recursive_unfolds : RecursiveComparator.Unfolds recursiveLeaves sameExpr := by
   intro a b
-  cases b <;> cases a <;> rfl
+  symm
+  rw [sameExpr]
 private def recursiveSameExpr (a b : Expr) (self : (sameExpr b b).isSome = true) :
     { r // r = sameExpr a b } :=
   RecursiveComparator.recursive recursiveLeaves sameExpr recursive_unfolds b a self
