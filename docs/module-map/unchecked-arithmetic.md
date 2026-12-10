@@ -552,6 +552,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [w3l-elab-floor-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-call-value.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [w3l-elab-floor-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-call-value.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [w3l-elab-floor-named-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-named-call-value.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [w3l-elab-floor-named-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-named-call-value.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtDeclarations.lean` | [w3l-elab-floor-stmt-declarations.md](unchecked-arithmetic.d/w3l-elab-floor-stmt-declarations.md) |  |
