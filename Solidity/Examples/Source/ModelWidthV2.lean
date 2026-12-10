@@ -1214,4 +1214,27 @@ example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
 
 #print axioms liftTyped_embed_evalCarrier
 
+
+-- Word transport controls do not assert model operator or whole-run coverage.
+example : (Solidity.Source.Int.bitXor (-201) 200 % (2^0 : Nat)).toNat =
+    ((-201 : Int) % (2^0 : Nat)).toNat ^^^ ((200 : Int) % (2^0 : Nat)).toNat := by
+  exact Solidity.Source.ModelWidthV2.Bitwise.xor_word 0 (-201) 200
+#print axioms Solidity.Source.ModelWidthV2.signedXor_word
+
+-- Opposite-sign operands remain unrestricted by metadata, including uint7-sized annotations.
+example (bits : Nat) :
+    (Solidity.Source.ModelWidthV2.Integer.carrier ⟨true, bits⟩).wrap
+      (Solidity.Source.Int.bitXor
+        ((Solidity.Source.ModelWidthV2.Integer.carrier ⟨false, bits⟩).wrap (-201))
+        ((Solidity.Source.ModelWidthV2.Integer.carrier ⟨false, bits⟩).wrap 200)) = -1 := by
+  rw [Solidity.Source.ModelWidthV2.signedXor_word]
+  change (Solidity.Source.ModelWidthV2.Integer.carrier ⟨true, bits⟩).wrap (-1) = -1
+  apply Solidity.Source.ModelWidthV2.carrier_wrap_of_range ⟨true, bits⟩ (-1)
+  constructor
+  · change -((2^255 : Nat) : Int) ≤ -1
+    have h := Nat.two_pow_pos 255
+    omega
+  · change (-1 : Int) ≤ ((2^255 - 1 : Nat) : Int)
+    omega
+
 end Solidity.Examples.Source.ModelWidthV2
