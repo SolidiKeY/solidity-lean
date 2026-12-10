@@ -413,6 +413,158 @@ theorem signedNarrowCaptures_matching {E : Source.Env} {srcΓ : Source.RCtx}
     (integerValue (SignedWidthCasts.ty bits valid) z hz, second, first,
       (target.setLocal out (integerValue (SignedWidthCasts.ty bits valid) z hz)).env) i
 
+/-- Final agreement lifts through retained signed captures, preserving errors
+unchanged and every Source outcome rather than projecting only a return value. -/
+theorem final_signedCaptures {E : Source.Env} {srcΓ : Source.RCtx} {C : Contract}
+    {Γ : Ctx} {H : HTy} (m : ContextMap srcΓ Γ)
+    (src : Except Source.Halt (Source.Out E.layout srcΓ srcΓ) ×
+      (Source.Locals E.layout [] × Source.St E)) (target : TRes (Out C H Γ))
+    (first second result : PrimTy.int.Denote)
+    (matched : diagramV3.Final m .refl src target) :
+    diagramV3.Final m (.drop (.drop (.drop .refl))) src
+      (target.map (fun o => ⟨((o.st.push (t := .val .int) first).push
+        (t := .val .int) second).push (t := .val .int) result, o.ext⟩)) := by
+  cases target with
+  | error err =>
+    cases h : src.1 with
+    | error e => simpa only [Diagram.Final, h, Except.map] using matched
+    | ok out => cases out <;> simpa only [Diagram.Final, h, Except.map] using matched
+  | ok out =>
+    obtain ⟨st, ext⟩ := out
+    have lift (ls : Source.Locals E.layout srcΓ)
+        (related : m.Related (fun τ u => diagramV3.valRel τ u) ls st.env) :
+        (m.wk (.drop (.drop (.drop .refl)))).Related (fun τ u => diagramV3.valRel τ u) ls
+          (((st.push (t := .val .int) first).push (t := .val .int) second).push
+            (t := .val .int) result).env := by
+      intro τ i
+      exact m.related_wk st (fun τ u => diagramV3.valRel τ u) ls related
+        (.drop (.drop (.drop .refl))) (result, second, first, st.env) i
+    cases h : src.1 with
+    | error e => simp only [Diagram.Final, h] at matched
+    | ok out =>
+      cases out <;> simp only [Diagram.Final, h, Except.map, ContextMap.wk_identity] at matched ⊢
+      all_goals first | exact ⟨lift _ matched.1, matched.2⟩ | exact matched
+
+/-- Reuse primitive operand storage for a same-context prefix, without a
+spurious scope drop. All prefix failures and complete successful states remain. -/
+theorem assignment_same_context {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (target : State C Γ) (steps : Prog C Γ Γ) (value : Val C Γ p) (out : Idx Γ (.val p)) :
+    (steps.join (.cons (.assignLocal out value) .nil)).run target =
+      (DeferredSource.Operand.run ⟨Γ, steps, .val value⟩ target).map
+        (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C target.H Γ)) := by
+  have stored := Solidity.Lowering.G17.storePrimitiveOperand_run out ⟨Γ, steps, .val value⟩ target
+  unfold Solidity.Lowering.G17.storePrimitiveOperand at stored
+  rw [Ext.eq_of_depth steps.ext Ext.refl] at stored
+  change TRun.block (steps.join (.cons (.assignLocal out value) .nil)).ext
+    (steps.join (.cons (.assignLocal out value) .nil)).runR target = _ at stored
+  rw [Ext.eq_of_depth (steps.join (.cons (.assignLocal out value) .nil)).ext Ext.refl] at stored
+  unfold TRun.block at stored
+  cases operandRun : (DeferredSource.Operand.run ⟨Γ, steps, .val value⟩ target) with
+  | error err =>
+    cases h : (steps.join (.cons (.assignLocal out value) .nil)).runR target <;>
+      simpa only [Prog.run, h, operandRun, Except.map, State.drop, TEnv.drop] using stored
+  | ok pair =>
+    obtain ⟨reached, v⟩ := pair
+    cases v
+    cases h : (steps.join (.cons (.assignLocal out value) .nil)).runR target <;>
+      simpa only [Prog.run, h, operandRun, Except.map, SVal.view, State.drop, TEnv.drop] using stored
+
+/-- Consume the frozen signed simulation export for both narrow capture orders.
+All Source conversions, completed-result directions and exact halts are retained;
+this intrinsic program theorem does not assert producer selection. -/
+theorem signedNarrowCaptures_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (narrow : bits < 256)
+    (si : ι → Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (ti : ι → Idx Γ (.val .int)) (mapped : ∀ k, m.slot (si k) = ⟨.val .int, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (out : Idx Γ (.val .int))
+    (destMap : m.slot dest = ⟨.val .int, out⟩) (a b : ι) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readB : src.1.get (si b) = .int y hy)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid)))
+    (ltr : Bool) (first second result : Var) :
+    let run := fun n => (Source.execS G F n nps ph
+      (quotientBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) false dest (si a) (si b) h)
+      src.1).run (.nil, src.2)
+    let program := signedNarrowCaptures (C := C) bits narrow ltr first second result out (ti a) (ti b)
+    let thin : Thin Γ (.val .int :: .val .int :: .val .int :: Γ) := .drop (.drop (.drop .refl))
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m thin (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m thin (run j) (program.runF n tgt)) ∧
+    (∀ n post, program.runF n tgt = .ok post → FrameRel G F post.st) := by
+  let t := SignedWidthCasts.ty bits valid
+  let z := integerValue t (t.wrap (x.tdiv y)) (t.wrap_mem (x.tdiv y))
+  let va := integerValue t x hx
+  let vb := integerValue t y hy
+  let model : Prog C Γ Γ := (SignedQuotRem.operand bits valid false false (ti a) (ti b)).code.join
+    (.cons (.assignLocal out (SignedQuotRem.value bits valid false
+      (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil)
+  have base := signed_quotrem_simulates (R := R) (M := M) G F nps ph src tgt m
+    related glob frame bits valid si ti mapped dest out destMap false a b x y hx hy readA readB h model rfl
+  have family := integerFamily m src.1 tgt.env related t si ti mapped
+  have arithmetic := SignedQuotRem.transport G {F with checked := false} 0 src tgt
+    bits valid false si ti family a b x y hx hy readA readB
+  simp only [Bool.false_eq_true, false_and, if_false] at arithmetic
+  have modelRun (n : Nat) : model.runF n tgt =
+      if y = 0 then .error (THalt.ofData (Source.panicData .divZero))
+      else .ok (⟨tgt.setLocal out z, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    change model.run tgt = _
+    dsimp only [model]
+    rw [assignment_same_context]
+    change ((SignedQuotRem.operand bits valid false false (ti a) (ti b)).run tgt).map
+      (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) = _
+    by_cases zero : y = 0
+    · rw [if_pos zero] at arithmetic ⊢
+      rw [arithmetic.2]
+      rfl
+    · rw [if_neg zero] at arithmetic ⊢
+      rw [arithmetic.2.1]
+      rfl
+  have captured (n : Nat) :
+      (signedNarrowCaptures bits narrow ltr first second result out (ti a) (ti b)).runF n tgt =
+      (model.runF n tgt).map (fun q =>
+        ⟨((q.st.push (t := .val .int) (if ltr then va else vb)).push
+          (t := .val .int) (if ltr then vb else va)).push (t := .val .int) z, q.ext⟩) := by
+    rw [modelRun, signedNarrowCaptures_run tgt bits valid narrow ltr first second result out
+      (ti a) (ti b) n x y hx hy (family.read a x hx readA) (family.read b y hy readB)]
+    by_cases zero : y = 0 <;> simp only [zero, if_true, if_false, Except.map] <;> rfl
+  refine ⟨?_, base.2.1, ?_, ?_⟩
+  · intro n done
+    rw [captured]
+    exact final_signedCaptures m _ _ (if ltr then va else vb) (if ltr then vb else va) z (base.1 n done)
+  · intro n completed
+    have modelDone : model.runF n tgt ≠ .error .diverge := by
+      intro bad
+      rw [captured, bad] at completed
+      exact completed rfl
+    obtain ⟨j, agreed⟩ := base.2.2.1 n modelDone
+    refine ⟨j, ?_⟩
+    rw [captured]
+    exact final_signedCaptures m _ _ (if ltr then va else vb) (if ltr then vb else va) z agreed
+  · intro n post ran
+    rw [signedNarrowCaptures_run tgt bits valid narrow ltr first second result out
+      (ti a) (ti b) n x y hx hy (family.read a x hx readA) (family.read b y hy readB)] at ran
+    by_cases zero : y = 0
+    · simp only [if_pos zero] at ran
+      cases ran
+    · simp only [if_neg zero] at ran
+      cases ran
+      exact frame
+
+#print axioms signedNarrowCaptures_simulates
+
+#print axioms assignment_same_context
+
+#print axioms final_signedCaptures
+
 #print axioms signedNarrowCaptures_matching
 
 #print axioms signedNarrowCaptures_run
