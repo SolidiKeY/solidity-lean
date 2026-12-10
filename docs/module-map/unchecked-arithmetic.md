@@ -384,19 +384,29 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/MetadataRepresentation.lean` | [metadata-representation.md](unchecked-arithmetic.d/metadata-representation.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
+| `Examples/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowByteStringCopy.lean` | [operation-overflow-byte-string-copy.md](unchecked-arithmetic.d/operation-overflow-byte-string-copy.md) |  |
+| `Examples/Lowering/Total/OperationOverflowByteStringCopy.lean` | [operation-overflow-byte-string-copy.md](unchecked-arithmetic.d/operation-overflow-byte-string-copy.md) |  |
 | — | [operation-overflow-checked-narrow.md](unchecked-arithmetic.d/operation-overflow-checked-narrow.md) | [`OperationOverflowCheckedNarrow.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowCheckedNarrow.lean) |
 | `Correctness/Lowering/Total/OperationOverflowSourceStorageAllocationTrace.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
 | `Examples/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowCopyElementEntry.lean` | [operation-overflow-copy-element-entry.md](unchecked-arithmetic.d/operation-overflow-copy-element-entry.md) |  |
+| `Examples/Lowering/Total/OperationOverflowCopyElementEntry.lean` | [operation-overflow-copy-element-entry.md](unchecked-arithmetic.d/operation-overflow-copy-element-entry.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowElementCopy.lean` | [operation-overflow-element-copy.md](unchecked-arithmetic.d/operation-overflow-element-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowElementCopy.lean` | [operation-overflow-element-copy.md](unchecked-arithmetic.d/operation-overflow-element-copy.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
 | — | [operation-overflow-narrow-capture.md](unchecked-arithmetic.d/operation-overflow-narrow-capture.md) | [`OperationOverflowNarrowCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNarrowCapture.lean) |
 | — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
+| `Correctness/Lowering/Total/OperationOverflowRecursiveStorageCopy.lean` | [operation-overflow-recursive-storage-copy.md](unchecked-arithmetic.d/operation-overflow-recursive-storage-copy.md) |  |
+| `Examples/Lowering/Total/OperationOverflowRecursiveStorageCopy.lean` | [operation-overflow-recursive-storage-copy.md](unchecked-arithmetic.d/operation-overflow-recursive-storage-copy.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowStorageCopyDispatch.lean` | [operation-overflow-storage-copy-dispatch.md](unchecked-arithmetic.d/operation-overflow-storage-copy-dispatch.md) |  |
+| `Examples/Lowering/Total/OperationOverflowStorageCopyDispatch.lean` | [operation-overflow-storage-copy-dispatch.md](unchecked-arithmetic.d/operation-overflow-storage-copy-dispatch.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |

@@ -625,14 +625,18 @@ import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
+import Solidity.Examples.Lowering.Total.OperationOverflowAggregateCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Examples.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Examples.Lowering.Total.OperationOverflowByteStringCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Examples.Lowering.Total.OperationOverflowCopyAllocationReplay
+import Solidity.Examples.Lowering.Total.OperationOverflowCopyElementEntry
 import Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
+import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -656,6 +660,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimit
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyDispatch
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation

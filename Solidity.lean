@@ -2618,14 +2618,18 @@ import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
+import Solidity.Correctness.Lowering.Total.OperationOverflowAggregateCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Correctness.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Correctness.Lowering.Total.OperationOverflowByteStringCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
+import Solidity.Correctness.Lowering.Total.OperationOverflowCopyElementEntry
 import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
+import Solidity.Correctness.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -2655,6 +2659,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConve
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.OperationOverflowSourceStorageAllocationTrace
+import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyDispatch
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
