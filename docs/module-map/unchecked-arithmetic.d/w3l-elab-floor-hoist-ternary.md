@@ -6,7 +6,8 @@
 
 The proof is supplied by the public `ElabIntervals` module through
 `Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.hoistWith_ternary_above`.
-For arbitrary `C`, `n`, `rc`, and expressions `e c a b`, it takes
+Under the existing `[FreshNames]` instance, for arbitrary `C`, `n`, `rc`,
+and expressions `e c a b`, it takes
 `hr : HoistFloors C n rc` and `he : e.foldConst = .ok (.ternary c a b)`
 and proves `Above n (hoistWith C rc e)`. `Above` quantifies over arbitrary
 initial scope, context, counter and memo, and complete successful outputs.
@@ -14,7 +15,14 @@ initial scope, context, counter and memo, and complete successful outputs.
 The actual ternary arm invokes `rc.hoist` and `rc.elabStmtsP`. Their floors
 are local callback induction obligations for the allocation lane, not new
 request restrictions or premises of its desired whole-run theorem. The full
-`HoistFloors` record remains the public interface. Snapshot restoration uses
+`HoistFloors` record remains the public interface: in particular, its
+`hoist` field supplies `∀ e, Above n (rc.hoist e)` and its `elabStmtsP`
+field supplies `∀ ss, Above n (rc.elabStmtsP ss)`. Both use the same fixed
+floor `n` as the leaf, including calls made after a snapshot is restored.
+The controls use the producer's existing declaration directly; no second
+ternary theorem or change to the `HoistFloors` interface is introduced.
+
+Snapshot restoration uses
 `above_get` to retain the entry floor and `above_set` to restore it; it does
 not require intermediate counters to increase.
 
