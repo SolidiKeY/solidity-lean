@@ -112,4 +112,37 @@ example : Above 7 (hoistWith sample callbacks (.call bytesLitName [.num 65])) :=
   hoistWith_bytesLiteral_above sample 7 callbacks (fun ss => tick_above 7 "stmts" [])
     _ bytesLitName [.num 65] [65] rfl rfl
 
+-- Each public dispatch helper is also instantiated with proved callback floors.
+private abbrev scopedCall (f : String) (args : List RawExpr) :=
+  withReader (fun _ => ({ funs := [] } : ElabScope)) (hoistWith sample callbacks (.call f args))
+example : Above 7 (scopedCall "erc7201" [.name "input"]) :=
+  hoistWith_erc7201_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    _ _ _ rfl rfl
+example : Above 7 (scopedCall "keccak256" [.name "input"]) :=
+  hoistWith_hash_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    (fun _ => tick_above 7 "bytes" ([], "payload")) (fun _ => tick_above 7 "stmts" [])
+    .keccak _ _ _ rfl rfl
+example : Above 7 (scopedCall "abi.decode" [.name "payload", .name "uint"]) :=
+  hoistWith_decode_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    _ _ _ rfl rfl
+example : Above 7 (scopedCall "abi.encode" [.num 1]) :=
+  hoistWith_encoding_above sample 7 callbacks (fun es => tick_above 7 "args" ([], es))
+    (fun _ _ _ _ _ => tick_above (α := SProg sample × RawExpr) 7 "encode" ([], .num 0)) { funs := [] }
+    (.call "abi.encode" [.num 1]) "abi.encode" [.num 1] (Or.inl rfl) rfl rfl
+example : Above 7 (scopedCall "abi.encodeWithSelector" [.num 0, .num 1]) :=
+  hoistWith_selector_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    (fun es => tick_above 7 "args" ([], es))
+    (fun _ _ _ _ _ => tick_above (α := SProg sample × RawExpr) 7 "encode" ([], .num 0)) { funs := [] }
+    (.call "abi.encodeWithSelector" [.num 0, .num 1]) "abi.encodeWithSelector"
+    [.num 0, .num 1] (Or.inl rfl) rfl rfl
+example : Above 7 (scopedCall "#bytesPrefix1" [bytes]) :=
+  hoistWith_bytesPrefix_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    (fun _ => tick_above 7 "bytes" ([], "payload")) (fun _ => tick_above 7 "stmts" [])
+    _ _ _ _ rfl (by
+      exact (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+        "#bytesPrefix1".data "#bytesPrefix".data).trans (by decide)) rfl
+example : Above 7 (scopedCall "address" [.num 1]) :=
+  hoistWith_conversion_above sample 7 callbacks (fun e => tick_above 7 "hoist" ([], e))
+    _ _ _ _ .address rfl (by decide)
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistBuiltinCalls

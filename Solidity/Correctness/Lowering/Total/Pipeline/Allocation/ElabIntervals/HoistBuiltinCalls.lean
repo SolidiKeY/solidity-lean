@@ -1,5 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Syntax.Elab.CallMeasure
+import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! # Builtin-call allocation floors
 
@@ -158,7 +161,7 @@ theorem hoistWith_hash_above (n : Nat) (rc : ElabRec C)
     exact finish sc st m out st' m' hn hr
 
 /-- Ordinary public decoding delegates to its generated `hoist` request;
-this is the actual dispatch, not the excluded internal decoder arms. -/
+the generated internal decoding call remains a parent callback obligation. -/
 theorem hoistWith_decode_above (n : Nat) (rc : ElabRec C)
     (kh : ∀ a, Above n (rc.hoist a)) (sc : ElabScope) (e : RawExpr) (args : List RawExpr)
     (he : e.foldConst = .ok (.call "abi.decode" args))
@@ -184,5 +187,146 @@ theorem hoistWith_decode_above (n : Nat) (rc : ElabRec C)
     if_false, if_true, bind_pure] at hr
   exact abiDecodeWith_ordinary_above C n rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes kh args
     sc st m out st' m' hn hr
+
+private def encodingBody (rc : ElabRec C) (f : String) (args : List RawExpr) : ElabM (SProg C × RawExpr) := do
+  let marks ← abiMarks C args
+  let args := args.map fun a => match a with
+    | .call g [x] => if (abiBytesMark? g).isSome then x else a
+    | _ => a
+  let (P, args') ← rc.hoistArgs (args.map fun a => if a.bytesLit?.isSome then .num 0 else a)
+  let args := (args.zip args').map fun (a, a') => if a.bytesLit?.isSome then a else a'
+  let (Q, e) ← rc.abiEncode (f == "abi.encode") (f == "string.concat") args marks none
+  pure (P ++ Q, e)
+
+/-- Encoding and concatenation retain marks before argument hoisting and
+restore literal bytes in place. The two callback floors belong to the parent. -/
+theorem hoistWith_encoding_above (n : Nat) (rc : ElabRec C)
+    (k2 : ∀ es, Above n (rc.hoistArgs es))
+    (k3 : ∀ a b c d e, Above n (rc.abiEncode a b c d e))
+    (sc : ElabScope) (e : RawExpr) (f : String) (args : List RawExpr)
+    (route : f = "abi.encode" ∨ f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (he : e.foldConst = .ok (.call f args)) (hb : sc.funs.all (·.1 != f) = true) :
+    Above n (withReader (fun _ => sc) (hoistWith C rc e)) := by
+  have finish : Above n (encodingBody C rc f args) := by
+    have k1 := abiMarks_above C n
+    unfold encodingBody; builtin_auto
+  intro _ st m out st' m' hn hr
+  change hoistWith C rc e sc st m = .ok ((out, st'), m') at hr
+  have hf : (liftM e.foldConst : ElabM RawExpr) = pure (.call f args) := by rw [he]; rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by
+    apply (FunctionTypeParserLaws.Str.startsWith_mk f.data "#bytesPrefix".data).trans
+    rcases route with rfl | rfl | rfl | rfl <;> decide
+  have hx : (f == "erc7201") = false := by rcases route with rfl | rfl | rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases route with rfl | rfl | rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall") = false := by
+    rcases route with rfl | rfl | rfl | rfl <;> decide
+  have ha : (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat") = true := by
+    rcases route with rfl | rfl | rfl | rfl <;> decide
+  unfold hoistWith at hr
+  rw [hf] at hr
+  simp -zeta only [pure_bind] at hr
+  rcases route with rfl | rfl | rfl | rfl
+  all_goals
+    change run ((read >>= _) : ElabM (SProg C × RawExpr)) sc st m = _ at hr
+    rw [read_bind_run] at hr
+    simp -zeta only [hb, hp, hx, hh, hs, ha, Bool.true_and, Bool.false_eq_true, if_false, if_true] at hr
+    exact finish sc st m out st' m' hn hr
+
+private def selectorBody (rc : ElabRec C) (f : String) (args : List RawExpr) : ElabM (SProg C × RawExpr) := do
+  let some (sel, rest) ← ElabM.lift (encodeSelector? C (← ctx) f args)
+    | throw s!"{f}: its selector or signature first"
+  let H ← match f, args with
+    | "abi.encodeCall", [.field r _, _] => do
+      if r.isPure then pure [] else
+        let (P, r) ← rc.hoist r
+        let (Q, _) ← captureExpr C r
+        pure (P ++ Q)
+    | _, _ => pure []
+  let sel := match sel with
+    | .call g [x] => if (abiBytesMark? g).isSome then x else sel
+    | _ => sel
+  let (P, sel) ← rc.hoist sel
+  let marks ← abiMarks C rest
+  let rest := rest.map fun a => match a with
+    | .call g [x] => if (abiBytesMark? g).isSome then x else a
+    | _ => a
+  let (Q, rest') ← rc.hoistArgs (rest.map fun a => if a.bytesLit?.isSome then .num 0 else a)
+  let rest := (rest.zip rest').map fun (a, a') => if a.bytesLit?.isSome then a else a'
+  let (R, e) ← rc.abiEncode true false rest marks (some sel)
+  pure (H ++ P ++ Q ++ R, e)
+
+/-- Selector/signature/encodeCall dispatch keeps the computed receiver's
+hoist and capture before the selector and arguments. These three callback
+families, at the actual generated inputs, are the parent's induction duties. -/
+theorem hoistWith_selector_above (n : Nat) (rc : ElabRec C)
+    (k1 : ∀ e, Above n (rc.hoist e)) (k2 : ∀ es, Above n (rc.hoistArgs es))
+    (k3 : ∀ a b c d e, Above n (rc.abiEncode a b c d e))
+    (sc : ElabScope) (e : RawExpr) (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (he : e.foldConst = .ok (.call f args)) (hb : sc.funs.all (·.1 != f) = true) :
+    Above n (withReader (fun _ => sc) (hoistWith C rc e)) := by
+  have finish : Above n (selectorBody C rc f args) := by
+    have k4 := abiMarks_above C n; have k5 := captureExpr_above C n
+    unfold selectorBody; builtin_auto
+  intro _ st m out st' m' hn hr
+  change hoistWith C rc e sc st m = .ok ((out, st'), m') at hr
+  have hf : (liftM e.foldConst : ElabM RawExpr) = pure (.call f args) := by rw [he]; rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by
+    apply (FunctionTypeParserLaws.Str.startsWith_mk f.data "#bytesPrefix".data).trans
+    rcases route with rfl | rfl | rfl <;> decide
+  have hx : (f == "erc7201") = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall") = true := by
+    rcases route with rfl | rfl | rfl <;> decide
+  unfold hoistWith at hr
+  rw [hf] at hr
+  simp -zeta only [pure_bind] at hr
+  rcases route with rfl | rfl | rfl
+  all_goals
+    change run ((read >>= _) : ElabM (SProg C × RawExpr)) sc st m = _ at hr
+    rw [read_bind_run] at hr
+    simp -zeta only [hb, hp, hx, hh, hs, Bool.true_and, Bool.false_eq_true, if_false, if_true] at hr
+    exact finish sc st m out st' m' hn hr
+
+/-- Prefix extraction preserves the floor through both hoists, memory
+materialization and generated statements. These are precisely its callbacks. -/
+theorem hoistWith_bytesPrefix_above (n : Nat) (rc : ElabRec C)
+    (k1 : ∀ e, Above n (rc.hoist e)) (k2 : ∀ e, Above n (rc.abiMemBytes e))
+    (k3 : ∀ ss, Above n (rc.elabStmtsP ss))
+    (sc : ElabScope) (e : RawExpr) (f : String) (args : List RawExpr)
+    (he : e.foldConst = .ok (.call f args))
+    (hp : f.startsWith "#bytesPrefix" = true) (hb : sc.funs.all (·.1 != f) = true) :
+    Above n (withReader (fun _ => sc) (hoistWith C rc e)) := by
+  have finish : Above n (ElabAgree.HoistBytesPrefix.armRun C rc.hoist
+      rc.abiMemBytes rc.elabStmtsP f args) := by
+    unfold ElabAgree.HoistBytesPrefix.armRun
+    builtin_auto
+  intro _ st m out st' m' hn hr
+  change hoistWith C rc e sc st m = .ok ((out, st'), m') at hr
+  rw [ElabAgree.hoistWith_fold_congr C rc e (.call f args) he] at hr
+  change (hoistWith C rc (.call f args)).run sc st m = _ at hr
+  rw [ElabAgree.HoistBytesPrefix.hoistWith_bytesPrefix C rc f args sc hp hb] at hr
+  exact finish sc st m out st' m' hn hr
+
+/-- Address, enum and type-cast dispatch uses the existing exact selector,
+including shadowing and earlier-arm priority. Only the argument hoist is
+recursive; production captures retain their state and statement behavior. -/
+theorem hoistWith_conversion_above (n : Nat) (rc : ElabRec C)
+    (k1 : ∀ e, Above n (rc.hoist e))
+    (sc : ElabScope) (e : RawExpr) (f : String) (args : List RawExpr)
+    (arm : ElabAgree.Conversion.Arm) (he : e.foldConst = .ok (.call f args))
+    (hs : ElabAgree.Conversion.select C sc f args = some arm) :
+    Above n (withReader (fun _ => sc) (hoistWith C rc e)) := by
+  have finish : Above n (arm.run C rc.hoist f args) := by
+    have k2 := addressCapture_above C n
+    have k3 := enumCapture_above C n
+    have k4 := castCapture_above C n
+    cases arm <;> unfold ElabAgree.Conversion.Arm.run <;>
+      simp only [ElabAgree.Conversion.Arm.capture] <;> builtin_auto
+  intro _ st m out st' m' hn hr
+  change hoistWith C rc e sc st m = .ok ((out, st'), m') at hr
+  rw [ElabAgree.hoistWith_fold_congr C rc e (.call f args) he,
+    ElabAgree.Conversion.hoistWith_conversion C rc sc f args arm hs st m] at hr
+  exact finish sc st m out st' m' hn hr
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
