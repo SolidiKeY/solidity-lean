@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | Floor preservation of the actual named function-value decision, exact scalar and memory callback requests, and original refusal/fallthrough equations. |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | Production scalar, memory and refusal controls with context, capture, shape and memo checks. |
