@@ -62,13 +62,14 @@ theorem corresponds_bind
   · exact False.elim h.1
   · exact next _ _ h.1 s' t' h.2
 
-/-- Every reached related state must satisfy the child law at the fuel actually
-passed to `Source.loadElem`. No horizon conversion is assumed implicitly. -/
-theorem loadFields_corresponds (F : Source.Fr) (child : Child E Γ)
-    (states : StageState E Γ → Source.EMState E Γ → Prop)
-    (childLaw : ∀ n τ p, Corresponds states (fun v w => project v = some w)
-      (child n τ p) (Source.loadElem F n τ p))
-    (fuel : Nat) (τs : List Source.STy) (p : Source.SPath) (i : Nat) :
+/-- Only predecessor-fuel child laws are needed, at every reached related
+state. This is the interface for the parent's mutual fuel induction. -/
+theorem loadFields_corresponds_below (F : Source.Fr) (child : Child E Γ)
+    (states : StageState E Γ → Source.EMState E Γ → Prop) (fuel : Nat)
+    (childLaw : ∀ n, n < fuel → ∀ τ p,
+      Corresponds states (fun v w => project v = some w)
+        (child n τ p) (Source.loadElem F n τ p))
+    (τs : List Source.STy) (p : Source.SPath) (i : Nat) :
     Corresponds states (DataListRep E.layout) (loadFields child fuel τs p i)
       (Source.loadFields F fuel τs p i) := by
   induction fuel generalizing τs i with
@@ -82,11 +83,23 @@ theorem loadFields_corresponds (F : Source.Fr) (child : Child E Γ)
       exact ⟨DataListRep.nil, related⟩
     | cons τ τs =>
       simp only [loadFields, Source.loadFields]
-      apply corresponds_bind (childLaw n τ (p.go (.field i)))
+      apply corresponds_bind (childLaw n (Nat.lt_succ_self n) τ (p.go (.field i)))
       intro v w value
-      apply corresponds_bind (ih τs (i + 1))
+      apply corresponds_bind (ih
+        (fun k hk => childLaw k (Nat.lt_trans hk (Nat.lt_succ_self n))) τs (i + 1))
       intro xs ys fields s t related
       exact ⟨DataListRep.cons _ _ _ _ (DataRep.value v w value) fields, related⟩
+
+/-- The all-fuel interface is derived from the fuel-local combinator. No horizon
+conversion is assumed implicitly; each supplied law targets actual loadElem. -/
+theorem loadFields_corresponds (F : Source.Fr) (child : Child E Γ)
+    (states : StageState E Γ → Source.EMState E Γ → Prop)
+    (childLaw : ∀ n τ p, Corresponds states (fun v w => project v = some w)
+      (child n τ p) (Source.loadElem F n τ p))
+    (fuel : Nat) (τs : List Source.STy) (p : Source.SPath) (i : Nat) :
+    Corresponds states (DataListRep E.layout) (loadFields child fuel τs p i)
+      (Source.loadFields F fuel τs p i) :=
+  loadFields_corresponds_below F child states fuel (fun n _ => childLaw n) τs p i
 
 /-- An arbitrary callback failure preserves the reached state and payload,
 without executing the tail, even for a refusal or assertion. -/
@@ -97,5 +110,6 @@ theorem loadFields_child_failure (child : Child E Γ) (n : Nat)
     (loadFields child (n + 1) (τ :: τs) p i).run s = (.error failure, reached) := by
   exact sm_bind_error _ _ s reached failure h
 
+#print axioms loadFields_corresponds_below
 #print axioms loadFields_corresponds
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate.FieldCopy

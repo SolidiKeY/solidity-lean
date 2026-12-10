@@ -87,4 +87,15 @@ theorem state_transport (F : Source.Fr) (child : Child E Γ)
       ((Source.loadFields F 3 [.bool, .address false] path 5).run t).2 :=
   loadFields_corresponds F child R law 3 _ path 5 s t h
 
+/-- Transport through the heterogeneous fields needs no correspondence promise
+at the outer horizon or beyond it, as required in the parent's mutual induction. -/
+theorem bounded_state_transport (F : Source.Fr) (child : Child E Γ)
+    (R : StageState E Γ → Source.EMState E Γ → Prop)
+    (law : ∀ n, n < 3 → ∀ τ p, Corresponds R (fun v w => project v = some w)
+      (child n τ p) (Source.loadElem F n τ p))
+    (s : StageState E Γ) (t : Source.EMState E Γ) (h : R s t) :
+    R ((loadFields child 3 [.bool, .address false] path 5).run s).2
+      ((Source.loadFields F 3 [.bool, .address false] path 5).run t).2 :=
+  (loadFields_corresponds_below F child R 3 law _ path 5 s t h).2
+
 end Solidity.Examples.Lowering.Total.OperationOverflowFieldCopy
