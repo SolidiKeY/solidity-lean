@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation.Provenance
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
@@ -8,96 +9,6 @@ import Solidity.Correctness.Lowering.Total.CalleeInference
 namespace Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 open Source (Syn STy Typed Ctx)
 open CallSpellExt
-/-- Immediate raw children, in original order, including arguments hidden by `ExprX.claimed`. -/
-abbrev children := RawExpr.parts
-/-- Complete child-mode provenance, including data arguments a registered spelling never evaluates. -/
-inductive Tree : RawExpr → Type where
-  | node (e : RawExpr) (checked : Bool) (descendants : (i : Fin (children e).length) → Tree ((children e)[i])) : Tree e
-/-- Annotate every raw expression by original child path, without decoding or typing children. -/
-def Tree.decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) : Tree e :=
-  .node e (mode path) fun i => decorate mode (path ++ [i.val]) ((children e)[i])
-termination_by sizeOf e
-decreasing_by exact RawExpr.measure_sizeOf.part e _ (List.getElem_mem i.isLt)
-/-- The root mode does not determine a child's mode. -/
-def Tree.checked {e : RawExpr} : Tree e → Bool | .node _ checked _ => checked
-/-- Select one original child without traversing its descendants. -/
-def Tree.child {e : RawExpr} (t : Tree e) (i : Fin (children e).length) : Tree ((children e)[i]) := match t with | .node _ _ descendants => descendants i
-/-- The total construction records exactly the requested root mode. -/
-theorem Tree.checked_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) : (Tree.decorate mode path e).checked = mode path := by rw [Tree.decorate]; rfl
-/-- Selecting a child retains its original path and the entire child subtree. -/
-theorem Tree.child_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) (i : Fin (children e).length) :
-    (Tree.decorate mode path e).child i = Tree.decorate mode (path ++ [i.val]) ((children e)[i]) := by rw [Tree.decorate]; rfl
-/-- Syntactic wrapping changes only that operation's mode, not its children's ambient mode. -/
-def rootMode (ambient : Bool) : RawExpr → Bool
-  | .binop op .. | .opAssign op .. => match op with
-    | .addW | .subW | .mulW | .powW => false
-    | _ => ambient
-  | _ => ambient
-/-- Total raw annotation, including opaque registered data, derived from actual wrapping tags. -/
-def Tree.fromRaw (ambient : Bool) (e : RawExpr) : Tree e :=
-  .node e (rootMode ambient e) fun i => fromRaw ambient ((children e)[i])
-termination_by sizeOf e
-decreasing_by exact RawExpr.measure_sizeOf.part e _ (List.getElem_mem i.isLt)
-theorem Tree.checked_fromRaw (ambient : Bool) (e : RawExpr) :
-    (Tree.fromRaw ambient e).checked = rootMode ambient e := by rw [Tree.fromRaw]; rfl
-/-- A wrapping parent's flag never replaces the inherited mode used to annotate its child. -/
-theorem Tree.child_fromRaw (ambient : Bool) (e : RawExpr) (i : Fin (children e).length) :
-    (Tree.fromRaw ambient e).child i = Tree.fromRaw ambient ((children e)[i]) := by rw [Tree.fromRaw]; rfl
-/-- Query original raw paths, including children hidden by registered spellings. -/
-def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
-  | [] => some ⟨e, t⟩
-  | i :: path => if h : i < (children e).length then (t.child ⟨i, h⟩).at path else none
-/-- Nested raw occurrence queries retain the entire selected provenance tree. -/
-theorem Tree.at_append {e} (t : Tree e) (p q : List Nat) :
-    t.at (p ++ q) = t.at p >>= fun child => child.2.at q := by
-  induction p generalizing e with
-  | nil => rfl
-  | cons i p ih =>
-    simp only [List.cons_append, Tree.at]
-    split <;> simp_all
-/-- An actual raw child keeps its entire syntax-derived subtree at every suffix. -/
-theorem Tree.fromRaw_at_child {raw child : RawExpr} (ambient : Bool)
-    {i : Nat} (slot : (children raw)[i]? = some child) (suffix : List Nat) :
-    (Tree.fromRaw ambient raw).at (i :: suffix) =
-      (Tree.fromRaw ambient child).at suffix := by
-  obtain ⟨hi, he⟩ := List.getElem?_eq_some_iff.mp slot
-  rw [Tree.at, dif_pos hi, Tree.child_fromRaw]
-  exact congrArg (fun raw => (Tree.fromRaw ambient raw).at suffix) he
-/-- A local placement certifies real raw and typed occurrences and their root mode.
-Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
-Compose still supplies the actual child producer, context and inference equations. -/
-structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E Δ τ)
-    (child : AnnotatedExpr.Expr E Δ σ) extends AnnotatedExpr.ChildLink root child where
-  rawPath : List Nat
-  original : RawExpr
-  tree : Tree original
-  origin : raw.at rawPath = some ⟨original, tree⟩
-  checked : child.mode [] = tree.checked
-/-- Compose actual child placements, retaining the grandchild's entire annotation.
-This transports established occurrences, not an assumed raw/spelled semantic relation. -/
-def Placement.compose {e E Δ τ σ ρ} {raw : Tree e}
-    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
-    {grandchild : AnnotatedExpr.Expr E Δ ρ} (outer : Placement raw root child)
-    (inner : Placement outer.tree child grandchild) : Placement raw root grandchild where
-  path := outer.path ++ inner.path
-  occurrence := (AnnotatedExpr.Expr.at_after outer.occurrence inner.path).trans inner.occurrence
-  rawPath := outer.rawPath ++ inner.rawPath
-  original := inner.original
-  tree := inner.tree
-  origin := by rw [Tree.at_append, outer.origin]; exact inner.origin
-  checked := inner.checked
-/-- Raw and resolved paths concatenate independently; conversions need not occur in raw syntax. -/
-theorem Placement.compose_paths {e E Δ τ σ ρ} {raw : Tree e}
-    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
-    {grandchild : AnnotatedExpr.Expr E Δ ρ} (outer : Placement raw root child)
-    (inner : Placement outer.tree child grandchild) :
-    (outer.compose inner).path = outer.path ++ inner.path ∧
-      (outer.compose inner).rawPath = outer.rawPath ++ inner.rawPath := ⟨rfl, rfl⟩
-/-- Preserve both complete trees and the exact result equation of an unchanged producer. -/
-def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) : Except String (Σ out, { ts : Tree e × Tree out // producer e = .ok out }) :=
-  match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
-theorem Tree.produce_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) :
-    (t.produce producer m).map Sigma.fst = producer e := by unfold Tree.produce; generalize h : producer e = result; cases result <;> rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
@@ -146,6 +57,85 @@ theorem named_selected_subtrees (ambient : Bool) (f : String)
     rw [Tree.fromRaw_at_child ambient selected, Tree.fromRaw_at_child ambient original]
     exact congrArg (fun value : Option RawExpr =>
       (Tree.fromRaw ambient (value.getD (.num 0))).at suffix) lookup
+/-- Transport an established original placement into an actual selected declaration slot.
+Repeated selections may share the same origin; this is before recursive callbacks. -/
+def Placement.namedSelected {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.named f ns args)) root child)
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i) (pathEq : inner.rawPath = i :: suffix) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: suffix
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [selected] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).trans found
+  checked := inner.checked
+/-- A missing zipped value selects the separate synthetic-zero provenance tree.
+The selected placement gains a declaration prefix, never a fictional original argument. -/
+def Placement.namedDefault {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.num 0)) root child)
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [missing] at subtrees
+    exact (subtrees inner.rawPath).trans inner.origin
+  checked := inner.checked
+/-- Transport a selected child's placement back to its actual first-match named origin.
+This is pre-recursion selection only; a synthetic default has no original occurrence. -/
+def Placement.namedOriginal {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child)
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i) (pathEq : inner.rawPath = j :: suffix) :
+    Placement (Tree.fromRaw ambient (.named f ns args)) root child where
+  toChildLink := inner.toChildLink
+  rawPath := i :: suffix
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [selected] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).symm.trans found
+  checked := inner.checked
+/-- Total pre-recursion source transport: actual origins remain in the named tree;
+missing zipped values retain a separate synthetic-zero tree instead of a fictional origin. -/
+def Placement.namedSource {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child)
+    {j : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (pathEq : inner.rawPath = j :: suffix) :
+    Placement (Tree.fromRaw ambient (.named f ns args)) root child ⊕
+      Placement (Tree.fromRaw ambient (.num 0)) root child := by
+  cases origin : namedOrigin key ns args with
+  | some i => exact .inl (inner.namedOriginal keyAt origin pathEq)
+  | none =>
+    refine .inr {
+      toChildLink := inner.toChildLink
+      rawPath := suffix
+      original := inner.original
+      tree := inner.tree
+      checked := inner.checked
+      origin := ?_ }
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [origin] at subtrees
+    have found := inner.origin
+    rw [pathEq] at found
+    exact (subtrees suffix).symm.trans found
 /-- Reordered or repeated origins retain their entire original mode subtree.
 Synthetic arguments have an explicit mode, rather than borrowing a missing child's mode. -/
 def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) : AnnotatedExpr.Mode :=
@@ -153,6 +143,246 @@ def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) 
 /-- Named selection preserves the mode at every descendant of the selected original. -/
 theorem namedMode_some (m : AnnotatedExpr.Mode) (b : Bool) (i : Nat) (path : List Nat) :
     namedMode m b (some i) path = m (i :: path) := rfl
+/-- Syntax-derived named modes are constructed from the actual selected raw subtrees.
+This covers every suffix and synthetic default, before recursive callbacks run. -/
+theorem named_selected_modes (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) (j : Nat) (key : String) (keyAt : ps[j]? = some key) :
+    ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient).child j =
+      namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient) ambient (namedOrigin key ns args) := by
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | some i =>
+    simp only [origin] at subtrees
+    funext suffix
+    exact congrArg (fun query : Option (Σ raw, Tree raw) =>
+      (query.map (fun child => child.2.checked)).getD ambient) (subtrees suffix)
+  | none =>
+    simp only [origin] at subtrees
+    funext suffix
+    change ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient) (j :: suffix) = ambient
+    unfold Tree.mode
+    rw [subtrees suffix]
+    cases suffix with
+    | nil =>
+      change (Tree.fromRaw ambient (.num 0)).checked = ambient
+      exact Tree.checked_fromRaw ambient (.num 0)
+    | cons i suffix =>
+      simp only [Tree.at, children, RawExpr.parts, List.length_nil, Nat.not_lt_zero, ↓reduceDIte,
+        Option.map_none, Option.getD_none]
+/-- Construct the entire selected raw call mode from declaration positions and original
+named provenance; synthetic values and absent selected slots use the ambient flag. -/
+def namedCallMode (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) : AnnotatedExpr.Mode
+  | [] => ambient
+  | j :: suffix => match ps[j]? with
+    | none => ambient
+    | some key => namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient)
+        ambient (namedOrigin key ns args) suffix
+/-- Actual declaration-position origins extended to every suffix. The generated call
+root, synthetic zero arguments and absent declaration positions have no original path. -/
+def namedOrigins (ns : List String) (args : List RawExpr) (ps : List String) :
+    List Nat → Option (List Nat)
+  | [] => none
+  | j :: suffix => (ps[j]?).bind fun key => (namedOrigin key ns args).map (· :: suffix)
+/-- A successful named-origin query transports the actual complete subtree query.
+This includes descendant suffixes and repeated selections, before any callbacks. -/
+theorem namedOrigins_at (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (path origin : List Nat)
+    (mapped : namedOrigins ns args ps path = some origin) :
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at path =
+      (Tree.fromRaw ambient (.named f ns args)).at origin := by
+  cases path with
+  | nil => simp [namedOrigins] at mapped
+  | cons j suffix =>
+    cases keyAt : ps[j]? with
+    | none => simp [namedOrigins, keyAt] at mapped
+    | some key =>
+      cases selected : namedOrigin key ns args with
+      | none => simp [namedOrigins, keyAt, selected] at mapped
+      | some i =>
+        have equal : i :: suffix = origin := by
+          simpa [namedOrigins, keyAt, selected] using mapped
+        subst origin
+        have same := named_selected_subtrees ambient f ns args ps j key keyAt
+        simp only [selected] at same
+        exact same suffix
+/-- Route an entire selected argument subtree through its actual first-match origin,
+or through synthetic zero when no zipped value exists. Arbitrary child routing and
+fallback flags survive, including missing descendants. This is pre-recursion only. -/
+theorem named_selected_routeMode (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key)
+    (origins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode) :
+    let selected := Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))
+    match namedOrigin key ns args with
+    | some i => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.named f ns args)).routeMode
+          (fun path => (origins path).map (i :: ·)) fallback
+    | none => selected.routeMode (fun path => (origins path).map (j :: ·)) fallback =
+        (Tree.fromRaw ambient (.num 0)).routeMode origins fallback := by
+  dsimp only
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | none =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+  | some i =>
+    simp only [origin] at subtrees ⊢
+    apply Tree.routeMode_congr_queries
+    intro path
+    cases routed : origins path with
+    | none => rfl
+    | some suffix => exact subtrees suffix
+
+/-- Re-express an established original placement using the selected subtree's routed
+mode. The entire typed child and raw subtree survive; first-match selection supplies
+the mode equality rather than an independently assumed descendant-mode equation. -/
+def Placement.namedSelectedRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j i : Nat} {key : String} {suffix : List Nat} (keyAt : ps[j]? = some key)
+    (selected : namedOrigin key ns args = some i)
+    (inner : Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.named f ns args)).routeMode
+        (fun path => (origins path).map (i :: ·)) fallback)) child)
+    (pathEq : inner.rawPath = i :: suffix) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [selected] at modes
+  rw [modes]
+  exact inner.namedSelected keyAt selected pathEq
+
+/-- A synthetic-zero placement likewise retains its complete typed child when routed
+through the selected call. No original named occurrence is invented for the default. -/
+def Placement.namedDefaultRouted {ambient f ns args ps E Δ τ σ}
+    (root : Source.RExpr E Δ τ) (origins : List Nat → Option (List Nat))
+    (fallback : AnnotatedExpr.Mode) {child : AnnotatedExpr.Expr E Δ σ}
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none)
+    (inner : Placement (Tree.fromRaw ambient (.num 0))
+      (AnnotatedExpr.Expr.mk root ((Tree.fromRaw ambient (.num 0)).routeMode origins fallback)) child) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root
+        ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+          (fun path => (origins path).map (j :: ·)) fallback)) child := by
+  have modes := named_selected_routeMode ambient f ns args ps j key keyAt origins fallback
+  simp only [missing] at modes
+  rw [modes]
+  exact inner.namedDefault keyAt missing
+
+/-- Construct an original named placement from an actual typed child and a selected
+raw lookup. The original lookup is derived from first-match selection, not assumed. -/
+def Placement.ofNamedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (fallback : AnnotatedExpr.Mode)
+    (selectedPath rawPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (mapped : namedOrigins ns args ps selectedPath = some rawPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) fallback
+    Placement (Tree.fromRaw ambient (.named f ns args))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) :=
+  Placement.ofRouted link _ subtree _ fallback rawPath (by simp [selected, mapped])
+    ((namedOrigins_at ambient f ns args ps selectedPath rawPath mapped).symm.trans found)
+
+/-- The selected mode is routed from actual first-match origins, with ambient fallback
+for generated/default/absent paths. No uniqueness or raw argument typing is required. -/
+theorem namedCallMode_route (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    namedCallMode ambient f ns args ps =
+      (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) := by
+  funext path
+  cases path with
+  | nil => rfl
+  | cons j suffix =>
+    cases position : ps[j]? with
+    | none => simp [namedCallMode, namedOrigins, Tree.routeMode, position]
+    | some key =>
+      cases origin : namedOrigin key ns args <;>
+        simp [namedCallMode, namedOrigins, Tree.routeMode, position, origin,
+          namedMode, Tree.mode, AnnotatedExpr.Mode.child]
+/-- The constructed mode is exactly the complete pre-recursion selected-call mode,
+including nonexistent paths. No callback or resolved expression is substituted. -/
+theorem namedCallMode_eq (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) :
+    namedCallMode ambient f ns args ps =
+      (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
+  funext path
+  cases path with
+  | nil =>
+    change ambient = (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).checked
+    rw [Tree.checked_fromRaw]; rfl
+  | cons j suffix =>
+    cases position : ps[j]? with
+    | some key =>
+      simp only [namedCallMode, position]
+      exact (congrFun (named_selected_modes ambient f ns args ps j key position) suffix).symm
+    | none =>
+      have bound : ¬ j < ps.length := by
+        intro h
+        simp [h] at position
+      simp [namedCallMode, Tree.mode, Tree.at, children, RawExpr.parts, namedSelections, bound]
+/-- Complete routed original modes equal the actual selected raw call's modes,
+including repeated first matches and missing zipped values; callbacks have not run. -/
+theorem namedOrigins_selected_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode (namedOrigins ns args ps) (fun _ => ambient) =
+      (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient := by
+  rw [← namedCallMode_route, namedCallMode_eq]
+/-- A second occurrence map composes with actual named selections without losing
+complete descendant modes. Synthetic defaults, generated roots and absent paths keep
+ambient fallback. This is pre-recursion routing, not a typing or callback theorem. -/
+theorem namedOrigins_route_mode (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) (selectedOrigins : List Nat → Option (List Nat)) :
+    (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient) =
+    (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).routeMode
+      selectedOrigins (fun _ => ambient) := by
+  funext path
+  cases mapped : selectedOrigins path with
+  | none => simp [Tree.routeMode, mapped]
+  | some selected =>
+    have same := congrFun (namedOrigins_selected_mode ambient f ns args ps) selected
+    cases origin : namedOrigins ns args ps selected <;>
+      simpa [Tree.routeMode, Tree.mode, mapped, origin] using same
+
+/-- Routed placement in the actual selected tree also covers synthetic defaults.
+Its mode is constructed through original named routing, but no original occurrence is
+invented for a generated zero. `namedSource` can retain that separate provenance. -/
+def Placement.ofNamedSelectedRouted {ambient f ns args ps E Δ τ σ original}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : AnnotatedExpr.ChildLink root child) (subtree : Tree original)
+    (selectedOrigins : List Nat → Option (List Nat)) (selectedPath : List Nat)
+    (selected : selectedOrigins link.path = some selectedPath)
+    (found : (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).at
+      selectedPath = some ⟨original, subtree⟩) :
+    let mode := (Tree.fromRaw ambient (.named f ns args)).routeMode
+      (fun path => (selectedOrigins path).bind (namedOrigins ns args ps)) (fun _ => ambient)
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)))
+      (AnnotatedExpr.Expr.mk root.term mode) (AnnotatedExpr.Expr.mk child.term (mode.at link.path)) := by
+  dsimp only
+  rw [namedOrigins_route_mode]
+  exact Placement.ofRouted link _ subtree selectedOrigins (fun _ => ambient) selectedPath selected found
+
+/-- The whole selected raw provenance tree is constructed from original named modes,
+retaining repeated origins and synthetic zeros before any recursive callback. -/
+theorem namedCallMode_decorate (ambient : Bool) (f : String) (ns : List String)
+    (args : List RawExpr) (ps : List String) :
+    Tree.decorate (namedCallMode ambient f ns args ps) []
+      (.call f ((namedSelections ns args ps).map Prod.snd)) =
+        Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd)) := by
+  rw [namedCallMode_eq]
+  exact Tree.decorate_mode _ ambient
 /-- Reuse the producer callback exposed by Normalize; no second guard implementation. -/
 def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr :=
   SuccessfulExpr.Normalize.orderNamedStep funs
@@ -192,61 +422,175 @@ theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String
         throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
       rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
   simp only [namedSelections_values]; rfl
-private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
-  let g := Nat.gcd a.num.natAbs a.den
-  have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
-  have hd : ((a.den / g : Nat) : Int) * g = a.den := by
-    simpa only [Int.natCast_mul] using congrArg (fun k : Nat => (k : Int)) (Nat.div_mul_cancel (Nat.gcd_dvd_right a.num.natAbs a.den))
-  change a.num / (g : Int) * (a.den : Int) = a.num * ((a.den / g : Nat) : Int)
-  calc
-    _ = a.num / (g : Int) * (((a.den / g : Nat) : Int) * g) := congrArg (fun z : Int => a.num / (g : Int) * z) hd.symm
-    _ = (a.num / (g : Int) * g) * ((a.den / g : Nat) : Int) := by ac_rfl
-    _ = _ := congrArg (fun z : Int => z * ((a.den / g : Nat) : Int)) hn
-private theorem reduce_coprime (a : Source.Q) : Nat.gcd a.reduce.num.natAbs a.reduce.den = 1 := by
-  have hn : (Nat.gcd a.num.natAbs a.den : Int) ∣ a.num := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
-  simp only [Source.Q.reduce, Int.natAbs_ediv_of_dvd hn, Int.natAbs_natCast]
-  exact Nat.gcd_div_gcd_div_gcd_of_pos_right a.den_pos
-/-- Actual Source bounded reduction preserves rational value and yields coprime fields; no bound is assumed away. -/
-theorem bounded_normalform {a q : Source.Q} (h : a.bounded = some q) : q.Eqv a ∧ Nat.gcd q.num.natAbs q.den = 1 := by
-  unfold Source.Q.bounded at h; dsimp only at h; split at h
-  · cases Option.some.inj h; exact ⟨reduce_eqv a, reduce_coprime a⟩
-  · cases h
-private theorem integer_normalform (q : Source.Q) (k : Int) (hc : Nat.gcd q.num.natAbs q.den = 1)
-    (hn : q.num = k * q.den) : q = Source.Q.ofInt k := by
-  have hd : q.den ∣ q.num.natAbs := Int.ofNat_dvd_left.mp ⟨k, by rw [hn, Int.mul_comm]⟩
-  have hd1 : q.den = 1 := (Nat.gcd_eq_right_iff_dvd.mpr hd).symm.trans hc
-  cases q with
-  | mk num den pos => dsimp at hd1 hn; subst den; simp at hn; subst num; rfl
-/-- An integral pre-reduction rational has exactly the canonical integer result on actual Source success.
-Compose still derives the numerator equation from its original spelling and whole-fold receipt. -/
-theorem bounded_integer {a q : Source.Q} {k : Int} (h : a.bounded = some q)
-    (integer : a.num = k * a.den) : q = Source.Q.ofInt k := by
-  obtain ⟨eqv, coprime⟩ := bounded_normalform h
-  apply integer_normalform q k coprime
-  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
-  calc
-    q.num * (a.den : Int) = a.num * (q.den : Int) := eqv
-    _ = (k * (q.den : Int)) * (a.den : Int) := by rw [integer]; ac_rfl
-/-- Actual inferred folded literal; no separate child typing is required. -/
-structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) where
-  source : Syn .expr
-  value : Source.Q
-  typed : Typed Γ source (.rational value)
-  spelling : ExprX T R out source
-  inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
-  resolved : typed.toR = .const value
-/-- The actual literal branch has a complete Source-compatible constant computation. -/
-theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
-    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
-    (AnnotatedExpr.Expr.mk l.typed.toR m).eval G F (n + 1) p known = pure (.const l.value) := by
-  unfold AnnotatedExpr.Expr.eval AnnotatedExpr.Expr.erase; rw [l.resolved]; cases known <;> rfl
-/-- Whole-expression folding either preserves the input or constructs its actual literal.
-The original tree remains available via Tree.produce; this never replays fractional children. -/
-theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
-    out = e ∨ Nonempty (Literal T R Γ out) := (ElabHoist.foldConst_same_or_lit e out run).imp id fun h => by
-  unfold RawExpr.isLit at h; split at h <;> cases h <;>
-    exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
+/-- Named-struct selection invokes its real callback at the original state, then passes
+that callback's complete output and returned states to the annotated continuation. -/
+theorem Tree.hoistSyntax_named_bind_run {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo >>= fun (((program, out), st'), memo') =>
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc st' memo') := by
+  rw [Tree.hoistSyntax_bind_run, named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- Successful annotated named hoisting recovers the original guards and the selected
+callback receipt, with the continuation at its actual returned context and memo. -/
+theorem Tree.hoistSyntax_named_bind_ok_iff {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (sc : ElabScope) (st final : ECtx × Nat) (memo finalMemo : CallMemo) (value : α) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+        .ok ((value, final), finalMemo) ↔
+      let fs := (C.structFields f).map Prod.fst
+      fs.isEmpty = false ∧ (ns.length == fs.length && fs.all ns.contains) = true ∧
+        (ns != fs && args.any (·.hasIncDec)) = false ∧
+        ∃ program out middle middleMemo,
+          rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd)) sc st memo =
+            .ok (((program, out), middle), middleMemo) ∧
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+            .ok ((value, final), finalMemo) := by
+  rw [Tree.hoistSyntax_bind_ok_iff]
+  simp only [namedSelections_values]
+  constructor
+  · rintro ⟨program, out, middle, middleMemo, producer, continuation⟩
+    rcases (SuccessfulExpr.named_run C rc f ns args sc st middle memo middleMemo
+      (program, out)).mp producer with ⟨nonempty, names, effects, callback⟩
+    exact ⟨nonempty, names, effects, program, out, middle, middleMemo, callback, continuation⟩
+  · rintro ⟨nonempty, names, effects, program, out, middle, middleMemo, callback, continuation⟩
+    exact ⟨program, out, middle, middleMemo,
+      (SuccessfulExpr.named_run C rc f ns args sc st middle memo middleMemo
+        (program, out)).mpr ⟨nonempty, names, effects, callback⟩, continuation⟩
+/-- Once the original named guards pass, failure is exactly a selected callback failure
+or a continuation failure after its actual successful returned state and memo. -/
+theorem Tree.hoistSyntax_named_bind_error_iff {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (msg : String) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo = .error msg ↔
+      let selected := .call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd)
+      rc.hoist selected sc st memo = .error msg ∨
+        ∃ program out middle middleMemo,
+          rc.hoist selected sc st memo = .ok (((program, out), middle), middleMemo) ∧
+          next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo = .error msg := by
+  rw [Tree.hoistSyntax_bind_error_iff]
+  simp only [named_struct_eq, nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+/-- Under the actual named guards, only the selected call's callback run must agree.
+The equation preserves synthetic defaults, repeated origins and returned context/memo. -/
+theorem Tree.hoistSyntax_named_callback_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next program out) sc st memo := by
+  rw [Tree.hoistSyntax_named_bind_run C rc f ns args t ambient next nonempty names effects,
+    Tree.hoistSyntax_named_bind_run C rc' f ns args t ambient next nonempty names effects, callback]
+/-- Continuations need agree only after actual successful selected callback runs.
+Callback failure is retained, and returned context/counter/memo are never replaced
+by the caller's state. This is a local sequencing rule, not callback correctness. -/
+theorem Tree.hoistSyntax_named_continuation_congr {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc ambient; next' program out) sc st memo := by
+  apply Tree.hoistSyntax_continuation_congr t C rc ambient next next' sc st memo
+  intro program out middle middleMemo run
+  apply agree program out middle middleMemo
+  rw [named_struct_eq] at run
+  simpa only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind] using run
+/-- Replace both the selected callback and its continuation using only the actual
+selected run and its successful returned states. Unselected callback behavior and
+unreached continuation states need not agree; original named guards remain intact. -/
+theorem Tree.hoistSyntax_named_bind_congr {α} (C : Contract) [FreshNames] (rc rc' : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next next' : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo = rc'.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+      sc st memo)
+    (agree : ∀ program out middle middleMemo,
+      rc.hoist (.call f ((namedSelections ns args ((C.structFields f).map Prod.fst)).map Prod.snd))
+        sc st memo = .ok (((program, out), middle), middleMemo) →
+      next program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo =
+        next' program ⟨out, (t, Tree.fromRaw ambient out)⟩ sc middle middleMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      (do let (program, out) ← t.hoistSyntax C rc' ambient; next' program out) sc st memo :=
+  (Tree.hoistSyntax_named_continuation_congr C rc f ns args t ambient next next'
+    nonempty names effects sc st memo agree).trans
+    (Tree.hoistSyntax_named_callback_congr C rc rc' f ns args t ambient next'
+      nonempty names effects sc st memo callback)
+
+/-- The original argument effect guard refuses before selection's callback or continuation.
+Effects in omitted zipped arguments are still part of this unchanged producer guard. -/
+theorem Tree.hoistSyntax_named_effect_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): an argument with an effect, out of the members' order" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, effects, Bool.false_eq_true, reduceIte, pure_bind]
+  rfl
+/-- The empty declaration guard refuses before inspecting names, effects or callbacks. -/
+theorem Tree.hoistSyntax_named_empty_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (empty : ((C.structFields f).map Prod.fst).isEmpty = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}): {f} is not a struct or a function declared before this one" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [empty, reduceIte]
+  rfl
+/-- Invalid original names refuse before the effect-order guard and every callback. -/
+theorem Tree.hoistSyntax_named_names_error {α} (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (t : Tree (.named f ns args))
+    (ambient : Bool) (next : SProg C → (Σ out, Tree (.named f ns args) × Tree out) → ElabM α)
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = false)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; next program out) sc st memo =
+      .error s!"{f}(\{…}) names each member of {f} once: {(C.structFields f).map Prod.fst}" := by
+  apply Tree.hoistSyntax_bind_error
+  rw [named_struct_eq]
+  simp only [nonempty, names, Bool.false_eq_true, reduceIte]
+  rfl
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
@@ -288,6 +632,52 @@ def Registered.inferSyntax (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : St
 theorem Registered.inferSyntax_isSome (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) :
     (Registered.inferSyntax T R Γ f args n ambient).isSome = (R.lookup f).any (fun c => (c.spell args).any (fun s => (Typed.inferN n Γ s).isSome)) := by
   simp only [Registered.inferSyntax, Option.isSome_map, Registered.infer_isSome]
+/-- The legacy inference API can construct the same complete registered record from
+syntax-derived raw modes. This equates chosen derivations and provenance, not resolved placement. -/
+theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) (ambient fallback : Bool) :
+    (Registered.inferSyntax T R Γ f args n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n ((Tree.fromRaw ambient (.call f args)).mode fallback)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.decorate_mode]
+/-- Actual selected-call inference retains the complete record when its raw modes
+are constructed from original named provenance. This is pre-recursion selection,
+not admission of the original named form or resolved semantic mode placement. -/
+theorem Registered.inferSyntax_named_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (ns : List String) (args : List RawExpr) (ps : List String)
+    (n : Nat) (ambient : Bool) :
+    let selected := (namedSelections ns args ps).map Prod.snd
+    (Registered.inferSyntax T R Γ f selected n ambient).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) =
+      (Registered.infer T R Γ f selected n (namedCallMode ambient f ns args ps)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f selected τ)) := by
+  dsimp only
+  rw [namedCallMode_eq]
+  exact Registered.inferSyntax_records T R Γ f _ n ambient ambient
+/-- Unchecked ambient inference preserves the entire legacy registered record,
+including raw provenance and the chosen derivation, after removing certificate wrappers. -/
+theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) :
+    (Registered.inferSyntax T R Γ f args n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.fromRaw_false (.call f args) []]
 /-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
 theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
@@ -304,6 +694,210 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- An actual first-match local lookup constructs both registered derivations across a
+nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
+theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+    (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.local (.there (Source.Idx.ofGet? Γ.tys i slot)), m⟩⟩ :
+        Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) := by
+  have before : Γ.resolve x = some (.loc i) := by
+    simp [Ctx.resolve, Source.Env.resolve, index]
+  have after : (Γ.push fresh σ).resolve x = some (.loc (i + 1)) := by
+    simp [Ctx.resolve, Ctx.push, Source.Env.resolve, List.idxOf?_cons,
+      distinct, Ne.symm distinct, index]
+  have shifted : (Γ.push fresh σ).tys[i + 1]? = some τ := by
+    simpa [Ctx.push, Ctx.tys] using slot
+  constructor
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc before slot) _ m
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc after shifted) _ m
+/-- Join the actual registered local derivations to complete evaluation transport.
+Inference fuel is independent of every runtime horizon; no successful evaluation is assumed. -/
+theorem Registered.infer_local_push_eval {T R} {Γ : Source.Ctx} {f raw entry x fresh τ σ i n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (distinct : x ≠ fresh) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ,
+    ∃ after : AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R (Γ.push fresh σ) f raw (n + 1) ambient).map
+        (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env (σ :: Γ.tys) ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (extra : Source.Val Γ.env.layout σ) (locals : Source.Locals Γ.env.layout Γ.tys)
+        (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (.cons extra locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (.cons extra result.2.1, result.2.2)) := by
+  obtain ⟨before, after⟩ := Registered.infer_local_push (T := T) (n := n) (σ := σ)
+    selected spelled index slot distinct ambient m
+  refine ⟨_, _, before, after, ?_⟩
+  intro G F fuel p known extra locals state
+  exact AnnotatedExpr.Expr.eval_local_cons (Source.Idx.ofGet? Γ.tys i slot)
+    m G F fuel p known extra locals state
+private theorem index_context_heq {left right : Source.RCtx} {i j τ}
+    (contexts : left = right) (positions : i = j)
+    (a : left[i]? = some τ) (b : right[j]? = some τ) :
+    HEq (Source.Idx.ofGet? left i a) (Source.Idx.ofGet? right j b) := by
+  cases contexts; cases positions; rfl
+private theorem prefix_get_index {Γ τ} (types : Source.RCtx) (i : Nat)
+    (slot : Γ[i]? = some τ) :
+    ∃ shifted : (types ++ Γ)[types.length + i]? = some τ,
+      Source.Idx.ofGet? (types ++ Γ) (types.length + i) shifted =
+        AnnotatedExpr.prefixIndex types (Source.Idx.ofGet? Γ i slot) := by
+  induction types with
+  | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add, AnnotatedExpr.prefixIndex]; exact ⟨slot, trivial⟩
+  | cons ty rest ih =>
+    obtain ⟨shifted, same⟩ := ih
+    have next : ((ty :: rest) ++ Γ)[(ty :: rest).length + i]? = some τ := by
+      simpa only [List.cons_append, List.length_cons, Nat.succ_add, List.getElem?_cons_succ] using shifted
+    refine ⟨next, ?_⟩
+    simpa only [List.cons_append, List.length_cons, Nat.succ_add, Source.Idx.ofGet?,
+      AnnotatedExpr.prefixIndex] using congrArg Source.Idx.there same
+/-- Actual registered name inference across an arbitrary prefix that misses this name.
+The heterogeneous equality records the real context-type transport; raw arguments stay opaque. -/
+theorem Registered.infer_local_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (added.map Prod.snd) (Source.Idx.ofGet? Γ.tys i slot)) := by
+  dsimp only
+  have found : ((added ++ Γ.locals).map Prod.fst).idxOf? x = some (added.length + i) := by
+    induction added with
+    | nil => simpa using index
+    | cons binding rest ih =>
+      have different := miss binding (by simp)
+      have tail := ih (fun b hb => miss b (by simp [hb]))
+      simp only [List.cons_append, List.map_cons, List.idxOf?_cons,
+        show (binding.1 == x) = false from by simpa using different, Bool.false_eq_true,
+        if_false, tail, Option.map_some, List.length_cons, Nat.succ_add]
+  obtain ⟨shifted, same⟩ := prefix_get_index (added.map Prod.snd) i slot
+  have nextSlot : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys[added.length + i]? = some τ := by
+    simpa [Ctx.tys, List.map_append] using shifted
+  have resolved : ({Γ with locals := added ++ Γ.locals} : Source.Ctx).resolve x = some (.loc (added.length + i)) := by
+    simp only [Ctx.resolve, Source.Env.resolve, found]
+  refine ⟨Source.Idx.ofGet? _ _ nextSlot, ?_, ?_⟩
+  · rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved nextSlot) _ m
+  · exact (index_context_heq (by simp [Ctx.tys]) (by simp) nextSlot shifted).trans (heq_of_eq same)
+/-- A first matching added binding shadows the old context and every later duplicate.
+Only the earlier bindings must miss the name; inference retains the actual chosen local. -/
+theorem Registered.infer_local_shadow_prefix {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ idx : Source.Idx next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, ⟨.local idx, m⟩⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      HEq idx (AnnotatedExpr.prefixIndex (earlier.map Prod.snd)
+        (Source.Idx.here : Source.Idx (τ :: (later ++ Γ.locals).map Prod.snd) τ)) := by
+  exact Registered.infer_local_prefix (i := 0) (Γ := {Γ with locals := (x, τ) :: (later ++ Γ.locals)})
+    earlier selected spelled (by simp [List.idxOf?_cons]) rfl miss ambient m
+/-- Install an ordered typed value prefix in the actual extended named context. -/
+def namedPrefixLocals (Γ : Source.Ctx) (added : List (String × Source.STy))
+    (values : Source.Locals Γ.env.layout (added.map Prod.snd)) (locals : Source.Locals Γ.env.layout Γ.tys) :
+    Source.Locals Γ.env.layout ({Γ with locals := added ++ Γ.locals} : Source.Ctx).tys :=
+  cast (congrArg (Source.Locals Γ.env.layout) (by simp [Ctx.tys])) (AnnotatedExpr.prefixLocals values locals)
+private theorem local_prefix_cast {E Γ Δ types τ} (contexts : Δ = types ++ Γ)
+    (i : Source.Idx Γ τ) (j : Source.Idx Δ τ) (same : HEq j (AnnotatedExpr.prefixIndex types i))
+    (m : AnnotatedExpr.Mode) (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (values : Source.Locals E.layout types) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((AnnotatedExpr.Expr.mk (.local j) m).eval G F fuel p known).run
+        (cast (congrArg (Source.Locals E.layout) contexts.symm) (AnnotatedExpr.prefixLocals values locals), state) =
+      let result := ((AnnotatedExpr.Expr.mk (.local i) m).eval G F fuel p known).run (locals, state)
+      (result.1, (cast (congrArg (Source.Locals E.layout) contexts.symm)
+        (AnnotatedExpr.prefixLocals values result.2.1), result.2.2)) := by
+  cases contexts
+  cases eq_of_heq same
+  exact AnnotatedExpr.Expr.eval_local_prefix i m G F fuel p known values locals state
+/-- Actual registered prefix inference joined to full evaluation with the real locals cast.
+Static inference fuel and every runtime horizon remain independent. -/
+theorem Registered.infer_local_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ i n}
+    (added : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (index : (Γ.locals.map Prod.fst).idxOf? x = some i) (slot : Γ.tys[i]? = some τ)
+    (miss : ∀ binding ∈ added, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let next : Source.Ctx := {Γ with locals := added ++ Γ.locals}
+    ∃ before : AnnotatedExpr.Expr Γ.env Γ.tys τ, ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, before⟩ : Σ ty, AnnotatedExpr.Expr Γ.env Γ.tys ty) ∧
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (added.map Prod.snd))
+        (locals : Source.Locals Γ.env.layout Γ.tys) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals Γ added values locals, state) =
+          let result := (before.eval G F fuel p known).run (locals, state)
+          (result.1, (namedPrefixLocals Γ added values result.2.1, result.2.2)) := by
+  obtain ⟨idx, inferred, aligned⟩ := Registered.infer_local_prefix (T := T) (n := n)
+    added selected spelled index slot miss ambient m
+  refine ⟨⟨.local (Source.Idx.ofGet? Γ.tys i slot), m⟩, ⟨.local idx, m⟩, ?_, inferred, ?_⟩
+  · have resolved : Γ.resolve x = some (.loc i) := by simp [Ctx.resolve, Source.Env.resolve, index]
+    rw [Registered.inferSyntax_annotate]
+    exact infer_project selected spelled (ArgumentInference.inferN_loc resolved slot) _ m
+  · intro G F fuel p known values locals state
+    exact local_prefix_cast (by simp [Ctx.tys]) _ idx aligned m G F fuel p known values locals state
+/-- Join first-match shadowing to the complete selected-local action, including refusal.
+The comparison reads the new binding, never the shadowed binding in the old context. -/
+theorem Registered.infer_local_shadow_prefix_eval {T R} {Γ : Source.Ctx} {f raw entry x τ n}
+    (earlier later : List (String × Source.STy))
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.ident x))
+    (miss : ∀ binding ∈ earlier, binding.1 ≠ x) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+    let next : Source.Ctx := {Γ with locals := earlier ++ (x, τ) :: (later ++ Γ.locals)}
+    ∃ after : AnnotatedExpr.Expr Γ.env next.tys τ,
+      (Registered.inferSyntax T R next f raw (n + 1) ambient).map
+          (fun ⟨ty, r⟩ => ⟨ty, r.val.annotate m⟩) =
+        some (⟨τ, after⟩ : Σ ty, AnnotatedExpr.Expr Γ.env next.tys ty) ∧
+      ∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (p : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (values : Source.Locals Γ.env.layout (earlier.map Prod.snd))
+        (value : Source.Val Γ.env.layout τ)
+        (locals : Source.Locals Γ.env.layout ((later ++ Γ.locals).map Prod.snd)) (state : Source.St Γ.env),
+        (after.eval G F fuel p known).run (namedPrefixLocals base earlier values (.cons value locals), state) =
+          let result := ((AnnotatedExpr.Expr.mk (.local .here) m).eval G F fuel p known).run
+            (.cons value locals, state)
+          (result.1, (namedPrefixLocals base earlier values result.2.1, result.2.2)) := by
+  dsimp only
+  let base : Source.Ctx := {Γ with locals := (x, τ) :: (later ++ Γ.locals)}
+  obtain ⟨before, after, hb, ha, transport⟩ := Registered.infer_local_prefix_eval
+    (T := T) (Γ := base) (n := n) (i := 0) earlier selected spelled
+    (by simp [base, List.idxOf?_cons]) rfl miss ambient m
+  have resolved : base.resolve x = some (.loc 0) := by
+    simp [base, Ctx.resolve, Source.Env.resolve, List.idxOf?_cons]
+  have chosen := infer_project (T := T) selected spelled
+    (ArgumentInference.inferN_loc (k := n) resolved (show base.tys[0]? = some τ from rfl))
+    (fun _ => ambient) m
+  rw [Registered.inferSyntax_annotate, chosen] at hb
+  have term : before = AnnotatedExpr.Expr.mk (.local .here) m :=
+    (eq_of_heq (Sigma.mk.inj (Option.some.inj hb)).2).symm
+  refine ⟨after, ha, ?_⟩
+  intro G F fuel p known values value locals state
+  simpa only [term] using transport G F fuel p known values (.cons value locals) state
 /-- Registered builtin construction reuses actual argument inference and live status/type guards.
 Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
 theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
@@ -347,6 +941,85 @@ theorem Registered.infer_arith {T R Γ f args c s a b τa τb τ n} {da : Typed 
       some (⟨τ, ⟨.binary s.binOpName (.conv da.toR (Source.common?_left hc)) (.conv db.toR (Source.common?_right hc)), m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   have hi : Typed.inferN (n + 1) Γ s = some ⟨τ, .arith hk da db hc hn hz⟩ := by rw [ArithmeticInference.inferN_bin hk, ArithmeticInference.tryConst_none hconst, Option.orElse_none, ha, hb]; exact ArithmeticInference.inferBin_arith hk hc hn hz
   exact infer_project hl hs hi rawMode m
+/-- Actual registered bitwise inference retains both conversions and the bits-type guard. -/
+theorem Registered.infer_bit {T R Γ f args entry s a b τa τb τ n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.bit, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) (bits : τ.isBits = true)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let rhs := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary s.binOpName checked lhs rhs
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨τ, .bit kind da db common bits⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    exact ArithmeticInference.inferBin_bit kind common bits
+  exact infer_project selected spelled inferred rawMode _
+/-- Actual shift inference converts only the left operand, retaining the amount's own type. -/
+theorem Registered.infer_shift {T R Γ f args entry s a b τa τb n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.shift, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩) (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (bits : τa.shiftTy.isBits = true) (amount : τb.isAmount = true)
+    (both : (a.const.isSome && b.const.isSome) = false)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let built := AnnotatedExpr.Expr.shiftLike s.binOpName checked lhs ⟨db.toR, mb⟩ amount
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨τa.shiftTy, .shift kind da db bits amount both⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    exact ArithmeticInference.inferBin_shift kind bits amount both
+  exact infer_project selected spelled inferred rawMode _
+/-- Logical inference admits both Boolean children while runtime short-circuiting stays in eval_logical. -/
+theorem Registered.infer_logical {T R Γ f args entry s a b n}
+    {da : Typed Γ a .bool} {db : Typed Γ b .bool}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.logic, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨.bool, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨.bool, db⟩)
+    (rawMode ma mb : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.binary s.binOpName checked ⟨da.toR, ma⟩ ⟨db.toR, mb⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool, .logic kind da db⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    rfl
+  exact infer_project selected spelled inferred rawMode _
+/-- Boolean negation derives actual inference and retains the complete direct child annotation. -/
+theorem Registered.infer_not {T R Γ f args entry a n} {da : Typed Γ a .bool}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .not a))
+    (child : Typed.inferN n Γ a = some ⟨.bool, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .not checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project selected spelled (ArgumentInference.inferN_not child) rawMode _
+/-- Procedural bitwise complement retains the actual nonconstant and bits-type guards. -/
+theorem Registered.infer_bitNot {T R Γ f args entry a τ n} {da : Typed Γ a τ}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .bitNot a))
+    (nonconstant : a.const = none) (bits : τ.isBits = true)
+    (child : Typed.inferN n Γ a = some ⟨τ, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .bitNot checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project selected spelled (ArithmeticInference.inferN_bitNot nonconstant da bits child) rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
@@ -370,6 +1043,56 @@ theorem Registered.infer_exp_assembled {T R Γ f args c s a b τa τb n} {da : T
       ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ hm
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   Registered.infer_exp hl hs hk hconst ha hb hi hm hboth rawMode _
+/-- Registered nonconstant comparisons retain the actual common-type conversions and guards.
+The supplied child modes still require provenance coherence from the caller. -/
+theorem Registered.infer_compare {T R Γ f args entry s a b τa τb τ n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb} (equality : Bool)
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (both : (a.const.isSome && b.const.isSome) = false)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (allowed : (if equality then τ.hasEq else τ.isOrdered) = true)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let rhs := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.compare s.binOpName checked lhs rhs
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonTyped equality kind common allowed (da := da) (db := db)⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    cases equality
+    · exact ArithmeticInference.inferBin_order kind both common allowed
+    · exact ArithmeticInference.inferBin_eq kind both common allowed
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode _
+/-- The constant-comparison branch precedes child inference and creates no runtime children. -/
+theorem Registered.infer_compareConst {T R f args entry s a b qa qb n} {Γ : Source.Ctx}
+    (equality : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (constant : s.const = none) (left : a.const = some qa) (right : b.const = some qb)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+      AnnotatedExpr.Expr.compareConst s.binOpName qa qb mode
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.bool, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨.bool,
+      SuccessfulExpr.Normalize.comparisonConstTyped equality kind left right⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  dsimp only
+  cases equality <;> exact infer_project selected spelled inferred rawMode mode
 /-- Actual conditional inference preserves both mobile and common-type conversions on each branch. -/
 theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
     {dc : Typed Γ c .bool} {da : Typed Γ a τa} {db : Typed Γ b τb}
@@ -533,32 +1256,4 @@ theorem Registered.infer_delete {T R Γ f raw entry a τ n} {lhs : Source.LVal �
   dsimp only
   rw [Registered.inferSyntax_annotate]
   exact infer_project selected spelled (SuccessfulExpr.inferN_delete location notMapping allowed) _ _
-/-- Actual Source division transports child rational equations, including signed raw denominators. -/
-theorem div_cross {a b result : Source.Q} {an ad bn bd : Int}
-    (left : a.num * ad = an * (a.den : Int)) (right : b.num * bd = bn * (b.den : Int))
-    (run : a.div b = some result) :
-    result.num * (ad * bn) = (an * bd) * (result.den : Int) := by
-  unfold Source.Q.div at run
-  split at run
-  · cases run
-  · cases Option.some.inj run
-    dsimp only
-    rw [Int.natCast_mul]
-    calc
-      _ = (a.num * ad) * (bn * (b.den : Int)) * b.num.sign := by ac_rfl
-      _ = (an * (a.den : Int)) * (b.num * bd) * b.num.sign := by rw [left, ← right]
-      _ = (an * bd) * ((a.den : Int) * (b.num * b.num.sign)) := by ac_rfl
-      _ = _ := by rw [Int.mul_sign_self]
-/-- Transport a local value equation through actual bounded success; do not assume the bound succeeds. -/
-theorem bounded_cross {a q : Source.Q} {n d : Int} (run : a.bounded = some q)
-    (value : a.num * d = n * (a.den : Int)) :
-    q.num * d = n * (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 := by
-  obtain ⟨eqv, coprime⟩ := bounded_normalform run
-  refine ⟨?_, coprime⟩
-  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
-  calc
-    _ = (q.num * (a.den : Int)) * d := by ac_rfl
-    _ = (a.num * (q.den : Int)) * d := by rw [eqv]
-    _ = (a.num * d) * (q.den : Int) := by ac_rfl
-    _ = _ := by rw [value]; ac_rfl
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation

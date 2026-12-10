@@ -76,3 +76,274 @@ run_cmd withoutModifyingEnv do
   let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
     String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+
+/-- error: goal pin: duplicate entry for Solidity.Examples.Goals.Pins.Fixture.target -/
+#guard_msgs in
+run_cmd withoutModifyingEnv do
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "@[goal Solidity.Examples.Goals.Pins.Fixture.proof] def Solidity.Examples.Goals.Pins.Fixture.target : Prop := True")
+  let .ok bytes := Solidity.GoalPins.digest (← getEnv) 24
+      `Solidity.Examples.Goals.Pins.Fixture.target
+    | throwError "duplicate-row fixture digest failed"
+  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
+    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+  unless (Solidity.GoalPins.pinExt.getState (← getEnv)).any
+      (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) do
+    throwError "duplicate-row fixture did not register its first row"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+
+run_cmd do
+  let env ← getEnv
+  if env.contains `Solidity.Examples.Goals.Pins.Fixture.target ||
+      (Solidity.GoalPins.pinExt.getState env).any
+        (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) then
+    throwError "duplicate-row fixture escaped its temporary environment"
+
+-- Preserve the old traversal bodies and their complete returned state, not just digest values.
+run_cmd withoutModifyingEnv do
+  let privateIdent (suffix : Name) : CommandElabM (TSyntax `ident) := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins suffix
+    unless (← getEnv).contains name do throwError "missing private traversal helper {name}"
+    pure (mkIdent name)
+  let collectCertified ← privateIdent `Solidity.GoalPins.collectCertified
+  let queryState ← privateIdent `Solidity.GoalPins.QueryState
+  let queryTrees ← privateIdent `Solidity.GoalPins.QueryState.trees
+  let queryTypes ← privateIdent `Solidity.GoalPins.QueryState.types
+  let queryTypeCount ← privateIdent `Solidity.GoalPins.QueryState.typeCount
+  let queryMk ← privateIdent `Solidity.GoalPins.QueryState.mk
+  let queryStep ← privateIdent `Solidity.GoalPins.queryStep
+  let deriveQueries ← privateIdent `Solidity.GoalPins.deriveQueries
+  let deriveCached ← privateIdent `Solidity.GoalPins.deriveCached
+  let oldMemo := mkIdent `Solidity.GoalPins.FullStateFixture.oldMemo
+  let oldQueries := mkIdent `Solidity.GoalPins.FullStateFixture.oldQueries
+  let memoStateEq := mkIdent `Solidity.GoalPins.FullStateFixture.memo_state_eq
+  let queriesStateEq := mkIdent `Solidity.GoalPins.FullStateFixture.queries_state_eq
+  elabCommand (← `(private def $oldMemo:ident (env : Lean.Environment) :
+      (fuel : Nat) → (task : Solidity.Goals.GoalPinSpecV2.Task) →
+      StateM (Solidity.GoalPins.Cache env) (Solidity.GoalPins.Certified env fuel task)
+    | 0, task => pure ⟨.error .resource, rfl⟩
+    | fuel + 1, task => do
+      let cache ← get
+      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task cache then
+        return value
+      let value ← match h : Solidity.Goals.GoalPinSpecV2.step env fuel task with
+        | .error err =>
+          pure ⟨.error err, by rw [Solidity.GoalPins.derive, h]; rfl⟩
+        | .ok (lab, tasks) => do
+          let output ← ($collectCertified:ident) env fuel (($oldMemo:ident) env fuel) tasks
+          let result := output.val.map (fun trees => Solidity.Goals.GoalPinSpecV2.Tree.node lab trees)
+          pure ⟨result, by
+            rw [Solidity.GoalPins.derive, h]
+            exact congrArg (Except.map (Solidity.Goals.GoalPinSpecV2.Tree.node lab)) output.property⟩
+      modify (Solidity.GoalPins.save env (fuel + 1) task value)
+      return value))
+  elabCommand (← `(private def $oldQueries:ident (env : Lean.Environment) :
+      (fuel : Nat) → (task : Solidity.Goals.GoalPinSpecV2.Task) →
+      StateM (($queryState:ident) env) (Solidity.GoalPins.Certified env fuel task)
+    | 0, task => pure ⟨.error .resource, rfl⟩
+    | fuel + 1, task => do
+      let cache ← get
+      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task (($queryTrees:ident) cache) then
+        return value
+      let next ← ($queryStep:ident) env fuel task
+      let value ← match h : next.val with
+        | .error err =>
+          pure ⟨.error err, by
+            have hs := next.property.trans h
+            rw [Solidity.GoalPins.derive, hs]; rfl⟩
+        | .ok (lab, tasks) => do
+          have hs := next.property.trans h
+          let output ← ($collectCertified:ident) env fuel (($oldQueries:ident) env fuel) tasks
+          let result := output.val.map (fun trees => Solidity.Goals.GoalPinSpecV2.Tree.node lab trees)
+          pure ⟨result, by
+            rw [Solidity.GoalPins.derive, hs]
+            exact congrArg (Except.map (Solidity.Goals.GoalPinSpecV2.Tree.node lab)) output.property⟩
+      modify fun state => ($queryMk:ident)
+        (Solidity.GoalPins.save env (fuel + 1) task value (($queryTrees:ident) state))
+        (($queryTypes:ident) state) (($queryTypeCount:ident) state)
+      return value))
+  elabCommand (← `(private theorem $memoStateEq:ident (env : Lean.Environment)
+      (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : Solidity.GoalPins.Cache env) :
+      (($oldMemo:ident) env fuel task).run state =
+        (Solidity.GoalPins.deriveMemo env fuel task).run state := by
+    induction fuel generalizing task state with
+    | zero => rfl
+    | succ fuel ih =>
+      have visits : ($oldMemo:ident) env fuel = Solidity.GoalPins.deriveMemo env fuel := by
+        funext task state
+        exact ih task state
+      simp only [$oldMemo:ident, Solidity.GoalPins.deriveMemo, $deriveCached:ident] at *
+      simp_all <;> rfl))
+  elabCommand (← `(private theorem $queriesStateEq:ident (env : Lean.Environment)
+      (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : ($queryState:ident) env) :
+      (($oldQueries:ident) env fuel task).run state = (($deriveQueries:ident) env fuel task).run state := by
+    induction fuel generalizing task state with
+    | zero => rfl
+    | succ fuel ih =>
+      have visits : ($oldQueries:ident) env fuel = ($deriveQueries:ident) env fuel := by
+        funext task state
+        exact ih task state
+      simp only [$oldQueries:ident, $deriveQueries:ident, $deriveCached:ident] at *
+      simp_all <;> rfl))
+
+/-! Reusing a normalized query preserves the complete certified lookup result. -/
+open Lean Elab Command Solidity.Goals.GoalPinSpecV2 Solidity.GoalPins
+namespace Solidity.Examples.Goals.Pins.PreparedLookupFixture
+run_cmd withoutModifyingEnv do
+  let entryName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Entry
+  unless (← getEnv).contains entryName do throwError "missing private helper {entryName}"
+  let entry := mkIdent entryName
+  let projection (field : Lean.Name) : CommandElabM Ident := do
+    let name := entryName ++ field
+    unless (← getEnv).contains name do throwError "missing private projection {name}"
+    pure (mkIdent name)
+  let entryFuel ← projection `fuel
+  let entryTask ← projection `task
+  let entrySupport ← projection `selfSupport
+  let entryResult ← projection `result
+  let entryProof ← projection `proof
+  let countedName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.Counted
+  unless (← getEnv).contains countedName do throwError "missing private helper {countedName}"
+  let counted := mkIdent countedName
+  let sameName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.sameTaskModulo
+  unless (← getEnv).contains sameName do throwError "missing private helper {sameName}"
+  let same := mkIdent sameName
+  let forgetName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.forgetTask
+  unless (← getEnv).contains forgetName do throwError "missing private helper {forgetName}"
+  let forget := mkIdent forgetName
+  let transportName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.count_eq_of_active_membership
+  unless (← getEnv).contains transportName do throwError "missing private helper {transportName}"
+  let transport := mkIdent transportName
+  let monoName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.countSpec_mono
+  unless (← getEnv).contains monoName do throwError "missing private helper {monoName}"
+  let mono := mkIdent monoName
+  let currentName := mkPrivateNameCore `Solidity.Tools.GoalPins `Solidity.GoalPins.CountStreamV2.find
+  unless (← getEnv).contains currentName do throwError "missing private helper {currentName}"
+  let current := mkIdent currentName
+  elabCommand (← `(
+    def findBefore (env : Environment) (fuel : Nat) (task : Task) :
+        List (($entry:ident) env) → Option (($counted:ident) env fuel task)
+      | [] => none
+      | entry :: rest =>
+        if hf : fuel = (($entryFuel:ident) entry) then
+          match ($same:ident) (($forget:ident) task) (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+          | none => findBefore env fuel task rest
+          | some ⟨ht⟩ => some ⟨(($entryResult:ident) entry), by
+              cases hf
+              exact (($transport:ident) env (($entryFuel:ident) entry) task (($entryTask:ident) entry) ht).trans (($entryProof:ident) entry)⟩
+        else if hle : (($entryFuel:ident) entry) ≤ fuel then
+          match hr : (($entryResult:ident) entry) with
+          | .ok (some n) =>
+            match ($same:ident) (($forget:ident) task) (($forget:ident) (($entryTask:ident) entry)) (($entrySupport:ident) entry) with
+            | none => findBefore env fuel task rest
+            | some ⟨ht⟩ => some ⟨.ok (some n), by
+                have hs := ($mono:ident) env (($entryFuel:ident) entry) fuel (($entryTask:ident) entry) n hle ((($entryProof:ident) entry).trans hr)
+                exact (($transport:ident) env fuel task (($entryTask:ident) entry) ht).trans hs⟩
+          | _ => findBefore env fuel task rest
+        else findBefore env fuel task rest
+  ))
+  elabCommand (← `(
+    theorem find_exact (env : Environment) (fuel : Nat) (task : Task)
+        (prepared : { t // t = ($forget:ident) task }) (entries : List (($entry:ident) env)) :
+        ($current:ident) env fuel task prepared entries = findBefore env fuel task entries := by
+      rcases prepared with ⟨normalized, he⟩
+      cases he
+      induction entries with
+      | nil => rfl
+      | cons entry rest ih =>
+        rcases entry with ⟨ef, et, es, er, ep, hn⟩
+        have bridge (a b : Task) (h : a = b)
+            (support : { flag : Bool // flag = true →
+              (sameLocals a.locals a.locals).isSome = true ∧
+              (sameExpr a.expression a.expression).isSome = true }) :
+            ($same:ident) (($forget:ident) task) b
+                ⟨support.val, fun hs => h ▸ support.property hs⟩ =
+              (($same:ident) (($forget:ident) task) a support).map
+                (fun w => (⟨h ▸ w.down⟩ : PLift (ActiveMembership.TaskRel (($forget:ident) task) b))) := by
+          cases h
+          cases ($same:ident) (($forget:ident) task) a support with
+          | none => rfl
+          | some witness => cases witness; rfl
+        have transported := bridge (($forget:ident) et) et hn es
+        by_cases hf : fuel = ef
+        · cases hc : ($same:ident) (($forget:ident) task)
+              (($forget:ident) et) es with
+          | none =>
+            simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
+          | some witness =>
+            cases witness
+            simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte]
+        · by_cases hle : ef ≤ fuel
+          · cases er with
+            | error err =>
+              simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+            | ok result =>
+              cases result with
+              | none =>
+                simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+              | some n =>
+                cases hc : ($same:ident) (($forget:ident) task)
+                    (($forget:ident) et) es with
+                | none =>
+                  simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
+                | some witness =>
+                  cases witness
+                  simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
+          · simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
+end Solidity.Examples.Goals.Pins.PreparedLookupFixture
+
+/-! Reusing prepared inference preserves its complete cache update and returned value. -/
+open Lean Elab Command Solidity.Goals.GoalPinSpecV2 Solidity.GoalPins
+namespace Solidity.Examples.Goals.Pins.InferencePreparationFixture
+run_cmd withoutModifyingEnv do
+  let resolve (name : Lean.Name) : CommandElabM Ident := do
+    let actual := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains actual do throwError "missing private helper {actual}"
+    pure (mkIdent actual)
+  let stateType ← resolve `Solidity.GoalPins.QueryState
+  let entryType ← resolve `Solidity.GoalPins.InferEntry
+  let entryMk ← resolve `Solidity.GoalPins.InferEntry.mk
+  let stateMk ← resolve `Solidity.GoalPins.QueryState.mk
+  let current ← resolve `Solidity.GoalPins.rememberInference
+  let find ← resolve `Solidity.GoalPins.findInference
+  let infer ← resolve `Solidity.GoalPins.inferClosed
+  let trees ← resolve `Solidity.GoalPins.QueryState.trees
+  let types ← resolve `Solidity.GoalPins.QueryState.types
+  let count ← resolve `Solidity.GoalPins.QueryState.typeCount
+  elabCommand (← `(def rememberBefore (env : Environment) (task : Task) :
+      StateM (($stateType:ident) env) Unit := do
+    let state ← get
+    if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+    let input := (task.locals, erase task.expression)
+    let key := close input.1 input.2
+    if (($find:ident) env key ((($types:ident) state).getD (hash key) [])).isSome then return
+    let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
+    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (hash key)
+      (entry :: (($types:ident) state).getD (hash key) [])) ((($count:ident) state) + 1)))
+  elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
+    rcases state with ⟨trees, types, count⟩
+    dsimp only [$current:ident, rememberBefore, StateT.run, getThe, MonadStateOf.get,
+      MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
+      Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
+    by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
+      ((erase task.expression).isBVar || (erase task.expression).isSort ||
+        (erase task.expression).isLit)) = true
+    · rw [if_pos hskip, if_pos hskip]
+      rfl
+    · rw [if_neg hskip, if_neg hskip]
+      cases hfind : ($find:ident) env (close task.locals (erase task.expression))
+          (types.getD (hash (close task.locals (erase task.expression))) []) <;>
+        simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
+  elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).1.val = inferred env task :=
+    ((($current:ident) env task).run state).1.property.symm))
+end Solidity.Examples.Goals.Pins.InferencePreparationFixture
+
+-- Exhaustively compare the complete result with the former implementation.
+example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
+    (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
+  cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b

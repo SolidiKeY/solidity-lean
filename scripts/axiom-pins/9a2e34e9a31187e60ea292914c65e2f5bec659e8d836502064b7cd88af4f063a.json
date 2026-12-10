@@ -1,0 +1,171 @@
+{
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_product_action": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_product_hoistDepth": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_uint_hasNarrow": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoist_fullwidth_outer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoist_fullwidth_tree_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistBinop_fullwidth_product": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistBinop_fullwidth_with": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistPair_factor_uint": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistPair_factor_uint_with": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistPair_word_factor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.narrowCapture_mulW": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.sign_factor_hasNarrow": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.structural_fullwidth_product": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_quotient_guard": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_product_guards": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.fullwidth_membership_guard": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_guard_two_captures_enum": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_primitive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_enum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_primitive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_raw_enum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_two_guards_capture": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoist_fullwidth_first_capture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoist_fullwidth_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistAssign_fullwidth_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.hoistStmt_fullwidth_tree_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.widthPath_after_two_fresh": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.closed_int_div_fullwidth_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.prepareEntry_quotrem_cons": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_checked_enum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_chain": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_receipt_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.elabStmtsP_quotrem_cons": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_error_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_success_iff": [
+  "Quot.sound",
+  "propext"
+ ]
+}

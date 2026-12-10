@@ -210,3 +210,43 @@ test('raw accounting rejects omitted, duplicated, corrupted and misattributed me
 
 // Keep preparatory provenance refusal checks in the standard editor test suite.
 require('./perf/corpus.test.cjs');
+
+test('coverage disclosure never reports a partial, subset or unverified run as original-corpus acceptance',()=>{
+  const {originalCoverage}=require('./perf/editor-perf.cjs');
+  const originals=['B/a.lean','B/b.lean','B/c.lean'];
+  const one=originalCoverage(originals,['B/b.lean'],{equivalenceComplete:true});
+  assert.deepEqual({...one,statement:undefined},{originalInputs:3,measuredInputs:1,unmeasuredInputs:2,unmeasured:['B/a.lean','B/c.lean'],
+    subset:false,originalEquivalenceComplete:true,originalCorpusAcceptance:false,statement:undefined});
+  assert.match(one.statement,/not original-corpus acceptance/);
+  assert.equal(originalCoverage(originals,[],{equivalenceComplete:true}).originalCorpusAcceptance,false);
+  assert.equal(originalCoverage(originals,originals,{equivalenceComplete:false}).originalCorpusAcceptance,false);
+  assert.equal(originalCoverage(originals,originals).originalCorpusAcceptance,false);
+  assert.equal(originalCoverage(originals,originals,{equivalenceComplete:'yes'}).originalCorpusAcceptance,false);
+  assert.equal(originalCoverage(originals,originals,{subset:true,equivalenceComplete:true}).originalCorpusAcceptance,false);
+  assert.equal(originalCoverage([],[],{equivalenceComplete:true}).originalCorpusAcceptance,false);
+  const full=originalCoverage(originals,originals.toReversed(),{equivalenceComplete:true});
+  assert.equal(full.originalCorpusAcceptance,true);assert.deepEqual(full.unmeasured,[]);
+  assert.throws(()=>originalCoverage(originals,['B/a.lean','B/a.lean']),/Duplicate measured/);
+  assert.throws(()=>originalCoverage(['B/a.lean','B/a.lean'],[]),/Duplicate original/);
+  assert.throws(()=>originalCoverage(originals,['B/z.lean']),/not an original corpus input/);
+});
+test('CI wrapper refuses mode and subset arguments before starting any run',()=>{
+  const {spawnSync}=require('node:child_process');
+  const script=join(__dirname,'../../scripts/ci/editor-perf.sh');
+  for(const args of [['--prepared'],['--workloads'],['--input','Solidity/Examples/Benchmark/Counter.lean'],['']]){
+    const result=spawnSync('bash',[script,...args],{encoding:'utf8',timeout:10000});
+    assert.equal(result.status,2,args.join(' '));assert.equal(result.stdout,'');assert.match(result.stderr,/takes no arguments/);
+  }
+});
+
+test('shifted expectations reject coordinates answered from an index older than the edit',()=>{
+  const {moved}=require('./perf/editor-perf.cjs');
+  const range={start:{line:4,character:2},end:{line:6,character:1}},point={line:4,character:9};
+  assert.deepEqual(moved(range,0),range);assert.notEqual(moved(range,0),range);
+  assert.deepEqual(moved(range,3),{start:{line:7,character:2},end:{line:9,character:1}});
+  assert.deepEqual(moved(point,2),{line:6,character:9});
+  assert.deepEqual(range,{start:{line:4,character:2},end:{line:6,character:1}},'expectation source is not mutated');
+  // A stale answer keeps the pre-edit lines; it must differ after any insertion.
+  for(const lines of [1,2,20])assert.notDeepEqual(range,moved(range,lines));
+  for(const lines of [-1,1.5,NaN,'1'])assert.throws(()=>moved(range,lines),/line shift/);
+});

@@ -1,0 +1,21 @@
+{
+  "program": "pragma solidity 0.8.38; contract Generated {\n    error Control(uint256 value);\n    uint256 ticks;\n    modifier guarded(uint256 x) { require(x != 16, \"guard\"); _; }\n    modifier twice() { ticks++; _; ticks++; _; }\n    function helper(uint256 x, uint256 y) internal pure returns (uint256) {\n      if (x < y) return y; return x % 257;\n    }\n    function probe(uint256 x, uint256 y) external pure returns (uint256) {\n      if (x == y) revert Control(x);\n      require(x > y, \"probe\"); assert(x != 16); return x;\n    }\n    function run() external returns (uint256) {\n      uint256 a = uint256(0); uint256 b = uint256(0);\n      try this.probe(a, uint256(0)) returns (uint256 value) { a = value; } catch Error(string memory) { a = uint256(0); } catch Panic(uint256) { b = a; } catch (bytes memory) { a = b; } return a + ticks;\n    }\n  }",
+  "function": "run()",
+  "args": [],
+  "lean": {
+    "status": "observed",
+    "failed": true,
+    "returnData": "0x"
+  },
+  "reference": {
+    "status": "observed",
+    "failed": false,
+    "returnData": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "note": "Model-side adapter wrong: the generic runner used selfAddress=0 while the EVM deployed at a nonzero address. Fixed by the control-local matched deployment context; replay agrees. Original observation minimized to a fixed point under statement deletion, unchecked removal and strictly smaller literal reductions; any mismatch cause.",
+  "family": "control",
+  "variant": {
+    "viaIR": false,
+    "optimizer": false
+  }
+}

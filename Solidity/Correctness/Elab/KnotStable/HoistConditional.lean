@@ -8,6 +8,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
+import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -390,6 +396,12 @@ private theorem prefix_first_ne (s p : String)
   intro h _ _
   exact ⟨h.symm ▸ hp, fun he => False.elim (hne he)⟩
 
+/-- Public adapter for call assembly, preserving the original private proof. -/
+theorem prefix_first_ne_export (s p : String)
+    (hp : 0 < p.endPos.byteIdx) (hne : s.get 0 ≠ p.get 0) :
+    s.startsWith p = false :=
+  prefix_first_ne s p hp hne
+
 /-- Outer packed, string and byte concatenation select precisely this continuation. -/
 theorem packed_entry_run (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -638,5 +650,818 @@ theorem standardEncode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cu
   · apply HoistEncodeConditional.EncodingM.standard_cut_run
     all_goals exact encoding_sites marks s m hm P args' s' m' ha _
   · intros; rfl
+
+/-- The receiver effect prefix selected by the original encodeCall arguments. -/
+def selectorReceiver (k : DecodeKnot C) (f : String) (args : List RawExpr) : ElabM (SProg C) :=
+  match f, args with
+  | "abi.encodeCall", [.field r _, _] => do
+    if r.isPure then pure [] else
+      let (P, r') ← (callBodyRec C k).hoist r
+      let (Q, _) ← captureExpr C r'
+      pure (P ++ Q)
+  | _, _ => pure []
+
+/-- The optional receiver prefix has a production trace; a pure receiver or a
+failed hoist introduces no capture-suffix obligation. -/
+theorem selectorReceiver_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => selectorReceiver K f args) sc st memo sites := by
+  unfold selectorReceiver
+  split
+  · split
+    · exact ⟨[], .constant _ _ _ _⟩
+    · apply DecodeTrace.bind_exists
+      · exact HoistArgumentTrace.callBodyHoist_trace C k _ sc st memo
+      rintro ⟨P, r⟩ next nextMemo _
+      exact ⟨[], .constant _ _ _ _⟩
+  · exact ⟨[], .constant _ _ _ _⟩
+
+/-- The selector's bytes marker is stripped exactly once before hoisting. -/
+def stripEncodeSelector (sel : RawExpr) : RawExpr :=
+  match sel with
+  | .call g [x] => if (abiBytesMark? g).isSome then x else sel
+  | _ => sel
+
+/-- Preparation preserves selection refusals, receiver effects, selector hoist,
+marks and transformed arguments in their production order. -/
+def selectorPreparation (k : DecodeKnot C) (f : String) (args : List RawExpr) :
+    ElabM (SProg C × RawExpr × List RawExpr × List (Option AbiKind)) := do
+  let some (sel, rest) ← ElabM.lift (encodeSelector? C (← ctx) f args)
+    | throw s!"{f}: its selector or signature first"
+  let H ← selectorReceiver k f args
+  let (P, sel') ← (callBodyRec C k).hoist (stripEncodeSelector sel)
+  let marks ← abiMarks C rest
+  let (Q, rest') ← (callBodyRec C k).hoistArgs
+    ((encodeInputs rest).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+  pure (H ++ P ++ Q, sel', encodeRestored (encodeInputs rest) rest', marks)
+
+/-- Every preparation trace is built from the actual successful prefixes,
+including the post-capture context, counter and memo. No trace is assumed. -/
+theorem selectorPreparation_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => selectorPreparation K f args) sc st memo sites := by
+  unfold selectorPreparation
+  apply DecodeTrace.bind_exists
+  · exact ⟨[], .constant ctx sc st memo⟩
+  intro Γ s m _
+  apply DecodeTrace.bind_exists
+  · exact ⟨[], .constant _ sc s m⟩
+  intro selected s1 m1 _
+  cases selected with
+  | none => exact ⟨[], .constant _ _ _ _⟩
+  | some selected =>
+    rcases selected with ⟨sel, rest⟩
+    apply DecodeTrace.bind_exists
+    · exact selectorReceiver_trace k f args sc s1 m1
+    intro H s2 m2 _
+    apply DecodeTrace.bind_exists
+    · exact HoistArgumentTrace.callBodyHoist_trace C k _ sc s2 m2
+    rintro ⟨P, sel'⟩ s3 m3 _
+    apply DecodeTrace.bind_exists
+    · exact ⟨[], .constant _ sc s3 m3⟩
+    intro marks s4 m4 _
+    apply DecodeTrace.bind_exists
+    · exact HoistArgumentTrace.callBodyHoistArgs_trace C k _ sc s4 m4
+    rintro ⟨Q, rest'⟩ s5 m5 _
+    exact ⟨[], .constant _ sc s5 m5⟩
+
+/-- The outer selector/signature/encodeCall route is precisely its preparation
+followed by standard encoding with the actual hoisted selector. -/
+theorem selector_entry_run (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (builtin : sc.funs.all (·.1 != f) = true) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      (do let (P, sel, rest, marks) ← selectorPreparation k f args
+          let (Q, e) ← abiEncodeWith C (callBodyRec C k) true false rest marks (some sel)
+          pure (P ++ Q, e)) sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    (do let (P, sel, rest, marks) ← selectorPreparation k f args
+        let (Q, e) ← (callBodyRec C k).abiEncode true false rest marks (some sel)
+        pure (P ++ Q, e)) sc st memo
+  unfold selectorPreparation selectorReceiver
+  generalize callBodyRec C k = rc
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) = pure (.call f args) := rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by
+    apply prefix_first_ne _ _ (by decide)
+    rcases route with rfl | rfl | rfl <;> decide
+  have he : (f == "erc7201") = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" ||
+      f == "abi.encodeCall") = true := by rcases route with rfl | rfl | rfl <;> decide
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  rcases route with rfl | rfl | rfl
+  all_goals
+    change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+    rw [read_at]
+    simp -zeta only [builtin, hp, he, hh, hs, Bool.true_and, Bool.false_eq_true, if_false, if_true]
+    simp -zeta only [stripEncodeSelector, encodeInputs, encodeRestored, bind_assoc, pure_bind]
+    apply bind_run sc st memo _ _ _ _ rfl
+    intro Γ s m _
+    apply bind_run sc s m _ _ _ _ rfl
+    intro selected s' m' _
+    cases selected with
+    | none => rfl
+    | some selected =>
+      rcases selected with ⟨sel, rest⟩
+      split <;> simp only [bind_assoc, pure_bind]
+      all_goals try { exfalso; exact (by decide : "abi.encodeWithSelector" ≠ "abi.encodeCall") ‹_› }
+      all_goals try { exfalso; exact (by decide : "abi.encodeWithSignature" ≠ "abi.encodeCall") ‹_› }
+      all_goals first | rfl | (split <;> (try simp only [bind_assoc, pure_bind]) <;> rfl)
+
+/-- Selector-route agreement follows only from reached preparation callbacks
+and reached encoder statements after that exact successful preparation. -/
+theorem selector_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (preparation_lt : ∀ site,
+      DecodeReached k (fun K => selectorPreparation K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_lt : ∀ P sel rest marks s m,
+      selectorPreparation k f args sc st memo = .ok (((P, sel, rest, marks), s), m) →
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ cutoff k false
+        rest marks (some sel) sc s m site) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  rw [selector_entry_run _ _ _ _ _ _ route builtin, selector_entry_run _ _ _ _ _ _ route builtin]
+  obtain ⟨sites, trace⟩ := selectorPreparation_trace k f args sc st memo
+  apply bind_run sc st memo _ _ _ _
+    (trace.cut_run μ cutoff (fun site hs => preparation_lt site ⟨sites, trace, hs⟩)).symm
+  rintro ⟨P, sel, rest, marks⟩ s m returned
+  apply bind_run sc s m _ _ _ _
+  · apply HoistEncodeConditional.EncodingM.standard_cut_run
+    all_goals exact encoding_lt P sel rest marks s m returned _
+  · intros; rfl
+
+open HoistFunctionValue in
+/-- The selected ordinary-call arm agrees at the complete initial state when
+only its reached argument and result callbacks strictly decrease. -/
+theorem declared_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (entry : Entry C sc f args) (ordinary : (f == callValueName) = false)
+    (untyped : sc.funs.all (·.1 != f) = true → fnTyOf? C st.1 f = none)
+    (ordinary_sites_lt : ∀ site,
+      DecodeReached k (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  have arguments := StmtTraceExistence.hoistCallArgs_trace C k f args sc st memo
+  obtain ⟨sites, traced⟩ := HoistCallResult.declaredCall_trace C k f args sc st memo ordinary arguments
+  have tail := traced.cut_run μ cutoff (fun site member => ordinary_sites_lt site ⟨sites, traced, member⟩)
+  change RunEq sc st memo (hoistWith C (callBodyRec C k) (.call f args))
+    (hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call f args))
+  unfold hoistWith
+  extract_lets
+  refine RunEq.fold_bind rfl ?_
+  revert entry
+  split
+  all_goals try (rename_i heq; injection heq; done)
+  all_goals try
+    (rename_i heq; injection heq with hf ha; subst f args
+     exact fun entry => (entry.generic (by first
+       | exact .bytesIndex _ _ _ rfl | exact .sliceIndex _ _ _ _ rfl
+       | exact .sliceAt _ _ rfl | exact .sliceLength _ rfl
+       | exact .sliceDecode _ _ rfl | exact .sliceCopy _ rfl
+       | exact .array _ rfl)).elim)
+  all_goals try exact fun _ => rfl
+  rename_i g as _ _ _ _ _ _ _ heq
+  injection heq with hf ha
+  subst f args
+  intro entry
+  have hb := entry.builtins
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hb
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hb
+  have hcast : (castTy? g).isSome = false := congrArg Option.isSome entry.cast
+  iterate 14
+    try extract_lets -underBinder
+    try with_reducible_and_instances apply RunEq.pure_bind
+    try (with_reducible_and_instances apply RunEq.read_bind; extract_lets -underBinder)
+    first
+    | with_reducible refine RunEq.cond_false (by first
+        | exact h1 | exact h2 | exact h3 | exact h4 | exact h5 | exact h6 | exact h7
+        | exact entry.struct | exact hcast | exact ordinary) ?_
+    | simp -zeta only [entry.bytes, entry.enums]
+    | skip
+    try dsimp +zetaDelta -zeta only
+  apply RunEq.cond
+  · intro hfuns
+    with_reducible_and_instances apply RunEq.ctx_bind
+    simp -zeta only [untyped hfuns]
+    exact tail
+  · intro _
+    exact tail
+
+/-- The actual callbacks of the indirect function-value arm, including its
+optional storage-push prelude and named-function redirect. -/
+structure CallValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  base : ∀ b, args = [.field b "push"] → ∀ site,
+    DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+    WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  push : ∀ b out s m R p, args = [.field b "push"] →
+    (callBodyRec C k).hoist b sc st memo = .ok ((out, s), m) →
+    synth C s.1.toNCtx out.2 = .ok (.path (.ref (.array (.ref R))) p) →
+    WellFoundedRelation.rel (μ (.stmt (.declStoragePush
+      (rawTyW (placeShape C s.1 (.index out.2 (.num 0))) (.ref R) "")
+      (toString (Var.fresh "sp" s.2)) out.2)) sc) cutoff
+  redirect : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
+    WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) cutoff
+  memory : ∀ h rest s m ty ps r ext, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc h ty rest s m
+  scalar : ∀ h rest s m ty ps r ext p n, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
+    fnMemRet C r = false → fnCompTy? C r = some (p, n) →
+    WellFoundedRelation.rel (μ (.callRet callValueName (h :: rest)
+      (some (.fresh "se" s.2, p)) n false false true false) sc) cutoff
+
+/-- A named function value demands only the result route selected by its
+actual parsed type. A rejected type contributes no callback inequality. -/
+structure NamedValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f ty : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  memory : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc (.name f) ty args st memo
+  scalar : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
+    fnCompTy? C r = some (p, n) → WellFoundedRelation.rel
+      (μ (.callRet f args (some (.fresh "se" st.2, p)) n false false true false) sc) cutoff
+
+/-- Decreases for precisely the function-call route selected by production.
+Declared functions shadow local function-value typing; no unused route is
+required to decrease. Earlier conversion/struct/builtin guards belong to Entry. -/
+def DispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if f == callValueName then CallValueBelow μ cutoff k args sc st memo
+  else if sc.funs.all (·.1 != f) then
+    match fnTyOf? C st.1 f with
+    | some ty => NamedValueBelow μ cutoff k f ty args sc st memo
+    | none => ∀ site, DecodeReached k
+        (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+        WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  else ∀ site, DecodeReached k
+      (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Complete function-dispatch agreement after the earlier production arms
+have fallen through, with arbitrary knots, measures, scope and both state layers. -/
+theorem dispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (entry : HoistFunctionValue.Entry C sc f args)
+    (below : DispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  by_cases indirect : (f == callValueName) = true
+  · have name : f = callValueName := by simpa only [beq_iff_eq] using indirect
+    subst f
+    have h : CallValueBelow μ cutoff k args sc st memo := by
+      simpa only [DispatchBelow, indirect, if_true] using below
+    exact functionValue_entry_cut_run μ cutoff k sc st memo args entry
+      h.base h.push h.redirect h.memory h.scalar
+  · have ordinary : (f == callValueName) = false := Bool.eq_false_iff.mpr indirect
+    by_cases undeclared : sc.funs.all (·.1 != f) = true
+    · cases typed : fnTyOf? C st.1 f with
+      | none =>
+        apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary (fun _ => typed)
+        simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+          using below
+      | some ty =>
+        have h : NamedValueBelow μ cutoff k f ty args sc st memo := by
+          simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+            using below
+        exact namedFunctionValue_entry_cut_run μ cutoff k sc st memo f args ty entry ordinary
+          undeclared typed h.memory h.scalar
+    · apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary
+        (fun h => (undeclared h).elim)
+      simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared] using below
+
+/-- Exact conversion fallthrough supplies the remaining function-dispatch
+entry guards; dedicated shapes and earlier builtins retain their priority. -/
+theorem conversion_fallthrough_entry (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (noStruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false) :
+    HoistFunctionValue.Entry C sc f args := by
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  refine ⟨?_, bytes, ?_, enums, cast, noStruct⟩
+  · intro special
+    cases special <;> subst f <;> simp [Conversion.dedicated] at generic
+  · intro X hX
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hX
+    rcases hX with hX | hX | hX | hX | hX | hX | hX <;> subst X
+    all_goals
+      cases hb : sc.funs.all (·.1 != f) <;> simp_all [Conversion.earlierBuiltin]
+
+/-- Only the selected conversion or function-dispatch route contributes
+actual-site decreases. Non-singleton conversions require no argument decrease. -/
+def ConversionDispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ∀ a, args = [a] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist a) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  | none => DispatchBelow μ cutoff k f args sc st memo
+
+/-- Conversion and function dispatch agree at arbitrary complete entry states.
+Struct fallthrough is needed only if no conversion was selected. -/
+theorem conversionDispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (noStruct : Conversion.select C sc f args = none →
+      (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false)
+    (below : ConversionDispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    exact (Conversion.conversion_cut_run C μ cutoff k sc st memo f args arm selected
+      (by simpa only [ConversionDispatchBelow, selected] using below)).symm
+  | none =>
+    exact dispatch_entry_cut_run μ cutoff k f args sc st memo
+      (conversion_fallthrough_entry sc f args generic bytes earlier selected (noStruct selected))
+      (by simpa only [ConversionDispatchBelow, selected] using below)
+
+/-- Exact-shape routing to the existing struct implementation. Reserved
+internal names are allowed when their dedicated argument shape does not match. -/
+theorem struct_entry_run (rc : ElabRec C) (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true) :
+    hoistWith C rc (.call f args) sc =
+      HoistStructConditional.structLiteral C rc.elabStmtsP f args sc := by
+  have hs := hstruct
+  simp only [Bool.and_eq_true, Bool.not_eq_true] at hs
+  obtain ⟨hfun, hfields⟩ := hs
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  have prior : f.startsWith "#bytesPrefix" = false ∧ (f == "erc7201") = false ∧
+      isHashName f = false ∧
+      (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall") = false ∧
+      (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat") = false ∧
+      (f == "abi.decode" || f == abiDecodeName) = false ∧ (f == "address") = false := by
+    simp_all [Conversion.earlierBuiltin, Bool.or_eq_false_iff]
+    exact address hfun
+  obtain ⟨hprefix, herc, hhash, hsel, henc, hdec, haddr⟩ := prior
+  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) =
+      pure (.call f args) := rfl
+  funext st memo
+  change HoistFunctionValue.RunEq sc st memo (hoistWith C rc (.call f args))
+    (HoistStructConditional.structLiteral C rc.elabStmtsP f args)
+  unfold hoistWith
+  rw [hfold, pure_bind]
+  dsimp +zetaDelta only
+  split
+  all_goals try (rename_i heq; cases heq; first | done | (simp [Conversion.dedicated] at generic; done))
+  all_goals try (exfalso; rename_i h _ _ _; exact h f args rfl)
+  rename_i heq
+  cases heq
+  rw [bytes]
+  dsimp only
+  simp -zeta only [hprefix, herc, hhash, hsel, henc, hdec, haddr, enums, cast, hfields,
+    Option.isSome_none, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Bool.and_true,
+    Bool.not_false, pure_bind]
+  change ((read : ElabM ElabScope) >>= _) sc st memo = _
+  have readLeft (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      ((read : ElabM ElabScope) >>= F) sc st memo = F sc sc st memo := rfl
+  simp -zeta only [readLeft, hfun, ↓reduceIte]
+  rfl
+
+/-- Struct agreement uses only the existing reached generated-statement
+inequalities, with exact production routing and complete initial state. -/
+theorem struct_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true)
+    (below : HoistStructConditional.Below C μ cutoff k sc f args st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call f args) sc st memo
+  rw [struct_entry_run _ _ _ _ generic bytes earlier selected hstruct,
+    struct_entry_run _ _ _ _ generic bytes earlier selected hstruct]
+  exact (HoistStructConditional.structLiteral_cut_run C μ cutoff k sc st memo f args below).symm
+
+/-- The selected tail of a generic call: conversion, then struct construction,
+then function dispatch. Each branch retains its own actual reached decreases. -/
+def CallTailBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ConversionDispatchBelow μ cutoff k f args sc st memo
+  | none => if sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty then
+      HoistStructConditional.Below C μ cutoff k sc f args st memo
+    else DispatchBelow μ cutoff k f args sc st memo
+
+/-- The entire conversion/struct/function tail agrees after the earlier
+production shapes, byte literal and builtin routes have fallen through. -/
+theorem callTail_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+    · intro impossible; rw [selected] at impossible; cases impossible
+    · simpa only [CallTailBelow, selected] using below
+  | none =>
+    cases hs : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) with
+    | true =>
+      exact struct_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier selected hs
+        (by simpa only [CallTailBelow, selected, hs, if_true] using below)
+    | false =>
+      apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+        (fun _ => hs)
+      simpa only [CallTailBelow, ConversionDispatchBelow, selected, hs,
+        Bool.false_eq_true, if_false] using below
+
+
+/-- Only statements actually reached while opening this slice must decrease. -/
+def SlicePreludeBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) : Prop :=
+  ∀ opened st1 memo1, sliceDecodeOpen view sc st memo = .ok ((opened, st1), memo1) →
+    ∀ s st2 memo2, DecodeStmtReached C k sc opened.2 st1 memo1 s st2 memo2 →
+      WellFoundedRelation.rel (μ (.stmt s) sc) cutoff
+
+/-- The transformed child is inspected only after the actual opening and
+prelude succeed, with their returned context, counter and memo. -/
+def SliceResumeBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (next : SliceView → RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  ∀ out st1 memo1,
+    sliceDecodePrefix C (callBodyRec C k) view sc st memo = .ok ((out, st1), memo1) →
+    ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist (next out.1))
+      sc st1 memo1 site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Slice length agreement uses the opened length, not the original view,
+and preserves failures and the complete returned state. -/
+theorem sliceLength_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (length : SliceResumeBelow μ cutoff k view SliceView.len sc st memo) :
+    knotF C k (.hoist (.call "#sliceLength" [view])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceLength" [view])) sc st memo := by
+  exact (HoistSlice.sliceLength_covered C k sc st memo view
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (length out st1 memo1 run))).cut_run μ cutoff
+
+/-- Slice element access resumes at the exact generated subscript after its
+prelude; only recursive sites reached by that subscript need decrease. -/
+theorem sliceAt_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view ix : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (subscript : SliceResumeBelow μ cutoff k view (fun v => .index (.name v.base)
+      (.call "#sliceIndex" [v.off, v.len, ix, .field (.name v.base) "length"])) sc st memo) :
+    knotF C k (.hoist (.call "#sliceAt" [view, ix])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceAt" [view, ix])) sc st memo := by
+  exact (HoistSlice.sliceAt_covered C k sc st memo view ix
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (subscript out st1 memo1 run))).cut_run μ cutoff
+
+/-- Slice decoding retains the original trailing arguments while passing the
+opened view to the decoder at the successful prelude's complete state. -/
+theorem sliceDecode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (rest : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (decode : SliceResumeBelow μ cutoff k view (fun v => .call "abi.decode"
+      (.call sliceViewName [.name v.base, v.off, v.len] :: rest)) sc st memo) :
+    knotF C k (.hoist (.call "#sliceDecode" (view :: rest))) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceDecode" (view :: rest))) sc st memo := by
+  exact (HoistSlice.sliceDecode_covered C k sc st memo view rest
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out st1 memo1 run _ =>
+      HoistSlice.Covered.hoist _ (decode out st1 memo1 run))).cut_run μ cutoff
+
+
+/-- A slice copy's body is constrained only after the actual opening, type
+checks, fresh-name allocation and element-copy generation have succeeded. -/
+def SliceCopyBodyBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) : Prop :=
+  ∀ out Γ q memo1,
+    sliceDecodePrefix C (callBodyRec C k) view sc st memo = .ok ((out, (Γ, q)), memo1) →
+    ∀ E (p : MPath C Γ.toNCtx.ctx (.ref (.array E))),
+    synth C Γ.toNCtx (.name out.1.base) = .ok (.mpath (.ref (.array E)) p) →
+    let ws := exprShape C Γ (.name out.1.base)
+    (ws.any fun (n, _) => n.endsWith "#enum" || (n.splitOn "#function").length > 1) ≠ true →
+    let L := toString (Var.fresh "se" q)
+    let j := toString (Var.fresh "se" (q + 1))
+    let r := toString (Var.fresh "mv" (q + 2))
+    ∀ copy st2 memo2, sliceElementCopy E ws
+      (.index (.name out.1.base) (sliceAdd out.1.off (.name j)))
+      (.index (.name r) (.name j)) sc (Γ, q + 3) memo1 = .ok ((copy, st2), memo2) →
+    let T := if abiTyName ws "" (.ref (.array E)) == some "bytes" then RawTy.named "bytes"
+      else rawTyW ws (.ref (.array E)) ""
+    ∀ s st3 memo3, DecodeStmtReached C k sc (sliceCopyBody out.1 T L j r copy)
+      st2 memo2 s st3 memo3 → WellFoundedRelation.rel (μ (.stmt s) sc) cutoff
+
+/-- Copy entry agreement uses only reached prelude and generated-body
+statements, preserving all type/shape refusals and fresh names. -/
+theorem sliceCopy_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (view : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (prelude : SlicePreludeBelow μ cutoff k view sc st memo)
+    (body : SliceCopyBodyBelow μ cutoff k view sc st memo) :
+    knotF C k (.hoist (.call "#sliceCopy" [view])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceCopy" [view])) sc st memo := by
+  exact (HoistSlice.sliceCopy_covered C k sc st memo view
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff) prelude
+    (fun out Γ q m hr E p ht allowed copy s n hc _ =>
+      body out Γ q m hr E p ht allowed copy s n hc)).cut_run μ cutoff
+
+/-- Index decreases follow the actual index result, optional fresh capture,
+held-index state, length result and successful bounds-expression elaboration. -/
+structure SliceIndexBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (off len ix : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) : Prop where
+  index : ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist ix) sc st memo site →
+    WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  hold : ∀ kh Γ q memo1,
+    (callBodyRec C k).hoist ix sc st memo = .ok ((kh, (Γ, q)), memo1) →
+    sliceIndexDirect C Γ kh.2 ≠ true →
+    WellFoundedRelation.rel
+      (μ (.stmt (.decl (.named "uint") (toString (Var.fresh "se" q)) (some kh.2))) sc) cutoff
+  rest : ∀ kh Γ q memo1,
+    (callBodyRec C k).hoist ix sc st memo = .ok ((kh, (Γ, q)), memo1) →
+    ∀ xv st2 memo2, HoistSlice.IndexHeld C k sc kh.2 Γ q memo1 xv st2 memo2 →
+    (∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist len) sc st2 memo2 site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) ∧
+    ∀ lh st3 memo3, (callBodyRec C k).hoist len sc st2 memo2 = .ok ((lh, st3), memo3) →
+    ∀ guard st4 memo4, checkIn C st3.1.toNCtx .bool (.binop .lt xv lh.2) sc st3 memo3 =
+      .ok ((guard, st4), memo4) →
+    ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist (sliceAdd off xv))
+      sc st4 memo4 site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Slice indexing compares only its reached structural children and capture
+statement. The unused `past` expression contributes no decrease obligation. -/
+theorem sliceIndex_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (off len ix past : RawExpr) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (below : SliceIndexBelow μ cutoff k off len ix sc st memo) :
+    knotF C k (.hoist (.call "#sliceIndex" [off, len, ix, past])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#sliceIndex" [off, len, ix, past])) sc st memo := by
+  refine (HoistSlice.sliceIndex_covered C k sc st memo off len ix past
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (HoistSlice.Covered.hoist ix below.index) below.hold ?_).cut_run μ cutoff
+  intro kh Γ q memo1 hr xv st2 memo2 held
+  obtain ⟨length, sum⟩ := below.rest kh Γ q memo1 hr xv st2 memo2 held
+  exact ⟨HoistSlice.Covered.hoist len length,
+    fun lh st3 memo3 hl guard st4 memo4 hg =>
+      HoistSlice.Covered.hoist _ (sum lh st3 memo3 hl guard st4 memo4 hg)⟩
+
+/-- Byte indexing uses the captured base and index at their actual returned
+states; shifted-byte callbacks follow successful bounds-expression elaboration. -/
+structure BytesIndexBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (b i : RawExpr) (n : Nat) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) : Prop where
+  base : ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+    WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  rest : ∀ bh st1 memo1, (callBodyRec C k).hoist b sc st memo = .ok ((bh, st1), memo1) →
+    ∀ bc st2 memo2, captureExpr C bh.2 sc st1 memo1 = .ok ((bc, st2), memo2) →
+    (∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist i) sc st2 memo2 site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) ∧
+    ∀ ih st3 memo3, (callBodyRec C k).hoist i sc st2 memo2 = .ok ((ih, st3), memo3) →
+    ∀ ic st4 memo4, captureExpr C ih.2 sc st3 memo3 = .ok ((ic, st4), memo4) →
+    ∀ guard st5 memo5, checkIn C st4.1.toNCtx .bool (.binop .lt ic.2 (.num n)) sc st4 memo4 =
+      .ok ((guard, st5), memo5) →
+    ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist
+      (.binop .mod (.binop .shr bc.2
+        (.binop .mulW (.num 8) (.binop .subW (.num (n - 1)) ic.2))) (.num 256)))
+      sc st5 memo5 site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Fixed-byte indexing retains both captures, the emitted guard, the exact
+shifted-byte expression and complete result, including any earlier failure. -/
+theorem bytesIndex_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (b i : RawExpr) (n : Nat) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (below : BytesIndexBelow μ cutoff k b i n sc st memo) :
+    knotF C k (.hoist (.call "#bytesIndex" [b, i, .num n])) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "#bytesIndex" [b, i, .num n])) sc st memo := by
+  refine (HoistSlice.bytesIndex_covered C k sc st memo b i n
+    (fun site => WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (HoistSlice.Covered.hoist b below.base) ?_).cut_run μ cutoff
+  intro bh st1 memo1 hb bc st2 memo2 hc
+  obtain ⟨index, shifted⟩ := below.rest bh st1 memo1 hb bc st2 memo2 hc
+  exact ⟨HoistSlice.Covered.hoist i index,
+    fun ih st3 memo3 hi ic st4 memo4 hcap guard st5 memo5 hg =>
+      HoistSlice.Covered.hoist _ (shifted ih st3 memo3 hi ic st4 memo4 hcap guard st5 memo5 hg)⟩
+
+
+/-- The six dedicated slice/index shapes select only their own reached-site
+premises. Other shapes are deliberately unselected and retain call fallthrough. -/
+def SliceEntryBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match f, args with
+  | "#bytesIndex", [b, i, .num n] => BytesIndexBelow μ cutoff k b i n sc st memo
+  | "#sliceIndex", [off, len, ix, past] => SliceIndexBelow μ cutoff k off len ix sc st memo
+  | "#sliceAt", [view, ix] => SlicePreludeBelow μ cutoff k view sc st memo ∧
+      SliceResumeBelow μ cutoff k view (fun v => .index (.name v.base)
+        (.call "#sliceIndex" [v.off, v.len, ix, .field (.name v.base) "length"])) sc st memo
+  | "#sliceLength", [view] => SlicePreludeBelow μ cutoff k view sc st memo ∧
+      SliceResumeBelow μ cutoff k view SliceView.len sc st memo
+  | "#sliceDecode", view :: rest => SlicePreludeBelow μ cutoff k view sc st memo ∧
+      SliceResumeBelow μ cutoff k view (fun v => .call "abi.decode"
+        (.call sliceViewName [.name v.base, v.off, v.len] :: rest)) sc st memo
+  | "#sliceCopy", [view] => SlicePreludeBelow μ cutoff k view sc st memo ∧
+      SliceCopyBodyBelow μ cutoff k view sc st memo
+  | _, _ => False
+
+/-- Dedicated slice/index dispatch preserves its exact arities and numeric
+width shape. No decrease for another route is required by the selected arm. -/
+theorem slice_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : SliceEntryBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  unfold SliceEntryBelow at below
+  split at below
+  · exact bytesIndex_entry_cut_run μ cutoff k _ _ _ sc st memo below
+  · exact sliceIndex_entry_cut_run μ cutoff k _ _ _ _ sc st memo below
+  · exact sliceAt_entry_cut_run μ cutoff k _ _ sc st memo below.1 below.2
+  · exact sliceLength_entry_cut_run μ cutoff k _ sc st memo below.1 below.2
+  · exact sliceDecode_entry_cut_run μ cutoff k _ _ sc st memo below.1 below.2
+  · exact sliceCopy_entry_cut_run μ cutoff k _ sc st memo below.1 below.2
+  · exact below.elim
+
+
+/-- Byte-prefix decreases use the actually unwrapped operand and the landed
+capture/body/conversion obligations, each guarded by its successful prefix. -/
+structure BytesPrefixBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  operand : ∀ n a, HoistBytesPrefix.Accepted C f args st.1 n a → ∀ site,
+    DecodeReached k (fun K => (callBodyRec C K).hoist (HoistBytesPrefix.operand a))
+      sc st memo site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  stages : HoistBytesPrefix.StagesBelow C μ cutoff k sc st memo f args
+
+/-- The selected byte-prefix entry preserves every refusal and the complete
+run; callback agreement follows from the actual-site strict inequalities. -/
+theorem bytesPrefix_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (hprefix : f.startsWith "#bytesPrefix" = true)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (below : BytesPrefixBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo :=
+  (HoistBytesPrefix.bytesPrefixHoist_cut_run C μ cutoff k sc st memo f args
+    hprefix builtin below.operand below.stages).symm
+
+/-- The first two generic builtin routes select only their own obligations.
+Shadowed names and later routes are unselected, retaining ordinary dispatch. -/
+def EarlyBuiltinBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if sc.funs.all (·.1 != f) && f.startsWith "#bytesPrefix" then
+    BytesPrefixBelow μ cutoff k f args sc st memo
+  else if sc.funs.all (·.1 != f) && (f == "erc7201") then
+    ∀ a, args = [a] → a.bytesLit? = none → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist (erc7201Synth a))
+        sc st memo site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  else False
+
+/-- Compose bytes-prefix and ERC-7201 in production order, without imposing
+any callback condition belonging to an unselected or shadowed builtin. -/
+theorem earlyBuiltin_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : EarlyBuiltinBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  unfold EarlyBuiltinBelow at below
+  split at below
+  · rename_i selected
+    simp only [Bool.and_eq_true] at selected
+    exact bytesPrefix_entry_cut_run μ cutoff k f args sc st memo selected.2 selected.1 below
+  · split at below
+    · rename_i selected
+      simp only [Bool.and_eq_true] at selected
+      have name : f = "erc7201" := beq_iff_eq.mp selected.2
+      subst f
+      exact (erc7201_entry_cut_run μ cutoff k args sc st memo selected.1 below).symm
+    · exact below.elim
+
+/-- Shared argument-prefix decreases for plain and packed encoders. The
+encoder obligation is selected only at the actual successful returned state. -/
+structure PlainEncodingBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  arguments : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+    ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoistArgs
+      ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a))
+      sc s m site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  encoding : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+    ∀ P args' s' m', (callBodyRec C k).hoistArgs
+      ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+      sc s m = .ok (((P, args'), s'), m') →
+    if f == "abi.encode" then
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ cutoff k false
+        (encodeRestored (encodeInputs args) args') marks none sc s' m' site
+    else Packed.Below μ cutoff k (Packed.encode C (f == "string.concat")
+      (encodeRestored (encodeInputs args) args') marks none) sc s' m'
+
+/-- Encoding dispatch selects precisely one family's reached decreases.
+Shadowed names and non-encoding routes remain outside this partial dispatcher. -/
+def EncodingEntryBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if sc.funs.all (·.1 != f) then
+    if f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" then
+      (∀ site, DecodeReached k (fun K => selectorPreparation K f args) sc st memo site →
+        WellFoundedRelation.rel (μ site.entry site.scope) cutoff) ∧
+      (∀ P sel rest marks s m,
+        selectorPreparation k f args sc st memo = .ok (((P, sel, rest, marks), s), m) →
+        ∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ cutoff k false
+          rest marks (some sel) sc s m site)
+    else if f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat" then
+      PlainEncodingBelow μ cutoff k f args sc st memo
+    else False
+  else False
+
+/-- All seven ABI/string encoding entry routes agree under only their own
+reached-site decreases, including selector preparation and transformed inputs. -/
+theorem encoding_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : EncodingEntryBelow μ cutoff k f args sc st memo) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  unfold EncodingEntryBelow at below
+  split at below
+  · rename_i builtin
+    split at below
+    · rename_i selected
+      have route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨
+          f = "abi.encodeCall" := by
+        simpa only [Bool.or_eq_true, beq_iff_eq, or_assoc] using selected
+      exact selector_entry_cut_run μ cutoff k f args sc st memo route builtin below.1 below.2
+    · split at below
+      · rename_i selected
+        have route : f = "abi.encode" ∨ f = "abi.encodePacked" ∨
+            f = "string.concat" ∨ f = "bytes.concat" := by
+          simpa only [Bool.or_eq_true, beq_iff_eq, or_assoc] using selected
+        rcases route with plain | packed
+        · subst f
+          apply standardEncode_entry_cut_run μ cutoff k args sc st memo builtin below.arguments
+          intro marks s m hm P args' s' m' ha
+          simpa only [beq_self_eq_true, if_true] using below.encoding marks s m hm P args' s' m' ha
+        · have notPlain : (f == "abi.encode") = false := by
+            rcases packed with rfl | rfl | rfl <;> decide
+          apply packed_entry_reached_cut_run μ cutoff k f args sc st memo packed builtin below.arguments
+          intro marks s m hm P args' s' m' ha
+          simpa only [notPlain, Bool.false_eq_true, if_false] using
+            below.encoding marks s m hm P args' s' m' ha
+      · exact below.elim
+  · exact below.elim
 
 end Solidity.ElabAgree.HoistConditional

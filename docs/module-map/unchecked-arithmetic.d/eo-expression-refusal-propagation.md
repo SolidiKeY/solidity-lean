@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Exact child-to-parent refusal propagation for every existing expression edge, retaining runtime plans, typed contexts, fuel, successful prefixes, branch selection and complete receipt snapshots. Named sole and assignment exports support composition. |
+| `Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Kernel-reduced controls for both conditional selections and tuple/callee refusal, with a finite-timeout comparison and standard axiom audits. |

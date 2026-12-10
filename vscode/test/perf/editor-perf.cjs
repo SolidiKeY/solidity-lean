@@ -28,7 +28,32 @@ const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Ex
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
 const trialsPerFile=20;
 const hash=text=>createHash('sha256').update(text).digest('hex');
-function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
+function sources(directory,suffix='.sol'){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name),suffix):e.isFile()&&e.name.endsWith(suffix)?[path.join(directory,e.name)]:[]);}
+// Stdout must say how much of the original corpus a passing run measured: a
+// one-file or --input pass is a budget check for those inputs, not acceptance.
+// originals/measured are original .lean input paths; default mode measures the
+// original whose adjacent same-named .sol was opened.
+function originalCoverage(originals,measured,{subset=false,equivalenceComplete=false}={}){
+  const all=new Set(originals),seen=new Set(measured);
+  assert.equal(all.size,originals.length,'Duplicate original corpus input');
+  assert.equal(seen.size,measured.length,'Duplicate measured original input');
+  for(const input of seen)assert.ok(all.has(input),'Measured input is not an original corpus input: '+input);
+  const unmeasured=originals.filter(input=>!seen.has(input));
+  const complete=!subset&&originals.length>0&&unmeasured.length===0&&equivalenceComplete===true;
+  return {originalInputs:originals.length,measuredInputs:seen.size,unmeasuredInputs:unmeasured.length,unmeasured,subset:!!subset,
+    originalEquivalenceComplete:equivalenceComplete===true,originalCorpusAcceptance:complete,
+    statement:complete?'Every original input was measured with verified source identity':
+      'Budget check of the measured inputs only; not original-corpus acceptance'};
+}
+// Each trial inserts one line above the source, so every later answer must use
+// coordinates moved down by the lines inserted so far. Expectations come from
+// the first index plus this shift, never from the server's current index: an
+// answer computed from a stale index keeps the old lines and fails.
+function moved(range,lines){
+  assert.ok(Number.isSafeInteger(lines)&&lines>=0,'line shift must be a non-negative integer');
+  const at=p=>({line:p.line+lines,character:p.character});
+  return range?.start?{start:at(range.start),end:at(range.end)}:at(range);
+}
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
 function assertBudgets(perFile,elapsedMs){
@@ -270,20 +295,22 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
       const firstViewMs=performance.now()-firstViewStart;
       if(workload)assertWorkloadViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text,bindWorkload(workload,index));
       else assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
+      let shift=0;const selection=index.nodeRange(fn).start;
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
-        const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
+        const at=moved(point,shift),helpAt=moved(signaturePoint,shift);
+        const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:at}));
         assert.ok(hover,'nonempty hover');
         assert.ok(hover.contents.value.includes(fn.name),'hover identifies the selected function');
-        assert.ok(language.contains(hover.range,point),'hover range contains the queried occurrence');
-        const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:point}));assert.ok(completion.items.some(i=>i.label===fn.name));
-        const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:signaturePoint}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
-        const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:point}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,index.nameRange(fn));
+        assert.ok(language.contains(hover.range,at),'hover range contains the queried occurrence');
+        const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:at}));assert.ok(completion.items.some(i=>i.label===fn.name));
+        const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:helpAt}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
+        const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:at}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,moved(index.nameRange(fn),shift),'definition follows edited source lines');
         const lenses=await measure('codeLens',()=>request('textDocument/codeLens',{textDocument:ref()}));assert.ok(lenses.some(l=>l.command.command==='solidityLean.codeLens.verify'));
         const selectedLens=lenses.find(l=>l.command.command==='solidityLean.codeLens.verify'&&l.command.arguments?.[0]?.function===signature);
         assert.ok(selectedLens,'selected function has a verify lens');
         assert.deepEqual(selectedLens.command.arguments,[{uri,version,contract:parent.name,function:signature}]);
-        assert.deepEqual(selectedLens.range,index.nodeRange(fn));
+        assert.deepEqual(selectedLens.range,moved(index.nodeRange(fn),shift),'code lens follows edited source lines');
         // Force misses so this cannot accidentally measure only cached proofs.
         server.service.cache.clear();const count=backendCalls;
         const verified=await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
@@ -292,7 +319,7 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
         assert.equal(result.source,file);assert.equal(result.sourceHash,hash(text));
         assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
         assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
-        assert.deepEqual(result.range,index.nodeRange(fn));assert.ok(result.counterexample);
+        assert.deepEqual(result.range,moved(index.nodeRange(fn),shift),'verified range follows edited source lines');assert.ok(result.counterexample);
         assertSourceLinkedResult(result,doc.index,text,file,options,workload);
         assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
         assert.equal(latestReport.sourceHash,hash(text));
@@ -300,13 +327,16 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
         // Fresh report resets view selection; includes symbol/definition queries.
         const shown=await measure('counterexampleView',()=>activeView.show());
         if(workload)assertWorkloadViewEvidence(shown,viewEvidence(doc.index,doc.index.declarations.get(fn.id),result),text,bindWorkload(workload,doc.index));
-        else assertViewEvidence(shown,viewEvidence(index,fn,result),text);
-        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        else{
+          const expected=viewEvidence(index,fn,result);
+          assertViewEvidence(shown,{...expected,annotations:expected.annotations.map(a=>({...a,line:a.line+shift}))},text);
+        }
+        const inserted='// editor latency trial '+trial+'\n',next=inserted+text,nextVersion=version+1;
         editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
           // didChange immediately migrates diagnostics; await actual compilation.
           accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
-          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]})
+          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:inserted}]})
         });
         const work=editWork;editWork=null;
         if(recording){
@@ -326,7 +356,7 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
         assert.equal(receipt.params.sourceHash,hash(next),'diagnostics identify the edited source');
         assert.ok(Array.isArray(receipt.params.diagnostics),'diagnostics include their payload');
         assert.ok(!receipt.params.diagnostics.some(d=>d.severity===1),'valid edited source has no compiler errors');
-        text=next;version=nextVersion;activeView.update(text,version);
+        text=next;version=nextVersion;shift++;activeView.update(text,version,moved(selection,shift));
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         if(workload){
           // Catalog snapshots cannot authenticate edited bytes. Demonstrate the
@@ -335,7 +365,7 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
           const restored=version+1;
           await notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
             send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:restored},contentChanges:[{text:originalText}]})});
-          text=originalText;version=restored;activeView.update(text,version);
+          text=originalText;version=restored;shift=0;activeView.update(text,version,selection);
           bindWorkload(workload,doc.index);
         }
         await verify(); // restore current report outside language-service measurements
@@ -348,7 +378,12 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
-  console.log(JSON.stringify({schemaVersion:3,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  const rel=file=>path.relative(root,file).split(path.sep).join('/');
+  const coverage=originalCoverage(sources(corpus,'.lean').map(rel),
+    selected?selected.map(e=>e.input??e.workload.input):files.map(rel).map(file=>file.replace(/\.sol$/,'.lean')).filter(input=>fs.existsSync(path.join(root,input))),
+    {subset:!!only,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
+  console.error('coverage: measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
+  console.log(JSON.stringify({schemaVersion:3,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
@@ -364,4 +399,4 @@ if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.
   if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
   console.error(error);process.exitCode=1;
 });
-module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
+module.exports={sources,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

@@ -1,4 +1,6 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 /-! Named reference capture preserves arbitrary retained metadata and derives Source identifier inference. -/
 
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
@@ -177,4 +179,136 @@ theorem synth_mem_index_zero (x : String) (E : Ty)
   simp only [synth_mem_cons C x (.array E) rows locals hm, bind, Except.bind]
   rw [check]
   rfl
+/-- The actual index child is derived at every Source location, without a child-inference premise. -/
+theorem infer_array_head_zeroN (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (loc : Source.DataLoc) (τ : STy) (n : Nat) :
+    ∃ d, Typed.inferN (n + 2) (S.at ((x, .array loc τ none) :: L))
+      (.index (.ident x) (.some (.lit (.num (.dec 0 0 0))))) = some ⟨τ, d⟩ := by
+  obtain ⟨da, ha⟩ := infer_capture S L x (.array loc τ none) n
+  have hi : Typed.inferN (n + 1) (S.at ((x, .array loc τ none) :: L))
+      (.lit (.num (.dec 0 0 0))) =
+      some ⟨.rational (Source.NumLit.dec 0 0 0).value, .const rfl rfl rfl⟩ := rfl
+  exact ⟨_, SuccessfulExpr.inferN_indexArray ha hi (by decide) (by decide)⟩
+
+theorem infer_array_head_zero (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (loc : Source.DataLoc) (τ : STy) :
+    ∃ d, Typed.infer (S.at ((x, .array loc τ none) :: L))
+      (.index (.ident x) (.some (.lit (.num (.dec 0 0 0))))) = some ⟨τ, d⟩ :=
+  infer_array_head_zeroN S L x loc τ 2
+
+/-- Indexing a reference-array head rebases its original rows before allocation. -/
+theorem alias_index_zero_shape (x : String) (R : RefTy)
+    (rows : List (String × Nat)) (locals : ECtx) :
+    exprShape C ((x, .alias (.array (.ref R)) rows) :: locals)
+      (.index (.name x) (.num 0)) = shapeUnder rows "[]" := by
+  simp [exprShape, placeShape, widthPath?, Semantics.lookupBy]
+
+/-- Exact storage-index capture, retaining arbitrary metadata, state and freshness refusal. -/
+theorem capture_alias_index_zero_eq (x : String) (R : RefTy)
+    (rows : List (String × Nat)) (locals : ECtx) (sc : ElabScope)
+    (next : Nat) (memo : CallMemo) :
+    let ec : ECtx := (x, .alias (.array (.ref R)) rows) :: locals
+    let y := toString (Var.fresh "sp" next)
+    captureExpr C (.index (.name x) (.num 0)) sc (ec, next) memo =
+      (checkFresh C ec y).map (fun _ =>
+        ((([.of ec.toNCtx (.declStorage R (.fresh "sp" next)
+          (some (.path (.loc (.index (.arr .dyn) (.alias .here)
+            (.simple (.lit 0 (by decide))))))))], .name y),
+          ((y, .alias R (shapeUnder rows "[]")) :: ec, next + 1)), memo)) := by
+  dsimp only
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+    pure, liftM, monadLift, MonadLift.monadLift]
+  simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false, pure, bind,
+    ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth_alias_index_zero]
+  cases fresh : checkFresh C ((x, .alias (.array (.ref R)) rows) :: locals)
+      (toString (Var.fresh "sp" next)) <;>
+    simp only [SuccessfulExpr.captureRef_run, SuccessfulExpr.captureAs_run,
+      alias_index_zero_shape, LocalTy.withShape, fresh, Except.map, Except.bind,
+      pure, ReaderT.pure, StateT.pure, Except.pure] <;> rfl
+
+/-- The inferred array child does not bypass either declaration refusal guard. -/
+theorem array_head_zero_decl_outcome (S : Source.Ctx) (L : List (String × STy))
+    (x y : String) (loc : Source.DataLoc) (σ τ : STy)
+    (t : Syn .typeName) (l : Option Source.DataLoc)
+    (target : t.ty S.env S.scope (l.getD .memory) = some τ) :
+    let sourceLocals := (x, STy.array loc σ none) :: L
+    let stmt := Syn.declVar (.varDecl t l y)
+      (.some (.index (.ident x) (.some (.lit (.num (.dec 0 0 0))))))
+    (Source.locOK τ l true = false ∧
+      Source.StmtD.inferSimple S (k := .body) sourceLocals stmt = none) ∨
+    (Source.locOK τ l true = true ∧
+      ((σ.implicit S.isBase S.mapFree τ = false ∧
+        Source.StmtD.inferSimple S (k := .body) sourceLocals stmt = none) ∨
+       (σ.implicit S.isBase S.mapFree τ = true ∧
+        ∃ d, Source.StmtD.inferSimple S (k := .body) sourceLocals stmt =
+          some ⟨(y, τ) :: sourceLocals, d⟩))) := by
+  obtain ⟨child, inferred⟩ := infer_array_head_zero S L x loc σ
+  cases hl : Source.locOK τ l true with
+  | false => exact .inl ⟨rfl, infer_declInit_location_refused S _ y _ target hl⟩
+  | true =>
+    refine .inr ⟨rfl, ?_⟩
+    cases hi : σ.implicit S.isBase S.mapFree τ with
+    | false => exact .inl ⟨rfl, infer_declInit_conversion_refused S _ y target hl inferred hi⟩
+    | true => exact .inr ⟨rfl, _, infer_declInit S _ y target hl inferred hi⟩
+
+/-- A canonical array table has no width row at its own reference root. -/
+theorem array_rows_root_absent (rows : List (String × Nat)) :
+    Semantics.lookupBy "" (rows.map fun (k, n) => ("[]" ++ k, n)) = none := by
+  induction rows with
+  | nil => rfl
+  | cons row rest ih =>
+    have ne : "" ≠ "[]" ++ row.1 := by
+      intro h
+      have hd := congrArg String.data h
+      simp only [String.data_append, List.cons_append, List.nil_append] at hd
+      cases hd
+    simp only [List.map_cons, Semantics.lookupBy, if_neg ne, ih]
+
+/-- Actual nested-array capture derives the output context from input child observations. -/
+theorem capture_nested_array_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) {raw model canonical t τ}
+    (w : ErasedWitness C S .storage raw model canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.array (.array model))
+      ((canonical.map fun (k,n) => ("[]" ++ k,n)).map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) (.num 0)) sc
+      (((x, .alias (.array (.array model)) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    RetainedContext locals1
+      ((toString (Var.fresh "sp" next), .array .storage τ none) ::
+        (x, .array .storage (.array .storage τ none) none) :: L) := by
+  rw [capture_alias_index_zero_eq] at run
+  cases fresh : checkFresh C ((x, .alias (.array (.array model)) rows) :: locals)
+      (toString (Var.fresh "sp" next)) with
+  | error err => simp [fresh, Except.map] at run
+  | ok u =>
+    have eq := Except.ok.inj (by simpa only [fresh, Except.map] using run)
+    have bindings := congrArg (fun z => z.1.2.1) eq
+    dsimp only at bindings
+    rw [← bindings]
+    exact .cons _ (.storage C S (.array w)
+      (RetainedRows.array_under (.array model) _ rows (array_rows_root_absent canonical) aligned))
+      (.cons x (.storage C S (.array (.array w)) aligned) prior)
+
+/-- Actual alias selection at any depth keeps the original spelling, context and memo. -/
+theorem capture_alias_selected (locals : ECtx) (x : String) (R : RefTy)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.alias R)) :
+    captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+  obtain ⟨sp, child⟩ := synth_name_selected_alias C locals x R found
+  exact capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)
+
+/-- Actual map-free memory selection at any depth keeps both state layers unchanged. -/
+theorem capture_mem_selected (locals : ECtx) (x : String) (R : RefTy)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    (found : locals.toNCtx.lookupTy (Var.ofName x) = some (.mem R))
+    (hm : (Ty.ref R).mapFree = true) :
+    captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+  obtain ⟨mp, child⟩ := synth_name_selected_mem C locals x R found hm
+  exact capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

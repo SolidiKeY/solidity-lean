@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {withTelemetryPhase} from './bench/telemetry.mjs';
+import {withTelemetryPhase, leanTelemetryFinish} from './bench/telemetry.mjs';
 /** Solidity-file testing API. No npm dependencies; proofs are checked by Lean. */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -146,7 +146,7 @@ export function runSolidityTests(paths, options = {}) {
 solc_import "source.ast.json" hash 0x${hash.toString(16)} as ${name}${renameClause(options.renaming)} testing
 solc_scoped_problems ${name} decl${selfClause}
 ${command}
-`);
+${leanTelemetryFinish()}`);
           // `lake lean` supplies the artifact-cache import map. `lake env lean`
           // only sees local oleans, which a freshly cached worktree need not have.
           // The API's build step above owns rebuilding; keep this check read-only.

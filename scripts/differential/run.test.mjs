@@ -51,3 +51,96 @@ test('coverage separates both operand boundaries and outcomes by family',()=>{
   assert.deepEqual(f[0],{total:2,success:1,failure:1,aBoundary:2,bBoundary:2});
   assert.equal(f[1].total,0);
 });
+
+import {generate, familyExports} from './generate.mjs';
+import {evaluateFuzzBatch, fuzzOptions, finding, findingVerdict, validateFinding, replayFindings} from './run.mjs';
+test('CLI selects all registered families and rejects prototype names', () => {
+  const args = ['--fuzz','1206','4','--compiler','compiler.js','--out','/tmp/shared-control'];
+  for (const family of ['arithmetic','storage','control','abi'])
+    assert.equal(fuzzOptions([...args,'--family',family]).family,family);
+  for (const family of ['constructor','__proto__','toString','other'])
+    assert.throws(() => fuzzOptions([...args,'--family',family]),/unknown family/);
+});
+test('shared execution preserves mixed input order and invalid versus blocked', async () => {
+  const names = ['abi','storage','control','arithmetic'];
+  const records = names.map(family => generate(1206,1,{family}).next().value);
+  const seen = [];
+  const compile = input => { seen.push(input.sources['generated.sol'].content); return {errors:[{severity:'error'}]}; };
+  const bad = {...records[0],function:'other()'};
+  const results = await evaluateFuzzBatch([records[0],bad,...records.slice(1),{...records[0],family:'toString'}],compile,'/unused');
+  assert.deepEqual(results.map(r => r.status),['invalid','blocked','invalid','invalid','invalid','blocked']);
+  assert.deepEqual(seen,records.map(r => r.program));
+  assert.equal(typeof familyExports('control').evaluateBatch,'function');
+  assert.equal(typeof familyExports('abi').evaluateBatch,'function');
+  assert.deepEqual((await evaluateFuzzBatch(records,() => {throw Error('must not compile');},'/unused',0)).map(r => r.status),names.map(() => 'blocked'));
+});
+const mismatch = () => ({status:'mismatch',lean:{status:'observed',failed:true,returnData:'0x00'},
+  reference:{status:'observed',failed:true,returnData:'0x01'}});
+test('all family replay schemas retain exact observations and reject invalid identities', () => {
+  for (const family of ['arithmetic','storage','control','abi']) {
+    const record = generate(1206,1,{family}).next().value;
+    const saved = finding(record,mismatch(),'test only').data;
+    assert.equal(validateFinding(saved),saved);
+    for (const patch of [{family:'unknown'},{function:'other()'},{args:['1']},{program:null},
+      {variant:{viaIR:true,optimizer:false}},{variant:{viaIR:false,optimizer:true}},
+      {lean:{status:'blocked'}},{lean:{...saved.lean,returnData:'0x0'}},
+      {lean:{...saved.lean,returnData:'0xzz'}},{lean:saved.reference}])
+      assert.throws(() => validateFinding({...saved,...patch}));
+    assert.equal(findingVerdict(saved,mismatch()),'known-mismatch');
+    assert.equal(findingVerdict(saved,{...mismatch(),reference:{...saved.reference,returnData:'0x0100'}}),'changed-mismatch');
+    assert.equal(findingVerdict(saved,{...mismatch(),lean:{...saved.lean,failed:false}}),'changed-mismatch');
+    for (const status of ['invalid','blocked']) assert.equal(findingVerdict(saved,{status}),'blocked');
+  }
+});
+test('tracked replay selects the requested family without treating rejected compilation as recurrence', async () => {
+  const seen = [];
+  const compile = input => {seen.push(input.sources['generated.sol'].content); return {errors:[{severity:'error'}]};};
+  for (const family of ['arithmetic','storage','control','abi']) {
+    seen.length = 0;
+    const rows = await replayFindings(compile,'/unused',{family});
+    assert.ok(rows.every(r => r.saved.family === family && r.status === 'blocked' && r.actual.status === 'invalid'));
+    assert.deepEqual(seen,rows.map(r => r.saved.program));
+    if (family === 'arithmetic' || family === 'control') assert.ok(rows.length > 0);
+  }
+  await assert.rejects(replayFindings(compile,'/unused',{family:'toString'}),/unknown family/);
+});
+
+import {mkdtempSync, symlinkSync, rmSync, existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {resolve} from 'node:path';
+import {fuzzMain} from './run.mjs';
+test('shared campaigns reject symlinked evidence paths before compiler or output writes', async () => {
+  const dir = mkdtempSync(resolve(tmpdir(),'shared-output-'));
+  try {
+    symlinkSync(resolve(import.meta.dirname,'../..'),resolve(dir,'checkout'));
+    const out = resolve(dir,'checkout','must-not-create-shared-evidence');
+    await assert.rejects(fuzzMain(['--fuzz','1','1','--family','control',
+      '--compiler','does-not-exist.js','--out',out]),/output must be outside checkout/);
+    assert.equal(existsSync(out),false);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+import {writeFileSync} from 'node:fs';
+import {validateExistingFinding} from './run.mjs';
+test('existing findings reject changed source, call, family, variant and either observation', () => {
+  const dir = mkdtempSync(resolve(tmpdir(),'shared-finding-'));
+  try {
+    for (const family of ['arithmetic','storage','control','abi']) {
+      const record = generate(1206,1,{family}).next().value;
+      const saved = finding(record,mismatch(),'test only').data;
+      const path = resolve(dir,family+'.json');
+      writeFileSync(path,JSON.stringify(saved));
+      validateExistingFinding(path,saved);
+      for (const patch of [{program:saved.program+'\n'},{function:'other()'},
+        {args:['0']},{family:'other'},{variant:{viaIR:true,optimizer:false}},
+        {variant:{viaIR:false,optimizer:true}},
+        {lean:{...saved.lean,returnData:'0x0000'}},
+        {reference:{...saved.reference,returnData:'0x0100'}},
+        {lean:{...saved.lean,failed:false}}]) {
+        assert.throws(() => validateExistingFinding(path,{...saved,...patch}),/existing finding differs/);
+      }
+      const link = resolve(dir,family+'-link.json'); symlinkSync(path,link);
+      assert.throws(() => validateExistingFinding(link,saved),/regular file/);
+    }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});

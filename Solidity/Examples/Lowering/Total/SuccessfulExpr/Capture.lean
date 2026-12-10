@@ -1,3 +1,13 @@
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.TupleComponents
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf

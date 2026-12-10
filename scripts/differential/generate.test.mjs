@@ -255,3 +255,54 @@ test('narrowing keeps constant shift and exponent operands and retypes local one
   assert.deepEqual(narrowings(spec)[0].statements,
     ['a <<= uint256(5);', 'b = a >> uint8(uint8(b));', 'a = b ** uint8(3);', 'a = a << uint8(b);', 'a = int8(7) >> uint8(9);']);
 });
+
+import {families, familyExports, renderFamily, minimizeFamily} from './generate.mjs';
+import * as arithmeticFamily from './families/arithmetic.mjs';
+import * as storageFamily from './families/storage.mjs';
+import * as controlFamily from './families/control.mjs';
+import * as abiFamily from './families/abi.mjs';
+const registered = {arithmetic:arithmeticFamily, storage:storageFamily, control:controlFamily, abi:abiFamily};
+test('shared registration preserves each existing generator and seeded stream', () => {
+  assert.deepEqual(Object.keys(families), Object.keys(registered));
+  assert.ok(Object.isFrozen(families));
+  for (const [family, exports] of Object.entries(registered)) {
+    assert.equal(familyExports(family), exports);
+    assert.equal(families[family], exports.generate);
+    const rng = seeded(1206);
+    const expected = Array.from({length:24}, (_, index) => ({seed:1206,index,...exports.generate(rng,3)}));
+    const records = [...generate(1206,24,{family})];
+    assert.deepEqual(records, expected);
+    assert.deepEqual(records, [...generate(1206,24,{family})]);
+    assert.notDeepEqual(records, [...generate(1207,24,{family})]);
+    for (const record of records) assert.deepEqual(renderFamily(record), record);
+  }
+  for (const family of ['constructor','toString','__proto__','missing']) {
+    assert.throws(() => familyExports(family), /unknown family/);
+    assert.throws(() => [...generate(1,1,{family})], /unknown family/);
+  }
+});
+test('shared minimization uses family rendering and retains unresolved refusals', async () => {
+  for (const family of Object.keys(registered)) {
+    const [record] = generate(1206,1,{family,size:2});
+    const evaluate = async candidate => {
+      assert.equal(candidate.family, family);
+      assert.equal(candidate.program, renderFamily(candidate).program);
+      return {status:candidate.program === record.program ? 'mismatch' : 'blocked'};
+    };
+    const reduced = await minimizeFamily(record,evaluate);
+    assert.equal(reduced.record.program,record.program);
+    assert.equal(reduced.complete,false);
+    await assert.rejects(minimizeFamily(record,async () => ({status:'invalid'})), /reproduced/);
+  }
+});
+test('shared reducers retain arithmetic narrowing and ABI payload reductions', async () => {
+  const arithmetic = await minimizeFamily(specimen(),async () => ({status:'mismatch'}));
+  assert.match(arithmetic.minimality,/narrower operand types/);
+  const record = abiFamily.render({family:'abi',kind:'encode',declarations:[],
+    statements:['bytes memory payload = hex"aabbccdd";'],expression:'keccak256(payload)'});
+  const reduced = await minimizeFamily(record,async r => ({status:r.statements.length ? 'mismatch' : 'invalid'}));
+  assert.deepEqual(reduced.record.statements,['bytes memory payload = hex"";']);
+  assert.equal(reduced.complete,true);
+  assert.match(reduced.minimality,/ABI byte and string/);
+  assert.equal((await minimizeFamily(reduced.record,async r => ({status:r.statements.length ? 'mismatch' : 'invalid'}))).record.program,reduced.record.program);
+});

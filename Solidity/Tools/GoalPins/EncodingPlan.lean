@@ -4,6 +4,15 @@ import Solidity.Goals.GoalPinsSpec
 namespace Solidity.GoalPins.ActiveMembership
 open Lean Solidity.Goals.GoalPinSpecV2
 
+theorem erase_idem (e : Expr) : erase (erase e) = erase e := by
+  induction e <;> simp only [erase, *]
+theorem step_erase (env : Environment) (fuel : Nat) (t : Task) :
+    step env fuel { t with expression := erase t.expression } = step env fuel t := by
+  cases t
+  simp only [step, inferred, label, folded, argumentTasks, child, template,
+    erase_idem]
+  rfl
+
 def TaskRel (a b : Task) : Prop :=
   a.params = b.params ∧ a.locals = b.locals ∧
   a.expression = b.expression ∧ ∀ n, a.active.contains n = b.active.contains n
@@ -414,3 +423,600 @@ theorem step_simulation (env : Environment) (fuel : Nat) {a b : Task}
           | recInfo d => simpa only [bind_pure] using folded_simulation h (.recInfo d) (task_arguments h (erase b.expression))
 
 end Solidity.GoalPins.ActiveMembership
+
+namespace Solidity.GoalPins.Erasure
+open Lean Solidity.Goals.GoalPinSpecV2
+
+private def eraseShared : Expr → Expr
+  | e@(.app f a) => e.updateApp! (eraseShared f) (eraseShared a)
+  | e@(.lam .anonymous t b bi) => e.updateLambda! bi (eraseShared t) (eraseShared b)
+  | .lam _ t b bi => .lam .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.forallE .anonymous t b bi) => e.updateForall! bi (eraseShared t) (eraseShared b)
+  | .forallE _ t b bi => .forallE .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.letE .anonymous t v b nd) => e.updateLet! (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .letE _ t v b nd => .letE .anonymous (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .mdata _ e => eraseShared e
+  | e@(.proj _ _ b) => e.updateProj! (eraseShared b)
+  | e => e
+
+private theorem eraseShared_eq (e : Expr) : eraseShared e = erase e := by
+  induction e <;>
+    simp_all only [eraseShared, erase, Expr.updateApp!, Expr.updateProj!, mkApp, mkProj]
+  all_goals cases ‹Lean.Name› <;>
+    simp_all only [eraseShared, Expr.updateLambda!, Expr.updateForall!,
+      Expr.updateLet!, mkLambda, mkForall]
+
+@[csimp] private theorem erase_eq_shared : erase = eraseShared :=
+  funext (fun e => (eraseShared_eq e).symm)
+
+end Solidity.GoalPins.Erasure
+
+namespace Solidity.GoalPins.ActiveMembership
+open Lean Solidity.Goals.GoalPinSpecV2
+
+/-- Erase metadata and discard irrelevant active names for atomic expressions. -/
+def normalizeTask (t : Task) : Task :=
+  match erase t.expression with
+  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
+  | e => { t with expression := e }
+
+/-- Reusing an already normalized task preserves its complete value. -/
+theorem normalizeTask_idem (t : Task) :
+    normalizeTask (normalizeTask t) = normalizeTask t := by
+  cases t with
+  | mk ps ls active e =>
+    simp only [normalizeTask]
+    generalize he : erase e = erased
+    have hi : erase erased = erased := by simpa only [he] using erase_idem e
+    cases erased <;> simp only [hi] <;> rfl
+
+end Solidity.GoalPins.ActiveMembership
+
+namespace Solidity.GoalPins.Streaming
+universe u
+open Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
+
+/-- Fold the canonical encoding without constructing concatenated term byte lists. -/
+@[specialize] def foldTerm {σ : Type u} (push : σ → Nat → σ) (depth : Nat) : Canonical → σ → Option σ
+  | .bvar i, s => if i < depth then some ((Encoding.number i).foldl push (push s 1)) else none
+  | .sort u, s => (Encoding.level u).map (fun bs => bs.foldl push (push s 2))
+  | .const n us, s => (Encoding.levels us).map
+      (fun bs => bs.foldl push ((Encoding.name n).foldl push (push s 3)))
+  | .app f a, s => do foldTerm push depth a (← foldTerm push depth f (push s 4))
+  | .lam t b bi, s => do
+      foldTerm push (depth + 1) b (← foldTerm push depth t (push (push s 5) (Encoding.binder bi)))
+  | .forallE t b bi, s => do
+      foldTerm push (depth + 1) b (← foldTerm push depth t (push (push s 6) (Encoding.binder bi)))
+  | .letE t v b nd, s => do
+      let a ← foldTerm push depth t (push (push s 7) (if nd then 1 else 0))
+      foldTerm push (depth + 1) b (← foldTerm push depth v a)
+  | .natLit n, s => some ((Encoding.number n).foldl push (push s 8))
+  | .strLit str, s => some ((Encoding.bytes str).foldl push (push s 9))
+  | .proj n i e, s => foldTerm push depth e
+      ((Encoding.number i).foldl push ((Encoding.name n).foldl push (push s 10)))
+  | .unfolded e spine b, s => do
+      let a ← foldTerm push depth e (push s 11)
+      foldTerm push depth b (← foldTerm push depth spine a)
+
+theorem foldTerm_eq {σ : Type u} (push : σ → Nat → σ) (e : Canonical) (depth : Nat) (s : σ) :
+    foldTerm push depth e s = (Encoding.term depth e).map (fun bs => bs.foldl push s) := by
+  induction e generalizing depth s
+  case bvar =>
+    simp only [foldTerm, Encoding.term]
+    split <;> simp_all only [Option.map_some, Option.map_none,
+      List.foldl_append, List.foldl_cons, List.foldl_nil]
+  all_goals
+    simp only [foldTerm, Encoding.term, *, Option.bind_eq_bind, Option.pure_def,
+      Option.map_eq_bind, Option.bind_assoc, Function.comp_def, Option.bind_some,
+      List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+/-- Each framed element is measured before its exact bytes are streamed. -/
+@[specialize] def foldFramed {σ : Type u} (size : A → Option Nat) (stream : A → σ → Option σ)
+    (push : σ → Nat → σ) : List A → σ → Option σ
+  | [], s => some (push s 0)
+  | a :: rest, s => (size a).bind fun n =>
+      (stream a ((Encoding.number n).foldl push (push s 1))).bind fun next =>
+        foldFramed size stream push rest next
+
+theorem foldFramed_eq {σ : Type u} (encode : A → Option (List Nat)) (size : A → Option Nat)
+    (stream : A → σ → Option σ) (push : σ → Nat → σ)
+    (size_eq : ∀ a, size a = (encode a).map List.length)
+    (stream_eq : ∀ a s, stream a s = (encode a).map (fun bs => bs.foldl push s))
+    (xs : List A) (s : σ) : foldFramed size stream push xs s =
+      (EncodingV2.listOf encode xs).map (fun bs => bs.foldl push s) := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons a rest ih =>
+    simp only [foldFramed, size_eq, stream_eq, ih, EncodingV2.listOf]
+    cases encode a <;> cases EncodingV2.listOf encode rest <;>
+      simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_none, Option.bind_some,
+        Option.map_none, Option.map_some, List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+@[specialize] def foldLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ := do
+  let names ← foldFramed (fun n => some (Encoding.name n).length)
+    (fun n s => some ((Encoding.name n).foldl push s)) push lab.names
+    ((Encoding.number lab.tag).foldl push s)
+  let numbers ← foldFramed (fun n => some (Encoding.number n).length)
+    (fun n s => some ((Encoding.number n).foldl push s)) push lab.numbers names
+  foldFramed (termSize ((lab.numbers[1]?).getD 0))
+    (foldTerm push ((lab.numbers[1]?).getD 0)) push lab.rawSyntax numbers
+
+theorem foldLabel_eq {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (correct : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) :
+    foldLabel termSize push lab s = (EncodingV2.labelBytes lab).map (fun bs => bs.foldl push s) := by
+  have names := foldFramed_eq (fun n => some (Encoding.name n))
+    (fun n => some (Encoding.name n).length) (fun n s => some ((Encoding.name n).foldl push s))
+    push (by intro n; rfl) (by intro n s; rfl) lab.names
+  have numbers := foldFramed_eq (fun n => some (Encoding.number n))
+    (fun n => some (Encoding.number n).length) (fun n s => some ((Encoding.number n).foldl push s))
+    push (by intro n; rfl) (by intro n s; rfl) lab.numbers
+  have terms := foldFramed_eq (Encoding.term ((lab.numbers[1]?).getD 0))
+    (termSize ((lab.numbers[1]?).getD 0)) (foldTerm push ((lab.numbers[1]?).getD 0))
+    push (correct _) (fun e s => foldTerm_eq push e _ s) lab.rawSyntax
+  simp only [foldLabel, names, numbers, terms, EncodingV2.labelBytes,
+    Option.bind_eq_bind, Option.pure_def, Option.map_eq_bind, Option.bind_assoc,
+    Function.comp_def, Option.bind_some, List.foldl_append]
+
+/-- Proof-facing specification; the compiler substitutes the certified streaming implementation. -/
+def framedLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (_termCorrect : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (labelSize : Label → Option Nat)
+    (_labelCorrect : ∀ lab, labelSize lab = (EncodingV2.labelBytes lab).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ :=
+  (EncodingV2.labelBytes lab).map (fun bs => (Encoding.number bs.length ++ bs).foldl push s)
+
+@[specialize] def framedLabelFast {σ : Type u} (termSize : Nat → Canonical → Option Nat)
+    (_termCorrect : ∀ depth e, termSize depth e = (Encoding.term depth e).map List.length)
+    (labelSize : Label → Option Nat)
+    (_labelCorrect : ∀ lab, labelSize lab = (EncodingV2.labelBytes lab).map List.length)
+    (push : σ → Nat → σ) (lab : Label) (s : σ) : Option σ :=
+  (labelSize lab).bind fun n =>
+    foldLabel termSize push lab ((Encoding.number n).foldl push s)
+
+@[csimp] theorem framedLabel_eq_fast : @framedLabel.{u} = @framedLabelFast.{u} := by
+  funext σ termSize termCorrect labelSize labelCorrect push lab s
+  simp only [framedLabel, framedLabelFast, labelCorrect, foldLabel_eq termSize termCorrect]
+  cases EncodingV2.labelBytes lab <;>
+    simp only [Option.bind_none, Option.bind_some,
+      Option.map_none, Option.map_some, List.foldl_append]
+
+/-- Map a collected cons through one shared head/tail composition law. -/
+theorem collect_map_cons (head : Tree → α) (tail : List Tree → β)
+    (combine : α → β → β) (law : ∀ t ts, tail (t :: ts) = combine (head t) (tail ts))
+    (x : Except Error Tree) (xs : List (Except Error Tree)) :
+    (collect (x :: xs)).map tail =
+      (x.map head).bind (fun n => ((collect xs).map tail).map (combine n)) := by
+  cases x with
+  | error err => rfl
+  | ok t => cases h : collect xs <;> simp only [collect, h, Except.map, Except.bind, law]
+
+end Solidity.GoalPins.Streaming
+
+namespace Solidity.GoalPins.RawValidation
+open Lean Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
+
+/-- Binder checking after the reference universe check has already succeeded. -/
+private def binderScoped (depth : Nat) : Canonical → Bool
+  | .bvar i => decide (i < depth)
+  | .sort _ | .const .. => true
+  | .app f a => binderScoped depth f && binderScoped depth a
+  | .lam t b _ | .forallE t b _ =>
+      binderScoped depth t && binderScoped (depth + 1) b
+  | .letE t v b _ => binderScoped depth t && binderScoped depth v &&
+      binderScoped (depth + 1) b
+  | .natLit _ | .strLit _ => true
+  | .proj _ _ e => binderScoped depth e
+  | .unfolded .. => false
+
+private theorem sourceScoped_eq (params : List Lean.Name) (depth : Nat) (c : Canonical) :
+    c.sourceScoped params depth = (universesValid params c && binderScoped depth c) := by
+  induction c generalizing depth <;>
+    simp only [Canonical.sourceScoped, universesValid, binderScoped, *,
+      Bool.true_and, Bool.and_true, Bool.false_and,
+      Bool.and_assoc, Bool.and_left_comm, Bool.and_comm]
+
+/-- Keep reference refusal precedence; only avoid checking universes a second time. -/
+private def rawFast (params : List Lean.Name) (depth : Nat) (e : Expr) : Except Error Canonical := do
+  if e.hasFVar then throw .freeVariable
+  if e.hasMVar then throw .metavariable
+  let some c := reify e | throw (.definition .malformed)
+  if !universesValid params c then throw .invalidUniverse
+  if !binderScoped depth c then throw .illScoped
+  pure c
+
+@[csimp] private theorem raw_eq_fast : raw = rawFast := by
+  funext params depth e
+  by_cases hf : e.hasFVar = true
+  · simp only [raw, rawFast, hf, ↓reduceIte] <;> rfl
+  by_cases hm : e.hasMVar = true
+  · simp only [raw, rawFast, hf, hm, ↓reduceIte, bind, Except.bind] <;> rfl
+  cases hr : reify e with
+  | none => simp only [raw, rawFast, hf, hm, hr, bind, Except.bind] <;> rfl
+  | some c =>
+    cases hu : universesValid params c <;>
+      simp only [raw, rawFast, hf, hm, hr, sourceScoped_eq, hu,
+        Bool.true_and, Bool.not_true, Bool.not_false,
+        Bool.false_eq_true, ↓reduceIte, bind, Except.bind] <;> rfl
+
+end Solidity.GoalPins.RawValidation
+
+namespace Solidity.GoalPins.ActiveMembership
+
+/-- Identically ordered active paths need no membership searches. -/
+def decideSameMembers (active running : List Lean.Name) :
+    Decidable (active ⊆ running ∧ running ⊆ active) :=
+  if h : active = running then
+    isTrue (by cases h; exact ⟨List.Subset.refl _, List.Subset.refl _⟩)
+  else inferInstance
+
+end Solidity.GoalPins.ActiveMembership
+
+namespace Solidity.GoalPins.RecursiveComparator
+open Lean
+
+abbrev Cmp (α : Type) := (a b : α) → Option (PLift (a = b))
+
+/-- Fixed arguments keep recursion below the current right-hand expression. -/
+def guardedThunk {α : Type} (a b : α) (slow : Unit → Option (PLift (a = b)))
+    (self : a = b → (slow ()).isSome = true) : { r // r = slow () } :=
+  let hit := withPtrEq a b (fun _ => (slow ()).isSome) self
+  if h : hit = true then
+    have hab : a = b := by
+      have hs : (slow ()).isSome = true := h
+      cases he : slow () with
+      | none => simp only [he, Option.isSome_none, Bool.false_eq_true] at hs
+      | some witness => exact witness.down
+    ⟨some ⟨hab⟩, by
+      cases he : slow () with
+      | none =>
+        have hs : (slow ()).isSome = true := h
+        simp only [he, Option.isSome_none, Bool.false_eq_true] at hs
+      | some witness => rfl⟩
+  else
+    ⟨none, by
+      cases he : slow () with
+      | none => rfl
+      | some witness =>
+        apply False.elim
+        apply h
+        change (slow ()).isSome = true
+        simp only [he, Option.isSome_some]⟩
+
+structure Leaves where
+  level : Cmp Level
+  levels : Cmp (List Level)
+  binder : Cmp BinderInfo
+  literal : Cmp Literal
+
+def children : Expr → List Expr
+  | .app f a => [f, a]
+  | .lam _ t b _ | .forallE _ t b _ => [t, b]
+  | .letE _ t v b _ => [t, v, b]
+  | .proj _ _ e => [e]
+  | _ => []
+
+theorem child_size {c b : Expr} (h : c ∈ children b) : sizeOf c < sizeOf b := by
+  cases b with
+  | app f a =>
+    simp [children] at h
+    rcases h with rfl | rfl <;> simp_all <;> omega
+  | lam n t b i | forallE n t b i =>
+    simp [children] at h
+    rcases h with rfl | rfl <;> simp_all <;> omega
+  | letE n t v b d =>
+    simp [children] at h
+    rcases h with rfl | rfl | rfl <;> simp_all <;> omega
+  | proj n i b =>
+    simp [children] at h
+    subst c
+    simp_all <;> omega
+  | bvar _ | fvar _ | mvar _ | sort _ | const _ _ | lit _ | mdata _ _ =>
+    simp [children] at h
+
+/-- One reference-shaped layer; every recursive RHS is an explicit direct child. -/
+def layer (leaf : Leaves) (a b : Expr)
+    (next : (x y : Expr) → y ∈ children b → Option (PLift (x = y))) :
+    Option (PLift (a = b)) :=
+  match b with
+  | .bvar j =>
+    match a with
+    | .bvar i => if h : i = j then some ⟨congrArg Expr.bvar h⟩ else none
+    | _ => none
+  | .sort v =>
+    match a with
+    | .sort u => do
+      let h ← leaf.level u v
+      pure ⟨congrArg Expr.sort h.down⟩
+    | _ => none
+  | .const m vs =>
+    match a with
+    | .const n us => do
+      if h : n = m then
+        let k ← leaf.levels us vs
+        pure ⟨congr (congrArg Expr.const h) k.down⟩
+      else none
+    | _ => none
+  | .app c d =>
+    match a with
+    | .app f x => do
+      let h ← next f c (by simp [children])
+      let k ← next x d (by simp [children])
+      pure ⟨congr (congrArg Expr.app h.down) k.down⟩
+    | _ => none
+  | .lam m u c j =>
+    match a with
+    | .lam n t body i => do
+      if hn : n = m then
+        let ht ← next t u (by simp [children])
+        let hb ← next body c (by simp [children])
+        let hi ← leaf.binder i j
+        pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
+      else none
+    | _ => none
+  | .forallE m u c j =>
+    match a with
+    | .forallE n t body i => do
+      if hn : n = m then
+        let ht ← next t u (by simp [children])
+        let hb ← next body c (by simp [children])
+        let hi ← leaf.binder i j
+        pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
+      else none
+    | _ => none
+  | .letE m u w c e =>
+    match a with
+    | .letE n t v body d => do
+      if hn : n = m then
+        if hd : d = e then
+          let ht ← next t u (by simp [children])
+          let hv ← next v w (by simp [children])
+          let hb ← next body c (by simp [children])
+          pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
+        else none
+      else none
+    | _ => none
+  | .lit y =>
+    match a with
+    | .lit x => do
+      let h ← leaf.literal x y
+      pure ⟨congrArg Expr.lit h.down⟩
+    | _ => none
+  | .proj m j target =>
+    match a with
+    | .proj n i source => do
+      if hn : n = m then
+        if hi : i = j then
+          let h ← next source target (by simp [children])
+          pure ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
+        else none
+      else none
+    | _ => none
+  | .fvar _ | .mvar _ | .mdata _ _ => none
+
+abbrev Unfolds (leaf : Leaves) (ref : Cmp Expr) :=
+  ∀ a b, layer leaf a b (fun x y _ => ref x y) = ref a b
+
+/-- Application-specific erased support extraction, before general assembly. -/
+theorem app_support (leaf : Leaves) (ref : Cmp Expr) (f a : Expr)
+    (self : (layer leaf (.app f a) (.app f a) (fun x y _ => ref x y)).isSome = true) :
+    (ref f f).isSome = true ∧ (ref a a).isSome = true := by
+  change ((ref f f).bind fun hf => (ref a a).bind fun ha =>
+    some (⟨congr (congrArg Expr.app hf.down) ha.down⟩ :
+      PLift ((Expr.app f a) = (Expr.app f a)))).isSome = true at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self)⟩
+
+/-- Lambda-only support with an explicitly typed reflexive-name branch. -/
+theorem lam_support (leaf : Leaves) (ref : Cmp Expr) (n : Name) (t b : Expr) (i : BinderInfo)
+    (self : (layer leaf (.lam n t b i) (.lam n t b i) (fun x y _ => ref x y)).isSome = true) :
+    (ref t t).isSome = true ∧ (ref b b).isSome = true := by
+  change (if hn : n = n then
+    (ref t t).bind fun ht => (ref b b).bind fun hb => (leaf.binder i i).bind fun hi =>
+      some (⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩ :
+        PLift ((Expr.lam n t b i) = (Expr.lam n t b i)))
+    else (none : Option (PLift ((Expr.lam n t b i) = (Expr.lam n t b i))))).isSome = true at self
+  rw [dif_pos rfl] at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self)⟩
+
+/-- Universal-binder support with explicitly typed name guard and bind chain. -/
+theorem forall_support (leaf : Leaves) (ref : Cmp Expr) (n : Name) (t b : Expr) (i : BinderInfo)
+    (self : (layer leaf (.forallE n t b i) (.forallE n t b i) (fun x y _ => ref x y)).isSome = true) :
+    (ref t t).isSome = true ∧ (ref b b).isSome = true := by
+  change (if hn : n = n then
+    (ref t t).bind fun ht => (ref b b).bind fun hb => (leaf.binder i i).bind fun hi =>
+      some (⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩ :
+        PLift ((Expr.forallE n t b i) = (Expr.forallE n t b i)))
+    else (none : Option (PLift ((Expr.forallE n t b i) = (Expr.forallE n t b i))))).isSome = true at self
+  rw [dif_pos rfl] at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self)⟩
+
+/-- Let support retains name-before-nondependency guard order. -/
+theorem let_support (leaf : Leaves) (ref : Cmp Expr) (n : Name) (t v b : Expr) (d : Bool)
+    (self : (layer leaf (.letE n t v b d) (.letE n t v b d) (fun x y _ => ref x y)).isSome = true) :
+    (ref t t).isSome = true ∧ (ref v v).isSome = true ∧ (ref b b).isSome = true := by
+  change (if hn : n = n then
+    (if hd : d = d then
+      (ref t t).bind fun ht => (ref v v).bind fun hv => (ref b b).bind fun hb =>
+        some (⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩ :
+          PLift ((Expr.letE n t v b d) = (Expr.letE n t v b d)))
+      else (none : Option (PLift ((Expr.letE n t v b d) = (Expr.letE n t v b d)))))
+    else (none : Option (PLift ((Expr.letE n t v b d) = (Expr.letE n t v b d))))).isSome = true at self
+  rw [dif_pos rfl, dif_pos rfl] at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self),
+    Option.isSome_of_isSome_bind
+      (Option.isSome_apply_of_isSome_bind (Option.isSome_apply_of_isSome_bind self))⟩
+
+/-- Projection support retains name-before-index guard order. -/
+theorem proj_support (leaf : Leaves) (ref : Cmp Expr) (n : Name) (i : Nat) (b : Expr)
+    (self : (layer leaf (.proj n i b) (.proj n i b) (fun x y _ => ref x y)).isSome = true) :
+    (ref b b).isSome = true := by
+  change (if hn : n = n then
+    (if hi : i = i then
+      (ref b b).bind fun hb =>
+        some (⟨congr (congr (congrArg Expr.proj hn) hi) hb.down⟩ :
+          PLift ((Expr.proj n i b) = (Expr.proj n i b)))
+      else (none : Option (PLift ((Expr.proj n i b) = (Expr.proj n i b)))))
+    else (none : Option (PLift ((Expr.proj n i b) = (Expr.proj n i b))))).isSome = true at self
+  rw [dif_pos rfl, dif_pos rfl] at self
+  exact Option.isSome_of_isSome_bind self
+
+/-- Assemble the checked constructor cases without unfolding the layer. -/
+theorem child_support (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref)
+    {b c : Expr} (self : (ref b b).isSome = true) (hc : c ∈ children b) :
+    (ref c c).isSome = true := by
+  have hs : (layer leaf b b (fun x y _ => ref x y)).isSome = true :=
+    (congrArg Option.isSome (law b b)).trans self
+  cases b with
+  | app f a =>
+    have h := app_support leaf ref f a hs
+    simp [children] at hc
+    rcases hc with rfl | rfl
+    · exact h.1
+    · exact h.2
+  | lam n t b i =>
+    have h := lam_support leaf ref n t b i hs
+    simp [children] at hc
+    rcases hc with rfl | rfl
+    · exact h.1
+    · exact h.2
+  | forallE n t b i =>
+    have h := forall_support leaf ref n t b i hs
+    simp [children] at hc
+    rcases hc with rfl | rfl
+    · exact h.1
+    · exact h.2
+  | letE n t v b d =>
+    have h := let_support leaf ref n t v b d hs
+    simp [children] at hc
+    rcases hc with rfl | rfl | rfl
+    · exact h.1
+    · exact h.2.1
+    · exact h.2.2
+  | proj n i b =>
+    have h := proj_support leaf ref n i b hs
+    simp [children] at hc
+    subst c
+    exact h
+  | bvar _ | fvar _ | mvar _ | sort _ | const _ _ | lit _ | mdata _ _ =>
+    simp [children] at hc
+
+/-- Each child call decreases the RHS size; all support transport is proof-only. -/
+def recursive (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref)
+    (b a : Expr) (self : (ref b b).isSome = true) : { r // r = ref a b } :=
+  let next : (x y : Expr) → y ∈ children b → { r // r = ref x y } :=
+    fun x y hc => recursive leaf ref law y x (child_support leaf ref law self hc)
+  let slow : Unit → Option (PLift (a = b)) :=
+    fun _ => layer leaf a b (fun x y hc => (next x y hc).val)
+  have hs : slow () = ref a b := by
+    change layer leaf a b (fun x y hc => (next x y hc).val) = ref a b
+    calc
+      _ = layer leaf a b (fun x y _ => ref x y) := by
+        apply congrArg (layer leaf a b)
+        funext x y hc
+        exact (next x y hc).property
+      _ = ref a b := law a b
+  let out : { r // r = slow () } := guardedThunk a b slow (by
+    intro hab
+    rw [hs]
+    cases hab
+    exact self)
+  ⟨out.val, out.property.trans hs⟩
+termination_by sizeOf b
+decreasing_by exact child_size hc
+
+/-- The complete Option result is preserved, including failures. -/
+theorem recursive_exact (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref)
+    (a b : Expr) (self : (ref b b).isSome = true) :
+    (recursive leaf ref law b a self).val = ref a b :=
+  (recursive leaf ref law b a self).property
+
+open Solidity.Goals.GoalPinSpecV2
+
+def listCmp {α : Type} (cmp : Cmp α) : Cmp (List α)
+  | [], [] => some ⟨rfl⟩
+  | x :: xs, y :: ys => do
+    let ⟨hh⟩ ← cmp x y
+    let ⟨ht⟩ ← listCmp cmp xs ys
+    pure ⟨congr (congrArg List.cons hh) ht⟩
+  | _, _ => none
+
+theorem list_support {α : Type} (cmp : Cmp α) (y : α) (ys : List α)
+    (self : (listCmp cmp (y :: ys) (y :: ys)).isSome = true) :
+    (cmp y y).isSome = true ∧ (listCmp cmp ys ys).isSome = true := by
+  change ((cmp y y).bind fun hh => (listCmp cmp ys ys).bind fun ht =>
+    some (⟨congr (congrArg List.cons hh.down) ht.down⟩ :
+      PLift ((y :: ys) = (y :: ys)))).isSome = true at self
+  exact ⟨Option.isSome_of_isSome_bind self,
+    Option.isSome_of_isSome_bind (Option.isSome_apply_of_isSome_bind self)⟩
+
+def listLayer {α : Type} (cmp : Cmp α)
+    (head : ∀ a b, (cmp b b).isSome = true → { r // r = cmp a b })
+    (bs as : List α) (self : (listCmp cmp bs bs).isSome = true)
+    (next : ∀ ys xs : List α, ys.length < bs.length →
+      (listCmp cmp ys ys).isSome = true → { r // r = listCmp cmp xs ys }) :
+    { r // r = listCmp cmp as bs } :=
+  match bs, as with
+  | [], [] => ⟨some ⟨rfl⟩, rfl⟩
+  | [], _ :: _ => ⟨none, rfl⟩
+  | _ :: _, [] => ⟨none, rfl⟩
+  | y :: ys, x :: xs =>
+    have supports := list_support cmp y ys self
+    let result : Option (PLift ((x :: xs) = (y :: ys))) := do
+      let ⟨hh⟩ ← (head x y supports.1).val
+      let ⟨ht⟩ ← (next ys xs (Nat.lt_succ_self ys.length) supports.2).val
+      pure ⟨congr (congrArg List.cons hh) ht⟩
+    ⟨result, by
+      dsimp only [result, listCmp]
+      rw [(head x y supports.1).property,
+        (next ys xs (Nat.lt_succ_self ys.length) supports.2).property]⟩
+
+def fastList {α : Type} (cmp : Cmp α)
+    (head : ∀ a b, (cmp b b).isSome = true → { r // r = cmp a b })
+    (bs as : List α) (self : (listCmp cmp bs bs).isSome = true) :
+    { r // r = listCmp cmp as bs } :=
+  let next : ∀ ys xs : List α, ys.length < bs.length →
+      (listCmp cmp ys ys).isSome = true → { r // r = listCmp cmp xs ys } :=
+    fun ys xs _ support => fastList cmp head ys xs support
+  let compute : Unit → { r // r = listCmp cmp as bs } :=
+    fun _ => listLayer cmp head bs as self next
+  let out := guardedThunk as bs (fun _ => (compute ()).val) (by
+    intro hab
+    rw [(compute ()).property, hab]
+    exact self)
+  ⟨out.val, out.property.trans (compute ()).property⟩
+termination_by bs.length
+decreasing_by assumption
+
+def localCmp (expr : Cmp Expr) (binder : Cmp BinderInfo) : Cmp Local
+  | ⟨t, i⟩, ⟨u, j⟩ => do
+    let ⟨ht⟩ ← expr t u
+    let ⟨hi⟩ ← binder i j
+    pure ⟨congr (congrArg Local.mk ht) hi⟩
+
+def fastLocal (expr : Cmp Expr) (binder : Cmp BinderInfo)
+    (fast : ∀ a b, (expr b b).isSome = true → { r // r = expr a b })
+    (a b : Local) (self : (localCmp expr binder b b).isSome = true) :
+    { r // r = localCmp expr binder a b } :=
+  let compute : Unit → { r // r = localCmp expr binder a b } := fun _ => by
+    obtain ⟨t, i⟩ := a
+    obtain ⟨u, j⟩ := b
+    have support : (expr u u).isSome = true := Option.isSome_of_isSome_bind self
+    let result : Option (PLift ((Local.mk t i) = (Local.mk u j))) := do
+      let ⟨ht⟩ ← (fast t u support).val
+      let ⟨hi⟩ ← binder i j
+      pure ⟨congr (congrArg Local.mk ht) hi⟩
+    exact ⟨result, by
+      dsimp only [result, localCmp]
+      rw [(fast t u support).property]⟩
+  let out := guardedThunk a b (fun _ => (compute ()).val) (by
+    intro hab
+    rw [(compute ()).property, hab]
+    exact self)
+  ⟨out.val, out.property.trans (compute ()).property⟩
+
+end Solidity.GoalPins.RecursiveComparator

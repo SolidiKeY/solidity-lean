@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-import {generate as arithmetic} from './families/arithmetic.mjs';
+import * as arithmetic from './families/arithmetic.mjs';
+import * as storage from './families/storage.mjs';
+import * as control from './families/control.mjs';
+import * as abi from './families/abi.mjs';
 /** Mulberry32: stable uint32 state, no dependence on host randomness. */
 export function seeded(seed) {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error('seed must be uint32');
@@ -17,7 +20,22 @@ export function seeded(seed) {
     return value % n;
   }};
 }
-export const families = Object.freeze({arithmetic});
+const registry = Object.freeze({arithmetic, storage, control, abi});
+// Keep the generator-only public registry compatible with existing callers.
+export const families = Object.freeze(Object.fromEntries(
+  Object.entries(registry).map(([name, family]) => [name, family.generate])));
+export function familyExports(name) {
+  if (!Object.hasOwn(registry, name)) throw Error(`unknown family: ${name}`);
+  return registry[name];
+}
+export function renderFamily(record) {
+  return familyExports(record.family).render(record);
+}
+export async function minimizeFamily(record, evaluate) {
+  const family = familyExports(record.family);
+  if (family.minimizeAbi) return family.minimizeAbi(record, evaluate);
+  return minimize(record, evaluate, family.render, {narrowings:family.narrowings});
+}
 export function* generate(seed, count, {family = 'arithmetic', size = 3} = {}) {
   if (!Object.hasOwn(families, family)) throw Error(`unknown family: ${family}`);
   if (!Number.isSafeInteger(count) || count < 1) throw Error('count must be positive');

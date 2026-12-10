@@ -1,0 +1,2 @@
+| `Syntax/Elab/ExternalReturnAdmissionV2.lean` | Production return-type/serializer provenance and direct actual-program execution/byte-observation transport for non-divergent bounded witnesses, retaining complete state and failures. Source-to-ABI correctness and public admission remain unfinished. |
+| `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | Kernel aggregate self-body refusal, type/metadata and lowering controls; executable public aggregate-binder and function-return refusals and explicit-try success. Raw-route controls do not establish retained-source replay. |

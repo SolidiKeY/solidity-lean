@@ -14,7 +14,9 @@ const mode = v => `${v.viaIR ? 'viaIR' : 'legacy'}-${v.optimizer ? 'on' : 'off'}
 
 const sourceFiles=['scripts/differential/Driver.lean','scripts/differential/run.mjs',
   'scripts/differential/bounded.mjs','scripts/differential/generate.mjs',
-  'scripts/differential/families/arithmetic.mjs','scripts/solc-unit.mjs','Solidity/Tools/Upstream.lean','Solidity/Tools/SolCases.lean',
+  'scripts/differential/families/arithmetic.mjs',
+  'scripts/differential/families/storage.mjs','scripts/differential/families/control.mjs',
+  'scripts/differential/families/abi.mjs','scripts/self-try-adapter.mjs','scripts/solc-unit.mjs','Solidity/Tools/Upstream.lean','Solidity/Tools/SolCases.lean',
   'scripts/evm-reference/generated.mjs','scripts/evm-reference/replay.mjs',
   'scripts/evm-reference/package.json','scripts/evm-reference/package-lock.json',
   'lean-toolchain','lakefile.toml'];
@@ -273,10 +275,34 @@ export function leanFuzzBatch(prepared, work, timeout = 300000) {
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 
-import {generate, minimize} from './generate.mjs';
-import {render as renderArithmetic, narrowings} from './families/arithmetic.mjs';
+import {generate, families, familyExports, minimizeFamily} from './generate.mjs';
 
+/** Dispatch serially to the existing production adapters, preserving input order.
+ * Control and ABI require their verified deployed self context. */
 export async function evaluateFuzzBatch(records, compile, work, timeout = 300000) {
+  const results = new Array(records.length), groups = new Map();
+  const deadline = performance.now() + timeout;
+  for (const [i, record] of records.entries()) {
+    try {
+      familyExports(record.family);
+      require(record.function === 'run()' && Array.isArray(record.args) && record.args.length === 0 &&
+        typeof record.program === 'string', 'unsupported fuzz entry');
+      if (!groups.has(record.family)) groups.set(record.family, []);
+      groups.get(record.family).push([i, record]);
+    } catch (error) { results[i] = {status:'blocked',reason:String(error)}; }
+  }
+  for (const [name, entries] of groups) {
+    const remaining = Math.min(300000, Math.floor(deadline - performance.now()));
+    const evaluate = familyExports(name).evaluateBatch ?? evaluateScalarBatch;
+    const observed = remaining <= 0 ? entries.map(() => ({status:'blocked',reason:'batch deadline'})) :
+      await evaluate(entries.map(([, record]) => record), compile, work, remaining);
+    require(observed.length === entries.length, 'incomplete family batch');
+    for (const [j, [i]] of entries.entries()) results[i] = observed[j];
+  }
+  return results;
+}
+
+async function evaluateScalarBatch(records, compile, work, timeout) {
   const results = new Array(records.length), prepared = [], indices = [];
   for (const [i,record] of records.entries()) {
     try {
@@ -309,15 +335,29 @@ export function findingVerdict(saved, actual) {
   return same(saved.lean,actual.lean) && same(saved.reference,actual.reference) ? 'known-mismatch' : 'changed-mismatch';
 }
 
-export async function replayFindings(compile, work) {
+export function validateFinding(saved) {
+  require(saved && Object.hasOwn(families, saved.family) && saved.function === 'run()' &&
+    Array.isArray(saved.args) && saved.args.length === 0 && typeof saved.program === 'string' &&
+    saved.variant?.viaIR === false && saved.variant?.optimizer === false, 'unsupported finding schema');
+  for (const observation of [saved.lean, saved.reference])
+    require(observation?.status === 'observed' && typeof observation.failed === 'boolean' &&
+      typeof observation.returnData === 'string' && /^0x(?:[0-9a-f]{2})*$/.test(observation.returnData),
+      'incomplete finding observation');
+  require(compareFuzz(saved.lean, saved.reference).status === 'mismatch', 'finding is not a mismatch');
+  return saved;
+}
+
+export async function replayFindings(compile, work, {family, timeout = 300000} = {}) {
+  if (family !== undefined) familyExports(family);
+  const deadline = performance.now() + timeout;
   const paths = execFileSync('git',['ls-tree','-r','-z','--name-only','HEAD','--','scripts/differential/findings/'],
     {cwd:ROOT,encoding:'utf8'}).split('\0').filter(p => p.endsWith('.json'));
   const rows = [];
   for (const path of paths) {
     const saved = JSON.parse(execFileSync('git',['show',`HEAD:${path}`],{cwd:ROOT,encoding:'utf8'}));
-    require(saved.family === 'arithmetic' && saved.function === 'run()' && Array.isArray(saved.args) && saved.args.length === 0 &&
-      typeof saved.program === 'string' && saved.variant?.viaIR === false && saved.variant?.optimizer === false, 'unsupported finding schema');
-    const [actual] = await evaluateFuzzBatch([saved],compile,work);
+    validateFinding(saved);
+    if (family !== undefined && saved.family !== family) continue;
+    const [actual] = await evaluateFuzzBatch([saved],compile,work,Math.max(0,deadline-performance.now()));
     rows.push({path,status:findingVerdict(saved,actual),actual,saved});
   }
   return rows;
@@ -335,7 +375,7 @@ export function fuzzOptions(args) {
   }
   require(opts['--compiler'] && opts['--out'], 'required: --compiler PATH --out DIRECTORY');
   const family = opts['--family'] ?? 'arithmetic', size = Number(opts['--size'] ?? 3), budget = Number(opts['--budget-seconds'] ?? 840);
-  require(family === 'arithmetic', 'unknown family');
+  require(Object.hasOwn(families, family), 'unknown family');
   require(Number.isSafeInteger(size) && size >= 1 && size <= 32, 'size must be 1..32');
   require(Number.isSafeInteger(budget) && budget > 0, 'invalid budget');
   return {seed,count,family,size,budget,compiler:resolve(opts['--compiler']),out:resolve(opts['--out'])};
@@ -343,13 +383,13 @@ export function fuzzOptions(args) {
 
 export async function fuzzMain(args) {
   const opts = fuzzOptions(args), start = performance.now(), deadline = start + opts.budget * 1000;
-  require(opts.out !== ROOT && !opts.out.startsWith(ROOT+'/'), 'observations must be outside checkout');
+  opts.out = familyExports('control').outputDirectory(opts.out, ROOT);
   mkdirSync(opts.out);
   const compile = compiler(opts.compiler);
   const inputs = identity();
   inputs.compilerSha256 = sha(readFileSync(opts.compiler));
   writeFileSync(resolve(opts.out,'inputs.json'),JSON.stringify(inputs)+'\n');
-  const known = await replayFindings(compile,opts.out);
+  const known = await replayFindings(compile,opts.out,{family:opts.family,timeout:Math.max(0,deadline-performance.now())});
   for (const row of known) console.log(JSON.stringify({finding:row.path,status:row.status}));
   const summary = {requested:opts.count,generated:0,bilateral:0,agree:0,mismatch:0,invalid:0,blocked:0,
     shrunk:0,unresolvedShrinks:0,knownRecurrences:0,findings:[],known,variant:variants[0]};
@@ -365,7 +405,7 @@ export async function fuzzMain(args) {
       if (actual.status === 'mismatch') {
         // Exempt only the exact original input and committed observations. A
         // new failure that merely shrinks into an old finding still fails.
-        if (known.some(row => row.status === 'known-mismatch' && row.saved.program === record.program &&
+        if (known.some(row => row.status === 'known-mismatch' && row.saved.family === record.family && row.saved.program === record.program &&
             row.saved.function === record.function && JSON.stringify(row.saved.args) === JSON.stringify(record.args) &&
             findingVerdict(row.saved,actual) === 'known-mismatch')) summary.knownRecurrences++;
         // Shrinks of one cause revisit the same candidates: reuse this run's
@@ -379,7 +419,7 @@ export async function fuzzMain(args) {
           return actual;
         };
         try {
-          const reduced = await minimize(record,evaluate,renderArithmetic,{narrowings});
+          const reduced = await minimizeFamily(record,evaluate);
           appendFileSync(resolve(opts.out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
           if (reduced.complete) {
             const fixture = finding(reduced.record,reduced.observation,reduced.minimality);

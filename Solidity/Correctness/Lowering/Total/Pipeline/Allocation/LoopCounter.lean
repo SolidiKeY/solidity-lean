@@ -262,6 +262,44 @@ theorem reserved_lowerLoops_preserves [FreshNames] (extra : List String) (rs : O
   exact lowerLoops_preserves rs ss output scope
     ⟨(locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra scope locals) start), memo⟩ after run
 
+/-- A successful finite list derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_list_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : List RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).list rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).1 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
+/-- A successful finite stmt derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_stmt_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).stmt rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).2.1 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
+/-- A successful finite loop derivation preserves locals and memo and cannot
+    decrease the counter, for arbitrary depth and incoming flags. -/
+theorem derive_loop_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
+    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
+    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (derive depth).loop rs input flags scope before memo =
+      .ok ((((output, abrupt), flags'), after), memo')) :
+    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo :=
+  (keep_derive depth).2.2 rs input flags scope before memo
+    (output, abrupt) flags' after memo' run
+
+-- Kernel trust audits for the three public finite-derivation interfaces.
+#print axioms derive_list_preserves
+#print axioms derive_stmt_preserves
+#print axioms derive_loop_preserves
+
 /-- A successful production list run from arbitrary incoming flags retains
 locals and memo and never decreases its fresh counter. No private predicate is
 part of this public contract. -/
@@ -271,8 +309,8 @@ theorem lowerList_preserves_flags [FreshNames] (rs : Option (List String))
     (run : ((((lowerList rs input).run flags).run scope).run before).run memo =
       .ok ((((output, abrupt), flags'), after), memo')) :
     after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply (keep_derive (listMeasure input + 1)).1 rs input flags scope before memo
-    (output, abrupt) flags' after memo'
+  apply derive_list_preserves (listMeasure input + 1) rs input output abrupt
+    flags flags' scope before after memo memo'
   rw [derive_list_eq_lowerList _ rs input (Nat.lt_succ_self _)]
   exact run
 
@@ -284,8 +322,8 @@ theorem lowerStmt_preserves_flags [FreshNames] (rs : Option (List String))
     (run : ((((lowerStmt rs input).run flags).run scope).run before).run memo =
       .ok ((((output, abrupt), flags'), after), memo')) :
     after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply (keep_derive (stmtMeasure input + 1)).2.1 rs input flags scope before memo
-    (output, abrupt) flags' after memo'
+  apply derive_stmt_preserves (stmtMeasure input + 1) rs input output abrupt
+    flags flags' scope before after memo memo'
   rw [derive_stmt_eq_lowerStmt _ rs input (Nat.lt_succ_self _)]
   exact run
 
@@ -297,9 +335,23 @@ theorem lowerLoop_preserves_flags [FreshNames] (rs : Option (List String))
     (run : ((((lowerLoop rs input).run flags).run scope).run before).run memo =
       .ok ((((output, abrupt), flags'), after), memo')) :
     after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply (keep_derive (loopMeasure input + 1)).2.2 rs input flags scope before memo
-    (output, abrupt) flags' after memo'
+  apply derive_loop_preserves (loopMeasure input + 1) rs input output abrupt
+    flags flags' scope before after memo memo'
   rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)]
   exact run
+
+/-- The existing bounded counter proof, with an explicit public type for all phases.
+Successful short-budget calls are covered without a measure premise. -/
+theorem derive_preserves_flags [FreshNames] (depth : Nat) :
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).list rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).stmt rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
+    (∀ rs input fl scope before memo value final after cache,
+      (derive depth).loop rs input fl scope before memo = .ok (((value, final), after), cache) →
+        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) :=
+  keep_derive depth
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter

@@ -1,179 +1,177 @@
 <!-- Generated from docs/module-map/roadmap.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
-# Roadmap statements
+# roadmap module index
 
-| Module | What it defines |
-|---|---|
-| `Roadmap/Contracts.lean` | Roadmap G01: the six final source-to-bytecode contracts, observations, resourced prefix families and compositional pass certificates as statements only (`Cert.comp`, `PublicCorrectness`); no final theorem is claimed ([roadmap-g01-interfaces.md](../feature-work/roadmap-g01-interfaces.md)). |
-| `Roadmap/Frontend.lean` | Roadmap G05: checked frontend certificate interfaces as statements only: raw input, parse, resolution and metadata checkers (`Chain.checked`), digests as identity (`Digests.identity`, `Digests.only_invariant`), admitted settings: solc's two pipelines (three order/coder pairs) and the empty link map ([roadmap-g05-frontend.md](../feature-work/roadmap-g05-frontend.md)). |
-| `Roadmap/Evm.lean` | Roadmap G06: the pinned Osaka EVM interface as statements only: the pin and its idealizations (`pinned`), the Osaka precompile table, the shared fixed functions with the per-run hash premise and `CREATE` addresses (`Fixed`), resources as gas schedules, fuel and source failure points (`GasRes`, `FailurePoints`), frame observation (`Halt.observe`) and the core/Bridge `Certificate` ([roadmap-g06-evm.md](../feature-work/roadmap-g06-evm.md)). |
-| `Roadmap/TypedRun.lean` | `typedRunPrefixes`: the fuelled typed run (`Prog.runF`) read as a G01 prefix family, kept apart from `Roadmap/Contracts.lean` so that a source semantics importing the contracts does not reach the intrinsic run. |
-| `Roadmap/Controls.lean` | Roadmap G07: inhabited and negative controls for the G01 contracts: a toy source, intrinsic layer, EVM and compiler meeting `PublicCorrectness` (`toy_publicCorrectness`), and refutations of an always-reverting, a byte-altering, a data-erasing and a malformed-source-accepting compiler; `PublicCorrectness.observes`, `PublicCorrectness.rejects`, `SourceSpec.not_nonVacuous_of_no_parse`. |
-| `Roadmap/V16/SSCP2/NewAllocation.lean` | Actual dynamic-new data validity and MemOK preservation, with a closed local-length consumer. |
-| `Roadmap/V16/SSCP2/NewAllocationControls.lean` | Live caller references, both pipelines, exact allocation-size/timeout/refusal phases and wrong-reference controls. |
-| `Roadmap/V16/SourceTransactionConsumer.lean` | Bounded actual Source transaction pairs, exact states, rollback and Hoare consumer; no compiler/session closure |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedBitwise.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedBitwiseControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Roadmap/V16/CreationReturnConsumer.lean` | Bounded v16-correctness-transfer checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedRemainder.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedRemainderControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionAgreement.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Lowering/P8/SourceSize.lean` | Bounded v16-correctness-transfer checkpoint; typed scope and retained obligations are stated in the module. |
-| `Roadmap/V16/SourceSizeControls.lean` | Bounded v16-correctness-transfer checkpoint; typed scope and retained obligations are stated in the module. |
-| `Roadmap/V16/NativeRevertConsumer.lean` | Bounded v16-correctness-transfer checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/EqualityConsumer.lean` | G46.01 fetched EQ consumer of actual Scalar and pinned native definitions. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/EqualityControls.lean` | Populated exact native EQ states and typed equality clients. |
-| `Examples/Roadmap/V16/FramedReasonConsumer.lean` | Literal source Error(string) specification consumer. |
-| `Roadmap/V16/CreationLibrarySpec.lean` | Bounded v16-correctness-transfer checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironment.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironmentControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShifts.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShiftsControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
-| `Goals/BytesEndpoint.lean` | Goal `bytesEndpointCorrect` (`Unstated`, depends on `compilerTotal`) and the UNFROZEN draft `BytesEndpoint.Statement K`: for every `ProgOk []` program, bound `L ≤ Lmax`, compiler result and `Compilation.Input` world, the produced bytes observe `obs` from an entry state iff `obs` matches the source result (exact success readback, exact failure tag and payload, rollback to the entry state, a diverging source matches byte divergence or a byte fault and nothing else matches a fault (H6970); source exhaustion and refusal match nothing). `K : Connections` is a parameter record of the missing connections M1-M4 with the signatures proposed in `Examples/Backend/BytesEndpointConsumer.lean`; no instance, axiom or proof of the draft exists. Review state: Q-BE3 decided by H6970 and applied; awaiting user review of the statement (question Q-BE1 of plan step `bxa-bytes-endpoint-goal-rest`); the published producer drafts for M1-M4 do not yet match the record (stack height at entry, parameters of `ExitAgrees`, `Readback` as a relation). Remaining obligations: user approval and the goal statement; concrete M1-M4 that fit the record or a reviewed change to it; selection and assembly beyond the scalar stage; entry and readback for storage, heap, symbolic and non-primitive cells; a source-derived success output; rollback of reached state (the byte model has no transaction commit); the proof of the statement in both directions; runtime and performance evidence. |
-| `Examples/Goals/BytesEndpoint.lean` | Exact legacy scalar-stage acceptance/refusal classifications, selected assembly provenance and unchanged selected-code fault premises; not full-endpoint acceptance or a normal-completion contract. Section `Draft`: the `unstated` pin of `bytesEndpointCorrect` and checked consequences of the draft for every connection record (`exact_success`, `exact_failure`, `exact_diverge_iff`, `exact_not_exhausted`, `exact_not_fault_or_refused`, `matches_diverge_iff`, `matches_fault_iff`, `matches_not_refused`, `statement_exactly_one`, `statement_not_exhausted`); none proves the draft. |
-| `Backend/Passes/Bytes/FullMachine/PackedStorage.lean` | Packed members at the numeric storage instruction boundary Proposal for semantic-owner/consumer review. |
-| `Examples/Backend/BytesFullMachine/PackedStorage.lean` | Kernel controls for packed storage: nonzero offset, both residual regions, neighboring fields, other words and the actual SSTORE/SLOAD stack protocol. |
-| `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
-| `Backend/Passes/Bytes/FullMachine/Intrinsic.lean`, `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | Intrinsic: Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. SourceIntrinsic: H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
-| `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
-| `Backend/Passes/Bytes/FullMachine/Transport.lean` | Reversible scalar/environment word and byte-memory slice coordinates; exact success/refusal and sequential transport, with no full-machine endpoint claim. |
-| `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | Reversible coordinates for existing terminal step/run/checkedRun; preserves refusal, continuation, returned memory and complete payload observations, without claiming transaction rollback or full-machine agreement. |
-| `Backend/Passes/Bytes/FullMachine/Storage.lean` | Numeric SLOAD/SSTORE stack adapter reusing WordStore/writeWord; exact read-back and whole-store frame preservation, without symbolic-slot realization or compiler agreement claims. |
-| `Backend/Passes/Bytes/FullMachine/Control.lean` | Additive full-state coordinates and exact lift of v1 control/scalar steps, refusals, composition and instruction counts; no full-dispatch completion/fault policy or agreement interface freeze. |
-| `Backend/Passes/Bytes/FullMachine/Memory.lean` | Exact full-state lift of existing memory/hash/environment steps and runs, preserving reached memory, refusal and sequential composition with byte-PC increments; no global dispatch or halt/fault policy. |
-| `Backend/Passes/Bytes/FullMachine/Effect.lean` | Raw full-state component dispatch and actual byte fetch with exact v1 scalar/control and memory-step bridges; preserves terminal payloads but leaves global fault/completion, capacity and rollback policy unfrozen. |
-| `Backend/Passes/Bytes/FullMachine/RawRun.lean` | Generic terminal-preserving finite trace composition and raw continuation prefixes; zero budget is continuation, not failure or termination, and checked divergence remains a separate obligation. |
-| `Backend/Passes/Bytes/FullMachine/Checked.lean` | Checked supported effects, finite faults, STOP/end-PC completion and exact nonfault compatibility. |
-| `Backend/Passes/Bytes/FullMachine/Trace.lean` | Exact infinite-trace/continuing-prefix equivalence, stable finite exits and exclusion of divergence after exit or coverage refusal. |
-| `Backend/Passes/Bytes/FullMachine/Coverage.lean` | Exact checked refusal/fault boundaries and v1 control-step compatibility with explicit reached capacity. |
-| `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | Lifts every existing safe v1 byte trace, deriving support/fetch/capacity and retaining full non-control state. |
-| `Backend/Passes/Bytes/FullMachine/Accepted.lean` | Bidirectional checked completion compatibility with unchanged scalar Stage.Accepted and its original entry premises; deterministic terminal uniqueness. |
-| `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
-| `Backend/Passes/Bytes/FullMachine/WordOverlap.lean` | Exact PUSH, modular subtraction and saturated shift word identities between existing scalar/environment coordinates. |
-| `Backend/Passes/Bytes/FullMachine/Overlap.lean` | Exact scalar/memory evaluator overlap including refusal, with full-state crypto-family dispatch compatibility. |
-| `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
-| `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |
-| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | Exact fetched memory/hash/environment byte-run composition including refusal and complete state, deriving successful family coverage from the original run. |
-| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | Accepted require/assert equal-code controls and exact source-payload distinction; rules out an erased-code-only observer. |
-| `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | Exact independent terminal-slice overlap and checked fetched step; support derived from actual successful execution. |
-| `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | Checked terminal-slice trace lift with exact executed-prefix cursor and unrestricted unreachable suffix. |
-| `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | Bidirectional full-state finite-exit agreement for original terminal emitters, retaining original local bounds and excluding divergence. |
-| `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | Bidirectional positive-block characterization of actual full-state divergence, including state-changing iterations and finite entry prefixes. |
-| `Examples/Backend/BytesFullMachine/StorageLoop.lean` | Fetched nine-instruction storage-increment backward loop: actual divergence, other-key frame and inhabited persistent-state change. |
-| `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | Exact mixed raw/checked continuing-step and positive-trace equivalence with every reached capacity boundary; no compiler-domain premise. |
-| `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | Bidirectional checked compatibility for original successful memory/hash/environment runs, deriving support and characterizing intermediate capacity locally. |
-| `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | Bidirectional full-state raw/checked infinite-trace compatibility and exact reached-overflow obstruction under unbounded raw continuation. |
-| `Backend/Passes/Bytes/FullMachine/RawFault.lean` | Actual finite checked fault iff reached overflow under unbounded raw continuation, composed through the existing iterator and diagnostic-state policy. |
-| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | Actual stack-growing backward byte loop: unbounded raw continuation but finite checked overflow fault, with a closed empty-stack witness and full memory/store/frame preservation. |
-| `Backend/Passes/Bytes/FullMachine/Producer.lean` | Approved static typed producer signature and exact artifact encoding; concrete production and correctness remain obligations. |
-| `Backend/Passes/Bytes/FullMachine/Observation.lean`, `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean`, `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | Observation: Approved independent full-state finite/divergent/refused observations, uniqueness and unchanged v1 accepted-stage compatibility. ObservationTotal: Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. ObservationPrefix: Preservation and reflection of every approved full-state observation through actual continuing prefixes, reusing trace composition, totality and uniqueness. |
-| `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
-| `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | Full-state checked lifting of existing fetched conditional jump packets, deriving trace support and retaining untaken-target freedom. |
-| `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | Actual false-branch terminal composition and bidirectional complete observation agreement via existing packet and emitter semantics. |
-| `Backend/Passes/Bytes/FullMachine/CheckFragment.lean` | Static require/assert-tagged literal artifact with internally proved payload fit, nonwrapping target and actual destination validity. |
-| `Backend/Passes/Bytes/FullMachine/CheckFragmentTrace.lean` | Actual checked execution and all-observation agreement for both static check-fragment arms, including exact false payload and full reached state. |
-| `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | Original typed require/assert failure payload association with the static artifact, retaining full byte-state observations and explicit local condition-evaluation boundary. |
-| `Backend/Passes/Bytes/FullMachine/CheckSuccess.lean` | Original true-check source success and actual four-step full-state byte completion, with all-observation equivalence and explicit condition-lowering boundary. |
-| `Backend/Passes/Bytes/FullMachine/SymbolicCheck.lean` | Actual symbolic check assembly with internally bounded literal-condition layout, exact emitted code and scanner-valid relocated target. |
-| `Backend/Passes/Bytes/FullMachine/SymbolicCheckTrace.lean` | Checked execution of relocated conditional packets and exact full-state false-arm observations. |
-| `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | Actual literal condition transport into relocated checks, original source outcomes and full-state byte success/failure observations. |
-| `Backend/Passes/Bytes/FullMachine/AssembledScalar.lean` | Full-state execution and bidirectional observation transport for existing placed scalar assembly traces. |
-| `Backend/Passes/Bytes/FullMachine/ScalarCheck.lean` | Scalar-prefix symbolic check construction using existing layout proofs, with exact literal-artifact compatibility. |
-| `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | General scalar-prefix and relocated-packet composition with exact full-state terminal observations from PC zero. |
-| `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | Concrete nonliteral negatedTrue source/byte failure agreement with internally discharged assembly and stack bounds. |
-| `Backend/Passes/Bytes/FullMachine/WordImage.lean`, `Backend/Passes/Bytes/FullMachine/WordRead.lean`, `Backend/Passes/Bytes/FullMachine/WordWrite.lean`, `Backend/Passes/Bytes/FullMachine/WordSequence.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceImage.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceLossless.lean` | WordImage: Full-width byte-image readback, disjoint-write framing and fetched checked execution with bidirectional observations; no global layout premise. WordRead: Static full-width read sequences in byte/assembled contexts, exact source environment value transport and bidirectional observations. WordWrite: Checked static-address stores establish full-word images and compose with readback, preserving and reflecting every observation. WordSequence: Static-address store sequences consume runtime words with exact ordered memory, byte offsets and all-observation composition. WordSequenceImage: Ordered-write images and actual readback with later-write separation, preserving every subsequent observation. WordSequenceLossless: Disjoint ordered images determine all runtime words, allowing different initial memories; exact image equivalence over a shared base. |
-| `Backend/Passes/Bytes/FullMachine/EnvironmentInput.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentTransfer.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentPacket.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentInitialize.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentImageLossless.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentEntry.lean`, `Backend/Passes/Bytes/FullMachine/EntryRelocation.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentIsolation.lean`, `Backend/Passes/Bytes/FullMachine/LocalCoordinates.lean`, `Backend/Passes/Bytes/FullMachine/FirstLocal.lean`, `Backend/Passes/Bytes/FullMachine/EntryWrite.lean`, `Backend/Passes/Bytes/FullMachine/LocalFrame.lean` | Original compiler-input simulation and full-width environment words; actual byte read/initialization observation bridges with explicit local boundaries. EnvironmentPacket: Composed intrinsic environment reads yield uniquely determined full-width scalar packets from original Input, preserving arbitrary stack suffixes. EnvironmentInitialize: Actual intrinsic packets determine checked initialization and source-key readback with full observation equivalence; byte-entry operands remain explicit. EnvironmentImageLossless: Complete five-key packets and disjoint memory images retain exactly all original environment values, without equating entire states or selecting entry. EnvironmentEntry: H3276 total five-word memory entry, exact images and exterior framing, checked reads and all-observation composition; global relocation and lifetime isolation remain obligations. EntryRelocation: Lossless Nat-memory shift and read/write commutation, exact original-byte and environment reflection after metadata installation. EnvironmentIsolation: Derived metadata survival through disjoint writes and actual checked readback with full observation equivalence; global address representability and compiler isolation remain open. LocalCoordinates: Existing local-level reindexing commutes with updates and retains source primitive representations. FirstLocal: Default uint declaration at arbitrary intrinsic base paired with checked static first-slot initialization, complete observations and metadata preservation; no general frame or heap layout claim. EntryWrite: Arbitrary payload updates commute with total entry relocation; actual checked stores reach the encoded update with full observation equivalence. LocalFrame: Existing numeric footprints compose with arbitrary-base projection and relocated checked stores/reads; physical fit and initial representation remain local obligations. |
-| `Examples/Backend/BytesFullMachine/DenseLocals.lean` | Accepted empty programs have inhabited original compiler inputs at arbitrary uint-context lengths; these inputs do not imply a dense all-local physical footprint. |
-| `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | Existing source read predicates determine complete evaluation under typed-local agreement, including aliases, memory/storage and hash expressions; no physical-fit claim. |
-| `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | Exact core indexed-load/local-dependency correspondence on existing valIn admission and source evaluation congruence; dynamic memory accesses and physical layout remain separate. |
-| `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | Exact indexed-load provenance for original memory/object pointer and value certificates, with source evaluation congruence; dynamic heap footprint and physical layout remain separate. |
-| `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | Existing V3 numeric-memory codec, exact read/write/recovery laws, checked byte observations and simultaneous primitive-local images from Input; symbolic/heap encoding and global physical fit remain open. |
-| `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | Ordered checked stores establish the complete numeric update encoding and preserve/reflect observations, including repeated destinations; physical coordinates and capacity remain local obligations. |
-| `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | Arbitrarily many distinct indexed reads occur in accepted core programs with inhabited original Input and no static refusal; no general producer impossibility or temporal-layout claim. |
-| `Backend/Passes/Bytes/FullMachine/LocalFrameBase.lean` | Numeric local footprint, arbitrary-base projection and relocated execution lemmas; dependency split retaining the LocalFrame public namespace and unchanged theorem bodies. |
-| `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | Original Input supplies simultaneous primitive-local images for a constructed relocated numeric entry; four checked store/read steps recover the exact source update and preserve/reflect every observation. Same/other-local checks expose overwritten/preserved values; physical coordinates and capacity remain component obligations, with no global entry or compiled-program linkage claim. |
-| `Goals/LoweringDiagramV3.lean` | Caller-placed lowering diagram goal (H3333, H1182). |
-| `Examples/Goals/LoweringDiagramV3.lean` | Version bridges and caller-placement boundary pins. |
-| `Controls/ImportClosure.lean` | Named reflexive-transitive import closure, kernel-checked finite batches, complete source-header metadata and fresh validation commands; `namedCertificate`. |
-| `Controls/OffPath.lean` | `off_critical_path` proves the exact `controlsOffCriticalPath` contract for the complete classifier inventory (H3449), independently of reachability. |
-| `Controls/ImportMetadata.lean` | The complete source-header graph reader and snapshot codec shared by certificate elaboration, independent validation and registration; uses Lean's import parser and the unchanged controls inventory. |
-| `Controls/ImportFingerprint.lean` | Exact graph fingerprint generated by `scripts/coord-tools/register.sh`; imported by certificate elaboration to invalidate cached metadata after registration. |
-| `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
-| `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
-| `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
-| `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
-| `Examples/Goals/FrontendValidation.lean` | Pinned open roadmap status for `frontendValidatorsExercised` and validator inventory length 269. |
-| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. [Execution caveats](../audits/frontend-interfaces.md#execution-evidence). |
-| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. [Validation caveats](../audits/frontend-interfaces.md#structural-validation). |
-| `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | One finish-line component goal per module, each owned by the lane that states or proves it. |
-| `Goals/Plan.lean`, `Goals/Finish.lean` | The plan goals outside the finish line, and `projectFinished`, the conjunction of the seven components. |
-| `Examples/Goals/*` | One pinned `#roadmap_goal` status check per goal module; `Finish.lean` checks the finish line's structure instead of its shrinking `blocked by` list. |
-| `Finish/Assembly.lean` | `project_finished_of_open`: `projectFinished` from the two open components (`lowerLoopsCorrect`, `runCarriesPanicCodes`) and the five proved ones; not the finish claim (H798). |
-| `Examples/Finish/Assembly.lean` | Axiom pin of `project_finished_of_open`; audit of the finish contract: `compilerTotal` on `ProgOk []`, the endpoint's refusals and world premises, the `Evm.run` boundary. |
-| `Roadmap/G49Final/PassCorrect.lean` | H64 pass template: one `Behaviour` type, one constructive refinement `PassCorrect` (explicit `need`, forward A/F/G and backward A/G transport, environment soundness/surjectivity), `PassCorrect.trans`, the intrinsic `PassList`, its `fold` and `public_end_to_end` ([h55-g49-final-theorem.md](../feature-work/h55-g49-final-theorem.md)). |
-| `Roadmap/G49Final/PassCorrectAdapters.lean` | `Behaviour.ofLang`; the one full-`Cert` adapter (`cert_adapter`) and its Lowering/Compilation/Execution/P8b carriers; the single source-end boundary (`source_from_admitted`, `source_ready`) and `PassCorrect.refines`. |
-| `Roadmap/G49Final/FoldedPublic.lean` | `g49_g50_of_fold`: the conditional G49/G50 statement as a fold over the three frozen G01 passes (`pipeline`, `FoldStatement`), with the frozen `PublicCorrectness`/`SpecTransfer`; fifteen residual obligations stay explicit `PublicObligations` fields. |
-| `Roadmap/G49Final/BridgeGoal.lean` | H68 owner-bridge target type `BridgeGoal` (the existing `PassCorrect` with prescribed map, bound and the entire original local conclusion), its projections and the full-`Cert` positive control `cert_bridge`; no bridge is assumed. |
-| `Roadmap/G49Final/PassChain.lean` | Frozen G01 certificate-chain backfill: composes the existing Lowering, Compilation and Execution certificates at the lowered world and assembled artifact; constructs no producer. |
-| `Goals/IntrinsicSession.lean` | The intrinsic-session plan goal `intrinsicSessionSemantics` (`is0-intrinsic-session`) with its `IntrinsicSession` law vocabulary, moved out of `Goals/Plan.lean` (H666). |
-| `Examples/Goals/IntrinsicSession.lean` | The pinned `#roadmap_goal` check and negative controls for `intrinsicSessionSemantics`. |
-| `Goals/LoweringDiagram.lean` | The `Shrink.Lowering` simulation-diagram vocabulary (`Diagram`, `CallerBound`, `productionNames`, …) that `loweringBySimulation` is stated over; no goal. |
-| `Goals/LoweringSim.lean` | `loweringBySimulation`: the H517 lowering shrink goal, open (one simulation diagram over the actual production lowering on t0's fragment; session lift deferred by H556). |
-| `Examples/Goals/{LoweringSim,YulLayoutView,YulLayoutPilot}.lean` | One pinned `#roadmap_goal` open check per shrink goal; `Examples/Goals/Shrink.lean` imports the three. |
-| `Goals/TrustedSurfaceClosed.lean` | The plan goal `trustedSurfaceClosed` (`va1-trust-surface`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/DifferentialAgreement.lean` | The plan goal `differentialAgreement` (`va3-semantic-validation`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/BenchmarkBudgetsMet.lean` | The plan goal `benchmarkBudgetsMet` (`vu1-benchmarks`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/FastModeAgrees.lean` | The plan goal `fastModeAgrees` (`vu2-fast-mode`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/CertificateCheckSound.lean` | The plan goal `certificateCheckSound` (`vu3-certificates`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/CallSummarySound.lean` | The plan goal `callSummarySound` (`vu4-modular`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/GenericYulViewsPreserve.lean` | The plan goal `genericYulViewsPreserve` (`t1-yul-views-generic`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/OffCriticalPath.lean` | The plan goal `controlsOffCriticalPath` (`t2-controls-off-path`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/DedupStatementsPreserved.lean` | The plan goal `dedupStatementsPreserved` (`t3-dedup-rollout`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/DocLintClean.lean` | The plan goal `docLintClean` (`g2-doc-lint`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/DocHistoryPurged.lean` | The plan goal `docHistoryPurged` (`g3-history-purge-docs`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/CommentsAsCode.lean` | The plan goal `commentsAsCode` (`g4-comments-to-code`), moved out of `Goals/Plan.lean` (H666). |
-| `Goals/OpcodeEvalUniversal.lean` | The plan goal `opcodeEvalUniversal` (`v1-yul-checks-universal`) with its `OpcodeSpec` vocabulary and the three family obligations, moved out of `Goals/Plan.lean` (H666). |
-| `Goals/LeanInventorySound.lean` | The plan goal `leanInventorySound` (`k1-lean-inventory`) with its `Inventory` vocabulary, moved out of `Goals/Plan.lean` (H666). |
-| `Goals/YulAcceptedCompilesWithArtifact.lean` | The plan goal `yulAcceptedCompilesWithArtifact` (`y1-yul-artifact-producers`) with its `YulArtifact` accepted language, moved out of `Goals/Plan.lean` (H666). |
-| `Goals/ProseRatioRuleSound.lean` | The plan goal `proseRatioRuleSound` (`pb2-prose-ratio-rule`) with its `ProseRatio` vocabulary, moved out of `Goals/Plan.lean` (H666). |
-| `Goals/GoalPinSpecBase.lean` | The goal-pin vocabulary `GoalPinSpec` opened by `Goals/GoalPinsSpec.lean`, moved out of `Goals/Plan.lean` (H666). |
-| `Examples/Goals/TrustedSurfaceClosed.lean` | The pinned `#roadmap_goal` check for `trustedSurfaceClosed`. |
-| `Examples/Goals/DifferentialAgreement.lean` | The pinned `#roadmap_goal` check for `differentialAgreement`. |
-| `Examples/Goals/BenchmarkBudgetsMet.lean` | The pinned `#roadmap_goal` check for `benchmarkBudgetsMet`. |
-| `Examples/Goals/FastModeAgrees.lean` | The pinned `#roadmap_goal` check for `fastModeAgrees`. |
-| `Examples/Goals/CertificateCheckSound.lean` | The pinned `#roadmap_goal` check for `certificateCheckSound`. |
-| `Examples/Goals/CallSummarySound.lean` | The pinned `#roadmap_goal` check for `callSummarySound`. |
-| `Examples/Goals/GenericYulViewsPreserve.lean` | The pinned `#roadmap_goal` check for `genericYulViewsPreserve`. |
-| `Examples/Goals/OffCriticalPath.lean` | The pinned `#roadmap_goal` check for `controlsOffCriticalPath`. |
-| `Examples/Goals/DedupStatementsPreserved.lean` | The pinned `#roadmap_goal` check for `dedupStatementsPreserved`. |
-| `Examples/Goals/DocLintClean.lean` | The pinned `#roadmap_goal` check for `docLintClean`. |
-| `Examples/Goals/DocHistoryPurged.lean` | The pinned `#roadmap_goal` check for `docHistoryPurged`. |
-| `Examples/Goals/CommentsAsCode.lean` | The pinned `#roadmap_goal` check for `commentsAsCode`. |
-| `Examples/Goals/LeanInventorySound.lean` | The pinned `#roadmap_goal` check for `leanInventorySound`. |
-| `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | The pinned `#roadmap_goal` check for `yulAcceptedCompilesWithArtifact` and its `YulArtifact` controls. |
-| `Examples/Goals/ProseRatioRuleSound.lean` | The pinned `#roadmap_goal` check for `proseRatioRuleSound` and its `ProseRatio` controls. |
-| `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
-| `Goals/Pins/Stable.lean` | Unchanged H503 statement pins outside the import-fingerprint dependency graph. |
-| `Tools/GoalPins/EncodingPlan.lean` | Exact graph transport across membership-equivalent active-name lists. |
-| `Goals/Pins.lean` | Explicit H503 statement digest rows, checked by the reference goal-pin elaborator. |
-| `Examples/Goals/Pins.lean` | Temporary-environment digest sensitivity, wrong-byte refusal and folded-data controls. |
+Canonical descriptions and source links are in the linked fragments.
 
-Comment citation provenance (the explanatory goal comments remain in their modules):
-
-- GenericYulViewsPreserve: H517; GoalPinSpecBase: H666; LoweringDiagram: H517, H666.
-- DedupStatementsPreserved: H3073, H3062; LoweringDiagramV2: H1391 (two references).
-- LoweringDiagramV3: H3333, H1182 (three references); LoweringSession: H556, option A.
-- LoweringSim: H517, H556 (two references), option A; Shrink: H517 (two references).
-- Total: H503(1), H506. These module names refer to files under `Solidity/Goals/`.
-| `Goals/IntrinsicStorage.lean` | The storage/preimage strengthening `intrinsicStorageAccounting` (`is0-intrinsic-session`) of the intrinsic-session goal: `IntrinsicSession.Laws` plus `StorageLaws` (concrete `View.stored`, `FrameInputs`, `call_inputs`, `create_inputs` over `IntrinsicStorage.Preimages`). |
-| `Examples/Goals/IntrinsicStorage.lean` | The pinned open `#roadmap_goal` check for `intrinsicStorageAccounting`, with storage layout and preimage controls. |
-| `AuditData/RegenerationSound.lean` | Soundness of the audit-data finite regeneration check. |
-| `Examples/AuditData/RegenerationSound.lean` | Positive and refusal examples for the regeneration check. |
-| `Goals/Shrink.lean` | The two H517 shrink goals, open: `yulLayoutView` (one view recursive over `Shrink.Layout`, with laws, pinned geometry and per-shape instances) and `loweringBySimulation` (one simulation diagram over the actual production lowering on t0's fragment; its `Lowering`/`PassCorrect` lift is added after the intrinsic session semantics, H556). |
-| `Examples/Goals/Shrink.lean` | Pinned `#roadmap_goal` open checks for both shrink goals. |
-| `Goals/LoweringSession.lean` | `Shrink.Lowering.SessionLift`, the session-level conjunct of `loweringBySimulation` (H556 A): the raw compilation and `loweredWorld`, the program-to-body binding `Bound`, `envAbs`, a `PassCorrect` into `IntrinsicSession.spec F` with resource transport `D.fuel`, and boundary storage/event agreement through `globRel` (`Agrees`); no goal. |
-| `Goals/PanicRun.lean` | `panicRunOutcomes`, proved in the module by `Correctness.Panic.run_outcomes` from the existing runner lemmas: the outcome contract of the panic-carrying runner `Panic.Run.program` / `Run.stmt` (sequencing, blocks, loops, internal calls, self-catch, assertion, revert and catch data, the local V1 projections); a component of `runCarriesPanicCodes`. |
-| `Goals/PanicProvenance.lean` | `panicCodeProvenance`, open: every intrinsic halt of `Panic.Run.program` / `Run.stmt` carries `siteCode origin.site`; a component of `runCarriesPanicCodes`. |
-| `Yul/Layout/Shared/Vocabulary.lean` | Shared `Solidity.Goals.Shrink` region, layout, location, physical state, tree, cell, parameter and geometry types; physical accessors, object footprint and slot placement. Independent of the per-shape instance relation in `Goals/Shrink.lean`. |
-| `Yul/Layout/Shared/Recursive.lean` | Unchanged `Solidity.Goals.Shrink` recursive layout readers, writers, footprints, separation, fitting predicates, layout view and general laws. |
-| `Yul/Layout/Shared/Contracts.lean` | Unchanged `Solidity.Goals.Shrink` memory-shape layout, slot-region predicate, geometry and scalar-pilot contracts; reexports the shared recursive interface without importing the per-shape instance relation. |
+| Modules | Canonical fragment | Sources |
+|---|---|---|
+| `Roadmap/Contracts.lean` | [00-base.md](roadmap.d/00-base.md) | [roadmap-g01-interfaces.md](../feature-work/roadmap-g01-interfaces.md) [roadmap-g05-frontend.md](../feature-work/roadmap-g05-frontend.md) [roadmap-g06-evm.md](../feature-work/roadmap-g06-evm.md) |
+| `Roadmap/Frontend.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/Evm.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/TypedRun.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/Controls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/SSCP2/NewAllocation.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/SSCP2/NewAllocationControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/SourceTransactionConsumer.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedBitwise.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedBitwiseControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/CreationReturnConsumer.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedRemainder.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedRemainderControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionAgreement.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Lowering/P8/SourceSize.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/SourceSizeControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/NativeRevertConsumer.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/EqualityConsumer.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/EqualityControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Examples/Roadmap/V16/FramedReasonConsumer.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Roadmap/V16/CreationLibrarySpec.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironment.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironmentControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShifts.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShiftsControls.lean` | [00-base.md](roadmap.d/00-base.md) |  |
+| `Goals/BytesEndpoint.lean` | [bxa-bytes-endpoint-goal.md](roadmap.d/bxa-bytes-endpoint-goal.md) |  |
+| `Examples/Goals/BytesEndpoint.lean` | [bxa-bytes-endpoint-goal.md](roadmap.d/bxa-bytes-endpoint-goal.md) |  |
+| `Backend/Passes/Bytes/FullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
+| `Examples/Backend/BytesFullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ProducedExit.lean`, `Examples/Backend/BytesFullMachine/ProducedExit.lean` | [bxa-fm-produced-exit.md](roadmap.d/bxa-fm-produced-exit.md) |  |
+| `Backend/Passes/Bytes/FullMachine/SymbolicStorage.lean`, `Examples/Backend/BytesFullMachine/SymbolicStorage.lean` | [bxa-fm-symbolic-storage.md](roadmap.d/bxa-fm-symbolic-storage.md) |  |
+| `Backend/Passes/Bytes/FullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
+| `Examples/Backend/BytesFullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
+| `Examples/Backend/BytesFullMachine/FixedLayout.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Intrinsic.lean`, `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/Intrinsic.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Transport.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Storage.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Control.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Memory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Effect.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/RawRun.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Checked.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Trace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Coverage.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Accepted.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/WordOverlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Overlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/StorageLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/RawFault.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Producer.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Observation.lean`, `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean`, `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/Artifact.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckFragment.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CheckSuccess.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheck.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/AssembledScalar.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ScalarCheck.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/WordImage.lean`, `Backend/Passes/Bytes/FullMachine/WordRead.lean`, `Backend/Passes/Bytes/FullMachine/WordWrite.lean`, `Backend/Passes/Bytes/FullMachine/WordSequence.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceImage.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceLossless.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/EnvironmentInput.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentTransfer.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentPacket.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentInitialize.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentImageLossless.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentEntry.lean`, `Backend/Passes/Bytes/FullMachine/EntryRelocation.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentIsolation.lean`, `Backend/Passes/Bytes/FullMachine/LocalCoordinates.lean`, `Backend/Passes/Bytes/FullMachine/FirstLocal.lean`, `Backend/Passes/Bytes/FullMachine/EntryWrite.lean`, `Backend/Passes/Bytes/FullMachine/LocalFrame.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/DenseLocals.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/LocalFrameBase.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
+| `Examples/Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
+| `Controls/ImportClosure.lean` | [co2-controls-off-path-completion.md](roadmap.d/co2-controls-off-path-completion.md) |  |
+| `Controls/OffPath.lean` | [co2-controls-off-path-completion.md](roadmap.d/co2-controls-off-path-completion.md) |  |
+| `Controls/ImportMetadata.lean` | [co2-import-certificate-refresh.md](roadmap.d/co2-import-certificate-refresh.md) |  |
+| `Controls/ImportFingerprint.lean` | [co2-import-certificate-refresh.md](roadmap.d/co2-import-certificate-refresh.md) |  |
+| `Dedup/Preserved.lean` | [dd1-dedup-statements-preserved.md](roadmap.d/dd1-dedup-statements-preserved.md) |  |
+| `Goals/ElabTotal.lean` | [et0-elab-total-goal.md](roadmap.d/et0-elab-total-goal.md) |  |
+| `Examples/Goals/ElabTotal.lean` | [et0-elab-total-goal.md](roadmap.d/et0-elab-total-goal.md) |  |
+| `Goals/FrontendValidation.lean` | [f1a-frontend-validation-goal.md](roadmap.d/f1a-frontend-validation-goal.md) |  |
+| `Examples/Goals/FrontendValidation.lean` | [f1a-frontend-validation-goal.md](roadmap.d/f1a-frontend-validation-goal.md) |  |
+| `Interfaces/FrontendExecution.lean` | [f1a-frontend-validation-interfaces.md](roadmap.d/f1a-frontend-validation-interfaces.md) | [Execution caveats](../audits/frontend-interfaces.md#execution-evidence) [Validation caveats](../audits/frontend-interfaces.md#structural-validation) |
+| `Interfaces/FrontendValidation.lean` | [f1a-frontend-validation-interfaces.md](roadmap.d/f1a-frontend-validation-interfaces.md) |  |
+| `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
+| `Goals/Plan.lean`, `Goals/Finish.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
+| `Examples/Goals/*` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
+| `Finish/Assembly.lean` | [fl0-finish-assembly.md](roadmap.d/fl0-finish-assembly.md) |  |
+| `Examples/Finish/Assembly.lean` | [fl0-finish-assembly.md](roadmap.d/fl0-finish-assembly.md) |  |
+| `Roadmap/G49Final/PassCorrect.lean` | [g49-final.md](roadmap.d/g49-final.md) | [h55-g49-final-theorem.md](../feature-work/h55-g49-final-theorem.md) |
+| `Roadmap/G49Final/PassCorrectAdapters.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
+| `Roadmap/G49Final/FoldedPublic.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
+| `Roadmap/G49Final/BridgeGoal.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
+| `Roadmap/G49Final/PassChain.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
+| `Goals/IntrinsicSession.lean` | [gm1-session-goal-module.md](roadmap.d/gm1-session-goal-module.md) |  |
+| `Examples/Goals/IntrinsicSession.lean` | [gm1-session-goal-module.md](roadmap.d/gm1-session-goal-module.md) |  |
+| `Goals/LoweringDiagram.lean` | [gm2-shrink-goal-modules.md](roadmap.d/gm2-shrink-goal-modules.md) |  |
+| `Goals/LoweringSim.lean` | [gm2-shrink-goal-modules.md](roadmap.d/gm2-shrink-goal-modules.md) |  |
+| `Examples/Goals/{LoweringSim,YulLayoutView,YulLayoutPilot}.lean` | [gm2-shrink-goal-modules.md](roadmap.d/gm2-shrink-goal-modules.md) |  |
+| `Goals/TrustedSurfaceClosed.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/DifferentialAgreement.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/BenchmarkBudgetsMet.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/FastModeAgrees.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/CertificateCheckSound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/CallSummarySound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/GenericYulViewsPreserve.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/OffCriticalPath.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/DedupStatementsPreserved.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/DocLintClean.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/DocHistoryPurged.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/CommentsAsCode.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/OpcodeEvalUniversal.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/LeanInventorySound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/YulAcceptedCompilesWithArtifact.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/ProseRatioRuleSound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals/GoalPinSpecBase.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/TrustedSurfaceClosed.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/DifferentialAgreement.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/BenchmarkBudgetsMet.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/FastModeAgrees.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/CertificateCheckSound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/CallSummarySound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/GenericYulViewsPreserve.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/OffCriticalPath.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/DedupStatementsPreserved.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/DocLintClean.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/DocHistoryPurged.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/CommentsAsCode.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/LeanInventorySound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Examples/Goals/ProseRatioRuleSound.lean` | [gm3-plan-goal-modules.md](roadmap.d/gm3-plan-goal-modules.md) |  |
+| `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | [goals.md](roadmap.d/goals.md) |  |
+| `Goals/Pins/Stable.lean` | [gp-pins.md](roadmap.d/gp-pins.md) |  |
+| `Tools/GoalPins/EncodingPlan.lean` | [gp-pins.md](roadmap.d/gp-pins.md) |  |
+| `Goals/Pins.lean` | [gp-pins.md](roadmap.d/gp-pins.md) |  |
+| `Examples/Goals/Pins.lean` | [gp-pins.md](roadmap.d/gp-pins.md) |  |
+| `Goals/IntrinsicStorage.lean` | [is0c-goal.md](roadmap.d/is0c-goal.md) |  |
+| `Examples/Goals/IntrinsicStorage.lean` | [is0c-goal.md](roadmap.d/is0c-goal.md) |  |
+| `AuditData/RegenerationSound.lean` | [r2-audit-regen-sound.md](roadmap.d/r2-audit-regen-sound.md) |  |
+| `Examples/AuditData/RegenerationSound.lean` | [r2-audit-regen-sound.md](roadmap.d/r2-audit-regen-sound.md) |  |
+| `Goals/Shrink.lean` | [sg0-shrink-goals.md](roadmap.d/sg0-shrink-goals.md) |  |
+| `Examples/Goals/Shrink.lean` | [sg0-shrink-goals.md](roadmap.d/sg0-shrink-goals.md) |  |
+| `Goals/LoweringSession.lean` | [sg1-restate-lowering-goal.md](roadmap.d/sg1-restate-lowering-goal.md) |  |
+| `Goals/PanicRun.lean` | [w3g-panic-component-goals.md](roadmap.d/w3g-panic-component-goals.md) |  |
+| `Goals/PanicProvenance.lean` | [w3g-panic-component-goals.md](roadmap.d/w3g-panic-component-goals.md) |  |
+| `Yul/Layout/Shared/Vocabulary.lean` | [yv2-shared-layout-split.md](roadmap.d/yv2-shared-layout-split.md) |  |
+| `Yul/Layout/Shared/Recursive.lean` | [yv2-shared-layout-split.md](roadmap.d/yv2-shared-layout-split.md) |  |
+| `Yul/Layout/Shared/Contracts.lean` | [yv2-shared-layout-split.md](roadmap.d/yv2-shared-layout-split.md) |  |
