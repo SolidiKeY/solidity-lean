@@ -6,9 +6,8 @@ import Solidity.Calculus.DelabRules
 
 `PortedStorage.StorageTaclet C k m F p` at schema variables prints as the solkey line
 it was written as, `dl{ ⟨[ s; ]⟩ ⇝ p }`, the variables under their own names
-and the call as `fc`.  The line is for reading: it names neither the judgement
-nor the discard's side conditions.  A rule at concrete parts is left to the
-default printer.
+and the call as `fc`, without the judgement or the discard's side conditions.
+A rule at concrete parts is left to the default printer.
 -/
 
 namespace Solidity
