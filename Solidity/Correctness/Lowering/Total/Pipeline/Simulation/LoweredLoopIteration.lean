@@ -15,8 +15,11 @@ horizon per visit. Intrinsic (`loop_unfold`, from `intrinsicLoopIterationResult`
 `do` first flag), one body with its local drop and the loop again (`again`). `again_exit`,
 `declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` is the case
 split of a result relation on one Source body result (`againI` stays abstract); the body enters only
-as `bodySimulation`. Pending in this step: the allocation counter's composition, the whole emitted
-`for` loop, and the relation of the Source timeout to intrinsic divergence and exhaustion.
+as `bodySimulation`. `while_at`, `do_at` and `for_at` are the Source equations at horizon `n + 1`.
+`loop_diverges` and `loop_fuel` separate intrinsic divergence from every halting result, exhaustion
+included; `for_iteration` and `for_block` are the emitted `for` body with its guarded update and the
+initializer block. Pending in this step: the allocation counter's composition, and a theorem relating
+the Source timeout at every horizon to intrinsic divergence (only controls pair them here).
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -209,6 +212,38 @@ theorem family_loop (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : SrcStm
       Solidity.Source.AssumptionV2.ForStep.run ((family G program plan n).forCalls known) F nps ph path
         calls cond post body locals :=
   Solidity.Source.AssumptionV2.forIterationAtFuel G program plan n F known nps ph path calls cond post body locals
+
+/-- `while_run` at horizon `n + 1`: condition, body and the next visit all run at horizon `n`. -/
+theorem while_at {lp : Bool} (cond : RExpr E Γ .bool) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
+    ((family G program plan (n + 1)).statement F known path calls nps ph (.whileLoop (l := lp) cond body)
+        locals).run before =
+      headOutcome (readGuard (((family G program plan n).statementCalls known).expression F (path ++ [0])
+          calls cond) locals before) fun next after =>
+        resume (fun l s => ((family G program plan n).statement F known path calls nps ph
+            (.whileLoop (l := lp) cond body) l).run s)
+          (((family G program plan n).statement F known (path ++ [1]) calls nps ph body next).run after) :=
+  (congrArg (·.run before) (Solidity.Source.AssumptionV2.whileIterationAtFuel G program plan n F known nps
+    ph path calls cond body locals)).trans (while_run _ F nps ph path calls locals before cond body)
+/-- `do_run` at horizon `n + 1`. -/
+theorem do_at {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool) :
+    ((family G program plan (n + 1)).statement F known path calls nps ph (.doWhile (l := lp) body cond)
+        locals).run before =
+      resume (fun l s => headOutcome (readGuard (((family G program plan n).statementCalls known).expression
+            F (path ++ [1]) calls cond) l s) fun next after =>
+          ((family G program plan n).statement F known path calls nps ph (.doWhile (l := lp) body cond)
+            next).run after)
+        (((family G program plan n).statement F known (path ++ [0]) calls nps ph body locals).run before) :=
+  (congrArg (·.run before) (Solidity.Source.AssumptionV2.doWhileIterationAtFuel G program plan n F known nps
+    ph path calls body cond locals)).trans (do_run _ F nps ph path calls locals before body cond)
+/-- `for_iter_run` at horizon `n + 1`. -/
+theorem for_at (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) :
+    ((family G program plan (n + 1)).loop F known path calls nps ph cond post body locals).run before =
+      headOutcome (forGuard ((family G program plan n).forCalls known) F path calls cond locals before)
+        fun next after => resume (forPost ((family G program plan n).forCalls known) F path calls post
+            fun l s => ((family G program plan n).loop F known path calls nps ph cond post body l).run s)
+          (((family G program plan n).statement F known (path ++ [1]) calls nps ph body next).run after) :=
+  (congrArg (·.run before) (family_loop F nps ph path calls locals G program plan n known cond post
+    body)).trans (for_iter_run F nps ph path calls locals before _ cond post body)
 end Source
 
 /-! ## Intrinsic -/
@@ -281,6 +316,58 @@ theorem guardedUpdate_run (earlier : List (Idx Γ (.val .bool))) (last : Idx Γ 
       if (earlier ++ [last]).any (fun flag => TEnv.get flag σ.env) then .ok ⟨σ, List.prefix_refl _⟩
       else (update.run σ).map (fun out => ⟨out.st.drop update.ext, out.ext⟩) := by
   rw [single_run, bareForGuardedUpdateResult]
+
+/-! ### Divergence, fuel and the emitted `for` iteration -/
+/-- Divergence: under an invariant that keeps the condition `true` and the body successful. -/
+theorem loop_diverges (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (P : State C Γ → Prop)
+    (σ : State C Γ) (start : P σ)
+    (step : ∀ τ, P τ → c.evalT τ = .ok true ∧ ∃ o, body τ = .ok o ∧ P (o.st.drop h)) :
+    TRun.loop c h body σ = .error .diverge := by
+  unfold TRun.loop
+  refine TLoop.run_induct (P := fun o => P o.st) (Q := fun r => r = .error .diverge) start (fun τ hτ => ?_) rfl
+  obtain ⟨hc, o, hb, hp⟩ := step τ.st hτ
+  simp only [TLoop.step, hc, hb]
+  exact hp
+/-- Fuel: every result but divergence (exhaustion included) is reached after finitely many iterations. -/
+theorem loop_fuel (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ)
+    (halts : TRun.loop c h body σ ≠ .error .diverge) :
+    ∃ n, TLoop.iterN (fun o : Solidity.Out C σ.H Γ => (body o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
+      (fun o => c.evalT o.st) n ⟨σ, List.prefix_refl _⟩ = .inr (TRun.loop c h body σ) := by
+  unfold TRun.loop TLoop.run at halts ⊢
+  split at halts
+  · rename_i hex
+    simp only [hex, dite_true]
+    exact Classical.choose_spec hex
+  · exact absurd rfl halts
+/-- The emitted `for` iteration: the body, then the update guarded by the exit flags, body locals live. -/
+theorem for_iteration (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ₁ (.val .bool)) {Γ₂ : Ctx}
+    (body : TStep C Γ Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    TRun.seq body (Prog.cons (.ite (orderedExitGuard earlier (notB (.simple (.local last)))) update .nil)
+        .nil).runR σ =
+      match body σ with
+      | .error e => .error e
+      | .ok o => if (earlier ++ [last]).any (fun flag => TEnv.get flag o.st.env) then .ok o
+        else (update.run o.st).map fun out => ⟨out.st.drop update.ext, o.ext.trans out.ext⟩ := by
+  unfold TRun.seq
+  cases body σ with
+  | error e => rfl
+  | ok o =>
+    show ((Prog.cons _ .nil).run o.st).map _ = _
+    rw [guardedUpdate_run]
+    dsimp only
+    split
+    · rfl
+    · generalize update.run o.st = r; cases r <;> rfl
+/-- The emitted `for` statement: the initializer's failure, or the loop at its state, its locals dropped. -/
+theorem for_block {Γ₀ : Ctx} (h0 : Ext Γ₀ Γ) (init : TStep C Γ₀ Γ) (loop : TStep C Γ Γ) (σ : State C Γ₀) :
+    TRun.block h0 (TRun.seq init loop) σ =
+      match init σ with
+      | .error e => .error e
+      | .ok o => (loop o.st).map fun o' => ⟨o'.st.drop h0, o.ext.trans o'.ext⟩ := by
+  unfold TRun.block TRun.seq
+  cases init σ with
+  | error e => rfl
+  | ok o => dsimp only; generalize loop o.st = r; cases r <;> rfl
 end Intrinsic
 
 /-! ## Composition -/
