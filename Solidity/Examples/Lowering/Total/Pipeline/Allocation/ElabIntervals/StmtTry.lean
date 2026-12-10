@@ -42,6 +42,8 @@ private def dataClause (reason : Bool) (tag : Nat) : List RawStmt :=
 
 private def plain : RawStmt := .tryCall (.num 0) "missing" [] []
   [.eval [.num 1]] [.eval [.num 2]] (some "panic") [.eval [.num 3]] [.eval [.num 4]]
+private def unbound : RawStmt := .tryCall (.num 0) "missing" [] []
+  [.eval [.num 1]] [.eval [.num 2]] none [.eval [.num 3]] [.eval [.num 4]]
 private def bound : RawStmt := .tryCall (.num 0) "missing" [] []
   [.eval [.num 1]] (dataClause true 2) none (dataClause false 3) (dataClause false 4)
 private def run (fail : Nat) (codeExpected : Bool) (s : RawStmt) :=
@@ -59,6 +61,9 @@ private def refused (tag : Nat) (codeExpected : Bool) (s : RawStmt) : Bool :=
 
 -- All four callbacks advance counters/memo; caller locals are restored.
 #guard succeeded true plain
+-- The plain panic construction also works without a code binder.
+#guard succeeded false unbound
+#guard refused 3 false unbound
 -- Actual reason/raw binders: the body references data, so it is not discarded.
 #guard succeeded false bound
 #guard refused 1 true plain
