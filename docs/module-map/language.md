@@ -347,6 +347,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/ModifiedCallbackFunctionalV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
+| `Solidity/Syntax/Elab/MeasureV3/RequirementTupleBudgets.lean` | [requirement-tuple-budgets.md](language.d/requirement-tuple-budgets.md) |  |
+| `Solidity/Examples/ElabTotal/MeasureV3/RequirementTupleBudgets.lean` | [requirement-tuple-budgets.md](language.d/requirement-tuple-budgets.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
