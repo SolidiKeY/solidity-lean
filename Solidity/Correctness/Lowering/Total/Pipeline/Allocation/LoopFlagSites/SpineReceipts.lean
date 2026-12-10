@@ -942,4 +942,146 @@ theorem HeadVisit.ite_branch_spines [FreshNames] {rs : Option (List String)} {sc
   · intro xs reached x member
     exact origin_lift held (Nat.le_trans outer.1 grow) (reached.root_origins x member)
 
+/-- The actual successful clause-list prefixes before the first refusing list.
+Only production `lowerList` calls occur here; no returned error world is stored. -/
+inductive ClauseRefusal [FreshNames] (rs : Option (List String)) (sc : ElabScope)
+    (names : List String) (start : Nat) (why : String) :
+    List (List RawStmt) → LoopFlags → ECtx × Nat → CallMemo → Prop where
+  | here (child : ListRefusal rs sc names start body fl st memo why) :
+      ClauseRefusal rs sc names start why (body :: rest) fl st memo
+  | next (prefixR : ListSpine rs sc names start body fl before memo lowered kinds mid st cache)
+      (tail : ClauseRefusal rs sc names start why rest mid st cache) :
+      ClauseRefusal rs sc names start why (body :: rest) fl before memo
+
+/-- A genuinely reached primitive or atomic refusal inside the refusing clause,
+following precisely the successful clause prefixes and child-list prefixes. -/
+inductive ClauseRefusalVisit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {why : String} :
+    {bodies : List (List RawStmt)} → {fl : LoopFlags} → {before : ECtx × Nat} →
+    {memo : CallMemo} → ClauseRefusal rs sc names start why bodies fl before memo →
+      RawStmt → LoopFlags → ECtx × Nat → CallMemo → Prop where
+  | here (child : ListRefusal rs sc names start body fl st memo why)
+      (seen : RefusalVisit child bad incoming pre childMemo) :
+      ClauseRefusalVisit (ClauseRefusal.here (rest := rest) child) bad incoming pre childMemo
+  | next (prefixR : ListSpine rs sc names start body fl before memo lowered kinds mid st cache)
+      (seen : ClauseRefusalVisit tail bad incoming pre childMemo) :
+      ClauseRefusalVisit (.next prefixR tail) bad incoming pre childMemo
+
+/-- The entry floor is recorded by every actual successful list spine. -/
+theorem ListSpine.entry_floor [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    (receipt : ListSpine rs sc names start input fl before memo output ab final after cache) :
+    ValuesV2.nextIndex names start ≤ before.2 := by
+  cases receipt with
+  | nil reserved => exact reserved
+  | quiet headR _ _ => exact headR.entryFloor
+  | jump headR _ _ => exact headR.entryFloor
+  | emptyTail headR _ _ _ => exact headR.entryFloor
+  | guardedTail headR _ _ _ _ _ => exact headR.entryFloor
+
+/-- Every reached clause refusal retains its actual error and derives its input
+world and reservation from all preceding actual successful clause calls. -/
+theorem ClauseRefusalVisit.incoming_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {why : String} {bodies : List (List RawStmt)}
+    {fl : LoopFlags} {before : ECtx × Nat} {memo : CallMemo}
+    {receipt : ClauseRefusal rs sc names start why bodies fl before memo}
+    {bad : RawStmt} {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : ClauseRefusalVisit receipt bad incoming pre childMemo) :
+    ((((lowerStmt rs bad).run incoming).run sc).run pre).run childMemo = .error why ∧
+    pre.1 = before.1 ∧ childMemo = memo ∧ before.2 ≤ pre.2 ∧
+    ValuesV2.nextIndex names start ≤ pre.2 ∧
+    ∀ k x, selected k incoming = some x → ReservedOrigin fl before.2 names x := by
+  induction seen with
+  | here child seen => exact ⟨seen.run, seen.incoming_world⟩
+  | next prefixR seen ih =>
+    obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags _ _ _ _ _ _ _ _ _ _ _ prefixR.run
+    have floor := prefixR.entry_floor
+    have slots := Origins.lowerList_slot_origins_v2 _ _ _ _ _ _ _ _ _ _ _ names start floor prefixR.run
+    exact ⟨ih.1, ih.2.1.trans ctx, ih.2.2.1.trans cache,
+      Nat.le_trans grow ih.2.2.2.1, ih.2.2.2.2.1,
+      fun k x held => origin_lift slots grow (ih.2.2.2.2.2 k x held)⟩
+
+/-- Every actual clause refusal has a reached failing site. -/
+theorem ClauseRefusal.first_visit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {why : String} {bodies : List (List RawStmt)}
+    {fl : LoopFlags} {before : ECtx × Nat} {memo : CallMemo}
+    (receipt : ClauseRefusal rs sc names start why bodies fl before memo) :
+    ∃ bad incoming pre childMemo, ClauseRefusalVisit receipt bad incoming pre childMemo := by
+  induction receipt with
+  | here child =>
+    obtain ⟨bad, incoming, pre, childMemo, seen⟩ := child.first_visit
+    exact ⟨bad, incoming, pre, childMemo, .here child seen⟩
+  | next prefixR tail ih =>
+    obtain ⟨bad, incoming, pre, childMemo, seen⟩ := ih
+    exact ⟨bad, incoming, pre, childMemo, .next prefixR seen⟩
+
+/-- Actual try refusal supplies either its immediate rejection or the complete
+successful clause-prefix spines and the first actual refusing clause list. -/
+theorem try_clause_refusal_of_run [FreshNames] (rs : Option (List String))
+    (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
+    (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
+    (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String)
+    (names : List String) (start : Nat) (floor : ValuesV2.nextIndex names start ≤ before.2)
+    (run : ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run fl).run sc).run before).run memo = .error why) :
+    (fl.inLoop = true ∧ (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = true ∧
+      why = "`break`, `continue` or `return` inside `try` inside a loop") ∨
+    ((fl.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      ClauseRefusal rs sc names start why [ok, err, pnc, other]
+        (if fl.inLoop then ({} : LoopFlags) else fl) before memo) := by
+  rcases try_error_prefixes_reserved rs e g args rets ok err code pnc other fl sc before memo why
+      names start floor run with rejected | ⟨allowed, cases⟩
+  · exact Or.inl rejected
+  · refine Or.inr ⟨allowed, ?_⟩
+    rcases cases with bad | ⟨ok', a, f1, s1, m1, h1, _, _, _, floor1, rest1⟩
+    · exact .here (list_refusal_of_run _ _ _ _ _ _ _ _ _ floor bad)
+    · apply ClauseRefusal.next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor h1)
+      rcases rest1 with bad | ⟨err', b, f2, s2, m2, h2, _, _, _, floor2, rest2⟩
+      · exact .here (list_refusal_of_run _ _ _ _ _ _ _ _ _ floor1 bad)
+      · apply ClauseRefusal.next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor1 h2)
+        rcases rest2 with bad | ⟨pnc', c, f3, s3, m3, h3, _, _, _, floor3, bad⟩
+        · exact .here (list_refusal_of_run _ _ _ _ _ _ _ _ _ floor2 bad)
+        · exact .next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor2 h3)
+            (.here (list_refusal_of_run _ _ _ _ _ _ _ _ _ floor3 bad))
+
+/-- A visited try refusal lifts each reached clause input to the original caller,
+including the production flag reset when a jump-free try is lowered in a loop. -/
+theorem RefusalVisit.try_clause_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {e : RawExpr} {g : String} {args : List RawExpr} {rets : List (RawTy × String)}
+    {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt}
+    {incoming : LoopFlags} {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.tryCall e g args rets ok err code pnc other) incoming pre childMemo) :
+    ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ((incoming.inLoop = true ∧ (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = true ∧
+      why = "`break`, `continue` or `return` inside `try` inside a loop") ∨
+    ((incoming.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      ∃ child : ClauseRefusal rs sc names start why [ok, err, pnc, other]
+          (if incoming.inLoop then ({} : LoopFlags) else incoming) pre childMemo,
+        (∃ bad flags state cache, ClauseRefusalVisit child bad flags state cache) ∧
+        ∀ bad flags state cache (_nested : ClauseRefusalVisit child bad flags state cache),
+          ((((lowerStmt rs bad).run flags).run sc).run state).run cache = .error why ∧
+          state.1 = before.1 ∧ cache = memo ∧ before.2 ≤ state.2 ∧
+          ValuesV2.nextIndex names start ≤ state.2 ∧
+          ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x)) := by
+  have outer := seen.incoming_world
+  refine ⟨seen.run, ?_⟩
+  rcases try_clause_refusal_of_run rs e g args rets ok err code pnc other incoming sc pre childMemo why
+      names start outer.2.2.2.1 seen.run with rejected | ⟨allowed, child⟩
+  · exact Or.inl rejected
+  · refine Or.inr ⟨allowed, child, child.first_visit, ?_⟩
+    have held : ∀ k x, selected k (if incoming.inLoop then ({} : LoopFlags) else incoming) = some x →
+        ReservedOrigin fl before.2 names x := by
+      intro k x kept
+      cases mode : incoming.inLoop with
+      | false => exact outer.2.2.2.2 k x (by simpa only [mode, Bool.false_eq_true, ↓reduceIte] using kept)
+      | true => cases k <;> simp [mode, selected] at kept
+    intro bad flags state cache nested
+    have inner := nested.incoming_world
+    exact ⟨inner.1, inner.2.1.trans outer.1, inner.2.2.1.trans outer.2.1,
+      Nat.le_trans outer.2.2.1 inner.2.2.2.1, inner.2.2.2.2.1,
+      fun k x kept => origin_lift held outer.2.2.1 (inner.2.2.2.2.2 k x kept)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
