@@ -86,6 +86,25 @@ example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
   · intro w after e hs _; cases hs
   · intro v after o hs hi; cases hs; cases hi; exact ⟨rfl, rfl⟩
 
+/-- Local failure agreement keeps each evaluator's own halt and Source post-state. -/
+example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar (.array .storage .bool none)) .nil).run (.nil, st)) =
+        (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution.declCaptured
+        (fun s => Solidity.Stmt.run s .assumeFalse) .bool none σ = .error .exhausted := by
+  apply declVar_compose (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st (.array .storage .bool none)
+    (fun s => Solidity.Stmt.run s .assumeFalse) .bool σ
+    (ri := .error .exhausted) rfl
+    (fun s i => s = (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      i = .error .exhausted)
+  · trivial
+  · intro w after e hs hi; cases hs; cases hi; exact ⟨rfl, rfl⟩
+  · intro v after o hs _; cases hs
+
 /-- A legacy storage-array declaration has no zero default; the actual halt keeps globals. -/
 theorem source_storage_default_fail :
     run G F st 8 (.declVar (.array .storage .bool none)) .nil =
