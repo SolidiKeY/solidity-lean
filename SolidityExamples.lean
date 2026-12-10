@@ -177,6 +177,7 @@ import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 import Solidity.Examples.BenchmarkCorpus.CorpusCensus
 import Solidity.Examples.BenchmarkCorpus.CorpusStatement
+import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
@@ -623,6 +624,12 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Examples.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
+import Solidity.Examples.Lowering.Total.OperationOverflowCopyAllocationReplay
+import Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
+import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
+import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -647,8 +654,11 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdate
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
@@ -663,6 +673,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
@@ -705,6 +716,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational

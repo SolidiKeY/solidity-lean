@@ -634,4 +634,101 @@ theorem unsigned_entry_fit_error_v2 [FreshNames] (K : Contract) (names : ECtx)
   exact unsigned_assignment_fit_error K names destination base exponent width destinationWidth
     counter rows destinationRows rawBase rawDestination belowWord tooNarrow body scope memo
 
+
+private theorem unsigned_power_signed_check_error [FreshNames] (K : Contract) (names : NCtx)
+    (width : Nat) (base exponent : String) (input power : Idx names.ctx (.val .uint))
+    (baseType : names.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.idx (Var.ofName exponent) (.val .uint) = .ok power) :
+    check K names .int (lowBits width (.binop .powW (.name base) (.name exponent))) =
+      .error "a uint where a int is expected" := by
+  have reject (op : BinOp) (a b : RawExpr) (v : Val K names.ctx .uint)
+      (hc : (RawExpr.binop op a b).constRat? = none) (hl : a.isLit = false)
+      (hs : synth K names (.binop op a b) = .ok (.val .uint v)) :
+      check K names .int (.binop op a b) = .error "a uint where a int is expected" := by
+    rw [check]
+    simp only [hc, hl, Bool.false_and, Bool.false_eq_true, ↓reduceIte, checkVia, hs]
+    rfl
+  have checked := word_power_checks K names base exponent input power
+    baseType baseIndex exponentType exponentIndex
+  by_cases narrow : width < 256
+  · have hs := synth_uint_literal_op K names .mod
+      (.binop .powW (.name base) (.name exponent)) _ (2^width)
+      (UnsignedNarrowing.modulus_range width narrow) rfl (Or.inr (Or.inl rfl))
+      rfl rfl checked.1 checked.2
+    simp only [lowBits, show ¬256 ≤ width by omega, ↓reduceIte]
+    exact reject .mod _ _ _ rfl rfl hs
+  · simp only [lowBits, show 256 ≤ width by omega, ↓reduceIte]
+    exact reject .powW _ _ _ rfl rfl checked.1
+
+/-- The actual transparent unsigned entry keeps width checking before a signed
+parsed destination refusal. Raw metadata and parsed lookups remain separate;
+no successful fit check, emitted program or Source-slot equality is assumed. -/
+theorem unsigned_entry_signed_destination_error_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (out : Idx names.toNCtx.ctx (.val .int)) (input power : Idx names.toNCtx.ctx (.val .uint))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val .int))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val .int) = .ok out)
+    (baseType : names.toNCtx.lookupTy (Var.ofName base) = some (.val .uint))
+    (baseIndex : names.toNCtx.idx (Var.ofName base) (.val .uint) = .ok input)
+    (exponentType : names.toNCtx.lookupTy (Var.ofName exponent) = some (.val .uint))
+    (exponentIndex : names.toNCtx.idx (Var.ofName exponent) (.val .uint) = .ok power)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true) :
+    elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo = (do
+        fitCheck K names .uint destinationWidth
+          (lowBits width (.binop .powW (.name base) (.name exponent)))
+        .error "a uint where a int is expected") := by
+  rw [preprocess_unsigned_power_actual K names destination base exponent
+    destinationWidth width exponentWidth counter destinationRows rows exponentRows
+    scope memo unchecked rawDestination rawBase rawExponent]
+  obtain ⟨body, pub⟩ : ∃ body, elabStmt1 K = elabStmt1With K body := ⟨_, by
+    unfold elabStmt1
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [pub]
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) := raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (lowBits width (.binop .powW (.name base) (.name exponent))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [lowBits, narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  rw [narrowed]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) scope (names, counter) memo =
+        (do let ((v, st), m) ← x scope (names, counter) memo; f v scope st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) scope (names, counter) memo =
+      .ok (((names, counter), (names, counter)), memo) := rfl
+  have hp {α : Type} (x : α) : (pure x : ElabM α) scope (names, counter) memo =
+      .ok ((x, (names, counter)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := unsigned_post K names destination base exponent width destinationWidth counter
+    rows destinationRows rawBase rawDestination scope memo
+  have hs := name_synth K names.toNCtx destination .int out destinationType destinationIndex
+  have checked := unsigned_power_signed_check_error K names.toNCtx width base exponent input power
+    baseType baseIndex exponentType exponentIndex
+  simp only [bind_ok]
+  cases hf : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent)))
+  all_goals simp only [hf, bind, Except.bind, pure, Except.pure] at post
+  all_goals by_cases wide : 256 ≤ width
+  all_goals simp only [lowBits, wide, ↓reduceIte] at post checked hf ⊢
+  all_goals unfold elabStmt1With
+  all_goals simp only [run_bind, post, hf, bind_ok]
+  all_goals first
+    | rfl
+    | simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs, lift_ok, hp, checkIn,
+        checked]; rfl
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
