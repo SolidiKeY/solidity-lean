@@ -220,6 +220,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/token-economy.md](audits/token-economy.md)
 - [docs/automation.md](automation.md)
 - [docs/benchmarks/u01-additional-obligation-proposal.md](benchmarks/u01-additional-obligation-proposal.md)
+- [docs/benchmarks/u01-constructor-shape-proposal.md](benchmarks/u01-constructor-shape-proposal.md)
 - [docs/bridge.md](bridge.md)
 - [docs/browser-simple-benchmarks.md](browser-simple-benchmarks.md)
 - [docs/calculus.md](calculus.md)
