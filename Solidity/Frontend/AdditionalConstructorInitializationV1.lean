@@ -282,4 +282,44 @@ def checkedFormula {Γout : Ctx} (layout : Layout C) (P : Prog C Inputs Γout)
       (.all (Var.ofName "_decimals") .uint
         (.imp (Fml.refInputs C Inputs) (.imp pre (execution layout P)))))
 
+private def checkedRoot (C : Contract) (name : Name) (type : Ty) :
+    Except String (PLift (C.rootType name = some type)) :=
+  if h : C.rootType name = some type then .ok ⟨h⟩
+  else .error s!"U01 constructor root type mismatch: {name}"
+
+/-- Recover intrinsic layout proofs from the actual contract, with no guessed
+root offsets. Erased source width/string metadata still needs capture admission. -/
+def checkedLayout (C : Contract) : Except String (PLift (Layout C)) := do
+  return ⟨⟨(← checkedRoot C "name" (.ref BytesRef)).down,
+    (← checkedRoot C "symbol" (.ref BytesRef)).down,
+    (← checkedRoot C "decimals" (.prim .uint)).down,
+    (← checkedRoot C "totalSupply" (.prim .uint)).down,
+    (← checkedRoot C "balanceOf" (.ref (.mapping .uint (.prim .uint)))).down,
+    (← checkedRoot C "allowance" (.ref (.mapping .uint (.ref (.mapping .uint (.prim .uint)))))).down⟩⟩
+
+private def reconstructCall (C : Contract) (f : SolcFun) : Except String (Blk C Inputs) := do
+  let some d := C.ctor | throw "U01 imported constructor is missing"
+  unless d.payable == f.payable do throw "U01 imported constructor payable mismatch"
+  let Γ ← d.paramCtx
+  checkInputMetadata f (ECtx.toNCtx Γ)
+  if h : (ECtx.toNCtx Γ).ctx = Inputs then
+    let raw : List RawStmt := [.call (.name "constructor")
+      (f.params.map fun (x, _) => RawExpr.name x)]
+    let block ← (elabProgAtS.go C 0 raw (Γ, RawStmt.maxIdxs raw + 1)
+      (source := true)).mapError fun (i, message) =>
+        s!"U01 constructor call statement {i}: {message}"
+    return h ▸ block
+  else throw "U01 imported constructor intrinsic context mismatch"
+
+/-- Reconstruct the unchanged constructor call through the ordinary source
+elaborator and preserve its actual output context. No caller-supplied program,
+body, formula or precondition is accepted. This remains a component: the fixed
+declaration command must obtain `C` from the existing imported constant and `f`
+from its authenticated capture, validate their complete source/layout identity,
+and retain the ordinary skipped report. No declaration or admission happens here. -/
+def reconstructFormula (C : Contract) (f : SolcFun) : Except String (Fml C []) := do
+  let layout ← checkedLayout C
+  let ⟨_, program⟩ ← reconstructCall C f
+  checkedFormula layout.down program f inputContext
+
 end Solidity.Frontend.AdditionalConstructorInitializationV1
