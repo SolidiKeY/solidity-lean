@@ -66,6 +66,26 @@ theorem mixed_decl {C : Contract} {Γ : Ctx} (σ : State C Γ) :
   · cases hs
   · cases hi; exact ⟨rfl, rfl⟩
   · cases hi
+/-- Local success agreement carries an exact result relation through declaration.
+Both evaluator results are retained; agreement alone identifies no values or states. -/
+example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar .bool) .nil).run (.nil, st)) =
+        (.ok (.normal (.cons (.bool false) .nil)), (.nil, st)) ∧
+      Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution.declCaptured
+        TRun.nil .bool none σ =
+        .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ := by
+  apply declVar_compose (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st .bool TRun.nil .bool σ
+    (ri := .ok ⟨σ, List.prefix_refl _⟩) rfl
+    (fun s i => s = (.ok (.normal (.cons (.bool false) .nil)), (.nil, st)) ∧
+      i = .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩)
+  · trivial
+  · intro w after e hs _; cases hs
+  · intro v after o hs hi; cases hs; cases hi; exact ⟨rfl, rfl⟩
+
 /-- A legacy storage-array declaration has no zero default; the actual halt keeps globals. -/
 theorem source_storage_default_fail :
     run G F st 8 (.declVar (.array .storage .bool none)) .nil =
