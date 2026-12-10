@@ -1,6 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
-
 /-! Relation-generic check composition for `Solidity.Goals.lowerLoopsCorrect`.
 Operand equations and compatibility of the selected results are local obligations;
 no decoder or whole-run agreement is assumed. Source message evaluation is eager,
@@ -8,16 +7,13 @@ and its post-message state is used even on success. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 open Solidity.Source
 open ControlAbrupt
-
 abbrev Result (E : Env) (Γ : RCtx) :=
   Except Halt (RVal E.layout (.tuple [])) × EMState E Γ
-
 section Checks
 variable {E : Env} {Γ : RCtx} {C : Contract} {Δ : Ctx}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
   (c : RExpr E Γ .bool) (v : Solidity.Val C Δ .bool) (s : State C Δ)
   (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
-
 /-- `require(c)` composes from the actual operand runs, Boolean agreement,
 and compatibility at the reached state or exact empty revert. -/
 theorem require_compose {x y : EMState E Γ} {rv : RVal E.layout .bool} {b : Bool}
@@ -29,7 +25,6 @@ theorem require_compose {x y : EMState E Γ} {rv : RVal E.layout .bool} {b : Boo
       (Stmt.run s (.require v)) := by
   rw [Src.require_eq G F n plan ck c hc hv, (Tgt.check_eq v s ht).1]
   cases b <;> first | exact err rfl | exact ok rfl
-
 /-- `assert(c)` keeps the Source panic payload and target code-less panic
 separate in the compatibility obligation. -/
 theorem assert_compose {x y : EMState E Γ} {rv : RVal E.layout .bool} {b : Bool}
@@ -41,7 +36,6 @@ theorem assert_compose {x y : EMState E Γ} {rv : RVal E.layout .bool} {b : Bool
       (Stmt.run s (.assert v)) := by
   rw [Src.assert_eq G F n plan ck c hc hv, (Tgt.check_eq v s ht).2]
   cases b <;> first | exact err rfl | exact ok rfl
-
 /-- Operand errors compose only with their exact halt compatibility, including
 Source timeout versus target exhaustion or divergence as distinct obligations. -/
 theorem check_error_compose {x y : EMState E Γ} {h : Halt} {e : THalt}
@@ -54,7 +48,6 @@ theorem check_error_compose {x y : EMState E Γ} {h : Halt} {e : THalt}
   rw [(Src.check_operand G F n plan ck c hc).1, (Src.check_operand G F n plan ck c hc).2,
     (Tgt.check_operand v s ht).1, (Tgt.check_operand v s ht).2]
   exact ⟨agree, agree⟩
-
 /-- A self-call assert selects its real branch. The false branch must agree
 with `Panic(1)`; an arbitrary unselected branch needs no premise. -/
 theorem assert_branch_compose {Δ₁ Δ₂ : Ctx} (yes : Prog C Δ Δ₁) (no : Prog C Δ Δ₂)
@@ -78,7 +71,6 @@ theorem assert_branch_error {Δ₁ Δ₂ : Ctx} (yes : Prog C Δ Δ₁) (no : Pr
       (Stmt.run s (.ite v yes no)) := by
   rw [(Src.check_operand G F n plan ck c hc).2, Tgt.guard_operand v yes no s ht]
   exact agree
-
 /-- Total pairing after a successful Source operand: target read failure and
 both target decisions are explicit. No Boolean agreement is imposed here;
 unmatched pairs must satisfy their own exact local compatibility. -/
@@ -121,7 +113,6 @@ theorem check_selected_total (assertion : Bool) {x y : EMState E Γ}
       rw [(Tgt.check_eq v s ht).2]
       have h := localResult _ (by rw [ht])
       cases b <;> first | exact h.2 rfl | exact h.1 rfl
-
 /-- Source operand failure paired with a decided target: compatibility is
 explicit, rather than silently excluding this unmatched case. -/
 theorem check_error_decided {x y : EMState E Γ} {h : Halt} {b : Bool}
@@ -137,14 +128,12 @@ theorem check_error_decided {x y : EMState E Γ} {h : Halt} {b : Bool}
     (Tgt.check_eq v s ht).1, (Tgt.check_eq v s ht).2]
   exact ⟨hr, ha⟩
 end Checks
-
 section Message
 variable {E : Env} {Γ : RCtx} {C : Contract} {Δ Δ₁ Δ₂ : Ctx} {τ : STy}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
   (c : RExpr E Γ .bool) (m : RExpr E Γ τ)
   (v : Solidity.Val C Δ .bool) (yes : Prog C Δ Δ₁) (no : Prog C Δ Δ₂) (s : State C Δ)
   (Rel : Result E Γ → TRes (Solidity.Out C s.H Δ) → Prop)
-
 /-- Eager message evaluation precedes selection. Compatibility on success
 uses `z`, not the pre-message state `y`. Conversion runs only on false. Its
 exact result is kept explicit, including conversion failures and state effects.
@@ -166,7 +155,6 @@ theorem requireMsg_compose {x y z : EMState E Γ} {rv : RVal E.layout .bool}
       (Stmt.run s (.ite v yes no)) := by
   rw [Src.requireMsg_eq G F n plan ck c m hc hm hv, Tgt.ite_eq v yes no s ht]
   cases b <;> first | exact err rfl | exact ok rfl
-
 /-- Successful conversion discharges the false-message obligation using the
 exact encoded payload and reached state. -/
 theorem reason_compat {mv : RVal E.layout τ} {z w : EMState E Γ} {bs : Roadmap.Bytes}
@@ -177,7 +165,6 @@ theorem reason_compat {mv : RVal E.layout τ} {z w : EMState E Γ} {bs : Roadmap
       EM E Γ (RVal E.layout (.tuple []))).run z) t := by
   rw [Src.run_bind_ok hb]
   exact agree
-
 /-- Failed conversion preserves its own halt, rather than manufacturing an
 Error payload. -/
 theorem reason_error_compat {mv : RVal E.layout τ} {z w : EMState E Γ} {h : Halt}
@@ -188,7 +175,6 @@ theorem reason_error_compat {mv : RVal E.layout τ} {z w : EMState E Γ} {h : Ha
       EM E Γ (RVal E.layout (.tuple []))).run z) t := by
   rw [Src.run_bind_err hb]
   exact agree
-
 /-- Message evaluation failure can match a selected target branch only if that
 branch's result agrees with the exact error. This also exposes the unmatched
 true-condition/skipped-message case instead of excluding it. -/
@@ -204,7 +190,6 @@ theorem requireMsg_error_branch {x y z : EMState E Γ} {rv : RVal E.layout .bool
       (Stmt.run s (.ite v yes no)) := by
   rw [(Src.requireMsg_operand G F n plan ck c m).2 hc hm, Tgt.ite_eq v yes no s ht]
   exact agree
-
 /-- A failing condition stops before the message. -/
 theorem requireMsg_condition_error {x y : EMState E Γ} {h : Halt} {e : THalt}
     (hc : (evalE G F (n + 2) c plan ck).run x = (.error h, y))
@@ -229,7 +214,6 @@ theorem requireMsg_target_error {x y z : EMState E Γ} {rv : RVal E.layout .bool
       (Stmt.run s (.ite v yes no)) := by
   rw [Src.requireMsg_eq G F n plan ck c m hc hm hv, Tgt.guard_operand v yes no s ht]
   cases b <;> first | exact err rfl | exact ok rfl
-
 /-- The remaining mixed operand pairs: a failed Source condition against a
 decided target, and a failed message against a failed target guard. -/
 theorem requireMsg_operand_mixed {x y z : EMState E Γ} {rv : RVal E.layout .bool}
@@ -253,7 +237,6 @@ theorem requireMsg_operand_mixed {x y z : EMState E Γ} {rv : RVal E.layout .boo
   · intro hc hm ht agree
     rw [(Src.requireMsg_operand G F n plan ck c m).2 hc hm, Tgt.guard_operand v yes no s ht]
     exact agree
-
 /-- A message capture failure precedes the target guard, just as Source message
 failure precedes the Boolean test. The next statement is never executed. -/
 theorem requireMsg_capture_error (cap : Stmt C Δ Δ₁) (next : Stmt C Δ₁ Δ₂)
@@ -267,9 +250,7 @@ theorem requireMsg_capture_error (cap : Stmt C Δ Δ₁) (next : Stmt C Δ₁ Δ
   rw [(Src.requireMsg_operand G F n plan ck c m).2 hc hm,
     (Tgt.capture_then cap next s).1 ht]
   exact agree
-
 end Message
-
 /-- A successful target capture runs the continuation on its reached state.
 The local compatibility obligation includes the real heap-extension transport;
 this permits eager captures before applying the message/branch lemmas. -/
@@ -281,10 +262,8 @@ theorem capture_prefix {α : Type} {C : Contract} {Γ Δ Ω : Ctx}
     Rel r (TRun.seq cap.runR k s) := by
   simp only [TRun.seq, show cap.runR s = .ok o from hc]
   exact agree
-
 section Overflow
 variable {C : Contract} {Γ Δ : Ctx} {α : Type}
-
 /-- Overflow guard composition is relative to an explicit local Source result.
 Checking, self-call checking and ignoring retain their distinct failure halts.
 The continuation is needed only for a passing guard. -/
@@ -298,7 +277,6 @@ theorem overflow_compose (mode : OFMode) (self : Bool) (g : Solidity.Val C Γ .b
   cases b with
   | true => rw [ControlScope.Tgt.guard_pass mode self g k s hg]; exact pass rfl
   | false => rw [ControlScope.Tgt.guard_fail mode self g k s hg]; exact fail rfl
-
 /-- A guard operand error propagates before either overflow mode or body. -/
 theorem overflow_error_compose (mode : OFMode) (self : Bool) (g : Solidity.Val C Γ .bool)
     (k : TStep C Γ Δ) (s : State C Γ) (r : α)
