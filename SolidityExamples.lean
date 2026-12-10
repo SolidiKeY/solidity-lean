@@ -366,6 +366,7 @@ import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3.SignedWrapPotential
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
+import Solidity.Examples.ElabTotal.MeasureV3.WrittenCallBudgets
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
