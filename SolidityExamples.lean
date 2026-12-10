@@ -627,6 +627,7 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowAggregateCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
+import Solidity.Examples.Lowering.Total.OperationOverflowArithmeticOperands
 import Solidity.Examples.Lowering.Total.OperationOverflowByteCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowByteStringCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
@@ -635,12 +636,17 @@ import Solidity.Examples.Lowering.Total.OperationOverflowCopyElementEntry
 import Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowEvalLocation
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionAssignment
+import Solidity.Examples.Lowering.Total.OperationOverflowExpressionComparison
+import Solidity.Examples.Lowering.Total.OperationOverflowExpressionControl
+import Solidity.Examples.Lowering.Total.OperationOverflowExpressionOrder
+import Solidity.Examples.Lowering.Total.OperationOverflowExpressionValues
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationWrite
 import Solidity.Examples.Lowering.Total.OperationOverflowMappingKey
 import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
+import Solidity.Examples.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates

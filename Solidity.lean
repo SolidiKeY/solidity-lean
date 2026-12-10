@@ -2620,6 +2620,7 @@ import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowAggregateCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
+import Solidity.Correctness.Lowering.Total.OperationOverflowArithmeticOperands
 import Solidity.Correctness.Lowering.Total.OperationOverflowByteCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowByteStringCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
@@ -2628,12 +2629,17 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowCopyElementEntry
 import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowEvalLocation
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionAssignment
+import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
+import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionControl
+import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionOrder
+import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationWrite
 import Solidity.Correctness.Lowering.Total.OperationOverflowMappingKey
 import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
+import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Correctness.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
