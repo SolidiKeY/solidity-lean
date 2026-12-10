@@ -1074,4 +1074,37 @@ theorem sliceDescriptorLength_effectfulTuple (μ : ElabV2.Call → ElabScope →
   apply ElabKnotLaws.Hoist.sliceDescriptorLength_dispatch
   trivial
 
+/-- The actual numeric descriptor (4, 12) preserves its complete run.
+This internal-path stability claim does not establish source bounds validity. -/
+theorem sliceDescriptorNumericLength_positive
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 4, .num 12]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorNumericLength_dispatch
+  trivial
+
+/-- The actual numeric descriptor (7, 7) preserves its complete run.
+This internal-path stability claim does not establish source bounds validity. -/
+theorem sliceDescriptorNumericLength_equal
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 7, .num 7]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorNumericLength_dispatch
+  trivial
+
+/-- The actual numeric descriptor (9, 3) preserves its complete run.
+This internal-path stability claim does not establish source bounds validity. -/
+theorem sliceDescriptorNumericLength_reversed
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 9, .num 3]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorNumericLength_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
