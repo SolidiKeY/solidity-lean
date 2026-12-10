@@ -1,5 +1,6 @@
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.RunFuel
+import Lean.Data.Json.Basic
 
 /-! Actual intrinsic results and the approved transaction continuation policy.
 These carriers do not certify compiler correspondence or complete wire capture.
@@ -82,6 +83,73 @@ theorem StepCapture.rollback {C} (c : StepCapture C) (h : c.RegularCallCoherent)
   rcases failed with hr | ⟨data, hr⟩
   · rw [hr]; rfl
   · rw [hr]; rfl
+
+/-- An already elaborated regular call. Import/source and identity authentication are external.
+This helper does not perform constructor, dispatch-guard or transaction-context preparation. -/
+structure RegularCallSpec (C : Contract) where
+  outCtx : Ctx
+  identity : String
+  program : Prog C [] outCtx
+
+def captureRegularCall {C} (before : State C []) (call : RegularCallSpec C) : StepCapture C :=
+  captureRun before call.identity call.program
+
+/-- The reached prefix and exact unexecuted suffix are retained separately. -/
+structure RegularSequenceCapture (C : Contract) where
+  reached : List (StepCapture C)
+  remaining : List (RegularCallSpec C)
+  continuation : Option (State C [])
+
+/-- Reuse the actual fixed-fuel interpreter capture. Revert may continue; unavailable
+continuation stops without dropping, executing or counting the remaining requested calls. -/
+def captureRegularCalls {C} (before : State C []) : List (RegularCallSpec C) → RegularSequenceCapture C
+  | [] => ⟨[], [], some before⟩
+  | call :: calls =>
+    let captured := captureRegularCall before call
+    match captured.committed with
+    | none => ⟨[captured], calls, none⟩
+    | some next =>
+      let rest := captureRegularCalls next calls
+      ⟨captured :: rest.reached, rest.remaining, rest.continuation⟩
+
+/-- Each reached element is exactly the requested interpreter invocation at the state
+committed by its predecessor. This certifies the helper, not imported execution provenance. -/
+inductive FaithfulRegularTrace {C : Contract} :
+    State C [] → List (RegularCallSpec C) → RegularSequenceCapture C → Prop
+  | done (before) : FaithfulRegularTrace before [] ⟨[], [], some before⟩
+  | stopped (before) (call) (calls)
+      (halted : (captureRegularCall before call).committed = none) :
+      FaithfulRegularTrace before (call :: calls) ⟨[captureRegularCall before call], calls, none⟩
+  | continued (before) (call) (calls) (next) (rest)
+      (committed : (captureRegularCall before call).committed = some next)
+      (following : FaithfulRegularTrace next calls rest) :
+      FaithfulRegularTrace before (call :: calls)
+        ⟨captureRegularCall before call :: rest.reached, rest.remaining, rest.continuation⟩
+
+theorem captureRegularCalls_faithful {C} (before : State C []) (calls : List (RegularCallSpec C)) :
+    FaithfulRegularTrace before calls (captureRegularCalls before calls) := by
+  induction calls generalizing before with
+  | nil => exact .done before
+  | cons call calls ih =>
+    cases h : (captureRegularCall before call).committed with
+    | none => simpa only [captureRegularCalls, h] using FaithfulRegularTrace.stopped before call calls h
+    | some next =>
+      simpa only [captureRegularCalls, h] using
+        FaithfulRegularTrace.continued before call calls next (captureRegularCalls next calls) h (ih next)
+
+/-- Reached includes the final incomplete attempt; remaining excludes it and earns no credit. -/
+theorem captureRegularCalls_partition {C} (before : State C []) (calls : List (RegularCallSpec C)) :
+    (captureRegularCalls before calls).reached.length +
+      (captureRegularCalls before calls).remaining.length = calls.length := by
+  induction calls generalizing before with
+  | nil => rfl
+  | cons call calls ih =>
+    cases h : (captureRegularCall before call).committed with
+    | none => simp only [captureRegularCalls, h, List.length_cons, List.length_nil]; omega
+    | some next =>
+      simp only [captureRegularCalls, h, List.length_cons]
+      have counted := ih next
+      omega
 
 /-! Range-erased data prerequisites for the complete state codec. These are not
 JSON bytes or a structure hiding an original typed State. The eventual wire
@@ -994,5 +1062,64 @@ theorem decodeBytes_iff (s : String) (bs : List UInt8) : decodeBytes s = some bs
   ⟨decodeBytes_canonical, fun h => h ▸ decodeBytes_encode bs⟩
 
 end HexWire
+
+namespace JsonWire
+
+/-- AST bridge only: the decimal value is a JSON string, never a JSON number. -/
+def encodeNat (n : Nat) : Lean.Json := .str (DecimalWire.encodeNat n)
+
+def decodeNat : Lean.Json → Option Nat
+  | .str s => DecimalWire.decodeNat s
+  | _ => none
+
+def encodeInt (z : Int) : Lean.Json := .str (DecimalWire.encodeInt z)
+
+def decodeInt : Lean.Json → Option Int
+  | .str s => DecimalWire.decodeInt s
+  | _ => none
+
+/-- Bytes use the approved lowercase hex string at the JSON AST boundary. -/
+def encodeBytes (bs : List UInt8) : Lean.Json := .str (HexWire.encodeBytes bs)
+
+def decodeBytes : Lean.Json → Option (List UInt8)
+  | .str s => HexWire.decodeBytes s
+  | _ => none
+
+theorem decodeNat_encode (n : Nat) : decodeNat (encodeNat n) = some n :=
+  DecimalWire.decodeNat_encode n
+
+theorem decodeInt_encode (z : Int) : decodeInt (encodeInt z) = some z :=
+  DecimalWire.decodeInt_encode z
+
+theorem decodeBytes_encode (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs :=
+  HexWire.decodeBytes_encode bs
+
+/-- Acceptance binds both the JSON constructor and canonical decimal spelling. -/
+theorem decodeNat_iff (j : Lean.Json) (n : Nat) : decodeNat j = some n ↔ encodeNat n = j := by
+  cases j <;> simp only [decodeNat, encodeNat, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact DecimalWire.decodeNat_iff _ _
+
+theorem decodeInt_iff (j : Lean.Json) (z : Int) : decodeInt j = some z ↔ encodeInt z = j := by
+  cases j <;> simp only [decodeInt, encodeInt, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact DecimalWire.decodeInt_iff _ _
+
+theorem decodeBytes_iff (j : Lean.Json) (bs : List UInt8) : decodeBytes j = some bs ↔ encodeBytes bs = j := by
+  cases j <;> simp only [decodeBytes, encodeBytes, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact HexWire.decodeBytes_iff _ _
+
+/-- Ordered arrays preserve every element and duplicate; failure never skips an element. -/
+def encodeArray (encode : α → Lean.Json) (xs : List α) : Lean.Json :=
+  .arr (xs.map encode).toArray
+
+def decodeArray (decode : Lean.Json → Option α) : Lean.Json → Option (List α)
+  | .arr xs => decodeList decode xs.toList
+  | _ => none
+
+theorem decodeArray_encode (encode : α → Lean.Json) (decode : Lean.Json → Option α)
+    (inverse : ∀ x, decode (encode x) = some x) (xs : List α) :
+    decodeArray decode (encodeArray encode xs) = some xs := by
+  simp only [decodeArray, encodeArray, decodeList_map encode decode inverse]
+
+end JsonWire
 
 end Solidity.Tools.DifferentialObservationV2.Codec
