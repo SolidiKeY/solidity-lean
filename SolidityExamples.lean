@@ -645,8 +645,10 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimit
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
@@ -660,13 +662,16 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose
