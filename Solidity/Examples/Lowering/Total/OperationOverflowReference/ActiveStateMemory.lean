@@ -43,7 +43,8 @@ theorem pending_wide_complete (s : StageState E Γ) :
       some (.ok (pending E), afterWrite s (singletonArray old) (overwritten old (pending E))) ∧
       project (pending E) = none := by
   constructor
-  · rfl
+  · rw [ActiveStateMemory.writeRead_exact]
+    rfl
   · exact project_wide_out_of_range Source.IntTy.u8 false 256 (by decide) (by decide)
 
 /-- An aliased read observes the new child value, while the exact returned state
@@ -61,7 +62,10 @@ theorem first_failure_complete (s : StageState E Γ) :
     ActiveStateMemory.writeRead (seeded s (singletonArray (.original (.bool false))))
         0 1 4 0 (.original (.bool true)) .bool =
       some (.error (.revert (Source.panicData .index)),
-        seeded s (singletonArray (.original (.bool false)))) := rfl
+        seeded s (singletonArray (.original (.bool false)))) := by
+  exact ActiveStateMemory.writeRead_failed_write _ 0 1 4 0
+    (.original (.bool true)) .bool (singletonArray (.original (.bool false))) rfl
+    (.revert (Source.panicData .index)) rfl
 
 /-- The dangling read preserves its exact payload and the completed write;
     equality includes every field of the input state outside that heap update. -/
@@ -70,6 +74,57 @@ theorem read_failure_complete (s : StageState E Γ) :
         0 0 4 0 (.original (.bool true)) .bool =
       some (.error (.stuck "dangling memory reference"),
         afterWrite s (singletonArray (.original (.bool false)))
-          (overwritten (.original (.bool false)) (.original (.bool true)))) := rfl
+          (overwritten (.original (.bool false)) (.original (.bool true)))) := by
+  exact ActiveStateMemory.writeRead_failed_read _ 0 0 4 0
+    (.original (.bool true)) .bool (singletonArray (.original (.bool false)))
+    (overwritten (.original (.bool false)) (.original (.bool true))) rfl rfl
+    (.stuck "dangling memory reference") rfl
+
+/-- An absent registry is distinct from a reached empty heap, even for an
+    unprojectable pending operand and arbitrary surrounding state/history. -/
+theorem absent_registry (s : StageState E Γ) :
+    ActiveStateMemory.writeRead { s with core := { s.core with heaps := [] } }
+      0 0 0 0 (pending E) (.int Source.IntTy.u8) = none :=
+  ActiveStateMemory.writeRead_absent _ _ _ _ _ _ _ rfl
+
+/-- Reachability supplies availability even when a pending write to an empty
+    heap fails. The failure retains the complete state and registry reachability. -/
+theorem empty_reached_failure (s : StageState E Γ) :
+    let input := { s with core := s.core.setSpaces (.ofHeap Source.Heap.empty) }
+    ∃ r next,
+      ActiveStateMemory.writeRead input 0 0 0 0 (pending E) (.int Source.IntTy.u8) =
+        some (r, next) ∧ next = input ∧ HeapSpaceReachable next.core.spaces [] := by
+  dsimp only
+  let input := { s with core := s.core.setSpaces (.ofHeap Source.Heap.empty) }
+  obtain ⟨r, next, ran, _, _, reachable, _⟩ :=
+    ActiveStateMemory.writeRead_reachable input (.original Source.Heap.empty)
+      0 0 0 0 (pending E) (.int Source.IntTy.u8)
+  have failed : ActiveStateMemory.writeRead input 0 0 0 0 (pending E)
+      (.int Source.IntTy.u8) = some (.error (.stuck "dangling memory reference"), input) := rfl
+  have same := (Option.some.inj (ran.symm.trans failed))
+  exact ⟨r, next, ran, congrArg Prod.snd same, reachable⟩
+
+/-- Initialization discharges the local representation and projection premises.
+    Compare the actual Source sequence while retaining an arbitrary saved history;
+    no assumption requires the write or read to succeed. -/
+theorem initialized_source_sequence (l : Source.Locals E.layout Γ) (s : Source.St E)
+    (history : History E n) (a i b j : Nat) (value : Bool) :
+    let input : StageState E Γ := ⟨StateCore.ofSource l s, n, history⟩
+    let reached := ((Source.memSet a i (.bool value) : Source.EM E Γ Unit) >>=
+      fun _ => Source.memElem b j .bool).run (l, s)
+    ∃ r next, ActiveStateMemory.writeRead input a i b j (.original (.bool value)) .bool =
+        some (r, next) ∧ r.map project = reached.1.map some ∧
+      reached.2 = (l, { s with heap := reached.2.2.heap }) ∧
+      (⟨next.length, next.history⟩ : Σ k, History E k) = ⟨n, history⟩ := by
+  dsimp only
+  let input : StageState E Γ := ⟨StateCore.ofSource l s, n, history⟩
+  obtain ⟨r, next, _, ran, result, _, _, _, _, _, frame, _, _⟩ :=
+    ActiveStateMemory.writeRead_source input (l, s) (.original s.heap)
+      (heap := .ofHeap s.heap) rfl (heapRep_original s.heap)
+      a i b j (.original (.bool value)) (.bool value) rfl .bool
+  obtain ⟨_, _, _, _, _, _, _, kept⟩ :=
+    ActiveStateMemory.writeRead_retained input a i b j (.original (.bool value)) .bool
+      r next ran
+  exact ⟨r, next, ran, result, frame, kept⟩
 
 end Solidity.Examples.Lowering.Total.OperationOverflowReference.ActiveStateMemory
