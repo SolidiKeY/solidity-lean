@@ -39,7 +39,9 @@ included); and floors for the capture helpers and the small arms
 ternary with its probes, incDec, named, modular, newArr, tuple, assign,
 opAssign, and the calls `#bytesIndex`, `#sliceIndex`, `#sliceAt`,
 `#sliceLength`, `#sliceDecode`, `#sliceCopy`, `#array`), by the folded head.
-Not yet: `hoistWith`'s general call arm and atoms, `elabStmt1With`,
+`hoistWith_above_of_call`: `hoistWith` keeps a floor at every record whose
+fields do, given only its general call arm.
+Not yet: `hoistWith`'s general call arm, `elabStmt1With`,
 `elabCallRetCore` and the other large arms, so no fact about `hoist`,
 `elabStmtP` or `elabCallRet` follows yet.
 -/
@@ -791,6 +793,36 @@ theorem hoistWith_ternary_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Ho
     (e : RawExpr) (c a b : RawExpr) (he : e.foldConst = .ok (.ternary c a b)) :
     Above n (hoistWith C rc e) := by
   hoist_arm
+/-- **`hoistWith` keeps a floor its record's fields keep**, given its general call
+arm (`.call f args`, not proved here): every other arm is proved above. -/
+theorem hoistWith_above_of_call [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
+    (e : RawExpr)
+    (hcall : ∀ f as, e.foldConst = .ok (.call f as) → Above n (hoistWith C rc e)) :
+    Above n (hoistWith C rc e) := by
+  cases he : e.foldConst with
+  | error m =>
+    unfold hoistWith
+    refine above_liftM_bind fun s0 hs0 => ?_
+    rw [he] at hs0; cases hs0
+  | ok s0 =>
+    cases s0 with
+    | num k => hoist_arm
+    | name x => hoist_arm
+    | bool b => hoist_arm
+    | env k => hoist_arm
+    | field a f => exact hoistWith_field_above C n rc hr e a f he
+    | index a k => exact hoistWith_index_above C n rc hr e a k he
+    | binop op a b => exact hoistWith_binop_above C n rc hr e op a b he
+    | unop op a => exact hoistWith_unop_above C n rc hr e op a he
+    | ternary c a b => exact hoistWith_ternary_above C n rc hr e c a b he
+    | incDec op a => exact hoistWith_incDec_above C n rc hr e op a he
+    | newArr T a => exact hoistWith_newArr_above C n rc hr e T a he
+    | call f as => exact hcall f as he
+    | modular op a b k => exact hoistWith_modular_above C n rc hr e op a b k he
+    | named f ns as => exact hoistWith_named_above C n rc hr e f ns as he
+    | tuple ts => exact hoistWith_tuple_above C n rc hr e ts he
+    | assign l r => exact hoistWith_assign_above C n rc hr e l r he
+    | opAssign op l r => exact hoistWith_opAssign_above C n rc hr e op l r he
 end Floors
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
