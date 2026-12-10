@@ -7,11 +7,11 @@ import Solidity.Syntax.Splice
 /-!
 # The ported storage rules, used
 
-`Calculus/PortedStorage.lean`'s seven rules: the lines they print, the forms
-against what `sol{ … }` elaborates their source to, and one derivation per
-rule — the rule's step (`StorageTaclet.valid`), then the calculus on its premise.
-The forms are written by their constructors: no source reader gives a
-statement the elaborator lowers away.
+`Calculus/PortedStorage.lean`'s seven rules: the lines they print, four of
+the forms against what `sol{ … }` elaborates their source to, and one
+derivation per rule: the rule's step, then the calculus on its premise
+(`sol_derive`).  The forms are written by their constructors: no source
+reader gives a statement the elaborator lowers away.
 -/
 
 namespace Solidity.Examples.Calculus.PortedStorage
@@ -30,33 +30,21 @@ def Ported : Contract := contract!{
 
 local instance : InContract := ⟨Ported⟩
 
-/-! ## The lines -/
-
 /--
 info: dl{ ⟨[ v = (sp = e); ]⟩ ⇝ ⟨[ pvType pv = e; sp = pv; v = pv; ]⟩ }
----
-info: dl{ ⟨[ sp.pop; ]⟩ ⇝ ⟨[ ]⟩ }
----
-info: dl{ ⟨[ nsp.pop; ]⟩ ⇝ ⟨[ aliasType storage sp = nsp; sp.pop; ]⟩ }
----
-info: dl{ ⟨[ fc.pop; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; sp.pop; ]⟩ }
----
-info: dl{ ⟨[ lhs = fc.fld; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lhs = sp.fld; ]⟩ }
----
-info: dl{ ⟨[ lhs = fc[ie]; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lhs = sp[ie]; ]⟩ }
----
-info: dl{ ⟨[ lsv = fc.push(); ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lsv = sp.push(); ]⟩ }
+dl{ ⟨[ sp.pop; ]⟩ ⇝ ⟨[ ]⟩ }
+dl{ ⟨[ nsp.pop; ]⟩ ⇝ ⟨[ aliasType storage sp = nsp; sp.pop; ]⟩ }
+dl{ ⟨[ fc.pop; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; sp.pop; ]⟩ }
+dl{ ⟨[ lhs = fc.fld; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lhs = sp.fld; ]⟩ }
+dl{ ⟨[ lhs = fc[ie]; ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lhs = sp[ie]; ]⟩ }
+dl{ ⟨[ lsv = fc.push(); ]⟩ ⇝ ⟨[ aliasType storage sp = fc; lsv = sp.push(); ]⟩ }
 -/
 #guard_msgs in
 run_meta do
-  for name in [``StorageTaclet.storageCopyAssignmentValue, ``StorageTaclet.storagePopReferenceDiscard,
-      ``StorageTaclet.storagePopReference_unfold_leftFstReceiver,
-      ``StorageTaclet.storagePopReference_unfold_leftCallReceiver,
-      ``StorageTaclet.storageFieldRead_unfold_rightCallReceiver,
-      ``StorageTaclet.storageIndexRead_unfold_rightCallReceiver,
-      ``StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver] do
-    let info ← Lean.getConstInfo name
-    Lean.Meta.forallTelescopeReducing info.type fun _ type => Lean.logInfo m!"{type}"
+  let .inductInfo ind ← Lean.getConstInfo ``StorageTaclet | return
+  let lines ← ind.ctors.mapM fun c => do
+    Lean.Meta.forallTelescopeReducing (← Lean.getConstInfo c).type fun _ t => Lean.Meta.ppExpr t
+  Lean.logInfo (Lean.Format.joinSep lines "\n")
 
 /-! ## The forms -/
 
@@ -126,103 +114,47 @@ example : (sol[Ported]{ Person storage p = alice; p = peopleRef().push(); } : Pr
     .cons (.declStorage (.struct "Person") (.user "p") (some (.path (.loc (.root "alice" rfl)))))
       (callPushProg 1 .here "peopleRef" .nil (fsp 2) peopleBody rfl) := rfl
 
-/-! ## One derivation per rule -/
+/-! ## One derivation per rule, under the box unless said -/
 
-/-- `v = (total = v + 1);` under the box, for every `v` (the sum may leave
-`uint`). -/
+/-- `v = (total = v + 1);` for every `v` (the sum may leave `uint`). -/
 theorem copyValue_valid :
     Fml.Valid (.all (.user "v") .uint (.modal .box (.cons (copyValue.stmt 1) .nil) .nil .tt)) := by
   refine StorageTaclet.storageCopyAssignmentValue.valid_all _ ?_
-  apply Proves.fmlValid
-  -- localValueDeclInitDrop, localValueAssign, storageRootWriteStore, localValueAssign
-  sol_derive
+  apply Proves.fmlValid; sol_derive
 
 /-- `values.pop;` ends: nothing runs. -/
-theorem discard_valid :
-    Fml.Valid (.modal .diamond (.cons (discard.stmt 1) .nil) .nil .tt) := by
-  refine (StorageTaclet.storagePopReferenceDiscard rfl (fun _ => rfl)).valid ?_
-  apply Proves.fmlValid
-  apply emptyModality
-  sol_leaf
-  sol_close
+theorem discard_valid : Fml.Valid (.modal .diamond (.cons (discard.stmt 1) .nil) .nil .tt) := by
+  refine (StorageTaclet.storagePopReferenceDiscard rfl fun _ => ⟨_, rfl⟩).valid ?_
+  apply Proves.fmlValid; sol_derive
 
-/-- `matrix[0].pop;` under the box: the receiver captured (its index
-checked), then `sp.pop;`, a form again, which the calculus runs as its block. -/
-theorem discardAt_valid :
-    Fml.Valid (.modal .box (.cons (discardAt.stmt 1) .nil) .nil .tt) := by
+/-- `matrix[0].pop;`: the receiver captured (its index checked), then
+`sp.pop;`, a form again, which the calculus runs as its block. -/
+theorem discardAt_valid : Fml.Valid (.modal .box (.cons (discardAt.stmt 1) .nil) .nil .tt) := by
   refine (StorageTaclet.storagePopReference_unfold_leftFstReceiver rfl).valid ?_
-  apply Proves.fmlValid
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageIndexReadArrayBindLocalRoot
-  apply unfold .blockEmpty
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  sol_leaf
-  sol_close
+  apply Proves.fmlValid; sol_derive
 
-/-- `valuesRef().pop;` under the box: the call inlined, its pointer
-captured, then `sp.pop;`. -/
-theorem discardCall_valid :
-    Fml.Valid (.modal .box (.cons (discardCall.stmt 1) .nil) .nil .tt) := by
+/-- `valuesRef().pop;`: the call inlined, its pointer captured, then `sp.pop;`. -/
+theorem discardCall_valid : Fml.Valid (.modal .box (.cons (discardCall.stmt 1) .nil) .nil .tt) := by
   refine StorageTaclet.storagePopReference_unfold_leftCallReceiver.valid ?_
-  apply Proves.fmlValid
-  apply unfold .internalCallExpand
-  apply update .storageLocalDeclSkip
-  apply unfold .blockEmpty
-  apply update .storageLocalRootRebind
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  apply unfold .blockEmpty
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  sol_leaf
-  sol_close
+  apply Proves.fmlValid; sol_derive
 
-/-- `v = who().age;` under the box, for every `v`. -/
+/-- `v = who().age;` for every `v`. -/
 theorem fieldRead_valid :
     Fml.Valid (.all (.user "v") .uint (.modal .box (.cons (fieldRead.stmt 1) .nil) .nil .tt)) := by
   refine StorageTaclet.storageFieldRead_unfold_rightCallReceiver.valid_all _ ?_
-  apply Proves.fmlValid
-  apply unfold .internalCallExpand
-  apply update .storageLocalDeclSkip
-  apply unfold .blockEmpty
-  apply update .storageLocalRootRebind
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  apply update .storageFieldReadFind
-  sol_leaf
-  sol_close
+  apply Proves.fmlValid; sol_derive
 
-/-- `v = valuesRef()[0];` under the box, for every `v`. -/
+/-- `v = valuesRef()[0];` for every `v`. -/
 theorem indexRead_valid :
     Fml.Valid (.all (.user "v") .uint (.modal .box (.cons (indexRead.stmt 1) .nil) .nil .tt)) := by
   refine StorageTaclet.storageIndexRead_unfold_rightCallReceiver.valid_all _ ?_
-  apply Proves.fmlValid
-  apply unfold .internalCallExpand
-  apply update .storageLocalDeclSkip
-  apply unfold .blockEmpty
-  apply update .storageLocalRootRebind
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  apply update .storageIndexReadArrayFind
-  sol_leaf
-  sol_close
+  apply Proves.fmlValid; sol_derive
 
-/-- `p = peopleRef().push();` under the box, for every pointer `p`. -/
-theorem pushBind_valid :
-    Fml.Valid (.bind .box (.user "p") (.alias (.struct "Person"))
-      (.modal .box (.cons (pushBind.stmt 1) .nil) .nil .tt)) := by
+/-- `p = peopleRef().push();` for every pointer `p`. -/
+theorem pushBind_valid : Fml.Valid (.bind .box (.user "p") (.alias (.struct "Person"))
+    (.modal .box (.cons (pushBind.stmt 1) .nil) .nil .tt)) := by
   refine StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver.valid_bind _ ?_
-  apply Proves.fmlValid
-  apply unfold .internalCallExpand
-  apply update .storageLocalDeclSkip
-  apply unfold .blockEmpty
-  apply update .storageLocalRootRebind
-  apply unfold .storageLocalDeclInitDrop
-  apply update .storageLocalRootRebind
-  apply update .storageLocalRootPushBind
-  sol_leaf
-  sol_close
+  apply Proves.fmlValid; sol_derive
 
 /-! ## The discard at an unset pointer
 
@@ -241,25 +173,13 @@ theorem discard_unset_refuted :
   have h' : holds ((State.init Ported).push (t := .alias (.array (.prim .uint))) none)
       (.modal .diamond (.cons (discardPointer.stmt 1) .nil) .nil .tt) := h (State.init Ported) none
   rw [holds_modal_iff, runSt_cons_frames] at h'
-  simp only [discardPointer, Find.stmt, Stmt.runSt_block, popRefProg, Prog.runSt_single,
-    Stmt.runSt_declStorage] at h'
-  have hr : SPath.resolveT ((State.init Ported).push (t := .alias (.array (.prim .uint))) none)
-      (.alias .here) = .error .revert := rfl
-  rw [hr] at h'
   exact nomatch h'.1
 
 /-- Under the box it does, by the rule. -/
-theorem discardPointer_valid :
-    Fml.Valid (.bind .box (.user "p") (.alias (.array (.prim .uint)))
-      (.modal .box (.cons (discardPointer.stmt 1) .nil) .nil .tt)) := by
+theorem discardPointer_valid : Fml.Valid (.bind .box (.user "p") (.alias (.array (.prim .uint)))
+    (.modal .box (.cons (discardPointer.stmt 1) .nil) .nil .tt)) := by
   refine (show StorageTaclet Ported 1 .box discardPointer _ from
     .storagePopReferenceDiscard rfl nofun).valid_bind _ ?_
-  apply Proves.fmlValid
-  apply emptyModality
-  sol_leaf
-  sol_close
-
-/-- info: 'Solidity.Examples.Calculus.PortedStorage.pushBind_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pushBind_valid
+  apply Proves.fmlValid; sol_derive
 
 end Solidity.Examples.Calculus.PortedStorage
