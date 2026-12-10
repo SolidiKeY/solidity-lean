@@ -62,6 +62,26 @@ theorem self_and_call (D : Contract) (k : Callbacks D) (h : Closed D k) :
         elabCallRetWith D (callbacks D k) f args res w t c rn sf) :=
   ⟨h.closed_self, h.panic.1⟩
 
+/-- A statement in checked mode at the triple is the frozen closed action. -/
+theorem checked_top (D : Contract) (k : Callbacks D) (h : Closed D k) (s : RawStmt)
+    (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    k.statement s {sc with unchecked := false} (Γ,n) memo =
+      elabStmtPClosedWith D (callbacks D k) s {sc with unchecked := false} (Γ,n) memo :=
+  h.checked s {sc with unchecked := false} Γ n memo rfl
+
+/-- The triple's own record places the negation at every signed width. -/
+theorem placed_at_record (D : Contract) (k : Callbacks D) (h : Closed D k) (Γ : ECtx)
+    (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    (callbacks D k).elabScope Γ.toNCtx
+      [.unchecked [.assign (.name d) (.unop .neg (.name a))]] sc (Γ,counter) memo = (do
+      let ((program, st), mm) ← placedRaw D (callbacks D k) n d a
+        {sc with unchecked := true, top := false} Γ counter memo
+      pure ((program, (Γ,st.2)),mm)) :=
+  h.placed (callbacks D k) Γ d a m n counter rd ra sc memo hd ha
+
 #print axioms doubly_nested_exact
 #print axioms nested_preprocessing_error
 end Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
