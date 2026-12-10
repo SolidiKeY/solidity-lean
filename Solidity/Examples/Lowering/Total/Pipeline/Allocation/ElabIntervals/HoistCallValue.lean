@@ -3,7 +3,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.Hoi
 /-! Executable controls of the production `hoistWith` arm with instrumented
 recursive callbacks. These check dispatch and refusal routing, not whole-run
 induction for the partial knot. `#guard` execution is separate from the kernel
-proofs in the correctness module. -/
+proofs in the correctness module and the consumer examples below. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
@@ -123,5 +123,43 @@ private def memoryState : Bool := Id.run do
     return P.isEmpty && (match result with | .name "memoryResult" => true | _ => false) &&
       decide (st = ([("kept", .val .bool)], 19)) && mm.starts == [("memory", 19)] && mm.bodies.isEmpty
 #guard memoryState
+
+/-- Kernel controls also instantiate the exported floors with concrete callbacks;
+the executable controls above independently observe their production routing. -/
+private def floorCallbacks (c : Contract) : ElabRec c :=
+  { (default : ElabRec c) with
+    hoist := fun _ => pure ([], .num 0)
+    elabCall := fun _ _ _ _ _ => pure []
+    fnMemoryDispatch := fun h _ _ => pure ([], h) }
+
+private theorem floorObligations [FreshNames] (c : Contract) (n : Nat)
+    (h : RawExpr) (args : List RawExpr) : CallValueFloors c n (floorCallbacks c) h args :=
+  { named := fun _ _ => above_pure _ _
+    memory := fun _ _ _ _ _ _ _ _ => above_pure _ _
+    scalar := fun _ _ _ _ _ _ _ _ _ _ _ _ => above_pure _ _ }
+
+example [FreshNames] (n : Nat) (ty : String) :
+    Above n (hoistWith (C ty) (floorCallbacks (C ty)) (.call callValueName [])) :=
+  hoistWith_callValue_empty_above _ _ _ rfl rfl
+
+example [FreshNames] (n : Nat) (ty : String) :
+    Above n (hoistWith (C ty) (floorCallbacks (C ty))
+      (.call callValueName [.name "f", .num 7])) :=
+  hoistWith_callValue_noProbe_above _ _ _ _ _ (floorObligations _ _ _ _)
+    (by intro b h; cases h) rfl rfl
+
+example [FreshNames] (n k : Nat) (sc : ElabScope) (m : CallMemo)
+    (hn : n ≤ k) :
+    ∀ out st' m', run (hoistWith probeC (floorCallbacks probeC)
+      (.call callValueName [.field (.name "receiver") "push"])) sc (probeCtx, k) m =
+      .ok ((out, st'), m') → n ≤ st'.2 := by
+  apply hoistWith_callValue_probeMiss_floor _ _ _ _ (above_pure _ _)
+    (floorObligations _ _ _ _) rfl sc (probeCtx, k) m (by
+      have hs : probeC.structFields callValueName = [] := rfl
+      simp only [hs, List.isEmpty_nil, Bool.not_true, Bool.and_false]) hn
+  intro P b' st1 m1 hr R p hs
+  cases hr
+  cases he : litAt probeC probeCtx.toNCtx .uint 0 <;>
+    simp only [synth, he] at hs <;> cases hs
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue

@@ -40,8 +40,9 @@ private theorem above_throw_bind {α β : Type} (n : Nat) (e : String) (f : α �
 
 -- Prove the extracted production continuation, including its unreachable
 -- post-throw suffixes, without introducing a second evaluator.
+namespace CallValueTactics
 set_option hygiene false in
-local macro "value_continuation_floor" : tactic => `(tactic| (
+scoped macro "value_continuation_floor" : tactic => `(tactic| (
   have ht : ∀ u, Above n (tail u) := by
     intro u
     dsimp only [tail]
@@ -89,6 +90,8 @@ local macro "value_continuation_floor" : tactic => `(tactic| (
        · simpa only [pure_bind] using ht PUnit.unit
      · simpa only [pure_bind] using ht PUnit.unit)))
 
+end CallValueTactics
+
 private theorem callValue_not_cast : (castTy? callValueName).isSome = false := by
   have hu : callValueName.startsWith "uint" = false := by
     rw [Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
@@ -115,8 +118,9 @@ private theorem callValue_not_cast : (castTy? callValueName).isSome = false := b
   · split <;> simp_all only [callValueName, String.reduceEq, Option.isSome_none]
 
 -- Route through the actual generated suffixes, keeping discarded suffixes opaque.
+namespace CallValueTactics
 set_option hygiene false in
-local macro "call_value_route" actual:term : tactic => `(tactic| (
+scoped macro "call_value_route" actual:term : tactic => `(tactic| (
   unfold hoistWith
   extract_lets
   have hlift : (liftM (RawExpr.call callValueName $actual).foldConst : ElabM RawExpr) =
@@ -154,6 +158,10 @@ local macro "call_value_route" actual:term : tactic => `(tactic| (
   simp only [callValueName, abiDecodeName, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq,
     String.reduceEq, and_false, or_self, ↓reduceIte]
   rw [he, hc, hs]))
+
+end CallValueTactics
+
+open scoped CallValueTactics
 
 /-- The actual call-value suffix refuses an empty callee list. The struct
 premise is its exact scope-dependent guard, permitting nonempty struct fields. -/
