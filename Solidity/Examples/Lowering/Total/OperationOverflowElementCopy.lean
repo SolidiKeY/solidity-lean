@@ -67,4 +67,22 @@ theorem nonprojectable_retained (i : Nat) (σ : STy) (p : Source.SPath)
   · simp only [ElementCopy.loadElems, sm_bind_run, one, sm_pure_run]
   · exact pending
 
+/-- Successful constructor runs supply array representation and the relation on
+both actual returned states. Length and the child law remain explicit inputs;
+this is representation packaging, not array-length acquisition or allocation. -/
+theorem successful_collection (F : Fr)
+    (R : StageState E Γ → EMState E Γ → Prop)
+    (law : ∀ n σ p, RunsRep R (fun x y => project x = some y)
+      (child n σ p) (Source.loadElem F n σ p))
+    (fuel i len : Nat) (σ : STy) (p : Source.SPath) (l : DataLoc)
+    (bound : Option Nat) (hl : ∀ m, bound = some m → m = len)
+    (s reached : StageState E Γ) (t returned : EMState E Γ) (initial : R s t)
+    (xs : Fin len → SData E.layout σ) (ys : Fin len → Source.Data E.layout σ)
+    (left : (ElementCopy.loadElems child fuel σ p i len).run s = (.ok xs, reached))
+    (right : (Source.loadElems F fuel σ p i len).run t = (.ok ys, returned)) :
+    DataRep E.layout (.array (l := l) len hl xs) (.array len hl ys) ∧ R reached returned := by
+  have related := loadElems_source child F R law fuel σ p i len s t initial
+  rw [left, right] at related
+  exact ⟨collection_rep hl related.1, related.2⟩
+
 end Solidity.Examples.Lowering.Total.OperationOverflowElementCopy

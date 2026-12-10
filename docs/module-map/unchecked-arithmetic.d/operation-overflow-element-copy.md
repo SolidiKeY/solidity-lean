@@ -3,7 +3,7 @@
 | Module | Contract |
 | --- | --- |
 | `Correctness/Lowering/Total/OperationOverflowElementCopy.lean` | `ElementCopy.loadElems_source` relates the staged constructor to actual `Source.loadElems` at each fuel, using a local child correspondence law and an arbitrary full-state relation preserved on success and failure. Exact Source errors and returned states are retained. Pointwise `DataRep` yields collection representation through the existing array constructor. |
-| `Examples/Lowering/Total/OperationOverflowElementCopy.lean` | Controls cover zero-fuel empty timeout, positive empty traversal, ordered child calls, actual state transport, first and later errors, tail timeout, and retention of nonprojectable values. |
+| `Examples/Lowering/Total/OperationOverflowElementCopy.lean` | Controls cover zero-fuel empty timeout, positive empty traversal, ordered child calls, actual state transport, first and later errors, tail timeout, and retention of nonprojectable values, and successful-run collection representation with the actual returned-state relation. |
 
 The raw traversal accepts every staged value and preserves staged-only failures.
 The correspondence theorem's callback premise is a helper obligation at reached
