@@ -77,10 +77,7 @@ theorem pop_receiver_error {σ : STy} (F : Fr) (n : Nat)
 theorem bind_ok {α β : Type} {m : EM E Γ α} {k : α → EM E Γ β}
     {s t : Locals E.layout Γ × St E} {a : α}
     (child : m.run s = (.ok a, t)) : (m >>= k).run s = (k a).run t := by
-  rw [ExceptT.run_bind]
-  show StateT.bind _ _ s = _
-  simp only [StateT.bind, child]
-  rfl
+  exact congrArg (fun (r, t) => ExceptT.bindCont k r t) child
 
 /-- Exact empty-pop result from named receiver and length child executions. -/
 theorem pop_empty {σ : STy} (F : Fr) (n : Nat)
@@ -90,10 +87,7 @@ theorem pop_empty {σ : STy} (F : Fr) (n : Nat)
     (typed : E.pathTy p = some (.array .storage σ none))
     (length : (readLen F p : EM E Γ Nat).run t = (.ok 0, u)) :
     (pop F (n + 1) receiver).run s = (.error (.revert (panicData .popEmpty)), u) := by
-  simp only [pop]
-  rw [bind_ok received]
-  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
-  rw [bind_ok length]
+  simp only [pop, bind_ok received, arrayPath, typed, ↓reduceIte, pure_bind, bind_ok length]
   rfl
 
 /-- Exact successful pop from local receiver, length, deletion and length-write
@@ -108,22 +102,14 @@ theorem pop_success {σ : STy} (F : Fr) (n length : Nat)
     (deleted : (deleteStor F n σ (p.go (.index (length - 1))) : EM E Γ Unit).run u = (.ok (), v))
     (shortened : (writeLen F p (length - 1) : EM E Γ Unit).run v = (.ok (), w)) :
     (pop F (n + 1) receiver).run s = (.ok (), w) := by
-  simp only [pop]
-  rw [bind_ok received]
-  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
-  rw [bind_ok measured]
-  simp only [if_neg nonempty]
-  rw [bind_ok deleted]
-  exact shortened
+  simpa only [pop, bind_ok received, arrayPath, typed, ↓reduceIte, pure_bind,
+    bind_ok measured, if_neg nonempty, bind_ok deleted] using shortened
 
 /-- Transport a named failed local child, retaining its complete failure state. -/
 theorem bind_error {α β : Type} {m : EM E Γ α} {k : α → EM E Γ β}
     {s t : Locals E.layout Γ × St E} {h : Halt}
     (child : m.run s = (.error h, t)) : (m >>= k).run s = (.error h, t) := by
-  rw [ExceptT.run_bind]
-  show StateT.bind _ _ s = _
-  simp only [StateT.bind, child]
-  rfl
+  exact congrArg (fun (r, t) => ExceptT.bindCont k r t) child
 
 /-- Cleanup failure retains the deleted prefix and never executes the shortening. -/
 theorem pop_delete_error {σ : STy} (F : Fr) (n length : Nat)
@@ -135,11 +121,7 @@ theorem pop_delete_error {σ : STy} (F : Fr) (n length : Nat)
     (nonempty : length ≠ 0)
     (failed : (deleteStor F n σ (p.go (.index (length - 1))) : EM E Γ Unit).run u = (.error h, v)) :
     (pop F (n + 1) receiver).run s = (.error h, v) := by
-  simp only [pop]
-  rw [bind_ok received]
-  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
-  rw [bind_ok measured]
-  simp only [if_neg nonempty]
+  simp only [pop, bind_ok received, arrayPath, typed, ↓reduceIte, pure_bind, bind_ok measured, if_neg nonempty]
   exact bind_error failed
 
 /-- A length-read failure follows the receiver's effects and bypasses deletion. -/
@@ -150,9 +132,7 @@ theorem pop_length_error {σ : STy} (F : Fr) (n : Nat)
     (typed : E.pathTy p = some (.array .storage σ none))
     (failed : (readLen F p : EM E Γ Nat).run t = (.error h, u)) :
     (pop F (n + 1) receiver).run s = (.error h, u) := by
-  simp only [pop]
-  rw [bind_ok received]
-  simp only [arrayPath, typed, ↓reduceIte, pure_bind]
+  simp only [pop, bind_ok received, arrayPath, typed, ↓reduceIte, pure_bind]
   exact bind_error failed
 
 /-- A place computation yields the existing typed Source location. The future
@@ -256,8 +236,8 @@ theorem pop_path_error {σ : STy} (F : Fr) (n : Nat)
     (received : receiver.run s = (.ok (.storRef rfl p), t))
     (invalid : E.pathTy p ≠ some (.array .storage σ none)) :
     (pop F (n + 1) receiver).run s = (.error (.stuck "array-mutation-v1: receiver path type"), t) := by
-  simp only [pop]; rw [bind_ok received]
-  simp only [arrayPath, if_neg invalid]; rfl
+  simp only [pop, bind_ok received, arrayPath, if_neg invalid]
+  rfl
 
 /-- The final length write determines success or failure after completed cleanup. -/
 theorem pop_write_result {σ : STy} (F : Fr) (n length : Nat)
@@ -279,9 +259,8 @@ theorem Pop.eval_result (G : Glob E) (F : Fr) (fuel : Nat) (p : Pop E Γ)
     (s t : Locals E.layout Γ × St E) (result : Except Halt Unit)
     (executed : (pop F fuel (do getV (← evalE G F (fuel - 1) p.receiver plan known))).run s = (result, t)) :
     (p.eval G F fuel plan known).run s = (result.map (fun _ => RVal.unit), t) := by
-  simp only [Pop.eval]; rw [ExceptT.run_bind]
-  show StateT.bind _ _ s = _
-  simp only [StateT.bind, executed]; cases result <;> rfl
+  cases result <;>
+    exact congrArg (fun (r, t) => ExceptT.bindCont (fun _ => (pure (RVal.unit (D := E.layout)) : EM E Γ _)) r t) executed
 
 end Solidity.Source.ArrayMutation.V1
 

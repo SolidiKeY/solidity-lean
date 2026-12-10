@@ -198,4 +198,25 @@ theorem reference_declaration :
     (.ok (.normal (.cons (.storRef rfl path) .nil)), initial) := rfl
 
 theorem zero_fuel : (pop frame 0 operandError).run initial = (.error .timeout, initial) := pop_zero frame operandError initial
+/-- The versioned carrier retains the actual receiver-error state and source halt. -/
+theorem versioned_operand_error :
+    (ArrayMutation.V2.ofSource (pop frame 4 operandError)).run initial =
+      (.error (.source (.revert [42])), ((writeLen frame path 3 : EM E [] Unit).run initial).2) := by
+  rw [ArrayMutation.V2.ofSource_run, operand_error_state]
+  rfl
+/-- Actual Source `x++` agrees with the place evaluator, including its changed local. -/
+theorem legacy_postfix (G : Glob E) :
+    (evalE G frame 5 (.incDec true false (.local .here)) : EM E [.int IntTy.u8] _).run
+      (.cons (intWrap IntTy.u8 7) .nil, initial.2) =
+    (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 8) .nil, initial.2)) := by
+  rw [incDec_legacy]
+  exact postfix_local
+/-- Actual Source `x <<= uint8(2)` retains the shift-specific conversion and write. -/
+theorem legacy_shift (G : Glob E) :
+    (evalE G frame 5 (.compound .shl (.local .here)
+      (.conv (.const (Q.ofInt 2)) (Or.inl (by decide)) : RExpr E [.int IntTy.u256] (.int IntTy.u8))
+      (by decide))).run (.cons (intWrap IntTy.u256 3) .nil, initial.2) =
+    (.ok (.val (intWrap IntTy.u256 12)), (.cons (intWrap IntTy.u256 12) .nil, initial.2)) := by
+  rw [compound_legacy]
+  exact compound_shift
 end Solidity.Examples.Source.ArrayMutationV1
