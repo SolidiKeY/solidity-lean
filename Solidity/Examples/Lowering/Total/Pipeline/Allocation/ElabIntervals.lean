@@ -87,6 +87,43 @@ theorem grows_step_refuted [FreshNames] (C : Contract) :
     (never "") (never "") (never "") (never "") (never "")
     (.block []) { funs := [] } ([], 1) [] ([], 0) ⟨{}, {}, rfl⟩
 
+/-- `CallMemo.enter` alone lowers the counter at a memo hit (from `15` to the
+recorded `10`): no floor at `15`; the bracket restores it (`above_bracket`). -/
+example (sc : ElabScope) : ¬ Above 15 (CallMemo.enter true "f" false) := fun h =>
+  absurd (h sc ([], 15) { starts := [(calleeKey "f" false sc, 10)] } (some 10, 15) ([], 10)
+    { starts := [(calleeKey "f" false sc, 10)] } (Nat.le_refl _)
+    ((Solidity.Correctness.Lowering.Total.Pipeline.Allocation.enter_run true "f" false sc [] 15 _).trans
+      (by simp only [lookupBy, ↓reduceIte]; rfl))) (by decide)
+
+/-- The floors proved so far, toward the step of `elabKernelTotalV2`. -/
+example [FreshNames] (C : Contract) : True := by
+  have _ := @above_iff_le; have _ := @elabCallRetWith_above; have _ := @hoistTop_above
+  have _ := @branch_above; have _ := @loopExpr_above; have _ := @narrowCapture_above
+  have _ := @abiMem_above; have _ := @simpleOf_above; have _ := @enumCapture_above
+  have _ := @addressCapture_above; have _ := @castCapture_above; have _ := @forceArg_above
+  have _ := @canDiscardArg_above; have _ := @hoistArgs_above; have _ := @abiDecode_above
+  have _ := @scope_above; have _ := @elabCall_above; have _ := @storageCall_above
+  have _ := @inlinedBody_above
+  have _ := @elabSize_above; have _ := @elabNewTy_above; have _ := @elabIncTarget_above
+  have _ := @eagerArgs_above; have _ := @above_liftM_bind; have _ := @hoistBinop_above
+  -- arms of `hoistWith`, by the folded expression's head
+  have _ := @hoistWith_field_above; have _ := @hoistWith_index_above
+  have _ := @hoistWith_binop_above; have _ := @hoistWith_unop_above
+  have _ := @hoistWith_incDec_above; have _ := @hoistWith_named_above
+  have _ := @hoistWith_modular_above; have _ := @hoistWith_newArr_above
+  have _ := @hoistWith_tuple_above; have _ := @hoistWith_assign_above
+  have _ := @hoistWith_opAssign_above
+  have _ := @hoistWith_bytesIndex_above; have _ := @hoistWith_sliceIndex_above
+  have _ := @hoistWith_sliceAt_above; have _ := @hoistWith_sliceLength_above
+  have _ := @hoistWith_sliceDecode_above; have _ := @hoistWith_sliceCopy_above
+  have _ := @hoistWith_array_above; have _ := @sliceElementCopy_above
+  have _ := @hoistWith_ternary_above; have _ := @above_ite; have _ := @above_dite
+  have _ := @hoistWith_above_of_call
+  have _ := @above_throw; have _ := @above_modify; have _ := @above_getMemo; have _ := @above_read
+  have _ := @above_modifyMemo; have _ := @above_forIn; have _ := @above_liftM; have _ := @above_set
+  have _ := @above_get; have _ := @above_withReader; have _ := @nctx_above; have _ := @ctx_above
+  trivial
+
 /-- The exports for w3l-allocation-complete. -/
 example [FreshNames] (C : Contract) : True := by
   have _ := @elabCallRet_hit_le _ C; have _ := @inlinedBody_ran _ C; have _ := @elabCallRet_ran _ C

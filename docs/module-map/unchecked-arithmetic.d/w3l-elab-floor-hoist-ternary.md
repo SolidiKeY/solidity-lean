@@ -1,28 +1,29 @@
-# Ternary hoist counter floor
+# Ternary hoist counter-floor controls
 
 | Module | Purpose |
 | --- | --- |
-| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistTernary` | Counter floor for the actual ternary arm of `hoistWith`. |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistTernary` | Successful allocation and speculative restoration controls, with separating callback controls. |
 
-The export is
+The proof is supplied by the public `ElabIntervals` module through
 `Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.hoistWith_ternary_above`.
 For arbitrary `C`, `n`, `rc`, and expressions `e c a b`, it takes
 `hr : HoistFloors C n rc` and `he : e.foldConst = .ok (.ternary c a b)`
 and proves `Above n (hoistWith C rc e)`. `Above` quantifies over arbitrary
 initial scope, context, counter and memo, and complete successful outputs.
 
-Only `hr.hoist` and `hr.elabStmtsP` are used. They are local callback-floor
-induction obligations for the allocation lane, not additional restrictions
-on a request or premises of its desired whole-run theorem. The other fields
-are retained to match the public arm interface. Snapshot restoration uses
+The actual ternary arm invokes `rc.hoist` and `rc.elabStmtsP`. Their floors
+are local callback induction obligations for the allocation lane, not new
+request restrictions or premises of its desired whole-run theorem. The full
+`HoistFloors` record remains the public interface. Snapshot restoration uses
 `above_get` to retain the entry floor and `above_set` to restore it; it does
 not require intermediate counters to increase.
 
-The joint input is the unchanged public framework at
-`63de95c529d816c2382fd896b265d562fc6da510` or its applicable landed successor.
-The parent imports this leaf downstream: this leaf imports `ElabIntervals`,
-so `ElabIntervals` must not import it. Whole-run induction, allocation
-obligations (a)–(d), all other arms and final acceptance remain with the
-original allocation lane. The leaf does not prove `lowerLoopsCorrect` or
+The controls cover successful string allocations, an application of the
+public theorem with allocating callbacks, scalar-probe counter and full-memo
+restoration, and a successful bad callback separating an unconditional floor
+claim. The controls import the proof producer directly.
+
+Whole-run induction, recursive callback discharge, allocation obligations
+(a)–(d), all other arms, original controls and final acceptance remain with
+the allocation lane. These controls do not establish `lowerLoopsCorrect` or
 external EVM behavior.

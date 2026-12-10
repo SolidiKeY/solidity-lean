@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistTernary
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
 /-! # Ternary counter-floor controls
 
