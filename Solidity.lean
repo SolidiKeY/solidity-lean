@@ -2288,6 +2288,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceAtRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSliceCopyRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceDecodeRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistSliceDescriptorLength
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
@@ -2661,8 +2662,10 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecu
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
