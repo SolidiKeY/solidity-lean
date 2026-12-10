@@ -666,6 +666,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration

@@ -2668,6 +2668,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompo
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
