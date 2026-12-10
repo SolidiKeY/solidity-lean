@@ -388,6 +388,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
+| `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |

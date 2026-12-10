@@ -645,6 +645,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.StoragePrimit
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.StorageUpdates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversions
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
