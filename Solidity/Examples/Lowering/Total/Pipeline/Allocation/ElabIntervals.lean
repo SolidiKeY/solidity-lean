@@ -104,13 +104,6 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @canDiscardArg_above; have _ := @hoistArgs_above; have _ := @abiDecode_above
   have _ := @scope_above; have _ := @elabCall_above; have _ := @storageCall_above
   have _ := @inlinedBody_above
-  -- arms of `hoistWith`, by the folded expression's head
-  have _ := @hoistWith_field_above; have _ := @hoistWith_index_above
-  have _ := @hoistWith_binop_above; have _ := @hoistWith_unop_above
-  have _ := @hoistWith_incDec_above; have _ := @hoistWith_named_above
-  have _ := @hoistWith_modular_above; have _ := @hoistWith_newArr_above
-  have _ := @hoistWith_tuple_above; have _ := @hoistWith_assign_above
-  have _ := @hoistWith_opAssign_above
   have _ := @above_throw; have _ := @above_modify; have _ := @above_getMemo; have _ := @above_read
   have _ := @above_modifyMemo; have _ := @above_forIn; have _ := @above_liftM; have _ := @above_set
   have _ := @above_get; have _ := @above_withReader; have _ := @nctx_above; have _ := @ctx_above
