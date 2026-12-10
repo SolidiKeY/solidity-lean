@@ -522,6 +522,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/CallFrameHalting.lean` | [w3l-call-frame-halting-returns.md](unchecked-arithmetic.d/w3l-call-frame-halting-returns.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/CallModifierExecution.lean` | [w3l-call-modifier-execution.md](unchecked-arithmetic.d/w3l-call-modifier-execution.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/CallModifierExecution.lean` | [w3l-call-modifier-execution.md](unchecked-arithmetic.d/w3l-call-modifier-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean` | [w3l-control-abrupt-execution.md](unchecked-arithmetic.d/w3l-control-abrupt-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
@@ -529,6 +531,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
+| `Solidity/Correctness/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [w3l-external-self-try-compose.md](unchecked-arithmetic.d/w3l-external-self-try-compose.md) |  |
+| `Solidity/Examples/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [w3l-external-self-try-compose.md](unchecked-arithmetic.d/w3l-external-self-try-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
