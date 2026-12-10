@@ -55,6 +55,19 @@ and its refusal precedes the final shape declaration. -/
 /- Shape declaration remains a real fallible production step after the callback. -/
 #guard error? 3 == some s!"cannot attach metadata to undeclared local {x}"
 
+/- Kernel controls for the joint framework's receiver-building primitives.
+These are local obligations, not a discharge of arbitrary recursive hoists. -/
+example (n : Nat) (e : RawExpr) : Above n (elabSize C e) := elabSize_above C n e
+example (n : Nat) (T : RawTy) : Above n (elabNewTy C T) := elabNewTy_above C n T
+example (n : Nat) (e : RawExpr) : Above n (elabOpTarget C e) := elabOpTarget_above C n e
+example (n : Nat) (e : RawExpr) : Above n (elabIncTarget C e) := elabIncTarget_above C n e
+example (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (hh : ∀ e, Above n (h e)) (args : List RawExpr) (d : Bool) (ts : List (Option PrimTy)) :
+    Above n (eagerArgsWith C h args d ts) := eagerArgs_above C n h hh args d ts
+example (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr)) (e : RawExpr)
+    (hh : Above n (h e)) : Above n ((liftM (Except.ok e : Except String RawExpr) : ElabM RawExpr) >>= h) :=
+  above_liftM_bind fun a ha => by cases ha; exact hh
+
 #print axioms hoistWith_storagePush_run
 #print axioms hoistWith_storagePush_receiver_error
 #print axioms hoistWith_storagePush_generated_error
