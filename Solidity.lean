@@ -2617,6 +2617,8 @@ import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Correctness.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -2646,6 +2648,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ValueConve
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
+import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
@@ -2664,6 +2667,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
