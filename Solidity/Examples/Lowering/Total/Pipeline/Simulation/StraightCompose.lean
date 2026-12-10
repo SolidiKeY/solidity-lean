@@ -66,6 +66,87 @@ theorem mixed_decl {C : Contract} {Γ : Ctx} (σ : State C Γ) :
   · cases hs
   · cases hi; exact ⟨rfl, rfl⟩
   · cases hi
+/-- Local success agreement carries an exact result relation through declaration.
+Both evaluator results are retained; agreement alone identifies no values or states. -/
+example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar .bool) .nil).run (.nil, st)) =
+        (.ok (.normal (.cons (.bool false) .nil)), (.nil, st)) ∧
+      Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution.declCaptured
+        TRun.nil .bool none σ =
+        .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ := by
+  apply declVar_compose (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st .bool TRun.nil .bool σ
+    (ri := .ok ⟨σ, List.prefix_refl _⟩) rfl
+    (fun s i => s = (.ok (.normal (.cons (.bool false) .nil)), (.nil, st)) ∧
+      i = .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩)
+  · trivial
+  · intro w after e hs _; cases hs
+  · intro v after o hs hi; cases hs; cases hi; exact ⟨rfl, rfl⟩
+
+/-- Local failure agreement keeps each evaluator's own halt and Source post-state. -/
+example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar (.array .storage .bool none)) .nil).run (.nil, st)) =
+        (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution.declCaptured
+        (fun s => Solidity.Stmt.run s .assumeFalse) .bool none σ = .error .exhausted := by
+  apply declVar_compose (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st (.array .storage .bool none)
+    (fun s => Solidity.Stmt.run s .assumeFalse) .bool σ
+    (ri := .error .exhausted) rfl
+    (fun s i => s = (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      i = .error .exhausted)
+  · trivial
+  · intro w after e hs hi; cases hs; cases hi; exact ⟨rfl, rfl⟩
+  · intro v after o hs _; cases hs
+
+/-- A legacy storage-array declaration has no zero default; the actual halt keeps globals. -/
+theorem source_storage_default_fail :
+    run G F st 8 (.declVar (.array .storage .bool none)) .nil =
+      (.error (.source (.stuck "no default value")), (.nil, st)) := rfl
+
+/-- The actual intrinsic declaration binds an unbound alias without evaluating a RHS. -/
+theorem intrinsic_storage_default {C : Contract} {Γ : Ctx} (ρ : RefTy) (σ : State C Γ) :
+    TRun.seq TRun.nil (TRun.declStorage ρ none) σ =
+      .ok ⟨σ.push (t := .alias ρ) none, List.prefix_refl _⟩ := rfl
+
+/-- The total theorem retains Source failure beside successful alias declaration. -/
+theorem mixed_storage_default {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar (.array .storage .bool none)) .nil).run (.nil, st)) =
+        (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      TRun.seq TRun.nil (TRun.declStorage (.array (.prim .bool)) none) σ =
+        .ok ⟨σ.push (t := .alias (.array (.prim .bool))) none, List.prefix_refl _⟩ := by
+  apply storageVar_compose_total (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st (.array .storage .bool none) TRun.nil (.array (.prim .bool)) σ
+    (ri := .ok ⟨σ, List.prefix_refl _⟩) rfl
+    (fun s i => s = (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      i = .ok ⟨σ.push (t := .alias (.array (.prim .bool))) none, List.prefix_refl _⟩)
+  constructor <;> intro a b c hs hi
+  · cases hi
+  · cases hs; cases hi; exact ⟨rfl, rfl⟩
+  · cases hs
+  · cases hs
+/-- A real refusing capture prefix keeps its own halt beside the Source default failure. -/
+theorem storage_default_fail_pair {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none
+      ((family G (Program.legacy G.prog) none 8).statementCalls true) [] []
+      (.declVar (.array .storage .bool none)) .nil).run (.nil, st)) =
+        (.error (.source (.stuck "no default value")), (.nil, st)) ∧
+      TRun.seq (fun s => Solidity.Stmt.run s .assumeFalse)
+        (TRun.declStorage (.array (.prim .bool)) none) σ = .error .exhausted :=
+  storageVar_fail (R := []) (M := false) (k := .body)
+    G F 8 0 none ((family G (Program.legacy G.prog) none 8).statementCalls true)
+    [] [] .nil .nil st (.array .storage .bool none)
+    (fun s => Solidity.Stmt.run s .assumeFalse) (.array (.prim .bool)) σ
+    (ri := .error .exhausted) rfl rfl rfl
 end Source
 
 /-- `bool b = true;` succeeds in the actual intrinsic evaluator. -/
@@ -99,6 +180,9 @@ example : (Prog.runT State.exampleStore (sol[StandardExample]{ delete values[0];
 #print axioms declTuple_compose
 /-- An alias declaration from an existing storage root succeeds. -/
 example : (Prog.runT State.exampleStore (sol[StandardExample]{ Person storage p = alice; })).isOk = true := by decide +kernel
+#print axioms storageVar_ok
+#print axioms storageVar_compose_total
+#print axioms storageVar_compose
 #print axioms storageInit_compose_total
 #print axioms storageInit_compose
 #print axioms delete_compose_total
