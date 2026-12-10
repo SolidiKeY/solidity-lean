@@ -668,6 +668,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompo
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose

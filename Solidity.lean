@@ -2670,6 +2670,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCo
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
