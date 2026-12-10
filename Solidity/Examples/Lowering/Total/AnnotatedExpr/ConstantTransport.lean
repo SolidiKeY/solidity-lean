@@ -589,6 +589,35 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
 /-- Boolean operands do not pass the actual bitwise type guard. -/
 example (Γ : Source.Ctx) :
     Typed.inferN 2 Γ (.bitXor (.lit (.bool true)) (.lit (.bool false))) = none := rfl
+private def shiftAmount (Γ : Source.Ctx) : Typed Γ (Decode.num 1) (.rational (Q.ofInt 1)) :=
+  .const rfl rfl rfl
+private def shiftEntry : CallSpelling := ⟨"#shift", fun _ => some (.shift .shl (bitByte 6) (Decode.num 1))⟩
+private def shiftBuilt (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Expr.shiftLike .shl false
+    ((⟨(bitSix Γ).toR, fun _ => true⟩ : Expr Γ.env Γ.tys (.int IntTy.u8)).convert true Source.shiftTy_conv)
+    (⟨(shiftAmount Γ).toR, fun _ => false⟩ : Expr Γ.env Γ.tys (.rational (Q.ofInt 1))) rfl
+/-- Actual registered shift inference preserves the rational amount without conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.infer T [shiftEntry] Γ "#shift" [] 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (shiftBuilt Γ).mode⟩) =
+      some (⟨.int IntTy.u8, shiftBuilt Γ⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_shift (n := 4) (entry := shiftEntry)
+    (s := .shift .shl (bitByte 6) (Decode.num 1)) (da := bitSix Γ) (db := shiftAmount Γ)
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) (fun _ => false) true false
+/-- The left cast is below a conversion; the amount is the direct rational child. -/
+example (Γ : Source.Ctx) :
+    (shiftBuilt Γ).at [0, 0] = some ⟨.int IntTy.u8, ⟨(bitSix Γ).toR, fun _ => true⟩⟩ ∧
+    (shiftBuilt Γ).at [1] = some ⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), fun _ => false⟩⟩ :=
+  ⟨rfl, rfl⟩
+/-- Both pipelines shift six left by one through the actual resolved conversion layers. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (shiftBuilt Γ).eval G F 5 = pure (.val (intWrap IntTy.u8 12)) := by
+  rw [shiftBuilt, Expr.eval_shiftLike G F 3]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- A Boolean amount is refused by the actual shift inference guard. -/
+example (Γ : Source.Ctx) :
+    Typed.inferN 5 Γ (.shift .shl (bitByte 6) (.lit (.bool true))) = none := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
