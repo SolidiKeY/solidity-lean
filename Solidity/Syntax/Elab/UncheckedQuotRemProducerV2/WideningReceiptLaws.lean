@@ -1,3 +1,4 @@
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
 
 /-! Widening assignment hoisting and preprocessing. Public receipts remain to be integrated. -/
@@ -862,3 +863,396 @@ theorem receipt_int_div_widening_iff :
 #guard_msgs in
 #print axioms receipt_int_div_widening_iff
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2.RawTailDraft
+variable (C : Contract)
+
+/-- Actual prefix and raw tail placement, with complete errors and dependent outputs. -/
+theorem chain_append [FreshNames] (ns : List Var) (Γ : Ctx) (P Q : SProg C) :
+    SProg.chain ns Γ (P ++ Q) = (do
+      let first ← SProg.chain ns Γ P
+      let tail ← SProg.chain (first.2.outNames ns) first.1 Q
+      pure ⟨tail.1,first.2.join tail.2⟩) := by
+  induction P generalizing ns Γ with
+  | nil =>
+    simp only [List.nil_append,SProg.chain,bind,Except.bind,pure,Except.pure,Prog.outNames]
+    cases SProg.chain ns Γ Q <;> rfl
+  | cons p ps ih =>
+    simp only [List.cons_append,SProg.chain]
+    cases placed : p.place ns Γ with
+    | error err => rfl
+    | ok first =>
+      rcases first with ⟨Δ,s⟩
+      simp only [bind,Except.bind,pure,Except.pure]
+      rw [ih]
+      cases prefixed : SProg.chain (s.outNames ns) Δ ps with
+      | error err => rfl
+      | ok first =>
+        rcases first with ⟨Ε,program⟩
+        simp only [bind,Except.bind,pure,Except.pure,Prog.outNames]
+        cases SProg.chain (program.outNames (s.outNames ns)) Ε Q <;> rfl
+
+/-- A derived prefix placement specializes the complete equation without assuming tail success. -/
+theorem chain_append_of_prefix [FreshNames] (ns : List Var) (Γ Δ : Ctx) (P Q : SProg C)
+    (program : Prog C Γ Δ) (placed : SProg.chain ns Γ P = .ok ⟨Δ,program⟩) :
+    SProg.chain ns Γ (P ++ Q) =
+      (SProg.chain (program.outNames ns) Δ Q).map
+        (fun tail => (⟨tail.1,program.join tail.2⟩ : Blk C Γ)) := by
+  rw [chain_append,placed]
+  simp only [bind,Except.bind,pure,Except.pure]
+  cases SProg.chain (program.outNames ns) Δ Q <;> rfl
+
+/-- Typed concatenation retains the complete continuation result. -/
+theorem join_run_complete : {Γ Δ Ε : Ctx} → (P : Prog C Γ Δ) →
+    (Q : Prog C Δ Ε) → (σ : State C Γ) →
+    (P.join Q).runC σ = TRun.seq P.runC Q.runC σ
+  | _,_,_,.nil,Q,σ => by
+    change Q.runC σ = (do let x ← Q.runC σ; pure x)
+    cases Q.runC σ <;> rfl
+  | _,_,_,.cons s P,Q,σ => by
+    change TRun.seq s.runC (P.join Q).runC σ = TRun.seq (TRun.seq s.runC P.runC) Q.runC σ
+    simp only [TRun.seq,join_run_complete P Q]
+    cases s.runC σ with
+    | error err => rfl
+    | ok a =>
+      dsimp only []
+      cases P.runC a.st with
+      | error err => rfl
+      | ok b =>
+        dsimp only [Except.map]
+        cases Q.runC b.st <;> rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.RawTailDraft.chain_append' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms chain_append
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.RawTailDraft.chain_append_of_prefix' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms chain_append_of_prefix
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.RawTailDraft.join_run_complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms join_run_complete
+end Solidity.UncheckedQuotRemProducerV2.RawTailDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.FullwidthTailDraft
+variable (C : Contract) [FreshNames]
+
+/-- Same actual fullwidth public output, canonical receipt and complete raw-tail composition. -/
+theorem public_int_div_fullwidth_raw_tail
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo)
+    (produced : elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter)) :
+    ∃ program : Blk C Γ.toNCtx.ctx,
+      Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+        [.assign (.name d) (.binop .div (.name a) (.name b))]
+        sc (Γ,k) after memo memoAfter P program ∧
+      ∀ (tail : SProg C),
+        SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (P ++ tail) =
+          (SProg.chain (program.2.outNames Γ.toNCtx.names) program.1 tail).map
+            (fun out => (⟨out.1,program.2.join out.2⟩ : Blk C Γ.toNCtx.ctx)) ∧
+        ∀ (Δ : Ctx) (tailProgram : Prog C program.1 Δ),
+          SProg.chain (program.2.outNames Γ.toNCtx.names) program.1 tail = .ok ⟨Δ,tailProgram⟩ →
+          SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (P ++ tail) =
+            .ok ⟨Δ,program.2.join tailProgram⟩ ∧
+          ∀ (σ : State C Γ.toNCtx.ctx),
+            (program.2.join tailProgram).runC σ =
+              TRun.seq program.2.runC tailProgram.runC σ := by
+  obtain ⟨program,receipt⟩ := (public_int_div_fullwidth_receipt_iff C Γ k sc memo d a b
+    unc hd ha hb ia ib id hta hia htb hib htd hid P after memoAfter).mpr produced
+  refine ⟨program,receipt,?_⟩
+  intro tail
+  have complete := RawTailDraft.chain_append_of_prefix C Γ.toNCtx.names Γ.toNCtx.ctx
+    program.1 P tail program.2 receipt.2
+  refine ⟨complete,?_⟩
+  intro Δ tailProgram placed
+  refine ⟨?_,?_⟩
+  · rw [complete,placed]
+    rfl
+  · intro σ
+    exact RawTailDraft.join_run_complete C program.2 tailProgram σ
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.FullwidthTailDraft.public_int_div_fullwidth_raw_tail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_raw_tail
+end Solidity.UncheckedQuotRemProducerV2.FullwidthTailDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementReceiptDraft
+variable (C : Contract) [FreshNames]
+
+/-- The actual public RawStmt tail receives the exact prefix snapshot and its output is placed and run. -/
+theorem public_int_div_fullwidth_statement_tail
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo)
+    (produced : elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter)) :
+    ∃ program : Blk C Γ.toNCtx.ctx,
+      Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+        [.assign (.name d) (.binop .div (.name a) (.name b))]
+        sc (Γ,k) after memo memoAfter P program ∧
+      ∀ (ss : List RawStmt),
+        elabStmtsP C (.assign (.name d) (.binop .div (.name a) (.name b)) :: ss)
+          sc (Γ,k) memo =
+          (elabStmtsP C ss sc after memoAfter).map
+            (fun ((Q,final),memoFinal) => ((P ++ Q,final),memoFinal)) ∧
+        ∀ (Q : SProg C) (final : ECtx × Nat) (memoFinal : CallMemo),
+          elabStmtsP C ss sc after memoAfter = .ok ((Q,final),memoFinal) →
+          SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (P ++ Q) =
+            (SProg.chain (program.2.outNames Γ.toNCtx.names) program.1 Q).map
+              (fun out => (⟨out.1,program.2.join out.2⟩ : Blk C Γ.toNCtx.ctx)) ∧
+          ∀ (Δ : Ctx) (tailProgram : Prog C program.1 Δ),
+            SProg.chain (program.2.outNames Γ.toNCtx.names) program.1 Q = .ok ⟨Δ,tailProgram⟩ →
+            Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+              (.assign (.name d) (.binop .div (.name a) (.name b)) :: ss)
+              sc (Γ,k) final memo memoFinal (P ++ Q) ⟨Δ,program.2.join tailProgram⟩ ∧
+            ∀ (σ : State C Γ.toNCtx.ctx),
+              (program.2.join tailProgram).runC σ =
+                TRun.seq program.2.runC tailProgram.runC σ := by
+  obtain ⟨program,receipt,rawTail⟩ := FullwidthTailDraft.public_int_div_fullwidth_raw_tail
+    C Γ k sc memo d a b unc hd ha hb ia ib id hta hia htb hib htd hid P after memoAfter produced
+  refine ⟨program,receipt,?_⟩
+  intro ss
+  have listRun := StatementTailDraft.elabStmtsP_quotrem_cons C false d a b ss sc (Γ,k) memo
+  simp only [Bool.false_eq_true, ↓reduceIte] at listRun
+  rw [produced] at listRun
+  have complete : elabStmtsP C (.assign (.name d) (.binop .div (.name a) (.name b)) :: ss)
+      sc (Γ,k) memo = (elabStmtsP C ss sc after memoAfter).map
+        (fun ((Q,final),memoFinal) => ((P ++ Q,final),memoFinal)) := by
+    rw [listRun]
+    simp only [bind,Except.bind,pure,Except.pure]
+    cases elabStmtsP C ss sc after memoAfter <;> rfl
+  refine ⟨complete,?_⟩
+  intro Q final memoFinal tailRun
+  obtain ⟨placeAll,placeSuccess⟩ := rawTail Q
+  refine ⟨placeAll,?_⟩
+  intro Δ tailProgram placed
+  obtain ⟨wholePlaced,runtime⟩ := placeSuccess Δ tailProgram placed
+  refine ⟨⟨?_,wholePlaced⟩,runtime⟩
+  rw [complete,tailRun]
+  rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementReceiptDraft.public_int_div_fullwidth_statement_tail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_statement_tail
+end Solidity.UncheckedQuotRemProducerV2.StatementReceiptDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.ReturnedContextDraft
+variable (C : Contract) [FreshNames]
+
+/-- Actual successful public output derives canonical final context and names. -/
+theorem public_int_div_fullwidth_chain_context
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo)
+    (run : elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter)) :
+    ∃ program : Blk C Γ.toNCtx.ctx,
+      SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx P = .ok program ∧
+      program.1 = after.1.toNCtx.ctx ∧
+      program.2.outNames Γ.toNCtx.names = after.1.toNCtx.names := by
+  rw [public_int_div_fullwidth_run C Γ k sc memo d a b unc hd ha hb
+    ia ib id hta hia htb hib htd hid] at run
+  dsimp only at run
+  cases hu : Semantics.lookupBy "uint" C.enums with
+  | some members => simp [hu,bind,Except.bind,pure,Except.pure,Except.map] at run
+  | none =>
+    cases f1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err => simp [hu,f1,bind,Except.bind,pure,Except.pure,Except.map] at run
+    | ok u1 =>
+      cases u1
+      by_cases collision : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName b
+      · simp [hu,f1,collision,bind,Except.bind,pure,Except.pure,Except.map] at run
+      · cases he : Semantics.lookupBy "int" C.enums with
+        | none =>
+          cases f2 : checkFresh C ((toString (Var.fresh "se" k),.val .uint 256)::Γ)
+              (toString (Var.fresh "se" (k+1))) with
+          | error err => simp [hu,f1,collision,he,f2,bind,Except.bind,pure,Except.pure,Except.map] at run
+          | ok u2 =>
+            cases u2
+            by_cases dy : Var.ofName (toString (Var.fresh "se" (k+1))) = Var.ofName d
+            · simp only [hu,f1,collision,he,f2,dy,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+              have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+              have hafter := congrArg (fun r => r.1.2) (Except.ok.inj run)
+              dsimp only at hp hafter
+              rw [←hp, ←hafter]
+              refine ⟨_,chain_fullwidth_raw_primitive C Γ k ia ib .here (2^256-1) (by decide +kernel),rfl,?_⟩
+              simp [Prog.outNames,Stmt.outNames,panicStmt,capture_toNCtx,NCtx.names]
+            · by_cases dx : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName d
+              · simp [hu,f1,collision,he,f2,dy,dx,bind,Except.bind,pure,Except.pure,Except.map] at run
+              · simp only [hu,f1,collision,he,f2,dy,dx,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                have hafter := congrArg (fun r => r.1.2) (Except.ok.inj run)
+                dsimp only at hp hafter
+                rw [←hp, ←hafter]
+                refine ⟨_,chain_fullwidth_raw_primitive C Γ k ia ib (.there (.there id)) (2^256-1) (by decide +kernel),rfl,?_⟩
+                simp [Prog.outNames,Stmt.outNames,panicStmt,capture_toNCtx,NCtx.names]
+        | some members =>
+          cases f2 : checkFresh C ((toString (Var.fresh "se" k),.val .uint 256)::Γ)
+              (toString (Var.fresh "se" (k+1))) with
+          | error err => simp [hu,f1,collision,he,f2,bind,Except.bind,pure,Except.pure,Except.map] at run
+          | ok u2 =>
+            cases u2
+            cases hc : check C (ECtx.toNCtx
+              ((toString (Var.fresh "se" (k+1)),.val .uint 256)::
+                (toString (Var.fresh "se" k),.val .uint 256)::Γ)) .bool
+              (.binop .lt (.name (toString (Var.fresh "se" (k+1)))) (.num members.length)) with
+            | error err => simp [hu,f1,collision,he,f2,hc,bind,Except.bind,pure,Except.pure,Except.map] at run
+            | ok c =>
+              by_cases dy : Var.ofName (toString (Var.fresh "se" (k+1))) = Var.ofName d
+              · simp only [hu,f1,collision,he,f2,hc,dy,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                have hafter := congrArg (fun r => r.1.2) (Except.ok.inj run)
+                dsimp only at hp hafter
+                rw [←hp, ←hafter]
+                refine ⟨_,chain_fullwidth_checked_enum C Γ k ia ib .here (2^256-1)
+                  members.length (by decide +kernel) c hc (sc.selfFrame || sc.retainFailureData),rfl,?_⟩
+                cases hflag : (sc.selfFrame || sc.retainFailureData) <;>
+                  simp [Prog.outNames,Stmt.outNames,panicStmt,capture_toNCtx,NCtx.names,hflag]
+              · by_cases dx : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName d
+                · have db : Var.ofName d ≠ Var.ofName b := by
+                    intro eq
+                    exact collision (dx.trans eq)
+                  simp only [hu,f1,collision,he,f2,hc,dy,dx,db,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                  have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                  have hafter := congrArg (fun r => r.1.2) (Except.ok.inj run)
+                  dsimp only at hp hafter
+                  rw [←hp, ←hafter]
+                  refine ⟨_,chain_fullwidth_checked_enum C Γ k ia ib (.there .here) (2^256-1)
+                    members.length (by decide +kernel) c hc (sc.selfFrame || sc.retainFailureData),rfl,?_⟩
+                  cases hflag : (sc.selfFrame || sc.retainFailureData) <;>
+                    simp [Prog.outNames,Stmt.outNames,panicStmt,capture_toNCtx,NCtx.names,hflag]
+                · simp [hu,f1,collision,he,f2,hc,dy,dx,bind,Except.bind,pure,Except.pure,Except.map] at run
+
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.ReturnedContextDraft.public_int_div_fullwidth_chain_context' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_chain_context
+end Solidity.UncheckedQuotRemProducerV2.ReturnedContextDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft
+variable (C : Contract) [FreshNames]
+
+/-- Derived returned-context agreement transports the complete tail placement result. -/
+theorem chain_append_returned (ns : List Var) (Γ Δ : Ctx) (outCtx : NCtx)
+    (P Q : SProg C) (program : Prog C Γ Δ)
+    (placed : SProg.chain ns Γ P = .ok ⟨Δ,program⟩)
+    (hc : Δ = outCtx.ctx) (hn : program.outNames ns = outCtx.names) :
+    SProg.chain ns Γ (P ++ Q) =
+      (SProg.chain outCtx.names outCtx.ctx Q).map
+        (fun tail => (⟨tail.1,program.join (Prog.castIn hc.symm tail.2)⟩ : Blk C Γ)) := by
+  subst Δ
+  rw [← hn]
+  exact RawTailDraft.chain_append_of_prefix C ns Γ outCtx.ctx P Q program placed
+
+/-- The actual public tail is placed at the actual returned context and names. -/
+theorem public_int_div_fullwidth_returned_statement_tail
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo)
+    (produced : elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter)) :
+    ∃ program : Blk C Γ.toNCtx.ctx,
+      Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+        [.assign (.name d) (.binop .div (.name a) (.name b))]
+        sc (Γ,k) after memo memoAfter P program ∧
+      ∃ hc : program.1 = after.1.toNCtx.ctx,
+        program.2.outNames Γ.toNCtx.names = after.1.toNCtx.names ∧
+        ∀ (ss : List RawStmt),
+          elabStmtsP C (.assign (.name d) (.binop .div (.name a) (.name b)) :: ss)
+            sc (Γ,k) memo =
+            (elabStmtsP C ss sc after memoAfter).map
+              (fun ((Q,final),memoFinal) => ((P ++ Q,final),memoFinal)) ∧
+          ∀ (Q : SProg C) (final : ECtx × Nat) (memoFinal : CallMemo),
+            elabStmtsP C ss sc after memoAfter = .ok ((Q,final),memoFinal) →
+            SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (P ++ Q) =
+              (SProg.chain after.1.toNCtx.names after.1.toNCtx.ctx Q).map
+                (fun tail => (⟨tail.1,program.2.join (Prog.castIn hc.symm tail.2)⟩ : Blk C Γ.toNCtx.ctx)) ∧
+            ∀ (Δ : Ctx) (tailProgram : Prog C after.1.toNCtx.ctx Δ),
+              SProg.chain after.1.toNCtx.names after.1.toNCtx.ctx Q = .ok ⟨Δ,tailProgram⟩ →
+              Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+                (.assign (.name d) (.binop .div (.name a) (.name b)) :: ss)
+                sc (Γ,k) final memo memoFinal (P ++ Q)
+                ⟨Δ,program.2.join (Prog.castIn hc.symm tailProgram)⟩ ∧
+              ∀ (σ : State C Γ.toNCtx.ctx),
+                (program.2.join (Prog.castIn hc.symm tailProgram)).runC σ =
+                  TRun.seq program.2.runC (Prog.castIn hc.symm tailProgram).runC σ := by
+  obtain ⟨program,receipt,tailLaws⟩ := StatementReceiptDraft.public_int_div_fullwidth_statement_tail
+    C Γ k sc memo d a b unc hd ha hb ia ib id hta hia htb hib htd hid P after memoAfter produced
+  obtain ⟨contextProgram,contextPlaced,hc,hn⟩ := ReturnedContextDraft.public_int_div_fullwidth_chain_context
+    C Γ k sc memo d a b unc hd ha hb ia ib id hta hia htb hib htd hid P after memoAfter produced
+  have same : contextProgram = program := Except.ok.inj (contextPlaced.symm.trans receipt.2)
+  subst contextProgram
+  refine ⟨program,receipt,hc,hn,?_⟩
+  intro ss
+  have complete := (tailLaws ss).1
+  refine ⟨complete,?_⟩
+  intro Q final memoFinal tailRun
+  have placedAll := chain_append_returned C Γ.toNCtx.names Γ.toNCtx.ctx program.1
+    after.1.toNCtx P Q program.2 receipt.2 hc hn
+  refine ⟨placedAll,?_⟩
+  intro Δ tailProgram placed
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · rw [complete,tailRun]
+    rfl
+  · rw [placedAll,placed]
+    rfl
+  · exact RawTailDraft.join_run_complete C program.2 (Prog.castIn hc.symm tailProgram)
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft.chain_append_returned' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms chain_append_returned
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft.public_int_div_fullwidth_returned_statement_tail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_returned_statement_tail
+end Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft

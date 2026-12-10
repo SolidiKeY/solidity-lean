@@ -74,5 +74,39 @@
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.widthPath_after_three_fresh": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.RawTailDraft.chain_append": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.RawTailDraft.chain_append_of_prefix": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.RawTailDraft.join_run_complete": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.FullwidthTailDraft.public_int_div_fullwidth_raw_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementReceiptDraft.public_int_div_fullwidth_statement_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.ReturnedContextDraft.public_int_div_fullwidth_chain_context": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft.chain_append_returned": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.ReturnedStatementTailDraft.public_int_div_fullwidth_returned_statement_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

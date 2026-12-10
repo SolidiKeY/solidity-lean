@@ -4,3 +4,4 @@
 - The same fullwidth laws module preserves the named quotient/remainder assignment head while preparing an arbitrary raw-statement tail; whole-list production and Receipt linkage remain separate.
 - FullwidthCaptureLaws retains actual membership-checker results; FullwidthReceiptLaws derives canonical placement and candidate Receipt existence for identical actual fullwidth signed-division outputs. Source and frozen-output linkage remain separate.
 - FullwidthReceiptLaws exposes actual quotient/remainder head-plus-RawStmt-tail computation and complete success/error equivalences, retaining the actual returned context/counter/memo; placement and Source transport remain separate.
+- WideningReceiptLaws also exports shared raw-tail chain/run composition and fullwidth actual RawStmt-tail Receipts, deriving returned context/name agreement internally; no arbitrary-tail success or Source/frozen transport is asserted.
