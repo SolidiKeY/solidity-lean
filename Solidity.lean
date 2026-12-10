@@ -2671,6 +2671,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
