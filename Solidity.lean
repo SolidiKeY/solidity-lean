@@ -2613,6 +2613,7 @@ import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
+import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -2655,10 +2656,12 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
