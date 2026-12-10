@@ -388,6 +388,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| — | [operation-overflow-checked-narrow.md](unchecked-arithmetic.d/operation-overflow-checked-narrow.md) | [`OperationOverflowCheckedNarrow.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowCheckedNarrow.lean) |
+| `Correctness/Lowering/Total/OperationOverflowSourceStorageAllocationTrace.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
+| `Examples/Lowering/Total/OperationOverflowCopyAllocationReplay.lean` | [operation-overflow-copy-allocation-replay.md](unchecked-arithmetic.d/operation-overflow-copy-allocation-replay.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
 | — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
