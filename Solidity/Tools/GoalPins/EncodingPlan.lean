@@ -451,6 +451,27 @@ private theorem eraseShared_eq (e : Expr) : eraseShared e = erase e := by
 
 end Solidity.GoalPins.Erasure
 
+namespace Solidity.GoalPins.ActiveMembership
+open Lean Solidity.Goals.GoalPinSpecV2
+
+/-- Erase metadata and discard irrelevant active names for atomic expressions. -/
+def normalizeTask (t : Task) : Task :=
+  match erase t.expression with
+  | e@(.sort _) | e@(.bvar _) | e@(.lit _) => { t with expression := e, active := [] }
+  | e => { t with expression := e }
+
+/-- Reusing an already normalized task preserves its complete value. -/
+theorem normalizeTask_idem (t : Task) :
+    normalizeTask (normalizeTask t) = normalizeTask t := by
+  cases t with
+  | mk ps ls active e =>
+    simp only [normalizeTask]
+    generalize he : erase e = erased
+    have hi : erase erased = erased := by simpa only [he] using erase_idem e
+    cases erased <;> simp only [hi] <;> rfl
+
+end Solidity.GoalPins.ActiveMembership
+
 namespace Solidity.GoalPins.Streaming
 universe u
 open Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
@@ -560,6 +581,16 @@ def framedLabel {σ : Type u} (termSize : Nat → Canonical → Option Nat)
   cases EncodingV2.labelBytes lab <;>
     simp only [Option.bind_none, Option.bind_some,
       Option.map_none, Option.map_some, List.foldl_append]
+
+/-- Map a collected cons through one shared head/tail composition law. -/
+theorem collect_map_cons (head : Tree → α) (tail : List Tree → β)
+    (combine : α → β → β) (law : ∀ t ts, tail (t :: ts) = combine (head t) (tail ts))
+    (x : Except Error Tree) (xs : List (Except Error Tree)) :
+    (collect (x :: xs)).map tail =
+      (x.map head).bind (fun n => ((collect xs).map tail).map (combine n)) := by
+  cases x with
+  | error err => rfl
+  | ok t => cases h : collect xs <;> simp only [collect, h, Except.map, Except.bind, law]
 
 end Solidity.GoalPins.Streaming
 
