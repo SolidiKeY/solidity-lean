@@ -1,63 +1,45 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 
-/-!
-Conditional revert composition toward `Solidity.Goals.lowerLoopsCorrect`
-for w3l-sim-control. These are local obligations,
-not restrictions on `Request.Succeeds`: no decoder, production linkage or
-complete execution relation is assumed. Source argument evaluators retain their
-order and full states; target captures retain the entire `Out`, including heap
-extension. Error agreement uses the existing rollback observation.
--/
+/-! Local revert composition toward `Solidity.Goals.lowerLoopsCorrect` for w3l-sim-control.
+Local operand/encoding obligations never restrict `Request.Succeeds` or assume complete runs.
+Complete states, ordered bytes and the existing rollback observation are retained. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
-
-open Solidity.Source
-open ControlAbrupt
-
+open Solidity.Source ControlAbrupt
 /-- Exact payload agreement, including the empty payload normalization. -/
 theorem payload_iff (source target : Roadmap.Bytes) :
     Agree.HaltAgrees source (THalt.ofData target) ↔ source = target := by
-  have data : ∀ bs, (THalt.ofData bs).data = bs := by
-    intro bs; cases bs <;> rfl
-  constructor
-  · intro h
-    rcases h with h | ⟨h, _⟩
+  have data (bs : Roadmap.Bytes) : (THalt.ofData bs).data = bs := by cases bs <;> rfl
+  constructor <;> intro h
+  · rcases h with h | ⟨h, _⟩
     · have bytes := congrArg THalt.data h
       rw [data, data] at bytes
       exact bytes.symm
     · cases target <;> cases h
-  · intro h
-    exact Or.inl (congrArg THalt.ofData h.symm)
-
+  · exact Or.inl (congrArg THalt.ofData h.symm)
 section Capture
 variable {C : Contract} {Γ Δ : Ctx}
-
-/-- A successful capture followed by successful ordered part reads terminates
-with exactly their concatenation. `o.st` is the complete captured state. -/
+/-- Successful capture and ordered reads retain the complete state and exact concatenated payload. -/
 theorem capture_data (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
     (o : Solidity.Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (bss : List Roadmap.Bytes)
     (hd : d.mapM (·.evalT o.st) = .ok bss) :
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) =
       .error (THalt.ofData bss.flatten) :=
   (Tgt.capture_then cap (.revertData d) s).2 o hc (Tgt.revertData_eq d o.st hd)
-
 /-- Failure in any capture operand prevents every payload read. -/
 theorem capture_failed (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
     (e : THalt) (hc : Stmt.run s cap = .error e) :
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error e :=
   (Tgt.capture_then cap (.revertData d) s).1 hc
-
 /-- Failure in any ordered part read after capture is returned unchanged. -/
 theorem capture_encoding_failed (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
     (o : Solidity.Out C s.H Δ) (hc : Stmt.run s cap = .ok o) (e : THalt)
     (hd : d.mapM (·.evalT o.st) = .error e) :
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error e :=
   (Tgt.capture_then cap (.revertData d) s).2 o hc (Tgt.revertData_operand d o.st hd)
-
 /-- Local target failure: copying/encoding may fail inside capture or in a part read. -/
 def TargetFailure (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ) (h : THalt) : Prop :=
   Stmt.run s cap = .error h ∨ ∃ o : Solidity.Out C s.H Δ,
     Stmt.run s cap = .ok o ∧ d.mapM (·.evalT o.st) = .error h
-
 /-- Both failure stages propagate the exact halt, before the terminal revert. -/
 theorem target_failure (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ) (h : THalt)
     (hf : TargetFailure cap d s h) :
@@ -65,11 +47,7 @@ theorem target_failure (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State
   rcases hf with hc | ⟨o, hc, hd⟩
   · exact capture_failed cap d s h hc
   · exact capture_encoding_failed cap d s o hc h hd
-
-/-- Local operand/encoding correspondence. Mixed outcomes are excluded here,
-not by a compiler success restriction; the canonical lane must discharge it.
-Every failure is paired by the caller's halt relation, and successful reads
-agree on exact payload bytes. No relation on complete statement runs occurs. -/
+/-- Local encoding correspondence; canonical callers discharge it without a complete-run assumption. -/
 def EncodingAgrees {E : Env} {Ξ : RCtx} (halts : Source.Halt → THalt → Prop)
     (payload : Roadmap.Bytes → Roadmap.Bytes)
     (src : Except Source.Halt Roadmap.Bytes × EMState E Ξ)
@@ -79,10 +57,7 @@ def EncodingAgrees {E : Env} {Ξ : RCtx} (halts : Source.Halt → THalt → Prop
       (match e with | .revert bs => Agree.HaltAgrees bs h | _ => True)
   | .ok bs, .ok bss => payload bs = bss.flatten
   | _, _ => False
-
-/-- Total local encoding composition: both encoding failures and terminal
-reverts, preserving the exact Source returned state. This is a bind lemma,
-not an assumed complete execution relation. -/
+/-- Compose local encoding success/failure, preserving exact states and the existing halt observation. -/
 theorem encode_capture {E : Env} {Ξ : RCtx} {α : Type}
     (enc : EM E Ξ Roadmap.Bytes) (payload : Roadmap.Bytes → Roadmap.Bytes)
     (x : EMState E Ξ) (cap : Stmt C Γ Δ) (d : List (RevPart C Δ)) (s : State C Γ)
@@ -118,11 +93,9 @@ theorem encode_capture {E : Env} {Ξ : RCtx} {α : Type}
           (Src.run_bind_ok hs).trans rfl, capture_data cap d s o hc bss ht,
           (payload_iff _ _).2 hp⟩
 end Capture
-
 section Source
 variable {E : Env} {Γ : RCtx}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
-
 /-- `revert(m)` can fail while obtaining bytes, after the operand succeeds. -/
 theorem reason_encoding_failed {τ : STy} (m : RExpr E Γ τ)
     {x x₁ x₂ : EMState E Γ} {mv : RVal E.layout τ} {e : Source.Halt}
@@ -135,9 +108,7 @@ theorem reason_encoding_failed {τ : STy} (m : RExpr E Γ τ)
   rw [Src.run_bind_ok hm]
   simp only [pure_bind]
   rw [Src.run_bind_err hb]
-
-/-- Custom-error encoding fails in the caller's scope after all converted
-arguments were read in order in the statement scope. -/
+/-- Custom encoding failure retains caller locals and all converted-argument effects. -/
 theorem custom_encoding_failed {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (h : er.paramTys E = some ps)
     (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
@@ -152,7 +123,6 @@ theorem custom_encoding_failed {R : List STy} {M : Bool} {k : SCtx} {ps : List S
   rw [Src.run_bind_ok hs]
   simp only []
   rw [Src.run_bind_err hd]
-
 /-- A failed heap read during rethrow returns its halt and complete state. -/
 theorem rethrow_failed {R : List STy} {M : Bool} {k : SCtx} (nps : Nat) (ph : Option (Ph E))
     (i : Source.Idx Γ (.bytes .memory)) (l : Locals E.layout Γ)
@@ -164,9 +134,7 @@ theorem rethrow_failed {R : List STy} {M : Bool} {k : SCtx} (nps : Nat) (ph : Op
   simp only [execS, hl]
   rw [Src.run_bind_err hb]
 end Source
-
-/-- The precise payload test transported through the existing final interface.
-No alternate final observation or decoder is introduced. -/
+/-- Transport exact payload equality through the existing final observation and decoder interface. -/
 theorem final_payload_iff {p : Solidity.Correctness.Lowering.Total.SourceProgram}
     {C : Contract} {Γ Δ : Ctx} {H : HTy}
     (rel : Solidity.Correctness.Lowering.Total.Simulation.StateRelation p.env C)
@@ -177,14 +145,11 @@ theorem final_payload_iff {p : Solidity.Correctness.Lowering.Total.SourceProgram
     Solidity.Correctness.Lowering.Total.Simulation.Final rel m m' emb G F
       (.error (.revert a), st) (.error (THalt.ofData b) : TRes (Solidity.Out C H Δ)) ↔ a = b :=
   (Agree.final_error_iff rel m m' emb G F a st (THalt.ofData b)).trans (payload_iff a b)
-
 section Failures
 variable {E : Env} {Γ : RCtx} {C : Contract} {Δ Ω : Ctx}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
 variable (cap : Stmt C Δ Ω) (d : List (RevPart C Ω)) (s : State C Δ)
-
-/-- Any failed reason operand paired with a failed target capture. The actual
-halts remain separate so canonical halt correspondence must still be proved. -/
+/-- Pair any reason operand failure with a failed target capture, retaining the exact Source result. -/
 theorem reason_operand {τ : STy} (m : RExpr E Γ τ) {x x' : EMState E Γ}
     {e : Source.Halt} {h : THalt}
     (hm : (evalE G F (n + 1) m plan ck).run x = (.error e, x'))
@@ -192,9 +157,7 @@ theorem reason_operand {τ : STy} (m : RExpr E Γ τ) {x x' : EMState E Γ}
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x') ∧
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨Src.revertMsg_operand G F n plan ck m hm, capture_failed cap d s h hc⟩
-
-/-- Any failed converted argument (at any position) paired with a failed
-capture. Source caller locals are restored and all argument effects retained. -/
+/-- Pair any converted-argument failure with a failed capture, retaining caller locals and effects. -/
 theorem custom_operand {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
     (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
@@ -206,7 +169,6 @@ theorem custom_operand {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨Src.revertError_operand G F n plan ck nps ph er hp args l l₁ lo ha,
     capture_failed cap d s h hc⟩
-
 /-- A failed reason byte conversion paired with a failed post-capture read. -/
 theorem reason_encoding {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
     {mv : RVal E.layout τ} {e : Source.Halt} {h : THalt} (o : Solidity.Out C s.H Ω)
@@ -216,7 +178,6 @@ theorem reason_encoding {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E 
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x₂) ∧
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨reason_encoding_failed G F n plan ck m hm hb, capture_encoding_failed cap d s o hc h hd⟩
-
 /-- A failed custom ABI encoding paired with a failed post-capture read. -/
 theorem custom_encoding {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
@@ -231,8 +192,7 @@ theorem custom_encoding {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨custom_encoding_failed G F n plan ck nps ph er hp args l l₁ lo ha he,
     capture_encoding_failed cap d s o hc h hd⟩
-/-- Rethrow heap failure paired with a capture failure; neither side proceeds
-to the terminal revert, and the Source heap-read state is returned exactly. -/
+/-- Pair rethrow heap failure with capture failure; retain the exact Source heap-read result. -/
 theorem rethrow_operand {R : List STy} {M : Bool} {k : SCtx}
     (nps : Nat) (ph : Option (Ph E)) (i : Source.Idx Γ (.bytes .memory))
     (l : Locals E.layout Γ) {q : (STy.bytes .memory).loc? = some .memory} {a : Nat}
@@ -242,9 +202,7 @@ theorem rethrow_operand {R : List STy} {M : Bool} {k : SCtx}
     (execS G F (n + 1) nps ph (.rethrow i : RStmt E R M k Γ Γ) l plan ck).run x = (.error e, x') ∧
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨rethrow_failed G F n plan ck nps ph i l hl hb, capture_failed cap d s h hc⟩
-
-/-- Rethrow heap failure after a successful target buffer capture pairs with
-the failed payload read on that complete captured state. -/
+/-- Pair rethrow heap failure with failed payload reads on the complete captured state. -/
 theorem rethrow_encoding {R : List STy} {M : Bool} {k : SCtx}
     (nps : Nat) (ph : Option (Ph E)) (i : Source.Idx Γ (.bytes .memory))
     (l : Locals E.layout Γ) {q : (STy.bytes .memory).loc? = some .memory} {a : Nat}
@@ -254,15 +212,15 @@ theorem rethrow_encoding {R : List STy} {M : Bool} {k : SCtx}
     (execS G F (n + 1) nps ph (.rethrow i : RStmt E R M k Γ Γ) l plan ck).run x = (.error e, x') ∧
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
   ⟨rethrow_failed G F n plan ck nps ph i l hl hb, capture_encoding_failed cap d s o hc h hd⟩
-
 /-- A reason operand failure with either target failure stage. -/
 theorem reason_operand_failure {τ : STy} (m : RExpr E Γ τ) {x x' : EMState E Γ}
     {e : Source.Halt} {h : THalt}
     (hm : (evalE G F (n + 1) m plan ck).run x = (.error e, x')) (hf : TargetFailure cap d s h) :
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x') ∧
-    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
-  ⟨Src.revertMsg_operand G F n plan ck m hm, target_failure cap d s h hf⟩
-
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h := by
+  rcases hf with hc | ⟨o, hc, hd⟩
+  · exact reason_operand G F n plan ck cap d s m hm hc
+  · exact ⟨Src.revertMsg_operand G F n plan ck m hm, capture_encoding_failed cap d s o hc h hd⟩
 /-- Any converted argument failure with either target failure stage. -/
 theorem custom_operand_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
@@ -272,18 +230,21 @@ theorem custom_operand_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List S
     (hf : TargetFailure cap d s h) :
     (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
       (lo, st) = (.error e, (lo, st₁)) ∧
-    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
-  ⟨Src.revertError_operand G F n plan ck nps ph er hp args l l₁ lo ha, target_failure cap d s h hf⟩
-
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h := by
+  rcases hf with hc | ⟨o, hc, hd⟩
+  · exact custom_operand G F n plan ck cap d s nps ph er hp args l l₁ lo ha hc
+  · exact ⟨Src.revertError_operand G F n plan ck nps ph er hp args l l₁ lo ha,
+      capture_encoding_failed cap d s o hc h hd⟩
 /-- Source byte conversion can fail during target copying inside capture. -/
 theorem reason_encoding_failure {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
     {mv : RVal E.layout τ} {e : Source.Halt} {h : THalt}
     (hm : (evalE G F (n + 1) m plan ck).run x = (.ok mv, x₁))
     (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.error e, x₂)) (hf : TargetFailure cap d s h) :
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x = (.error e, x₂) ∧
-    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
-  ⟨reason_encoding_failed G F n plan ck m hm hb, target_failure cap d s h hf⟩
-
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h := by
+  rcases hf with hc | ⟨o, hc, hd⟩
+  · exact ⟨reason_encoding_failed G F n plan ck m hm hb, capture_failed cap d s h hc⟩
+  · exact reason_encoding G F n plan ck cap d s m o hm hb hc hd
 /-- Reference ABI encoding in the target prefix can fail before the final part read. -/
 theorem custom_encoding_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (hp : er.paramTys E = some ps)
@@ -294,20 +255,19 @@ theorem custom_encoding_failure {R : List STy} {M : Bool} {k : SCtx} {ps : List 
     (hf : TargetFailure cap d s h) :
     (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
       (lo, st) = (.error e, x₂) ∧
-    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h :=
-  ⟨custom_encoding_failed G F n plan ck nps ph er hp args l l₁ lo ha he, target_failure cap d s h hf⟩
-
+    Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error h := by
+  rcases hf with hc | ⟨o, hc, hd⟩
+  · exact ⟨custom_encoding_failed G F n plan ck nps ph er hp args l l₁ lo ha he,
+      capture_failed cap d s h hc⟩
+  · exact custom_encoding G F n plan ck cap d s nps ph er hp args l l₁ lo o ha he hc hd
 end Failures
-
 section Compose
 variable {E : Env} {Γ : RCtx} {C : Contract} {Δ Ω : Ctx}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
 variable (cap : Stmt C Δ Ω) (d : List (RevPart C Ω)) (s : State C Δ)
     (o : Solidity.Out C s.H Ω) (hc : Stmt.run s cap = .ok o)
 include hc
-
-/-- Reason composition: exact Source bytes and states, exact captured target
-run, and the precise remaining payload obligation for `final_error_iff`. -/
+/-- Compose reason success with exact Source/capture states and a precise payload-agreement test. -/
 theorem reason {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
     {mv : RVal E.layout τ} {bs : Roadmap.Bytes} (bss : List Roadmap.Bytes)
     (hm : (evalE G F (n + 1) m plan ck).run x = (.ok mv, x₁))
@@ -318,9 +278,7 @@ theorem reason {τ : STy} (m : RExpr E Γ τ) {x x₁ x₂ : EMState E Γ}
     Prog.run s (.cons cap (.cons (.revertData d) .nil)) = .error (THalt.ofData bss.flatten) ∧
     (Agree.HaltAgrees (errorData bs) (THalt.ofData bss.flatten) ↔ errorData bs = bss.flatten) :=
   ⟨Src.revertMsg_eq G F n plan ck m hm hb, capture_data cap d s o hc bss hd, payload_iff _ _⟩
-
-/-- Custom-error composition retains argument order and selector-before-data;
-the encoder starts with caller locals and the post-argument Source state. -/
+/-- Compose custom-error success in argument and selector/data order, retaining exact states. -/
 theorem custom {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
     (nps : Nat) (ph : Option (Ph E)) (er : Decl) (h : er.paramTys E = some ps)
     (args : RConvArgs E Γ ps) (l l₁ : Locals E.layout Γ) (lo : Locals E.layout [])
@@ -336,9 +294,7 @@ theorem custom {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
       G.selector (sigOf E.layout er.name ps) ++ data = bss.flatten) :=
   ⟨Src.revertError_eq G F n plan ck nps ph er h args l l₁ lo ha he,
     capture_data cap d s o hc bss hd, payload_iff _ _⟩
-
-/-- Rethrow composition preserves raw bytes without adding a selector or ABI
-wrapper. Both the heap read's returned state and capture's state are explicit. -/
+/-- Compose rethrow success with raw bytes and complete heap-read/capture states. -/
 theorem rethrow {R : List STy} {M : Bool} {k : SCtx} (nps : Nat) (ph : Option (Ph E))
     (i : Source.Idx Γ (.bytes .memory)) (l : Locals E.layout Γ)
     {q : (STy.bytes .memory).loc? = some .memory} {a : Nat} {x x' : EMState E []}
