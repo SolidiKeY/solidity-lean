@@ -349,6 +349,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Correctness/Elab/KnotStable/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
+| `Examples/ElabTotal/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
 | `Syntax/Elab/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Examples/ElabTotal/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
