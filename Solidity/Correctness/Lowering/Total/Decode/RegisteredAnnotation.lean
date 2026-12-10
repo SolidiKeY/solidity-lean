@@ -1206,6 +1206,25 @@ theorem Registered.infer_bit {T R Γ f args entry s a b τa τb τ n}
       Option.orElse_none, left, right]
     exact ArithmeticInference.inferBin_bit kind common bits
   exact infer_project selected spelled inferred rawMode _
+/-- Actual shift inference converts only the left operand, retaining the amount's own type. -/
+theorem Registered.infer_shift {T R Γ f args entry s a b τa τb n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some s)
+    (kind : s.binOp? = some (.shift, a, b)) (constant : s.const = none)
+    (left : Typed.inferN n Γ a = some ⟨τa, da⟩) (right : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (bits : τa.shiftTy.isBits = true) (amount : τb.isAmount = true)
+    (both : (a.const.isSome && b.const.isSome) = false)
+    (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let lhs := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let built := AnnotatedExpr.Expr.shiftLike s.binOpName checked lhs ⟨db.toR, mb⟩ amount
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ s = some ⟨τa.shiftTy, .shift kind da db bits amount both⟩ := by
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, left, right]
+    exact ArithmeticInference.inferBin_shift kind bits amount both
+  exact infer_project selected spelled inferred rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
