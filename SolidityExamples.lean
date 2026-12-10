@@ -627,6 +627,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Examples.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
