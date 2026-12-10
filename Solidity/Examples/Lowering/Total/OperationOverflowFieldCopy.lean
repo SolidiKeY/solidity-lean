@@ -49,7 +49,9 @@ private def failingChild : Child E Γ
 /-- A revert preserves all payload bytes and the failed child's state effect. -/
 theorem failure_short_circuits (s : StageState E Γ) :
     (loadFields failingChild 9 [.bool, .address false] path 5).run s =
-      (.error (.source (.revert [0xde, 0xad])), tick s) := rfl
+      (.error (.source (.revert [0xde, 0xad])), tick s) :=
+  loadFields_child_failure failingChild 8 .bool [.address false] path 5 s (tick s)
+    (.source (.revert [0xde, 0xad])) rfl
 
 private def pending : Candidate.SVal E.layout (.int Source.IntTy.u8) :=
   .wideInt false (Source.intWrap Source.IntTy.u256 256)
