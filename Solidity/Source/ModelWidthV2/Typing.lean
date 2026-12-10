@@ -27,12 +27,22 @@ def Idx.erase {Γ : Ctx} {τ : Ty} : Idx Γ τ → Source.Idx (eraseCtx Γ) τ.e
   | .here => .here
   | .there i => .there i.erase
 
+/-- An order-preserving selection of exactly typed slots. Erased type equality
+cannot be used to select a model-width slot as a legacy slot. -/
+inductive Embedding : Ctx → Ctx → Type where
+  | nil : Embedding [] []
+  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
+  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
+
 /-- Intrinsic review prototype with explicit legacy integer embedding.
 The context index prevents legacy effects from accessing model-width slots
 through a width-forgetting cast. Model assignments use the exact new index. -/
 inductive Expr (E : Source.Env) : Ctx → Ty → Type where
   | legacy {Γ : Source.RCtx} {τ : Source.STy} (e : Source.RExpr E Γ τ) :
       Expr E (Γ.map Ty.source) (.source τ)
+  /-- Exact-type context selection; no inverse from erased types is admitted. -/
+  | embed {Γ Δ : Ctx} {τ : Ty} (selection : Embedding Γ Δ)
+      (e : Expr E Γ τ) : Expr E Δ τ
   | local {Γ : Ctx} {τ : Ty} (i : Idx Γ τ) : Expr E Γ τ
   | integer {Γ : Ctx} {t : Integer} (v : Value E.layout (.integer t)) :
       Expr E Γ (.integer t)
@@ -64,13 +74,6 @@ Evaluation and state transport for this embedding remain separate obligations. -
 def liftTyped {C : Source.Ctx} {e : Source.Syn .expr} {τ : Source.STy}
     (d : Source.Typed C e τ) : Expr C.env (C.tys.map Ty.source) (.source τ) :=
   .legacy d.toR
-
-/-- An order-preserving selection of exactly typed slots. Erased type equality
-cannot be used to select a model-width slot as a legacy slot. -/
-inductive Embedding : Ctx → Ctx → Type where
-  | nil : Embedding [] []
-  | keep {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding (τ :: Γ) (τ :: Δ)
-  | skip {Γ Δ : Ctx} {τ : Ty} : Embedding Γ Δ → Embedding Γ (τ :: Δ)
 
 namespace Embedding
 
@@ -449,5 +452,57 @@ theorem widenAction_run {E : Source.Env} {Γ : Source.RCtx} {t : Source.IntTy}
 def legacyRValue {D : Source.Layout} {t : Source.IntTy} :
     Source.RVal D (.int t) → Source.RVal D (.int (Integer.ofSource t).carrier)
   | .val v => .val (legacyInteger v)
+
+/-- Legacy widening has the same model observation, without inverse narrowing. -/
+theorem legacyInteger_model {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) :
+    Solidity.PrimTy.num? (toModel (Integer.ofSource t) (legacyInteger v)) = v.key := by
+  rw [toModel_observe, legacyInteger_key]
+
+/-- A wholly legacy context erases without changing its positions or types. -/
+theorem eraseCtx_source (Γ : Source.RCtx) : eraseCtx (Γ.map Ty.source) = Γ := by
+  induction Γ with
+  | nil => rfl
+  | cons τ Γ ih => exact congrArg (List.cons τ) ih
+
+/-- Administrative context equality transports the complete execution. -/
+def transportAction {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) : Source.EM E Δ α := h ▸ m
+
+theorem transportAction_run {E : Source.Env} {Γ Δ : Source.RCtx} {α : Type}
+    (h : Γ = Δ) (m : Source.EM E Γ α) (locals : Source.Locals E.layout Γ)
+    (state : Source.St E) :
+    (transportAction h m).run (h ▸ locals, state) =
+      let (result, (post, state')) := m.run (locals, state)
+      (result, (h ▸ post, state')) := by cases h; rfl
+
+def mapCarrierResult {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (f : α → β) (m : Source.EM E Γ α) : Source.EM E Γ β :=
+  ExceptT.mk fun initial =>
+    let (result, post) := m.run initial
+    (result.map f, post)
+
+/-- The extra pair horizon and child order match the native Source pair step. -/
+def carrierPair {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat)
+    (left : Nat → Source.EM E Γ α) (right : Nat → Source.EM E Γ β) :
+    Source.EM E Γ (α × β) :=
+  match fuel with
+  | 0 => Source.EM.halt .timeout
+  | n + 1 => match pipeline with
+    | .legacy => do let y ← right n; let x ← left n; pure (x, y)
+    | .viaIR => do let x ← left n; let y ← right n; pure (x, y)
+
+/-- Existing byte-aligned Source values fit their retained metadata after the
+proved widening. This is derived from their constructors, not a caller restriction. -/
+theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
+    (v : Source.Val D (.int t)) : (Integer.ofSource t).fits (legacyInteger v) = true := by
+  cases v with
+  | int n h =>
+      change decide (Source.bitsLo t.signed t.bits ≤ n ∧ n ≤ Source.bitsHi t.signed t.bits) = true
+      exact decide_eq_true h
+  | memRef h _ => cases h
+  | storRef h _ => cases h
+  | cdRef h _ _ => cases h
 
 end Solidity.Source.ModelWidthV2
