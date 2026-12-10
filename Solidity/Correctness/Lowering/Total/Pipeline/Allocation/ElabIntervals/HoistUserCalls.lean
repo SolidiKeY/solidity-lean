@@ -347,5 +347,4 @@ theorem userCallSuffix_named_above (n : Nat) (rc : ElabRec C)
     | (with_reducible apply memory <;> first | assumption | simp_all only [Bool.not_eq_true])
     | user_floor_step))
 
-
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals

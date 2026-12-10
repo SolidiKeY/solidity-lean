@@ -128,6 +128,23 @@ private def nested : ECtx := [("v", .alias (.array (.array .uint)) [("[][]",8),(
   (("sp5", .alias words [("[]",8),("[]",8)]) :: nested) 56 [("push",50),("receiver",2)]
 #guard success callValueName [.field (.num 0) "push"] [] {funs := []} "se5"
   [("se5", .val .uint 256)] 16 [("scalar",10),("receiver",2)] (some 5)
+private def SC (ordered : Bool) : Contract := { vars := [], evalOrder := { binaryLeftToRight := ordered } }
+private def fields (ordered : Bool) : List RawStmt → ElabM (SProg (SC ordered))
+  | [.decl (.named "uint") "se0" (some (.num 1))] => pure []
+  | [.declMemory (.named "Token") "mv1" (some (.name "t"))] => pure []
+  | [.declMemory (.named "Account") "mv2" none,
+      .assign (.field (.name "mv2") "balance") (.name "se0"),
+      .assign (.field (.name "mv2") "token") (.name "mv1")] => pure []
+  | [.declMemory (.named "Account") "mv0" none,
+      .assign (.field (.name "mv0") "balance") (.num 1),
+      .assign (.field (.name "mv0") "token") (.name "t")] => pure []
+  | _ => throw "unexpected generated declarations or writes"
+example (ordered : Bool) :
+    run (structLiteral (SC ordered) (fields ordered) "Account" [.num 1, .name "t"]) {funs := []} ([], 0) {} =
+      .ok ((([], .name (if ordered then "mv2" else "mv0")), ([], if ordered then 3 else 1)), {}) := by
+  cases ordered <;> rfl
+example : run (structLiteral (SC true) (fields true) "Account" [.num 1]) {funs := []} ([], 0) {} =
+    .error "Account has 2 members, not 1" := rfl
 end Controls
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistUserCalls
