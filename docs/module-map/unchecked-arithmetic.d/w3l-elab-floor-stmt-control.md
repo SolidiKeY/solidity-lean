@@ -35,3 +35,10 @@ and other revert arms remain with the original lane. The separate registered
 The controls execute total arms with allocating stand-in callbacks and check
 successful counters and distinct refusals. They do not execute the partial
 recursive knot or establish external EVM behavior.
+
+The API controls apply every floor export to the allocating callback record,
+discharging its local callback obligations from `keeps_freshCapture` and the
+public bind/pure laws. No complete-statement or uninvoked-callback floor is
+supplied. Executable `#guard` surface-loop and conditional controls check
+successful final counters of 8 or 9 from an initial floor of 7; these concrete
+execution checks are distinct from the universal kernel floor proofs.

@@ -144,4 +144,71 @@ example : overflowResult C (.unchecked []) = .ok (8, 1, 4) := by
 example : overflowResult C (.checked .checking []) { funs := [], overflow := some .checking } =
     .ok (8, 1, 4) := rfl
 
+
+/-! The public floor API must work with these allocating callbacks without a
+premise about the complete statement run or any uninvoked recursive field. -/
+omit [FreshNames] in
+private theorem tick_then_above {α : Type} (n : Nat) (x : α) :
+    Above n (do tick; pure x) := by
+  exact above_bind
+    (above_bind (above_of_keeps (keeps_freshCapture "se") n)
+      (fun _ => above_pure _ _))
+    (fun _ => above_pure _ _)
+
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtControl
+
+example (n : Nat) (e : Option RawExpr) :
+    Above n (elabStmt1With C (callbacks C) (.ret e)) := ret_above n _ e
+example (n : Nat) :
+    Above n (elabStmt1With C (callbacks C) .brk) := brk_above n _
+example (n : Nat) :
+    Above n (elabStmt1With C (callbacks C) .cont) := cont_above n _
+example (n : Nat) :
+    Above n (elabStmt1With C (callbacks C) .hole) := hole_above n _
+
+example (n : Nat) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.whileLoop a c ss)) :=
+  whileLoop_above n _ (fun _ => tick_then_above n _) a c ss
+example (n : Nat) (a : RawLoopSpec) (init : List RawStmt)
+    (c : Option RawExpr) (upd ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.forLoop a init c upd ss)) :=
+  forLoop_above n _ (fun _ => tick_then_above n _) a init c upd ss
+example (n : Nat) (a : RawLoopSpec) (ss : List RawStmt) (c : RawExpr) :
+    Above n (elabStmt1With C (callbacks C) (.doWhile a ss c)) :=
+  doWhile_above n _ (fun _ => tick_then_above n _) a ss c
+example (n : Nat) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.loop a c ss)) :=
+  loop_above n _ (fun _ _ _ _ => tick_then_above n _)
+    (fun _ _ => tick_then_above n _) (fun _ _ => tick_then_above n _) a c ss
+
+example (n : Nat) (ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.block ss)) :=
+  block_above n _ (fun _ => tick_then_above n _) ss
+example (n : Nat) (e : RawExpr) (thn els : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.ite e thn els)) :=
+  ite_above n _ (fun _ _ => tick_then_above n _) e thn els
+example (n : Nat) (e : RawExpr) :
+    Above n (elabStmt1With C (callbacks C) (.require e)) := require_above n _ e
+example (n : Nat) (e : RawExpr) :
+    Above n (elabStmt1With C (callbacks C) (.assert e)) := assert_above n _ e
+example (n : Nat) :
+    Above n (elabStmt1With C (callbacks C) .revert) := revert_above n _
+example (n : Nat) :
+    Above n (elabStmt1With C (callbacks C) .assumeFalse) := assumeFalse_above n _
+example (n : Nat) (es : List RawExpr) :
+    Above n (elabStmt1With C (callbacks C) (.eval es)) := eval_above n _ es
+example (n : Nat) (ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.unchecked ss)) :=
+  unchecked_above n _ (fun _ => tick_then_above n _) ss
+example (n : Nat) (o : OFMode) (ss : List RawStmt) :
+    Above n (elabStmt1With C (callbacks C) (.checked o ss)) :=
+  checked_above n _ (fun _ => tick_then_above n _) o ss
+
+/-- Executable success controls complement the universal kernel floor proofs. -/
+private def fixture : Contract := { vars := [] }
+#guard (match counter fixture (.whileLoop {} (.bool true) []) with | .ok n => n == 8 | .error _ => false)
+#guard (match counter fixture (.forLoop {} [] none [] []) with | .ok n => n == 8 | .error _ => false)
+#guard (match counter fixture (.doWhile {} [] (.bool true)) with | .ok n => n == 9 | .error _ => false)
+#guard (match counter fixture (.ite (.bool true) [] []) with | .ok n => n == 9 | .error _ => false)
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtControl
