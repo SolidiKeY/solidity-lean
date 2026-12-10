@@ -851,4 +851,95 @@ theorem RefusalVisit.loop_body_refusal [FreshNames] {rs : Option (List String)} 
     Nat.le_trans outer.2.2.1 inner.2.2.1, inner.2.2.2.1,
     fun k x kept => origin_lift held outer.2.2.1 (inner.2.2.2.2 k x kept)⟩
 
+/-- A refusing conditional visits either its then-list, or its else-list after
+an actual successful then-prefix. Both paths retain the original caller's world
+facts for every reached child refusal input. -/
+theorem RefusalVisit.ite_branch_refusal [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input : List RawStmt} {fl : LoopFlags}
+    {before : ECtx × Nat} {memo : CallMemo} {why : String}
+    {receipt : ListRefusal rs sc names start input fl before memo why}
+    {c : RawExpr} {t e : List RawStmt} {incoming : LoopFlags}
+    {pre : ECtx × Nat} {childMemo : CallMemo}
+    (seen : RefusalVisit receipt (.ite c t e) incoming pre childMemo) :
+    ((((lowerStmt rs (.ite c t e)).run incoming).run sc).run pre).run childMemo = .error why ∧
+    ∃ body flags state cache,
+      ((body = t ∧ flags = incoming ∧ state = pre ∧ cache = childMemo) ∨
+        ∃ lowered kinds, body = e ∧
+          ((((lowerList rs t).run incoming).run sc).run pre).run childMemo =
+            .ok ((((lowered, kinds), flags), state), cache) ∧
+          ListSpine rs sc names start t incoming pre childMemo lowered kinds flags state cache) ∧
+      ∃ child : ListRefusal rs sc names start body flags state cache why,
+        ((((lowerList rs body).run flags).run sc).run state).run cache = .error why ∧
+        ∀ bad next siteState m (_nested : RefusalVisit child bad next siteState m),
+          ((((lowerStmt rs bad).run next).run sc).run siteState).run m = .error why ∧
+          siteState.1 = before.1 ∧ m = memo ∧ before.2 ≤ siteState.2 ∧
+          ValuesV2.nextIndex names start ≤ siteState.2 ∧
+          ∀ k x, selected k next = some x → ReservedOrigin fl before.2 names x := by
+  refine ⟨seen.run, ?_⟩
+  rcases (ite_error_iff rs c t e incoming sc pre childMemo why).mp seen.run with
+    failed | ⟨lowered, kinds, flags, state, cache, prefixRun, failed⟩
+  · exact ⟨t, incoming, pre, childMemo, Or.inl ⟨rfl, rfl, rfl, rfl⟩,
+      refusal_child_receipt seen t failed⟩
+  · have outer := seen.incoming_world
+    have floor := outer.2.2.2.1
+    have prefixR := list_spine_of_run rs t lowered kinds incoming flags sc pre state
+      childMemo cache names start floor prefixRun
+    obtain ⟨ctx, grows, threaded⟩ := LoopCounter.lowerList_preserves_flags
+      rs t lowered kinds incoming flags sc pre state childMemo cache prefixRun
+    have slots := Origins.lowerList_slot_origins_v2 rs t lowered kinds incoming flags sc
+      pre state childMemo cache names start floor prefixRun
+    let child := list_refusal_of_run rs e flags sc state cache why names start
+      (Nat.le_trans floor grows) failed
+    refine ⟨e, flags, state, cache, Or.inr ⟨lowered, kinds, rfl, prefixRun, prefixR⟩,
+      child, failed, ?_⟩
+    intro bad next siteState m nested
+    have inner := nested.incoming_world
+    have held : ∀ k x, selected k flags = some x → ReservedOrigin fl before.2 names x :=
+      fun k x kept => origin_lift outer.2.2.2.2 outer.2.2.1 (slots k x kept)
+    exact ⟨nested.run, (inner.1.trans ctx).trans outer.1,
+      (inner.2.1.trans threaded).trans outer.2.1,
+      Nat.le_trans outer.2.2.1 (Nat.le_trans grows inner.2.2.1), inner.2.2.2.1,
+      fun k x kept => origin_lift held (Nat.le_trans outer.2.2.1 grows) (inner.2.2.2.2 k x kept)⟩
+
+/-- A successful visited conditional exposes both actual branch spines, in
+lowering order, and attributes their reached guards to the original caller. -/
+theorem HeadVisit.ite_branch_spines [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {c : RawExpr} {t e : List RawStmt} {head : RawStmt} {ah : List Abrupt}
+    {incoming outgoing : LoopFlags} {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.ite c t e) head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    ((((lowerStmt rs (.ite c t e)).run incoming).run sc).run pre).run m =
+      .ok ((((head, ah), outgoing), post), m') ∧
+    ∃ t' e' a b mid st branchMemo,
+      ((((lowerList rs t).run incoming).run sc).run pre).run m =
+        .ok ((((t', a), mid), st), branchMemo) ∧
+      ((((lowerList rs e).run mid).run sc).run st).run branchMemo =
+        .ok ((((e', b), outgoing), post), m') ∧
+      head = RawStmt.ite c t' e' ∧ ah = (if incoming.inLoop then Abrupt.union a b else []) ∧
+      ∃ left : ListSpine rs sc names start t incoming pre m t' a mid st branchMemo,
+        ∃ right : ListSpine rs sc names start e mid st branchMemo e' b outgoing post m',
+          (∀ xs, GuardVisit left xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x) ∧
+          (∀ xs, GuardVisit right xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x) := by
+  obtain ⟨t', e', a, b, mid, st, branchMemo, ht, he, shape, metadata,
+      _ctx, _postCtx, _memo, _postMemo, grow, _postGrow, floor, _postFloor⟩ :=
+    ite_success_reserved rs c t e head ah incoming outgoing sc pre post m m'
+      names start visit.entryFloor visit.run
+  let left := list_spine_of_run rs t t' a incoming mid sc pre st m branchMemo
+    names start visit.entryFloor ht
+  let right := list_spine_of_run rs e e' b mid outgoing sc st post branchMemo m'
+    names start floor he
+  have outer := seen.incoming_origins
+  have slots := Origins.lowerList_slot_origins_v2 rs t t' a incoming mid sc pre st m branchMemo
+    names start visit.entryFloor ht
+  have held : ∀ k x, selected k mid = some x → ReservedOrigin fl before.2 names x :=
+    fun k x kept => origin_lift outer.2 outer.1 (slots k x kept)
+  refine ⟨visit.run, t', e', a, b, mid, st, branchMemo, ht, he, shape, metadata, left, right, ?_, ?_⟩
+  · intro xs reached x member
+    exact origin_lift outer.2 outer.1 (reached.root_origins x member)
+  · intro xs reached x member
+    exact origin_lift held (Nat.le_trans outer.1 grow) (reached.root_origins x member)
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

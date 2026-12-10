@@ -322,6 +322,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/SolcJson/ConstValCanonical.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
 | `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
 | `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-canonical.md](frontend.d/f1d-constval-total-canonical.md) |  |
+| `Frontend/SolcJson/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
+| `Examples/FrontendValidation/ConstValTotal.lean` | [f1d-constval-total-definition.md](frontend.d/f1d-constval-total-definition.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/CallChecks.lean` | [f1e-call-checks.md](frontend.d/f1e-call-checks.md) |  |
 | `Examples/ValidatorsExercised/CallChecks.lean` | [f1e-call-checks.md](frontend.d/f1e-call-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [f1e-ir-atoms.md](frontend.d/f1e-ir-atoms.md) |  |

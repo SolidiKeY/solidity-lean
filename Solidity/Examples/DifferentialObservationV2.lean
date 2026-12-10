@@ -363,3 +363,111 @@ example : (encodeCapture (captureRun initial "exhausted" exhausted)).actual = .e
 example : (encodeCapture (captureRun initial "exhausted" exhausted)).committed = none := rfl
 
 end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.DecimalWire
+
+example (n : Nat) : decodeNat (encodeNat n) = some n := decodeNat_encode n
+example (z : Int) : decodeInt (encodeInt z) = some z := decodeInt_encode z
+example (s : String) (n : Nat) : decodeNat s = some n ↔ encodeNat n = s := decodeNat_iff s n
+example (s : String) (z : Int) : decodeInt s = some z ↔ encodeInt z = s := decodeInt_iff s z
+private theorem encZero : encodeNat 0 = "0" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encOne : encodeNat 1 = "1" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encTen : encodeNat 10 = "10" := by
+  unfold encodeNat
+  rw [digitsReverse]
+  change String.mk (((⟨0, by decide⟩ : Digit) :: digitsReverse 1).reverse.map encodeDigit) = "10"
+  rw [digitsReverse]; rfl
+example : encodeNat 0 = "0" := encZero
+example : encodeNat 10 = "10" := encTen
+example : encodeInt (-10) = "-10" := by
+  change String.mk ('-' :: (encodeNat 10).toList) = "-10"
+  rw [encTen]; rfl
+example : decodeInt "0" = some 0 := by
+  have h : encodeInt 0 = "0" := encZero
+  rw [← h]; exact decodeInt_encode 0
+example : decodeInt "-1" = some (-1) := by
+  have h : encodeInt (-1) = "-1" := by
+    change String.mk ('-' :: (encodeNat 1).toList) = "-1"
+    rw [encOne]; rfl
+  rw [← h]; exact decodeInt_encode (-1)
+example : decodeNat "" = none := by
+  change (if encodeNat 0 = "" then some 0 else none) = none
+  rw [encZero]; rfl
+private theorem leadingZero : decodeNat "01" = none := by
+  change (if encodeNat 1 = "01" then some 1 else none) = none
+  rw [encOne]; rfl
+example : decodeNat "01" = none := leadingZero
+example : decodeNat "+1" = none := by decide
+example : decodeNat "-1" = none := by decide
+example : decodeInt "-0" = none := by
+  change decodeInt (String.mk ('-' :: ['0'])) = none
+  rw [decodeInt_minus]
+  have h : decodeNat "0" = some 0 := by rw [← encZero]; exact decodeNat_encode 0
+  change (decodeNat "0").bind _ = none
+  rw [h]; change (if encodeNat 0 = "-0" then some (0 : Int) else none) = none
+  rw [encZero]; rfl
+example : decodeInt "-01" = none := by
+  change decodeInt (String.mk ('-' :: ['0', '1'])) = none
+  rw [decodeInt_minus]
+  change (decodeNat "01").bind _ = none
+  rw [leadingZero]; rfl
+example : decodeInt "+1" = none := by decide
+example : decodeInt " 1" = none := by decide
+example : decodeInt "1\n" = none := by decide
+example : decodeInt "1.0" = none := by decide
+example : decodeInt "1e0" = none := by decide
+example : decodeInt "١" = none := by decide
+example : decodeInt "１" = none := by decide
+
+-- Executable controls above machine-number range; the arbitrary-size inverse is proved above.
+/-- info: "18446744073709551616" -/
+#guard_msgs in
+#eval encodeNat 18446744073709551616
+/-- info: some 18446744073709551616 -/
+#guard_msgs in
+#eval decodeNat "18446744073709551616"
+/-- info: "-115792089237316195423570985008687907853269984665640564039457584007913129639936" -/
+#guard_msgs in
+#eval encodeInt (-115792089237316195423570985008687907853269984665640564039457584007913129639936)
+/-- info: some (-115792089237316195423570985008687907853269984665640564039457584007913129639936) -/
+#guard_msgs in
+#eval decodeInt "-115792089237316195423570985008687907853269984665640564039457584007913129639936"
+
+end Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.HexWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.HexWire
+
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  decodeBytes_iff s bs
+example : encodeBytes [] = "0x" := rfl
+example : decodeBytes "0x" = some [] := rfl
+example : encodeBytes [0, 1, 15, 16, 255, 0] = "0x00010f10ff00" := rfl
+example : decodeBytes "0x00010f10ff00" = some [0, 1, 15, 16, 255, 0] := rfl
+example : encodeBytes [0, 1] ≠ encodeBytes [1] := by decide
+example : encodeBytes [1, 0] ≠ encodeBytes [0, 1] := by decide
+example : decodeBytes "" = none := rfl
+example : decodeBytes "00" = none := rfl
+example : decodeBytes "0X00" = none := rfl
+example : decodeBytes "0x0" = none := rfl
+example : decodeBytes "0x000" = none := rfl
+example : decodeBytes "0xFF" = none := rfl
+example : decodeBytes "0xfF" = none := rfl
+example : decodeBytes "0xgg" = none := rfl
+example : decodeBytes "0x00 " = none := rfl
+example : decodeBytes " 0x00" = none := rfl
+example : decodeBytes "0x00\n" = none := rfl
+example : decodeBytes "0x-1" = none := rfl
+example : decodeBytes "0xＦＦ" = none := rfl
+
+-- Executable exhaustive alphabet control; the arbitrary-list theorem above is kernel checked.
+/-- info: true -/
+#guard_msgs in
+#eval let bytes := (List.range 256).map UInt8.ofNat
+      decodeBytes (encodeBytes bytes) == some bytes
+
+end Solidity.Examples.DifferentialObservationV2.HexWireControls
