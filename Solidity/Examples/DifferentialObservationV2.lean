@@ -363,3 +363,195 @@ example : (encodeCapture (captureRun initial "exhausted" exhausted)).actual = .e
 example : (encodeCapture (captureRun initial "exhausted" exhausted)).committed = none := rfl
 
 end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.DecimalWire
+
+example (n : Nat) : decodeNat (encodeNat n) = some n := decodeNat_encode n
+example (z : Int) : decodeInt (encodeInt z) = some z := decodeInt_encode z
+example (s : String) (n : Nat) : decodeNat s = some n ↔ encodeNat n = s := decodeNat_iff s n
+example (s : String) (z : Int) : decodeInt s = some z ↔ encodeInt z = s := decodeInt_iff s z
+private theorem encZero : encodeNat 0 = "0" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encOne : encodeNat 1 = "1" := by
+  unfold encodeNat; rw [digitsReverse]; rfl
+private theorem encTen : encodeNat 10 = "10" := by
+  unfold encodeNat
+  rw [digitsReverse]
+  change String.mk (((⟨0, by decide⟩ : Digit) :: digitsReverse 1).reverse.map encodeDigit) = "10"
+  rw [digitsReverse]; rfl
+example : encodeNat 0 = "0" := encZero
+example : encodeNat 10 = "10" := encTen
+example : encodeInt (-10) = "-10" := by
+  change String.mk ('-' :: (encodeNat 10).toList) = "-10"
+  rw [encTen]; rfl
+example : decodeInt "0" = some 0 := by
+  have h : encodeInt 0 = "0" := encZero
+  rw [← h]; exact decodeInt_encode 0
+example : decodeInt "-1" = some (-1) := by
+  have h : encodeInt (-1) = "-1" := by
+    change String.mk ('-' :: (encodeNat 1).toList) = "-1"
+    rw [encOne]; rfl
+  rw [← h]; exact decodeInt_encode (-1)
+example : decodeNat "" = none := by
+  change (if encodeNat 0 = "" then some 0 else none) = none
+  rw [encZero]; rfl
+private theorem leadingZero : decodeNat "01" = none := by
+  change (if encodeNat 1 = "01" then some 1 else none) = none
+  rw [encOne]; rfl
+example : decodeNat "01" = none := leadingZero
+example : decodeNat "+1" = none := by decide
+example : decodeNat "-1" = none := by decide
+example : decodeInt "-0" = none := by
+  change decodeInt (String.mk ('-' :: ['0'])) = none
+  rw [decodeInt_minus]
+  have h : decodeNat "0" = some 0 := by rw [← encZero]; exact decodeNat_encode 0
+  change (decodeNat "0").bind _ = none
+  rw [h]; change (if encodeNat 0 = "-0" then some (0 : Int) else none) = none
+  rw [encZero]; rfl
+example : decodeInt "-01" = none := by
+  change decodeInt (String.mk ('-' :: ['0', '1'])) = none
+  rw [decodeInt_minus]
+  change (decodeNat "01").bind _ = none
+  rw [leadingZero]; rfl
+example : decodeInt "+1" = none := by decide
+example : decodeInt " 1" = none := by decide
+example : decodeInt "1\n" = none := by decide
+example : decodeInt "1.0" = none := by decide
+example : decodeInt "1e0" = none := by decide
+example : decodeInt "١" = none := by decide
+example : decodeInt "１" = none := by decide
+
+-- Executable controls above machine-number range; the arbitrary-size inverse is proved above.
+/-- info: "18446744073709551616" -/
+#guard_msgs in
+#eval encodeNat 18446744073709551616
+/-- info: some 18446744073709551616 -/
+#guard_msgs in
+#eval decodeNat "18446744073709551616"
+/-- info: "-115792089237316195423570985008687907853269984665640564039457584007913129639936" -/
+#guard_msgs in
+#eval encodeInt (-115792089237316195423570985008687907853269984665640564039457584007913129639936)
+/-- info: some (-115792089237316195423570985008687907853269984665640564039457584007913129639936) -/
+#guard_msgs in
+#eval decodeInt "-115792089237316195423570985008687907853269984665640564039457584007913129639936"
+
+end Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.HexWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.HexWire
+
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  decodeBytes_iff s bs
+example : encodeBytes [] = "0x" := rfl
+example : decodeBytes "0x" = some [] := rfl
+example : encodeBytes [0, 1, 15, 16, 255, 0] = "0x00010f10ff00" := rfl
+example : decodeBytes "0x00010f10ff00" = some [0, 1, 15, 16, 255, 0] := rfl
+example : encodeBytes [0, 1] ≠ encodeBytes [1] := by decide
+example : encodeBytes [1, 0] ≠ encodeBytes [0, 1] := by decide
+example : decodeBytes "" = none := rfl
+example : decodeBytes "00" = none := rfl
+example : decodeBytes "0X00" = none := rfl
+example : decodeBytes "0x0" = none := rfl
+example : decodeBytes "0x000" = none := rfl
+example : decodeBytes "0xFF" = none := rfl
+example : decodeBytes "0xfF" = none := rfl
+example : decodeBytes "0xgg" = none := rfl
+example : decodeBytes "0x00 " = none := rfl
+example : decodeBytes " 0x00" = none := rfl
+example : decodeBytes "0x00\n" = none := rfl
+example : decodeBytes "0x-1" = none := rfl
+example : decodeBytes "0xＦＦ" = none := rfl
+
+-- Executable exhaustive alphabet control; the arbitrary-list theorem above is kernel checked.
+/-- info: true -/
+#guard_msgs in
+#eval let bytes := (List.range 256).map UInt8.ofNat
+      decodeBytes (encodeBytes bytes) == some bytes
+
+end Solidity.Examples.DifferentialObservationV2.HexWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.JsonAtomControls
+open Solidity.Tools.DifferentialObservationV2.Codec.JsonWire
+
+example (n : Nat) : decodeNat (encodeNat n) = some n := decodeNat_encode n
+example (z : Int) : decodeInt (encodeInt z) = some z := decodeInt_encode z
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (j : Lean.Json) (n : Nat) : decodeNat j = some n ↔ encodeNat n = j := decodeNat_iff j n
+example (j : Lean.Json) (z : Int) : decodeInt j = some z ↔ encodeInt z = j := decodeInt_iff j z
+example (j : Lean.Json) (bs : List UInt8) : decodeBytes j = some bs ↔ encodeBytes bs = j :=
+  decodeBytes_iff j bs
+example (xs : List Int) : decodeArray decodeInt (encodeArray encodeInt xs) = some xs :=
+  decodeArray_encode _ _ decodeInt_encode xs
+example (xs : List (List UInt8)) : decodeArray decodeBytes (encodeArray encodeBytes xs) = some xs :=
+  decodeArray_encode _ _ decodeBytes_encode xs
+
+-- JSON numbers never substitute for the prescribed decimal/hex strings.
+example : decodeNat (.num 1) = none := rfl
+example : decodeInt (.num 1) = none := rfl
+example : decodeBytes (.num 0) = none := rfl
+example : decodeInt (.bool true) = none := rfl
+example : decodeNat .null = none := rfl
+example : decodeBytes (.arr #[]) = none := rfl
+example : decodeBytes (.str "0x00ff00") = some [0, 255, 0] := rfl
+example : decodeBytes (.str "0xFF") = none := rfl
+example : decodeArray decodeBytes (.str "0x") = none := rfl
+-- Arrays retain duplicates and reject a malformed middle element without skipping it.
+example : encodeArray encodeBytes [[0], [255], [0]] =
+    .arr #[.str "0x00", .str "0xff", .str "0x00"] := rfl
+example : decodeArray decodeBytes (.arr #[.str "0x00", .str "0xff", .str "0x00"]) =
+    some [[0], [255], [0]] := rfl
+example : decodeArray decodeBytes (.arr #[.str "0x00", .num 1, .str "0xff"]) = none := rfl
+
+/-- info: none -/
+#guard_msgs in
+#eval decodeNat (.str "01")
+/-- info: none -/
+#guard_msgs in
+#eval decodeInt (.str "-0")
+/-- info: some 18446744073709551616 -/
+#guard_msgs in
+#eval decodeNat (.str "18446744073709551616")
+
+end Solidity.Examples.DifferentialObservationV2.JsonAtomControls
+
+namespace Solidity.Examples.DifferentialObservationV2
+open Solidity.Tools.DifferentialObservationV2
+
+private def bumpCall : RegularCallSpec C := ⟨[], "bump", bump⟩
+private def revertCall : RegularCallSpec C := ⟨[], "write-revert", writeRevert⟩
+private def payloadCall : RegularCallSpec C := ⟨[], "payload", payload⟩
+private def exhaustedCall : RegularCallSpec C := ⟨[], "exhausted", exhausted⟩
+private def twiceCaptured := captureRegularCalls initial [bumpCall, bumpCall]
+private def rollbackCaptured := captureRegularCalls initial [bumpCall, revertCall, bumpCall]
+private def stoppedCaptured := captureRegularCalls initial [bumpCall, exhaustedCall, bumpCall]
+
+example (C : Contract) (s : State C []) (calls : List (RegularCallSpec C)) :
+    FaithfulRegularTrace s calls (captureRegularCalls s calls) := captureRegularCalls_faithful s calls
+example (C : Contract) (s : State C []) (calls : List (RegularCallSpec C)) :
+    (captureRegularCalls s calls).reached.length + (captureRegularCalls s calls).remaining.length =
+      calls.length := captureRegularCalls_partition s calls
+example : (captureRegularCalls initial []).continuation = some initial := rfl
+example : twiceCaptured.reached.map (fun c => c.committed.map (fun s => readWord s ticks)) =
+    [some (.ok 1), some (.ok 2)] := rfl
+example : twiceCaptured.remaining = [] := rfl
+example : twiceCaptured.continuation.map (fun s => readWord s ticks) = some (.ok 2) := rfl
+-- A reverted update preserves the first committed update; the third call runs on that state.
+example : rollbackCaptured.reached.map (fun c => c.committed.map (fun s => readWord s ticks)) =
+    [some (.ok 1), some (.ok 1), some (.ok 2)] := rfl
+example : rollbackCaptured.continuation.map (fun s => readWord s ticks) = some (.ok 2) := rfl
+example : (captureRegularCalls initial [payloadCall, bumpCall]).continuation.map
+    (fun s => readWord s ticks) = some (.ok 1) := rfl
+example : (captureRegularCalls initial [payloadCall, bumpCall]).reached.head?.map
+    (fun c => Codec.encodeOutcome c.actual) = some (.error (.revertWith [0, 1, 255, 0])) := rfl
+-- Incomplete execution is recorded once and the exact successor remains unexecuted.
+example : stoppedCaptured.reached.length = 2 := rfl
+example : stoppedCaptured.remaining.map (·.identity) = ["bump"] := rfl
+example : stoppedCaptured.continuation = none := rfl
+example : stoppedCaptured.reached.head?.bind (fun c => c.committed.map (fun s => readWord s ticks)) =
+    some (.ok 1) := rfl
+example : (captureRegularCalls initial [exhaustedCall, bumpCall]).reached.length = 1 := rfl
+example : (captureRegularCalls initial [exhaustedCall, bumpCall]).remaining.map (·.identity) = ["bump"] := rfl
+
+end Solidity.Examples.DifferentialObservationV2

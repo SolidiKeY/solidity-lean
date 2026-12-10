@@ -2,6 +2,7 @@ import Solidity.Calculus.TermWk
 import Solidity.Calculus.Logic
 import Solidity.Calculus.RefInputs
 import Solidity.Calculus.Problem
+import Solidity.Frontend.Problems
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
@@ -144,10 +145,49 @@ theorem snapshot_readback (layout : Layout C) (σ : State C Inputs)
     Op0.eval, Op3.eval, Option.bind_eq_bind, Option.bind_some]
   exact copied_roots_readback layout σ.heap name symbol
 
+/-- Exact snapshot contents follow from the original initialized-reference domain.
+No separate reference-initialization, storage, range or distinctness premise is
+required; both complete copies are read from the same successfully saved state. -/
+theorem snapshot_exact (layout : Layout C) (σ : State C Inputs)
+    (h : holds σ (Fml.refInputs C Inputs)) :
+    ∃ (name symbol : HRef σ.H BytesRef) (saved : Storage C),
+      TEnv.get (.there (.there .here)) σ.env = some name ∧
+      TEnv.get (.there .here) σ.env = some symbol ∧
+      (snapshot layout).eval σ = some saved ∧
+      saved.find (SRef.ofRoot "name" layout.name) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) name) ∧
+      saved.find (SRef.ofRoot "symbol" layout.symbol) =
+        some (MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol) := by
+  obtain ⟨saved, hv⟩ := snapshot_total layout σ h
+  have hn : TEnv.get (.there (.there .here)) σ.env ≠ none := by
+    intro hn
+    simp [snapshot, Tm.eval, Op0.eval, Op2.eval, Op3.eval, hn] at hv
+  have hs : TEnv.get (.there .here) σ.env ≠ none := by
+    intro hs
+    simp [snapshot, Tm.eval, Op0.eval, Op2.eval, Op3.eval, hs] at hv
+  obtain ⟨name, hn⟩ := Option.ne_none_iff_exists'.mp hn
+  obtain ⟨symbol, hs⟩ := Option.ne_none_iff_exists'.mp hs
+  have hr := snapshot_readback layout σ name symbol hn hs
+  simp only [hv, Option.bind_eq_bind, Option.bind_some] at hr
+  refine ⟨name, symbol, saved, hn, hs, hv, ?_⟩
+  cases ha : saved.find (SRef.ofRoot "name" layout.name) <;>
+    cases hb : saved.find (SRef.ofRoot "symbol" layout.symbol) <;> simp_all
+
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
   .decl (.decl .nil (.fresh "u01InputStorage" 0) (.store (snapshot layout)))
     (.fresh "u01InputDecimals" 0) (.val (.pvV .here))
+
+/-- Ghost capture preserves the original global state and decimals and stores
+the exact evaluated snapshot. This is an update equation, not constructor admission. -/
+theorem ghostUpdate_capture (layout : Layout C) (σ : State C Inputs)
+    (saved : Storage C) (hs : (snapshot layout).eval σ = some saved) :
+    ((ghostUpdate layout).applyV σ).map (fun p =>
+      (p.1, p.2 (.val .uint) .here, p.2 .old (.there .here))) =
+      some (σ.globG, TEnv.get .here σ.env, saved) := by
+  simp only [ghostUpdate, Upd.applyV_eq_applyVM, Upd.applyVM, Rhs.eval,
+    hs, Option.bind_some]
+  rfl
 
 private def readUInt {Γ : Ctx} (store : Tm C Γ .st)
     (path : Tm C Γ (.path (.prim .uint))) : Tm C Γ (.val .uint) :=
@@ -203,5 +243,43 @@ def execution {Γout : Ctx} (layout : Layout C)
       (.modal .diamond weakened.2.2 .nil
         (postcondition layout (Idx.wk keepInput .here)
           (Idx.wk keepInput (.there .here)))))
+
+/-- The frozen constructor's named input context, innermost first. The producer
+must compare this with `ECtx.toNCtx` of the actual imported constructor, not the
+ordinary skipped row (whose parameter types have not been elaborated). -/
+def inputContext : NCtx :=
+  [(Var.ofName "_decimals", .val .uint), (Var.ofName "_symbol", .mem BytesRef),
+    (Var.ofName "_name", .mem BytesRef)]
+
+/-- Fail closed before `Problem.callPre`, whose ordinary name-resolution fallback
+is `tt`. These are domain checks only: source/compiler/fixture identity, actual
+constructor identity and the ordinary skipped report still require admission. -/
+def checkInputMetadata (f : SolcFun) (context : NCtx) : Except String Unit := do
+  unless f.name == "constructor" &&
+      f.sourceSignature == "constructor(string,string,uint8)" do
+    throw "U01 constructor signature mismatch"
+  unless f.tag == .skip && !f.payable do
+    throw "U01 constructor tag or payable mismatch"
+  unless f.params.map (·.1) == ["_name", "_symbol", "_decimals"] &&
+      context == inputContext do
+    throw "U01 constructor parameter context mismatch"
+  unless f.paramRanges == [("_decimals", 0, 255)] &&
+      f.elemRanges == [("_name", 0, 255, none), ("_symbol", 0, 255, none)] do
+    throw "U01 constructor decoder ranges mismatch"
+
+/-- Assemble the fixed closed recipe after checking its exact input metadata.
+This component does not declare or admit an obligation: the fixed declaration
+API must supply the actual imported call, capture and separately bound source
+identity. It accepts no replacement precondition, formula or input domain. -/
+def checkedFormula {Γout : Ctx} (layout : Layout C) (P : Prog C Inputs Γout)
+    (f : SolcFun) (context : NCtx) : Except String (Fml C []) := do
+  checkInputMetadata f context
+  let ranges := f.paramRanges.map fun (x, b) => (Var.ofName x, b)
+  let elems := f.elemRanges.map fun (x, b) => (Var.ofName x, b)
+  let pre : Fml C Inputs := Problem.callPre C inputContext false ranges false elems true
+  return .bind .diamond (Var.ofName "_name") (.mem BytesRef)
+    (.bind .diamond (Var.ofName "_symbol") (.mem BytesRef)
+      (.all (Var.ofName "_decimals") .uint
+        (.imp (Fml.refInputs C Inputs) (.imp pre (execution layout P)))))
 
 end Solidity.Frontend.AdditionalConstructorInitializationV1

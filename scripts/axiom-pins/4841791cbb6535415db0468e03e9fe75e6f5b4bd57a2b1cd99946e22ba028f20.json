@@ -227,5 +227,35 @@
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.word_mul_type": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_synth_factor": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_synth_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_check_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_capture_check_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_literal_ok": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_literal_error": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_capture_check_ok_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean:Solidity.UncheckedQuotRemProducerV2.membership_capture_check_range_error": [
+  "Quot.sound",
+  "propext"
  ]
 }
