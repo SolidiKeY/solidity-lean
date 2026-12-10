@@ -1037,7 +1037,7 @@ private theorem countSpec_mono (env : Environment) (lower upper : Nat) (task : T
   | ok tree =>
     have hu := derive_mono env lower upper task tree hle hd
     simpa only [countSpec, Except.map, hu, Except.ok.injEq, Option.map_eq_some_iff, hd] using h
-private abbrev Counted (env : Environment) (fuel : Nat) (task : Task) :=
+private def Counted (env : Environment) (fuel : Nat) (task : Task) :=
   { result : Except Error (Option Nat) // countSpec env fuel task = result }
 private structure Entry (env : Environment) where
   fuel : Nat
