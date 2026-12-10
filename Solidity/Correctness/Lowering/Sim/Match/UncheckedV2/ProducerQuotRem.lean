@@ -559,6 +559,72 @@ theorem signedNarrowCaptures_simulates {E : Source.Env} {R : List Source.STy} {M
       cases ran
       exact frame
 
+/-- The nonzero-guard remainder program inherits the frozen signed simulation
+at every supported width. Production selection remains a separate obligation. -/
+theorem signed_remainder_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (si : ι → Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (ti : ι → Idx Γ (.val .int)) (mapped : ∀ k, m.slot (si k) = ⟨.val .int, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (out : Idx Γ (.val .int))
+    (destMap : m.slot dest = ⟨.val .int, out⟩) (a b : ι) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readB : src.1.get (si b) = .int y hy)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid))) :
+    let run := fun n => (Source.execS G F n nps ph
+      (quotientBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) true dest (si a) (si b) h)
+      src.1).run (.nil, src.2)
+    let program : Prog C Γ Γ := .cons (panicStmt 0x12 (.binop .neB rfl rfl
+      (.simple (.local (ti b))) (.simple (.lit 0 (by decide)))))
+      (.cons (.assignLocal out (.binop .mod rfl rfl
+        (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ n post, program.runF n tgt = .ok post → FrameRel G F post.st) := by
+  let model : Prog C Γ Γ := (SignedQuotRem.operand bits valid true false (ti a) (ti b)).code.join
+    (.cons (.assignLocal out (SignedQuotRem.value bits valid true
+      (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil)
+  have base := signed_quotrem_simulates (R := R) (M := M) G F nps ph src tgt m
+    related glob frame bits valid si ti mapped dest out destMap true a b x y hx hy readA readB h model rfl
+  have same (n : Nat) := signed_remainder_runF tgt out (ti a) (ti b) n bits valid
+  refine ⟨?_, base.2.1, ?_, ?_⟩
+  · intro n done
+    rw [same]
+    exact base.1 n done
+  · intro n completed
+    rw [same] at completed ⊢
+    exact base.2.2.1 n completed
+  · intro n post ran
+    rw [same] at ran
+    change model.run tgt = .ok post at ran
+    dsimp only [model] at ran
+    rw [assignment_same_context] at ran
+    change ((SignedQuotRem.operand bits valid true false (ti a) (ti b)).run tgt).map
+      (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) = .ok post at ran
+    have family := integerFamily m src.1 tgt.env related (SignedWidthCasts.ty bits valid) si ti mapped
+    have arithmetic := SignedQuotRem.transport G {F with checked := false} 0 src tgt
+      bits valid true si ti family a b x y hx hy readA readB
+    simp only [Bool.false_eq_true, false_and, if_false] at arithmetic
+    by_cases zero : y = 0
+    · rw [if_pos zero] at arithmetic
+      rw [arithmetic.2] at ran
+      cases ran
+    · rw [if_neg zero] at arithmetic
+      rw [arithmetic.2.1] at ran
+      cases ran
+      exact frame
+
+#print axioms signed_remainder_simulates
+
 #print axioms signedNarrowCaptures_simulates
 
 #print axioms assignment_same_context
