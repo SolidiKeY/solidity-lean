@@ -1231,4 +1231,84 @@ theorem HeadVisit.try_clause_spines [FreshNames] {rs : Option (List String)} {sc
     wo.1.trans outer.1, wo.2.1.trans outer.2.1, Nat.le_trans outer.2.2.1 wo.2.2.1,
     wo.2.2.2.1, fun k x kept => origin_lift held outer.2.2.1 (wo.2.2.2.2 k x kept)⟩
 
+/-- A reached successful clause loop expands its actual direct or rewritten
+body, attributing every reached child guard to the clause sequence input. -/
+theorem ClauseHeadVisit.loop_body_spine [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {bodies outputs : List (List RawStmt)}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    (shape : (s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) = true)
+    {receipt : ClauseSpine rs sc names start bodies fl before memo outputs final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : ClauseHeadVisit receipt visit) :
+    let target := if LowerKernel.loopGuard s then LowerKernel.loopRewrite s else s
+    ((((lowerLoop rs target).run incoming).run sc).run pre).run m =
+      .ok ((((head, ah), outgoing), post), m') ∧
+    ∃ body kinds flags st bodyMemo,
+      st.1 = pre.1 ∧ bodyMemo = m ∧ pre.2 ≤ st.2 ∧
+      ∃ child : ListSpine rs sc names start (LowerKernel.loopBody target)
+          (entry incoming) pre m body kinds flags st bodyMemo,
+        ∀ xs, GuardVisit child xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x := by
+  induction seen with
+  | here prefixR tail seen => exact seen.loop_body_spine shape
+  | next prefixR seen ih =>
+    obtain ⟨actual, body, kinds, flags, st, bodyMemo, ctx, threaded, grows, child, origins⟩ := ih shape
+    obtain ⟨_ctx, grow, _cache⟩ := LoopCounter.lowerList_preserves_flags _ _ _ _ _ _ _ _ _ _ _ prefixR.run
+    have slots := Origins.lowerList_slot_origins_v2 _ _ _ _ _ _ _ _ _ _ _
+      names start prefixR.entry_floor prefixR.run
+    refine ⟨actual, body, kinds, flags, st, bodyMemo, ctx, threaded, grows, child, ?_⟩
+    intro xs reached x member
+    exact origin_lift slots grow (origins xs reached x member)
+
+/-- Actual try success and an actually reached clause-loop head expose its body
+and guard origins at the original parent caller, including reset/restoration. -/
+theorem HeadVisit.try_clause_loop_body [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {e : RawExpr} {g : String} {args : List RawExpr} {rets : List (RawTy × String)}
+    {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt}
+    {head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.tryCall e g args rets ok err code pnc other)
+      head ah incoming outgoing pre post m m'} (seen : HeadVisit receipt visit) :
+    ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run incoming).run sc).run pre).run m =
+      .ok ((((head, ah), outgoing), post), m') ∧
+    ∃ ok' err' pnc' other' flags,
+      head = RawStmt.tryCall e g args rets ok' err' code pnc' other' ∧ ah = [] ∧
+      outgoing = (if incoming.inLoop then incoming else flags) ∧
+      (incoming.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      ∃ child : ClauseSpine rs sc names start [ok, err, pnc, other]
+          (if incoming.inLoop then ({} : LoopFlags) else incoming) pre m
+          [ok', err', pnc', other'] flags post m',
+        ∀ {s out kinds f f' st st' hm hm'}
+          (shape : (s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) = true)
+          {headR : SpineHead rs sc names start s out kinds f f' st st' hm hm'}
+          (_nested : ClauseHeadVisit child headR),
+          let target := if LowerKernel.loopGuard s then LowerKernel.loopRewrite s else s
+          ((((lowerLoop rs target).run f).run sc).run st).run hm =
+            .ok ((((out, kinds), f'), st'), hm') ∧
+          ∃ body bodyKinds bodyFlags bodyState bodyMemo,
+            bodyState.1 = st.1 ∧ bodyMemo = hm ∧ st.2 ≤ bodyState.2 ∧
+            ∃ expanded : ListSpine rs sc names start (LowerKernel.loopBody target)
+                (entry f) st hm body bodyKinds bodyFlags bodyState bodyMemo,
+              ∀ xs, GuardVisit expanded xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x := by
+  obtain ⟨actual, ok', err', pnc', other', flags, headShape, metadata, restored, allowed, child, _worlds⟩ :=
+    seen.try_clause_spines
+  have outer := seen.incoming_world
+  have held : ∀ k x, selected k (if incoming.inLoop then ({} : LoopFlags) else incoming) = some x →
+      ReservedOrigin fl before.2 names x := by
+    intro k x kept
+    cases mode : incoming.inLoop with
+    | false => exact outer.2.2.2.2 k x (by simpa only [mode, Bool.false_eq_true, ↓reduceIte] using kept)
+    | true => cases k <;> simp [mode, selected] at kept
+  refine ⟨actual, ok', err', pnc', other', flags, headShape, metadata, restored, allowed, child, ?_⟩
+  intro s out kinds f f' st st' hm hm' shape headR nested
+  obtain ⟨loopRun, body, bodyKinds, bodyFlags, bodyState, bodyMemo, ctx, threaded, grows, expanded, origins⟩ :=
+    nested.loop_body_spine shape
+  refine ⟨loopRun, body, bodyKinds, bodyFlags, bodyState, bodyMemo, ctx, threaded, grows, expanded, ?_⟩
+  intro xs reached x member
+  exact origin_lift held outer.2.2.1 (origins xs reached x member)
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
