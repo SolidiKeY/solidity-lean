@@ -41,6 +41,7 @@ opAssign, and the calls `#bytesIndex`, `#sliceIndex`, `#sliceAt`,
 `#sliceLength`, `#sliceDecode`, `#sliceCopy`, `#array`), by the folded head.
 `hoistWith_above_of_call`: `hoistWith` keeps a floor at every record whose
 fields do, given only its general call arm.
+Producer arms so far: `elabCtor_above`, `extDispatch_above` (`ProdFloors`).
 Not yet: `hoistWith`'s general call arm, `elabStmt1With`,
 `elabCallRetCore` and the other large arms, so no fact about `hoist`,
 `elabStmtP` or `elabCallRet` follows yet.
@@ -823,6 +824,40 @@ theorem hoistWith_above_of_call [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Ho
     | tuple ts => exact hoistWith_tuple_above C n rc hr e ts he
     | assign l r => exact hoistWith_assign_above C n rc hr e l r he
     | opAssign op l r => exact hoistWith_opAssign_above C n rc hr e op l r he
+
+/-- The floors of a producer record's fields. -/
+structure ProdFloors [FreshNames] (n : Nat) (pr : PanicProducerRec C) : Prop where
+  extDispatch : ∀ a b c d e f g h, Above n (pr.extDispatch a b c d e f g h)
+  elabStmtsP : ∀ a, Above n (pr.elabStmtsP a)
+  elabScope : ∀ a b, Above n (pr.elabScope a b)
+  elabCallRet : ∀ a b c d e f g h, Above n (pr.elabCallRet a b c d e f g h)
+
+-- The floors a producer arm may call (`hp`, `C`, `n` are the theorem's).
+set_option hygiene false in
+local macro "prod_haves" : tactic => `(tactic| (
+  have k1 := hp.extDispatch; have k2 := hp.elabStmtsP; have k3 := hp.elabScope
+  have k4 := hp.elabCallRet
+  have k12 := captureExpr_above C n; have k13 := captureAs_above C n
+  have k14 := captureRef_above C n; have k15 := synthM_above C n; have k16 := checkIn_above C n
+  have k17 := narrowCapture_above C n; have k18 := castCapture_above C n
+  have k19 := simpleOf_above C n; have k20 := forceArg_above C n; have k21 := declare_above C n
+  have k22 := narrowCheck_above C n; have k23 := afterCapture_above n
+  have k29 := declareShape_above n))
+
+theorem extCallStmt_above [FreshNames] (n : Nat) (r : RawExpr) (g : String) (as : List RawExpr)
+    (rs : List String) (res : Option (Var × PrimTy)) : Above n (extCallStmt r g as rs res) := by
+  unfold extCallStmt; above_auto
+theorem elabCtor_above [FreshNames] (n : Nat) (pr : PanicProducerRec C) (hp : ProdFloors C n pr)
+    (args : List RawExpr) : Above n (elabCtorWith C pr args) := by
+  prod_haves; unfold elabCtorWith; above_auto
+theorem extDispatch_above [FreshNames] (n : Nat) (br : List RawStmt → ElabM (SProg C))
+    (k1 : ∀ ss, Above n (br ss)) (h ty : String) (ps rs : List String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool) :
+    Above n (extDispatchWith C br h ty ps rs args res w rn) := by
+  have k13 := captureAs_above C n; have k16 := checkIn_above C n; have k21 := declare_above C n
+  have k2 := extCallStmt_above n
+  unfold extDispatchWith; above_auto
+
 end Floors
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
