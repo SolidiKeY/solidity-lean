@@ -370,3 +370,10 @@ theorem caller_empty_branch_controls (C : Contract) :
     FrameExecution.LiteralSeed.arbitrary_local_true_control C⟩
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+
+
+/-- info: 'Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.finite_exit_seed_authority_obstruction
