@@ -174,8 +174,8 @@ theorem compose_raw_pay_failure (why : AssumptionV2.Halt E) (after : SrcState E 
   refine ⟨result.1, ?_, sendT_st σ pv addr amt⟩
   rw [send_runR, send_eq, ir, ia]; rfl
 
-/-- A raw failing pay callback and successful payment successor are distinct.
-The successor's success follows from individual receiver/amount/address steps;
+/-- A raw failing pay callback and normally returning payment successor are distinct.
+The successor's normal return follows from individual receiver/amount/address steps;
 a same-record delegation equation cannot be assumed without transport. -/
 theorem separating_raw_pay (why : AssumptionV2.Halt E) (failed : SrcState E Γ)
     (x : Address) (w : Word) (middle after : SrcState E Γ)
