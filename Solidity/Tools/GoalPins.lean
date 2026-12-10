@@ -625,19 +625,19 @@ def save (env : Environment) (fuel : Nat) (task : Task) (value : Certified env f
 private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
     (visit : (task : Task) → m (Certified env fuel task)) (tasks : List Task) :
     m { output : Except Error (List Tree) //
-      collect (tasks.map (derive env fuel)) = output } := do
+      collect (tasks.map (derive env fuel)) = output } :=
   match tasks with
-  | [] => return ⟨.ok [], rfl⟩
+  | [] => pure ⟨.ok [], rfl⟩
   | t :: ts =>
-    let a ← visit t
+    (visit t) >>= fun a =>
     match ha : a.val with
     | .error err =>
-      return ⟨.error err, by
+      pure ⟨.error err, by
         exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
           (a.property.trans ha)⟩
     | .ok tree =>
-      let b ← collectCertified env fuel visit ts
-      return ⟨b.val.map (tree :: ·), by
+      (collectCertified env fuel visit ts) >>= fun b =>
+      pure ⟨b.val.map (tree :: ·), by
         exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
           (a.property.trans ha)).trans
           (congrArg (Except.map (tree :: ·)) b.property)⟩
@@ -647,8 +647,7 @@ private def deriveCached {σ : Type} (env : Environment)
       { r : Except Error (Label × List Task) // step env fuel task = r }) :
     (fuel : Nat) → (task : Task) → StateM σ (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
-  | fuel + 1, task => do
-    let state ← get
+  | fuel + 1, task => get >>= fun state => do
     if let some value := lookup env (fuel + 1) task (readCache state) then return value
     let next ← nextStep fuel task
     let value ← match h : next.val with
