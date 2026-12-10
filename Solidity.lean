@@ -3058,6 +3058,7 @@ import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
+import Solidity.Finish.Calculus
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
@@ -3615,6 +3616,7 @@ import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
+import Solidity.Goals.Verifier
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge
