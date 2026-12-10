@@ -4597,6 +4597,7 @@ import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.MeasureV3.StructLiterals
+import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
