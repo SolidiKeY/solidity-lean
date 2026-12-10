@@ -1,3 +1,5 @@
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryWrites
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation

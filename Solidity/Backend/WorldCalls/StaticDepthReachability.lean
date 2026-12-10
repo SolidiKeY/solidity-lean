@@ -3,6 +3,9 @@ import Solidity.Source.HorizonFuel
 /-!
 Reachability prerequisite for `Solidity.Goals.soundnessRedTeam` (H8154).
 The witness uses the unchanged Source evaluator, not an EVM correspondence.
+Partial model-admission checkpoint (H9814): the witness is an intrinsically typed
+Source program, not proved to be an image of the frontend `elaborate`. It makes no
+frontend claim and does not discharge the admitted-program reachability goal.
 A non-view fallback calls a view interface at its own address. The interface
 function is absent from the implementation, so dispatch enters fallback again.
 At the depth boundary, catch attempts a nonzero-value send. The catch

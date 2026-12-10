@@ -42,6 +42,42 @@ theorem raw_callee_lowering [FreshNames] (rem : Bool) (dest left right : String)
   rfl
 
 
+/-- Actual renaming retains the opaque expression traversal and the full snapshot. -/
+theorem raw_rename [FreshNames] (ρ : List (String × String)) (rem : Bool)
+    (dest left right : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    renameStmts ρ (raw rem dest left right) sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+  simp only [raw, renameStmts_unchecked, renameStmts_leaf _ _ (.assign _ _) rfl,
+    renameStmts_nil, pure_bind]
+  rfl
+/-- The actual renamed expressions pass through the next two callee lowering stages. -/
+theorem raw_renamed_callee_lowering [FreshNames] (ρ : List (String × String))
+    (rem : Bool) (dest left right : String) (rs : List String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (do let body ← renameStmts ρ (raw rem dest left right)
+        let body ← lowerLoops (some rs) body
+        ElabM.lift (lowerReturns rs body)) sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+  have leaf := lowerReturns_leaf (r := rs) (ss := [])
+    (.assign ((RawExpr.name dest).rename ρ)
+      ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)) rfl
+  have lowered : lowerLoops (some rs)
+      [.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]] sc st memo =
+      .ok (([.unchecked [.assign ((RawExpr.name dest).rename ρ)
+        ((RawExpr.binop (if rem then .mod else .div) (.name left) (.name right)).rename ρ)]], st), memo) := by
+    simp only [lowerLoops, LowerKernel.fixed.1, LowerKernel.listStep, LowerKernel.fixed.2.1,
+      LowerKernel.stmtStep, LowerKernel.stmtOutside, LowerKernel.stmtInside]
+    rfl
+  simp [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, StateT.lift, raw_rename,
+    lowered, ElabM.lift, lowerReturns_unchecked, leaf, lowerReturns_nil]
+  rfl
+
+#print axioms raw_rename
+#print axioms raw_renamed_callee_lowering
+
 #print axioms raw_lower
 #print axioms raw_lower_returns
 #print axioms raw_callee_lowering

@@ -10,6 +10,60 @@ namespace Solidity.UncheckedQuotRemProducerV2
 variable (C : Contract) [FreshNames]
 /- Closed widening-tree computation laws. These retain actual enum, checking and
 freshness branches; they do not establish signed quotient public receipts. -/
+/- Shared implementations; signed and unsigned declarations only discharge selection facts. -/
+private theorem castCapture_name_shared (f : String) (p : PrimTy)
+    (hc : castTy? f = some (p,256)) (Γ : ECtx) (a : String) (n k : Nat)
+    (rows : List (String × Nat)) (hn : n ≤ 256)
+    (ha : Semantics.lookupBy a Γ = some (.val p n rows))
+    (ia : Idx Γ.toNCtx.ctx (.val p))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val p))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val p) = .ok ia)
+    (sc : ElabScope) (memo : CallMemo) :
+    castCapture C f (.name a) sc (Γ, k) memo = (do
+      checkFresh C Γ (toString (Var.fresh "se" k))
+      pure ((([SStmt.of Γ.toNCtx (.declLocal p (.fresh "se" k)
+        (some (.simple (.local ia))))], .name (toString (Var.fresh "se" k))),
+        ((toString (Var.fresh "se" k), .val p 256) :: Γ, k + 1)), memo))  := by
+  rw [castCapture_run]
+  have ht := raw_name_type C Γ a p n rows ha
+  have hi := name_check C Γ.toNCtx a p ia hta hia
+  simp only [hc, ht, RawExpr.litVal?, Bool.and_true, beq_self_eq_true, hn, decide_true,
+    ↓reduceIte, bind, Except.bind, pure, Except.pure, hi]
+
+private theorem hoistDepth_name_conversion_shared (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
+    (f a : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (sel : ElabAgree.Conversion.select C sc f [.name a] =
+      match Semantics.lookupBy f C.enums with
+      | some members => some (.enum members.length)
+      | none => some .cast) :
+    hoistDepth C stmt (depth + 2) (.call f [.name a]) sc st memo =
+      (match Semantics.lookupBy f C.enums with
+      | some members => enumCapture C members.length (.name a)
+      | none => castCapture C f (.name a)) sc st memo := by
+  have finish (act : ElabM (SProg C × RawExpr)) :
+      (act >>= fun x => pure (x.1, x.2)) sc st memo = act sc st memo := by
+    cases h : act sc st memo with
+    | error e =>
+      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+        StateT.pure, Except.bind, Except.pure, h]
+    | ok out =>
+      rcases out with ⟨⟨⟨P, e⟩, st'⟩, m⟩
+      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+        StateT.pure, Except.bind, Except.pure, h]
+  have leaf : hoistDepth C stmt (depth + 1) (.name a) = pure ([], .name a) := rfl
+  cases he : Semantics.lookupBy f C.enums with
+  | none =>
+    rw [he] at sel
+    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo f (.name a) .cast sel]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
+    exact finish _
+  | some members =>
+    rw [he] at sel
+    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo f (.name a)
+      (.enum members.length) sel]
+    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
+    exact finish _
+
 /-- Named signed widening retains the actual freshness refusal and full result. -/
 theorem castCapture_int_name (Γ : ECtx) (a : String) (n k : Nat)
     (rows : List (String × Nat)) (hn : n ≤ 256)
@@ -23,12 +77,8 @@ theorem castCapture_int_name (Γ : ECtx) (a : String) (n k : Nat)
       pure ((([SStmt.of Γ.toNCtx (.declLocal .int (.fresh "se" k)
         (some (.simple (.local ia))))], .name (toString (Var.fresh "se" k))),
         ((toString (Var.fresh "se" k), .val .int 256) :: Γ, k + 1)), memo)) := by
-  rw [castCapture_run]
-  have hc : castTy? "int" = some (.int, 256) := signed_cast_type 256 (by decide)
-  have ht := raw_name_type C Γ a .int n rows ha
-  have hi := name_check C Γ.toNCtx a .int ia hta hia
-  simp only [hc, ht, RawExpr.litVal?, Bool.and_true, beq_self_eq_true, hn, decide_true,
-    ↓reduceIte, bind, Except.bind, pure, Except.pure, hi]
+  exact castCapture_name_shared C "int" .int (signed_cast_type 256 (by decide))
+    Γ a n k rows hn ha ia hta hia sc memo
 /-- At every positive argument depth the name is transparent; actual enum priority remains. -/
 theorem hoistDepth_int_name (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
     (a : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -36,30 +86,8 @@ theorem hoistDepth_int_name (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
       (match Semantics.lookupBy "int" C.enums with
       | some members => enumCapture C members.length (.name a)
       | none => castCapture C "int" (.name a)) sc st memo := by
-  have finish (act : ElabM (SProg C × RawExpr)) :
-      (act >>= fun x => pure (x.1, x.2)) sc st memo = act sc st memo := by
-    cases h : act sc st memo with
-    | error e =>
-      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-        StateT.pure, Except.bind, Except.pure, h]
-    | ok out =>
-      rcases out with ⟨⟨⟨P, e⟩, st'⟩, m⟩
-      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-        StateT.pure, Except.bind, Except.pure, h]
-  have leaf : hoistDepth C stmt (depth + 1) (.name a) = pure ([], .name a) := rfl
-  have sel := select_int C sc (.name a)
-  cases he : Semantics.lookupBy "int" C.enums with
-  | none =>
-    rw [he] at sel
-    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "int" (.name a) .cast sel]
-    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
-    exact finish _
-  | some members =>
-    rw [he] at sel
-    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "int" (.name a)
-      (.enum members.length) sel]
-    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
-    exact finish _
+  exact hoistDepth_name_conversion_shared C stmt depth "int" a sc st memo
+    (select_int C sc (.name a))
 /-- A signed local cannot supply the actual unsigned enum operand check. -/
 theorem int_name_uint_error (Γ : NCtx) (a : String)
     (ia : Idx Γ.ctx (.val .int))
@@ -1051,7 +1079,6 @@ private theorem castCapture_uint_name (C : Contract) [FreshNames] (Γ : ECtx) (a
       pure ((([SStmt.of Γ.toNCtx (.declLocal .uint (.fresh "se" k)
         (some (.simple (.local ia))))], .name (toString (Var.fresh "se" k))),
         ((toString (Var.fresh "se" k), .val .uint 256) :: Γ, k + 1)), memo)) := by
-  rw [castCapture_run]
   have hc : castTy? "uint" = some (.uint, 256) := by
     change castTy? ⟨['u','i','n','t']⟩ = _
     unfold castTy? narrowTy?
@@ -1061,10 +1088,7 @@ private theorem castCapture_uint_name (C : Contract) [FreshNames] (Γ : ECtx) (a
       decide_true, if_true, Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk]
     rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.toNat?_mk]
     decide +kernel
-  have ht := raw_name_type C Γ a .uint n rows ha
-  have hi := name_check C Γ.toNCtx a .uint ia hta hia
-  simp only [hc, ht, RawExpr.litVal?, Bool.and_true, beq_self_eq_true, hn, decide_true,
-    ↓reduceIte, bind, Except.bind, pure, Except.pure, hi]
+  exact castCapture_name_shared C "uint" .uint hc Γ a n k rows hn ha ia hta hia sc memo
 /-- At every positive argument depth the name is transparent; actual enum priority remains. -/
 private theorem hoistDepth_uint_name (C : Contract) [FreshNames] (stmt : RawStmt → ElabM (SProg C)) (depth : Nat)
     (a : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -1072,30 +1096,8 @@ private theorem hoistDepth_uint_name (C : Contract) [FreshNames] (stmt : RawStmt
       (match Semantics.lookupBy "uint" C.enums with
       | some members => enumCapture C members.length (.name a)
       | none => castCapture C "uint" (.name a)) sc st memo := by
-  have finish (act : ElabM (SProg C × RawExpr)) :
-      (act >>= fun x => pure (x.1, x.2)) sc st memo = act sc st memo := by
-    cases h : act sc st memo with
-    | error e =>
-      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-        StateT.pure, Except.bind, Except.pure, h]
-    | ok out =>
-      rcases out with ⟨⟨⟨P, e⟩, st'⟩, m⟩
-      simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-        StateT.pure, Except.bind, Except.pure, h]
-  have leaf : hoistDepth C stmt (depth + 1) (.name a) = pure ([], .name a) := rfl
-  have sel := select_uint C sc (.name a)
-  cases he : Semantics.lookupBy "uint" C.enums with
-  | none =>
-    rw [he] at sel
-    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "uint" (.name a) .cast sel]
-    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
-    exact finish _
-  | some members =>
-    rw [he] at sel
-    rw [hoistDepth_conversion C stmt (depth + 1) sc st memo "uint" (.name a)
-      (.enum members.length) sel]
-    simp only [leaf, pure_bind, ElabAgree.Conversion.Arm.capture, he, List.nil_append]
-    exact finish _
+  exact hoistDepth_name_conversion_shared C stmt depth "uint" a sc st memo
+    (select_uint C sc (.name a))
 private theorem hoist_uint_name (C : Contract) [FreshNames]
     (stmt : RawStmt → ElabM (SProg C)) (a : String)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
