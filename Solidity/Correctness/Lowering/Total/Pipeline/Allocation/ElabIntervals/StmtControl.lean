@@ -110,7 +110,7 @@ private theorem optionMap_above {α β : Type} (n : Nat) (f : α → ElabM β)
 
 -- Local proof steps use the public framework; no alternate callback record.
 set_option hygiene false in
-local macro "control_step" : tactic => `(tactic| first
+local macro "control_step" listFloor:ident optionFloor:ident : tactic => `(tactic| first
   | with_reducible exact above_pure _ _
   | with_reducible exact above_throw _ _
   | with_reducible exact nctx_above _
@@ -119,28 +119,29 @@ local macro "control_step" : tactic => `(tactic| first
   | with_reducible apply hQ
   | with_reducible apply hScope
   | with_reducible apply hBranch
-  | with_reducible apply listMap_above
-  | with_reducible apply optionMap_above
+  | with_reducible apply $listFloor
+  | with_reducible apply $optionFloor
   | with_reducible apply above_withReader
   | with_reducible refine above_read fun sc => ?_
   | with_reducible apply above_bind
   | (with_reducible intro _; try dsimp only)
   | split
   | dsimp only)
-local macro "control_auto" : tactic => `(tactic| repeat (any_goals control_step))
+local macro "control_auto" listFloor:ident optionFloor:ident : tactic =>
+  `(tactic| repeat (any_goals (control_step $listFloor $optionFloor)))
 
 /-- Assertion covers both ordinary and retained failure-data frames. -/
 theorem assert_above (n : Nat) (rc : ElabRec C) (e : RawExpr) :
     Above n (elabStmt1With C rc (.assert e)) := by
   unfold elabStmt1With
-  control_auto
+  control_auto listMap_above optionMap_above
 
 /-- Checked blocks include same-mode nesting and different-mode refusal. -/
 theorem checked_above (n : Nat) (rc : ElabRec C)
     (hBranch : ∀ ss, Above n (rc.elabBranch ss)) (o : OFMode) (ss : List RawStmt) :
     Above n (elabStmt1With C rc (.checked o ss)) := by
   unfold elabStmt1With
-  control_auto
+  control_auto listMap_above optionMap_above
 
 /-- Every internal-loop alternative, including malformed annotations, preserves
 its floor when the three callbacks preserve it universally. No successful-run
@@ -152,6 +153,6 @@ theorem loop_above (n : Nat) (rc : ElabRec C)
     (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) :
     Above n (elabStmt1With C rc (.loop a c ss)) := by
   unfold elabStmt1With
-  control_auto
+  control_auto listMap_above optionMap_above
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtControl
