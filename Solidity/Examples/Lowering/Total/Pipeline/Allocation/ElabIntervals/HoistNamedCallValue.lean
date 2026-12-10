@@ -76,4 +76,36 @@ private def refused (ty error : String) : Bool :=
 #guard refused "function()returns(uint,uint)" "fp(…) returns one value where a value stands"
 #guard refused "function()returns(mystery)" "fp(…) returns a mystery, not a value type"
 
+-- Check the exported branch API and reject nonstandard transitive axioms.
+-- These reports concern the branch lemmas, not the parent whole-run goal.
+#print axioms namedValue_memory_eq
+#print axioms namedValue_scalar_eq
+#print axioms namedDecision_typed_run
+#print axioms namedDecision_untyped_run
+#print axioms namedValue_memory_above
+#print axioms scalarTail_above
+#print axioms namedValue_no_parts
+#print axioms namedValue_wrong_arity
+#print axioms namedValue_nonvalue
+#print axioms namedDecision_memory_floor
+#print axioms namedDecision_scalar_floor
+
+open Lean Elab Command in
+run_elab do
+  for target in [``namedValue_memory_eq,
+      ``namedValue_scalar_eq,
+      ``namedDecision_typed_run,
+      ``namedDecision_untyped_run,
+      ``namedValue_memory_above,
+      ``scalarTail_above,
+      ``namedValue_no_parts,
+      ``namedValue_wrong_arity,
+      ``namedValue_nonvalue,
+      ``namedDecision_memory_floor,
+      ``namedDecision_scalar_floor] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
