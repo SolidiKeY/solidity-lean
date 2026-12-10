@@ -1,0 +1,88 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfConversion
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup
+/-!
+Declaration inventory of the Capture family (`captureExpr`), by what each headline theorem
+takes as a premise. It records proof status only: it proves nothing, releases no consumer, and
+a listed name that stops existing breaks this file once the generated roots include it.
+
+**Run-derived**: the hypotheses are the successful run (or none), a syntactic shape of the
+expression, the input `RetainedContext` and the `ErasedWitness`/`RetainedRows` of the *input*
+binding. A conclusion may be a Source refusal or a both-verdict disjunction.
+
+**Selection-conditional**: additionally a premise about the input binding or its Source
+declaration: the intrinsically selected slot (`lookupTy`), the raw lookup, a prefix miss, a
+marker classification, a map-free flag, or the Source `lookupPath` of a nominal type.
+
+**Child-conditional**: child synthesis (`synth`), Source child inference (`ExprX`,
+`Typed.infer`, `inferTy`) or the output rows are premises; composition lemmas for a caller.
+
+**Unfinished** (no theorem in this family):
+* Source child inference from `synth` success for an arbitrary expression. Names, literals,
+  rational trees and `x[0]` have it under the classes above; member access, mapping and
+  non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
+  other SuccessfulExpr families, and that composition is not assembled here.
+* A name that resolves outside the locals (state variable, constant, function, enum member).
+* Selection premises are not derived from the run: parsed and raw spellings can select
+  different slots, and no theorem covers every successful name capture at once.
+* The `ErasedWitness` and `RetainedRows` of the initial context are inputs, not derived from a
+  decoded declaration list.
+* Evaluation of a captured rational initializer against the Source rational value.
+* A reference declared at a type or location other than its initializer's own has only the
+  child-conditional outcomes with both guards as premises; no run derives them.
+* Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
+  function-typed components beyond a supplied witness; `x[0]` children are depth two only.
+* `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family (H3366).
+-/
+namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
+open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+/-! Run-derived: every run, literal and rational passthrough, scalar heads, `x[0]`. -/
+#check @captureExpr_success
+#check @capture_literal_eq
+#check @capture_bool_eq
+#check @capture_num_source
+#check @capture_neg_num_source
+#check @capture_rational_source
+#check @capture_rational_correspondence
+#check @capture_scalar_head_retained
+#check @capture_scalar_conditional_eq
+#check @capture_tuple_refused
+#check @capture_nested_array_accepted
+#check @capture_mem_nested_array_accepted
+#check @capture_fixed_nested_accepted
+#check @capture_mem_fixed_nested_accepted
+#check @capture_scalar_array_accepted
+/-! Selection-conditional: names at depth, references, nominal heads. -/
+#check @capture_fresh_name_kept
+#check @capture_scalar_name_retained
+#check @capture_scalar_name_conversion
+#check @capture_scalar_lookup_conversion
+#check @capture_scalar_initializer_conversion
+#check @capture_reference_selected_context
+#check @storage_prefix_correspondence
+#check @capture_memory_prefix
+#check @capture_mem_selected_mapping_eq
+#check @capture_contract_head_context
+#check @capture_udvt_head_context
+#check @capture_udvt_conditional
+#check @capture_erased_name
+/-! Child-conditional: synthesis, Source child inference or output rows are premises. -/
+#check @capture_guarded_value_success
+#check @capture_guarded_scalar_success
+#check @scalar_retained_context_outcome
+#check @storage_retained_context_outcome
+#check @memory_retained_context_outcome
+#check @storage_self_context_outcome
+#check @memory_self_context_outcome
+#check @scalar_conversion_context_outcome
+#check @enum_context_outcome
+#check @function_context_outcome
+#check @capture_erased_scalar
+#check @capture_wrap_v2
+#check @capture_unwrap_v2
+/-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
+#check @hoist_scalar_array_tuple_context
+end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
