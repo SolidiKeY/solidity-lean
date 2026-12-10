@@ -34,6 +34,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Goals/BytesEndpoint.lean` | [bxa-bytes-endpoint-goal.md](roadmap.d/bxa-bytes-endpoint-goal.md) |  |
 | `Backend/Passes/Bytes/FullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
 | `Examples/Backend/BytesFullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ProducedExit.lean`, `Examples/Backend/BytesFullMachine/ProducedExit.lean` | [bxa-fm-produced-exit.md](roadmap.d/bxa-fm-produced-exit.md) |  |
 | `Backend/Passes/Bytes/FullMachine/SymbolicStorage.lean`, `Examples/Backend/BytesFullMachine/SymbolicStorage.lean` | [bxa-fm-symbolic-storage.md](roadmap.d/bxa-fm-symbolic-storage.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
 | `Examples/Backend/BytesFullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
