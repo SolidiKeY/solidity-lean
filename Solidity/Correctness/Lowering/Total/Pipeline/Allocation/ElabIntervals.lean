@@ -42,8 +42,8 @@ opAssign, and the calls `#bytesIndex`, `#sliceIndex`, `#sliceAt`,
 `hoistWith_general_above`: the general call arm (builtins, casts, `abi.*`,
 hashes, function values, declared functions); `hoistWith_call_above`: every
 call. `hoistWith_above`: **`hoistWith` keeps a floor at every record whose
-fields do** (`HoistFloors`), given the floor of `abiDecodeWith` at those
-fields: its `abiReadGen` recursion is not proved here.
+fields do** (`HoistFloors`), given the floors of `rc.fnMemoryDispatch` and of
+`abiDecodeWith` at those fields: its `abiReadGen` recursion is not proved here.
 Producer arms so far: `elabCtor_above`, `extDispatch_above` (`ProdFloors`).
 Not yet: `abiDecodeWith`, `abiEncodeWith`, `elabStmt1With`'s arms outside
 `ElabIntervals/`, `elabCallRetCore` and the other large arms, so no fact
@@ -717,7 +717,6 @@ structure HoistFloors [FreshNames] (n : Nat) (rc : ElabRec C) : Prop where
   elabMemCall : ∀ a b c d, Above n (rc.elabMemCall a b c d)
   elabStorageCall : ∀ a b c d, Above n (rc.elabStorageCall a b c d)
   elabStmtsP : ∀ a, Above n (rc.elabStmtsP a)
-  fnMemoryDispatch : ∀ a b c, Above n (rc.fnMemoryDispatch a b c)
 
 -- The floors an arm of `hoistWith` may call (`hr`, `rc`, `C`, `n` are the theorem's).
 set_option hygiene false in
@@ -734,7 +733,7 @@ local macro "hoist_haves" : tactic => `(tactic| (
   have k24 := elabSize_above C n; have k25 := elabNewTy_above C n
   have k26 := elabIncTarget_above C n; have k27 := eagerArgs_above C n rc.hoist hr.hoist
   have k28 := sliceElementCopy_above n; have k29 := declareShape_above n
-  have k30 := hr.fnMemoryDispatch; have k31 := abiMarks_above C n
+  have k31 := abiMarks_above C n
   have k32 := hoistERC_above C n rc.hoist hr.hoist
   have k33 := hoistHash_above C n rc.hoist rc.abiMemBytes rc.elabStmtsP hr.hoist hr.abiMemBytes hr.elabStmtsP
   have k35 := enumCapture_above C n; have k36 := addressCapture_above C n))
@@ -913,7 +912,8 @@ theorem hoistWith_general_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Ho
     (h5 : ∀ v r, RawExpr.call f as ≠ .call "#sliceDecode" (v :: r))
     (h6 : ∀ v, RawExpr.call f as ≠ .call "#sliceCopy" [v])
     (h7 : ∀ l, RawExpr.call f as ≠ .call "#array" l)
-    (k34 : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l)) :
+    (k34 : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (k30 : ∀ a b c, Above n (rc.fnMemoryDispatch a b c)) :
     Above n (hoistWith C rc e) := by
   hoist_haves
   unfold hoistWith
@@ -932,13 +932,14 @@ theorem hoistWith_general_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Ho
 set_option hygiene false in
 local macro "call_gen" : tactic => `(tactic|
   exact hoistWith_general_above C n rc hr e _ _ he (by simp [*]) (by simp [*]) (by simp [*])
-    (by simp [*]) (by simp [*]) (by simp [*]) (by simp [*]) hd)
+    (by simp [*]) (by simp [*]) (by simp [*]) (by simp [*]) hd hm)
 
 /-- **Every call arm of `hoistWith`**: the seven literal heads by their arms, any
 other call by the general arm. -/
 theorem hoistWith_call_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
     (e : RawExpr) (f : String) (as : List RawExpr) (he : e.foldConst = .ok (.call f as))
-    (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l)) :
+    (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c)) :
     Above n (hoistWith C rc e) := by
   by_cases q1 : f = "#bytesIndex"
   · subst q1
@@ -972,8 +973,9 @@ theorem hoistWith_call_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Hoist
 `abiDecodeWith` at those fields (its `abiReadGen` recursion is not proved here). -/
 theorem hoistWith_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
     (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c))
     (e : RawExpr) : Above n (hoistWith C rc e) :=
-  hoistWith_above_of_call C n rc hr e fun f as he => hoistWith_call_above C n rc hr e f as he hd
+  hoistWith_above_of_call C n rc hr e fun f as he => hoistWith_call_above C n rc hr e f as he hd hm
 
 end Floors
 

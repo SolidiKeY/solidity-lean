@@ -135,10 +135,11 @@ example [FreshNames] (C : Contract) : True := by
   have _ := @keeps_freshCapture; have _ := @keeps_read; have _ := @renameStmts_keeps
   have _ := @lowerLoops_keeps; trivial
 
-/-- The whole of `hoistWith` at one record: only the floor of `abiDecodeWith`
-is asked beside the record's fields. -/
+/-- The whole of `hoistWith` at one record: only the floors of `abiDecodeWith`
+and of `rc.fnMemoryDispatch` are asked beside the record's floors. -/
 example [FreshNames] (C : Contract) (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
     (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
-    (e : RawExpr) : Above n (hoistWith C rc e) := hoistWith_above C n rc hr hd e
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c))
+    (e : RawExpr) : Above n (hoistWith C rc e) := hoistWith_above C n rc hr hd hm e
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
