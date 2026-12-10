@@ -145,4 +145,34 @@ example {B : Contract} (layout : Layout B) (σ : State B Inputs)
 example := snapshot_exact layout aliased (by intro _ _; trivial)
 example := snapshot_exact layout emptyName (by intro _ _; trivial)
 
+-- Metadata controls only; this synthetic record is not a source/capture receipt.
+private def inputMetadata : Solidity.Frontend.SolcFun := {
+  name := "constructor", sourceSignature := "constructor(string,string,uint8)",
+  line := 0, tag := .skip, params := [("_name", "string memory"),
+    ("_symbol", "string memory"), ("_decimals", "uint8")], body := .ok [],
+  paramRanges := [("_decimals", 0, 255)],
+  elemRanges := [("_name", 0, 255, none), ("_symbol", 0, 255, none)] }
+
+example : checkInputMetadata inputMetadata inputContext = .ok () := rfl
+example : (checkInputMetadata inputMetadata []).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with paramRanges := [] }
+    inputContext).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with elemRanges := [] }
+    inputContext).isOk = false := rfl
+example : (checkInputMetadata { inputMetadata with payable := true }
+    inputContext).isOk = false := rfl
+
+-- The closed recipe retains one execution, both reference binders, the original
+-- refInputs guard and the exact existing call precondition with its self bound.
+example : checkedFormula layout pushesLocal inputMetadata inputContext = .ok
+    (.bind .diamond (Var.ofName "_name") (.mem BytesRef)
+      (.bind .diamond (Var.ofName "_symbol") (.mem BytesRef)
+        (.all (Var.ofName "_decimals") .uint
+          (.imp (Fml.refInputs C Inputs)
+            (.imp (Solidity.Frontend.Problem.callPre C inputContext false
+              [(Var.ofName "_decimals", 0, 255)] false
+              [(Var.ofName "_name", 0, 255, none),
+                (Var.ofName "_symbol", 0, 255, none)] true)
+              (execution layout pushesLocal)))))) := rfl
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
