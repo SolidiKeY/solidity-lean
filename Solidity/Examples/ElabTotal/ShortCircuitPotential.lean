@@ -41,6 +41,7 @@ example : potential weights (shortCircuitBody .and (.bool true) (.bool false) "f
 /-- Enclosing blocks must not hide the generated nested assignment. -/
 example : potential weights [.block [.block (shortCircuitBody .and captured right "f")]] = 22 ∧
     potential weights [.block [.block (shortCircuitBody .or captured right "f")]] = 22 := by
+  simp only [block_potential]
   simp [potential, shortCircuitBody, RawStmt.flatMapDeep, RawStmt.exprs,
     exprPotentials, exprPotential, weights, captured, right]
 
