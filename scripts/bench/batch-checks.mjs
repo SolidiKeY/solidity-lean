@@ -21,11 +21,15 @@ export function observations(inventory, raw) {
   const unexpected = raw.results.filter(row => !known.has(key(row)));
   const rows = inventory.map(input => {
     const found = groups.get(key(input)) ?? [];
-    const proved = counts.get(key(input)) === 1 && found.length === 1 && found[0].status === 'proved'
+    // A source ID groups observations; it cannot erase contradictory selectors.
+    // Keep mismatches verbatim, but never credit their verdict or timer.
+    const matching = found.length === 1 && ['signature','function','reading','tag','invalidSpecification']
+      .every(field => input[field] === found[0][field]);
+    const proved = counts.get(key(input)) === 1 && matching && found[0].status === 'proved'
       && [undefined, 'certified'].includes(found[0].verification)
       && [undefined, 'possible', 'notApplicable'].includes(found[0].preconditions);
     return {input, observations: found, certifiedCheckPassed: proved,
-      functionReportedElapsedMs: counts.get(key(input)) === 1 && found.length === 1
+      functionReportedElapsedMs: counts.get(key(input)) === 1 && matching
         && ['proved','refuted','pending','error'].includes(found[0].status)
         && [undefined,'certified'].includes(found[0].verification)
         && Number.isSafeInteger(found[0].elapsedMs) && found[0].elapsedMs >= 0

@@ -88,3 +88,21 @@ test('unselected snapshots remain unselected, timeouts stay capped and malformed
   assert.throws(()=>runAdmissionChecks({inputs:[],selection},{},()=>assert.fail('invalid selection launched checks')));
  }
 });
+
+
+test('same source ID cannot hide contradictory or missing declaration selectors',()=>{
+ const input={...row,signature:'f(uint256)',function:'f',reading:'solc',tag:'specified',invalidSpecification:false};
+ for(const field of ['signature','function','reading','tag','invalidSpecification']) {
+  for(const value of [undefined,field==='signature'?'f(bytes32)':'other']) {
+   const actual={...input,[field]:value,status:'proved',elapsedMs:12};
+   const result=observations([input],{results:[actual]});
+   assert.equal(result.rows[0].certifiedCheckPassed,false);
+   assert.equal(result.rows[0].functionReportedElapsedMs,null);
+   assert.deepEqual(result.rows[0].observations,[actual]);
+  }
+ }
+ const actual={...input,status:'proved',elapsedMs:12};
+ assert.equal(observations([input],{results:[actual]}).rows[0].certifiedCheckPassed,true);
+ const legacy={...row,sourceId:undefined};
+ assert.equal(observations([legacy],{results:[{...legacy,status:'proved',elapsedMs:1}]}).rows[0].certifiedCheckPassed,true);
+});
