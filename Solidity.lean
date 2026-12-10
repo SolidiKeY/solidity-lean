@@ -2534,6 +2534,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryL
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
@@ -2655,6 +2656,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter

@@ -1004,3 +1004,82 @@ example (D : Source.Layout) (L T : Roadmap.Address → Source.SPath → Source.S
   cases bad
 
 end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+/-- `if (b) {}` terminates with the complete native input unchanged, for every
+Boolean caller slot. This retains the literal local read and both selected
+branches; it is ordinary intrinsic execution, not a framed-runtime theorem. -/
+theorem empty_local_branch_run {C : Contract} {Γ : Ctx}
+    (i : Idx Γ (.val .bool)) (st : State C Γ) :
+    (Prog.cons (.ite (.simple (.local i)) .nil .nil) .nil).runR st =
+      .ok ⟨st, List.prefix_refl _⟩ := by
+  have branchRun :
+      TRun.ite (.simple (.local i)) .refl TRun.nil .refl TRun.nil st =
+        .ok ⟨st, List.prefix_refl _⟩ := by
+    have read : (Val.simple (Simple.local i)).evalT st = .ok (TEnv.get i st.env) := rfl
+    simp only [TRun.ite, read]
+    cases TEnv.get i st.env <;> rfl
+  change TRun.seq (TRun.ite (.simple (.local i)) .refl TRun.nil .refl TRun.nil)
+    TRun.nil st = _
+  simp only [TRun.seq, branchRun]
+  rfl
+
+namespace CallerCondition
+
+/-- The actual producer and placement for `if (b) {}` yield a finite intrinsic
+exit at every native input. The execution observation is derived, not supplied.
+This does not establish that the default seed represents a Source caller. -/
+theorem pipeline_finite_exit (kernel : Goals.elabKernelTotal) :
+    request.pipeline output before parts program ∧
+    ∀ st : State contract [.val .bool],
+      IntrinsicExhaustionSites.PipelineObservation request output before parts program st
+        (Solidity.ExecutionObservation.execute program.2 st) ∧
+      (Solidity.ExecutionObservation.execute program.2 st).result =
+        .ok ⟨st, List.prefix_refl _⟩ := by
+  refine ⟨pipeline kernel, fun st => ⟨?_, ?_⟩⟩
+  · exact IntrinsicExhaustionSites.pipelineObservation_execute (pipeline kernel) st
+  · exact empty_local_branch_run .here st
+
+end CallerCondition
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+/-- The true caller used by the preserved seed obstruction terminates through
+its actual decoded `if (b) {}`, retaining the complete Source state. -/
+theorem source_true_finite_exit (e : SourceExecution source) (n : Nat) :
+    (trueCaller e).result (n + 5) =
+      (.ok (.normal (trueCaller e).initial.1), (.nil, e.initial.2)) := by
+  cases e with
+  | mk glob frame nps placeholder initial plan known =>
+    cases known <;> rfl
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+
+namespace Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
+
+/-- For the preserved true-caller/false-seed witness both actual executions
+terminate, yet their returned locals cannot satisfy the primitive positional
+relation under any map. This is an initializer-authority obstruction, not a
+full compiler-result counterexample or a replacement refinement contract. -/
+theorem finite_exit_seed_authority_obstruction (kernel : Goals.elabKernelTotal)
+    (e : SourceExecution source) (n : Nat) :
+    request.pipeline output before parts program ∧
+    Decode.decode request = some source ∧
+    (trueCaller e).result (n + 5) =
+      (.ok (.normal (trueCaller e).initial.1), (.nil, e.initial.2)) ∧
+    (Solidity.ExecutionObservation.execute program.2 seed).result =
+      .ok ⟨seed, List.prefix_refl _⟩ ∧
+    ∀ m : Lowering.V07.ContextMap source.after [.val .bool],
+      ¬ m.Related (Relation.val source.env contract seed.H)
+        (trueCaller e).initial.1 seed.env := by
+  obtain ⟨hp, hd, _, _, _, _, _, _, _, _, _, _, _, _, impossible⟩ :=
+    caller_seed_state_authority_obstruction kernel e n
+  exact ⟨hp, hd, source_true_finite_exit e n,
+    ((pipeline_finite_exit kernel).2 seed).2, impossible⟩
+
+end Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition
