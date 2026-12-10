@@ -11,12 +11,6 @@ namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 open Semantics
 
 section StmtDeclarations
-private theorem optionMapM_above {α β : Type} (n : Nat) (f : α → ElabM β)
-    (o : Option α) (h : ∀ a, Above n (f a)) : Above n (o.mapM f) := by
-  cases o with
-  | none => exact above_pure n none
-  | some a => exact above_bind (h a) fun b => above_pure n (some b)
-
 variable (C : Contract) [FreshNames]
 
 -- Compose the real monadic program; leave all errors and state layers intact.
@@ -50,7 +44,7 @@ local macro "stmt_floor_step" : tactic => `(tactic| first
   | with_reducible apply tuple_floor
   | with_reducible apply stmts_floor
   | with_reducible apply above_read
-  | with_reducible apply optionMapM_above
+  | unfold Option.mapM
   | with_reducible apply above_bind
   | with_reducible apply above_forIn
   | (with_reducible intro _; try dsimp only)
@@ -136,6 +130,7 @@ theorem stmt_decl_init_above (n : Nat) (rc : ElabRec C) (T x e)
   all_goals first
     | exact (hc _ _ rfl).elim
     | stmt_floor
+  all_goals exact above_bind (checkIn_above C n _ _ _) fun v => above_pure n (some v)
 
 /-- Uninitialized declStorage has no recursive callback obligation. -/
 theorem stmt_declStorage_none_above (n : Nat) (rc : ElabRec C) (T x) :
