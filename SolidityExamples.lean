@@ -176,6 +176,7 @@ import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 import Solidity.Examples.BenchmarkCorpus.CorpusCensus
 import Solidity.Examples.BenchmarkCorpus.CorpusStatement
+import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
