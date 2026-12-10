@@ -391,6 +391,8 @@ Canonical descriptions and source links are in the linked fragments.
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
+| `Examples/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
