@@ -39,11 +39,15 @@ included); and floors for the capture helpers and the small arms
 ternary with its probes, incDec, named, modular, newArr, tuple, assign,
 opAssign, and the calls `#bytesIndex`, `#sliceIndex`, `#sliceAt`,
 `#sliceLength`, `#sliceDecode`, `#sliceCopy`, `#array`), by the folded head.
-`hoistWith_above_of_call`: `hoistWith` keeps a floor at every record whose
-fields do, given only its general call arm.
-Not yet: `hoistWith`'s general call arm, `elabStmt1With`,
-`elabCallRetCore` and the other large arms, so no fact about `hoist`,
-`elabStmtP` or `elabCallRet` follows yet.
+`hoistWith_general_above`: the general call arm (builtins, casts, `abi.*`,
+hashes, function values, declared functions); `hoistWith_call_above`: every
+call. `hoistWith_above`: **`hoistWith` keeps a floor at every record whose
+fields do** (`HoistFloors`), given the floors of `rc.fnMemoryDispatch` and of
+`abiDecodeWith` at those fields: its `abiReadGen` recursion is not proved here.
+Producer arms so far: `elabCtor_above`, `extDispatch_above` (`ProdFloors`).
+Not yet: `abiDecodeWith`, `abiEncodeWith`, `elabStmt1With`'s arms outside
+`ElabIntervals/`, `elabCallRetCore` and the other large arms, so no fact
+about `hoist`, `elabStmtP` or `elabCallRet` follows yet.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
@@ -460,8 +464,33 @@ theorem nctx_above [FreshNames] (n : Nat) : Above n nctx := by
   intro sc st m b st' m' hn h; cases h; exact hn
 
 -- One `Above` step over a `do` block; `k1`…`k29` name the callbacks' facts (unhygienic).
+-- A `let` is taken out one at a time: a join point gets its floor proved once
+-- (`kjp`), any other value is substituted; nothing is zeta-reduced wholesale,
+-- which would copy each join point into every branch that jumps to it.
+set_option linter.tactic.unusedName false
+local syntax "above_one" : tactic
 set_option hygiene false in
-local macro "above_one" : tactic => `(tactic| (first
+local macro_rules | `(tactic| above_one) => `(tactic| (first
+  | (extract_lets +onlyGivenNames jp
+     first
+     | (first | have kjp5 := kjp4 | skip
+        first | have kjp4 := kjp3 | skip
+        first | have kjp3 := kjp2 | skip
+        first | have kjp2 := kjp | skip
+        have kjp : ∀ y, Above n (jp y) := by
+          intro y; dsimp -zeta -zetaHave only [jp]; clear jp; repeat' above_one
+        clear_value jp; revert jp; intro _ kjp)
+     | (first | have kjp5 := kjp4 | skip
+        first | have kjp4 := kjp3 | skip
+        first | have kjp3 := kjp2 | skip
+        first | have kjp2 := kjp | skip
+        have kjp : ∀ w y, Above n (jp w y) := by
+          intro w y; dsimp -zeta -zetaHave only [jp]; clear jp; repeat' above_one
+        clear_value jp; revert jp; intro _ kjp)
+     | (dsimp -zeta -zetaHave only [jp]; clear jp))
+  | with_reducible exact above_pure _ _ | with_reducible exact above_throw _ _
+  | with_reducible apply kjp | with_reducible apply kjp2 | with_reducible apply kjp3
+  | with_reducible apply kjp4 | with_reducible apply kjp5
   | with_reducible refine above_get fun s hs => ?_
   | with_reducible refine above_getMemo fun mm => ?_
   | with_reducible refine above_read fun sc => ?_
@@ -471,7 +500,6 @@ local macro "above_one" : tactic => `(tactic| (first
   | with_reducible refine above_ite (fun _ => ?_) (fun _ => ?_)
   | with_reducible refine above_dite (fun _ => ?_) (fun _ => ?_)
   | with_reducible intro _
-  | with_reducible exact above_pure _ _ | with_reducible exact above_throw _ _
   | with_reducible exact above_of_keeps (keeps_freshCapture _) _
   | with_reducible exact above_of_keeps (keeps_lift _) _
   | with_reducible exact above_modifyMemo _ | with_reducible exact above_liftM _ _
@@ -487,9 +515,11 @@ local macro "above_one" : tactic => `(tactic| (first
   | with_reducible apply k19 | with_reducible apply k20 | with_reducible apply k21
   | with_reducible apply k22 | with_reducible apply k23 | with_reducible apply k24
   | with_reducible apply k25 | with_reducible apply k26 | with_reducible apply k27
-  | with_reducible apply k28 | with_reducible apply k29
-  | split | dsimp only))
-local macro "above_auto" : tactic => `(tactic| repeat (any_goals above_one))
+  | with_reducible apply k28 | with_reducible apply k29 | with_reducible apply k30
+  | with_reducible apply k31 | with_reducible apply k32 | with_reducible apply k33
+  | with_reducible apply k34 | with_reducible apply k35 | with_reducible apply k36
+  | split | dsimp -zeta -zetaHave only))
+local macro "above_auto" : tactic => `(tactic| repeat' above_one)
 
 
 theorem above_iff_le {α : Type} (x : ElabM α) : (∀ n, Above n x) ↔
@@ -662,6 +692,18 @@ theorem sliceElementCopy_above [FreshNames] (n : Nat) (E : Ty) (ws : List (Strin
     Above n (sliceElementCopy E ws a b) := by
   unfold sliceElementCopy; above_auto
 
+theorem abiMarks_above [FreshNames] (n : Nat) (as : List RawExpr) : Above n (abiMarks C as) := by
+  unfold abiMarks; above_auto
+theorem hoistERC_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (k1 : ∀ e, Above n (h e)) (as : List RawExpr) : Above n (hoistERC7201With C h as) := by
+  unfold hoistERC7201With; above_auto
+theorem hoistHash_above [FreshNames] (n : Nat) (h : RawExpr → ElabM (SProg C × RawExpr))
+    (m : RawExpr → ElabM (SProg C × String)) (p : List RawStmt → ElabM (SProg C))
+    (k1 : ∀ e, Above n (h e)) (k2 : ∀ e, Above n (m e)) (k3 : ∀ l, Above n (p l))
+    (f : String) (as : List RawExpr) : Above n (hoistHashWith C h m p f as) := by
+  unfold hoistHashWith; above_auto
+
+
 /-- The floors of the record fields `hoistWith` calls. -/
 structure HoistFloors [FreshNames] (n : Nat) (rc : ElabRec C) : Prop where
   hoist : ∀ e, Above n (rc.hoist e)
@@ -690,7 +732,11 @@ local macro "hoist_haves" : tactic => `(tactic| (
   have k22 := narrowCheck_above C n; have k23 := afterCapture_above n
   have k24 := elabSize_above C n; have k25 := elabNewTy_above C n
   have k26 := elabIncTarget_above C n; have k27 := eagerArgs_above C n rc.hoist hr.hoist
-  have k28 := sliceElementCopy_above n; have k29 := declareShape_above n))
+  have k28 := sliceElementCopy_above n; have k29 := declareShape_above n
+  have k31 := abiMarks_above C n
+  have k32 := hoistERC_above C n rc.hoist hr.hoist
+  have k33 := hoistHash_above C n rc.hoist rc.abiMemBytes rc.elabStmtsP hr.hoist hr.abiMemBytes hr.elabStmtsP
+  have k35 := enumCapture_above C n; have k36 := addressCapture_above C n))
 
 -- An arm of `hoistWith`: the folded expression is known, the match reduces.
 set_option hygiene false in
@@ -823,6 +869,114 @@ theorem hoistWith_above_of_call [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Ho
     | tuple ts => exact hoistWith_tuple_above C n rc hr e ts he
     | assign l r => exact hoistWith_assign_above C n rc hr e l r he
     | opAssign op l r => exact hoistWith_opAssign_above C n rc hr e op l r he
+
+/-- The floors of a producer record's fields. -/
+structure ProdFloors [FreshNames] (n : Nat) (pr : PanicProducerRec C) : Prop where
+  extDispatch : ∀ a b c d e f g h, Above n (pr.extDispatch a b c d e f g h)
+  elabStmtsP : ∀ a, Above n (pr.elabStmtsP a)
+  elabScope : ∀ a b, Above n (pr.elabScope a b)
+  elabCallRet : ∀ a b c d e f g h, Above n (pr.elabCallRet a b c d e f g h)
+
+-- The floors a producer arm may call (`hp`, `C`, `n` are the theorem's).
+set_option hygiene false in
+local macro "prod_haves" : tactic => `(tactic| (
+  have k1 := hp.extDispatch; have k2 := hp.elabStmtsP; have k3 := hp.elabScope
+  have k4 := hp.elabCallRet
+  have k12 := captureExpr_above C n; have k13 := captureAs_above C n
+  have k14 := captureRef_above C n; have k15 := synthM_above C n; have k16 := checkIn_above C n
+  have k17 := narrowCapture_above C n; have k18 := castCapture_above C n
+  have k19 := simpleOf_above C n; have k20 := forceArg_above C n; have k21 := declare_above C n
+  have k22 := narrowCheck_above C n; have k23 := afterCapture_above n
+  have k29 := declareShape_above n))
+
+theorem extCallStmt_above [FreshNames] (n : Nat) (r : RawExpr) (g : String) (as : List RawExpr)
+    (rs : List String) (res : Option (Var × PrimTy)) : Above n (extCallStmt r g as rs res) := by
+  unfold extCallStmt; above_auto
+theorem elabCtor_above [FreshNames] (n : Nat) (pr : PanicProducerRec C) (hp : ProdFloors C n pr)
+    (args : List RawExpr) : Above n (elabCtorWith C pr args) := by
+  prod_haves; unfold elabCtorWith; above_auto
+theorem extDispatch_above [FreshNames] (n : Nat) (br : List RawStmt → ElabM (SProg C))
+    (k1 : ∀ ss, Above n (br ss)) (h ty : String) (ps rs : List String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool) :
+    Above n (extDispatchWith C br h ty ps rs args res w rn) := by
+  have k13 := captureAs_above C n; have k16 := checkIn_above C n; have k21 := declare_above C n
+  have k2 := extCallStmt_above n
+  unfold extDispatchWith; above_auto
+
+theorem hoistWith_general_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
+    (e : RawExpr) (f : String) (as : List RawExpr) (he : e.foldConst = .ok (.call f as))
+    (h1 : ∀ b i k, RawExpr.call f as ≠ .call "#bytesIndex" [b, i, .num k])
+    (h2 : ∀ o l k p, RawExpr.call f as ≠ .call "#sliceIndex" [o, l, k, p])
+    (h3 : ∀ v k, RawExpr.call f as ≠ .call "#sliceAt" [v, k])
+    (h4 : ∀ v, RawExpr.call f as ≠ .call "#sliceLength" [v])
+    (h5 : ∀ v r, RawExpr.call f as ≠ .call "#sliceDecode" (v :: r))
+    (h6 : ∀ v, RawExpr.call f as ≠ .call "#sliceCopy" [v])
+    (h7 : ∀ l, RawExpr.call f as ≠ .call "#array" l)
+    (k34 : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (k30 : ∀ a b c, Above n (rc.fnMemoryDispatch a b c)) :
+    Above n (hoistWith C rc e) := by
+  hoist_haves
+  unfold hoistWith
+  refine above_liftM_bind fun s0 hs0 => ?_
+  rw [he] at hs0; cases hs0
+  split
+  all_goals (first
+    | (rename_i hq; simp at hq; done)
+    | (rename_i hq; first
+        | exact absurd hq (h1 _ _ _) | exact absurd hq (h2 _ _ _ _) | exact absurd hq (h3 _ _)
+        | exact absurd hq (h4 _) | exact absurd hq (h5 _ _) | exact absurd hq (h6 _)
+        | exact absurd hq (h7 _))
+    | above_auto)
+
+-- The general arm at a call that is none of the seven literal heads.
+set_option hygiene false in
+local macro "call_gen" : tactic => `(tactic|
+  exact hoistWith_general_above C n rc hr e _ _ he (by simp [*]) (by simp [*]) (by simp [*])
+    (by simp [*]) (by simp [*]) (by simp [*]) (by simp [*]) hd hm)
+
+/-- **Every call arm of `hoistWith`**: the seven literal heads by their arms, any
+other call by the general arm. -/
+theorem hoistWith_call_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
+    (e : RawExpr) (f : String) (as : List RawExpr) (he : e.foldConst = .ok (.call f as))
+    (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c)) :
+    Above n (hoistWith C rc e) := by
+  by_cases q1 : f = "#bytesIndex"
+  · subst q1
+    rcases as with _ | ⟨b, _ | ⟨i, _ | ⟨k, _ | ⟨_, _⟩⟩⟩⟩ <;> try cases k
+    all_goals first | exact hoistWith_bytesIndex_above C n rc hr e _ _ _ he | call_gen
+  by_cases q2 : f = "#sliceIndex"
+  · subst q2
+    rcases as with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨_, _⟩⟩⟩⟩⟩
+    all_goals first | exact hoistWith_sliceIndex_above C n rc hr e _ _ _ _ he | call_gen
+  by_cases q3 : f = "#sliceAt"
+  · subst q3
+    rcases as with _ | ⟨a, _ | ⟨b, _ | ⟨_, _⟩⟩⟩
+    all_goals first | exact hoistWith_sliceAt_above C n rc hr e _ _ he | call_gen
+  by_cases q4 : f = "#sliceLength"
+  · subst q4
+    rcases as with _ | ⟨a, _ | ⟨_, _⟩⟩
+    all_goals first | exact hoistWith_sliceLength_above C n rc hr e _ he | call_gen
+  by_cases q5 : f = "#sliceDecode"
+  · subst q5
+    rcases as with _ | ⟨a, r⟩
+    all_goals first | exact hoistWith_sliceDecode_above C n rc hr e _ _ he | call_gen
+  by_cases q6 : f = "#sliceCopy"
+  · subst q6
+    rcases as with _ | ⟨a, _ | ⟨_, _⟩⟩
+    all_goals first | exact hoistWith_sliceCopy_above C n rc hr e _ he | call_gen
+  by_cases q7 : f = "#array"
+  · subst q7; exact hoistWith_array_above C n rc hr e _ he
+  call_gen
+
+/-- **`hoistWith` keeps a floor its record's fields keep**, given the floor of
+`abiDecodeWith` at those fields (its `abiReadGen` recursion is not proved here). -/
+theorem hoistWith_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
+    (hd : ∀ g l, Above n (abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes g l))
+    (hm : ∀ a b c, Above n (rc.fnMemoryDispatch a b c))
+    (e : RawExpr) : Above n (hoistWith C rc e) :=
+  hoistWith_above_of_call C n rc hr e fun f as he => hoistWith_call_above C n rc hr e f as he hd hm
+
 end Floors
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
