@@ -471,3 +471,47 @@ example : decodeBytes "0xＦＦ" = none := rfl
       decodeBytes (encodeBytes bytes) == some bytes
 
 end Solidity.Examples.DifferentialObservationV2.HexWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.JsonAtomControls
+open Solidity.Tools.DifferentialObservationV2.Codec.JsonWire
+
+example (n : Nat) : decodeNat (encodeNat n) = some n := decodeNat_encode n
+example (z : Int) : decodeInt (encodeInt z) = some z := decodeInt_encode z
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (j : Lean.Json) (n : Nat) : decodeNat j = some n ↔ encodeNat n = j := decodeNat_iff j n
+example (j : Lean.Json) (z : Int) : decodeInt j = some z ↔ encodeInt z = j := decodeInt_iff j z
+example (j : Lean.Json) (bs : List UInt8) : decodeBytes j = some bs ↔ encodeBytes bs = j :=
+  decodeBytes_iff j bs
+example (xs : List Int) : decodeArray decodeInt (encodeArray encodeInt xs) = some xs :=
+  decodeArray_encode _ _ decodeInt_encode xs
+example (xs : List (List UInt8)) : decodeArray decodeBytes (encodeArray encodeBytes xs) = some xs :=
+  decodeArray_encode _ _ decodeBytes_encode xs
+
+-- JSON numbers never substitute for the prescribed decimal/hex strings.
+example : decodeNat (.num 1) = none := rfl
+example : decodeInt (.num 1) = none := rfl
+example : decodeBytes (.num 0) = none := rfl
+example : decodeInt (.bool true) = none := rfl
+example : decodeNat .null = none := rfl
+example : decodeBytes (.arr #[]) = none := rfl
+example : decodeBytes (.str "0x00ff00") = some [0, 255, 0] := rfl
+example : decodeBytes (.str "0xFF") = none := rfl
+example : decodeArray decodeBytes (.str "0x") = none := rfl
+-- Arrays retain duplicates and reject a malformed middle element without skipping it.
+example : encodeArray encodeBytes [[0], [255], [0]] =
+    .arr #[.str "0x00", .str "0xff", .str "0x00"] := rfl
+example : decodeArray decodeBytes (.arr #[.str "0x00", .str "0xff", .str "0x00"]) =
+    some [[0], [255], [0]] := rfl
+example : decodeArray decodeBytes (.arr #[.str "0x00", .num 1, .str "0xff"]) = none := rfl
+
+/-- info: none -/
+#guard_msgs in
+#eval decodeNat (.str "01")
+/-- info: none -/
+#guard_msgs in
+#eval decodeInt (.str "-0")
+/-- info: some 18446744073709551616 -/
+#guard_msgs in
+#eval decodeNat (.str "18446744073709551616")
+
+end Solidity.Examples.DifferentialObservationV2.JsonAtomControls

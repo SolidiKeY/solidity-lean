@@ -1,5 +1,6 @@
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.RunFuel
+import Lean.Data.Json.Basic
 
 /-! Actual intrinsic results and the approved transaction continuation policy.
 These carriers do not certify compiler correspondence or complete wire capture.
@@ -994,5 +995,64 @@ theorem decodeBytes_iff (s : String) (bs : List UInt8) : decodeBytes s = some bs
   ⟨decodeBytes_canonical, fun h => h ▸ decodeBytes_encode bs⟩
 
 end HexWire
+
+namespace JsonWire
+
+/-- AST bridge only: the decimal value is a JSON string, never a JSON number. -/
+def encodeNat (n : Nat) : Lean.Json := .str (DecimalWire.encodeNat n)
+
+def decodeNat : Lean.Json → Option Nat
+  | .str s => DecimalWire.decodeNat s
+  | _ => none
+
+def encodeInt (z : Int) : Lean.Json := .str (DecimalWire.encodeInt z)
+
+def decodeInt : Lean.Json → Option Int
+  | .str s => DecimalWire.decodeInt s
+  | _ => none
+
+/-- Bytes use the approved lowercase hex string at the JSON AST boundary. -/
+def encodeBytes (bs : List UInt8) : Lean.Json := .str (HexWire.encodeBytes bs)
+
+def decodeBytes : Lean.Json → Option (List UInt8)
+  | .str s => HexWire.decodeBytes s
+  | _ => none
+
+theorem decodeNat_encode (n : Nat) : decodeNat (encodeNat n) = some n :=
+  DecimalWire.decodeNat_encode n
+
+theorem decodeInt_encode (z : Int) : decodeInt (encodeInt z) = some z :=
+  DecimalWire.decodeInt_encode z
+
+theorem decodeBytes_encode (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs :=
+  HexWire.decodeBytes_encode bs
+
+/-- Acceptance binds both the JSON constructor and canonical decimal spelling. -/
+theorem decodeNat_iff (j : Lean.Json) (n : Nat) : decodeNat j = some n ↔ encodeNat n = j := by
+  cases j <;> simp only [decodeNat, encodeNat, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact DecimalWire.decodeNat_iff _ _
+
+theorem decodeInt_iff (j : Lean.Json) (z : Int) : decodeInt j = some z ↔ encodeInt z = j := by
+  cases j <;> simp only [decodeInt, encodeInt, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact DecimalWire.decodeInt_iff _ _
+
+theorem decodeBytes_iff (j : Lean.Json) (bs : List UInt8) : decodeBytes j = some bs ↔ encodeBytes bs = j := by
+  cases j <;> simp only [decodeBytes, encodeBytes, reduceCtorEq, Lean.Json.str.injEq, false_iff, not_false_eq_true]
+  exact HexWire.decodeBytes_iff _ _
+
+/-- Ordered arrays preserve every element and duplicate; failure never skips an element. -/
+def encodeArray (encode : α → Lean.Json) (xs : List α) : Lean.Json :=
+  .arr (xs.map encode).toArray
+
+def decodeArray (decode : Lean.Json → Option α) : Lean.Json → Option (List α)
+  | .arr xs => decodeList decode xs.toList
+  | _ => none
+
+theorem decodeArray_encode (encode : α → Lean.Json) (decode : Lean.Json → Option α)
+    (inverse : ∀ x, decode (encode x) = some x) (xs : List α) :
+    decodeArray decode (encodeArray encode xs) = some xs := by
+  simp only [decodeArray, encodeArray, List.toList_toArray, decodeList_map encode decode inverse]
+
+end JsonWire
 
 end Solidity.Tools.DifferentialObservationV2.Codec
