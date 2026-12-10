@@ -505,4 +505,112 @@ theorem legacyInteger_fits {D : Source.Layout} {t : Source.IntTy}
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
+/-- Signed XOR through actual full-carrier model casts and unsigned XOR.
+This does not select a raw elaborator mode or perform metadata narrowing. -/
+def signedXorModel (a b : Solidity.PrimTy.int.Denote) : Option Solidity.PrimTy.int.Denote := do
+  let x ← Solidity.UnOp.evalT .toUint rfl a
+  let y ← Solidity.UnOp.evalT .toUint rfl b
+  let z ← Bitwise.evalModel .xor x y
+  Solidity.UnOp.evalT .toInt rfl z
+
+/-- Interpreting a reduced unsigned word as signed ignores a repeated unsigned
+reduction. This arithmetic identity holds without a carrier-range premise. -/
+theorem signedUnsigned_wrap (bits : Nat) (x : Int) :
+    (Integer.carrier ⟨true, bits⟩).wrap ((Integer.carrier ⟨false, bits⟩).wrap x) =
+      (Integer.carrier ⟨true, bits⟩).wrap x := by
+  simp only [Integer.carrier, Source.IntTy.wrap, Source.wrapBits,
+    Bool.false_eq_true, false_and, if_false, Int.emod_emod]
+
+/-- Actual model cast/XOR/cast succeeds and agrees with native signed Source
+XOR for every metadata width, intrinsic carrier pair and checkedness. -/
+theorem signedXor_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a b : Value D (.integer ⟨true, bits⟩)) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      signedXorModel (toModel ⟨true, bits⟩ a) (toModel ⟨true, bits⟩ b) = some v ∧
+      Source.binVal checked .bitXor a b = .ok (ofModel ⟨true, bits⟩ v) := by
+  obtain ⟨w, hw, hs⟩ := unsignedBitwise_agrees .xor bits checked
+    (carrierSignValue false a) (carrierSignValue false b)
+  refine ⟨toModel ⟨true, bits⟩ (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ w)), ?_, ?_⟩
+  · unfold signedXorModel
+    rw [carrierSign_toUint bits a]
+    simp only [Option.bind_eq_bind, Option.bind_some]
+    rw [carrierSign_toUint bits b]
+    simp only [Option.bind_some]
+    rw [hw]
+    simp only [Option.bind_some]
+    have h := carrierSign_toInt (D := D) bits (ofModel ⟨false, bits⟩ w)
+    rw [toModel_ofModel] at h
+    exact h
+  · rw [ofModel_toModel]
+    cases a with
+    | int x hx =>
+      cases b with
+      | int y hy =>
+        change Except.ok (Source.intWrap (Integer.carrier ⟨false, bits⟩)
+          (Source.Int.bitXor ((Integer.carrier ⟨false, bits⟩).wrap x)
+            ((Integer.carrier ⟨false, bits⟩).wrap y))) =
+              Except.ok (ofModel ⟨false, bits⟩ w) at hs
+        have value := Except.ok.inj hs
+        rw [← value]
+        change Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩) (Source.Int.bitXor x y)) =
+          Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩)
+            ((Integer.carrier ⟨false, bits⟩).wrap
+              (Source.Int.bitXor ((Integer.carrier ⟨false, bits⟩).wrap x)
+                ((Integer.carrier ⟨false, bits⟩).wrap y))))
+        simp only [Source.intWrap, signedUnsigned_wrap, signedXor_word]
+      | memRef h _ => cases h
+      | storRef h _ => cases h
+      | cdRef h _ _ => cases h
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+
+/-- Exact full run, without success, range or termination assumptions. -/
+theorem checkGuard_run {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
+    (condition : Source.EM E Γ Bool)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (checkGuard policy condition).run initial =
+      let (result, post) := condition.run initial
+      (match result with
+        | .error why => .error (.source why)
+        | .ok true => .ok ()
+        | .ok false => .error (.rejected policy), post) := rfl
+
+/-- Retraction is defined only for injected Source runs, not guard rejection. -/
+def forgetGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (result : Except GuardFailure α × (Source.Locals E.layout Γ × Source.St E)) :
+    Option (Source.R α × (Source.Locals E.layout Γ × Source.St E)) :=
+  match result with
+  | (.ok value, post) => some (.ok value, post)
+  | (.error (.source why), post) => some (.error why, post)
+  | (.error (.rejected _), _) => none
+
+theorem forgetGuard_liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    forgetGuard ((liftGuard action).run initial) = some (action.run initial) := by
+  change forgetGuard (let (result, post) := action.run initial;
+    (result.mapError GuardFailure.source, post)) = some (action.run initial)
+  generalize h : action.run initial = result
+  rcases result with ⟨result, post⟩
+  cases result <;> rfl
+
+/-- The guarded endpoint uses the same state-preserving exception bind. -/
+theorem GuardM.run_bind {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
+    (m : GuardM E Γ α) (k : α → GuardM E Γ β)
+    (initial : Source.Locals E.layout Γ × Source.St E) :
+    (m >>= k).run initial = match m.run initial with
+      | (.ok a, post) => (k a).run post
+      | (.error why, post) => (.error why, post) := by
+  rw [ExceptT.run_bind]
+  show StateT.bind (ExceptT.run m) _ initial = _
+  simp only [StateT.bind]
+  rcases ExceptT.run m initial with ⟨result, post⟩
+  cases result <;> rfl
+
+theorem liftGuard_run {E : Source.Env} {Γ : Source.RCtx} {α : Type}
+    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
+    (liftGuard action).run initial =
+      let (result, post) := action.run initial
+      (result.mapError GuardFailure.source, post) := rfl
+
 end Solidity.Source.ModelWidthV2

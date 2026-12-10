@@ -1237,4 +1237,31 @@ example (bits : Nat) :
   · change (-1 : Int) ≤ ((2^255 - 1 : Nat) : Int)
     omega
 
+/-- The actual signed model composition preserves opposite-sign XOR. -/
+example : signedXorModel ⟨-201, by decide⟩ ⟨200, by decide⟩ = some ⟨-1, by decide⟩ := rfl
+
+/-- Negative operands use their full carrier words, including cancellation. -/
+example : signedXorModel ⟨-1, by decide⟩ ⟨-1, by decide⟩ = some ⟨0, by decide⟩ := rfl
+
+/-- Zero metadata imposes no operand-fit restriction on the operator bridge. -/
+example (D : Solidity.Source.Layout) (checked : Bool)
+    (a b : Value D (.integer ⟨true, 0⟩)) :
+    ∃ v, signedXorModel (toModel ⟨true, 0⟩ a) (toModel ⟨true, 0⟩ b) = some v ∧
+      Solidity.Source.binVal checked .bitXor a b = .ok (ofModel ⟨true, 0⟩ v) :=
+  signedXor_agrees 0 checked a b
+
+#print axioms signedXor_agrees
+
+/-- Signed XOR retains an out-of-metadata write under either child order. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.binary .bitXor (.assign .here (.integer (.int (-201) (by decide))))
+        (.integer (.int 200 (by decide))))).run (.cons v .nil, state) =
+      (.ok (.val (.int (-1) (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_signedXor_model
+
 end Solidity.Examples.Source.ModelWidthV2

@@ -176,16 +176,6 @@ def evalGuard {E : Source.Env} {Γ : Ctx} (policy : GuardPolicy)
     let v ← Source.getV (← evalCarrier G F fuel e plan known)
     pure (guardBool v)
 
-/-- Exact full run, without success, range or termination assumptions. -/
-theorem checkGuard_run {E : Source.Env} {Γ : Source.RCtx} (policy : GuardPolicy)
-    (condition : Source.EM E Γ Bool)
-    (initial : Source.Locals E.layout Γ × Source.St E) :
-    (checkGuard policy condition).run initial =
-      let (result, post) := condition.run initial
-      (match result with
-        | .error why => .error (.source why)
-        | .ok true => .ok ()
-        | .ok false => .error (.rejected policy), post) := rfl
 
 /-- Explicit observation only for guard rejection. Ordinary Source stuck/timeout
 are not silently mapped into target exhaustion or divergence. -/
@@ -250,23 +240,6 @@ theorem observeGuard_checkGuard {E : Source.Env} {Γ : Source.RCtx}
 theorem guard_arithmetic_bytes :
     Source.panicData .arithmetic = Solidity.Semantics.encodePanic 0x11 := by decide
 
-/-- Retraction is defined only for injected Source runs, not guard rejection. -/
-def forgetGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
-    (result : Except GuardFailure α × (Source.Locals E.layout Γ × Source.St E)) :
-    Option (Source.R α × (Source.Locals E.layout Γ × Source.St E)) :=
-  match result with
-  | (.ok value, post) => some (.ok value, post)
-  | (.error (.source why), post) => some (.error why, post)
-  | (.error (.rejected _), _) => none
-
-theorem forgetGuard_liftGuard {E : Source.Env} {Γ : Source.RCtx} {α : Type}
-    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
-    forgetGuard ((liftGuard action).run initial) = some (action.run initial) := by
-  change forgetGuard (let (result, post) := action.run initial;
-    (result.mapError GuardFailure.source, post)) = some (action.run initial)
-  generalize h : action.run initial = result
-  rcases result with ⟨result, post⟩
-  cases result <;> rfl
 
 /-- A local guard retains the complete Source state in every policy outcome. -/
 theorem evalGuard_local_run {E : Source.Env} {Γ : Ctx}
@@ -465,24 +438,6 @@ def evalAssignGuard {E : Source.Env} {Γ : Ctx} {t : Integer}
   let _ ← liftGuard (evalCarrier G F assignFuel (.assign i rhs) plan known)
   evalWidthGuard policy G F guardFuel (.local i) plan known
 
-/-- The guarded endpoint uses the same state-preserving exception bind. -/
-theorem GuardM.run_bind {E : Source.Env} {Γ : Source.RCtx} {α β : Type}
-    (m : GuardM E Γ α) (k : α → GuardM E Γ β)
-    (initial : Source.Locals E.layout Γ × Source.St E) :
-    (m >>= k).run initial = match m.run initial with
-      | (.ok a, post) => (k a).run post
-      | (.error why, post) => (.error why, post) := by
-  rw [ExceptT.run_bind]
-  show StateT.bind (ExceptT.run m) _ initial = _
-  simp only [StateT.bind]
-  rcases ExceptT.run m initial with ⟨result, post⟩
-  cases result <;> rfl
-
-theorem liftGuard_run {E : Source.Env} {Γ : Source.RCtx} {α : Type}
-    (action : Source.EM E Γ α) (initial : Source.Locals E.layout Γ × Source.St E) :
-    (liftGuard action).run initial =
-      let (result, post) := action.run initial
-      (result.mapError GuardFailure.source, post) := rfl
 
 /-- Sequence observation at every assignment and guard fuel, including an
 assignment that fails after child effects. No successful-run premise. -/
@@ -1493,5 +1448,49 @@ theorem liftTyped_embed_evalCarrier {C : Source.Ctx} {term : Source.Syn .expr}
   rcases (Source.evalE G F fuel d.toR plan known).run
     ((eraseCtx_source C.tys) ▸ selection.project outer, state) with ⟨result, post, state'⟩
   rfl
+
+/-- Actual signed Source children followed by the total model cast/XOR/cast
+operator. Exact fuel, pipeline order, child errors and complete post-state remain
+explicit; this does not evaluate independently translated target children. -/
+theorem evalCarrier_signedXor_model {E : Source.Env} {Γ : Ctx} (bits : Nat)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
+    (a b : Expr E Γ (.integer ⟨true, bits⟩)) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (initial : Source.Locals E.layout (eraseCtx Γ) × Source.St E) :
+    match fuel with
+    | 0 => (evalCarrier G F fuel (.binary .bitXor a b)
+        plan known).run initial = (.error .timeout, initial)
+    | n + 1 =>
+      let (result, post) := (carrierPair G.pipeline n
+        (fun k => evalCarrier G F k a plan known)
+        (fun k => evalCarrier G F k b plan known)).run initial
+      match result with
+      | .error why => (evalCarrier G F fuel (.binary .bitXor a b)
+          plan known).run initial = (.error why, post)
+      | .ok (.val x, .val y) =>
+        ∃ v : Solidity.PrimTy.int.Denote,
+          signedXorModel (toModel ⟨true, bits⟩ x) (toModel ⟨true, bits⟩ y) = some v ∧
+          (evalCarrier G F fuel (.binary .bitXor a b)
+            plan known).run initial = (.ok (.val (ofModel ⟨true, bits⟩ v)), post) := by
+  cases fuel with
+  | zero => rfl
+  | succ n =>
+    simp only [Nat.add_one]
+    have run := evalCarrier_binary_run .bitXor G F
+      n a b plan known initial
+    generalize h : (carrierPair G.pipeline n
+      (fun k => evalCarrier G F k a plan known)
+      (fun k => evalCarrier G F k b plan known)).run initial = result at run ⊢
+    rcases result with ⟨result, post⟩
+    cases result with
+    | error why => exact run
+    | ok pair =>
+      rcases pair with ⟨x, y⟩
+      cases x with
+      | val x => cases y with
+        | val y =>
+          obtain ⟨v, hm, hs⟩ := signedXor_agrees bits F.checked x y
+          refine ⟨v, hm, ?_⟩
+          simpa only [IntegerOp.toSource, hs] using run
+
 
 end Solidity.Source.ModelWidthV2
