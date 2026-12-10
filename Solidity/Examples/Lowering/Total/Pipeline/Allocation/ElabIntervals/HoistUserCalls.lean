@@ -54,5 +54,7 @@ example (C : Contract) (rc : ElabRec C) (P : SProg C) (sc : ElabScope)
 
 #print axioms hoistWith_struct_above
 #print axioms userCallResult_above
+#print axioms hoistWith_userCallSuffix
+#print axioms userCallSuffix_declared_above
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistUserCalls
