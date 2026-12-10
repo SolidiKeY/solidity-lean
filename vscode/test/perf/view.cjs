@@ -44,7 +44,7 @@ function view(rpc,uri,text,point){
     commands:{registerCommand:(name,fn)=>{handlers[name]=fn;return{dispose(){}};},executeCommand:async()=>{}}};
   service.request=(method,document,params)=>rpc.request(method,{...params,textDocument:{uri:document.uri.toString(),version:document.version}});
   activate({subscriptions},{vscode,service,output:{appendLine:message=>errors.push(message)}});
-  return {receive:params=>service.emit('report',params),update(value,version){records.get(uri).update(value,version);listeners.change?.({document:doc});},
+  return {receive:params=>service.emit('report',params),update(value,version,active){records.get(uri).update(value,version);if(active)editor.selection.active=active;listeners.change?.({document:doc});},
     openDocument,updateDependency,closeDependency,
     invalidate:()=>service.emit('invalidated',{uri}),
     snapshot:()=>({decorations,errors}),

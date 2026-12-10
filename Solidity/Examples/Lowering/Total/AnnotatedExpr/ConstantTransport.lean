@@ -618,6 +618,76 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
 /-- A Boolean amount is refused by the actual shift inference guard. -/
 example (Γ : Source.Ctx) :
     Typed.inferN 5 Γ (.shift .shl (bitByte 6) (.lit (.bool true))) = none := rfl
+private def logicalRight (Γ : Source.Ctx) : Typed Γ (.unaryPrefix .not (.lit (.bool true))) .bool :=
+  ((Typed.inferN 2 Γ (.unaryPrefix .not (.lit (.bool true)))).get (by rfl)).2
+private def logicalSource (disjunction : Bool) : Syn .expr :=
+  if disjunction then .or (.lit (.bool true)) (.unaryPrefix .not (.lit (.bool true)))
+  else .and (.lit (.bool false)) (.unaryPrefix .not (.lit (.bool true)))
+private def logicalEntry (disjunction : Bool) : CallSpelling :=
+  ⟨"#logical", fun _ => some (logicalSource disjunction)⟩
+private def logicalBuilt (Γ : Source.Ctx) (disjunction : Bool) : Expr Γ.env Γ.tys .bool :=
+  Expr.binary (if disjunction then .or else .and) false
+    ⟨.bool disjunction, fun _ => false⟩ ⟨(logicalRight Γ).toR, fun _ => true⟩
+/-- Both logical branches require actual Boolean child inference, even for the skipped child. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (disjunction : Bool) :
+    (Registered.infer T [logicalEntry disjunction] Γ "#logical" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (logicalBuilt Γ disjunction).mode⟩) =
+      some (⟨.bool, logicalBuilt Γ disjunction⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  cases disjunction
+  · exact Registered.infer_logical (n := 2) (entry := logicalEntry false)
+      (s := logicalSource false) (da := Typed.bool (Γ := Γ) false) (db := logicalRight Γ)
+      rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) (fun _ => true) false
+  · exact Registered.infer_logical (n := 2) (entry := logicalEntry true)
+      (s := logicalSource true) (da := Typed.bool (Γ := Γ) true) (db := logicalRight Γ)
+      rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) (fun _ => true) false
+/-- The inferred right child remains present even when runtime short-circuiting skips it. -/
+example (Γ : Source.Ctx) (disjunction : Bool) :
+    (logicalBuilt Γ disjunction).at [1] = some ⟨.bool, ⟨(logicalRight Γ).toR, fun _ => true⟩⟩ := rfl
+/-- Both pipelines skip the right child that would time out at the available predecessor fuel. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt Γ disjunction).eval G F 2 = pure (.val (.bool disjunction)) ∧
+      (Expr.mk (logicalRight Γ).toR (fun _ => true)).eval G F 1 = halt .timeout := by
+  constructor
+  · cases disjunction <;> rw [logicalBuilt, Expr.eval_logical G F 1 _ rfl] <;> rfl
+  · rfl
+/-- A skipped runtime operand still must infer as Boolean at construction time. -/
+example (Γ : Source.Ctx) : Typed.inferN 2 Γ (.and (.lit (.bool false)) (Decode.num 1)) = none := rfl
+private def notEntry : CallSpelling := ⟨"#not", fun _ => some (.unaryPrefix .not (.lit (.bool true)))⟩
+private def notBuilt (Γ : Source.Ctx) : Expr Γ.env Γ.tys .bool :=
+  Expr.unary .not false ⟨.bool true, fun _ => true⟩
+/-- Registered Boolean negation uses the selected literal child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.infer T [notEntry] Γ "#not" [] 2 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (notBuilt Γ).mode⟩) =
+      some (⟨.bool, notBuilt Γ⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_not (n := 1) (entry := notEntry) (da := Typed.bool (Γ := Γ) true)
+    rfl rfl rfl (fun _ => true) (fun _ => true) false
+private def bitNotEntry : CallSpelling := ⟨"#bitNot", fun _ => some (.unaryPrefix .bitNot (bitByte 6))⟩
+private def bitNotBuilt (Γ : Source.Ctx) : Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Expr.unary .bitNot false ⟨(bitSix Γ).toR, fun _ => true⟩
+/-- Registered complement preserves the actual admitted uint8 cast and bits guard. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.infer T [bitNotEntry] Γ "#bitNot" [] 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (bitNotBuilt Γ).mode⟩) =
+      some (⟨.int IntTy.u8, bitNotBuilt Γ⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_bitNot (n := 4) (entry := bitNotEntry) (da := bitSix Γ)
+    rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) false
+/-- The cast remains the direct expression child with its complete mode. -/
+example (Γ : Source.Ctx) :
+    (bitNotBuilt Γ).at [0] = some ⟨.int IntTy.u8, ⟨(bitSix Γ).toR, fun _ => true⟩⟩ :=
+  Expr.unary_child _ _ _
+/-- Actual unary evaluation computes Boolean not and the uint8 complement under both pipelines. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (notBuilt Γ).eval G F 2 = pure (.val (.bool false)) ∧
+      (bitNotBuilt Γ).eval G F 3 = pure (.val (intWrap IntTy.u8 249)) := by
+  constructor
+  · rw [notBuilt, Expr.eval_unary G F 1]; rfl
+  · rw [bitNotBuilt, Expr.eval_unary G F 2]; rfl
+/-- Unary execution retains child timeout; wrong operand categories still fail inference. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (notBuilt Γ).eval G F 1 = halt .timeout ∧
+      Typed.inferN 2 Γ (.unaryPrefix .not (Decode.num 1)) = none ∧
+      Typed.inferN 2 Γ (.unaryPrefix .bitNot (.lit (.bool true))) = none := ⟨rfl, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

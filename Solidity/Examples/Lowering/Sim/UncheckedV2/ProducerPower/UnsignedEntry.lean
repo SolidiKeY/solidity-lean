@@ -135,4 +135,58 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 #print axioms ProducerPower.unsigned_entry_execute_v2
 #print axioms ProducerPower.unsigned_entry_result_v2
 
+
+/-- A signed parsed base collision cannot mask the earlier uint16-to-uint8
+fit error. The raw base is unsigned although its parsed slot is signed. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("se01", .val .int 256), ("se1", .val .uint 16),
+      ("z", .val .uint 8), ("b", .val .uint 8)] "z" "se1" "b" scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_fit_error_v2 C
+    [("se01", .val .int 256), ("se1", .val .uint 16), ("z", .val .uint 8), ("b", .val .uint 8)]
+    "z" "se1" "b" 16 8 8 counter [] [] [] rfl rfl rfl (by decide) (by decide)
+    {scope with unchecked := true} memo rfl]
+  rfl
+
+/-- A signed parsed exponent collision also loses to the earlier unsigned
+fit refusal; no successful parsed exponent check or execution is assumed. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("sp01", .val .int 256), ("sp1", .val .uint 8),
+      ("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "sp1" scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_fit_error_v2 C
+    [("sp01", .val .int 256), ("sp1", .val .uint 8), ("z", .val .uint 8), ("a", .val .uint 16)]
+    "z" "a" "sp1" 16 8 8 counter [] [] [] rfl rfl rfl (by decide) (by decide)
+    {scope with unchecked := true} memo rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_entry_fit_error_v2
+
+
+/-- At every width, a fitting raw unsigned destination that resolves to a
+signed local receives the exact parsed-type refusal. Metadata, exponent width,
+compiler state and runtime state are arbitrary; no assignment is executed. -/
+example (width exponentWidth : Nat) (rd ra rb : List (String × Nat))
+    (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("se01", .val .int 256), ("se1", .val .uint width rd),
+      ("a", .val .uint width ra), ("b", .val .uint exponentWidth rb)]
+      "se1" "a" "b" scope counter memo state =
+      .error "a uint where a int is expected" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_signed_destination_error_v2 C
+    [("se01", .val .int 256), ("se1", .val .uint width rd),
+      ("a", .val .uint width ra), ("b", .val .uint exponentWidth rb)]
+    "se1" "a" "b" width width exponentWidth counter ra rd rb rfl rfl rfl
+    .here (.there (.there .here)) (.there (.there (.there .here)))
+    rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl]
+  rw [ProducerPower.unsigned_power_fit C _ "a" "b" width width ra rfl]
+  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+
+#print axioms ProducerPower.unsigned_entry_signed_destination_error_v2
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry
