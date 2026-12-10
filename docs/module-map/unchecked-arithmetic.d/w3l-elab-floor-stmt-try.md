@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean` | Conditional allocation floors through the production try arm, including current-counter caller restoration and data/code catch binders; recursive callback discharge and whole-run composition remain parent obligations. |
