@@ -1,5 +1,0 @@
-### Total `constVal` (f1d, for review with f1c-frontend-validation-close)
-| Module | Purpose |
-|---|---|
-| `Frontend/SolcJson/ConstValTotal.lean` | Total `ConstValTotal.constVal` (well-founded on `sizeOf`), following Body's partial `constVal` case by case; imported by no library module until the swap step. Definitions: `constVal`, `constLiteral`, `constUnary`, `constBinary`, `constComponent?`, `constAnd`, `constOr`, `constXor`. Termination: `getObjVal_sizeOf_lt`, `arr_sizeOf_lt`, `constComponent_sizeOf_lt`. Defining equations: `constVal_literal`, `constVal_tuple` (with `constComponent?_eq`), `constVal_unary`, `constVal_binary`, `constVal_other`. Canonicality (`0 < q.den ∧ Nat.gcd q.num.natAbs q.den = 1`): `constVal_canonical`, `constLiteral_canonical`, `constUnary_canonical`, `constBinary_canonical`, `parseRational_canonical`, `make_canonical`, `ofInt_canonical`, `pow_canonical`, `foldlAux_inv`. |
-| `Examples/FrontendValidation/ConstValTotal.lean` | Evaluated agreement of the total and partial `constVal` on every node kind, operator and refusal; kernel-checked uses of the equations and canonicality lemmas. |
