@@ -84,6 +84,73 @@ theorem StepCapture.rollback {C} (c : StepCapture C) (h : c.RegularCallCoherent)
   · rw [hr]; rfl
   · rw [hr]; rfl
 
+/-- An already elaborated regular call. Import/source and identity authentication are external.
+This helper does not perform constructor, dispatch-guard or transaction-context preparation. -/
+structure RegularCallSpec (C : Contract) where
+  outCtx : Ctx
+  identity : String
+  program : Prog C [] outCtx
+
+def captureRegularCall {C} (before : State C []) (call : RegularCallSpec C) : StepCapture C :=
+  captureRun before call.identity call.program
+
+/-- The reached prefix and exact unexecuted suffix are retained separately. -/
+structure RegularSequenceCapture (C : Contract) where
+  reached : List (StepCapture C)
+  remaining : List (RegularCallSpec C)
+  continuation : Option (State C [])
+
+/-- Reuse the actual fixed-fuel interpreter capture. Revert may continue; unavailable
+continuation stops without dropping, executing or counting the remaining requested calls. -/
+def captureRegularCalls {C} (before : State C []) : List (RegularCallSpec C) → RegularSequenceCapture C
+  | [] => ⟨[], [], some before⟩
+  | call :: calls =>
+    let captured := captureRegularCall before call
+    match captured.committed with
+    | none => ⟨[captured], calls, none⟩
+    | some next =>
+      let rest := captureRegularCalls next calls
+      ⟨captured :: rest.reached, rest.remaining, rest.continuation⟩
+
+/-- Each reached element is exactly the requested interpreter invocation at the state
+committed by its predecessor. This certifies the helper, not imported execution provenance. -/
+inductive FaithfulRegularTrace {C : Contract} :
+    State C [] → List (RegularCallSpec C) → RegularSequenceCapture C → Prop
+  | done (before) : FaithfulRegularTrace before [] ⟨[], [], some before⟩
+  | stopped (before) (call) (calls)
+      (halted : (captureRegularCall before call).committed = none) :
+      FaithfulRegularTrace before (call :: calls) ⟨[captureRegularCall before call], calls, none⟩
+  | continued (before) (call) (calls) (next) (rest)
+      (committed : (captureRegularCall before call).committed = some next)
+      (following : FaithfulRegularTrace next calls rest) :
+      FaithfulRegularTrace before (call :: calls)
+        ⟨captureRegularCall before call :: rest.reached, rest.remaining, rest.continuation⟩
+
+theorem captureRegularCalls_faithful {C} (before : State C []) (calls : List (RegularCallSpec C)) :
+    FaithfulRegularTrace before calls (captureRegularCalls before calls) := by
+  induction calls generalizing before with
+  | nil => exact .done before
+  | cons call calls ih =>
+    cases h : (captureRegularCall before call).committed with
+    | none => simpa only [captureRegularCalls, h] using FaithfulRegularTrace.stopped before call calls h
+    | some next =>
+      simpa only [captureRegularCalls, h] using
+        FaithfulRegularTrace.continued before call calls next (captureRegularCalls next calls) h (ih next)
+
+/-- Reached includes the final incomplete attempt; remaining excludes it and earns no credit. -/
+theorem captureRegularCalls_partition {C} (before : State C []) (calls : List (RegularCallSpec C)) :
+    (captureRegularCalls before calls).reached.length +
+      (captureRegularCalls before calls).remaining.length = calls.length := by
+  induction calls generalizing before with
+  | nil => rfl
+  | cons call calls ih =>
+    cases h : (captureRegularCall before call).committed with
+    | none => simp only [captureRegularCalls, h, List.length_cons, List.length_nil]; omega
+    | some next =>
+      simp only [captureRegularCalls, h, List.length_cons]
+      have counted := ih next
+      omega
+
 /-! Range-erased data prerequisites for the complete state codec. These are not
 JSON bytes or a structure hiding an original typed State. The eventual wire
 layer needs separate proofs; the raw codecs below do not establish wire parsing. -/
@@ -1051,7 +1118,7 @@ def decodeArray (decode : Lean.Json → Option α) : Lean.Json → Option (List 
 theorem decodeArray_encode (encode : α → Lean.Json) (decode : Lean.Json → Option α)
     (inverse : ∀ x, decode (encode x) = some x) (xs : List α) :
     decodeArray decode (encodeArray encode xs) = some xs := by
-  simp only [decodeArray, encodeArray, List.toList_toArray, decodeList_map encode decode inverse]
+  simp only [decodeArray, encodeArray, decodeList_map encode decode inverse]
 
 end JsonWire
 

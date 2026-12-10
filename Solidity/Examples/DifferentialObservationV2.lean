@@ -515,3 +515,43 @@ example : decodeArray decodeBytes (.arr #[.str "0x00", .num 1, .str "0xff"]) = n
 #eval decodeNat (.str "18446744073709551616")
 
 end Solidity.Examples.DifferentialObservationV2.JsonAtomControls
+
+namespace Solidity.Examples.DifferentialObservationV2
+open Solidity.Tools.DifferentialObservationV2
+
+private def bumpCall : RegularCallSpec C := ⟨[], "bump", bump⟩
+private def revertCall : RegularCallSpec C := ⟨[], "write-revert", writeRevert⟩
+private def payloadCall : RegularCallSpec C := ⟨[], "payload", payload⟩
+private def exhaustedCall : RegularCallSpec C := ⟨[], "exhausted", exhausted⟩
+private def twiceCaptured := captureRegularCalls initial [bumpCall, bumpCall]
+private def rollbackCaptured := captureRegularCalls initial [bumpCall, revertCall, bumpCall]
+private def stoppedCaptured := captureRegularCalls initial [bumpCall, exhaustedCall, bumpCall]
+
+example (C : Contract) (s : State C []) (calls : List (RegularCallSpec C)) :
+    FaithfulRegularTrace s calls (captureRegularCalls s calls) := captureRegularCalls_faithful s calls
+example (C : Contract) (s : State C []) (calls : List (RegularCallSpec C)) :
+    (captureRegularCalls s calls).reached.length + (captureRegularCalls s calls).remaining.length =
+      calls.length := captureRegularCalls_partition s calls
+example : (captureRegularCalls initial []).continuation = some initial := rfl
+example : twiceCaptured.reached.map (fun c => c.committed.map (fun s => readWord s ticks)) =
+    [some (.ok 1), some (.ok 2)] := rfl
+example : twiceCaptured.remaining = [] := rfl
+example : twiceCaptured.continuation.map (fun s => readWord s ticks) = some (.ok 2) := rfl
+-- A reverted update preserves the first committed update; the third call runs on that state.
+example : rollbackCaptured.reached.map (fun c => c.committed.map (fun s => readWord s ticks)) =
+    [some (.ok 1), some (.ok 1), some (.ok 2)] := rfl
+example : rollbackCaptured.continuation.map (fun s => readWord s ticks) = some (.ok 2) := rfl
+example : (captureRegularCalls initial [payloadCall, bumpCall]).continuation.map
+    (fun s => readWord s ticks) = some (.ok 1) := rfl
+example : (captureRegularCalls initial [payloadCall, bumpCall]).reached.head?.map
+    (fun c => Codec.encodeOutcome c.actual) = some (.error (.revertWith [0, 1, 255, 0])) := rfl
+-- Incomplete execution is recorded once and the exact successor remains unexecuted.
+example : stoppedCaptured.reached.length = 2 := rfl
+example : stoppedCaptured.remaining.map (·.identity) = ["bump"] := rfl
+example : stoppedCaptured.continuation = none := rfl
+example : stoppedCaptured.reached.head?.bind (fun c => c.committed.map (fun s => readWord s ticks)) =
+    some (.ok 1) := rfl
+example : (captureRegularCalls initial [exhaustedCall, bumpCall]).reached.length = 1 := rfl
+example : (captureRegularCalls initial [exhaustedCall, bumpCall]).remaining.map (·.identity) = ["bump"] := rfl
+
+end Solidity.Examples.DifferentialObservationV2
