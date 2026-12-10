@@ -901,4 +901,45 @@ theorem RefusalVisit.ite_branch_refusal [FreshNames] {rs : Option (List String)}
       Nat.le_trans outer.2.2.1 (Nat.le_trans grows inner.2.2.1), inner.2.2.2.1,
       fun k x kept => origin_lift held (Nat.le_trans outer.2.2.1 grows) (inner.2.2.2.2 k x kept)⟩
 
+/-- A successful visited conditional exposes both actual branch spines, in
+lowering order, and attributes their reached guards to the original caller. -/
+theorem HeadVisit.ite_branch_spines [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {c : RawExpr} {t e : List RawStmt} {head : RawStmt} {ah : List Abrupt}
+    {incoming outgoing : LoopFlags} {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.ite c t e) head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    ((((lowerStmt rs (.ite c t e)).run incoming).run sc).run pre).run m =
+      .ok ((((head, ah), outgoing), post), m') ∧
+    ∃ t' e' a b mid st branchMemo,
+      ((((lowerList rs t).run incoming).run sc).run pre).run m =
+        .ok ((((t', a), mid), st), branchMemo) ∧
+      ((((lowerList rs e).run mid).run sc).run st).run branchMemo =
+        .ok ((((e', b), outgoing), post), m') ∧
+      head = RawStmt.ite c t' e' ∧ ah = (if incoming.inLoop then Abrupt.union a b else []) ∧
+      ∃ left : ListSpine rs sc names start t incoming pre m t' a mid st branchMemo,
+        ∃ right : ListSpine rs sc names start e mid st branchMemo e' b outgoing post m',
+          (∀ xs, GuardVisit left xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x) ∧
+          (∀ xs, GuardVisit right xs → ∀ x ∈ xs, ReservedOrigin fl before.2 names x) := by
+  obtain ⟨t', e', a, b, mid, st, branchMemo, ht, he, shape, metadata,
+      _ctx, _postCtx, _memo, _postMemo, grow, _postGrow, floor, _postFloor⟩ :=
+    ite_success_reserved rs c t e head ah incoming outgoing sc pre post m m'
+      names start visit.entryFloor visit.run
+  let left := list_spine_of_run rs t t' a incoming mid sc pre st m branchMemo
+    names start visit.entryFloor ht
+  let right := list_spine_of_run rs e e' b mid outgoing sc st post branchMemo m'
+    names start floor he
+  have outer := seen.incoming_origins
+  have slots := Origins.lowerList_slot_origins_v2 rs t t' a incoming mid sc pre st m branchMemo
+    names start visit.entryFloor ht
+  have held : ∀ k x, selected k mid = some x → ReservedOrigin fl before.2 names x :=
+    fun k x kept => origin_lift outer.2 outer.1 (slots k x kept)
+  refine ⟨visit.run, t', e', a, b, mid, st, branchMemo, ht, he, shape, metadata, left, right, ?_, ?_⟩
+  · intro xs reached x member
+    exact origin_lift outer.2 outer.1 (reached.root_origins x member)
+  · intro xs reached x member
+    exact origin_lift held (Nat.le_trans outer.1 grow) (reached.root_origins x member)
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

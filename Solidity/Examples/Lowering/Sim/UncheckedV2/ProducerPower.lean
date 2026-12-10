@@ -1487,4 +1487,6 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
 
 #print axioms ProducerPower.preprocess_unsigned_power_actual
 
+#print axioms ProducerPower.unsigned_entry_execute_v2
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower
