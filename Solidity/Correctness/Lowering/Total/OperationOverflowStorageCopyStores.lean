@@ -210,29 +210,6 @@ private theorem copyWriteAt_source (F : Source.Fr) (p : Source.SPath) (v : Sourc
     StoreCopyRuns (Γ := Γ) Eq (OptionT.lift (SM.writeAt F p (embed v))) (Source.writeAt F p v) :=
   storeUpdate_source fun _ _ related => storageCopyState_writeAt related F p (embed v) v (project_embed v)
 
-private theorem storeCopyLength_source (F : Source.Fr) (p : Source.SPath) :
-    StoreCopyRuns (E := E) (Γ := Γ) Eq (OptionT.mk (SM.observeStorageLength F p)) (Source.readLen F p) := by
-  intro s t related
-  obtain ⟨result, stayed⟩ := storageCopyState_readAt related F p (.int .u256)
-  simp only [OptionT.run, OptionT.mk, SM.observeStorageLength, Source.readLen, sm_bind_run, Source.Hoare.run_bind]
-  generalize stageRead : (SM.readAt F p (.int .u256)).run s = read at result stayed ⊢
-  generalize sourceRead : (Source.readAt F p (.int .u256)).run t = readSource at result stayed ⊢
-  rcases read with ⟨read, reached⟩
-  rcases readSource with ⟨readSource, reachedSource⟩
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj stayed
-  cases read <;> cases readSource <;> simp only [Except.map, Except.mapError, Except.ok.injEq,
-    Except.error.injEq, reduceCtorEq] at result
-  · subst result
-    exact ⟨.error _, related⟩
-  · rename_i value sourceValue
-    cases sourceValue with
-    | int n bounded =>
-      simp only [result]
-      exact ⟨.ok rfl, related⟩
-    | memRef impossible _ => cases impossible
-    | storRef impossible _ => cases impossible
-    | cdRef impossible _ _ => cases impossible
-
 private theorem clearCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat)
     (elem : Source.STy) (previous : StorageClearAt E Γ)
     (range : ∀ len, StoreCopyRuns Eq (previous.range elem p 0 len) (Source.deleteRange F fuel elem p 0 len)) :
@@ -241,7 +218,7 @@ private theorem clearCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel
       Source.deleteRange F fuel elem p 0 len
       Source.setCell F p none) := by
   unfold copyClearDynamic
-  apply storeCopyBind_source (storeCopyLength_source F p)
+  apply storeCopyBind_source (storageCopyLength_source F p)
   intro x y same
   subst y
   apply storeCopyBind_source (range x)
@@ -337,7 +314,7 @@ theorem storeCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat)
       Source.deleteRange F fuel elem p newLength (old - newLength)
       Source.writeLen F p newLength) := by
   unfold storeCopyDynamic
-  apply storeCopyBind_source (storeCopyLength_source F p)
+  apply storeCopyBind_source (storageCopyLength_source F p)
   intro n m same
   subst m
   apply storeCopyBind_source write
@@ -345,25 +322,5 @@ theorem storeCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat)
   apply storeCopyBind_source ((storageClearAt_source F fuel).range elem p newLength (n - newLength))
   intro _ _ _
   exact copyWriteAt_source F p (Source.intWrap (D := E.layout) .u256 newLength)
-
-theorem storeCopyBytesData_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat) (bytes : List UInt8)
-    (loc : Source.DataLoc) (τ : Source.STy)
-    (destination : ∃ l, τ = .bytes l ∨ τ = .string l) :
-    StoreCopyRuns (E := E) (Γ := Γ) Eq
-      ((storageStoreAt F (fuel + 1)).data τ p (.bytes (l := loc) bytes))
-      (Source.storeData F (fuel + 1) τ p (.bytes (l := loc) bytes)) := by
-  obtain ⟨l, rfl | rfl⟩ := destination <;>
-    simpa only [storageStoreAt, storeCopyDataNext, storedData, Source.storeData] using
-      (storeCopyDynamic_source F p fuel byteType bytes.length _ _ (storeCopyBytes_source F fuel p 0 bytes))
-
-theorem storeCopyStringData_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat) (bytes : List UInt8)
-    (loc : Source.DataLoc) (τ : Source.STy)
-    (destination : ∃ l, τ = .bytes l ∨ τ = .string l) :
-    StoreCopyRuns (E := E) (Γ := Γ) Eq
-      ((storageStoreAt F (fuel + 1)).data τ p (.string (l := loc) bytes))
-      (Source.storeData F (fuel + 1) τ p (.string (l := loc) bytes)) := by
-  obtain ⟨l, rfl | rfl⟩ := destination <;>
-    simpa only [storageStoreAt, storeCopyDataNext, storedData, Source.storeData] using
-      (storeCopyDynamic_source F p fuel byteType bytes.length _ _ (storeCopyBytes_source F fuel p 0 bytes))
 
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

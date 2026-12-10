@@ -67,8 +67,6 @@ theorem same_path_copy_runs_without_read_or_write :
 
 #print axioms storageClearAt_source
 #print axioms storeCopyBytes_source
-#print axioms storeCopyBytesData_source
-#print axioms storeCopyStringData_source
 #print axioms shrink_writes_bytes_clears_the_suffix_and_updates_length
 #print axioms cleanup_timeout_preserves_partial_effects_and_old_length
 #print axioms same_path_copy_runs_without_read_or_write

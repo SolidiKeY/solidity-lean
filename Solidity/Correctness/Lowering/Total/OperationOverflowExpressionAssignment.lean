@@ -27,53 +27,13 @@ theorem withStagedCalldata_source {rel : α → β → Prop} (known : Bool) (ty 
       simp only [withStagedCalldata, Bool.false_eq_true, if_false, available, if_true]
       exact fun _ _ state => ⟨.error (.stuck "unsupported calldata observation"), state⟩
 
-private theorem assignmentOperand {x : SRVal E.layout τ} {y : Source.RVal E.layout τ}
-    (related : projectR x = some y) :
-    Unchecked.ResultRel (fun v w => project v = some w) (get x) y.get := by
-  cases x with
-  | val value =>
-    simp only [projectR] at related
-    cases p : project value with
-    | none => simp only [p, Option.map_none, reduceCtorEq] at related
-    | some original =>
-      simp only [p, Option.map_some, Option.some.injEq] at related
-      subst y
-      exact p
-  | const _ | strLit _ | hex _ _ =>
-    have same := Option.some.inj related
-    subst y
-    rfl
-  | tuple values =>
-    simp only [projectR] at related
-    cases p : projectRs values with
-    | none => simp only [p, Option.map_none, reduceCtorEq] at related
-    | some originals =>
-      simp only [p, Option.map_some, Option.some.injEq] at related
-      subst y
-      rfl
-
 /-- Extract a typed operand without projecting away any retained value. -/
 theorem getStagedValue_source {x : SRVal E.layout τ} {y : Source.RVal E.layout τ}
     (related : projectR x = some y) :
     StoreCopyRuns (E := E) (Γ := Γ) (fun v w => project v = some w)
       (OptionT.lift (SM.liftSource (get x))) (Source.getV y) := by
-  intro s t state
-  have same := assignmentOperand related
   unfold Source.getV
-  generalize stage : get x = stageResult at same ⊢
-  generalize source : y.get = sourceResult at same ⊢
-  cases stageResult with
-  | error h =>
-    cases sourceResult with
-    | error k =>
-      change h = k at same
-      subst k
-      exact ⟨.error h, state⟩
-    | ok w => contradiction
-  | ok v =>
-    cases sourceResult with
-    | error h => contradiction
-    | ok w => exact ⟨.ok same, state⟩
+  exact liftResult_source (get_related related)
 
 /-- Match assignment's RHS, destination, extraction, and write in that order. -/
 def evalAssignment (child : LocationExpression E Γ) (F : Source.Fr) (calldataKnown : Bool)

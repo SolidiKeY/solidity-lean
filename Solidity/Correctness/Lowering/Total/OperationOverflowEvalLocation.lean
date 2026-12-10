@@ -55,7 +55,8 @@ def evalLocation (child : LocationExpression E Γ) (key : LocationKey E Γ) (F :
     let base ← OptionT.lift (SM.liftSource (get (← child fuel a)))
     OptionT.lift (SM.liftSource (memberLocation i base))
 
-private theorem liftResult_source {rel : α → β → Prop} {x : Source.R α} {y : Source.R β}
+/-- A Source result lifts into the staged store-copy monad, keeping its relation. -/
+theorem liftResult_source {rel : α → β → Prop} {x : Source.R α} {y : Source.R β}
     (same : Unchecked.ResultRel rel x y) :
     StoreCopyRuns (E := E) (Γ := Γ) rel (OptionT.lift (SM.liftSource x)) (Source.EM.lift y) := by
   intro s t state
@@ -72,7 +73,8 @@ private theorem liftResult_source {rel : α → β → Prop} {x : Source.R α} {
     | error _ => contradiction
     | ok y => exact ⟨.ok same, state⟩
 
-private theorem get_related {x : SRVal E.layout τ} {y : Source.RVal E.layout τ} (h : projectR x = some y) :
+/-- Reading a related staged value gives a related Source read. -/
+theorem get_related {x : SRVal E.layout τ} {y : Source.RVal E.layout τ} (h : projectR x = some y) :
     Unchecked.ResultRel (fun v w => project v = some w) (get x) y.get := by
   cases x with
   | val v =>

@@ -112,7 +112,8 @@ private theorem storageCopyReadAt_source (F : Source.Fr) (p : Source.SPath) (τ 
     exact ⟨.error _, related⟩
   · exact ⟨.ok result, related⟩
 
-private theorem storageCopyLength_source (F : Source.Fr) (p : Source.SPath) :
+/-- The storage length read agrees with Source's `readLen`. -/
+theorem storageCopyLength_source (F : Source.Fr) (p : Source.SPath) :
     StorageCopyRuns (E := E) (Γ := Γ) Eq (SM.observeStorageLength F p) (Source.readLen F p) := by
   rw [SM.observeStorageLength, Source.readLen, ← SM.markCopy_bindCopy]
   apply storageCopyRuns_bind (storageCopyReadAt_source F p (.int .u256))
