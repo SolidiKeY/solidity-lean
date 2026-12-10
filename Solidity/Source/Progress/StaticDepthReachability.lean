@@ -323,10 +323,6 @@ theorem descent_step (e : Probe) (p : Pipeline) (k d : Nat) (b : Bool) (input : 
   rw [descent, run_bind]
   rfl
 
-theorem run_attempt {α : Type} (m : EM environment [] α)
-    (x : Locals environment.layout [] × St environment) :
-    (attempt m).run x = match m.run x with | (r, y) => (.ok r, y) := rfl
-
 /-- The boundary frame's own interface call is refused by the depth guard. -/
 theorem boundary_refusal (e : Probe) (p : Pipeline) (b : Bool) (input : Bytes) (n : Nat) :
     (callAddr (global e p) (frame 1024 b input) (n + 1) address zero interfaceInput true).run
