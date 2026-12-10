@@ -386,6 +386,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
+| — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
+| `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
@@ -529,14 +534,20 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlAbrupt.lean` | [w3l-control-abrupt-execution.md](unchecked-arithmetic.d/w3l-control-abrupt-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlRevertCompose.lean`, `Examples/Lowering/Total/Pipeline/Simulation/ControlRevertCompose.lean` | [w3l-control-revert-compose.md](unchecked-arithmetic.d/w3l-control-revert-compose.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean` | [w3l-elab-floor-stmt-try.md](unchecked-arithmetic.d/w3l-elab-floor-stmt-try.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Solidity/Correctness/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [w3l-external-self-try-compose.md](unchecked-arithmetic.d/w3l-external-self-try-compose.md) |  |
 | `Solidity/Examples/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [w3l-external-self-try-compose.md](unchecked-arithmetic.d/w3l-external-self-try-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [w3l-external-send-compose.md](unchecked-arithmetic.d/w3l-external-send-compose.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [w3l-external-send-compose.md](unchecked-arithmetic.d/w3l-external-send-compose.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/ExternalWorldTryCompose.lean` | [w3l-external-world-try-compose.md](unchecked-arithmetic.d/w3l-external-world-try-compose.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ExternalWorldTryCompose.lean` | [w3l-external-world-try-compose.md](unchecked-arithmetic.d/w3l-external-world-try-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | [w3l-loop-counter.md](unchecked-arithmetic.d/w3l-loop-counter.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [w3l-loop-flag-allocation.md](unchecked-arithmetic.d/w3l-loop-flag-allocation.md) |  |
@@ -594,6 +605,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoopIteration.lean` | [w3l-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-loop-iteration-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean` | [w3l-lowered-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-lowered-loop-iteration-execution.md) |  |
 | `deleteMem_var` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
 | `deleteMem_loc`, `addr_index`, `addr_field` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
 | `clearT_prim`, `clearT_ref` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
