@@ -633,7 +633,12 @@ import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Examples.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Examples.Lowering.Total.OperationOverflowCopyElementEntry
 import Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
+import Solidity.Examples.Lowering.Total.OperationOverflowEvalLocation
+import Solidity.Examples.Lowering.Total.OperationOverflowExpressionAssignment
+import Solidity.Examples.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Examples.Lowering.Total.OperationOverflowLocationWrite
+import Solidity.Examples.Lowering.Total.OperationOverflowMappingKey
 import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
@@ -662,7 +667,9 @@ import Solidity.Examples.Lowering.Total.OperationOverflowReference.ValueConversi
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyDispatch
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyStores
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyWrites
+import Solidity.Examples.Lowering.Total.OperationOverflowStorageStoreCorrespondence
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
