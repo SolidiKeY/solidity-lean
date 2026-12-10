@@ -1234,3 +1234,257 @@ theorem prepareEntry_quotrem_cons (unc rem : Bool) (d a b : String) (ss : List R
 #guard_msgs in
 #print axioms prepareEntry_quotrem_cons
 end Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+
+/-- Actual successful membership checking supplies the precise enum guard for chaining. -/
+theorem chain_fullwidth_checked_enum (Γ : ECtx) (k : Nat)
+    (ia ib : Idx Γ.toNCtx.ctx (.val .int))
+    (dest : Idx (.val .uint::.val .uint::Γ.toNCtx.ctx) (.val .uint))
+    (m n : Nat) (hm : PrimTy.uint.inRange (m : Int) = true)
+    (c : Val C (.val .uint::.val .uint::Γ.toNCtx.ctx) .bool)
+    (hc : check C (ECtx.toNCtx
+      ((toString (Var.fresh "se" (k+1)),.val .uint 256)::
+        (toString (Var.fresh "se" k),.val .uint 256)::Γ)) .bool
+      (.binop .lt (.name (toString (Var.fresh "se" (k+1)))) (.num n)) = .ok c)
+    (payload : Bool) :
+    let x := Var.fresh "se" k
+    let y := Var.fresh "se" (k+1)
+    let Γ1 : ECtx := (toString x,.val .uint 256)::Γ
+    let Γ2 : ECtx := (toString y,.val .uint 256)::Γ1
+    let divisor : Val C Γ.toNCtx.ctx .int :=
+      .ternary (.binop .eqB rfl rfl (.simple (.local ib)) (.simple (.lit (-1) (by decide))))
+        (.unop .neg rfl rfl (.simple (.local ib))) (.simple (.local ib))
+    let word : Val C Γ.toNCtx.ctx .uint := .unop .toUint rfl rfl
+      (.binop .div rfl rfl (.simple (.local ia)) divisor)
+    let product : Val C Γ1.toNCtx.ctx .uint := .binop .mulW rfl rfl (.simple (.local .here))
+      (.ternary (.binop .eqB rfl rfl (.simple (.local (.there ib))) (.simple (.lit (-1) (by decide))))
+        (.simple (.lit (m : Int) hm)) (.simple (.lit 1 (by decide))))
+    let member : Stmt C Γ2.toNCtx.ctx Γ2.toNCtx.ctx := if payload then panicStmt 0x21 c else .assert c
+    let guard := panicStmt 0x12 (.binop .neB rfl rfl divisor (.simple (.lit 0 (by decide))))
+    SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx (guardProg C
+      [SStmt.of Γ.toNCtx (.declLocal .uint x (some word)),
+       SStmt.of Γ1.toNCtx (.declLocal .uint y (some product)),SStmt.of Γ2.toNCtx member,
+       SStmt.of Γ2.toNCtx (.assignLocal dest (.simple (.local .here)))]) =
+      .ok ⟨Γ2.toNCtx.ctx,.cons guard (.cons (.declLocal .uint x (some word))
+        (.cons (.declLocal .uint y (some product)) (.cons member
+          (.cons (.assignLocal dest (.simple (.local .here))) .nil))))⟩ := by
+  obtain ⟨hn,hcval⟩ := (membership_capture_check_ok_iff C
+    ((toString (Var.fresh "se" k),.val .uint 256)::Γ)
+    (toString (Var.fresh "se" (k+1))) n 256 c).mp hc
+  subst c
+  exact chain_fullwidth_raw_enum C Γ k ia ib dest m n hm hn payload
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_checked_enum' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms chain_fullwidth_checked_enum
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+/-- Actual successful public production has canonical placement; no chain result is assumed. -/
+theorem public_int_div_fullwidth_chain
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo)
+    (run : elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter)) :
+    ∃ program : Blk C Γ.toNCtx.ctx, SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx P = .ok program := by
+  rw [public_int_div_fullwidth_run C Γ k sc memo d a b unc hd ha hb
+    ia ib id hta hia htb hib htd hid] at run
+  dsimp only at run
+  cases hu : Semantics.lookupBy "uint" C.enums with
+  | some members => simp [hu,bind,Except.bind,pure,Except.pure,Except.map] at run
+  | none =>
+    cases f1 : checkFresh C Γ (toString (Var.fresh "se" k)) with
+    | error err => simp [hu,f1,bind,Except.bind,pure,Except.pure,Except.map] at run
+    | ok u1 =>
+      cases u1
+      by_cases collision : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName b
+      · simp [hu,f1,collision,bind,Except.bind,pure,Except.pure,Except.map] at run
+      · cases he : Semantics.lookupBy "int" C.enums with
+        | none =>
+          cases f2 : checkFresh C ((toString (Var.fresh "se" k),.val .uint 256)::Γ)
+              (toString (Var.fresh "se" (k+1))) with
+          | error err => simp [hu,f1,collision,he,f2,bind,Except.bind,pure,Except.pure,Except.map] at run
+          | ok u2 =>
+            cases u2
+            by_cases dy : Var.ofName (toString (Var.fresh "se" (k+1))) = Var.ofName d
+            · simp only [hu,f1,collision,he,f2,dy,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+              have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+              dsimp only at hp
+              rw [←hp]
+              exact ⟨_,chain_fullwidth_raw_primitive C Γ k ia ib .here (2^256-1) (by decide +kernel)⟩
+            · by_cases dx : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName d
+              · simp [hu,f1,collision,he,f2,dy,dx,bind,Except.bind,pure,Except.pure,Except.map] at run
+              · simp only [hu,f1,collision,he,f2,dy,dx,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                dsimp only at hp
+                rw [←hp]
+                exact ⟨_,chain_fullwidth_raw_primitive C Γ k ia ib (.there (.there id)) (2^256-1) (by decide +kernel)⟩
+        | some members =>
+          cases f2 : checkFresh C ((toString (Var.fresh "se" k),.val .uint 256)::Γ)
+              (toString (Var.fresh "se" (k+1))) with
+          | error err => simp [hu,f1,collision,he,f2,bind,Except.bind,pure,Except.pure,Except.map] at run
+          | ok u2 =>
+            cases u2
+            cases hc : check C (ECtx.toNCtx
+              ((toString (Var.fresh "se" (k+1)),.val .uint 256)::
+                (toString (Var.fresh "se" k),.val .uint 256)::Γ)) .bool
+              (.binop .lt (.name (toString (Var.fresh "se" (k+1)))) (.num members.length)) with
+            | error err => simp [hu,f1,collision,he,f2,hc,bind,Except.bind,pure,Except.pure,Except.map] at run
+            | ok c =>
+              by_cases dy : Var.ofName (toString (Var.fresh "se" (k+1))) = Var.ofName d
+              · simp only [hu,f1,collision,he,f2,hc,dy,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                dsimp only at hp
+                rw [←hp]
+                exact ⟨_,chain_fullwidth_checked_enum C Γ k ia ib .here (2^256-1)
+                  members.length (by decide +kernel) c hc (sc.selfFrame || sc.retainFailureData)⟩
+              · by_cases dx : Var.ofName (toString (Var.fresh "se" k)) = Var.ofName d
+                · have db : Var.ofName d ≠ Var.ofName b := by
+                    intro eq
+                    exact collision (dx.trans eq)
+                  simp only [hu,f1,collision,he,f2,hc,dy,dx,db,↓reduceIte,bind,Except.bind,pure,Except.pure,Except.map] at run
+                  have hp := congrArg (fun r => r.1.1) (Except.ok.inj run)
+                  dsimp only at hp
+                  rw [←hp]
+                  exact ⟨_,chain_fullwidth_checked_enum C Γ k ia ib (.there .here) (2^256-1)
+                    members.length (by decide +kernel) c hc (sc.selfFrame || sc.retainFailureData)⟩
+                · simp [hu,f1,collision,he,f2,hc,dy,dx,bind,Except.bind,pure,Except.pure,Except.map] at run
+
+/-- For this actual singleton public route, receipt existence adds no placement-success premise. -/
+theorem public_int_div_fullwidth_receipt_iff
+    (Γ : ECtx) (k : Nat) (sc : ElabScope) (memo : CallMemo) (d a b : String)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy d Γ = some (.val .int 256))
+    (ha : Semantics.lookupBy a Γ = some (.val .int 256))
+    (hb : Semantics.lookupBy b Γ = some (.val .int 256))
+    (ia ib id : Idx Γ.toNCtx.ctx (.val .int))
+    (hta : Γ.toNCtx.lookupTy (Var.ofName a) = some (.val .int))
+    (hia : Γ.toNCtx.idx (Var.ofName a) (.val .int) = .ok ia)
+    (htb : Γ.toNCtx.lookupTy (Var.ofName b) = some (.val .int))
+    (hib : Γ.toNCtx.idx (Var.ofName b) (.val .int) = .ok ib)
+    (htd : Γ.toNCtx.lookupTy (Var.ofName d) = some (.val .int))
+    (hid : Γ.toNCtx.idx (Var.ofName d) (.val .int) = .ok id)
+    (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo) :
+    (∃ program : Blk C Γ.toNCtx.ctx,
+      Receipt C Γ.toNCtx.names Γ.toNCtx.ctx
+        [.assign (.name d) (.binop .div (.name a) (.name b))]
+        sc (Γ,k) after memo memoAfter P program) ↔
+    elabStmtsP C [.assign (.name d) (.binop .div (.name a) (.name b))]
+      sc (Γ,k) memo = .ok ((P,after),memoAfter) := by
+  constructor
+  · rintro ⟨program,produced,placed⟩
+    exact produced
+  · intro produced
+    obtain ⟨program,placed⟩ := public_int_div_fullwidth_chain C Γ k sc memo d a b
+      unc hd ha hb ia ib id hta hia htb hib htd hid P after memoAfter produced
+    exact ⟨program,produced,placed⟩
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_chain
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_receipt_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms public_int_div_fullwidth_receipt_iff
+end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+/-- Complete actual public list computation, including both head and tail errors. -/
+theorem elabStmtsP_quotrem_cons (C : Contract) [FreshNames]
+    (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmtsP C
+      (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = (do
+        let ((P,after),memoAfter) ← elabStmtsP C
+          [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+          sc st memo
+        let ((Q,final),memoFinal) ← elabStmtsP C ss sc after memoAfter
+        pure ((P ++ Q,final),memoFinal)) := by
+  rw [elabStmtsP_single C _ sc st memo (prepareEntry_quotrem sc.unchecked rem d a b)]
+  change elabStmtsPWith C (elabStmtP C) (UncheckedEntryV2.prepareEntry sc.unchecked
+    (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss))
+    sc st memo = _
+  rw [prepareEntry_quotrem_cons]
+  rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.elabStmtsP_quotrem_cons' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms elabStmtsP_quotrem_cons
+end Solidity.UncheckedQuotRemProducerV2.StatementTailDraft
+
+namespace Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft
+variable (C : Contract) [FreshNames]
+
+/-- The actual public list retains exact head failure or subsequent exact tail failure. -/
+theorem quotrem_cons_error_iff (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (err : String) :
+    elabStmtsP C (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = .error err ↔
+    elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo = .error err ∨
+    ∃ (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo),
+      elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+        sc st memo = .ok ((P,after),memoAfter) ∧
+      elabStmtsP C ss sc after memoAfter = .error err := by
+  rw [StatementTailDraft.elabStmtsP_quotrem_cons]
+  cases h : elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo with
+  | error e => simp [bind,Except.bind,pure,Except.pure]
+  | ok out =>
+    rcases out with ⟨⟨P,locals,counter⟩,memoAfter⟩
+    simp only [bind,Except.bind,pure,Except.pure]
+    cases t : elabStmtsP C ss sc (locals,counter) memoAfter <;> simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+
+/-- Success retains the exact intermediate snapshot and complete final tuple. -/
+theorem quotrem_cons_success_iff (rem : Bool) (d a b : String) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (R : SProg C) (final : ECtx × Nat) (memoFinal : CallMemo) :
+    elabStmtsP C (.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b)) :: ss)
+      sc st memo = .ok ((R,final),memoFinal) ↔
+    ∃ (P : SProg C) (after : ECtx × Nat) (memoAfter : CallMemo) (Q : SProg C),
+      elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+        sc st memo = .ok ((P,after),memoAfter) ∧
+      elabStmtsP C ss sc after memoAfter = .ok ((Q,final),memoFinal) ∧ R = P ++ Q := by
+  rw [StatementTailDraft.elabStmtsP_quotrem_cons]
+  cases h : elabStmtsP C [.assign (.name d) (.binop (if rem then .mod else .div) (.name a) (.name b))]
+      sc st memo with
+  | error e => simp [bind,Except.bind,pure,Except.pure]
+  | ok out =>
+    rcases out with ⟨⟨P,locals,counter⟩,memoAfter⟩
+    simp only [bind,Except.bind,pure,Except.pure]
+    cases t : elabStmtsP C ss sc (locals,counter) memoAfter with
+    | error err => simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+    | ok out =>
+      rcases out with ⟨⟨Q,final'⟩,memoFinal'⟩
+      simp [t,eq_comm,and_assoc,and_left_comm,and_comm]
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_error_iff' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms quotrem_cons_error_iff
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_success_iff' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms quotrem_cons_success_iff
+end Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft

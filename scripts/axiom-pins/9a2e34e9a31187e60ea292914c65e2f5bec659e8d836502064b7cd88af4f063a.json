@@ -140,5 +140,32 @@
  "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.prepareEntry_quotrem_cons": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.chain_fullwidth_checked_enum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_chain": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.public_int_div_fullwidth_receipt_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementTailDraft.elabStmtsP_quotrem_cons": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_error_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean:Solidity.UncheckedQuotRemProducerV2.StatementOutcomeDraft.quotrem_cons_success_iff": [
+  "Quot.sound",
+  "propext"
  ]
 }

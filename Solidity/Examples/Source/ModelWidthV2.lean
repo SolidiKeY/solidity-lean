@@ -1157,4 +1157,84 @@ example (D : Solidity.Source.Layout) (checked : Bool)
 
 #print axioms signedLogicalShiftRight_nat_agrees
 
+/-- Actual logical signed shift retains an out-of-metadata-range child write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.shift .shr (.assign .here (.integer (.int (-201) (by decide))))
+        (.integer (.int 0 (by decide)) : Expr E [.integer ⟨true, 7⟩] uint7) rfl)).run (.cons v .nil, state) =
+      (.ok (.val (.int (-201) (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- Actual huge constant execution zero-fills instead of arithmetic sign-filling. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := []) { G with pipeline := pipeline } F 10
+      (.shift .shr (.integer (.int (-201) (by decide)) : Expr E [] (.integer ⟨true, 7⟩))
+        (.legacy (E := E) (Γ := []) (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int)))) (by decide))).run
+      (.nil, state) = (.ok (.val (.int 0 (by decide))), (.nil, state)) := by
+  cases pipeline <;> rfl
+
+#print axioms evalCarrier_signedLogicalShiftRight_nat_model
+
+/-- A legacy constant can be evaluated inside a mixed model context without
+exposing its model-width slot to legacy indices. The other child retains its write. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (pipeline : Solidity.Roadmap.Pipeline) (v : Value E.layout (.integer ⟨true, 7⟩))
+    (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [.integer ⟨true, 7⟩]) { G with pipeline := pipeline } F 12
+      (.shift .shr (.assign .here (.integer (.int (-201) (by decide))))
+        (.embed (.skip .nil) (.legacy (E := E) (Γ := [])
+          (.const (Solidity.Source.Q.ofInt ((2^256 + 1 : Nat) : Int))))) (by decide))).run
+      (.cons v .nil, state) =
+        (.ok (.val (.int 0 (by decide))), (.cons (.int (-201) (by decide)) .nil, state)) := by
+  cases pipeline <;> rfl
+
+/-- Positional embedding writes the selected duplicate-typed slot only. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (first second : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7, uint7]) G F 8
+      (.embed (.skip (.keep .nil))
+        (.assign .here (.integer (.int 200 (by decide)))))).run
+      (.cons first (.cons second .nil), state) =
+        (.ok (.val (.int 200 (by decide))), (.cons first (.cons (.int 200 (by decide)) .nil), state)) := rfl
+
+/-- Failure still writes back the selected slot while preserving the skipped slot. -/
+example (G : Solidity.Source.Glob E) (F : Solidity.Source.Fr)
+    (first second : Value E.layout uint7) (state : Solidity.Source.St E) :
+    (evalCarrier (Γ := [uint7, uint7]) G { F with checked := true } 10
+      (.embed (.skip (.keep .nil))
+        (.unary .neg (.assign .here (.integer (.int 200 (by decide))))))).run
+      (.cons first (.cons second .nil), state) =
+        (.error (.revert (Solidity.Source.panicData .arithmetic)),
+          (.cons first (.cons (.int 200 (by decide)) .nil), state)) := rfl
+
+#print axioms evalCarrier_embed_run
+
+#print axioms liftTyped_embed_evalCarrier
+
+
+-- Word transport controls do not assert model operator or whole-run coverage.
+example : (Solidity.Source.Int.bitXor (-201) 200 % (2^0 : Nat)).toNat =
+    ((-201 : Int) % (2^0 : Nat)).toNat ^^^ ((200 : Int) % (2^0 : Nat)).toNat := by
+  exact Solidity.Source.ModelWidthV2.Bitwise.xor_word 0 (-201) 200
+#print axioms Solidity.Source.ModelWidthV2.signedXor_word
+
+-- Opposite-sign operands remain unrestricted by metadata, including uint7-sized annotations.
+example (bits : Nat) :
+    (Solidity.Source.ModelWidthV2.Integer.carrier ⟨true, bits⟩).wrap
+      (Solidity.Source.Int.bitXor
+        ((Solidity.Source.ModelWidthV2.Integer.carrier ⟨false, bits⟩).wrap (-201))
+        ((Solidity.Source.ModelWidthV2.Integer.carrier ⟨false, bits⟩).wrap 200)) = -1 := by
+  rw [Solidity.Source.ModelWidthV2.signedXor_word]
+  change (Solidity.Source.ModelWidthV2.Integer.carrier ⟨true, bits⟩).wrap (-1) = -1
+  apply Solidity.Source.ModelWidthV2.carrier_wrap_of_range ⟨true, bits⟩ (-1)
+  constructor
+  · change -((2^255 : Nat) : Int) ≤ -1
+    have h := Nat.two_pow_pos 255
+    omega
+  · change (-1 : Int) ≤ ((2^255 - 1 : Nat) : Int)
+    omega
+
 end Solidity.Examples.Source.ModelWidthV2
