@@ -3,8 +3,9 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Referen
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
 /-!
 Every successful name capture under a retained context, with no selection premise: the
-intrinsic selection is split exhaustively. A selected reference and a selected scalar whose
-raw spelling is the selected one get their Source correspondence; the three residual classes
+intrinsic selection is split exhaustively. A selected reference is kept with its context, and
+its raw spelling has a Source child or is absent on both sides; a scalar selected under its
+own spelling has its Source child and, when captured, a fresh slot. The three residual classes
 (no local, a distinct spelling with the same parsed name, a non-value binding) are named and
 keep only the exact producer outcome.
 -/
@@ -38,9 +39,11 @@ theorem name_selection_cases (x : String) (locals : ECtx) :
         exact .inr (.inl ⟨p, _, _, rfl, agree⟩)
       · exact .inr (.inr (.inr (.inl ⟨y, differs, same, by simp [split]⟩)))
 
-/-- Every successful capture of a name in a retained context. The first two branches carry
-the Source child, the retained output context and the read of a fresh slot; the last three
-are the residual classes, for which only `Outcome` is claimed. -/
+/-- Every successful capture of a name in a retained context. A selected reference is kept:
+no slot is allocated, the context is retained unchanged, and the raw spelling either has its
+Source child or is absent from both local lists. A scalar selected under its own spelling
+has its Source child and is either kept or captured in a fresh slot whose read is inferred.
+The last three branches are the residual classes, for which only `Outcome` is claimed. -/
 theorem capture_name_total (S : Source.Ctx) (locals : ECtx) (L : List (String × STy))
     (context : RetainedContext locals L) (x : String)
     {sc next memo out locals1 next1 memo1}
