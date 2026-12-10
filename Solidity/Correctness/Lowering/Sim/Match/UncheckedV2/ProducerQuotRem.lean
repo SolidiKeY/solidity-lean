@@ -187,6 +187,76 @@ theorem signed_remainder_runF {C : Contract} {Γ : Ctx}
       (.simple (.bool true)))).runF fuel) (rest.runF fuel) target
   simp only [TRun.seq, signed_divisor_guard_runF]
 
+open Solidity.Lowering.V07
+
+/-- A narrow signed quotient fits the intrinsic signed word before narrowing,
+including the narrow minimum divided by negative one. Zero is handled by the guard. -/
+theorem signed_narrow_quotient_range (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (narrow : bits < 256)
+    (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi) (nonzero : y ≠ 0) :
+    WordCasts.signed.lo ≤ x.tdiv y ∧ x.tdiv y ≤ WordCasts.signed.hi := by
+  have power : ((2 ^ (bits - 1) : Nat) : Int) < ((2 ^ 255 : Nat) : Int) := by
+    exact_mod_cast Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : bits - 1 < 255)
+  have strict : -((2 ^ 255 : Nat) : Int) < x := by
+    change -((2 ^ (bits - 1) : Nat) : Int) ≤ x ∧ _ at hx
+    omega
+  have word := SignedWidthCasts.word_range bits valid x hx
+  have positive : (0 : Int) < ((2 ^ 255 : Nat) : Int) := by
+    exact_mod_cast Source.two_pow_pos 255
+  have bounded : -((2 ^ 255 : Nat) : Int) ≤ x ∧ x < ((2 ^ 255 : Nat) : Int) := by
+    change -((2 ^ 255 : Nat) : Int) ≤ x ∧ x ≤ ((2 ^ 255 : Nat) : Int) - 1 at word
+    omega
+  exact (Checked.div_int_exact positive bounded nonzero).mp (by omega)
+
+/-- The narrow quotient's existing cast formula produces the wrapped quotient.
+This success-branch leaf includes minimum divided by negative one; it does not
+assert producer emission or remove the separate zero-divisor branch. -/
+theorem signed_narrow_quotient_value {C : Contract} {Γ : Ctx}
+    (target : State C Γ) (bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) (narrow : bits < 256)
+    (a b : Val C Γ .int) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : a.evalT target = .ok (integerValue (SignedWidthCasts.ty bits valid) x hx))
+    (readB : b.evalT target = .ok (integerValue (SignedWidthCasts.ty bits valid) y hy))
+    (nonzero : y ≠ 0) :
+    (ProducerRing.signedAtValue bits (.unop .toUint rfl rfl (.binop .div rfl rfl a b))).evalT target =
+      .ok (integerValue (SignedWidthCasts.ty bits valid)
+        ((SignedWidthCasts.ty bits valid).wrap (x.tdiv y))
+        ((SignedWidthCasts.ty bits valid).wrap_mem (x.tdiv y))) := by
+  have bound := signed_narrow_quotient_range bits valid narrow x y hx nonzero
+  have range : PrimTy.int.inRange (x.tdiv y) = true := integer_range WordCasts.signed _ bound
+  have quotient : (Val.binop .div rfl rfl a b).evalT target =
+      .ok (integerValue WordCasts.signed (x.tdiv y) bound) := by
+    rw [Val.evalT, readA]
+    change (do let v ← b.evalT target
+               TRes.ofOpt (BinOp.evalT .div rfl _ v)) = _
+    rw [readB]
+    change TRes.ofOpt ((if y = 0 then none else some (x.tdiv y)).bind PrimTy.int.ofInt?) = _
+    simp only [if_neg nonzero, Option.bind_some, PrimTy.ofInt?, dif_pos range]
+    rfl
+  have converted := WordCasts.to_uint_run target (.binop .div rfl rfl a b)
+    (x.tdiv y) bound quotient
+  have casted := ProducerRing.signedAtValue_run target bits valid
+    (.unop .toUint rfl rfl (.binop .div rfl rfl a b))
+    (Source.IntTy.u256.wrap (x.tdiv y)) (Source.IntTy.u256.wrap_mem _) converted
+  have residue : (SignedWidthCasts.ty bits valid).wrap (Source.IntTy.u256.wrap (x.tdiv y)) =
+      (SignedWidthCasts.ty bits valid).wrap (x.tdiv y) := by
+    calc
+      _ = (SignedWidthCasts.ty bits valid).wrap
+          (WordCasts.signed.wrap (Source.IntTy.u256.wrap (x.tdiv y))) :=
+        (SignedNarrowing.wrap_word bits valid _).symm
+      _ = (SignedWidthCasts.ty bits valid).wrap (WordCasts.signed.wrap (x.tdiv y)) :=
+        congrArg _ (SignedWordSubtraction.wrap_word (x.tdiv y))
+      _ = _ := SignedNarrowing.wrap_word bits valid _
+  simpa only [residue] using casted
+
+#print axioms signed_narrow_quotient_value
+
+#print axioms signed_narrow_quotient_range
+
 #print axioms signed_divisor_guard_runF
 #print axioms signed_remainder_runF
 
