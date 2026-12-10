@@ -11,7 +11,7 @@ function is absent from the implementation, so dispatch enters fallback again.
 At the depth boundary, catch attempts a nonzero-value send. The catch
 expression is a parameter, so the path theorem holds for every such expression.
 -/
-namespace Solidity.Backend.WorldCalls.StaticDepthReachability
+namespace Solidity.Source.Progress.StaticDepthReachability
 open Solidity.Source Solidity.Source.EM
 open Solidity.Roadmap (Address Word Bytes Outcome Pipeline)
 
@@ -385,4 +385,4 @@ theorem root_to_boundary (p : Pipeline) :
       (L0 environment, entry)).1 = .ok (.val (.bool true)) :=
   ⟨transaction_execution p, fun e => dispatch_descent e p 1024 0 false [] rfl, rfl, rfl, rfl⟩
 
-end Solidity.Backend.WorldCalls.StaticDepthReachability
+end Solidity.Source.Progress.StaticDepthReachability

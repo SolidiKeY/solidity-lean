@@ -1,4 +1,4 @@
-import Solidity.Backend.WorldCalls.StaticDepthReachability
+import Solidity.Source.Progress.StaticDepthReachability
 
 /-!
 Uses of the static depth reachability theorems and the boundary control.
@@ -8,7 +8,7 @@ nothing here claims a frontend, `elaborate` or EVM correspondence.
 namespace Solidity.Examples.Backend.StaticDepthReachability
 open Solidity.Source Solidity.Source.EM
 open Solidity.Roadmap (Pipeline)
-open Solidity.Backend.WorldCalls.StaticDepthReachability
+open Solidity.Source.Progress.StaticDepthReachability
 
 /-- The transaction's exact outcome and final state, for either pipeline. -/
 theorem transaction_outcome (p : Pipeline) :
