@@ -21,6 +21,7 @@ import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
 import Solidity.Examples.Backend.BytesFullMachine.TerminalLifetime
+import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -370,6 +371,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
+import Solidity.Examples.ElabTotal.SignedCompoundBudgets
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtArmConditional
 import Solidity.Examples.ElabTotal.StmtClosureCongruence
