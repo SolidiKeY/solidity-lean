@@ -14,6 +14,7 @@ import Solidity.Examples.Backend.BytesFullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
 import Solidity.Examples.Backend.BytesFullMachine.PackedStorage
 import Solidity.Examples.Backend.BytesFullMachine.PhysicalFit
+import Solidity.Examples.Backend.BytesFullMachine.ProducedExit
 import Solidity.Examples.Backend.BytesFullMachine.ProducerEntry
 import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
@@ -658,8 +659,10 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecutio
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
