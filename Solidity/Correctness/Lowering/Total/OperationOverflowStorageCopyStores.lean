@@ -60,14 +60,14 @@ def storeCopyBytes (F : Source.Fr) : Nat → Source.SPath → Nat → List UInt8
     OptionT.lift (SM.writeAt F (p.go (.index i)) (embed byte))
     storeCopyBytes F fuel p (i + 1) bs
 
-private inductive StoredData (D : Source.Layout) where
+inductive StoredData (D : Source.Layout) where
   | bytes (payload : List UInt8)
   | array {σ : Source.STy} (len : Nat) (values : Fin len → SData D σ)
   | struct {σs : List Source.STy} (values : SDataList D σs)
   | val {σ : Source.STy} (value : SVal D σ)
   | unsupported
 
-private def storedData : SData D σ → StoredData D
+def storedData : SData D σ → StoredData D
   | .original (.bytes bytes) | .original (.string bytes)
   | .bytes bytes | .string bytes => .bytes bytes
   | .original (.array len _ values) => .array len (fun i => embedData (values i))
@@ -93,7 +93,7 @@ private def storeCopyDynamic (clear : StorageClearAt E Γ) (F : Source.Fr) (p : 
   clear.range elem p newLength (old - newLength)
   copyWriteLength F p newLength
 
-private def storeCopyDataNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (fuel : Nat)
+def storeCopyDataNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (fuel : Nat)
     (τ : Source.STy) (p : Source.SPath) (x : SData E.layout σ) : StoreCopyM E Γ Unit :=
   let clear : StorageClearAt E Γ := storageClearAt F fuel
   match τ, storedData x with
@@ -107,7 +107,7 @@ private def storeCopyDataNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (
   | _, .val value => previous.val τ p value
   | _, _ => copyStoreHalt (.stuck "copy into storage")
 
-private def storeCopyValNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (fuel : Nat)
+def storeCopyValNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (fuel : Nat)
     (τ : Source.STy) (p : Source.SPath) (v : SVal E.layout σ) : StoreCopyM E Γ Unit := do
   match v with
   | .original (.memRef _ addr) =>
@@ -125,7 +125,7 @@ private def storeCopyValNext (previous : StorageStoreAt E Γ) (F : Source.Fr) (f
       previous.data τ p value
   | value => OptionT.lift (SM.writeAt F p value)
 
-private def storeCopyElementsNext (previous : StorageStoreAt E Γ) (τ : Source.STy)
+def storeCopyElementsNext (previous : StorageStoreAt E Γ) (τ : Source.STy)
     (p : Source.SPath) (i : Nat) :
     (len : Nat) → (Fin len → SData E.layout σ) → StoreCopyM E Γ Unit
   | 0, _ => pure ()
@@ -133,7 +133,7 @@ private def storeCopyElementsNext (previous : StorageStoreAt E Γ) (τ : Source.
     previous.data τ (p.go (.index i)) (values ⟨0, by omega⟩)
     previous.elements τ p (i + 1) len (fun j => values ⟨j.val + 1, by omega⟩)
 
-private def storeCopyFieldsNext (previous : StorageStoreAt E Γ) :
+def storeCopyFieldsNext (previous : StorageStoreAt E Γ) :
     List Source.STy → Source.SPath → Nat → {σs : List Source.STy} →
     SDataList E.layout σs → StoreCopyM E Γ Unit
   | [], _, _, _, _ => pure ()
@@ -157,11 +157,11 @@ def storageStoreAt (F : Source.Fr) : Nat → StorageStoreAt E Γ
       elements := fun τ p i len {_} xs => storeCopyElementsNext previous τ p i len xs
       fields := storeCopyFieldsNext previous }
 
-private def StoreCopyRuns (rel : α → β → Prop) (left : StoreCopyM E Γ α)
+def StoreCopyRuns (rel : α → β → Prop) (left : StoreCopyM E Γ α)
     (right : Source.EM E Γ β) : Prop :=
   StorageCopyRuns rel left.run right
 
-private theorem storeCopyBind_source {rel : α → β → Prop} {after : γ → δ → Prop}
+theorem storeCopyBind_source {rel : α → β → Prop} {after : γ → δ → Prop}
     {left : StoreCopyM E Γ α} {right : Source.EM E Γ β}
     {next : α → StoreCopyM E Γ γ} {sourceNext : β → Source.EM E Γ δ}
     (first : StoreCopyRuns rel left right)
@@ -184,7 +184,7 @@ private theorem storeCopyBind_source {rel : α → β → Prop} {after : γ → 
   | error reason => exact ⟨.error reason, reached⟩
   | ok h => exact rawRest _ _ h _ _ reached
 
-private theorem storeUpdate_source {left : SM E Γ Unit} {right : Source.EM E Γ Unit}
+theorem storeUpdate_source {left : SM E Γ Unit} {right : Source.EM E Γ Unit}
     (law : ∀ s t, StorageCopyStateRep s t →
       (left.run s).1 = (right.run t).1.mapError StageHalt.source ∧
         StorageCopyStateRep (left.run s).2 (right.run t).2) :
@@ -327,7 +327,7 @@ theorem storeCopyBytes_source (F : Source.Fr) :
       intro _ _ _
       exact ih p (i + 1) bs
 
-private theorem storeCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat)
+theorem storeCopyDynamic_source (F : Source.Fr) (p : Source.SPath) (fuel : Nat)
     (elem : Source.STy) (newLength : Nat)
     (stagedWrite : StoreCopyM E Γ Unit) (sourceWrite : Source.EM E Γ Unit)
     (write : StoreCopyRuns Eq stagedWrite sourceWrite) :
