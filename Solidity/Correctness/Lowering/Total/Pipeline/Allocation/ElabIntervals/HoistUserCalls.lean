@@ -147,41 +147,58 @@ abbrev userCallResult (rc : ElabRec C) (f : String) (P : SProg C)
     (args : List RawExpr) : ElabM (SProg C × RawExpr) :=
   production_call_result% C, rc, f, (P, args)
 
+/-- Exact local scalar-return callback obligation. -/
+abbrev ScalarReturnFloor (n : Nat) (rc : ElabRec C) (f : String) (args : List RawExpr) : Prop :=
+  ∀ (sc : ElabScope) g (d : FunDecl) r p i,
+      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .prim p) →
+      Above n (rc.elabCall f args (some (.fresh "se" i, p))
+        ((lookupBy r d.widths).getD 256) true)
+
+/-- Exact local storage-return callback obligation. -/
+abbrev StorageReturnFloor (n : Nat) (rc : ElabRec C) (f : String) (args : List RawExpr) : Prop :=
+  ∀ (sc : ElabScope) g (d : FunDecl) r R i,
+      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
+      d.retStorage = true → Above n (rc.elabStorageCall f args R fun Γ v =>
+        pure (.of ((v, .alias R) :: Γ) (.declStorage R (.fresh "sp" i)
+          (some (.path (.alias .here))))))
+
+/-- Exact local memory-return callback obligation. -/
+abbrev MemoryReturnFloor (n : Nat) (rc : ElabRec C) (f : String) (args : List RawExpr) : Prop :=
+  ∀ (sc : ElabScope) g (d : FunDecl) r R i,
+      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
+      d.retStorage = false → Above n (rc.elabMemCall f args R fun Γ v hm =>
+        pure (.of ((v, .mem R) :: Γ) (.declMem R (.fresh "mv" i)
+          (some (.alias (.var .here hm))) rfl hm)))
+
+local macro "user_floor_step" : tactic => `(tactic| (first
+  | with_reducible exact above_pure _ _
+  | with_reducible exact above_throw _ _
+  | with_reducible exact nctx_above _
+  | with_reducible exact ctx_above _
+  | with_reducible exact declare_above _ _ _ _
+  | with_reducible exact declareShape_above _ _ _
+  | with_reducible exact above_of_keeps (keeps_lift _) _
+  | with_reducible apply fresh_bind_above
+  | with_reducible apply above_read
+  | with_reducible apply above_bind
+  | (with_reducible intro _; try dsimp only)
+  | split
+  | dsimp only))
+
 /-- The three result callbacks are induction obligations only at their actual
 return kind. Storage and memory binders are the production binders. -/
 theorem userCallResult_above (n : Nat) (rc : ElabRec C) (f : String)
     (P : SProg C) (args : List RawExpr)
-    (scalar : ∀ (sc : ElabScope) g (d : FunDecl) r p i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .prim p) →
-      Above n (rc.elabCall f args (some (.fresh "se" i, p))
-        ((lookupBy r d.widths).getD 256) true))
-    (storage : ∀ (sc : ElabScope) g (d : FunDecl) r R i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
-      d.retStorage = true → Above n (rc.elabStorageCall f args R fun Γ v =>
-        pure (.of ((v, .alias R) :: Γ) (.declStorage R (.fresh "sp" i)
-          (some (.path (.alias .here)))))))
-    (memory : ∀ (sc : ElabScope) g (d : FunDecl) r R i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
-      d.retStorage = false → Above n (rc.elabMemCall f args R fun Γ v hm =>
-        pure (.of ((v, .mem R) :: Γ) (.declMem R (.fresh "mv" i)
-          (some (.alias (.var .here hm))) rfl hm)))) :
+    (scalar : ScalarReturnFloor C n rc f args)
+    (storage : StorageReturnFloor C n rc f args)
+    (memory : MemoryReturnFloor C n rc f args) :
     Above n (userCallResult C rc f P args) := by
   unfold userCallResult
   repeat (any_goals (first
-    | with_reducible exact above_pure _ _
-    | with_reducible exact above_throw _ _
-    | with_reducible exact nctx_above _
-    | with_reducible exact declare_above C _ _ _
-    | with_reducible exact declareShape_above _ _ _
     | (with_reducible apply scalar <;> assumption)
     | (with_reducible apply storage <;> assumption)
     | (with_reducible apply memory <;> first | assumption | simp_all only [Bool.not_eq_true])
-    | with_reducible apply fresh_bind_above
-    | with_reducible apply above_read
-    | with_reducible apply above_bind
-    | (with_reducible intro _; try dsimp only)
-    | split
-    | dsimp only))
+    | user_floor_step))
 
 open Lean Meta Elab Term in
 private partial def userCallSuffixes (e : Expr) : MetaM (Array Expr) := do
@@ -289,20 +306,9 @@ theorem userCallSuffix_declared_above (n : Nat) (rc : ElabRec C) (sc : ElabScope
     (f : String) (args : List RawExpr) (value : (f == callValueName) = false)
     (declared : sc.funs.all (·.1 != f) = false)
     (arguments : Above n (rc.hoistCallArgs f args))
-    (scalar : ∀ args (sc : ElabScope) g (d : FunDecl) r p i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .prim p) →
-      Above n (rc.elabCall f args (some (.fresh "se" i, p))
-        ((lookupBy r d.widths).getD 256) true))
-    (storage : ∀ args (sc : ElabScope) g (d : FunDecl) r R i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
-      d.retStorage = true → Above n (rc.elabStorageCall f args R fun Γ v =>
-        pure (.of ((v, .alias R) :: Γ) (.declStorage R (.fresh "sp" i)
-          (some (.path (.alias .here)))))))
-    (memory : ∀ args (sc : ElabScope) g (d : FunDecl) r R i,
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
-      d.retStorage = false → Above n (rc.elabMemCall f args R fun Γ v hm =>
-        pure (.of ((v, .mem R) :: Γ) (.declMem R (.fresh "mv" i)
-          (some (.alias (.var .here hm))) rfl hm))))
+    (scalar : ∀ args, ScalarReturnFloor C n rc f args)
+    (storage : ∀ args, StorageReturnFloor C n rc f args)
+    (memory : ∀ args, MemoryReturnFloor C n rc f args)
     (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
     (floor : n ≤ st.2)
     (ran : run (userCallSuffix C rc f args) sc st m = .ok ((out, st'), m')) :
@@ -312,5 +318,34 @@ theorem userCallSuffix_declared_above (n : Nat) (rc : ElabRec C) (sc : ElabScope
   exact above_bind arguments (fun (P, args) =>
     userCallResult_above C n rc f P args (scalar args) (storage args) (memory args))
     sc st m out st' m' floor ran
+
+/-- Named function values dispatch by their actual return type; the declared
+fallback keeps its separate argument and return callback obligations. -/
+theorem userCallSuffix_named_above (n : Nat) (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (value : (f == callValueName) = false)
+    (fnMemory : ∀ Γ ty ps r ext,
+      fnTyOf? C Γ f = some ty → fnParts? ty = some (ps, [r], ext) →
+      fnMemRet C r = true → Above n (rc.fnMemoryDispatch (.name f) ty args))
+    (fnScalar : ∀ Γ ty ps r ext p w i,
+      fnTyOf? C Γ f = some ty → fnParts? ty = some (ps, [r], ext) →
+      fnMemRet C r = false → fnCompTy? C r = some (p, w) →
+      Above n (rc.elabCall f args (some (.fresh "se" i, p)) w true))
+    (arguments : Above n (rc.hoistCallArgs f args))
+    (scalar : ∀ args, ScalarReturnFloor C n rc f args)
+    (storage : ∀ args, StorageReturnFloor C n rc f args)
+    (memory : ∀ args, MemoryReturnFloor C n rc f args)
+ : Above n (userCallSuffix C rc f args) := by
+  unfold userCallSuffix
+  rw [if_neg (by simp only [value, Bool.false_eq_true, not_false_eq_true])]
+  rw [pure_bind]
+  repeat (any_goals (first
+    | with_reducible exact arguments
+    | (with_reducible apply fnMemory <;> assumption)
+    | (with_reducible apply fnScalar <;> first | assumption | simp_all only [Bool.not_eq_true])
+    | (with_reducible apply scalar <;> assumption)
+    | (with_reducible apply storage <;> assumption)
+    | (with_reducible apply memory <;> first | assumption | simp_all only [Bool.not_eq_true])
+    | user_floor_step))
+
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
