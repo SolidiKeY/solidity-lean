@@ -623,6 +623,31 @@ theorem signed_remainder_simulates {E : Source.Env} {R : List Source.STy} {M : B
       cases ran
       exact frame
 
+/-- Replacing a minus-one divisor by its negation makes intrinsic signed
+word division safe, even for the minimum numerator. Zero is a separate guard case. -/
+theorem fullwidth_adjusted_quotient_range (x y : Int)
+    (hx : WordCasts.signed.lo ≤ x ∧ x ≤ WordCasts.signed.hi) (nonzero : y ≠ 0) :
+    WordCasts.signed.lo ≤ x.tdiv (if y = -1 then -y else y) ∧
+      x.tdiv (if y = -1 then -y else y) ≤ WordCasts.signed.hi := by
+  let divisor := if y = -1 then -y else y
+  have nz : divisor ≠ 0 := by by_cases h : y = -1 <;> simp [divisor, h, nonzero]
+  have safe : divisor ≠ -1 := by by_cases h : y = -1 <;> simp [divisor, h]
+  have positive : (0 : Int) < ((2^255 : Nat) : Int) := by
+    exact_mod_cast Source.two_pow_pos 255
+  have bound : -((2^255 : Nat) : Int) ≤ x ∧ x < ((2^255 : Nat) : Int) := by
+    change -((2^255 : Nat) : Int) ≤ x ∧ x ≤ ((2^255 : Nat) : Int)-1 at hx
+    omega
+  exact (Checked.div_int_exact positive bound nz).mp (by intro bad; exact safe bad.2)
+
+/-- The compensating sign factor recovers the original mathematical quotient.
+This identity includes zero and has no production or runtime-success premise. -/
+theorem fullwidth_adjusted_quotient_sign (x y : Int) :
+    x.tdiv (if y = -1 then -y else y) * (if y = -1 then -1 else 1) = x.tdiv y := by
+  by_cases h : y = -1 <;> simp [h, Int.tdiv_neg]
+
+#print axioms fullwidth_adjusted_quotient_range
+#print axioms fullwidth_adjusted_quotient_sign
+
 #print axioms signed_remainder_simulates
 
 #print axioms signedNarrowCaptures_simulates
