@@ -623,6 +623,7 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Examples.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Examples.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Examples.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
@@ -668,6 +669,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallFrameHalting
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
