@@ -23,7 +23,8 @@ export function observations(inventory, raw) {
     const found = groups.get(key(input)) ?? [];
     // A source ID groups observations; it cannot erase contradictory selectors.
     // Keep mismatches verbatim, but never credit their verdict or timer.
-    const matching = found.length === 1 && ['signature','function','reading','tag','invalidSpecification']
+    // Reading is execution metadata: specified checks may change clean to solc.
+    const matching = found.length === 1 && ['signature','function','tag','invalidSpecification']
       .every(field => input[field] === found[0][field]);
     const proved = counts.get(key(input)) === 1 && matching && found[0].status === 'proved'
       && [undefined, 'certified'].includes(found[0].verification)

@@ -92,7 +92,7 @@ test('unselected snapshots remain unselected, timeouts stay capped and malformed
 
 test('same source ID cannot hide contradictory or missing declaration selectors',()=>{
  const input={...row,signature:'f(uint256)',function:'f',reading:'solc',tag:'specified',invalidSpecification:false};
- for(const field of ['signature','function','reading','tag','invalidSpecification']) {
+ for(const field of ['signature','function','tag','invalidSpecification']) {
   for(const value of [undefined,field==='signature'?'f(bytes32)':'other']) {
    const actual={...input,[field]:value,status:'proved',elapsedMs:12};
    const result=observations([input],{results:[actual]});
@@ -105,4 +105,14 @@ test('same source ID cannot hide contradictory or missing declaration selectors'
  assert.equal(observations([input],{results:[actual]}).rows[0].certifiedCheckPassed,true);
  const legacy={...row,sourceId:undefined};
  assert.equal(observations([legacy],{results:[{...legacy,status:'proved',elapsedMs:1}]}).rows[0].certifiedCheckPassed,true);
+});
+
+
+test('producer may select solc reading for a declaration listed under clean tails',()=>{
+ const input={...row,function:'f',tag:'specified',reading:'clean',invalidSpecification:false};
+ const actual={...input,reading:'solc',status:'proved',elapsedMs:12};
+ const result=observations([input],{results:[actual]});
+ assert.equal(result.rows[0].certifiedCheckPassed,true);
+ assert.equal(result.rows[0].functionReportedElapsedMs,12);
+ assert.deepEqual(result.rows[0].observations,[actual]);
 });
