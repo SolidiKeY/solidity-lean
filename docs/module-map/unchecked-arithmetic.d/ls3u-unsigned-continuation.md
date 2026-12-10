@@ -3,3 +3,4 @@
 - `Solidity/Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean`: complete candidate fullwidth signed-division singleton computation, including actual errors and returned bookkeeping; canonical Receipt, runtime and Source linkage remain separate.
 - The same fullwidth laws module preserves the named quotient/remainder assignment head while preparing an arbitrary raw-statement tail; whole-list production and Receipt linkage remain separate.
 - FullwidthCaptureLaws retains actual membership-checker results; FullwidthReceiptLaws derives canonical placement and candidate Receipt existence for identical actual fullwidth signed-division outputs. Source and frozen-output linkage remain separate.
+- FullwidthReceiptLaws exposes actual quotient/remainder head-plus-RawStmt-tail computation and complete success/error equivalences, retaining the actual returned context/counter/memo; placement and Source transport remain separate.

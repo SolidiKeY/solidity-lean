@@ -238,3 +238,15 @@ test('CI wrapper refuses mode and subset arguments before starting any run',()=>
     assert.equal(result.status,2,args.join(' '));assert.equal(result.stdout,'');assert.match(result.stderr,/takes no arguments/);
   }
 });
+
+test('shifted expectations reject coordinates answered from an index older than the edit',()=>{
+  const {moved}=require('./perf/editor-perf.cjs');
+  const range={start:{line:4,character:2},end:{line:6,character:1}},point={line:4,character:9};
+  assert.deepEqual(moved(range,0),range);assert.notEqual(moved(range,0),range);
+  assert.deepEqual(moved(range,3),{start:{line:7,character:2},end:{line:9,character:1}});
+  assert.deepEqual(moved(point,2),{line:6,character:9});
+  assert.deepEqual(range,{start:{line:4,character:2},end:{line:6,character:1}},'expectation source is not mutated');
+  // A stale answer keeps the pre-edit lines; it must differ after any insertion.
+  for(const lines of [1,2,20])assert.notDeepEqual(range,moved(range,lines));
+  for(const lines of [-1,1.5,NaN,'1'])assert.throws(()=>moved(range,lines),/line shift/);
+});

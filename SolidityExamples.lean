@@ -21,6 +21,7 @@ import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
 import Solidity.Examples.Backend.BytesFullMachine.TerminalLifetime
+import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -370,6 +371,8 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
+import Solidity.Examples.ElabTotal.ShortCircuitPotential
+import Solidity.Examples.ElabTotal.SignedCompoundBudgets
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtArmConditional
 import Solidity.Examples.ElabTotal.StmtClosureCongruence
@@ -386,6 +389,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
+import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
 import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
@@ -656,6 +660,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
