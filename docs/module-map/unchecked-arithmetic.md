@@ -389,6 +389,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowByteCopy.lean` | [operation-overflow-byte-copy.md](unchecked-arithmetic.d/operation-overflow-byte-copy.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
+| — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
@@ -593,6 +594,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Origins.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
