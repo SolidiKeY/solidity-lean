@@ -84,6 +84,17 @@ theorem source_diverges : ∀ n, runAt G F state n (whileOf (.legacy .cont)) tru
     unfold runAt whileOf at ih ⊢
     rw [while_at]
     exact ih
+
+/-- The same from the invariant `b = true` at the unchanged state (`while_timeout`). -/
+theorem source_timeout_invariant (n : Nat) :
+    (runAt G F state n (whileOf (.legacy .cont)) true).1 = .error (.source .timeout) :=
+  while_timeout F 0 none [] [] G (Program.legacy G.prog) none true (.local .here) (.legacy .cont)
+    (fun l s => l = .cons (.bool true) .nil ∧ s = (.nil, state))
+    (fun m l s hp => by
+      obtain ⟨rfl, rfl⟩ := hp
+      cases m with
+      | zero => exact rfl
+      | succ m => exact ⟨rfl, rfl⟩) n _ _ ⟨rfl, rfl⟩
 end Source
 
 section Intrinsic
@@ -206,6 +217,23 @@ theorem intrinsic_for_block (σ : State C []) :
   show ((Stmt.run ((σ.push (t := .val .bool) true).push (t := .val .bool) false) (.loop .auto _ forBody)).map
     _).map _ = _
   rw [intrinsic_for]
+  rfl
+
+/-- `for (; b; b = false) {}` with no exit: `while (b) { b = true; b = false; }`, the update unguarded
+(`for_iteration_bare`); and a zero-iteration loop from its fuel (`loop_of_fuel`). -/
+def bareBody : Prog C [.val .bool] [.val .bool] :=
+  .cons (.assignLocal .here (.simple (.bool true))) (.cons (.assignLocal .here (.simple (.bool false))) .nil)
+theorem intrinsic_for_bare (σ : State C []) :
+    Stmt.run (σ.push (t := .val .bool) true) (.loop .auto (orderedExitGuard [] (.simple (.local .here))) bareBody) =
+      .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ ∧
+    TRun.loop (orderedExitGuard [] (.simple (.local .here))) (bareBody (C := C)).ext bareBody.runR
+      (σ.push (t := .val .bool) false) = .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ := by
+  have iter : ∀ τ, (bareBody (C := C)).runR τ = TRun.seq (TRun.assignLocal .here (.simple (.bool true)))
+      (Prog.cons (.assignLocal .here (.simple (.bool false))) .nil).runR τ := fun _ => rfl
+  refine ⟨(lowered_unfold [] _ bareBody.ext bareBody.runR _).trans ?_, loop_of_fuel _ _ _ _ 1 _ rfl⟩
+  rw [iter, for_iteration_bare]
+  show (TRun.loop _ bareBody.ext bareBody.runR (σ.push (t := .val .bool) false)).map _ = _
+  rw [lowered_unfold]
   rfl
 end Intrinsic
 
