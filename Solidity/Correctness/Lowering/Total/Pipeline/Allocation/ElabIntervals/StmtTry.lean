@@ -129,7 +129,7 @@ private theorem try_mapM_above {α β : Type} {n : Nat} (xs : List α)
     simp only [List.mapM_cons]
     exact above_bind (hf a) fun _ => above_bind ih fun _ => above_pure _ _
 
-local macro "try_primitive_step" : tactic => `(tactic| (first
+scoped macro "try_primitive_step" : tactic => `(tactic| (first
   | with_reducible exact above_pure _ _
   | with_reducible exact above_throw _ _
   | with_reducible exact above_of_keeps (keeps_lift _) _
