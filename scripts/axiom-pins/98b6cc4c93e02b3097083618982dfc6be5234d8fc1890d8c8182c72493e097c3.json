@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/ElabTotal/KnotV2Assembled.lean:Solidity.Correctness.Elab.KnotV2Assembled.measured_of_assembled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotV2Assembled.lean:Solidity.Examples.ElabTotal.KnotV2Assembled.genSeg_rank": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

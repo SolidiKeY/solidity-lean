@@ -339,6 +339,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `elabCallRetCoreTraceV2_integration_eq`, `elabCallRetWithTraceV2_integration_eq` | [ls3v-p3-traced-integration.md](language.d/ls3v-p3-traced-integration.md) |  |
 | Re-entry, body counter dominates (start 7, re-entry 8, final `([], 9)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
 | Reused frame is a no-op (no callback, no event, state `([], 7)`, starts unchanged) | [ls3v-traced-regression-validation.md](language.d/ls3v-traced-regression-validation.md) |  |
+| `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
+| `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Syntax/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |

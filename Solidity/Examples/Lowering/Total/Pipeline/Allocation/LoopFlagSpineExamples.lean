@@ -894,4 +894,318 @@ theorem block_refusal_modes [FreshNames] (inside : Bool) (outer : LoopFlags)
   exact ⟨prefixR.run, receipt.run, parentError, receipt, seen, child, childError, nested,
     world.1, world.2.2.2.1, world.2.2.2.2.2⟩
 
+/-- Actual direct/rewrite loop errors in both nesting modes expose the failing
+body call and site. The rewrite reaches that site after its fresh break prefix. -/
+theorem while_refusal_frontier [FreshNames] (effectful inside : Bool) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := inside }
+    let cond : RawExpr := if effectful then .binop .lt (.incDec .postInc (.name "i")) (.num 1) else .bool true
+    let input := RawStmt.whileLoop {} cond [.ret none]
+    let target := if effectful then LowerKernel.loopRewrite input else input
+    let bad : RawStmt := if effectful then .block [.ret none] else .ret none
+    let mid := if effectful then { entry fl with brk := some (FreshNames.name "brk" n) } else entry fl
+    let delta := if effectful then 1 else 0
+    let why := "`return` outside a function's body"
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ((((lowerLoop none target).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ∃ receipt : ListRefusal none sc names start [input] fl (locals, n) memo why,
+      RefusalVisit receipt input fl (locals, n) memo ∧
+      ∃ child : ListRefusal none sc names start (LowerKernel.loopBody target) (entry fl) (locals, n) memo why,
+        ((((lowerList none (LowerKernel.loopBody target)).run (entry fl)).run sc).run (locals, n)).run memo = .error why ∧
+        RefusalVisit child bad mid (locals, n + delta) memo ∧
+        ((((lowerStmt none bad).run mid).run sc).run (locals, n + delta)).run memo = .error why ∧
+        n ≤ n + delta ∧ ∀ k x, selected k mid = some x → ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := inside }
+  let cond : RawExpr := if effectful then .binop .lt (.incDec .postInc (.name "i")) (.num 1) else .bool true
+  let input := RawStmt.whileLoop {} cond [.ret none]
+  let target := if effectful then LowerKernel.loopRewrite input else input
+  let bad : RawStmt := if effectful then .block [.ret none] else .ret none
+  let mid := if effectful then { entry fl with brk := some (FreshNames.name "brk" n) } else entry fl
+  let delta := if effectful then 1 else 0
+  let why := "`return` outside a function's body"
+  have guard : LowerKernel.loopGuard input = effectful := by
+    cases effectful <;> simp [input, cond, LowerKernel.loopGuard, LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any]
+  have direct : LowerKernel.loopGuard target = false := by
+    cases effectful <;> simp [target, input, cond, LowerKernel.loopGuard, LowerKernel.loopRewrite,
+      LowerKernel.loopParts, RawExpr.hasIncDec, RawExpr.any]
+  have bodyError : ((((lowerList none (LowerKernel.loopBody target)).run (entry fl)).run sc).run
+      (locals, n)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    cases effectful <;> rfl
+  have targetError := (loop_error_iff none target fl sc (locals, n) memo why).mpr
+    (by simpa only [direct, Bool.false_eq_true, ↓reduceIte] using bodyError)
+  have loopError : ((((lowerLoop none input).run fl).run sc).run (locals, n)).run memo = .error why := by
+    apply (loop_error_iff none input fl sc (locals, n) memo why).mpr
+    cases effectful with
+    | false => simpa only [guard, Bool.false_eq_true, ↓reduceIte] using bodyError
+    | true => simpa only [guard, ↓reduceIte] using targetError
+  have parentError : ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why := by
+    rw [loop_stmt_dispatch none input rfl]
+    exact loopError
+  let receipt : ListRefusal none sc names start [input] fl (locals, n) memo why :=
+    .head (Nat.le_refl _) parentError
+  have seen : RefusalVisit receipt input fl (locals, n) memo := .here (Nat.le_refl _) parentError
+  have frontier := RefusalVisit.loop_body_refusal (shape := rfl) seen
+  simp only [guard] at frontier
+  obtain ⟨_, actualTarget, child, childError, follow⟩ := frontier
+  have failed : ((((lowerStmt none bad).run mid).run sc).run (locals, n + delta)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    cases effectful <;> rfl
+  have nested : RefusalVisit child bad mid (locals, n + delta) memo := by
+    cases effectful with
+    | false => exact .here (Nat.le_refl _) failed
+    | true =>
+      let b := FreshNames.name "brk" n
+      let test := RawExpr.unop .not cond
+      have floor : ValuesV2.nextIndex names start ≤ n + 1 := Nat.le_succ n
+      have firstR : SpineHead none sc names start (.ite test [.brk] []) (.ite test [.setBool b true] [])
+          [.brk] (entry fl) mid (locals, n) (locals, n + 1) memo memo := by
+        refine ⟨?_, rfl, rfl, Nat.le_succ _, Nat.le_refl _, floor⟩
+        rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+        rfl
+      exact .tail firstR (Or.inr rfl) (.here floor failed)
+  have world := follow bad mid (locals, n + delta) memo nested
+  exact ⟨receipt.run, parentError, actualTarget, receipt, seen, child, childError, nested,
+    world.1, world.2.2.2.1, world.2.2.2.2.2⟩
+
+/-- The actual then refusal in either loop mode visits its bad statement at
+exactly the parent input world, with arbitrary held slots and reservation setup. -/
+theorem ite_then_refusal_frontier [FreshNames] (inside : Bool) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := inside }
+    let bad : RawStmt := if inside then .ret none else .brk
+    let why := if inside then "`return` outside a function's body" else "`break` outside a loop"
+    let input := RawStmt.ite (.bool false) [bad] [.setBool "unvisited" true]
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ∃ receipt : ListRefusal none sc names start [input] fl (locals, n) memo why,
+      RefusalVisit receipt input fl (locals, n) memo ∧
+      ∃ child : ListRefusal none sc names start [bad] fl (locals, n) memo why,
+        ((((lowerList none [bad]).run fl).run sc).run (locals, n)).run memo = .error why ∧
+        RefusalVisit child bad fl (locals, n) memo ∧
+        ((((lowerStmt none bad).run fl).run sc).run (locals, n)).run memo = .error why ∧
+        ∀ k x, selected k fl = some x → ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := inside }
+  let bad : RawStmt := if inside then .ret none else .brk
+  let why := if inside then "`return` outside a function's body" else "`break` outside a loop"
+  let input := RawStmt.ite (.bool false) [bad] [.setBool "unvisited" true]
+  have badRun : ((((lowerStmt none bad).run fl).run sc).run (locals, n)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    cases inside <;> rfl
+  have thenError : ((((lowerList none [bad]).run fl).run sc).run (locals, n)).run memo = .error why :=
+    (ListRefusal.head (ss := []) (names := names) (start := start) (Nat.le_refl _) badRun).run
+  have parentError := (ite_error_iff none (.bool false) [bad] [.setBool "unvisited" true]
+    fl sc (locals, n) memo why).mpr (Or.inl thenError)
+  let receipt : ListRefusal none sc names start [input] fl (locals, n) memo why :=
+    .head (Nat.le_refl _) parentError
+  have seen : RefusalVisit receipt input fl (locals, n) memo := .here (Nat.le_refl _) parentError
+  obtain ⟨actual, body, flags, state, cache, choice, child, childError, follow⟩ := seen.ite_branch_refusal
+  rcases choice with ⟨hb, hf, hs, hm⟩ | ⟨lowered, kinds, rfl, prefixRun, _⟩
+  · subst body flags state cache
+    have nested : RefusalVisit child bad fl (locals, n) memo := .here (Nat.le_refl _) badRun
+    have world := follow bad fl (locals, n) memo nested
+    exact ⟨receipt.run, actual, receipt, seen, child, childError, nested, world.1, world.2.2.2.2.2⟩
+  · rw [thenError] at prefixRun
+    cases prefixRun
+
+/-- An actual successful then-prefix allocates or reuses an arbitrary break
+spelling before the else refusal, retaining its spine and exact resulting world. -/
+theorem ite_else_refusal_frontier [FreshNames] (held : Bool) (alias : String) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with brk := if held then some alias else none, inLoop := true }
+    let b := if held then alias else FreshNames.name "brk" n
+    let mid := { fl with brk := some b }
+    let delta := if held then 0 else 1
+    let t := [RawStmt.block [.brk]]
+    let output := [RawStmt.block [.setBool b true]]
+    let input := RawStmt.ite (.bool true) t [.ret none]
+    let why := "`return` outside a function's body"
+    ((((lowerList none t).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((output, [.brk]), mid), (locals, n + delta)), memo) ∧
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo = .error why ∧
+    ∃ receipt : ListRefusal none sc names start [input] fl (locals, n) memo why,
+      RefusalVisit receipt input fl (locals, n) memo ∧
+      ListSpine none sc names start t fl (locals, n) memo output [.brk] mid (locals, n + delta) memo ∧
+      ∃ child : ListRefusal none sc names start [.ret none] mid (locals, n + delta) memo why,
+        ((((lowerList none [.ret none]).run mid).run sc).run (locals, n + delta)).run memo = .error why ∧
+        RefusalVisit child (.ret none) mid (locals, n + delta) memo ∧
+        ((((lowerStmt none (.ret none)).run mid).run sc).run (locals, n + delta)).run memo = .error why ∧
+        n ≤ n + delta ∧ ∀ k x, selected k mid = some x → ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with brk := if held then some alias else none, inLoop := true }
+  let b := if held then alias else FreshNames.name "brk" n
+  let mid := { fl with brk := some b }
+  let delta := if held then 0 else 1
+  let t := [RawStmt.block [.brk]]
+  let output := [RawStmt.block [.setBool b true]]
+  let input := RawStmt.ite (.bool true) t [.ret none]
+  let why := "`return` outside a function's body"
+  have prefixRun : ((((lowerList none t).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((output, [.brk]), mid), (locals, n + delta)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    cases held <;> rfl
+  have badRun : ((((lowerStmt none (.ret none)).run mid).run sc).run (locals, n + delta)).run memo = .error why := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have floor : ValuesV2.nextIndex names start ≤ n + delta := Nat.le_add_right n delta
+  have elseError : ((((lowerList none [.ret none]).run mid).run sc).run (locals, n + delta)).run memo = .error why :=
+    (ListRefusal.head (ss := []) floor badRun).run
+  have parentError := (ite_error_iff none (.bool true) t [.ret none] fl sc (locals, n) memo why).mpr
+    (Or.inr ⟨output, [.brk], mid, (locals, n + delta), memo, prefixRun, elseError⟩)
+  let receipt : ListRefusal none sc names start [input] fl (locals, n) memo why :=
+    .head (Nat.le_refl _) parentError
+  have seen : RefusalVisit receipt input fl (locals, n) memo := .here (Nat.le_refl _) parentError
+  obtain ⟨actual, body, flags, state, cache, choice, child, childError, follow⟩ := seen.ite_branch_refusal
+  rcases choice with ⟨rfl, rfl, rfl, rfl⟩ | ⟨lowered, kinds, rfl, prefixActual, spine⟩
+  · rw [prefixRun] at childError
+    cases childError
+  · rw [prefixRun] at prefixActual
+    cases prefixActual
+    have nested : RefusalVisit child (.ret none) mid (locals, n + delta) memo := .here floor badRun
+    have world := follow (.ret none) mid (locals, n + delta) memo nested
+    exact ⟨prefixRun, receipt.run, actual, receipt, seen, spine, child, childError, nested,
+      world.1, world.2.2.2.1, world.2.2.2.2.2⟩
+
+/-- Both actual branches reach a guard: the first allocates or reuses a break
+name and the second reuses it, with exact parent/branch output and full worlds. -/
+theorem ite_guarded_branch_frontier [FreshNames] (held : Bool) (alias : String) (outer : LoopFlags)
+    (cond : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo)
+    (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with brk := if held then some alias else none, inLoop := true }
+    let b := if held then alias else FreshNames.name "brk" n
+    let mid := { fl with brk := some b }
+    let delta := if held then 0 else 1
+    let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+    let lowered : List RawStmt := [.block [.setBool b true], .ite (spineGuard [b]) [.setBool "tick" true] []]
+    let input := RawStmt.ite cond body body
+    let output := RawStmt.ite cond lowered lowered
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((output, [.brk]), mid), (locals, n + delta)), memo) ∧
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo =
+      .ok (((([output], [.brk]), mid), (locals, n + delta)), memo) ∧
+    ((((lowerList none body).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((lowered, [.brk]), mid), (locals, n + delta)), memo) ∧
+    ((((lowerList none body).run mid).run sc).run (locals, n + delta)).run memo =
+      .ok ((((lowered, [.brk]), mid), (locals, n + delta)), memo) ∧
+    ∃ left : ListSpine none sc names start body fl (locals, n) memo lowered [.brk] mid (locals, n + delta) memo,
+      ∃ right : ListSpine none sc names start body mid (locals, n + delta) memo lowered [.brk] mid (locals, n + delta) memo,
+        GuardVisit left [b] ∧ GuardVisit right [b] ∧ ReservedOrigin fl n names b ∧
+        (∀ xs, GuardVisit left xs → ∀ x ∈ xs, ReservedOrigin fl n names x) ∧
+        (∀ xs, GuardVisit right xs → ∀ x ∈ xs, ReservedOrigin fl n names x) := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with brk := if held then some alias else none, inLoop := true }
+  let b := if held then alias else FreshNames.name "brk" n
+  let mid := { fl with brk := some b }
+  let delta := if held then 0 else 1
+  let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+  let lowered : List RawStmt := [.block [.setBool b true], .ite (spineGuard [b]) [.setBool "tick" true] []]
+  let input := RawStmt.ite cond body body
+  let output := RawStmt.ite cond lowered lowered
+  have grow : n ≤ n + delta := Nat.le_add_right n delta
+  have thenRun : ((((lowerList none body).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((lowered, [.brk]), mid), (locals, n + delta)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    cases held <;> rfl
+  have elseRun : ((((lowerList none body).run mid).run sc).run (locals, n + delta)).run memo =
+      .ok ((((lowered, [.brk]), mid), (locals, n + delta)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have parentRun := (ite_run_success_iff none cond body body output [.brk] fl mid sc
+    (locals, n) (locals, n + delta) memo memo).mpr
+      ⟨lowered, lowered, [.brk], [.brk], mid, (locals, n + delta), memo, thenRun, elseRun, rfl, rfl⟩
+  have headR : SpineHead none sc names start input output [.brk] fl mid
+      (locals, n) (locals, n + delta) memo memo :=
+    ⟨parentRun, rfl, rfl, grow, Nat.le_refl _, grow⟩
+  let nilTail : ListSpine none sc names start [] mid (locals, n + delta) memo [] [] mid (locals, n + delta) memo := .nil grow
+  let parent : ListSpine none sc names start [input] fl (locals, n) memo [output] [.brk] mid (locals, n + delta) memo :=
+    .emptyTail headR rfl rfl nilTail
+  have seen : HeadVisit parent headR := .hereEmpty (abrupt := rfl) (notJump := rfl) headR nilTail
+  obtain ⟨actual, t', e', a, other, flags, st, cache, ht, he, _shape, _metadata, left, right, rootsL, rootsR⟩ :=
+    seen.ite_branch_spines
+  rw [thenRun] at ht
+  cases ht
+  rw [elseRun] at he
+  cases he
+  have first : SpineHead none sc names start (.block [.brk]) (.block [.setBool b true]) [.brk]
+      fl mid (locals, n) (locals, n + delta) memo memo := by
+    refine ⟨?_, rfl, rfl, grow, Nat.le_refl _, grow⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    cases held <;> rfl
+  have second : SpineHead none sc names start (.block [.brk]) (.block [.setBool b true]) [.brk]
+      mid mid (locals, n + delta) (locals, n + delta) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_refl _, grow, grow⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tick : SpineHead none sc names start (.setBool "tick" true) (.setBool "tick" true) []
+      mid mid (locals, n + delta) (locals, n + delta) memo memo :=
+    ⟨by rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]; rfl,
+      rfl, rfl, Nat.le_refl _, grow, grow⟩
+  let tail : ListSpine none sc names start [.setBool "tick" true] mid (locals, n + delta) memo
+      [.setBool "tick" true] [] mid (locals, n + delta) memo := .quiet tick rfl nilTail
+  have guardR : SpineGuard [.brk] mid sc (locals, n + delta) memo names start [b] mid (n + delta) := by
+    refine ⟨rfl, rfl, grow, grow, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x kept => Or.inl ⟨k, kept⟩
+  have visitL : GuardVisit left [b] := .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) first tail guardR
+  have visitR : GuardVisit right [b] := .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) second tail guardR
+  exact ⟨actual, parent.run, thenRun, elseRun, left, right, visitL, visitR,
+    rootsR [b] visitR b (by simp), rootsL, rootsR⟩
+
+/-- Empty conditional branches in either loop mode retain the actual parent
+result and both branch calls with arbitrary flags, reader, locals and memo. -/
+theorem ite_empty_branch_threading [FreshNames] (fl : LoopFlags) (cond : RawExpr)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let input := RawStmt.ite cond [] []
+    ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((input, []), fl), (locals, n)), memo) ∧
+    ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo =
+      .ok (((([input], []), fl), (locals, n)), memo) ∧
+    ((((lowerList none []).run fl).run sc).run (locals, n)).run memo =
+      .ok (((([], []), fl), (locals, n)), memo) ∧
+    ∃ _left : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
+      ∃ _right : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo,
+        ((((lowerList none []).run fl).run sc).run (locals, n)).run memo =
+          .ok (((([], []), fl), (locals, n)), memo) := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let input := RawStmt.ite cond [] []
+  let emptyR : ListSpine none sc names start [] fl (locals, n) memo [] [] fl (locals, n) memo := .nil (Nat.le_refl _)
+  have parentRun := (ite_run_success_iff none cond [] [] input [] fl fl sc
+    (locals, n) (locals, n) memo memo).mpr
+      ⟨[], [], [], [], fl, (locals, n), memo, emptyR.run, emptyR.run, rfl,
+        by cases fl.inLoop <;> rfl⟩
+  have headR : SpineHead none sc names start input input [] fl fl (locals, n) (locals, n) memo memo :=
+    ⟨parentRun, rfl, rfl, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩
+  let parent : ListSpine none sc names start [input] fl (locals, n) memo [input] [] fl (locals, n) memo :=
+    .quiet headR rfl emptyR
+  have seen : HeadVisit parent headR := .hereQuiet (quiet := rfl) headR emptyR
+  obtain ⟨actual, t', e', a, b, flags, st, cache, ht, he, _shape, _metadata, left, right, _, _⟩ :=
+    seen.ite_branch_spines
+  rw [emptyR.run] at ht
+  cases ht
+  rw [emptyR.run] at he
+  cases he
+  exact ⟨actual, parent.run, emptyR.run, left, right, emptyR.run⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples

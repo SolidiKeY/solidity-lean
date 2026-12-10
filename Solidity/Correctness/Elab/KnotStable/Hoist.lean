@@ -1,3 +1,6 @@
+import Solidity.Correctness.Elab.KnotStable.HoistSliceDescriptorLength
+import Solidity.Correctness.Elab.KnotStable.HoistSliceCopyRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistSliceDecodeRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceAtRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
