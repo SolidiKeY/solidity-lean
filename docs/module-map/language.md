@@ -349,6 +349,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Correctness/Elab/KnotStable/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
+| `Examples/ElabTotal/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
 | `Syntax/Elab/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Examples/ElabTotal/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
@@ -434,6 +436,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | [w1t-narrow-preprocessing-traversal.md](language.d/w1t-narrow-preprocessing-traversal.md) |  |
 | `Correctness/Elab/CaptureAtoms.lean` | [w1t-power-capture-producer-extraction.md](language.d/w1t-power-capture-producer-extraction.md) |  |
 | `Correctness/Elab/PowerBody.lean` | [w1t-power-capture-producer-extraction.md](language.d/w1t-power-capture-producer-extraction.md) |  |
+| `Correctness/Elab/KnotStable/ShortCircuitPotential.lean` | [w1t-short-circuit-potential.md](language.d/w1t-short-circuit-potential.md) |  |
+| `Examples/ElabTotal/ShortCircuitPotential.lean` | [w1t-short-circuit-potential.md](language.d/w1t-short-circuit-potential.md) |  |
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
