@@ -2534,6 +2534,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryL
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
@@ -2621,6 +2622,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
@@ -2655,6 +2657,8 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
@@ -3313,6 +3317,7 @@ import Solidity.Frontend.SolcJson.CallMetadataControls
 import Solidity.Frontend.SolcJson.CallMetadataData
 import Solidity.Frontend.SolcJson.CallMetadataPath
 import Solidity.Frontend.SolcJson.CallMetadataSound
+import Solidity.Frontend.SolcJson.ConstValCanonical
 import Solidity.Frontend.SolcJson.ConstValTotal
 import Solidity.Frontend.SolcJson.Contract
 import Solidity.Frontend.SolcJson.Getters
@@ -4487,6 +4492,7 @@ import Solidity.Source.Progress.ReadyProgram
 import Solidity.Source.Progress.ReadyRebinding
 import Solidity.Source.Progress.ReadyReturns
 import Solidity.Source.Progress.RecoveryBuiltin
+import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Source.Progress.StructParents
 import Solidity.Source.Resolve
 import Solidity.Source.Resolved
@@ -4567,6 +4573,7 @@ import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 import Solidity.Syntax.Elab.UncheckedNegationEntryV2

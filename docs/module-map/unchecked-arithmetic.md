@@ -395,6 +395,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/OperationOverflowElementCopy.lean` | [operation-overflow-element-copy.md](unchecked-arithmetic.d/operation-overflow-element-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowElementCopy.lean` | [operation-overflow-element-copy.md](unchecked-arithmetic.d/operation-overflow-element-copy.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
+| — | [operation-overflow-narrow-capture.md](unchecked-arithmetic.d/operation-overflow-narrow-capture.md) | [`OperationOverflowNarrowCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNarrowCapture.lean) |
 | — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
@@ -485,6 +486,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/SelfConversion.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/SelfConversion.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Inventory.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameTotal.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/NameTotal.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |
@@ -549,6 +552,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScopeCompose.lean` | [w3l-control-scope-compose.md](unchecked-arithmetic.d/w3l-control-scope-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [w3l-elab-floor-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-call-value.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [w3l-elab-floor-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-call-value.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [w3l-elab-floor-named-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-named-call-value.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [w3l-elab-floor-named-call-value.md](unchecked-arithmetic.d/w3l-elab-floor-named-call-value.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtDeclarations.lean` | [w3l-elab-floor-stmt-declarations.md](unchecked-arithmetic.d/w3l-elab-floor-stmt-declarations.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtDeclarations.lean` | [w3l-elab-floor-stmt-declarations.md](unchecked-arithmetic.d/w3l-elab-floor-stmt-declarations.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean` | [w3l-elab-floor-stmt-try.md](unchecked-arithmetic.d/w3l-elab-floor-stmt-try.md) |  |
