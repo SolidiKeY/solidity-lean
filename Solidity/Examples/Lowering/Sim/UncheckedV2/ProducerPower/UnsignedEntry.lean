@@ -135,4 +135,35 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 #print axioms ProducerPower.unsigned_entry_execute_v2
 #print axioms ProducerPower.unsigned_entry_result_v2
 
+
+/-- A signed parsed base collision cannot mask the earlier uint16-to-uint8
+fit error. The raw base is unsigned although its parsed slot is signed. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("se01", .val .int 256), ("se1", .val .uint 16),
+      ("z", .val .uint 8), ("b", .val .uint 8)] "z" "se1" "b" scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_fit_error_v2 C
+    [("se01", .val .int 256), ("se1", .val .uint 16), ("z", .val .uint 8), ("b", .val .uint 8)]
+    "z" "se1" "b" 16 8 8 counter [] [] [] rfl rfl rfl (by decide) (by decide)
+    {scope with unchecked := true} memo rfl]
+  rfl
+
+/-- A signed parsed exponent collision also loses to the earlier unsigned
+fit refusal; no successful parsed exponent check or execution is assumed. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("sp01", .val .int 256), ("sp1", .val .uint 8),
+      ("z", .val .uint 8), ("a", .val .uint 16)] "z" "a" "sp1" scope counter memo state =
+      .error "a uint16 where a uint8 is expected: write uint8(…)" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_fit_error_v2 C
+    [("sp01", .val .int 256), ("sp1", .val .uint 8), ("z", .val .uint 8), ("a", .val .uint 16)]
+    "z" "a" "sp1" 16 8 8 counter [] [] [] rfl rfl rfl (by decide) (by decide)
+    {scope with unchecked := true} memo rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_entry_fit_error_v2
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry

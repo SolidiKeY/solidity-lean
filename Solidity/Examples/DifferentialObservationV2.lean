@@ -437,3 +437,37 @@ example : decodeInt "１" = none := by decide
 #eval decodeInt "-115792089237316195423570985008687907853269984665640564039457584007913129639936"
 
 end Solidity.Examples.DifferentialObservationV2.DecimalWireControls
+
+namespace Solidity.Examples.DifferentialObservationV2.HexWireControls
+open Solidity.Tools.DifferentialObservationV2.Codec.HexWire
+
+example (bs : List UInt8) : decodeBytes (encodeBytes bs) = some bs := decodeBytes_encode bs
+example (s : String) (bs : List UInt8) : decodeBytes s = some bs ↔ encodeBytes bs = s :=
+  decodeBytes_iff s bs
+example : encodeBytes [] = "0x" := rfl
+example : decodeBytes "0x" = some [] := rfl
+example : encodeBytes [0, 1, 15, 16, 255, 0] = "0x00010f10ff00" := rfl
+example : decodeBytes "0x00010f10ff00" = some [0, 1, 15, 16, 255, 0] := rfl
+example : encodeBytes [0, 1] ≠ encodeBytes [1] := by decide
+example : encodeBytes [1, 0] ≠ encodeBytes [0, 1] := by decide
+example : decodeBytes "" = none := rfl
+example : decodeBytes "00" = none := rfl
+example : decodeBytes "0X00" = none := rfl
+example : decodeBytes "0x0" = none := rfl
+example : decodeBytes "0x000" = none := rfl
+example : decodeBytes "0xFF" = none := rfl
+example : decodeBytes "0xfF" = none := rfl
+example : decodeBytes "0xgg" = none := rfl
+example : decodeBytes "0x00 " = none := rfl
+example : decodeBytes " 0x00" = none := rfl
+example : decodeBytes "0x00\n" = none := rfl
+example : decodeBytes "0x-1" = none := rfl
+example : decodeBytes "0xＦＦ" = none := rfl
+
+-- Executable exhaustive alphabet control; the arbitrary-list theorem above is kernel checked.
+/-- info: true -/
+#guard_msgs in
+#eval let bytes := (List.range 256).map UInt8.ofNat
+      decodeBytes (encodeBytes bytes) == some bytes
+
+end Solidity.Examples.DifferentialObservationV2.HexWireControls
