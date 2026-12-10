@@ -82,6 +82,114 @@ private theorem storageCopyRuns_bind {rel : α → β → Prop} {after : γ → 
   | error reason => exact ⟨.error reason, reached⟩
   | ok h => exact rest _ _ h _ _ reached
 
+private def SM.markCopy (read : SM E Γ α) : SM E Γ (Option α) := do
+  let value ← read
+  pure (some value)
+
+private theorem SM.markCopy_bindCopy (read : SM E Γ α) (next : α → SM E Γ (Option β)) :
+    (SM.markCopy read).bindCopy next = read >>= next := by
+  simp only [SM.markCopy, SM.bindCopy, bind_assoc, pure_bind]
+
+private theorem SM.markCopy_bind (read : SM E Γ α) (next : α → SM E Γ β) :
+    SM.markCopy (read >>= next) = (SM.markCopy read).bindCopy (fun v => SM.markCopy (next v)) := by
+  rw [SM.markCopy_bindCopy]
+  simp only [SM.markCopy, bind_assoc]
+
+private theorem storageCopyReadAt_source (F : Source.Fr) (p : Source.SPath) (τ : Source.STy) :
+    StorageCopyRuns (E := E) (Γ := Γ) (fun x y => project x = some y)
+      (SM.markCopy (SM.readAt F p τ)) (Source.readAt F p τ) := by
+  intro s t related
+  have ⟨result, stayed⟩ := storageCopyState_readAt related F p τ
+  simp only [SM.markCopy, sm_bind_run]
+  generalize stageRead : (SM.readAt F p τ).run s = read at result stayed ⊢
+  generalize sourceRead : (Source.readAt F p τ).run t = readSource at result stayed ⊢
+  rcases read with ⟨read, reached⟩
+  rcases readSource with ⟨readSource, reachedSource⟩
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj stayed
+  cases read <;> cases readSource <;> simp only [Except.map, Except.mapError, Except.ok.injEq,
+    Except.error.injEq, reduceCtorEq] at result
+  · subst result
+    exact ⟨.error _, related⟩
+  · exact ⟨.ok result, related⟩
+
+/-- The storage length read agrees with Source's `readLen`. -/
+theorem storageCopyLength_source (F : Source.Fr) (p : Source.SPath) :
+    StorageCopyRuns (E := E) (Γ := Γ) Eq (SM.observeStorageLength F p) (Source.readLen F p) := by
+  rw [SM.observeStorageLength, Source.readLen, ← SM.markCopy_bindCopy]
+  apply storageCopyRuns_bind (storageCopyReadAt_source F p (.int .u256))
+  intro value sourceValue same
+  cases sourceValue with
+  | int n bounded =>
+    intro s t related
+    simp only [same]
+    exact ⟨.ok rfl, related⟩
+  | memRef impossible _ => cases impossible
+  | storRef impossible _ => cases impossible
+  | cdRef impossible _ _ => cases impossible
+
+private theorem sourceRun_ext {a b : Source.EM E Γ α}
+    (same : ∀ s, a.run s = b.run s) : a = b := by
+  exact funext same
+
+private theorem storageCopyBytes_source (F : Source.Fr) (p : Source.SPath) :
+    ∀ fuel i count, StorageCopyRuns (E := E) (Γ := Γ) Eq
+      (SM.markCopy (SM.loadStorageBytes F fuel p i count)) (Source.loadBytes F fuel p i count) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro i count s t related
+    cases count <;> exact ⟨.error .timeout, related⟩
+  | succ fuel ih =>
+    intro i count
+    cases count with
+    | zero =>
+      intro s t related
+      exact ⟨.ok rfl, related⟩
+    | succ count =>
+      let path := p.go (.index i)
+      let readByte : Source.EM E Γ (Source.Val E.layout (.fixedBytes 1 (by decide))) :=
+        Source.readAt F path _
+      let tail : Source.Val E.layout (.fixedBytes 1 (by decide)) → Source.EM E Γ (List UInt8) :=
+        fun value => match value with
+        | .fixedBytes bytes _ => do
+          let rest ← Source.loadBytes F fuel p (i + 1) count
+          pure (bytes.headD 0 :: rest)
+      have sourceStep : Source.loadBytes F (fuel + 1) p i (count + 1) = readByte >>= tail := by
+        apply sourceRun_ext
+        intro s
+        conv => lhs; delta Source.loadBytes
+        dsimp only [readByte, path, tail, Nat.brecOn]
+        rw [Source.Hoare.run_bind, Source.Hoare.run_bind]
+        cases (Source.readAt F (p.go (.index i)) (.fixedBytes 1 (by decide)) :
+            Source.EM E Γ _).run s with
+        | mk result reached =>
+          cases result with
+          | error _ => rfl
+          | ok value =>
+            cases value with
+            | fixedBytes bytes valid => conv => rhs; delta Source.loadBytes
+            | memRef impossible _ => cases impossible
+            | storRef impossible _ => cases impossible
+            | cdRef impossible _ _ => cases impossible
+      rw [sourceStep]
+      simp only [SM.loadStorageBytes, SM.markCopy_bind, readByte, path]
+      apply storageCopyRuns_bind (storageCopyReadAt_source F (p.go (.index i)) (.fixedBytes 1 (by decide)))
+      intro x y same
+      cases x with
+      | original v =>
+        have same : v = y := Option.some.inj (by simpa only [project_embed] using same)
+        subst y
+        cases v with
+        | fixedBytes bytes valid =>
+          rw [SM.markCopy_bind]
+          apply storageCopyRuns_bind (ih (i + 1) count)
+          intro xs ys equal
+          subst ys
+          exact storageCopyRuns_pure rfl
+        | memRef impossible _ => cases impossible
+        | storRef impossible _ => cases impossible
+        | cdRef impossible _ _ => cases impossible
+
 theorem storageCopyElements_succ_source (F : Source.Fr) (fuel : Nat) (τ : Source.STy)
     (p : Source.SPath) (i len : Nat)
     (element : StorageCopyRuns (fun x y => project x = some y)
@@ -144,17 +252,150 @@ theorem storageCopyElement_succ_source (F : Source.Fr) (fuel : Nat) (τ : Source
       cases ((Source.allocRef _).run t').1 with
       | error reason => exact ⟨.error reason, after⟩
       | ok v => exact ⟨.ok (project_embed v), after⟩
-  · simp only [storageCopyAt, SM.loadStorageElement, Source.loadElem, if_neg reference, sm_bind_run]
-    obtain ⟨result, stayed⟩ := storageCopyState_readAt related F p τ
-    generalize stageRead : (SM.readAt F p τ).run s = read at result stayed ⊢
-    generalize sourceRead : (Source.readAt F p τ).run t = readSource at result stayed ⊢
-    rcases read with ⟨read, reached⟩
-    rcases readSource with ⟨readSource, reachedSource⟩
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj stayed
-    cases read <;> cases readSource <;> simp only [Except.map, Except.mapError, Except.ok.injEq,
-      Except.error.injEq, reduceCtorEq] at result
-    · subst result
-      exact ⟨.error _, related⟩
-    · exact ⟨.ok result, related⟩
+  · simpa only [storageCopyAt, SM.loadStorageElement, Source.loadElem, if_neg reference, SM.markCopy] using
+      (storageCopyReadAt_source F p τ s t related)
+
+private theorem storageCopyByteData_source (pack : List UInt8 → Source.Data E.layout τ)
+    (F : Source.Fr) (p : Source.SPath) (fuel : Nat) :
+    StorageCopyRuns (Γ := Γ) (DataRep E.layout) (SM.loadStorageByteData pack F p (fuel + 1))
+      (do
+        let len ← Source.readLen F p
+        let bytes ← Source.loadBytes F fuel p 0 len
+        pure (pack bytes)) := by
+  let copy : Nat → SM E Γ (Option (SData E.layout τ)) := fun len => do
+    let bytes ← SM.loadStorageBytes F fuel p 0 len
+    pure (some (embedData (pack bytes)))
+  have exactRun (s : StageState E Γ) : (SM.loadStorageByteData pack F p (fuel + 1)).run s =
+      ((SM.observeStorageLength F p).bindCopy copy).run s := by
+    simp only [SM.loadStorageByteData, SM.bindCopy, sm_bind_run, copy]
+    rcases (SM.observeStorageLength F p).run s with ⟨result, reached⟩
+    cases result with
+    | error _ => rfl
+    | ok len => cases len <;> rfl
+  have agrees : StorageCopyRuns (DataRep E.layout) ((SM.observeStorageLength F p).bindCopy copy)
+      (do
+        let len ← Source.readLen F p
+        let bytes ← Source.loadBytes F fuel p 0 len
+        pure (pack bytes)) := by
+    apply storageCopyRuns_bind (storageCopyLength_source F p)
+    intro len sourceLen same
+    subst sourceLen
+    dsimp only [copy]
+    rw [← SM.markCopy_bindCopy]
+    apply storageCopyRuns_bind (storageCopyBytes_source F p fuel 0 len)
+    intro bytes sourceBytes same
+    subst sourceBytes
+    exact storageCopyRuns_pure (.original _)
+  intro s t related
+  rw [exactRun]
+  exact agrees s t related
+
+private theorem storageCopyData_succ_source (F : Source.Fr) (p : Source.SPath)
+    (fuel : Nat) (τ : Source.STy)
+    (arrays : ∀ σ i len, StorageCopyRuns (Γ := Γ) (fun xs ys => ∀ j, DataRep E.layout (xs j) (ys j))
+      ((storageCopyAt F fuel).elements σ p i len) (Source.loadElems F fuel σ p i len))
+    (fields : ∀ types i, StorageCopyRuns (Γ := Γ) (DataListRep E.layout)
+      ((storageCopyAt F fuel).fields types p i) (Source.loadFields F fuel types p i)) :
+    StorageCopyRuns (Γ := Γ) (DataRep E.layout)
+      ((storageCopyAt F (fuel + 1)).data τ p) (Source.loadMem F (fuel + 1) τ p) := by
+  cases τ
+  case bytes loc => exact storageCopyByteData_source Source.Data.bytes F p fuel
+  case string loc => exact storageCopyByteData_source Source.Data.string F p fuel
+  case array loc σ size =>
+    cases size with
+    | none =>
+      intro s t related
+      have read := storageCopyLength_source F p s t related
+      have ⟨result, reached⟩ := loadStorageDynamicArray_source loc F p fuel
+        (fun _ i len => (storageCopyAt F fuel).elements σ p i len) s t read.1
+        (fun len _ => (arrays σ 0 len _ _ read.2).1)
+      refine ⟨result, ?_⟩
+      let frame : StageState E Γ × Source.EMState E Γ → Prop :=
+        fun states => StorageCopyStateRep states.1 states.2
+      change frame (((SM.loadStorageDynamicArray loc F p
+        (fun _ i len => (storageCopyAt F fuel).elements σ p i len) (fuel + 1)).run s).2,
+        ((Source.loadMem F (fuel + 1) (.array loc σ none) p).run t).2)
+      rw [reached]
+      cases ((Source.readLen F p : Source.EM E Γ Nat).run t).1 with
+      | error _ => exact read.2
+      | ok len => exact (arrays σ 0 len _ _ read.2).2
+    | some len =>
+      intro s t related
+      have child := arrays σ 0 len s t related
+      have ⟨result, left, right⟩ := loadStorageFixedArray_source loc F p len fuel
+        (fun _ i => (storageCopyAt F fuel).elements σ p i len) s t child.1
+      refine ⟨result, ?_⟩
+      simp only [storageCopyAt, SM.loadStorageData]
+      rw [left, right]
+      exact child.2
+  case struct loc d =>
+    intro s t related
+    have child := fields (E.layout.fields d) 0 s t related
+    have ⟨result, left, right⟩ := loadStorageStruct_source loc F p d fuel
+      (fun _ i => (storageCopyAt F fuel).fields (E.layout.fields d) p i) s t child.1
+    refine ⟨result, ?_⟩
+    simp only [storageCopyAt, SM.loadStorageData]
+    rw [left, right]
+    exact child.2
+  case mapping =>
+    intro s t related
+    exact ⟨.error (.stuck "a mapping is not copied"), related⟩
+  all_goals
+    simp only [storageCopyAt, SM.loadStorageData, Source.loadMem]
+    change StorageCopyRuns (DataRep E.layout)
+      (SM.readAt F p _ >>= fun value => pure (some (.val value))) _
+    rw [← SM.markCopy_bindCopy]
+    apply storageCopyRuns_bind (storageCopyReadAt_source F p _)
+    intro x y matched
+    exact storageCopyRuns_pure (.value x y matched)
+
+/-- The four staged operations agree with the corresponding Source recursion at
+the same fuel, with the storage and active heap related at each reached state. -/
+structure StorageCopyAtSource (E : Source.Env) (Γ : Source.RCtx) (F : Source.Fr) (fuel : Nat) : Prop where
+  data : ∀ τ p, StorageCopyRuns (Γ := Γ) (DataRep E.layout)
+    ((storageCopyAt F fuel).data τ p) (Source.loadMem F fuel τ p)
+  element : ∀ τ p, StorageCopyRuns (E := E) (Γ := Γ) (fun x y => project x = some y)
+    ((storageCopyAt F fuel).element τ p) (Source.loadElem F fuel τ p)
+  elements : ∀ τ p i len, StorageCopyRuns (Γ := Γ) (fun xs ys => ∀ j, DataRep E.layout (xs j) (ys j))
+    ((storageCopyAt F fuel).elements τ p i len) (Source.loadElems F fuel τ p i len)
+  fields : ∀ types p i, StorageCopyRuns (Γ := Γ) (DataListRep E.layout)
+    ((storageCopyAt F fuel).fields types p i) (Source.loadFields F fuel types p i)
+
+theorem storageCopyAt_source (F : Source.Fr) : ∀ fuel, StorageCopyAtSource E Γ F fuel := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    constructor
+    · intro τ p s t related
+      exact ⟨.error .timeout, related⟩
+    · intro τ p s t related
+      exact ⟨.error .timeout, related⟩
+    · intro τ p i len s t related
+      cases len <;> exact ⟨.error .timeout, related⟩
+    · intro types p i s t related
+      cases types <;> exact ⟨.error .timeout, related⟩
+  | succ fuel ih =>
+    constructor
+    · intro τ p
+      exact storageCopyData_succ_source F p fuel τ
+        (fun σ i len => ih.elements σ p i len) (fun types i => ih.fields types p i)
+    · intro τ p
+      exact storageCopyElement_succ_source F fuel τ p (ih.data τ p)
+    · intro τ p i len
+      cases len with
+      | zero =>
+        intro s t related
+        exact ⟨.ok (fun j => Fin.elim0 j), related⟩
+      | succ len =>
+        exact storageCopyElements_succ_source F fuel τ p i len
+          (ih.element τ (p.go (.index i))) (ih.elements τ p (i + 1) len)
+    · intro types p i
+      cases types with
+      | nil =>
+        intro s t related
+        exact ⟨.ok .nil, related⟩
+      | cons τ types =>
+        exact storageCopyFields_succ_source F fuel τ types p i
+          (ih.element τ (p.go (.field i))) (ih.fields types p (i + 1))
 
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

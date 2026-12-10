@@ -67,11 +67,26 @@ theorem heterogeneous_fields_keep_the_first_allocation :
     (result.1, activeNext result.2) = (.ok none, some 1) := by
   rfl
 
+theorem source_and_staged_nested_copies_allocate_two_references :
+    let setup : Source.EM env [] Unit := do
+      Source.writeLen frame batch 2
+      Source.writeLen frame (batch.go (.index 0)) 0
+      Source.writeLen frame (batch.go (.index 1)) 0
+    let before := (setup.run (.nil, initial)).2
+    let τ : Source.STy := .array .memory (.bytes .memory) none
+    let source := (Source.loadMem frame 7 τ batch).run before
+    let candidate := ((storageCopyAt frame 7).data τ batch).run ⟨.ofSource before.1 before.2, 0, .empty⟩
+    (source.1.isOk, candidate.1.isOk, source.2.2.heap.next, activeNext candidate.2) =
+      (true, true, 2, some 2) := by
+  rfl
+
 #print axioms storageCopyElements_succ_source
 #print axioms storageCopyFields_succ_source
 #print axioms storageCopyElement_succ_source
+#print axioms storageCopyAt_source
 #print axioms nested_array_unavailable_child_preserves_previous_allocation
 #print axioms nested_array_timeout_preserves_previous_allocation
 #print axioms heterogeneous_fields_keep_the_first_allocation
+#print axioms source_and_staged_nested_copies_allocate_two_references
 
 end Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
