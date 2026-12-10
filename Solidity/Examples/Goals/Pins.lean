@@ -388,5 +388,8 @@ run_cmd withoutModifyingEnv do
       ($save:ident) env fuel task key prepared value state = saveBefore env fuel task key value state := by
     obtain ⟨t, h⟩ := prepared
     cases h
-    rfl))
+    have hl : (($forget:ident) task).locals = task.locals := by
+      simp only [$forget:ident, ActiveMembership.normalizeTask]
+      split <;> rfl
+    simp only [$save:ident, saveBefore, hl]))
 end Solidity.Examples.Goals.Pins.PreparedSaveFixture

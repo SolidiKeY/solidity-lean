@@ -1146,7 +1146,7 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
   let saved := prepared.val
   have stable : forgetTask saved = saved := by
     simpa only [saved, prepared.property] using ActiveMembership.normalizeTask_idem task
-  if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
+  if !saved.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let normalized := saved
   let supported := (sameLocals normalized.locals normalized.locals).isSome &&
     (sameExpr normalized.expression normalized.expression).isSome
