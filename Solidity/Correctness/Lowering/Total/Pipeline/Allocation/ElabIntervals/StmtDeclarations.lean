@@ -28,11 +28,13 @@ local macro "stmt_floor_step" : tactic => `(tactic| first
   | with_reducible exact declare_above _ _ _ _
   | with_reducible exact declareShape_above _ _ _
   | with_reducible exact afterCapture_above _ _ _ _
-  | with_reducible exact elabSize_above _ _ _
-  | with_reducible exact elabNewTy_above _ _ _
+  | with_reducible exact captureAs_above _ _ _ _
+  | with_reducible exact simpleOf_above _ _ _ _
+  | unfold elabSize
+  | unfold elabNewTy
   | with_reducible exact narrowCheck_above _ _ _ _ _
-  | with_reducible exact elabOpTarget_above _ _ _
-  | with_reducible exact elabIncTarget_above _ _ _
+  | unfold elabOpTarget
+  | unfold elabIncTarget
   | with_reducible apply stmtP_floor
   | with_reducible apply stmt1_floor
   | with_reducible apply receiver_floor
