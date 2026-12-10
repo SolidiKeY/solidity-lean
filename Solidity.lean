@@ -2617,6 +2617,7 @@ import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
 import Solidity.Correctness.Lowering.Total.OperationOverflowByteCopy
+import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
