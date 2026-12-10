@@ -84,6 +84,17 @@ theorem source_diverges : ∀ n, runAt G F state n (whileOf (.legacy .cont)) tru
     unfold runAt whileOf at ih ⊢
     rw [while_at]
     exact ih
+
+/-- The same from the invariant `b = true` at the unchanged state (`while_timeout`). -/
+theorem source_timeout_invariant (n : Nat) :
+    (runAt G F state n (whileOf (.legacy .cont)) true).1 = .error (.source .timeout) :=
+  while_timeout F 0 none [] [] G (Program.legacy G.prog) none true (.local .here) (.legacy .cont)
+    (fun l s => l = .cons (.bool true) .nil ∧ s = (.nil, state))
+    (fun m l s hp => by
+      obtain ⟨rfl, rfl⟩ := hp
+      cases m with
+      | zero => exact rfl
+      | succ m => exact ⟨rfl, rfl⟩) n _ _ ⟨rfl, rfl⟩
 end Source
 
 section Intrinsic
@@ -207,7 +218,51 @@ theorem intrinsic_for_block (σ : State C []) :
     _).map _ = _
   rw [intrinsic_for]
   rfl
+
+/-- `for (; b; b = false) { b = true; }` with no exit: `while (b) { b = true; b = false; }`, unguarded
+(`for_iteration_bare`); and a zero-iteration loop from its fuel (`loop_of_fuel`). -/
+def bareBody : Prog C [.val .bool] [.val .bool] :=
+  .cons (.assignLocal .here (.simple (.bool true))) (.cons (.assignLocal .here (.simple (.bool false))) .nil)
+theorem intrinsic_for_bare (σ : State C []) :
+    Stmt.run (σ.push (t := .val .bool) true) (.loop .auto (orderedExitGuard [] (.simple (.local .here))) bareBody) =
+      .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ ∧
+    TRun.loop (orderedExitGuard [] (.simple (.local .here))) (bareBody (C := C)).ext bareBody.runR
+      (σ.push (t := .val .bool) false) = .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ := by
+  have iter : ∀ τ, (bareBody (C := C)).runR τ = TRun.seq (TRun.assignLocal .here (.simple (.bool true)))
+      (Prog.cons (.assignLocal .here (.simple (.bool false))) .nil).runR τ := fun _ => rfl
+  refine ⟨(lowered_unfold [] _ bareBody.ext bareBody.runR _).trans ?_, loop_of_fuel _ _ _ _ 1 _ rfl⟩
+  rw [iter, for_iteration_bare]
+  show (TRun.loop _ bareBody.ext bareBody.runR (σ.push (t := .val .bool) false)).map _ = _
+  rw [lowered_unfold]
+  rfl
+
+/-- `while (b) { bool cnt = false; b = false; }` through `cnt_iteration`: the flag is declared above
+`b` for the iteration and gone at the next head. -/
+def cntRest : Prog C [.val .bool, .val .bool] [.val .bool, .val .bool] :=
+  .cons (.assignLocal (.there .here) (.simple (.bool false))) .nil
+theorem intrinsic_cnt (σ : State C []) :
+    Stmt.run (σ.push (t := .val .bool) true) (.loop .auto (.simple (.local .here))
+        (.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false)))) cntRest)) =
+      .ok ⟨σ.push (t := .val .bool) false, List.prefix_refl _⟩ := by
+  refine (cnt_iteration (.user "cnt") _ cntRest _).trans ?_
+  show (TRun.loop _ (Prog.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false)))) cntRest).ext
+    (Prog.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false)))) cntRest).runR
+    (σ.push (t := .val .bool) false)).map _ = _
+  rw [loop_unfold]
+  rfl
 end Intrinsic
+
+/-- A corollary of `counter_compose`, for any successful lowering of a loop and of what follows it:
+the counter after both is at least the counter before the loop. No concrete lowering run is evaluated. -/
+theorem counter_floor [FreshNames] (rs : Option (List String)) (loop out : RawStmt)
+    (rest outRest : List RawStmt) (ab ab' : List Abrupt) (fl fl' fl'' : LoopFlags) (scope : ElabScope)
+    (before mid after : ECtx × Nat) (memo memo' memo'' : CallMemo)
+    (first : ((((lowerLoop rs loop).run fl).run scope).run before).run memo = .ok ((((out, ab), fl'), mid), memo'))
+    (second : ((((lowerList rs rest).run fl').run scope).run mid).run memo' =
+      .ok ((((outRest, ab'), fl''), after), memo'')) : before.2 ≤ after.2 :=
+  have h := counter_compose rs loop out rest outRest ab ab' fl fl' fl'' scope before mid after memo memo' memo''
+    first second
+  Nat.le_trans h.2.1 h.2.2.1
 
 /-- `compose_body` with success agreement: a Source `break` against an intrinsic body that sets its
 break flag; the loop ends on both sides (`again_exit`). -/
