@@ -555,3 +555,36 @@ example : (captureRegularCalls initial [exhaustedCall, bumpCall]).reached.length
 example : (captureRegularCalls initial [exhaustedCall, bumpCall]).remaining.map (·.identity) = ["bump"] := rfl
 
 end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2
+open Solidity.Tools.DifferentialObservationV2
+
+-- Constructor entry does not erase the supplied transient snapshot.
+private def constructorCaptured := captureConstructorRun initial "constructor" bump
+example : constructorCaptured.entered = initial := rfl
+example : readWord constructorCaptured.entered scratch = .ok 9 := rfl
+example : constructorCaptured.actual = Prog.runF 1000 bump initial := rfl
+private def deployedCalls := captureDeploymentThenCalls initial "constructor" bump [bumpCall, bumpCall]
+example : deployedCalls.calls.reached.map (fun c => c.committed.map (fun s => readWord s ticks)) =
+    [some (.ok 2), some (.ok 3)] := rfl
+example : deployedCalls.calls.continuation.map (fun s => readWord s scratch) = some (.ok 0) := rfl
+
+-- A constructor revert retains rollback evidence but cannot seed the call suffix.
+private def failedDeployment := captureDeploymentThenCalls initial "constructor" writeRevert [bumpCall]
+example : failedDeployment.deployment.committed = some initial :=
+  captureConstructorRun_revert initial "constructor" writeRevert rfl
+example : failedDeployment.calls.reached = [] := rfl
+example : failedDeployment.calls.remaining.map (·.identity) = ["bump"] := rfl
+example : failedDeployment.calls.continuation = none := rfl
+example : (captureDeploymentThenCalls initial "constructor" payload [bumpCall]).deployment.actual =
+    .error (.revertWith [0, 1, 255, 0]) := rfl
+example : (captureDeploymentThenCalls initial "constructor" payload [bumpCall]).calls.reached = [] := rfl
+example : (captureDeploymentThenCalls initial "constructor" exhausted [bumpCall]).calls.remaining.map
+    (·.identity) = ["bump"] := rfl
+example (C : Contract) (Γ : Ctx) (s : State C []) (id : String) (p : Prog C [] Γ)
+    (calls : List (RegularCallSpec C)) :
+    (captureDeploymentThenCalls s id p calls).calls.reached.length +
+      (captureDeploymentThenCalls s id p calls).calls.remaining.length = calls.length :=
+  captureDeploymentThenCalls_partition s id p calls
+
+end Solidity.Examples.DifferentialObservationV2

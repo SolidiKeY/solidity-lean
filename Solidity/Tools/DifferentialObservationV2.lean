@@ -151,6 +151,67 @@ theorem captureRegularCalls_partition {C} (before : State C []) (calls : List (R
       have counted := ih next
       omega
 
+/-- Constructor interpreter branch: retain the supplied deployment state exactly.
+The caller must supply the actual admitted constructor program after dispatch guards;
+this helper neither authenticates that selection nor performs a regular-call reset. -/
+def captureConstructorRun {C Γ} (before : State C []) (programIdentity : String)
+    (program : Prog C [] Γ) : StepCapture C :=
+  let actual := (ExecutionObservation.observe (Prog.runF 1000 program before)).result
+  { before, entered := before, outCtx := Γ, origin := .interpreter 1000 programIdentity,
+    actual, committed := nextState before actual }
+
+theorem captureConstructorRun_actual {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) :
+    (captureConstructorRun before id program).actual = Prog.runF 1000 program before := rfl
+
+/-- The constructor rollback snapshot is retained even though a failed deployment
+cannot start regular calls under this route. It is not a deployed-instance witness. -/
+theorem captureConstructorRun_revert {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) (h : Prog.runF 1000 program before = .error .revert) :
+    (captureConstructorRun before id program).committed = some before := by
+  simp only [captureConstructorRun, ExecutionObservation.observe, h, nextState]
+
+structure DeploymentSequenceCapture (C : Contract) where
+  deployment : StepCapture C
+  calls : RegularSequenceCapture C
+
+/-- Deployment is counted separately. Only the actual successful constructor Out
+can seed requested calls. Any error preserves all requested calls unexecuted,
+including ordinary revert with a retained rollback snapshot. -/
+def captureDeploymentThenCalls {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) (calls : List (RegularCallSpec C)) : DeploymentSequenceCapture C :=
+  let deployment := captureConstructorRun before id program
+  let following := match deployment.actual with
+    | .ok out => captureRegularCalls out.st.glob calls
+    | .error _ => ⟨[], calls, none⟩
+  ⟨deployment, following⟩
+
+theorem captureDeploymentThenCalls_ok {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) (calls : List (RegularCallSpec C)) (out : Out C before.H Γ)
+    (h : Prog.runF 1000 program before = .ok out) :
+    (captureDeploymentThenCalls before id program calls).calls =
+      captureRegularCalls out.st.glob calls := by
+  simp only [captureDeploymentThenCalls, captureConstructorRun, ExecutionObservation.observe, h]
+
+theorem captureDeploymentThenCalls_error {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) (calls : List (RegularCallSpec C)) (halt : THalt)
+    (h : Prog.runF 1000 program before = .error halt) :
+    (captureDeploymentThenCalls before id program calls).calls = ⟨[], calls, none⟩ := by
+  simp only [captureDeploymentThenCalls, captureConstructorRun, ExecutionObservation.observe, h]
+
+/-- All requested calls are accounted for; deployment adds no call/program credit. -/
+theorem captureDeploymentThenCalls_partition {C Γ} (before : State C []) (id : String)
+    (program : Prog C [] Γ) (calls : List (RegularCallSpec C)) :
+    (captureDeploymentThenCalls before id program calls).calls.reached.length +
+      (captureDeploymentThenCalls before id program calls).calls.remaining.length = calls.length := by
+  cases h : Prog.runF 1000 program before with
+  | ok out =>
+    rw [captureDeploymentThenCalls_ok before id program calls out h]
+    exact captureRegularCalls_partition out.st.glob calls
+  | error halt =>
+    rw [captureDeploymentThenCalls_error before id program calls halt h]
+    exact Nat.zero_add calls.length
+
 /-! Range-erased data prerequisites for the complete state codec. These are not
 JSON bytes or a structure hiding an original typed State. The eventual wire
 layer needs separate proofs; the raw codecs below do not establish wire parsing. -/
