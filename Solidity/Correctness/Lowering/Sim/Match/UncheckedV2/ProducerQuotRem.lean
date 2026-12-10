@@ -141,6 +141,55 @@ theorem LocalQuotRem.spells_request {C L t dest left right}
   rw [input]
   exact source_spelling tables rem dest left right
 
+open Solidity.Lowering.G16.Arithmetic
+
+/-- The two signed divisor tests agree on every complete intrinsic state. -/
+theorem signed_divisor_condition {C : Contract} {Γ : Ctx}
+    (target : State C Γ) (b : Idx Γ (.val .int)) :
+    (Val.binop .neB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide)))).evalT target =
+    (Val.ternary (.binop .eqB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide)))) (.simple (.bool false))
+      (.simple (.bool true))).evalT target := by
+  change Except.ok (!decide ((TEnv.get b target.env).val = 0)) =
+    (if decide ((TEnv.get b target.env).val = 0) then Except.ok false else Except.ok true)
+  cases h : decide ((TEnv.get b target.env).val = 0) <;> rfl
+
+/-- Guard normalization preserves complete outcomes, including exact panic data. -/
+theorem signed_divisor_guard_runF {C : Contract} {Γ : Ctx}
+    (target : State C Γ) (b : Idx Γ (.val .int)) (fuel : Nat) :
+    (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide))))).runF fuel target =
+    (panicStmt 0x12 (.ternary (.binop .eqB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide)))) (.simple (.bool false))
+      (.simple (.bool true)))).runF fuel target := by
+  change TRun.ite _ _ _ _ _ target = TRun.ite _ _ _ _ _ target
+  simp only [TRun.ite, signed_divisor_condition]
+
+/-- The canonical guarded signed remainder agrees with the frozen operand at
+all fuels and complete states. This operational adapter makes no emission claim. -/
+theorem signed_remainder_runF {C : Contract} {Γ : Ctx}
+    (target : State C Γ) (out a b : Idx Γ (.val .int)) (fuel bits : Nat)
+    (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+    (Prog.cons (panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide)))))
+      (.cons (.assignLocal out (.binop .mod rfl rfl
+        (.simple (.local a)) (.simple (.local b)))) .nil)).runF fuel target =
+    ((SignedQuotRem.operand bits valid true false a b).code.join
+      (.cons (.assignLocal out (SignedQuotRem.value bits valid true
+        (.simple (.local a)) (.simple (.local b)))) .nil)).runF fuel target := by
+  let rest : Prog C Γ Γ := .cons (.assignLocal out (.binop .mod rfl rfl
+    (.simple (.local a)) (.simple (.local b)))) .nil
+  change TRun.seq ((panicStmt 0x12 (.binop .neB rfl rfl (.simple (.local b))
+    (.simple (.lit 0 (by decide))))).runF fuel) (rest.runF fuel) target =
+    TRun.seq ((panicStmt 0x12 (.ternary (.binop .eqB rfl rfl (.simple (.local b))
+      (.simple (.lit 0 (by decide)))) (.simple (.bool false))
+      (.simple (.bool true)))).runF fuel) (rest.runF fuel) target
+  simp only [TRun.seq, signed_divisor_guard_runF]
+
+#print axioms signed_divisor_guard_runF
+#print axioms signed_remainder_runF
+
 #print axioms source_spelling
 #print axioms LocalQuotRem.resolved
 #print axioms LocalQuotRem.spells_request
