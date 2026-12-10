@@ -179,6 +179,7 @@ import Solidity.Examples.BenchmarkCorpus.CorpusCensus
 import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
+import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
