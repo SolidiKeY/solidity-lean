@@ -106,7 +106,7 @@ theorem early_capture_payload :
   target_failure (.revertData [.bytes [7]]) [.bytes [9]] s (THalt.ofData [7]) (.inl rfl)
 end Runs
 section Failures
-variable {E : Env} {Γ : RCtx} {C : Contract} {Δ : Ctx}
+variable {E : Env} {Γ : RCtx} {C : Contract} {Δ : Ctx} {e : Source.Halt} {h : THalt}
 variable (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan) (ck : Bool)
 variable (s : State C Δ) (d : List (RevPart C Δ)) (bs : Roadmap.Bytes)
 variable {R : List STy} {M : Bool} {k : SCtx} {ps : List STy}
@@ -123,48 +123,48 @@ theorem reason_operand_payload {τ : STy} (m : RExpr E Γ τ)
   reason_operand_failure G F n plan ck (.revertData [.bytes bs]) [.bytes [9]] s m hm (.inl (by simp [Stmt.run, Stmt.runR, TRun.revertData, RevPart.evalT]))
 /-- Argument failure can pair with a payload-read failure after a successful no-op capture. -/
 theorem custom_operand_payload
-    (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.error (.revert bs), (l₁, st₁)))
-    (hd : d.mapM (·.evalT s) = .error (THalt.ofData bs)) :
+    (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.error e, (l₁, st₁)))
+    (hd : d.mapM (·.evalT s) = .error h) :
     (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
-      (lo, st) = (.error (.revert bs), (lo, st₁)) ∧
-    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error (THalt.ofData bs) :=
+      (lo, st) = (.error e, (lo, st₁)) ∧
+    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error h :=
   custom_operand_failure G F n plan ck (.block .nil) d s nps ph er hp args l l₁ lo ha
     (.inr ⟨⟨s, List.prefix_refl _⟩, rfl, hd⟩)
 /-- Failed byte conversion keeps its exact returned state across a post-capture failure. -/
 theorem reason_encoding_payload {τ : STy} (m : RExpr E Γ τ) {mv : RVal E.layout τ}
     (hm : (evalE G F (n + 1) m plan ck).run x = (.ok mv, x₁))
-    (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.error (.revert bs), x₂))
-    (hd : d.mapM (·.evalT s) = .error (THalt.ofData bs)) :
+    (hb : (bytesOfRV F (n + 2) mv).run x₁ = (.error e, x₂))
+    (hd : d.mapM (·.evalT s) = .error h) :
     (evalBuiltin G F (n + 3) .revert (.cons m .nil) (.tuple []) plan ck).run x =
-      (.error (.revert bs), x₂) ∧
-    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error (THalt.ofData bs) :=
+      (.error e, x₂) ∧
+    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error h :=
   reason_encoding_failure G F n plan ck (.block .nil) d s m hm hb
     (.inr ⟨⟨s, List.prefix_refl _⟩, rfl, hd⟩)
-/-- ABI failure may occur inside capture; its payload precedes the terminal custom-error data. -/
+/-- Any ABI failure pairs with capture exhaustion before the terminal custom-error payload. -/
 theorem custom_encoding_payload
     (ha : (evalConvArgs G F n args plan ck).run (l, st) = (.ok vs, (l₁, st₁)))
-    (he : (encodeVals (Γ := []) F n false vs.toR).run (lo, st₁) = (.error (.revert bs), z)) :
+    (he : (encodeVals (Γ := []) F n false vs.toR).run (lo, st₁) = (.error e, z)) :
     (execS G F (n + 1) nps ph (.revertError er hp args : RStmt E R M k Γ Γ) l plan ck).run
-      (lo, st) = (.error (.revert bs), z) ∧
-    Prog.run s (.cons (.revertData [.bytes bs]) (.cons (.revertData [.bytes [9]]) .nil)) =
-      .error (THalt.ofData bs) :=
-  custom_encoding_failure G F n plan ck (.revertData [.bytes bs]) [.bytes [9]] s
-    nps ph er hp args l l₁ lo ha he (.inl (by simp [Stmt.run, Stmt.runR, TRun.revertData, RevPart.evalT]))
-/-- The same heap failure pairs with both target stages, retaining the raw payload. -/
+      (lo, st) = (.error e, z) ∧
+    Prog.run s (.cons .assumeFalse (.cons (.revertData [.bytes [9]]) .nil)) =
+      .error .exhausted :=
+  custom_encoding_failure G F n plan ck .assumeFalse [.bytes [9]] s
+    nps ph er hp args l l₁ lo ha he (.inl rfl)
+/-- Any heap failure pairs with both concrete target stages, retaining its exact halt and state. -/
 theorem rethrow_failed_payloads (i : Source.Idx Γ (.bytes .memory))
     {q : (STy.bytes .memory).loc? = some .memory} {a : Nat} {z₁ : EMState E []}
-    (hl : l.get i = .memRef q a) (hb : (heapBytes a : EM E [] _).run z = (.error (.revert bs), z₁))
-    (hd : d.mapM (·.evalT s) = .error (THalt.ofData bs)) :
+    (hl : l.get i = .memRef q a) (hb : (heapBytes a : EM E [] _).run z = (.error e, z₁))
+    (hd : d.mapM (·.evalT s) = .error h) :
     (execS G F (n + 1) nps ph (.rethrow i : RStmt E R M k Γ Γ) l plan ck).run z =
-      (.error (.revert bs), z₁) ∧
-    Prog.run s (.cons (.revertData [.bytes bs]) (.cons (.revertData [.bytes [9]]) .nil)) =
-      .error (THalt.ofData bs) ∧
-    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error (THalt.ofData bs) := by
-  have early := rethrow_operand G F n plan ck (.revertData [.bytes bs]) [.bytes [9]] s
+      (.error e, z₁) ∧
+    Prog.run s (.cons .assumeFalse (.cons (.revertData [.bytes [9]]) .nil)) =
+      .error .exhausted ∧
+    Prog.run s (.cons (.block .nil) (.cons (.revertData d) .nil)) = .error h := by
+  have early := rethrow_operand G F n plan ck .assumeFalse [.bytes [9]] s
     (R := R) (M := M) (k := k) nps ph i l hl hb rfl
   have late := rethrow_encoding G F n plan ck (.block .nil) d s
     (R := R) (M := M) (k := k) nps ph i l ⟨s, List.prefix_refl _⟩ hl hb rfl hd
-  exact ⟨early.1, by simpa using early.2, late.2⟩
+  exact ⟨early.1, early.2, late.2⟩
 end Failures
 /-- A pure encoder and successful capture agree on a concrete terminal payload. -/
 theorem encoded_payload {E : Env} {Γ : RCtx} {C : Contract} {Δ : Ctx}
