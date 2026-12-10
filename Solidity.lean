@@ -2622,6 +2622,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
+import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
@@ -3315,6 +3316,7 @@ import Solidity.Frontend.SolcJson.CallMetadataControls
 import Solidity.Frontend.SolcJson.CallMetadataData
 import Solidity.Frontend.SolcJson.CallMetadataPath
 import Solidity.Frontend.SolcJson.CallMetadataSound
+import Solidity.Frontend.SolcJson.ConstValCanonical
 import Solidity.Frontend.SolcJson.ConstValTotal
 import Solidity.Frontend.SolcJson.Contract
 import Solidity.Frontend.SolcJson.Getters
