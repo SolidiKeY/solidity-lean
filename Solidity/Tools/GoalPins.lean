@@ -52,9 +52,9 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
   unfold rotr32Word rotr32UInt wordLimit
   by_cases h : a < 2^32 ∧ n < 32
   · by_cases hn : n = 0
-    · simp [rotr32, h, hn, UInt32.toNat_ofNat', Nat.mod_eq_of_lt h.1]
+    · simp only [rotr32, if_pos h, if_pos hn, UInt32.toNat_ofNat', Nat.mod_eq_of_lt h.1]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
-      have hsub : 32-n < 32 := by omega
+      have hsub : 32-n < 32 := Nat.sub_lt (by decide : 0 < 32) (Nat.pos_of_ne_zero hn)
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
       have shift : UInt32.ofNat a >>> UInt32.ofNat n = UInt32.ofNat (a >>> n) := by
         apply UInt32.toNat_inj.mp
@@ -63,7 +63,7 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
       simp only [if_pos h, if_neg hn]
       rw [shift, ← UInt32.ofNat_shiftLeft a (32-n) hsub, ← UInt32.ofNat_or]
       simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
-  · simp [rotr32Reference, h]
+  · simp only [if_neg h, rotr32Reference]
 end Solidity.Hashes
 
 namespace Solidity.Hashes
@@ -1202,26 +1202,26 @@ private def countChildren (env : Environment) (fuel : Nat)
     (tasks : List Task) : StateM (State env)
     { result : Except Error (Option Nat) //
       (collect (tasks.map (derive env fuel))).map
-        (fun ts => (EncodingV2.forestBytes ts).map List.length) = result } := do
+        (fun ts => (EncodingV2.forestBytes ts).map List.length) = result } := fun state =>
   match tasks with
-  | [] => return ⟨.ok (some 1), rfl⟩
+  | [] => (⟨.ok (some 1), rfl⟩, state)
   | t :: ts =>
     have equation := Streaming.collect_map_cons
       (fun tree => (EncodingV2.treeBytes tree).map List.length)
       (fun trees => (EncodingV2.forestBytes trees).map List.length)
       consLength forest_length (derive env fuel t) (ts.map (derive env fuel))
-    let a ← recur t
+    let (a, state) := recur t state
     have qa : (derive env fuel t).map
         (fun tree => (EncodingV2.treeBytes tree).map List.length) = a.val := a.property
     match ha : a.val with
-    | .error err => return ⟨.error err, by
-        rw [List.map_cons, equation, qa, ha]; rfl⟩
+    | .error err => (⟨.error err, by
+        rw [List.map_cons, equation, qa, ha]; rfl⟩, state)
     | .ok n =>
       -- Encoding none is not a derivation error: still visit all siblings.
-      let b ← countChildren env fuel recur ts
-      return ⟨b.val.map (consLength n), by
+      let (b, state) := countChildren env fuel recur ts state
+      (⟨b.val.map (consLength n), by
         rw [List.map_cons, equation, qa, ha]
-        exact congrArg (fun r : Except Error (Option Nat) => r.map (consLength n)) b.property⟩
+        exact congrArg (fun r : Except Error (Option Nat) => r.map (consLength n)) b.property⟩, state)
 termination_by structural tasks
 private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (State env) (Counted env fuel task)
