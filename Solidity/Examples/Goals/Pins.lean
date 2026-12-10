@@ -77,6 +77,29 @@ run_cmd withoutModifyingEnv do
     String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
 
+/-- error: goal pin: duplicate entry for Solidity.Examples.Goals.Pins.Fixture.target -/
+#guard_msgs in
+run_cmd withoutModifyingEnv do
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "@[goal Solidity.Examples.Goals.Pins.Fixture.proof] def Solidity.Examples.Goals.Pins.Fixture.target : Prop := True")
+  let .ok bytes := Solidity.GoalPins.digest (← getEnv) 24
+      `Solidity.Examples.Goals.Pins.Fixture.target
+    | throwError "duplicate-row fixture digest failed"
+  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
+    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+  unless (Solidity.GoalPins.pinExt.getState (← getEnv)).any
+      (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) do
+    throwError "duplicate-row fixture did not register its first row"
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
+
+run_cmd do
+  let env ← getEnv
+  if env.contains `Solidity.Examples.Goals.Pins.Fixture.target ||
+      (Solidity.GoalPins.pinExt.getState env).any
+        (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) then
+    throwError "duplicate-row fixture escaped its temporary environment"
+
 -- Preserve the old traversal bodies and their complete returned state, not just digest values.
 run_cmd withoutModifyingEnv do
   let privateIdent (suffix : Name) : CommandElabM (TSyntax `ident) := do
@@ -229,30 +252,98 @@ run_cmd withoutModifyingEnv do
       induction entries with
       | nil => rfl
       | cons entry rest ih =>
-        rcases entry with ⟨ef, et, es, er, ep⟩
+        rcases entry with ⟨ef, et, es, er, ep, hn⟩
+        have bridge (a b : Task) (h : a = b)
+            (support : { flag : Bool // flag = true →
+              (sameLocals a.locals a.locals).isSome = true ∧
+              (sameExpr a.expression a.expression).isSome = true }) :
+            ($same:ident) (($forget:ident) task) b
+                ⟨support.val, fun hs => h ▸ support.property hs⟩ =
+              (($same:ident) (($forget:ident) task) a support).map
+                (fun w => (⟨h ▸ w.down⟩ : PLift (ActiveMembership.TaskRel (($forget:ident) task) b))) := by
+          cases h
+          cases ($same:ident) (($forget:ident) task) a support with
+          | none => rfl
+          | some witness => cases witness; rfl
+        have transported := bridge (($forget:ident) et) et hn es
         by_cases hf : fuel = ef
         · cases hc : ($same:ident) (($forget:ident) task)
               (($forget:ident) et) es with
           | none =>
-            simpa only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
+            simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte] using ih
           | some witness =>
             cases witness
-            simp only [$current:ident, findBefore, hf, hc, ↓reduceIte, ↓reduceDIte]
+            simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hc, ↓reduceIte, ↓reduceDIte]
         · by_cases hle : ef ≤ fuel
           · cases er with
             | error err =>
-              simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+              simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
             | ok result =>
               cases result with
               | none =>
-                simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
+                simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih
               | some n =>
                 cases hc : ($same:ident) (($forget:ident) task)
                     (($forget:ident) et) es with
                 | none =>
-                  simpa only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
+                  simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte] using ih
                 | some witness =>
                   cases witness
-                  simp only [$current:ident, findBefore, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
-          · simpa only [$current:ident, findBefore, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
+                  simp only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, hc, ↓reduceIte, ↓reduceDIte]
+          · simpa only [$current:ident, findBefore, transported, Option.map_none, Option.map_some, hf, hle, ↓reduceIte, ↓reduceDIte] using ih))
 end Solidity.Examples.Goals.Pins.PreparedLookupFixture
+
+/-! Reusing prepared inference preserves its complete cache update and returned value. -/
+open Lean Elab Command Solidity.Goals.GoalPinSpecV2 Solidity.GoalPins
+namespace Solidity.Examples.Goals.Pins.InferencePreparationFixture
+run_cmd withoutModifyingEnv do
+  let resolve (name : Lean.Name) : CommandElabM Ident := do
+    let actual := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains actual do throwError "missing private helper {actual}"
+    pure (mkIdent actual)
+  let stateType ← resolve `Solidity.GoalPins.QueryState
+  let entryType ← resolve `Solidity.GoalPins.InferEntry
+  let entryMk ← resolve `Solidity.GoalPins.InferEntry.mk
+  let stateMk ← resolve `Solidity.GoalPins.QueryState.mk
+  let current ← resolve `Solidity.GoalPins.rememberInference
+  let find ← resolve `Solidity.GoalPins.findInference
+  let infer ← resolve `Solidity.GoalPins.inferClosed
+  let trees ← resolve `Solidity.GoalPins.QueryState.trees
+  let types ← resolve `Solidity.GoalPins.QueryState.types
+  let count ← resolve `Solidity.GoalPins.QueryState.typeCount
+  elabCommand (← `(def rememberBefore (env : Environment) (task : Task) :
+      StateM (($stateType:ident) env) Unit := do
+    let state ← get
+    if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+    let input := (task.locals, erase task.expression)
+    let key := close input.1 input.2
+    if (($find:ident) env key ((($types:ident) state).getD (hash key) [])).isSome then return
+    let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
+    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (hash key)
+      (entry :: (($types:ident) state).getD (hash key) [])) ((($count:ident) state) + 1)))
+  elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
+    rcases state with ⟨trees, types, count⟩
+    dsimp only [$current:ident, rememberBefore, StateT.run, getThe, MonadStateOf.get,
+      MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
+      Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
+    by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
+      ((erase task.expression).isBVar || (erase task.expression).isSort ||
+        (erase task.expression).isLit)) = true
+    · rw [if_pos hskip, if_pos hskip]
+      rfl
+    · rw [if_neg hskip, if_neg hskip]
+      cases hfind : ($find:ident) env (close task.locals (erase task.expression))
+          (types.getD (hash (close task.locals (erase task.expression))) []) <;>
+        simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
+  elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
+      (state : ($stateType:ident) env) :
+      ((($current:ident) env task).run state).1.val = inferred env task :=
+    ((($current:ident) env task).run state).1.property.symm))
+end Solidity.Examples.Goals.Pins.InferencePreparationFixture
+
+-- Exhaustively compare the complete result with the former implementation.
+example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
+    (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
+  cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b
