@@ -17,8 +17,6 @@ structure StageObservation (E : Source.Env) (Γ Δ : Source.RCtx) where
 
 def observe (r : StageResult E Γ Δ) : StageObservation E Γ Δ := ⟨r⟩
 
-theorem result_observe (r : StageResult E Γ Δ) : (observe r).result = r := rfl
-
 theorem observe_injective {a b : StageResult E Γ Δ} : observe a = observe b ↔ a = b :=
   ⟨congrArg StageObservation.result, congrArg observe⟩
 

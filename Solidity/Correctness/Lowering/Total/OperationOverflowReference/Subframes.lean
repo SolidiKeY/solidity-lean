@@ -9,9 +9,6 @@ def StageState.withLocals (s : StageState E Γ) (values : SLocals E.layout Δ) :
     StageState E Δ :=
   ⟨{ s.core with active := s.core.active.withValues values }, s.length, s.history⟩
 
-theorem StageState.withLocals_self (s : StageState E Γ) :
-    s.withLocals s.core.active.values = s := rfl
-
 theorem StageState.withLocals_twice (s : StageState E Γ)
     (inner : SLocals E.layout Δ) (outer : SLocals E.layout Ξ) :
     (s.withLocals inner).withLocals outer = s.withLocals outer := rfl

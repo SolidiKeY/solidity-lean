@@ -32,11 +32,6 @@ theorem StageState.capturePrepared_core (s : StageState E Γ) (visit : Visit E)
     (s.capturePrepared visit prepared).core =
       { s.core with active := s.core.active.capture prepared.value } := rfl
 
-theorem StageState.capturePrepared_value (s : StageState E Γ) (visit : Visit E)
-    (prepared : PreparedValue E Γ τ) :
-    (s.capturePrepared visit prepared).core.active.captures.values.get .here =
-      prepared.value := rfl
-
 theorem StageState.capturePrepared_before (s : StageState E Γ) (visit : Visit E)
     (prepared : PreparedValue E Γ τ) :
     (s.capturePrepared visit prepared).history.snapshotAt (Fin.last s.length).castSucc =
