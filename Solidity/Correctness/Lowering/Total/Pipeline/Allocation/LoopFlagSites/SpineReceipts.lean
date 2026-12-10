@@ -1084,4 +1084,151 @@ theorem RefusalVisit.try_clause_refusal [FreshNames] {rs : Option (List String)}
       Nat.le_trans outer.2.2.1 inner.2.2.2.1, inner.2.2.2.2.1,
       fun k x kept => origin_lift held outer.2.2.1 (inner.2.2.2.2.2 k x kept)⟩
 
+/-- The actual input world of every visited successful list head. -/
+theorem HeadVisit.incoming_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : HeadVisit receipt visit) :
+    pre.1 = before.1 ∧ m = memo ∧ before.2 ≤ pre.2 ∧
+    ValuesV2.nextIndex names start ≤ pre.2 ∧
+    ∀ k x, selected k incoming = some x → ReservedOrigin fl before.2 names x := by
+  have worlds : pre.1 = before.1 ∧ m = memo := by
+    induction seen with
+    | hereQuiet headR tailR => exact ⟨rfl, rfl⟩
+    | hereJump headR ss => exact ⟨rfl, rfl⟩
+    | hereEmpty headR tailR => exact ⟨rfl, rfl⟩
+    | hereGuarded headR tailR guardR => exact ⟨rfl, rfl⟩
+    | quiet headR seen ih => exact ⟨ih.1.trans headR.locals, ih.2.trans headR.cache⟩
+    | emptyTail headR seen ih => exact ⟨ih.1.trans headR.locals, ih.2.trans headR.cache⟩
+    | guardedTail headR seen ih => exact ⟨ih.1.trans headR.locals, ih.2.trans headR.cache⟩
+  exact ⟨worlds.1, worlds.2, seen.incoming_origins.1, visit.entryFloor, seen.incoming_origins.2⟩
+
+/-- Actual successful clause calls, retaining every complete intermediate world. -/
+inductive ClauseSpine [FreshNames] (rs : Option (List String)) (sc : ElabScope)
+    (names : List String) (start : Nat) :
+    List (List RawStmt) → LoopFlags → ECtx × Nat → CallMemo →
+      List (List RawStmt) → LoopFlags → ECtx × Nat → CallMemo → Prop where
+  | nil : ClauseSpine rs sc names start [] fl st memo [] fl st memo
+  | next (prefixR : ListSpine rs sc names start body fl before memo lowered kinds mid st cache)
+      (tail : ClauseSpine rs sc names start rest mid st cache outputs final after lastMemo) :
+      ClauseSpine rs sc names start (body :: rest) fl before memo (lowered :: outputs) final after lastMemo
+
+/-- A head actually visited inside one of the sequential successful clauses. -/
+inductive ClauseHeadVisit [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} :
+    {bodies : List (List RawStmt)} → {fl : LoopFlags} → {before : ECtx × Nat} → {memo : CallMemo} →
+    {outputs : List (List RawStmt)} → {final : LoopFlags} → {after : ECtx × Nat} → {cache : CallMemo} →
+    ClauseSpine rs sc names start bodies fl before memo outputs final after cache →
+    {s head : RawStmt} → {ah : List Abrupt} → {incoming outgoing : LoopFlags} →
+    {pre post : ECtx × Nat} → {m m' : CallMemo} →
+      SpineHead rs sc names start s head ah incoming outgoing pre post m m' → Prop where
+  | here (prefixR : ListSpine rs sc names start body fl before memo lowered kinds mid st cache)
+      (tail : ClauseSpine rs sc names start rest mid st cache outputs final after lastMemo)
+      (seen : HeadVisit prefixR visit) : ClauseHeadVisit (.next prefixR tail) visit
+  | next (prefixR : ListSpine rs sc names start body fl before memo lowered kinds mid st cache)
+      (seen : ClauseHeadVisit tail visit) : ClauseHeadVisit (.next prefixR tail) visit
+
+/-- All successful clause prefixes preserve a reached head's original input
+locals/memo, reservation and arbitrary selected-slot origins. -/
+theorem ClauseHeadVisit.incoming_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {bodies outputs : List (List RawStmt)}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ClauseSpine rs sc names start bodies fl before memo outputs final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : ClauseHeadVisit receipt visit) :
+    pre.1 = before.1 ∧ m = memo ∧ before.2 ≤ pre.2 ∧
+    ValuesV2.nextIndex names start ≤ pre.2 ∧
+    ∀ k x, selected k incoming = some x → ReservedOrigin fl before.2 names x := by
+  induction seen with
+  | here prefixR tail seen => exact seen.incoming_world
+  | next prefixR seen ih =>
+    obtain ⟨ctx, grow, cache⟩ := LoopCounter.lowerList_preserves_flags _ _ _ _ _ _ _ _ _ _ _ prefixR.run
+    have slots := Origins.lowerList_slot_origins_v2 _ _ _ _ _ _ _ _ _ _ _
+      names start prefixR.entry_floor prefixR.run
+    exact ⟨ih.1.trans ctx, ih.2.1.trans cache, Nat.le_trans grow ih.2.2.1, ih.2.2.2.1,
+      fun k x held => origin_lift slots grow (ih.2.2.2.2 k x held)⟩
+
+/-- The actual output world of a queried successful clause head, relative to
+its original sequence input rather than only the head's own input. -/
+theorem ClauseHeadVisit.outgoing_world [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {bodies outputs : List (List RawStmt)}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {s head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ClauseSpine rs sc names start bodies fl before memo outputs final after cache}
+    {visit : SpineHead rs sc names start s head ah incoming outgoing pre post m m'}
+    (seen : ClauseHeadVisit receipt visit) :
+    post.1 = before.1 ∧ m' = memo ∧ before.2 ≤ post.2 ∧
+    ValuesV2.nextIndex names start ≤ post.2 ∧
+    ∀ k x, selected k outgoing = some x → ReservedOrigin fl before.2 names x := by
+  have world := seen.incoming_world
+  have slots := Origins.lowerStmt_slot_origins_v2 _ _ _ _ _ _ _ _ _ _ _
+    names start visit.entryFloor visit.run
+  exact ⟨visit.locals.trans world.1, visit.cache.trans world.2.1,
+    Nat.le_trans world.2.2.1 visit.grows, visit.exitFloor,
+    fun k x held => origin_lift world.2.2.2.2 world.2.2.1 (slots k x held)⟩
+
+/-- Successful try lowering exposes all four actual clause spines, its emitted
+syntax/metadata and flag restoration; queried clause heads retain caller worlds. -/
+theorem HeadVisit.try_clause_spines [FreshNames] {rs : Option (List String)} {sc : ElabScope}
+    {names : List String} {start : Nat} {input output : List RawStmt} {ab : List Abrupt}
+    {fl final : LoopFlags} {before after : ECtx × Nat} {memo cache : CallMemo}
+    {e : RawExpr} {g : String} {args : List RawExpr} {rets : List (RawTy × String)}
+    {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt}
+    {head : RawStmt} {ah : List Abrupt} {incoming outgoing : LoopFlags}
+    {pre post : ECtx × Nat} {m m' : CallMemo}
+    {receipt : ListSpine rs sc names start input fl before memo output ab final after cache}
+    {visit : SpineHead rs sc names start (.tryCall e g args rets ok err code pnc other)
+      head ah incoming outgoing pre post m m'} (seen : HeadVisit receipt visit) :
+    ((((lowerStmt rs (.tryCall e g args rets ok err code pnc other)).run incoming).run sc).run pre).run m =
+      .ok ((((head, ah), outgoing), post), m') ∧
+    ∃ ok' err' pnc' other' flags,
+      head = RawStmt.tryCall e g args rets ok' err' code pnc' other' ∧ ah = [] ∧
+      outgoing = (if incoming.inLoop then incoming else flags) ∧
+      (incoming.inLoop = true → (RawStmt.tryCall e g args rets ok err code pnc other).hasJump = false) ∧
+      ∃ child : ClauseSpine rs sc names start [ok, err, pnc, other]
+          (if incoming.inLoop then ({} : LoopFlags) else incoming) pre m
+          [ok', err', pnc', other'] flags post m',
+        ∀ {s out kinds f f' st st' hm hm'}
+          {headR : SpineHead rs sc names start s out kinds f f' st st' hm hm'}
+          (_nested : ClauseHeadVisit child headR),
+          st.1 = before.1 ∧ hm = memo ∧ before.2 ≤ st.2 ∧
+          ValuesV2.nextIndex names start ≤ st.2 ∧
+          (∀ k x, selected k f = some x → ReservedOrigin fl before.2 names x) ∧
+          st'.1 = before.1 ∧ hm' = memo ∧ before.2 ≤ st'.2 ∧
+          ValuesV2.nextIndex names start ≤ st'.2 ∧
+          ∀ k x, selected k f' = some x → ReservedOrigin fl before.2 names x := by
+  obtain ⟨ok', err', pnc', other', a, b, c, d, f1, f2, f3, f4, s1, s2, s3, m1, m2, m3,
+      h1, h2, h3, h4, shape, metadata, restored, allowed,
+      _ctx1, _ctx2, _ctx3, _ctx4, _memo1, _memo2, _memo3, _memo4,
+      _g1, _g2, _g3, _g4, floor1, floor2, floor3, _floor4⟩ :=
+    try_success_clauses_reserved rs e g args rets ok err code pnc other head ah incoming outgoing
+      sc pre post m m' names start visit.entryFloor visit.run
+  let child := ClauseSpine.next
+    (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ visit.entryFloor h1)
+    (.next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor1 h2)
+      (.next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor2 h3)
+        (.next (list_spine_of_run _ _ _ _ _ _ _ _ _ _ _ _ _ floor3 h4) .nil)))
+  have outer := seen.incoming_world
+  have held : ∀ k x, selected k (if incoming.inLoop then ({} : LoopFlags) else incoming) = some x →
+      ReservedOrigin fl before.2 names x := by
+    intro k x kept
+    cases mode : incoming.inLoop with
+    | false => exact outer.2.2.2.2 k x (by simpa only [mode, Bool.false_eq_true, ↓reduceIte] using kept)
+    | true => cases k <;> simp [mode, selected] at kept
+  refine ⟨visit.run, ok', err', pnc', other', f4, shape, metadata, restored, allowed, child, ?_⟩
+  intro s out kinds f f' st st' hm hm' headR nested
+  have wi := nested.incoming_world
+  have wo := nested.outgoing_world
+  exact ⟨wi.1.trans outer.1, wi.2.1.trans outer.2.1, Nat.le_trans outer.2.2.1 wi.2.2.1,
+    wi.2.2.2.1, fun k x kept => origin_lift held outer.2.2.1 (wi.2.2.2.2 k x kept),
+    wo.1.trans outer.1, wo.2.1.trans outer.2.1, Nat.le_trans outer.2.2.1 wo.2.2.1,
+    wo.2.2.2.1, fun k x kept => origin_lift held outer.2.2.1 (wo.2.2.2.2 k x kept)⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites

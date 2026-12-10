@@ -2292,6 +2292,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceDescriptorLength
 import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
+import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
+import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
@@ -2657,6 +2659,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyState
 import Solidity.Correctness.Lowering.Total.OperationOverflowStorageCopyWrites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
@@ -4491,6 +4494,7 @@ import Solidity.Source.Progress.ReadyProgram
 import Solidity.Source.Progress.ReadyRebinding
 import Solidity.Source.Progress.ReadyReturns
 import Solidity.Source.Progress.RecoveryBuiltin
+import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Source.Progress.StructParents
 import Solidity.Source.Resolve
 import Solidity.Source.Resolved
