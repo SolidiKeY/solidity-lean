@@ -2,6 +2,7 @@ import Solidity.Calculus.TermWk
 import Solidity.Calculus.Logic
 import Solidity.Calculus.RefInputs
 import Solidity.Calculus.Problem
+import Solidity.Frontend.Problems
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
@@ -242,5 +243,43 @@ def execution {Γout : Ctx} (layout : Layout C)
       (.modal .diamond weakened.2.2 .nil
         (postcondition layout (Idx.wk keepInput .here)
           (Idx.wk keepInput (.there .here)))))
+
+/-- The frozen constructor's named input context, innermost first. The producer
+must compare this with `ECtx.toNCtx` of the actual imported constructor, not the
+ordinary skipped row (whose parameter types have not been elaborated). -/
+def inputContext : NCtx :=
+  [(Var.ofName "_decimals", .val .uint), (Var.ofName "_symbol", .mem BytesRef),
+    (Var.ofName "_name", .mem BytesRef)]
+
+/-- Fail closed before `Problem.callPre`, whose ordinary name-resolution fallback
+is `tt`. These are domain checks only: source/compiler/fixture identity, actual
+constructor identity and the ordinary skipped report still require admission. -/
+def checkInputMetadata (f : SolcFun) (context : NCtx) : Except String Unit := do
+  unless f.name == "constructor" &&
+      f.sourceSignature == "constructor(string,string,uint8)" do
+    throw "U01 constructor signature mismatch"
+  unless f.tag == .skip && !f.payable do
+    throw "U01 constructor tag or payable mismatch"
+  unless f.params.map (·.1) == ["_name", "_symbol", "_decimals"] &&
+      context == inputContext do
+    throw "U01 constructor parameter context mismatch"
+  unless f.paramRanges == [("_decimals", 0, 255)] &&
+      f.elemRanges == [("_name", 0, 255, none), ("_symbol", 0, 255, none)] do
+    throw "U01 constructor decoder ranges mismatch"
+
+/-- Assemble the fixed closed recipe after checking its exact input metadata.
+This component does not declare or admit an obligation: the fixed declaration
+API must supply the actual imported call, capture and separately bound source
+identity. It accepts no replacement precondition, formula or input domain. -/
+def checkedFormula {Γout : Ctx} (layout : Layout C) (P : Prog C Inputs Γout)
+    (f : SolcFun) (context : NCtx) : Except String (Fml C []) := do
+  checkInputMetadata f context
+  let ranges := f.paramRanges.map fun (x, b) => (Var.ofName x, b)
+  let elems := f.elemRanges.map fun (x, b) => (Var.ofName x, b)
+  let pre : Fml C Inputs := Problem.callPre C inputContext false ranges false elems true
+  return .bind .diamond (Var.ofName "_name") (.mem BytesRef)
+    (.bind .diamond (Var.ofName "_symbol") (.mem BytesRef)
+      (.all (Var.ofName "_decimals") .uint
+        (.imp (Fml.refInputs C Inputs) (.imp pre (execution layout P)))))
 
 end Solidity.Frontend.AdditionalConstructorInitializationV1

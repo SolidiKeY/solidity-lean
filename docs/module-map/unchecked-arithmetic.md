@@ -384,6 +384,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/MetadataRepresentation.lean` | [metadata-representation.md](unchecked-arithmetic.d/metadata-representation.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
+| `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
@@ -583,12 +585,23 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/SpineReceipts.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSpineExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/AbruptDo.lean` | [w3l-loop-flags-abrupt-do.md](unchecked-arithmetic.d/w3l-loop-flags-abrupt-do.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [w3l-loop-flags-return-update.md](unchecked-arithmetic.d/w3l-loop-flags-return-update.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoopIteration.lean` | [w3l-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-loop-iteration-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopGuards.lean` | [w3l-lowered-loop-guards.md](unchecked-arithmetic.d/w3l-lowered-loop-guards.md) |  |
+| `deleteMem_var` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `deleteMem_loc`, `addr_index`, `addr_field` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `clearT_prim`, `clearT_ref` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `deleteMem_addr_ok`, `deleteMem_addr_error` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `deleteMem_prim_ok`, `deleteMem_prim_write_error` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `deleteMem_ref_ok`, `deleteMem_ref_write_error` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `field_write_ne_none`, `ref_field_write_ne_none` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `clearT_revertOnly`, `deleteMem_ends` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `deleteMem_var_lift`, `deleteMem_loc_lift` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
+| `stmt_run`, `stmt_runF` | [w3l-memory-delete-execution.md](unchecked-arithmetic.d/w3l-memory-delete-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
 | `Examples/Lowering/Total/BoundaryV2.lean` | [w3l-pipeline-allocation.md](unchecked-arithmetic.d/w3l-pipeline-allocation.md) |  |
