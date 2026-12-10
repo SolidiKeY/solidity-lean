@@ -219,7 +219,7 @@ theorem intrinsic_for_block (σ : State C []) :
   rw [intrinsic_for]
   rfl
 
-/-- `for (; b; b = false) {}` with no exit: `while (b) { b = true; b = false; }`, the update unguarded
+/-- `for (; b; b = false) { b = true; }` with no exit: `while (b) { b = true; b = false; }`, unguarded
 (`for_iteration_bare`); and a zero-iteration loop from its fuel (`loop_of_fuel`). -/
 def bareBody : Prog C [.val .bool] [.val .bool] :=
   .cons (.assignLocal .here (.simple (.bool true))) (.cons (.assignLocal .here (.simple (.bool false))) .nil)

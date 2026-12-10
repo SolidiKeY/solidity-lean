@@ -22,7 +22,8 @@ present; the body is one abstract step), `for_iteration_bare` the unguarded one;
 block of an initializer and a loop. `while_timeout` is the Source twin of `loop_diverges`: an invariant
 gives the timeout at every horizon; `loop_of_fuel` is the converse of `loop_fuel`. Pending in this step:
 the allocation counter's composition, the pairing of the two invariants (it needs the simulation
-relation), `while_timeout` for `do` and `for`, a reverting condition control and a `return` control.
+relation), `while_timeout` for `do` and `for`, the `for` iteration over the spliced emitted body, head
+pairing of condition outcomes, a reverting condition control and a `return` control past the loop.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -391,7 +392,7 @@ theorem loop_of_fuel (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ 
     (done : TLoop.iterN (fun o : Solidity.Out C σ.H Γ => (body o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
       (fun o => c.evalT o.st) n ⟨σ, List.prefix_refl _⟩ = .inr r) : TRun.loop c h body σ = r :=
   TLoop.run_of_iterN done
-/-- The emitted `for` iteration with no exit flag: the body, then the update in the same scope. -/
+/-- Two steps in sequence, the shape of a `for` iteration with no exit flag (body, then update). -/
 theorem for_iteration_bare {Γ₂ : Ctx} (body : TStep C Γ Γ₁) (update : TStep C Γ₁ Γ₂) (σ : State C Γ) :
     TRun.seq body update σ =
       match body σ with
