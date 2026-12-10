@@ -4492,6 +4492,7 @@ import Solidity.Source.Progress.ReadyProgram
 import Solidity.Source.Progress.ReadyRebinding
 import Solidity.Source.Progress.ReadyReturns
 import Solidity.Source.Progress.RecoveryBuiltin
+import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Source.Progress.StructParents
 import Solidity.Source.Resolve
 import Solidity.Source.Resolved
