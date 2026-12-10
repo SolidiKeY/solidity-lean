@@ -593,7 +593,7 @@ theorem try_clause_loop_guard_frontier [FreshNames] (outer : LoopFlags) (sc : El
   have nested : ClauseHeadVisit clauses h2 :=
     .next c0 (.next c1 (.here c2 (.next c3 .nil) (.hereQuiet (quiet := rfl) h2 (.nil floor3))))
   have frontier := follow rfl nested
-  simp only [show LowerKernel.loopGuard target = false from rfl, Bool.false_eq_true, ↓reduceIte] at frontier
+  simp only [↓reduceIte] at frontier
   obtain ⟨loopRun, bodyOut, kinds, flags, st, bodyMemo, _ctx, _memo, _grow, expanded, origins⟩ := frontier
   have bodyRun : ((((lowerList none body).run (entry fl)).run sc).run (locals, n + 2)).run memo =
       .ok ((((lowered, [.brk]), bodyFlags), (locals, n + 3)), memo) := by
