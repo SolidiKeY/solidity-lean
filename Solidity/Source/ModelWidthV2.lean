@@ -1339,4 +1339,66 @@ theorem signedShiftLeft_nat_agrees {D : Source.Layout} (bits : Nat) (checked : B
     | storRef h _ => cases h
     | cdRef h _ _ => cases h
 
+/-- Logical right shift of a signed carrier through actual unsigned model shift.
+This differs from arithmetic right shift and makes no raw spelling claim. -/
+def signedLogicalShiftRightModel (a : Solidity.PrimTy.int.Denote) (k : Nat) :
+    Option Solidity.PrimTy.int.Denote := do
+  let x ← Solidity.UnOp.evalT .toUint rfl a
+  let y ← unsignedShiftRightModel x (rightShiftAmount k)
+  Solidity.UnOp.evalT .toInt rfl y
+
+/-- Unsigned reduction before logical shift and signed interpretation after it
+preserve the native signed-carrier logical shift, including count zero. -/
+theorem signedLogicalShiftRight_word (bits : Nat) (x : Int) (k : Nat) :
+    (Integer.carrier ⟨true, bits⟩).wrap
+      ((Integer.carrier ⟨false, bits⟩).wrap
+        (if k ≥ 256 then 0 else
+          ((((Integer.carrier ⟨false, bits⟩).wrap
+            ((Integer.carrier ⟨false, bits⟩).wrap x)).toNat / 2^k : Nat) : Int))) =
+      (Integer.carrier ⟨true, bits⟩).wrap
+        (if k ≥ 256 then 0 else
+          ((((Integer.carrier ⟨false, bits⟩).wrap x).toNat / 2^k : Nat) : Int)) := by
+  simp only [Integer.carrier, Source.IntTy.wrap, Source.wrapBits, Source.bitsHi,
+    Bool.false_eq_true, false_and, if_false, true_and, if_true, Int.emod_emod]
+
+/-- Actual cast/unsigned-right-shift/cast agrees with native signed Source .shr
+for every metadata width, carrier, checkedness and natural count. -/
+theorem signedLogicalShiftRight_nat_agrees {D : Source.Layout} (bits : Nat) (checked : Bool)
+    (a : Value D (.integer ⟨true, bits⟩)) (k : Nat) :
+    ∃ v : Solidity.PrimTy.int.Denote,
+      signedLogicalShiftRightModel (toModel ⟨true, bits⟩ a) k = some v ∧
+      Source.shiftVal checked .shr k a = .ok (ofModel ⟨true, bits⟩ v) := by
+  obtain ⟨w, hw, hs⟩ := unsignedShiftRight_sar_nat_agrees bits checked (carrierSignValue false a) k
+  refine ⟨toModel ⟨true, bits⟩ (carrierSignValue true (ofModel (D := D) ⟨false, bits⟩ w)), ?_, ?_⟩
+  · unfold signedLogicalShiftRightModel
+    rw [carrierSign_toUint bits a]
+    simp only [Option.bind_eq_bind, Option.bind_some]
+    rw [hw]
+    simp only [Option.bind_some]
+    have h := carrierSign_toInt (D := D) bits (ofModel ⟨false, bits⟩ w)
+    rw [toModel_ofModel] at h
+    exact h
+  · rw [ofModel_toModel]
+    cases a with
+    | int x hx =>
+      change Except.ok (Source.intWrap (Integer.carrier ⟨false, bits⟩)
+        (if k ≥ 256 then 0 else
+          ((((Integer.carrier ⟨false, bits⟩).wrap
+            ((Integer.carrier ⟨false, bits⟩).wrap x)).toNat / 2^k : Nat) : Int))) =
+          Except.ok (ofModel ⟨false, bits⟩ w) at hs
+      have value := Except.ok.inj hs
+      rw [← value]
+      change Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩)
+        (if k ≥ 256 then 0 else
+          ((((Integer.carrier ⟨false, bits⟩).wrap x).toNat / 2^k : Nat) : Int))) =
+          Except.ok (Source.intWrap (Integer.carrier ⟨true, bits⟩)
+            ((Integer.carrier ⟨false, bits⟩).wrap
+              (if k ≥ 256 then 0 else
+                ((((Integer.carrier ⟨false, bits⟩).wrap
+                  ((Integer.carrier ⟨false, bits⟩).wrap x)).toNat / 2^k : Nat) : Int))))
+      simp only [Source.intWrap, signedLogicalShiftRight_word]
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+
 end Solidity.Source.ModelWidthV2
