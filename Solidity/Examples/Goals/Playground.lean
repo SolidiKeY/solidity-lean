@@ -28,7 +28,22 @@ example : (statusOf (Json.mkObj [("status", toJson "pending")]) matches .undecid
 /-- A refused request shows no verdict; an unsupported row is shown as unknown. -/
 example : pageVerdicts (.error "invalid function identity") = [] := pageVerdicts_error _
 example : shownOf (Json.mkObj [("status", toJson "unsupported")]) = .unknown := shown_unsupported
-example (request : Json) : Refuses request := refuses request
+
+/-- A rejecting row shows no verdict; a proved row does not reject, so `Refuses`
+is not met by a runtime that answers non-admitted entries with verdicts. -/
+example : Rejects (Json.mkObj [("status", toJson "skipped")]) := .inr rfl
+example : ¬ Rejects (Json.mkObj [("status", toJson "proved")]) := by
+  intro h
+  rcases h with h | h <;> exact absurd (congrArg Except.toOption h) (by decide)
+example {row : Json} (h : Rejects row) : shownOf row = .unknown := rejects_unknown h
+example {row : Json} (h : statusOf row matches .unsupported) : shownOf row = .unknown :=
+  unsupported_unknown h
+example {request source rows member row : Json} (h : Refuses request)
+    (hs : request.getObjVal? "contract" = .ok source)
+    (hc : Solidity.Tools.DirectRuntime.check request = .ok rows)
+    (hm : member ∈ entries source) (hn : ¬ Admitted source member) (hr : row ∈ rowsOf rows)
+    (hi : row.getObjVal? "sourceId" = member.getObjVal? "id") : shownOf row = .unknown :=
+  refuses_no_verdict h hs hc hm hn hr hi
 
 /-- A refuted row without a counterexample violates `Witnessed`. -/
 example : ¬ Witnessed (Json.arr #[Json.mkObj [("status", toJson "refuted")]]) := fun h =>
@@ -41,8 +56,5 @@ example : (pageLabel "proved", pageLabel "refuted", pageLabel "unsupported") =
 /-- The current page does not meet `UnsupportedLabelled` (H9726): `unsupported`
 and `pending` share the label `unknown`. This pins the reported site mismatch. -/
 example : ¬ UnsupportedLabelled := fun h => h "pending" (by decide) (by decide)
-
-/-- The refusal conjunct of the goal is proved; the rest stays open. -/
-example : ∀ request, Refuses request := refuses
 
 end Solidity.Goals
