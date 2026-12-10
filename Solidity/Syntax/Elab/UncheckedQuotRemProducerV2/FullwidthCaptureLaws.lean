@@ -1261,3 +1261,140 @@ theorem fullwidth_outer_selected_collision (Γ : ECtx) (capture b : String)
 #guard_msgs in
 #print axioms fullwidth_outer_selected_collision
 end Solidity.UncheckedQuotRemProducerV2
+
+namespace Solidity.UncheckedQuotRemProducerV2
+variable (C : Contract) [FreshNames]
+
+/-- Internal comparison factoring retains the entire right-check outcome. -/
+theorem membership_synth_factor (Γ : NCtx) (x : String) (rhs : RawExpr)
+    (i : Idx Γ.ctx (.val .uint)) (result : Except String (Val C Γ.ctx .uint))
+    (hs : synth C Γ (.name x) = .ok (.val .uint (.simple (.local i))))
+    (hc : check C Γ .uint (.name x) = .ok (.simple (.local i)))
+    (hr : check C Γ .uint rhs = result) :
+    synth C Γ (.binop .lt (.name x) rhs) = (do
+      let v ← result
+      pure (.val .bool (.binop .lt rfl rfl (.simple (.local i)) v))) := by
+  rw [synth]
+  simp only [RawExpr.constRat?,RawExpr.isLit,Bool.false_and,Bool.false_eq_true,
+    ↓reduceIte,bind,Option.bind,Except.bind,hs,TExpr.toVal?]
+  simp only [hc,hr]
+  cases result <;> rfl
+  all_goals intros; contradiction
+
+/-- The selected numeric operand fixes the actual comparison synthesis arm. -/
+theorem membership_synth_run (Γ : NCtx) (x : String) (n : Nat)
+    (i : Idx Γ.ctx (.val .uint))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val .uint))
+    (hi : Γ.idx (Var.ofName x) (.val .uint) = .ok i) :
+    synth C Γ (.binop .lt (.name x) (.num n)) = (do
+      let v ← litAt C Γ .uint (n : Int)
+      pure (.val .bool (.binop .lt rfl rfl (.simple (.local i)) (.simple v)))) := by
+  have hs := name_synth C Γ x .uint i ht hi
+  have hc := name_check C Γ x .uint i ht hi
+  have hn : check C Γ .uint (.num n) =
+      (litAt C Γ .uint (n : Int)).map Val.simple := by
+    rw [check]
+    cases litAt C Γ .uint (n : Int) <;> rfl
+  rw [membership_synth_factor C Γ x (.num n) i _ hs hc hn]
+  cases litAt C Γ .uint (n : Int) <;> rfl
+
+/-- Actual membership comparison retains the literal checker, including its error. -/
+theorem membership_check_run (Γ : NCtx) (x : String) (n : Nat)
+    (i : Idx Γ.ctx (.val .uint))
+    (ht : Γ.lookupTy (Var.ofName x) = some (.val .uint))
+    (hi : Γ.idx (Var.ofName x) (.val .uint) = .ok i) :
+    check C Γ .bool (.binop .lt (.name x) (.num n)) = (do
+      let v ← litAt C Γ .uint (n : Int)
+      pure (.binop .lt rfl rfl (.simple (.local i)) (.simple v))) := by
+  have hs := membership_synth_run C Γ x n i ht hi
+  rw [check]
+  simp only [RawExpr.constRat?,RawExpr.isLit,bind,Option.bind,Bool.false_and,
+    Bool.false_eq_true,↓reduceIte]
+  rw [checkVia,hs]
+  cases hl : litAt C Γ .uint (n : Int) <;>
+    simp [bind,Except.bind,pure,Except.pure,TExpr.toVal?]
+
+/-- The selected generated head supplies both membership query facts. -/
+theorem membership_capture_check_run (Γ : ECtx) (x : String) (n width : Nat) :
+    let after : ECtx := (x,.val .uint width)::Γ
+    check C after.toNCtx .bool (.binop .lt (.name x) (.num n)) = (do
+      let v ← litAt C after.toNCtx .uint (n : Int)
+      pure (.binop .lt rfl rfl (.simple (.local .here)) (.simple v))) := by
+  apply membership_check_run
+  · simp [ECtx.toNCtx,LocalTy.toLTy,NCtx.lookupTy]
+  · exact scalar_capture_idx_same Γ x x .uint width rfl
+
+omit [FreshNames] in
+/-- Literal success uses the existing exact range test. -/
+theorem membership_literal_ok (Γ : NCtx) (p : PrimTy) (n : Nat)
+    (range : p.inRange (n : Int) = true) :
+    litAt C Γ p (n : Int) = .ok (.lit (n : Int) range) := by
+  unfold litAt
+  split
+  · rfl
+  · simp_all
+
+omit [FreshNames] in
+/-- Numeric literal refusal retains the existing formatted payload. -/
+theorem membership_literal_error (Γ : NCtx) (p : PrimTy) (n : Nat)
+    (numeric : p.isNumeric = true) (range : p.inRange (n : Int) ≠ true) :
+    litAt C Γ p (n : Int) = .error s!"the literal {(n : Int)} is out of the range of {p.toStr}" := by
+  unfold litAt
+  split
+  · contradiction
+  · simp only [numeric,↓reduceIte]
+    rfl
+
+/-- Success derives both the literal range and the precise generated condition. -/
+theorem membership_capture_check_ok_iff (Γ : ECtx) (x : String) (n width : Nat)
+    (c : Val C (ECtx.toNCtx ((x,.val .uint width)::Γ)).ctx .bool) :
+    check C (ECtx.toNCtx ((x,.val .uint width)::Γ)) .bool
+      (.binop .lt (.name x) (.num n)) = .ok c ↔
+    ∃ h : PrimTy.uint.inRange (n : Int) = true,
+      c = .binop .lt rfl rfl (.simple (.local .here)) (.simple (.lit (n : Int) h)) := by
+  rw [membership_capture_check_run C Γ x n width]
+  by_cases range : PrimTy.uint.inRange (n : Int) = true
+  · rw [membership_literal_ok C _ .uint n range]
+    simp only [bind,Except.bind,pure,Except.pure,Except.ok.injEq]
+    constructor
+    · intro h
+      exact ⟨range,h.symm⟩
+    · rintro ⟨_,h⟩
+      exact h.symm
+  · rw [membership_literal_error C _ .uint n rfl range]
+    simp [bind,Except.bind,range]
+
+/-- A rejected membership bound retains the literal checker's exact error. -/
+theorem membership_capture_check_range_error (Γ : ECtx) (x : String) (n width : Nat)
+    (h : PrimTy.uint.inRange (n : Int) ≠ true) :
+    check C (ECtx.toNCtx ((x,.val .uint width)::Γ)) .bool
+      (.binop .lt (.name x) (.num n)) =
+      .error s!"the literal {(n : Int)} is out of the range of {PrimTy.uint.toStr}" := by
+  rw [membership_capture_check_run C Γ x n width,membership_literal_error C _ .uint n rfl h]
+  rfl
+
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_synth_factor' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_synth_factor
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_synth_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_synth_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_check_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_check_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_capture_check_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_capture_check_run
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_literal_ok' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms membership_literal_ok
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_literal_error' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms membership_literal_error
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_capture_check_ok_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_capture_check_ok_iff
+/-- info: 'Solidity.UncheckedQuotRemProducerV2.membership_capture_check_range_error' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms membership_capture_check_range_error
+end Solidity.UncheckedQuotRemProducerV2
