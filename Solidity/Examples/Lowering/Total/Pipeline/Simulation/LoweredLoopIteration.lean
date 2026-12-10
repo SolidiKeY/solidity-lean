@@ -159,8 +159,8 @@ theorem intrinsic_do_update (σ : State C []) :
   · rw [declFlag_run, guardedUpdate_run]
     rfl
 
-/-- Divergence against exhaustion: `while (true) {}` diverges (no fuel suffices), while the loop whose
-body exhausts halts `exhausted` with finite fuel (`loop_fuel`). -/
+/-- Divergence against exhaustion: `while (true) {}` is `diverge`, while the loop whose body exhausts
+is `exhausted`, reached at some iteration count (`loop_fuel`). -/
 theorem intrinsic_diverges {Γ : Ctx} (σ : State C Γ) :
     Stmt.run σ (.loop .auto (orderedExitGuard [] (.simple (.bool true))) (.nil : Prog C Γ Γ)) =
       .error .diverge ∧
@@ -174,26 +174,27 @@ theorem intrinsic_diverges {Γ : Ctx} (σ : State C Γ) :
   exact ⟨loop_diverges _ _ _ (fun _ => True) σ trivial fun τ _ => ⟨rfl, ⟨τ, List.prefix_refl _⟩, rfl, trivial⟩,
     ex ▸ loop_fuel _ _ _ σ (by rw [ex]; exact fun h => nomatch h)⟩
 
-/-- The emitted `for (; b; b = false) {}` with a break flag: `{ bool b = true; bool brk = false;
-while (!brk && b) { brk = false; if (!brk) { b = false; } } }` (`for_iteration`, `for_block`). -/
+/-- The lowered shape of `for (; b; b = false) { break; }`: `while (!brk && b) { brk = true;
+if (!brk) { b = false; } }`. -/
 def forBody : Prog C [.val .bool, .val .bool] [.val .bool, .val .bool] :=
-  .cons (.assignLocal .here (.simple (.bool false)))
+  .cons (.assignLocal .here (.simple (.bool true)))
     (.cons (.ite (orderedExitGuard [] (Solidity.Correctness.Lowering.Loops.notB (.simple (.local .here))))
       (.cons (.assignLocal (.there .here) (.simple (.bool false))) .nil) .nil) .nil)
+/-- The `break` skips the guarded update (`for_iteration`): `b` stays `true` and the flag ends the loop. -/
 theorem intrinsic_for (σ : State C []) :
     Stmt.run ((σ.push (t := .val .bool) true).push (t := .val .bool) false)
         (.loop .auto (orderedExitGuard [.here] (.simple (.local (.there .here)))) forBody) =
-      .ok ⟨(σ.push (t := .val .bool) false).push (t := .val .bool) false, List.prefix_refl _⟩ := by
+      .ok ⟨(σ.push (t := .val .bool) true).push (t := .val .bool) true, List.prefix_refl _⟩ := by
   refine (lowered_unfold [.here] _ forBody.ext forBody.runR _).trans ?_
-  have iter : ∀ τ, (forBody (C := C)).runR τ = TRun.seq (TRun.assignLocal .here (.simple (.bool false)))
+  have iter : ∀ τ, (forBody (C := C)).runR τ = TRun.seq (TRun.assignLocal .here (.simple (.bool true)))
       (Prog.cons (.ite (orderedExitGuard [] (Solidity.Correctness.Lowering.Loops.notB (.simple (.local .here))))
         (.cons (.assignLocal (.there .here) (.simple (.bool false))) .nil) .nil) .nil).runR τ := fun _ => rfl
   rw [iter, for_iteration]
-  show (TRun.loop _ forBody.ext forBody.runR ((σ.push (t := .val .bool) false).push (t := .val .bool) false)).map
+  show (TRun.loop _ forBody.ext forBody.runR ((σ.push (t := .val .bool) true).push (t := .val .bool) true)).map
     _ = _
   rw [lowered_unfold]
   rfl
-/-- The whole emitted statement: its two declarations, the loop, and the declared locals dropped. -/
+/-- The block around it: two declarations, the loop, and the declared locals dropped (`for_block`). -/
 def forInit : Prog C [] [.val .bool, .val .bool] :=
   .cons (.declLocal .bool (.user "b") (some (.simple (.bool true))))
     (.cons (.declLocal .bool (.user "brk") (some (.simple (.bool false)))) .nil)

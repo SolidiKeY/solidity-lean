@@ -5,8 +5,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
 /-!
 Exact one-iteration executions of `while`, `do`/`while` and `for` for the loop-lowering simulation
 (`Solidity.Goals.lowerLoopsCorrect`, step w3l-loop-iteration-execution); no decoder, state relation or
-policy is fixed. Every equation is the landed one of `LoopIteration` (w3l-loop-iteration-equations),
-regrouped; none is taken as a hypothesis. Source (`while_run`, `do_run`, `for_iter_run`, `for_run`,
+policy is fixed. Each one-iteration equation is the landed one of `LoopIteration`
+(w3l-loop-iteration-equations), regrouped; none is taken as a hypothesis. Source (`while_run`, `do_run`, `for_iter_run`, `for_run`,
 from `whileIterationResult`, `doWhileIterationResult`, `forIterationResult`, `forInitializerResult`):
 the condition read at the actual locals and state (`readGuard`), the body result, the real scope
 restore (`resume`) and the recursive continuation; `family_*` (the `*AtFuel` equations) charge one
@@ -16,10 +16,11 @@ horizon per visit. Intrinsic (`loop_unfold`, from `intrinsicLoopIterationResult`
 `declFlag_run` and `guardedUpdate_run` are the emitted flags and update. `compose_body` is the case
 split of a result relation on one Source body result (`againI` stays abstract); the body enters only
 as `bodySimulation`. `while_at`, `do_at` and `for_at` are the Source equations at horizon `n + 1`.
-`loop_diverges` and `loop_fuel` separate intrinsic divergence from every halting result, exhaustion
-included; `for_iteration` and `for_block` are the emitted `for` body with its guarded update and the
-initializer block. Pending in this step: the allocation counter's composition, and a theorem relating
-the Source timeout at every horizon to intrinsic divergence (only controls pair them here).
+`loop_diverges` gives divergence from an invariant; `loop_fuel` gives an iteration count for any other
+result (one direction only). `for_iteration` is a body followed by the exit-guarded update (exits
+present; the body is one abstract step); `for_block` is a block of an initializer and a loop. Pending
+in this step: the allocation counter's composition, a theorem relating the Source timeout at every
+horizon to intrinsic divergence, a reverting condition control and a `return` control past the loop.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -328,7 +329,7 @@ theorem loop_diverges (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ
   obtain ⟨hc, o, hb, hp⟩ := step τ.st hτ
   simp only [TLoop.step, hc, hb]
   exact hp
-/-- Fuel: every result but divergence (exhaustion included) is reached after finitely many iterations. -/
+/-- Fuel: a result other than `diverge` (exhaustion included) is reached at some iteration count. -/
 theorem loop_fuel (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) (σ : State C Γ)
     (halts : TRun.loop c h body σ ≠ .error .diverge) :
     ∃ n, TLoop.iterN (fun o : Solidity.Out C σ.H Γ => (body o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
@@ -358,7 +359,7 @@ theorem for_iteration (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ�
     split
     · rfl
     · generalize update.run o.st = r; cases r <;> rfl
-/-- The emitted `for` statement: the initializer's failure, or the loop at its state, its locals dropped. -/
+/-- A block of an initializer and a loop: the initializer's failure, or the loop, its locals dropped. -/
 theorem for_block {Γ₀ : Ctx} (h0 : Ext Γ₀ Γ) (init : TStep C Γ₀ Γ) (loop : TStep C Γ Γ) (σ : State C Γ₀) :
     TRun.block h0 (TRun.seq init loop) σ =
       match init σ with
