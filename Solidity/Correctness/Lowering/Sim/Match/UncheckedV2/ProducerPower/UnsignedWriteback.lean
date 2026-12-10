@@ -605,4 +605,33 @@ theorem unsigned_entry_result_v2 [FreshNames] {E : Source.Env}
     destinationType destinationIndex baseType baseIndex exponentType exponentIndex
     body scope memo state bits exponentValid x y hx hy readBase readExponent
 
+
+/-- The actual transparent unsigned entry refuses an undersized destination
+before parsed operand or destination checking. Raw metadata and the whole
+compiler state are arbitrary; no successful parsed lookup is required. -/
+theorem unsigned_entry_fit_error_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (belowWord : destinationWidth < 256) (tooNarrow : destinationWidth < width)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true) :
+    elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo =
+      .error s!"a {tyName .uint width} where a {tyName .uint destinationWidth} is expected: write {tyName .uint destinationWidth}(…)" := by
+  rw [preprocess_unsigned_power_actual K names destination base exponent
+    destinationWidth width exponentWidth counter destinationRows rows exponentRows
+    scope memo unchecked rawDestination rawBase rawExponent]
+  obtain ⟨body, pub⟩ : ∃ body, elabStmt1 K = elabStmt1With K body := ⟨_, by
+    unfold elabStmt1
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [pub]
+  exact unsigned_assignment_fit_error K names destination base exponent width destinationWidth
+    counter rows destinationRows rawBase rawDestination belowWord tooNarrow body scope memo
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower

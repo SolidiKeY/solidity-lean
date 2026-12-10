@@ -361,6 +361,7 @@ import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Examples.ElabTotal.MeasureV3
+import Solidity.Examples.ElabTotal.MeasureV3.SignedWrapPotential
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
@@ -620,6 +621,7 @@ import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
+import Solidity.Examples.Lowering.Total.OperationOverflowByteCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -659,8 +661,10 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecutio
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScope
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
