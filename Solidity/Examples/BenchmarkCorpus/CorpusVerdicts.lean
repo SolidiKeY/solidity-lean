@@ -6,7 +6,8 @@ import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 namespace Solidity.Benchmark
 
 /-- Every recorded proved or refuted verdict holds at its specified obligation.
-Unknown verdicts and the original-source exclusions remain as recorded in `CorpusStatement`. -/
+Unknown verdicts remain as recorded in `CorpusCensus` and `CorpusStatement`, the original-source
+exclusions as recorded in `CorpusStatement`. -/
 theorem corpus_verdicts :
     Solidity.Examples.Benchmark.CorpusStatement.CorpusVerdictsClosed :=
   Solidity.Examples.Benchmark.CorpusStatement.corpusVerdictsClosed
