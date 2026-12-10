@@ -36,7 +36,7 @@ example : potential weights (shortCircuitBody .and right captured "fresh") = 22 
 example : potential weights (shortCircuitBody .and (.bool true) (.bool false) "f") = 2 ∧
     potential weights (shortCircuitBody .or (.bool true) (.bool false) "f") = 5 := by
   simp [potential, shortCircuitBody, RawStmt.flatMapDeep, RawStmt.exprs,
-    exprPotentials, exprPotential, weights, captured, right]
+    exprPotentials, exprPotential, weights]
 
 /-- Enclosing blocks must not hide the generated nested assignment. -/
 example : potential weights [.block [.block (shortCircuitBody .and captured right "f")]] = 22 ∧

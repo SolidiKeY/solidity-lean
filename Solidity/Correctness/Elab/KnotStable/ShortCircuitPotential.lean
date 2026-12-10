@@ -30,7 +30,7 @@ theorem potential_exact (w : ExprWeights) (op : BinOp) (captured b : RawExpr) (x
       max (exprPotential w captured) (max (exprPotential w b) (testPotential w op)) := by
   by_cases h : op == .and <;>
     simp [potential, shortCircuitBody, testPotential, h, RawStmt.flatMapDeep,
-      RawStmt.exprs, RawStmt.blocks, exprPotentials, exprPotential] <;> omega
+      RawStmt.exprs, exprPotentials, exprPotential] <;> omega
 
 /-- Structural size counts all three statements, and both expression operands.
 The V2 height and loop-count result is reused, not reproved. -/
@@ -47,7 +47,7 @@ theorem structure_exact (op : BinOp) (captured b : RawExpr) (x : String) :
   · simp [shortCircuitBody, CalleeKernel.listWeight, CalleeKernel.stmtWeight]
   · by_cases h : op == .and <;>
       simp [nodes, shortCircuitBody, h, RawStmt.flatMapDeep, RawStmt.exprs,
-        RawStmt.blocks, RawExpr.nodesList, RawExpr.nodes] <;> omega
+        RawExpr.nodesList, RawExpr.nodes] <;> omega
 
 /-- Extra enclosing blocks preserve the full expression traversal. -/
 theorem block_potential (w : ExprWeights) (ss : List RawStmt) :
