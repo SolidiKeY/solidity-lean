@@ -386,6 +386,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
+| — | [operation-overflow-aggregate-projection.md](unchecked-arithmetic.d/operation-overflow-aggregate-projection.md) | [`AggregateProjection.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/AggregateProjection.lean) |
 | `Correctness/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAllocMemoryRef.lean` | [operation-overflow-alloc-memory-ref.md](unchecked-arithmetic.d/operation-overflow-alloc-memory-ref.md) |  |
 | — | [operation-overflow-arithmetic-operands.md](unchecked-arithmetic.d/operation-overflow-arithmetic-operands.md) | [`OperationOverflowArithmeticOperands.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowArithmeticOperands.lean) |
@@ -407,6 +408,12 @@ Canonical descriptions and source links are in the linked fragments.
 | — | [operation-overflow-expression-control.md](unchecked-arithmetic.d/operation-overflow-expression-control.md) |  |
 | — | [operation-overflow-expression-order.md](unchecked-arithmetic.d/operation-overflow-expression-order.md) |  |
 | — | [operation-overflow-expression-values.md](unchecked-arithmetic.d/operation-overflow-expression-values.md) |  |
+| — | [operation-overflow-heap-projection.md](unchecked-arithmetic.d/operation-overflow-heap-projection.md) |  |
+| — | [operation-overflow-invocation-frames.md](unchecked-arithmetic.d/operation-overflow-invocation-frames.md) | [`InvocationFrames.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/InvocationFrames.lean) |
+| — | [operation-overflow-journal-entries-projection.md](unchecked-arithmetic.d/operation-overflow-journal-entries-projection.md) |  |
+| — | [operation-overflow-journal-footprint.md](unchecked-arithmetic.d/operation-overflow-journal-footprint.md) |  |
+| — | [operation-overflow-journal-rollback-projection.md](unchecked-arithmetic.d/operation-overflow-journal-rollback-projection.md) |  |
+| — | [operation-overflow-journal-state-projection.md](unchecked-arithmetic.d/operation-overflow-journal-state-projection.md) |  |
 | — | [operation-overflow-location-index.md](unchecked-arithmetic.d/operation-overflow-location-index.md) |  |
 | — | [operation-overflow-location-read.md](unchecked-arithmetic.d/operation-overflow-location-read.md) |  |
 | — | [operation-overflow-location-write.md](unchecked-arithmetic.d/operation-overflow-location-write.md) |  |
@@ -414,8 +421,10 @@ Canonical descriptions and source links are in the linked fragments.
 | — | [operation-overflow-narrow-capture.md](unchecked-arithmetic.d/operation-overflow-narrow-capture.md) | [`OperationOverflowNarrowCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNarrowCapture.lean) |
 | — | [operation-overflow-native-arithmetic.md](unchecked-arithmetic.d/operation-overflow-native-arithmetic.md) | [`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean) |
 | — | [operation-overflow-native-expression.md](unchecked-arithmetic.d/operation-overflow-native-expression.md) | [`OperationOverflowNativeExpression.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeExpression.lean) |
+| — | [operation-overflow-observation-outcome.md](unchecked-arithmetic.d/operation-overflow-observation-outcome.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowRecursiveStorageCopy.lean` | [operation-overflow-recursive-storage-copy.md](unchecked-arithmetic.d/operation-overflow-recursive-storage-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowRecursiveStorageCopy.lean` | [operation-overflow-recursive-storage-copy.md](unchecked-arithmetic.d/operation-overflow-recursive-storage-copy.md) |  |
+| — | [operation-overflow-staged-capture.md](unchecked-arithmetic.d/operation-overflow-staged-capture.md) | [`OperationOverflowStagedCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowStagedCapture.lean) |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyDispatch.lean` | [operation-overflow-storage-copy-dispatch.md](unchecked-arithmetic.d/operation-overflow-storage-copy-dispatch.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyDispatch.lean` | [operation-overflow-storage-copy-dispatch.md](unchecked-arithmetic.d/operation-overflow-storage-copy-dispatch.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyState.lean` | [operation-overflow-storage-copy-state.md](unchecked-arithmetic.d/operation-overflow-storage-copy-state.md) |  |
@@ -424,8 +433,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/OperationOverflowStorageCopyStores.lean` | [operation-overflow-storage-copy-stores.md](unchecked-arithmetic.d/operation-overflow-storage-copy-stores.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageCopyWrites.lean` | [operation-overflow-storage-copy-writes.md](unchecked-arithmetic.d/operation-overflow-storage-copy-writes.md) |  |
+| — | [operation-overflow-storage-projection.md](unchecked-arithmetic.d/operation-overflow-storage-projection.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowStorageStoreCorrespondence.lean` | [operation-overflow-storage-store-correspondence.md](unchecked-arithmetic.d/operation-overflow-storage-store-correspondence.md) |  |
 | `Examples/Lowering/Total/OperationOverflowStorageStoreCorrespondence.lean` | [operation-overflow-storage-store-correspondence.md](unchecked-arithmetic.d/operation-overflow-storage-store-correspondence.md) |  |
+| — | [operation-overflow-subframes.md](unchecked-arithmetic.d/operation-overflow-subframes.md) | [`Subframes.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/Subframes.lean) |
 | `Correctness/Lowering/Total/RawTypeAgreement/Rows.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Correctness/Lowering/Total/RawTypeAgreement/Leaf.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
 | `Examples/Lowering/Total/RawTypeAgreement.lean` | [rawtype-agreement.md](unchecked-arithmetic.d/rawtype-agreement.md) |  |
