@@ -305,8 +305,9 @@ private theorem step_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel (forgetTask t) = step env fuel t := by
   apply Eq.trans _ (ActiveMembership.step_erase env fuel t)
   cases t with | mk ps ls active e =>
+    unfold forgetTask ActiveMembership.normalizeTask
     generalize he : erase e = erased
-    cases erased <;> simp only [forgetTask, ActiveMembership.normalizeTask, he] <;> rfl
+    cases erased <;> rfl
 private theorem derive_forget_active (env : Environment) (fuel : Nat) (t : Task) :
     derive env fuel (forgetTask t) = derive env fuel t := by
   cases fuel <;> simp only [derive, step_forget_active]
@@ -1406,37 +1407,35 @@ private theorem execute_eq : execute = digest := by
       simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
         countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
-      simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+      cases hb : EncodingV2.treeBytes tree <;> cases hl : EncodingV2.labelBytes lab
+      all_goals simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind, EncodingV2.encode,
-        EncodingV2.treeBytes, EncodingV2.forestBytes, Pure.pure, Except.pure, Option.map, Option.bind]
-      cases hl : EncodingV2.labelBytes lab with
-      | none =>
-        cases EncodingV2.treeBytes tree <;> simp only [hl, headerLength, Option.map] <;> rfl
-      | some header =>
-        cases hb : EncodingV2.treeBytes tree with
-        | none => rfl
-        | some body =>
-          let s := ((count env fuel task).run {}).2
-          let push := Solidity.Hashes.ShaStream.push
-          let start := (([1] ++ Encoding.number body.length) : List Nat).foldl push
-            (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
-          have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
-          let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-            [1] ++ Encoding.number body.length ++ body ++ [0]
-          have hn : message.length = 4 + ((Encoding.number header.length).length + header.length) +
-              1 + (Encoding.number body.length).length + body.length + 1 := by
-            simp only [message, List.length_append, List.length_cons, List.length_nil,
-              Nat.zero_add, ← Nat.add_assoc]
-          have hs : push (body.foldl push start) 0 = message.foldl push
-              (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
-            simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          simp only [headerLength, hl, Option.map_some]
-          rw [hf]
-          dsimp only
-          change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
-            message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
-          rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
-          simp only [message, List.append_assoc]
+        EncodingV2.treeBytes, EncodingV2.forestBytes, Pure.pure, Except.pure, Option.map, Option.bind,
+        headerLength, hl, hb]
+      case none.none => rfl
+      case none.some => rfl
+      case some.none => rfl
+      case some.some body header =>
+        let s := ((count env fuel task).run {}).2
+        let push := Solidity.Hashes.ShaStream.push
+        let start := (([1] ++ Encoding.number body.length) : List Nat).foldl push
+          (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
+        have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
+        let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
+          [1] ++ Encoding.number body.length ++ body ++ [0]
+        have hn : message.length = 4 + ((Encoding.number header.length).length + header.length) +
+            1 + (Encoding.number body.length).length + body.length + 1 := by
+          simp only [message, List.length_append, List.length_cons, List.length_nil,
+            Nat.zero_add, ← Nat.add_assoc]
+        have hs : push (body.foldl push start) 0 = message.foldl push
+            (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
+          simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
+        rw [hf]
+        dsimp only
+        change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
+          message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
+        rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
+        simp only [message, List.append_assoc]
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq
