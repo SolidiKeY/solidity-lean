@@ -65,7 +65,7 @@ test('the fifth crash within 3 minutes halts restarts and offers a status-bar an
   assert.equal(item.visible, true);
   assert.equal(item.command, 'solidityLean.restartServer');
   assert.match(item.text, /Solidity Lean stopped/);
-  assert.deepEqual(h.events.find(Array.isArray), ['error', 'The Solidity Lean language server crashed 5 times in the last 3 minutes. The server will not be restarted.', 'Restart server']);
+  assert.deepEqual(h.events.find(Array.isArray), ['error', 'The Solidity Lean language server crashed 5 times in the last 3 minutes. It will not be restarted automatically.', 'Restart server']);
   assert.ok(h.events.includes('run solidityLean.restartServer'));
   // While halted, further crashes reopen nothing.
   crash(h, ['file:///a.sol']); await settle();
@@ -102,6 +102,29 @@ test('disposal releases the listeners and suppresses a pending restart action', 
   assert.equal(h.service.listenerCount('identity'), 0);
   crash(h, ['file:///a.sol']); await settle();
   assert.equal(h.events.filter(event => event === 'open file:///a.sol').length, 0, 'disposal also drops restarts not yet started');
+});
+
+test('crash windows and halts are kept per server configuration', async () => {
+  const h = harness(), a = doc('a/x.sol'), b = doc('b/y.sol'); h.documents.push(a, b);
+  h.service.configuration = document => ({folder: document.uri.toString().split('/')[3]});
+  const feature = recovery.activate({}, h.services);
+  for (let n = 0; n < recovery.crashLimit - 1; n++) {crash(h, ['file:///a/x.sol']); crash(h, ['file:///b/y.sol']);}
+  assert.equal(feature.halted, false, 'crashes in two folders do not add up');
+  crash(h, ['file:///a/x.sol']);
+  assert.equal(feature.halted, true);
+  // A healthy server elsewhere does not end the halt of the crashed one.
+  h.service.emit('identity', {uris: ['file:///b/y.sol']});
+  assert.equal(feature.halted, true);
+  assert.equal(h.items[0].visible, true);
+  crash(h, ['file:///b/y.sol']); await settle();
+  assert.equal(h.events.filter(event => event === 'open file:///b/y.sol').length, recovery.crashLimit - 1, 'b reached its own limit');
+  assert.equal(h.events.filter(event => Array.isArray(event)).length, 2);
+  h.service.emit('identity', {uris: ['file:///a/x.sol']});
+  assert.equal(h.items[0].visible, true, 'b is still halted');
+  h.service.emit('identity', {uris: ['file:///b/y.sol']});
+  assert.equal(h.items[0].visible, false);
+  assert.equal(feature.crashes, 0);
+  feature.dispose();
 });
 
 test('a killed native server is replaced by a fresh server for its open document', async t => {

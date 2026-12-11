@@ -61,6 +61,14 @@ test('latest installs the newest release tag with the Dafny installer message se
   ]);
   assert.equal(install.backendVersion(target), '1.0.0');
   assert.deepEqual(fs.readdirSync(path.join(storage, 'backend')), ['1.0.0'], 'no temporary checkout is left behind');
+  // Another installer (another window) reuses the complete checkout.
+  const other = await install.createInstaller({vscode: {window: {}}, storage: storage, repository: repo.url, now: () => -1}).install('1.0.0');
+  assert.equal(other.backendPath, target);
+  const [older, exact] = [installer.install('0.5.4'), installer.install('1.0.0')];
+  assert.notEqual(older, exact, 'a different version is not answered by another download');
+  assert.equal((await older).version, '0.5.4');
+  w.messages.length = 0;
+  await exact;
   w.messages.length = 0;
   await installer.install('1.0.0');
   assert.deepEqual(w.messages.map(message => message[1]), ['Installing Solidity Lean backend 1.0.0...'], 'an installed version is not downloaded again');
@@ -143,7 +151,8 @@ test('a pinned major version change asks for confirmation before installing; a f
   const h = activation(t, {config: {version: '1.0.0'}, backendPath: backend, answers: {info: text => /is out!/.test(text) ? 'Install' : undefined}});
   const feature = install.activate({}, {...h.services, identity: h.identity});
   h.service.emit('identity', h.identity);
-  await settle(); while (!h.w.messages.some(([, text]) => /installed at/.test(text))) await settle();
+  for (let n = 0; n < 500 && !h.w.messages.some(([, text]) => /installed at/.test(text)); n++) await settle();
+  assert.ok(h.w.messages.some(([, text]) => /installed at/.test(text)), 'the confirmed install completes');
   assert.deepEqual(h.w.messages[0], ['info', 'Solidity Lean 1.0.0 is out! You are using backend 0.5.5, but because this is a major change, we want you to confirm the switch.', 'See migration instructions', 'Install', 'Decline']);
   assert.equal(h.w.messages.filter(([, text]) => /is out!/.test(text)).length, 1, 'asked once per backend and pin');
   assert.equal(h.updates.length, 0, 'the backend path changes only on request');

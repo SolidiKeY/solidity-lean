@@ -69,11 +69,13 @@ function installedBackend(directory) {
 function createInstaller({vscode, output, storage, repository: source = repository, git = 'git', signal, now = Date.now}) {
   const window = vscode.window || {};
   const log = message => output?.appendLine?.(message);
-  const info = (...args) => Promise.resolve(window.showInformationMessage?.(...args));
-  let pending = null;
+  const info = (...args) => signal?.aborted ? Promise.resolve() : Promise.resolve(window.showInformationMessage?.(...args));
+  const pending = new Map();
+  // git runs in the storage directory, never inside a repository whose config could apply.
+  const gitOptions = extra => ({signal, git, cwd: storage, ...extra});
   async function resolveVersion(requested) {
     const stable = async () => {
-      const version = latestTag(await runGit(['ls-remote', '--tags', '--refs', source], {signal, git}));
+      const version = latestTag(await runGit(['ls-remote', '--tags', '--refs', source], gitOptions()));
       if (!version) throw new Error(`No vX.Y.Z release tag found in ${source}`);
       info(`Using latest stable version: ${version}`);
       return {label: version, ref: 'v' + version};
@@ -81,14 +83,14 @@ function createInstaller({vscode, output, storage, repository: source = reposito
     if (requested === 'latest') return stable();
     if (requested === 'latest-nightly') {
       try {
-        const head = /^([0-9a-f]{40})\s+HEAD$/m.exec(await runGit(['ls-remote', source, 'HEAD'], {signal, git}))?.[1];
+        const head = /^([0-9a-f]{40})\s+HEAD$/m.exec(await runGit(['ls-remote', source, 'HEAD'], gitOptions()))?.[1];
         if (!head) throw new Error('no HEAD commit');
         const label = 'nightly-' + head.slice(0, 12);
         info(`Using latest nightly version: ${label}`);
         return {label, ref: null, commit: head};
       } catch (error) {
         if (error.code === 'CANCELLED') throw error;
-        Promise.resolve(window.showWarningMessage?.('Failed to install latest nightly version of Solidity Lean. Using latest stable version instead.\n' + `The nightly lookup failed with: ${error.message}`));
+        if (!signal?.aborted) Promise.resolve(window.showWarningMessage?.('Failed to install latest nightly version of Solidity Lean. Using latest stable version instead.\n' + `The nightly lookup failed with: ${error.message}`));
         return stable();
       }
     }
@@ -98,6 +100,7 @@ function createInstaller({vscode, output, storage, repository: source = reposito
   async function install(requested) {
     if (vscode.workspace?.isTrusted === false) throw new Error('Installing a backend requires a trusted workspace');
     if (!storage) throw new Error('Extension storage is unavailable');
+    fs.mkdirSync(storage, {recursive: true});
     const version = await resolveVersion(requested);
     info(`Installing Solidity Lean backend ${version.label}...`);
     const root = path.join(storage, 'backend'), target = path.join(root, version.label);
@@ -106,15 +109,15 @@ function createInstaller({vscode, output, storage, repository: source = reposito
       const temporary = path.join(root, `.${version.label}-${process.pid}-${now()}`);
       info(`Downloading Solidity Lean ${version.label} from ${source}`);
       try {
-        await runGit(['clone', '--quiet', '--depth', '1', ...(version.ref ? ['--branch', version.ref] : []), '--', source, temporary], {signal, git, timeoutMs: cloneTimeoutMs});
+        await runGit(['clone', '--quiet', '--depth', '1', ...(version.ref ? ['--branch', version.ref] : []), '--', source, temporary], gitOptions({timeoutMs: cloneTimeoutMs}));
         if (version.commit) {
-          const head = (await runGit(['rev-parse', 'HEAD'], {signal, git, cwd: temporary})).trim();
+          const head = (await runGit(['rev-parse', 'HEAD'], gitOptions({cwd: temporary}))).trim();
           if (head !== version.commit) throw new Error(`default branch moved from ${version.commit} to ${head} during download; retry`);
         }
         if (!installedBackend(temporary)) throw new Error(`${version.label} is not a Solidity Lean backend (missing ${requiredFiles.join(' or ')})`);
-        if (installedBackend(target)) fs.rmSync(temporary, {recursive: true, force: true});
-        else {fs.rmSync(target, {recursive: true, force: true}); fs.renameSync(temporary, target);}
-      } catch (error) {fs.rmSync(temporary, {recursive: true, force: true}); throw error;}
+        // Another window may finish the same version first; its complete checkout wins.
+        try {fs.renameSync(temporary, target);} catch (error) {if (!installedBackend(target)) throw error;}
+      } finally {fs.rmSync(temporary, {recursive: true, force: true});}
       info(`Downloaded Solidity Lean ${version.label} to ${target}`);
     }
     log(`Solidity Lean backend ${version.label} installed at ${target}.`);
@@ -122,8 +125,8 @@ function createInstaller({vscode, output, storage, repository: source = reposito
   }
   return {
     install(requested = 'latest') {
-      pending ??= install(requested).finally(() => {pending = null;});
-      return pending;
+      if (!pending.has(requested)) pending.set(requested, install(requested).finally(() => pending.delete(requested)));
+      return pending.get(requested);
     },
     resolveVersion
   };
@@ -164,10 +167,12 @@ function activate(context, services) {
       const cfg = configuration(doc.uri), inspected = cfg?.inspect?.('backendPath');
       const custom = [inspected?.globalValue, inspected?.workspaceValue, inspected?.workspaceFolderValue].some(value => typeof value === 'string' && value !== '');
       if (custom && !reported.has('path ' + backendPath)) {reported.add('path ' + backendPath); vscode.window?.showInformationMessage?.(`Using ${backendPath} as Solidity Lean backend`);}
-      const pinned = cfg?.get?.('version', 'latest'), current = backendVersion(backendPath);
-      if (!semver.test(pinned ?? '') || current === 'unknown' || pinned === current || reported.has(`pin ${backendPath} ${pinned}`)) continue;
+      const pinned = cfg?.get?.('version', 'latest');
+      if (!semver.test(pinned ?? '') || reported.has(`pin ${backendPath} ${pinned}`)) continue;
+      const current = backendVersion(backendPath);
+      if (current === 'unknown' || pinned === current) continue;
       reported.add(`pin ${backendPath} ${pinned}`);
-      const prompt = major(pinned) !== major(current)
+      const prompt = major(pinned) > major(current)
         ? [`Solidity Lean ${pinned} is out! You are using backend ${current}, but because this is a major change, we want you to confirm the switch.`, 'See migration instructions', 'Install', 'Decline']
         : [`solidityLean.version is ${pinned}, but the backend at ${backendPath} is ${current}.`, 'Install', 'Decline'];
       Promise.resolve(vscode.window?.showInformationMessage?.(...prompt)).then(selection => {
