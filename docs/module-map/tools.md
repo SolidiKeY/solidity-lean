@@ -48,6 +48,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio/Classification.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio/Policy.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
+| `Site/Playground/CoveredRetry.lean` | [pg-playground-covered-retry.md](tools.d/pg-playground-covered-retry.md) |  |
+| `Examples/Site/Playground/CoveredRetry.lean` | [pg-playground-covered-retry.md](tools.d/pg-playground-covered-retry.md) |  |
 | `Site/Playground.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/Playground/Examples.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
