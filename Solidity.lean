@@ -2805,6 +2805,9 @@ import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.Dedup.Preserved
+import Solidity.DocLint.Calibration
+import Solidity.DocLint.Corpus
+import Solidity.DocLint.Model
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
