@@ -358,9 +358,10 @@ function activate(context) {
       counterexamples:cfg.get('counterexamples',false),auditPreconditions:cfg.get('auditPreconditions',false)};
   };
   const service=new (require('./lsp-client.cjs').LanguageServers)(configuration);
-  const api=createExtension(vscode,context,args=>service.verify(args),service);
+  const features=require('./features/index.cjs'),core=features.recordCommands(vscode);
+  const api=createExtension(core.vscode,context,args=>service.verify(args),service);
   runtime=api;
-  const featureRegistry=require('./features/index.cjs').create(context,{vscode,client:service,service,output:api.output,backend:require('./backend.cjs'),counterexample:require('./counterexample.cjs'),report:require('./report.cjs')});
+  const featureRegistry=features.create(context,{vscode,client:service,service,coreCommands:core.names,output:api.output,backend:require('./backend.cjs'),counterexample:require('./counterexample.cjs'),report:require('./report.cjs')});
   const startFeatures=identity=>{if(!api.disposed){service.removeListener('identity',startFeatures);featureRegistry.start(identity);}};
   service.on('identity',startFeatures);
   context.subscriptions.push({dispose(){service.removeListener('identity',startFeatures);return featureRegistry.dispose();}});
