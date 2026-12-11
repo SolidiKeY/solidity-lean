@@ -4,10 +4,12 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
-import {runTool,runSolidityTests,solidityFiles} from './test-solidity.mjs';
+import {runTool,runSolidityTests,solidityFiles,withRunnerRecord} from './test-solidity.mjs';
 import {runReadings} from './verify-meta.mjs';
 import {sourceHash,sourceLocations,sourceWitness} from './source-locations.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const inputFile=path=>{try{const bytes=readFileSync(path);return {path,sha256:sourceHash(bytes),bytes:bytes.length};}
+  catch(error){return {path,sha256:null,bytes:null,error:error.code??error.message};}};
 
 export function freezeSources(compiled,source,options={}) {
   const entries=[[source,compiled.header.sourceSha256??compiled.sourceUnits?.find(u=>u.name===compiled.header.mainSource)?.sourceSha256]];
@@ -35,7 +37,8 @@ export function sourceCounterexample(ast,row) {
 }
 
 export function compileSnapshot(source,options={}) {
-  return withTelemetryPhase('source-compile', () => compileSnapshotImpl(source,options));
+  return withRunnerRecord('verify-source.compileSnapshot',()=>({inputs:[inputFile(source)],options}),
+    () => withTelemetryPhase('source-compile', () => compileSnapshotImpl(source,options)));
 }
 function compileSnapshotImpl(source,options={}) {
   const scratch=mkdtempSync(join(tmpdir(),'verify-source-'));
@@ -86,7 +89,9 @@ function compileSnapshotImpl(source,options={}) {
 
 /** Correct contract-level list metadata with the original per-function classifiers. */
 export function discoverSnapshot(snapshot,source,options={}) {
-  return withTelemetryPhase('import-elaborate', () => discoverSnapshotImpl(snapshot,source,options));
+  return withRunnerRecord('verify-source.discoverSnapshot',
+    ()=>({inputs:[inputFile(source),{name:'compilation',sha256:snapshot.compilationSha256??null}],options}),
+    () => withTelemetryPhase('import-elaborate', () => discoverSnapshotImpl(snapshot,source,options)));
 }
 function discoverSnapshotImpl(snapshot,source,options={}) {
   const report=runSolidityTests([source],{...options,list:true,counterexamples:false});
@@ -105,6 +110,10 @@ function discoverSnapshotImpl(snapshot,source,options={}) {
 }
 
 export function sourceReport(paths,options={}) {
+  return withRunnerRecord('verify-source.sourceReport',()=>({inputs:solidityFiles(paths).map(inputFile),options}),
+    ()=>sourceReportImpl(paths,options));
+}
+function sourceReportImpl(paths,options) {
   const files=solidityFiles(paths);
   if(!files.length) throw new Error('no Solidity files selected');
   const report={results:[],errors:[]};
