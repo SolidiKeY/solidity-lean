@@ -127,6 +127,7 @@ DecisionWrittenMemory	182770
 DeclarationReduction	47146
 DependentReduction	210458
 Docs.ProseCalibrated.Allowance	285
+ElabTotal.CallFrameIntegrationV2	10270
 ExactReduction	10041
 ExactUpdates	116739
 ExampleNames	11294
@@ -143,7 +144,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46568
+Goals.OffCriticalPath	46572
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -163,6 +164,12 @@ LexRuleSyntax	17340
 LexTermSize	1480
 LexVariant	1322
 LinearDecision	19890
+Lowering.Sim.AssociationV2	9626
+Lowering.Sim.AssociationV2.Occurrence	7845
+Lowering.Sim.AssociationV2.Provenance	48456
+Lowering.Sim.AssociationV2.Recursive	5908
+Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
+Lowering.Total.FullDomain.RecordedThunk	6719
 MemoryFloor	5894
 MemoryInstantiation	18785
 MemoryNegativeCountermodel	5996
@@ -201,9 +208,11 @@ Roadmap.V16.MemoryLoopConsumer	4563
 Roadmap.V16.SessionControls	7737
 ScopedRuns	2804
 Site.Playground.Compose	25458
+Site.Playground.LowerUnroll	5070
 SolCases	2334
 SourceCounterexample	29637
 StaticLinear	76905
+Syntax.QuoteMemoV2	6504
 Tactics.AbiFeatures	700361
 Tactics.AbiFeaturesImport	66315
 Tactics.AbiHexCall	69372
