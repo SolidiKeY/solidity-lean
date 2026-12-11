@@ -10,10 +10,10 @@ H5711, and its fixed declaration API (`declareAdditionalConstructorInitializatio
 `solc_import_additional_constructor_v1`). Nothing overrides the ordinary skip:
 the declaration reads the actual importer capture, checks the frozen source,
 contract and declaration identity and the still-skipped ordinary row, and only
-then declares the reconstructed formula. The selected ERC20 call is refused today
-by the source elaborator's whole-reference check on its narrow string parameters
-(docs/benchmarks/u01-constructor-shape-proposal.md); the producer still binds the
-compiler, compilation and fixture identity outside Lean.
+then declares the formula reconstructed through the additive V2 call route
+(`reconstructCallV2`, U01-CTOR-SHAPE under R11): the v1 `reconstructCall` keeps
+refusing the narrow string arguments whole. The producer still binds the compiler,
+compilation and fixture identity outside Lean.
 -/
 
 namespace Solidity.Frontend.AdditionalConstructorInitializationV1
@@ -327,6 +327,49 @@ def reconstructFormula (C : Contract) (f : SolcFun) : Except String (Fml C []) :
   let ⟨_, program⟩ ← reconstructCall C f
   checkedFormula layout.down program f inputContext
 
+/-- Additive V2 constructor call (U01-CTOR-SHAPE, standing rule R11): the
+statement preprocessing of `elabStmtPWith` would classify the whole `_name`
+reference with `narrowWholeUse?`, which reads reference positions from `C.funs`
+and not from `C.ctor`. Here each reference argument must instead match its
+constructor parameter's narrow shape (`shapeCheck` under `d.widths`), each other
+argument keeps the `narrowWholeUse?` refusal, and every argument is a parameter
+name, so no hoisting or narrowing applies; then the existing `elabCtor`, with all
+its later shape, location, arity and top-level checks. No existing body changes. -/
+private def ctorCallV2 (d : FunDecl) (args : List RawExpr) : ElabM (SProg C) := do
+  let Γ ← ctx
+  unless d.params.length == args.length do throw "U01 constructor argument arity mismatch"
+  for ((n, T), a) in d.params.zip args do
+    unless a matches .name _ do throw "U01 constructor argument is not a parameter name"
+    match T with
+    | .ref _ => ElabM.lift (shapeCheck C Γ (shapeUnder d.widths n) a)
+    | _ => if let some w := narrowWholeUse? C Γ a then
+        throw s!"{w.toStr} has a narrow element, key or value used whole"
+  elabCtor C args
+
+/-- `reconstructCall` through `ctorCallV2`: the same unchanged constructor call,
+parameter context, metadata checks and fresh numbering as `elabProgAtS.go`
+(`source := true`) gives one statement. -/
+def reconstructCallV2 (C : Contract) (f : SolcFun) : Except String (Blk C Inputs) := do
+  let some d := C.ctor | throw "U01 imported constructor is missing"
+  unless d.payable == f.payable do throw "U01 imported constructor payable mismatch"
+  let Γ ← d.paramCtx
+  checkInputMetadata f (ECtx.toNCtx Γ)
+  let args := f.params.map fun (x, _) => RawExpr.name x
+  let raw : List RawStmt := [.call (.name "constructor") args]
+  let names := C.vars.map (·.1) ++ Γ.map (·.1) ++ RawStmt.namesList raw ++ RawStmt.declsList raw
+  let k := names.foldl (fun k x => max k ((Var.ofName x).idx + 1)) (RawStmt.maxIdxs raw + 1)
+  let (P, _) ← ((ctorCallV2 (C := C) d args).runFrom { funs := C.funs, mutableFreshNames := names }
+    (Γ, k)).mapError (s!"U01 constructor call: {·}")
+  let block ← SProg.chain (ECtx.toNCtx Γ).names (ECtx.toNCtx Γ).ctx P
+  if h : (ECtx.toNCtx Γ).ctx = Inputs then return h ▸ block
+  else throw "U01 imported constructor intrinsic context mismatch"
+
+/-- `reconstructFormula` through `reconstructCallV2`; the same closed recipe. -/
+def reconstructFormulaV2 (C : Contract) (f : SolcFun) : Except String (Fml C []) := do
+  let layout ← checkedLayout C
+  let ⟨_, program⟩ ← reconstructCallV2 C f
+  checkedFormula layout.down program f inputContext
+
 /-- The frozen selected input: `real-world/ERC20.sol`, contract `ERC20`. -/
 def sourceSha256 : String := "4c4ec559d94bbe6bc02900964a074496f37e2c0b8f5bb49a4f632140658cba0c"
 
@@ -336,7 +379,7 @@ open Lean Elab Command Meta in
 source digest the fixture header records and the contract name, checks the
 caller's `sourceId` against the captured constructor and the ordinary row, which
 must stay skipped and unexported, refuses a `declaration` under `N`, evaluates the imported
-constant `N` and reconstructs the unchanged call (`reconstructFormula`). Only
+constant `N` and reconstructs the unchanged call (`reconstructFormulaV2`). Only
 then it declares `declaration : Fml N []` (kernel-checked quotation) and
 `declaration.fixtureSha256V1`, the SHA-256 of the captured fixture bytes, for the
 producer's compiler/compilation/fixture binding. Any mismatch or refusal throws
@@ -367,7 +410,7 @@ def declareAdditionalConstructorInitializationV1 (N : Lean.Name) (sourceId : Int
   if env.contains (N ++ `constructor) then
     throwError "U01 ordinary constructor must not be exported"
   let C ← liftTermElabM <| importedContract N
-  let φ ← match reconstructFormula C f with
+  let φ ← match reconstructFormulaV2 C f with
     | .ok φ => pure φ
     | .error e => throwError "U01 constructor reconstruction refused: {e}"
   let digest := Hashes.sha256Nat (capture.bytes.data.toList.map UInt8.toNat)
