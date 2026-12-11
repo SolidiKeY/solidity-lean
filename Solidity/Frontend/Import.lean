@@ -207,10 +207,51 @@ def retNames (f : SolcFun) : List (String × String) :=
   f.rets.zipIdx.map fun ((x, t), i) =>
     (if !x.isEmpty then x else if f.rets.length == 1 then "_ret" else s!"_ret{i}", t)
 
-/-- Whether a loop in the statement, at any depth, has a `return` inside. -/
-partial def hasLoopReturn (s : RawStmt) : Bool :=
-  ((s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) && s.hasReturn) ||
-    s.blocks.any (·.any hasLoopReturn)
+mutual
+
+/-- Whether a `return` occurs in the statement: `RawStmt.hasReturn`, by
+structural recursion over the blocks (`RawStmt.blocks`) instead of the partial
+`RawStmt.anyDeep`, so proofs can unfold it. -/
+def hasReturnDeep : RawStmt → Bool
+  | .ret _ => true
+  | .ite _ t e => anyHasReturnDeep t || anyHasReturnDeep e
+  | .unchecked b | .checked _ b | .block b => anyHasReturnDeep b
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    anyHasReturnDeep ok || anyHasReturnDeep err || anyHasReturnDeep pnc || anyHasReturnDeep other
+  | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b => anyHasReturnDeep b
+  | .forLoop _ i _ u b => anyHasReturnDeep i || anyHasReturnDeep b || anyHasReturnDeep u
+  | _ => false
+
+/-- `ss.any hasReturnDeep`, structurally. -/
+def anyHasReturnDeep : List RawStmt → Bool
+  | [] => false
+  | s :: ss => hasReturnDeep s || anyHasReturnDeep ss
+
+end
+
+mutual
+
+/-- Whether a loop in the statement, at any depth, has a `return` inside.
+Structural: `((s matches loop forms) && hasReturnDeep s) ||
+s.blocks.any (·.any hasLoopReturn)` (`Solidity/Site/Playground/LoopReturn.lean`,
+`hasLoopReturn_eq`). -/
+def hasLoopReturn : RawStmt → Bool
+  | .ite _ t e => anyLoopReturn t || anyLoopReturn e
+  | .unchecked b | .checked _ b | .block b => anyLoopReturn b
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    anyLoopReturn ok || anyLoopReturn err || anyLoopReturn pnc || anyLoopReturn other
+  | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b => anyHasReturnDeep b || anyLoopReturn b
+  | .forLoop _ i _ u b =>
+    (anyHasReturnDeep i || anyHasReturnDeep b || anyHasReturnDeep u) ||
+      (anyLoopReturn i || anyLoopReturn b || anyLoopReturn u)
+  | _ => false
+
+/-- `ss.any hasLoopReturn`, structurally. -/
+def anyLoopReturn : List RawStmt → Bool
+  | [] => false
+  | s :: ss => hasLoopReturn s || anyLoopReturn ss
+
+end
 
 /-- A body's loops lowered (`lowerLoops`), solkey's `LoopLowering` after its
 `ReturnLowering`: a `return` inside a loop becomes a flag, and the
