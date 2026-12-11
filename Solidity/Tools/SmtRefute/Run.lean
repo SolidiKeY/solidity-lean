@@ -49,7 +49,7 @@ def depth (s : String) : Int := Id.run do
   let mut d : Int := 0
   let mut inStr := false
   for c in s.toList do
-    if c == '"' then inStr := !inStr
+    if c == quote then inStr := !inStr
     else if !inStr then
       if c == '(' then d := d + 1 else if c == ')' then d := d - 1
   return d

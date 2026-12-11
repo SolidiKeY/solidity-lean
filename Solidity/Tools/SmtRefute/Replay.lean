@@ -27,6 +27,9 @@ inductive SExp where
   | list (xs : List SExp)
   deriving Repr, Inhabited, BEq
 
+/-- The double quote. -/
+def quote : Char := Char.ofNat 34
+
 /-- The tokens of an S-expression: parentheses, quoted strings, atoms. -/
 def tokens (s : String) : List String := Id.run do
   let mut out : Array String := #[]
@@ -35,8 +38,8 @@ def tokens (s : String) : List String := Id.run do
   for c in s.toList do
     if inStr then
       cur := cur.push c
-      if c == '"' then inStr := false
-    else if c == '"' then
+      if c == quote then inStr := false
+    else if c == quote then
       cur := cur.push c; inStr := true
     else if c == '(' || c == ')' then
       if !cur.isEmpty then out := out.push cur; cur := ""
