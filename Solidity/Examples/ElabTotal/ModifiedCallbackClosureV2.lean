@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Panic.Capture
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 
@@ -975,5 +976,283 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (k : CertifiedKnot (OutputB
   rw [modifiedKnotF_blockCertified]
   cases st
   rfl
+
+namespace FieldPath
+private def request : RawExpr → Bool
+  | .call "pathLeaf" [.num 7] => true
+  | _ => false
+private def observer (C : Contract) (P : SProg C) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist e => fun sc st memo =>
+      if request e then
+        .ok (((P, .name "base"), ([], st.2 + 1)),
+          {memo with starts := ("path", if sc.unchecked then 1 else 0) :: memo.starts})
+      else .error "incorrect path request"
+  | _ => throw "incorrect path request"
+
+/-- Actual step preserves exact leaf arguments, inner-to-outer fields and effects. -/
+example [FreshNames] (C : Contract) (P : SProg C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (observer C P))).hoistCall
+      (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"]) sc st memo =
+      .ok (((P, .field (.field (.name "base") "inner") "outer"), ([], st.2 + 1)),
+        {memo with starts := ("path", if sc.unchecked then 1 else 0) :: memo.starts}) := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (observer C P)))
+    (.hoist (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"])) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_fieldPath]
+  simp only [fieldPathCallAction, fieldPathAction, fieldWithBase, observer, request,
+    bind, ReaderT.bind, StateT.bind, Except.bind, pure, ReaderT.pure, StateT.pure,
+    Except.pure, RawExpr.hasIndex, RawExpr.any, Bool.false_or, Bool.and_false,
+    Bool.false_eq_true, ↓reduceIte]
+
+/-- Leaf errors pass through every structural suffix without synthetic success. -/
+example [FreshNames] (C : Contract) (err : String) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (allocationFailure C err)).hoistCall
+      (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"]) sc st memo =
+      .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (allocationFailure C err))
+    (.hoist (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"])) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_fieldPath]
+  rfl
+
+private def certifiedObserver (C : Contract) (P : SProg C) :
+    CertifiedKnot (OutputBound C) := fun i sc => ⟨observer C P i sc, by
+  cases i
+  case hoist e =>
+    intro _ st memo out nextState nextMemo run
+    change (if request e then .ok (((P, .name "base"), ([], st.2 + 1)),
+      {memo with starts := ("path", if sc.unchecked then 1 else 0) :: memo.starts})
+      else .error "incorrect path request" :
+        Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo)) =
+          .ok ((out, nextState), nextMemo) at run
+    split at run
+    · cases run
+      exact ElabCallHeight.height_pos e
+    · cases run
+  all_goals trivial⟩
+
+/-- The selected leaf supplies its bound internally before path certification. -/
+example [FreshNames] (C : Contract) (P : SProg C) (sc : ElabScope) :
+    OutputBound C (.hoist (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"])) sc
+      (modifiedKnotF C (erase (OutputBound C) (certifiedObserver C P))
+        (.hoist (fieldPathExpr (.call "pathLeaf" [.num 7]) ["outer", "inner"])) sc) := by
+  rw [modifiedKnotF_fieldPathCertified]
+  exact (fieldPathCallCertified C "outer" ["inner"] "pathLeaf" [.num 7] sc
+    (fun i scope _ => certifiedObserver C P i scope)).property
+end FieldPath
+
+namespace AllocationPath
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+private def C0 : Contract := { vars := [] }
+private def request : RawExpr → Bool
+  | .call "sizeLeaf" [.num 7] => true
+  | _ => false
+private def observer (P : SProg C0) : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C0)
+  | .hoist e => fun sc st memo =>
+      if request e then
+        .ok (((P, .name "arr"), ([("arr", .mem (.fixed (.prim .uint) 3))], 7)),
+          {memo with starts := ("allocationPath", if sc.unchecked then st.2 else 0) :: memo.starts})
+      else .error "incorrect allocation path"
+  | _ => throw "incorrect allocation path"
+private theorem boolRows : valueRows? "bool" = none := by
+  have hn : narrowTy? "bool" = none := by
+    rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk "bool".data]
+    rfl
+  simp only [valueRows?, hn]
+  rfl
+private theorem boolType : elabTyW C0 (.named "bool") = .ok (.bool, []) := by
+  simp only [elabTyW, boolRows]
+  rfl
+private theorem arraySynth : synth C0
+    (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))]) (.name "arr") =
+    .ok (.mpath (.ref (.fixed (.prim .uint) 3)) (.var .here rfl)) := by
+  rw [synth.eq_def]
+  simp [ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find,
+    Except.map, Ty.mapFree]
+  rfl
+private theorem bindOk {α β : Type} (a : α) (f : α → Except String β) :
+    (Except.ok a >>= f) = f a := rfl
+private theorem fixedLengthAction (C : Contract) (Γ : NCtx) (e : RawExpr) (n : Nat)
+    (b : MPath C Γ.ctx (.ref (.fixed (.prim .uint) n)))
+    (he : enumLit? C Γ e "length" = none) (hi : e.hasIndex = false)
+    (hs : synth C Γ e = .ok (.mpath (.ref (.fixed (.prim .uint) n)) b)) :
+    synth C Γ (.field e "length") = (do
+      return .val .uint (.simple (← litAt C Γ .uint n))) := by
+  rw [synth.eq_def]
+  simp only [he, hs, hi]
+  simp only [pure_bind]
+  rw [bindOk]
+  simp
+private theorem literalThree (C : Contract) (Γ : NCtx) :
+    litAt C Γ .uint 3 = .ok (.lit 3 (by decide)) := by
+  have fits : PrimTy.uint.inRange 3 = true := by decide
+  simp only [litAt, fits]
+  rfl
+private theorem lengthSynth : synth C0
+    (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))])
+    (.field (.name "arr") "length") = .ok (.val .uint (.simple (.lit 3 (by decide)))) := by
+  have he : enumLit? C0
+      (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))]) (.name "arr") "length" = none := by
+    simp [enumLit?, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy]
+  have hi : (RawExpr.name "arr").hasIndex = false := by
+    simp [RawExpr.hasIndex, RawExpr.any]
+  rw [fixedLengthAction C0 (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))]) (.name "arr") 3 (.var .here rfl) he hi arraySynth]
+  change (litAt C0 (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))]) .uint 3 >>= _) = _
+  rw [literalThree]
+  rfl
+private theorem sizeCheck : check C0
+    (ECtx.toNCtx [("arr", LocalTy.mem (.fixed (.prim .uint) 3))])
+    .uint (.field (.name "arr") "length") =
+    .ok (.simple (.lit 3 (by decide))) := by
+  rw [check.eq_def]
+  simp only [checkVia]
+  rw [lengthSynth]
+  rfl
+
+private def allocation : SProg C0 :=
+  [.of [(.user "arr", .mem (.fixed (.prim .uint) 3))]
+    (.declMem (.array (.prim .bool)) (.fresh "mv" 7)
+      (some (.newArr (.lit 3 (by decide)) rfl)) rfl rfl)]
+
+/-- The nonempty size path folds fixed-array length and retains exact allocation effects. -/
+theorem successfulAllocation (P : SProg C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P))).hoistCall
+      (.newArr (.array (.named "bool"))
+        (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"])) sc st memo =
+      .ok (((P ++ allocation, .name "mref7"),
+        ([("mref7", .mem (.array (.prim .bool))), ("arr", .mem (.fixed (.prim .uint) 3))], 8)),
+        {memo with starts := ("allocationPath", if sc.unchecked then st.2 else 0) :: memo.starts}) := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P)))
+    (.hoist (.newArr (.array (.named "bool"))
+      (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"]))) sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_allocationPath]
+  have hTy : elabTyW C0 (.array (.named "bool")) = .ok (.ref (.array (.prim .bool)), []) := by
+    rw [elabTyW, boolType]
+    rfl
+  simp only [allocationPathAction, fieldPathAction, fieldWithBase, observer, request,
+    allocationWithSize, elabNewTy, hTy]
+  conv => lhs; whnf
+  simp only [elabSize, simpleOf, nctx, checkIn, bind, ReaderT.bind, StateT.bind,
+    Except.bind, get, getThe, MonadStateOf.get, liftM, MonadLift.monadLift,
+    MonadLiftT.monadLift, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure,
+    RawExpr.hasIndex, RawExpr.any, Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+  conv => lhs; whnf
+  rw [sizeCheck]
+  conv => lhs; whnf
+  rw [exprShape, hTy]
+  simp only [List.append_nil]
+  rfl
+
+/-- A leaf failure precedes path traversal and allocation-type rejection. -/
+example (err : String) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 (allocationFailure C0 err)).hoistCall
+      (.newArr (.named "bool") (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"]))
+      sc st memo = .error err := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 (allocationFailure C0 err))
+    (.hoist (.newArr (.named "bool") (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"])))
+      sc st memo = _
+  rw [step_correspondence, modifiedKnotF_allocationPath]
+  rfl
+
+/-- Successful path evaluation reaches the later, exact allocation-type refusal. -/
+example (P : SProg C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P))).hoistCall
+      (.newArr (.named "bool") (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"]))
+      sc st memo = .error "`new` of a value type" := by
+  change toKnot C0 (UncheckedPublicEntryV2.step C0 (fromKnot C0 (observer P)))
+    (.hoist (.newArr (.named "bool") (fieldPathExpr (.call "sizeLeaf" [.num 7]) ["length"])))
+      sc st memo = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_allocationPath]
+  simp only [allocationPathAction, fieldPathAction, fieldWithBase, observer, request,
+    allocationWithSize, elabNewTy, boolType, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, ReaderT.pure, StateT.pure, Except.pure, RawExpr.hasIndex, RawExpr.any,
+    Bool.false_or, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+  rfl
+end AllocationPath
+
+/-- Actual step inherits the constructed allocation bound without a child invariant. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (T : RawTy) (fs : List String) (f : String) (args : List RawExpr) (sc : ElabScope) :
+    OutputBound C (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc
+      ((UncheckedPublicEntryV2.step C k).hoistCall (.newArr T (fieldPathExpr (.call f args) fs)) sc) := by
+  change OutputBound C _ sc (toKnot C (UncheckedPublicEntryV2.step C k)
+    (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc)
+  rw [step_correspondence, modifiedKnotF_allocationPathCertified]
+  exact (allocationPathCertified C T fs f args sc (fun i scope _ => toKnot C k i scope)).property
+
+namespace ModeCertified
+private def failure (C : Contract) (err : String) : CertifiedKnot (OutputBound C) :=
+  fun i _ => by
+    refine ⟨fun _ _ => .error err, ?_⟩
+    cases i <;> try trivial
+    intro _ st memo out nextState nextMemo run
+    cases run
+
+/-- The selected child error survives certificate erasure and actual step routing. -/
+theorem checkedChildError [FreshNames] (C : Contract) (o : OFMode) (err : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) (failure C err)))).statement
+      (.checked o [.eval [.num 0]]) {sc with overflow := none} st memo = .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) (failure C err))))
+    (.stmt (.checked o [.eval [.num 0]])) _ _ _ = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_checkedCertified]
+  rfl
+
+/-- Conflicting modes refuse before any arbitrary certified child action. -/
+theorem checkedModeRefusal [FreshNames] (C : Contract) (k : CertifiedKnot (OutputBound C))
+    (ss : List RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) k))).statement
+      (.checked .checking ss) {sc with overflow := some .ignoring} st memo =
+    .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) k)))
+    (.stmt (.checked .checking ss)) _ _ _ = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_checkedCertified]
+  rfl
+/-- Actual preprocessing refusal precedes every arbitrary certified callback. -/
+theorem uncheckedPreprocessRefusal [FreshNames] (C : Contract) (k : CertifiedKnot (OutputBound C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) k))).statement
+      (.unchecked [.checked .checking []]) sc st memo =
+    .error "`checked { … }` inside `unchecked { … }`: its operations wrap there" := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) k)))
+    (.stmt (.unchecked [.checked .checking []])) _ _ _ = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_uncheckedCertified]
+  unfold uncheckedCertified uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.checked .checking []] <;>
+    simp only [uncheckStmts] at run <;> cases run <;> rfl
+
+/-- After real preprocessing, a certified child still returns its exact error. -/
+theorem uncheckedChildError [FreshNames] (C : Contract) (err : String) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) (failure C err)))).statement
+      (.unchecked [.eval [.num 0]]) sc st memo = .error err := by
+  change toKnot C (UncheckedPublicEntryV2.step C (fromKnot C (erase (OutputBound C) (failure C err))))
+    (.stmt (.unchecked [.eval [.num 0]])) _ _ _ = _
+  rw [step_correspondence, toKnot_fromKnot, modifiedKnotF_uncheckedCertified]
+  unfold uncheckedCertified uncheckedBranchAction uncheckedActionWith
+  dsimp only
+  cases run : uncheckStmts [.eval [.num 0]] <;>
+    simp only [uncheckStmts, RawExpr.uncheck] at run <;> cases run <;> rfl
+end ModeCertified
+
+/-- Certified terminal routing retains exact reason bytes and both mutable layers. -/
+theorem terminalCertifiedReason [FreshNames] (C : Contract)
+    (k : UncheckedPublicEntryV2.Callbacks C) (message : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (UncheckedPublicEntryV2.step C k).statement (.revertMsg message) sc st memo =
+      .ok (([.of (ECtx.toNCtx st.1)
+        (if sc.selfFrame || sc.retainFailureData then
+          .revertData [.bytes (Semantics.encodeError message.toUTF8.toList)]
+        else .revert)], st), memo) := by
+  change toKnot C (UncheckedPublicEntryV2.step C k)
+    (.stmt (TerminalStatement.revertMsg message).raw) sc st memo = _
+  rw [step_correspondence, modifiedKnotF_terminalCertified]
+  change terminalStatementAction C (.revertMsg message) sc st memo = _
+  simp only [terminalStatementAction, read, readThe, MonadReaderOf.read,
+    ReaderT.read, bind, ReaderT.bind, StateT.bind, Except.bind,
+    pure, StateT.pure, Except.pure]
+  cases sc.selfFrame || sc.retainFailureData <;> rfl
 
 end Solidity.ModifiedCallbackClosureV2.Controls
