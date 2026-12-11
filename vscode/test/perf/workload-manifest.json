@@ -3,9 +3,29 @@
   "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
   "fragments": [
     {
+      "family": "Algorithms",
+      "path": "workload-corpus/Algorithms.json",
+      "sha256": "822c8e4d23d38df87925dd353b28863284e8ecad8df9cf0355ab7a076bfa182e"
+    },
+    {
+      "family": "Bytes",
+      "path": "workload-corpus/Bytes.json",
+      "sha256": "0a3e7d3db378ecae848c208422826522062f83f4bd747d972001358cedfea2fa"
+    },
+    {
       "family": "Inheritance",
       "path": "workload-corpus/Inheritance.json",
       "sha256": "b735f87663efb648c4f8ab1f93f1c68217b5d0ba0ed0f61a7f03722e8e6ed200"
+    },
+    {
+      "family": "MathLib",
+      "path": "workload-corpus/MathLib.json",
+      "sha256": "c12f784812c5f808bdc7e5b5efc2bb89ad9809d5bc318d8c198453022b1d4f01"
+    },
+    {
+      "family": "MemoryAlgorithms",
+      "path": "workload-corpus/MemoryAlgorithms.json",
+      "sha256": "bea87937d7efce78cadf92b340e50824873c893fd73dd00e68afc4b4ade1a14c"
     },
     {
       "family": "Root",
