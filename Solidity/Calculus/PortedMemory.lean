@@ -8,8 +8,7 @@ import Solidity.Calculus.SoundMem
 `solidityProgramRules.key` as architectural: the strategy (`Stmt.step`) never
 fires them: for four, a memory path is a source as it stands (`mpath`) and a
 value read is captured by the write rules' own capture; the fifth is made by
-the elaborator (below).  They are rules all the same.  This module states the four the scoped syntax can write as lines
-of a judgement of their own, `PortedMemoryTaclet C k m s p`, read as
+the elaborator (below).  They are rules all the same.  This module states them as lines of a judgement of their own, `PortedMemoryTaclet C k m s p`, read as
 `Calculus/Rules.lean` reads its table, and proves each sound over the typed
 state (`PortedMemoryTaclet.sound`): the premise's run is the statement's, the
 fresh local popped (`Premise.Runs`).  `Stmt.step` is untouched, so no rule
@@ -22,7 +21,7 @@ apart.
 | `memoryIndexRead_unfold_rightSndResult` | likewise |
 | `memoryFieldWriteCaptureSrc` | `memoryFieldWriteCaptureSrc` |
 | `memoryIndexWriteMemRefRhsCapture` | `memoryIndexWriteMemRefRhsCapture` |
-| `memoryIndexWriteStorageRefRhsCapture` | not stated: see below |
+| `memoryIndexWriteStorageRefRhsCapture` | on the hoisted form: see below |
 
 ## Where a line differs from solkey's
 
@@ -45,10 +44,19 @@ apart.
 
 Its `\find`, `mv1[ie] = src;` with `src` a storage reference, is not a
 statement of the scoped syntax: a memory target takes an `MSrc`, a value or
-a memory path.  The elaborator makes the taclet's `\replacewith` of it
-(`hoistAssignPartsWith`, `Syntax/Elab/Stmt.lean`), so there is no redex for a
-rule to rewrite.  Stating it needs a statement form for the redex, which is
-a change to `Syntax/Scoped.lean` and the run.
+a memory path, so the source-level redex has no counterpart in the
+semantics.  The elaborator hoists it (`hoistAssignPartsWith`,
+`Syntax/Elab/Stmt.lean`): the statement is read as
+`T memory mv = src; mv1[ie] = mv;`, the taclet's `\replacewith`.  The rule is
+therefore stated on that hoisted form, by hand: its `\find` is the hoisted
+pair as a block, `{ T memory mv = src; mv₁[ie] = mv; }`, and its premise the
+pair in the open, the fresh `mv` popped after it.  The schema variables are
+upstream's (`mv₁` any memory path, `ie` any expression, `src` a storage
+reference path, `mv` fresh); `src` is free of mappings (`hm`), as every copy
+into memory is.  It is derived from `Taclet.blockEmpty`, and the statements
+it leaves are the table's (`memoryStorageCopy`, then
+`memoryIndexWriteMemRef…`/`memoryIndexWriteCopy`).  Only its premise prints
+in `dl`; the `dl` grammar has no block `\find`.
 -/
 
 namespace Solidity
@@ -83,6 +91,18 @@ inductive PortedMemoryTaclet (C : Contract) (k : Nat) :
       dl[PortedMemoryTaclet C k]{ ⟨[ mv₁.fld = nmp; ]⟩ ⇝ ⟨[ T memory mv = nmp; mv₁.fld = mv; ]⟩ }
   | memoryIndexWriteMemRefRhsCapture :
       dl[PortedMemoryTaclet C k]{ ⟨[ mv₁[ie] = nmp; ]⟩ ⇝ ⟨[ T memory mv = nmp; mv₁[ie] = mv; ]⟩ }
+  /-- Stated by hand, on the hoisted form: the `\\find` is the block the
+  elaborator makes of `mv₁[ie] = src;`, and the `dl` grammar has no block
+  `\\find` (as for `Taclet.blockEmpty`). -/
+  | memoryIndexWriteStorageRefRhsCapture {Γ : Ctx} {R R' : RefTy} {mk : ArrTy R (.ref R')}
+      {mv₁ : MPath C Γ (.ref R)} {ie : Val C Γ .uint} {src : SPath C Γ (.ref R')}
+      {hm : (Ty.ref R').mapFree = true} :
+      PortedMemoryTaclet C k m
+        (.block (.cons (.declMem R' (fmv k) (some (.copy src hm)) rfl hm)
+          (.cons (.assignMem (.index mk mv₁.up ie.up) (.ref (.var .here hm))) .nil)))
+        (.unfold (.cons (.declMem R' (fmv k) (some (.copy src hm)) rfl hm)
+          (.cons (.assignMem (.index mk mv₁.up ie.up) (.ref (.var .here hm))) .nil))
+          (.push .refl))
 
 variable {C : Contract} {Γ : Ctx} {m : Modality}
 
@@ -102,27 +122,30 @@ theorem sound_memRefSourceCapture (σ : State C Γ) {R : RefTy} (l : MLoc C Γ (
     simp only [TRun.assignMem, MSrc.mvalT, hh]
     exact TRes.Sim.refl _
 
-/-- **A ported taclet's premise runs as its statement does.**  For example
-`total = carol.age;` runs as `uint se = carol.age; total = se;`. -/
-theorem PortedMemoryTaclet.runs {k : Nat} {Γ' : Ctx} {s : Stmt C Γ Γ'} {p : Premise C Γ Γ'}
-    (d : PortedMemoryTaclet C k m s p) (σ : State C Γ) : Premise.Runs m s p σ := by
-  cases d with
-  | memoryFieldRead_unfold_rightSndResult => exact VHole.sound_capture σ (.store _) _ _
-  | memoryFieldRead_unfold_rightSndResultMemory => exact VHole.sound_capture σ (.mem _) _ _
-  | memoryIndexRead_unfold_rightSndResult => exact VHole.sound_capture σ (.store _) _ _
-  | memoryIndexRead_unfold_rightSndResultMemory => exact VHole.sound_capture σ (.mem _) _ _
-  | memoryFieldWriteCaptureSrc => exact sound_memRefSourceCapture σ (.field (.var _ _) _ _) _ _ _
-  | memoryIndexWriteMemRefRhsCapture =>
-    exact sound_memRefSourceCapture σ (.index _ (.var _ _) (.simple _)) _ _ _
-
 /-- **Every ported memory taclet is sound over the typed state**, in every
 typed state, at any fresh index, under either modality: where its premise
 holds in front of the rest of the program, the statement's modality does.
 For example what holds after `Account memory mv = david.account;
-carol.account = mv;` holds after `carol.account = david.account;`. -/
+carol.account = mv;` holds after `carol.account = david.account;`.  The
+captures are the table's own (`VHole.sound_capture`,
+`sound_memRefSourceCapture`); the hoisted block is `Taclet.blockEmpty`'s. -/
 theorem PortedMemoryTaclet.sound {k : Nat} {Γ' : Ctx} {s : Stmt C Γ Γ'} {p : Premise C Γ Γ'}
-    (d : PortedMemoryTaclet C k m s p) (σ : State C Γ) : Premise.Sound m s p σ :=
-  (d.runs σ).sound
+    (d : PortedMemoryTaclet C k m s p) (σ : State C Γ) : Premise.Sound m s p σ := by
+  cases d with
+  | memoryFieldRead_unfold_rightSndResult => exact (VHole.sound_capture σ (.store _) _ _).sound
+  | memoryFieldRead_unfold_rightSndResultMemory =>
+    exact (VHole.sound_capture σ (.mem _) _ _).sound
+  | memoryIndexRead_unfold_rightSndResult => exact (VHole.sound_capture σ (.store _) _ _).sound
+  | memoryIndexRead_unfold_rightSndResultMemory =>
+    exact (VHole.sound_capture σ (.mem _) _ _).sound
+  | memoryFieldWriteCaptureSrc =>
+    refine Premise.Runs.sound ?_
+    exact sound_memRefSourceCapture σ (.field (.var _ _) _ _) _ _ _
+  | memoryIndexWriteMemRefRhsCapture =>
+    refine Premise.Runs.sound ?_
+    exact sound_memRefSourceCapture σ (.index _ (.var _ _) (.simple _)) _ _ _
+  | memoryIndexWriteStorageRefRhsCapture =>
+    exact Stmt.sound k m _ _ (Taclet.blockEmpty (k := k)).toStep σ
 
 /-- info: 'Solidity.PortedMemoryTaclet.sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms PortedMemoryTaclet.sound

@@ -67,7 +67,19 @@ info: @PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture : ∀ {C : Contract} 
 -/
 #guard_msgs in #check @PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture
 
-/-- The side conditions the last two lines carry out of sight. -/
+/--
+info: @PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture : ∀ {C : Contract} {k : Nat} {m : Modality} {Γ : Ctx}
+  {R R' : RefTy} {mk : ArrTy R (Ty.ref R')} {mv₁ : MPath C Γ (Ty.ref R)} {ie : Val C Γ PrimTy.uint}
+  {src : SPath C Γ (Ty.ref R')} {hm : (Ty.ref R').mapFree = true},
+  PortedMemoryTaclet C k m
+    (Stmt.block
+      (Prog.cons (Stmt.declMem R' (fmv k) (some (MRhs.copy src hm)) ⋯ hm)
+        (Prog.cons (Stmt.assignMem (MLoc.index mk mv₁.up ie.up) (MSrc.ref (MPath.var Idx.here hm))) Prog.nil)))
+    (dl{ ⟨[ T memory mv = src; mv₁[ie] = mv; ]⟩ })
+-/
+#guard_msgs in #check @PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture
+
+/-- The side conditions the two write lines carry out of sight. -/
 example {C : Contract} {k : Nat} {m : Modality} {Γ : Ctx} {s : Name}
     {mv₁ : Idx Γ (.mem (.struct s))} {hmv₁ : (Ty.ref (.struct s)).mapFree = true} {fld : Name}
     {R : RefTy} {hfld : C.fieldType s fld = some (.ref R)} {nmp : MPath C Γ (.ref R)}
@@ -155,6 +167,31 @@ theorem memoryIndexWriteMemRefRhsCapture
         where Account[] memory accounts, Person memory david }) := by
   intro σ h v₁ v₂
   exact PortedMemoryTaclet.sound (k := 1) .memoryIndexWriteMemRefRhsCapture _ .nil .nil _ (h v₁ v₂)
+
+/-- `Account memory mv1 = alice.account; accounts[2] = mv1;` under the memory
+array `accounts`: what the elaborator makes of `accounts[2] = alice.account;`. -/
+abbrev hoisted : Prog Ported [.mem (.array (.ref (.struct "Account")))]
+    [.mem (.struct "Account"), .mem (.array (.ref (.struct "Account")))] :=
+  .cons (.declMem (.struct "Account") (fmv 1)
+      (some (.copy (.loc (.field (.loc (.root "alice" rfl)) "account" rfl)) rfl)) rfl rfl)
+    (.cons (.assignMem (.index .dyn (.var (.there .here) rfl) (.simple (.lit 2 rfl)))
+      (.ref (.var .here rfl))) .nil)
+
+/-- `accounts[2] = alice.account;`, a storage reference into a memory element,
+on its hoisted form: the block of the copy and the write leads to the two in
+the open, the fresh `mv1` popped after them.  The surface notation flattens a
+block, so the two lines are written as terms. -/
+theorem memoryIndexWriteStorageRefRhsCapture
+    (φ : Fml Ported [.mem (.array (.ref (.struct "Account")))]) :
+    Fml.Leads (.modal m (.cons (.block hoisted) .nil) .nil φ)
+      (.modal m hoisted (.pop .capture (.push .refl) (.seq .nil .nil)) φ) := fun σ h =>
+  PortedMemoryTaclet.sound (k := 1)
+    (.memoryIndexWriteStorageRefRhsCapture (C := Ported) (m := m)
+      (R := .array (.ref (.struct "Account"))) (R' := .struct "Account") (mk := .dyn)
+      (mv₁ := .var .here rfl)
+      (ie := .simple (.lit 2 rfl))
+      (src := .loc (.field (.loc (.root "alice" rfl)) "account" rfl)) (hm := rfl))
+    σ .nil .nil φ h
 
 /-- info: 'Solidity.Examples.Calculus.PortedMemory.memoryFieldWriteCaptureSrc' depends on axioms: [propext,
  Classical.choice,
