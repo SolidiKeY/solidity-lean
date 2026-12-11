@@ -45,7 +45,7 @@ function fixture(t){
     return e;
   };
   const reconstructed=entry(prefix+'A.lean','reconstructed','fixtures/A.sol','pragma solidity 0.8.34; contract A {}\n');
-  const unresolved=entry(prefix+'Algorithms/LeafKit.lean','unresolved',null,null);
+  const unresolved=entry(prefix+'Algorithms/LeafKit.lean','unresolved',null,null);unresolved.openQuestion='DP3-Q8';
   const remote=entry(prefix+'Coin.lean','pinned-source','fixtures/Coin.sol',sourceBytes);
   remote.source={repository,revision:remoteRevision,path:remotePath,sha256:sha256(sourceBytes),url,trackedCandidate:{repository,revision:snapshotRevision,path:snapshotPath,sha256:sha256(sourceBytes),trackedPath:'tests/migration/solkey/'+snapshotPath,snapshotManifestSha256:snapshotHash}};
   remote.provenance=[{kind:'historical-citation',url,revision:remoteRevision,path:remotePath,sha256:sha256(sourceBytes),snapshotByteIdentity:true}];
@@ -169,6 +169,30 @@ test('unresolved inputs cannot be silently assigned synthetic physical workloads
 test('committed corpus provenance matches frozen and working source bytes',()=>{
   const manifest=loadManifest(__dirname);
   validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
+});
+test('an unresolved input must cite its open question and a resolved one must not',t=>{
+  const f=fixture(t);
+  assert.deepEqual(f.check().openObligations,[{input:f.unresolved.input,openQuestion:'DP3-Q8'}]);
+  for(const value of [undefined,null,'','q8','DP3','see DP3-Q8',7]){
+    const m=structuredClone(f.manifest);
+    if(value===undefined)delete m.inputs[1].openQuestion;else m.inputs[1].openQuestion=value;
+    assert.throws(()=>f.check(m),/must cite its open question/);
+  }
+  for(const at of [0,2,3]){
+    const m=structuredClone(f.manifest);m.inputs[at].openQuestion='DP3-Q8';
+    assert.throws(()=>f.check(m),/Only an unresolved input cites an open question/);
+  }
+});
+// The two inputs with no physical workload stay open obligations of the original
+// 153-input assignment until their recorded questions are answered.
+test('committed corpus keeps exactly LeafKit and Syntax unresolved, each citing its question',()=>{
+  const manifest=loadManifest(__dirname),result=validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
+  assert.equal(result.inputs,153);assert.equal(result.physicalFixtures,151);
+  assert.deepEqual(result.openObligations,[
+    {input:prefix+'Algorithms/LeafKit.lean',openQuestion:'DP3-Q8'},
+    {input:prefix+'Syntax.lean',openQuestion:'DP3-Q9-SYNTAX'}]);
+  assert.deepEqual(manifest.inputs.filter(e=>e.kind==='unresolved'||e.fixture===null).map(e=>e.input),result.openObligations.map(o=>o.input));
+  assert.equal(result.originalCoverageComplete,false);assert.throws(()=>requireOriginals(result),/UNVERIFIABLE/);
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{

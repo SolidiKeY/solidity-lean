@@ -259,3 +259,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/PortedMemory.lean` | [tp1-port-memory-taclets.md](calculus.d/tp1-port-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [tp1-port-memory-taclets.md](calculus.d/tp1-port-memory-taclets.md) |  |
+| `Calculus/PortedStorage.lean` | [tp2-port-storage-taclets.md](calculus.d/tp2-port-storage-taclets.md) |  |
+| `Calculus/PortedStorage/Print.lean` | [tp2-port-storage-taclets.md](calculus.d/tp2-port-storage-taclets.md) |  |
