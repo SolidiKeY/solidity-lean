@@ -181,7 +181,13 @@ test('an unresolved input must cite its open question and a resolved one must no
   for(const at of [0,2,3]){
     const m=structuredClone(f.manifest);m.inputs[at].openQuestion='DP3-Q8';
     assert.throws(()=>f.check(m),/Only an unresolved input cites an open question/);
+    const answered=structuredClone(f.manifest);answered.inputs[at].recordedAnswer='Accepted.';
+    assert.throws(()=>f.check(answered),/Only an unresolved input cites an open question/);
   }
+  // A recorded answer is text only: it cannot resolve the entry or stand in for a fixture.
+  const answered=structuredClone(f.manifest);answered.inputs[1].recordedAnswer='Needs an authentic input.';
+  const result=f.check(answered);assert.equal(result.physicalFixtures,3);assert.equal(result.openObligations.length,1);
+  for(const value of ['',null,7]){const m=structuredClone(answered);m.inputs[1].recordedAnswer=value;assert.throws(()=>f.check(m),/Recorded answer/);}
 });
 // The two inputs with no physical workload stay open obligations of the original
 // 153-input assignment until their recorded questions are answered.
@@ -193,6 +199,10 @@ test('committed corpus keeps exactly LeafKit and Syntax unresolved, each citing 
     {input:prefix+'Syntax.lean',openQuestion:'DP3-Q9-SYNTAX'}]);
   assert.deepEqual(manifest.inputs.filter(e=>e.kind==='unresolved'||e.fixture===null).map(e=>e.input),result.openObligations.map(o=>o.input));
   assert.equal(result.originalCoverageComplete,false);assert.throws(()=>requireOriginals(result),/UNVERIFIABLE/);
+  // Both answers require an authentic physical input that has not been supplied.
+  const answers=Object.fromEntries(manifest.inputs.filter(e=>e.kind==='unresolved').map(e=>[e.openQuestion,e.recordedAnswer]));
+  assert.match(answers['DP3-Q8'],/^H9821 .*authentic physical Solidity input.*stays unfinished/);
+  assert.match(answers['DP3-Q9-SYNTAX'],/^H9841 .*intentionally rejected.*stays unfinished/);
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
