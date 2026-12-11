@@ -931,6 +931,7 @@ import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModelWidthV2
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
+import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
