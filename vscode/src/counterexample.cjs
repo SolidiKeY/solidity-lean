@@ -76,4 +76,58 @@ function counterexampleDetail(row) {
   ];
   return `\n${lines.join('\n')}`;
 }
-module.exports = { validateCounterexample, counterexampleDetail, escapedText };
+// Split only at the current nesting level of the backend's fmtFoldShadow text.
+function split(text, delimiter, keepEmpty = false) {
+  const result = []; let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if ('[{'.includes(text[i])) depth++;
+    if (']}'.includes(text[i])) depth--;
+    if (depth < 0) return [text];
+    if (!depth && text[i] === delimiter) {result.push(text.slice(start, i).trim()); start = i + 1;}
+  }
+  if (depth) return [text];
+  result.push(text.slice(start).trim()); return keepEmpty ? result : result.filter(Boolean);
+}
+// Storage is printed as `name = value; ...`; anything else stays one opaque value.
+function storageEntries(text) {
+  return split(text, ';').flatMap(entry => {
+    const match = /^([A-Za-z_$][\w$]*) = (.+)$/s.exec(entry);
+    return match ? [[match[1], match[2]]] : [];
+  });
+}
+// counterExampleDepth bounds how many nested array/struct levels are shown;
+// deeper levels are elided as `[…]` or `{…}`, never silently dropped.
+function limitDepth(text, depth) {
+  let out = '', level = 0;
+  for (const character of text) {
+    if ('[{'.includes(character)) {level++; if (level === depth + 1) out += character + '…'; if (level > depth) continue;}
+    else if (']}'.includes(character)) {const inside = level > depth; level--; if (inside && level !== depth) continue; out += character; continue;}
+    else if (level > depth) continue;
+    out += character;
+  }
+  return out;
+}
+const DEFAULT_DEPTH = 5;
+// Dafny's dafny/counterExample result shape: one item per refuted obligation of
+// the latest verification, {position, variables: {name: value}}. Only evidence
+// that passes validateCounterexample is shown; rows without it are skipped.
+function counterExampleItems(report, {depth = DEFAULT_DEPTH} = {}) {
+  if (!Number.isSafeInteger(depth) || depth < 0) throw new Error('Invalid counterexample depth');
+  const items = [];
+  for (const row of report?.results || []) {
+    if (row?.status !== 'refuted' || !Object.prototype.hasOwnProperty.call(row, 'counterexample')) continue;
+    try {validateCounterexample(row);} catch {continue;}
+    const m = row.counterexample, variables = {}, set = (name, value) => {variables[escapedText(name)] = escapedText(limitDepth(String(value), depth));};
+    for (const a of m.arguments) set(`${a.sourceName || a.modelName}:${a.sourceType || a.type}`, a.value);
+    set('msg.sender', m.transaction.msgSender); set('msg.value', m.transaction.msgValue);
+    set('block.timestamp', m.transaction.timestamp); set('address(this)', m.transaction.selfAddress);
+    set('initialBalance', m.initialBalance);
+    const storage = storageEntries(m.initialStorage);
+    if (storage.length) for (const [name, value] of storage) set(name, value); else set('initialStorage', m.initialStorage);
+    for (const {address, amount} of m.initialLedger) set(`ledger[${address}]`, amount);
+    const range = row.range, valid = p => Number.isSafeInteger(p?.line) && p.line >= 0 && Number.isSafeInteger(p?.character) && p.character >= 0;
+    items.push({position: valid(range?.start) ? {line: range.start.line, character: range.start.character} : {line: 0, character: 0}, variables});
+  }
+  return items;
+}
+module.exports = { validateCounterexample, counterexampleDetail, escapedText, split, storageEntries, limitDepth, counterExampleItems, DEFAULT_DEPTH };
