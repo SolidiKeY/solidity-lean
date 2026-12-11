@@ -333,8 +333,9 @@ reference with `narrowWholeUse?`, which reads reference positions from `C.funs`
 and not from `C.ctor`. Here each reference argument must instead match its
 constructor parameter's narrow shape (`shapeCheck` under `d.widths`), each other
 argument keeps the `narrowWholeUse?` refusal, and every argument is a parameter
-name, so no hoisting or narrowing applies; then the existing `elabCtor`, with all
-its later shape, location, arity and top-level checks. No existing body changes. -/
+name (`narrowPure` leaves it unchanged); then the ordinary `hoistStmt` captures and
+the existing `elabCtor`, with all its later shape, location, arity and top-level
+checks, as `elabStmtPWith` continues. No existing body changes. -/
 private def ctorCallV2 (d : FunDecl) (args : List RawExpr) : ElabM (SProg C) := do
   let Γ ← ctx
   unless d.params.length == args.length do throw "U01 constructor argument arity mismatch"
@@ -344,10 +345,12 @@ private def ctorCallV2 (d : FunDecl) (args : List RawExpr) : ElabM (SProg C) := 
     | .ref _ => ElabM.lift (shapeCheck C Γ (shapeUnder d.widths n) a)
     | _ => if let some w := narrowWholeUse? C Γ a then
         throw s!"{w.toStr} has a narrow element, key or value used whole"
-  elabCtor C args
+  let (P, s) ← hoistStmt (C := C) (.call (.name "constructor") args)
+  let .call (.name "constructor") args := s | throw "U01 constructor call changed by hoisting"
+  pure (P ++ (← elabCtor C args))
 
 /-- `reconstructCall` through `ctorCallV2`: the same unchanged constructor call,
-parameter context, metadata checks and fresh numbering as `elabProgAtS.go`
+parameter context, metadata checks, initial fresh index and capture hoisting as `elabProgAtS.go`
 (`source := true`) gives one statement. -/
 def reconstructCallV2 (C : Contract) (f : SolcFun) : Except String (Blk C Inputs) := do
   let some d := C.ctor | throw "U01 imported constructor is missing"
