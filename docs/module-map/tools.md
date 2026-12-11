@@ -50,6 +50,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Site/Playground.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/Playground/Examples.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
+| `Site/Playground/Refuses.lean` | [pg-playground-refuses.md](tools.d/pg-playground-refuses.md) |  |
+| `Examples/Site/Playground/Refuses.lean` | [pg-playground-refuses.md](tools.d/pg-playground-refuses.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |

@@ -1,0 +1,2 @@
+| `Site/Playground/Refuses.lean` | `refuses_all`: `DirectRuntime.check` fails on a contract the shared decoder rejects, and gives every public or external entry outside `Admitted` one row with its identity whose status is `unsupported` or `skipped` (third conjunct of `Solidity.Goals.playground`). |
+| `Examples/Site/Playground/Refuses.lean` | An interface the decoder rejects and a public constructor outside `Admitted`, with axiom pins for `refuses_all`. |
