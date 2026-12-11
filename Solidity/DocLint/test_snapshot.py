@@ -21,8 +21,8 @@ class SnapshotTests(unittest.TestCase):
         checker = Mock()
         checker.read_baseline.return_value = {"_candidate": policy}
         checker.candidate_report.return_value = {"rows": [
-            {"area": "A", "metric": "docs_lines", "numerator": 17, "denominator": 19, "enforced": True},
-            {"area": "new/G1😀", "metric": "comment_lines", "numerator": 1, "denominator": 2, "enforced": False},
+            {"area": "A", "metric": "docs_lines", "numerator": 17, "denominator": 19, "residual": "11/13", "enforced": True},
+            {"area": "new/G1😀", "metric": "comment_lines", "numerator": 1, "denominator": 2, "residual": "0", "enforced": False},
         ]}
         with patch.object(snapshot, "load_checker", return_value=checker):
             output = snapshot.render()

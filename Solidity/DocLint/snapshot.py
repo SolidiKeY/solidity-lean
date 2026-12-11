@@ -59,7 +59,7 @@ def render():
         entry = calibration["metrics"][metric] if calibration else None
         ratio = Fraction(entry["ratio"]) if entry else Fraction(0)
         margin = Fraction(entry["margin"]) if entry else Fraction(0)
-        residual = Fraction(policy["activation"]["residuals"].get(area, {}).get(metric, "0"))
+        residual = Fraction(row["residual"])
         enforced = "true" if row["enforced"] else "false"
         rows.append(f"  ⟨{lean_string(area)}, {lean_string(metric)}, {row['numerator']}, {row['denominator']}, "
                     f"{ratio.numerator}, {ratio.denominator}, {margin.numerator}, {margin.denominator}, "
