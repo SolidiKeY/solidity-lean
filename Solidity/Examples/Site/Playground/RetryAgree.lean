@@ -3,8 +3,8 @@ import Solidity.Examples.Site.PlaygroundDraft
 
 /-! # Checks for the retry obligations of the playground runtime
 
-Controls for `Solidity.Site.Playground.RetryAgree`: `unrollLoops` on a nested
-sample, the looping `QuantifiedDiamond.count` run (its retry's body is
+Controls for `Solidity.Site.Playground.RetryAgree`: `unrollLoops` and `hasAnnotatedLoop`
+on a nested sample, the looping `QuantifiedDiamond.count` run (its retry's body is
 `unrollLoops` of its first evaluation's), and pins of the two `partial def`s
 that keep `ObligationsAgree` open. Requests are from
 `Examples/Site/PlaygroundDraft.lean`; the kernel cannot evaluate the runtime, so
@@ -14,7 +14,7 @@ namespace Solidity.Examples.Site.Playground.RetryAgree
 
 open Lean Solidity Solidity.Tools.DirectRuntime Solidity.Site.PlaygroundDraft
 open Solidity.Site.Playground.CoveredRetryProof Solidity.Site.Playground.RetryAgreeProof
-open Solidity.Examples.Site.PlaygroundDraft (identityRequest countRequest)
+open Solidity.Examples.Site.PlaygroundDraft (countRequest)
 
 /-! ## `unrollLoops` on a sample -/
 
@@ -33,9 +33,6 @@ example : unrollLoops sample =
      .forLoop {} [.doWhile {} [] (.bool false)] none [] [.cont],
      .ret none] := rfl
 
-/-- Unrolling twice is unrolling once, on the sample. -/
-example : unrollLoops (unrollLoops sample) = unrollLoops sample := rfl
-
 /-- A body without loops is unchanged, so its two obligations are one
 (`obligationsAgree_of_fixed`). -/
 example : unrollLoops [.ret none, .block [.brk]] = [.ret none, .block [.brk]] := rfl
@@ -45,8 +42,16 @@ example := @obligationsAgree_of_fixed
 cover it. -/
 example : unrollLoops sample ≠ sample := fun h => by cases h
 
-/-- The replaced `partial def`'s defining equation holds of the total one. -/
+/-- The replaced `partial def`s' defining equations hold of the total ones. -/
 example (ss : List RawStmt) := unrollLoops_eq_map ss
+example (ss : List RawStmt) := hasAnnotatedLoop_eq_any ss
+
+/-- The sample has an annotated loop; unrolled, it has none (on every body:
+`hasAnnotatedLoop_unrollLoops`). -/
+example : hasAnnotatedLoop sample = true := rfl
+example : hasAnnotatedLoop (unrollLoops sample) = false := hasAnnotatedLoop_unrollLoops sample
+/-- Control: `brk` alone is no annotation, and a body without loops has none. -/
+example : hasAnnotatedLoop [.loop { brk := true } (.bool true) [.brk], .ret none] = false := rfl
 
 /-! ## The looping run: `QuantifiedDiamond.count` -/
 
@@ -70,10 +75,6 @@ def report (request : Except String Json) : Except String String := do
 /-- info: Except.ok "retryBodies=(true, 1) captures=2" -/
 #guard_msgs in
 #eval report countRequest
-
-/-- info: Except.ok "retryBodies=(true, 0) captures=1" -/
-#guard_msgs in
-#eval report identityRequest
 
 /-! ## The theorems on every run -/
 

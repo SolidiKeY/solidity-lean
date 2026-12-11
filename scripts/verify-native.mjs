@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {performance} from 'node:perf_hooks';
-import {solidityFiles, runTool, runSolidityTests} from './test-solidity.mjs';
+import {solidityFiles, runTool, runSolidityTests, withRunnerRecord, bytesIdentity} from './test-solidity.mjs';
 import {compileSnapshot,discoverSnapshot} from './verify-source.mjs';
 import {runExtended} from './verify-meta.mjs';
 import {sourceHash, sourceLocations, sourceWitness} from './source-locations.mjs';
@@ -90,7 +90,10 @@ export function decodeNative(text, requests) {
 }
 
 export function runNative(requests, options={}) {
-  return withTelemetryPhase('native-check', () => runNativeImpl(requests,options));
+  return withRunnerRecord('verify-native.runNative',()=>({inputs:[bytesIdentity('requests',Buffer.from(JSON.stringify(requests))),
+      {name:'native-build',path:join(options.directory??'','build.json'),sha256:(()=>{try{return sha(join(options.directory,'build.json'));}catch{return null;}})()}],
+    options:{...options,requestCount:requests.length}}),
+    () => withTelemetryPhase('native-check', () => runNativeImpl(requests,options)));
 }
 function runNativeImpl(requests, {directory,timeoutMs=300000}={}) {
   const before=nativeBuild(directory);
@@ -134,6 +137,11 @@ ${leanTelemetryFinish()}`);
 }
 
 export function fastReport(paths, options={}) {
+  return withRunnerRecord('verify-native.fastReport',()=>({inputs:solidityFiles(paths).map(path=>{
+      try{return {path,sha256:sha(path),bytes:readFileSync(path).length};}catch(error){return {path,sha256:null,bytes:null,error:error.code??error.message};}
+    }),options}),()=>fastReportImpl(paths,options));
+}
+function fastReportImpl(paths, options) {
   const files=solidityFiles(paths);
   if(!files.length) throw new Error('no Solidity files selected');
   const report={results:[],errors:[]};

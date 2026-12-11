@@ -60,15 +60,14 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : c
 
 example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreement (open)
 example := @checkWithGoals_retrySound_of_agree -- `Sound` discharged; agreement open
-/-! `RetrySound`'s premise (b) is about `unrollLoops d.body`. `unrollLoops` is a
-total definition the kernel unfolds (plan step `pg-playground-retry-agree`,
-`Site/Playground/RetryAgree.lean`); `hasAnnotatedLoop`, which only selects the
-retry, stays a `partial def`. -/
+/-! `RetrySound`'s premise (b) is about `unrollLoops d.body`. `unrollLoops` and
+`hasAnnotatedLoop`, which selects the retry, are total definitions the kernel
+unfolds (plan step `pg-playground-retry-agree`, H10038,
+`Site/Playground/RetryAgree.lean`). -/
 run_cmd do
-  unless (← getEnv).find? ``unrollLoops matches some (.defnInfo _) do
-    throwError "unrollLoops is not a definition: revisit Site/Playground/RetryAgree.lean"
-  unless (← getEnv).find? (runtimePrivate `hasAnnotatedLoop) matches some (.opaqueInfo _) do
-    throwError "hasAnnotatedLoop is no longer opaque: update this pin"
+  for n in [``unrollLoops, ``hasAnnotatedLoop] do
+    unless (← getEnv).find? n matches some (.defnInfo _) do
+      throwError "{n} is not a definition: revisit Site/Playground/RetryAgree.lean"
 
 /-- A decided row without its capture is not covered: coverage is not vacuous. -/
 example : ¬ Covered (Json.arr #[Solidity.Examples.Site.PlaygroundDraft.provedRow]) #[] :=
