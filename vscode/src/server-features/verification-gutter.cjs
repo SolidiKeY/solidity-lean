@@ -56,11 +56,13 @@ function symbols(doc) {
   }
   return out;
 }
-/** Reported outcome of a retained row: 'correct', 'error', or null when nothing was decided. */
+/** Reported outcome of a retained row: 'correct', 'error', or null when nothing was decided.
+ * Only a reported failure is an error; unknown, unsupported, skipped, not-run rows and a
+ * proof with an incomplete entry audit stay undecided. */
 function outcome(row) {
-  if (!row || row.status === 'ready') return null;
-  const kind = model.resultKind(row);
-  return kind === 'passed' ? 'correct' : kind === 'skipped' ? null : 'error';
+  if (!row) return null;
+  if (row.status === 'proved') return model.resultKind(row) === 'passed' ? 'correct' : null;
+  return ['refuted', 'error'].includes(row.status) ? 'error' : null;
 }
 /** The selection of the document's verification job, read from its cache key. */
 function jobSelection(doc) {
@@ -160,6 +162,11 @@ function create(server) {
     if (state.job && state.job !== doc.verifyJob && ['queued', 'running', 'complete'].includes(params.state)) {state.job = null; emit(methods.completed, {...identity, verified: false});}
     if (params.state === 'running' && verifying && doc.verifyJob && state.job !== doc.verifyJob) {state.job = doc.verifyJob; emit(methods.started, identity);}
     if (table) {
+      // Earlier outcomes follow a declaration by name; any change to the set or
+      // order of declarations drops them instead of guessing which is which.
+      const shape = table.map(symbol => symbol.key).join('\n');
+      if (state.shape !== undefined && state.shape !== shape) state.last.clear();
+      state.shape = shape;
       if (params.state === 'complete') {
         const live = new Set(table.map(symbol => symbol.key));
         for (const key of [...state.last.keys()]) if (!live.has(key)) state.last.delete(key);
@@ -233,8 +240,10 @@ function activeSymbols(doc) {
 }
 function register(server) {
   const feature = create(server);
-  server.onRequest(methods.verifySymbol, feature.verifySymbol);
-  server.onRequest(methods.cancelVerifySymbol, feature.cancelVerifySymbol);
+  try {
+    server.onRequest(methods.verifySymbol, feature.verifySymbol);
+    server.onRequest(methods.cancelVerifySymbol, feature.cancelVerifySymbol);
+  } catch (error) {feature.dispose(); throw error;}
   return feature;
 }
 module.exports = {register, create, methods, PublishedVerificationStatus, LineVerificationStatus, CompilationStatus, symbols, outcome, jobSelection, selected, phases, symbolStatus, perLineStatus, resolutionLines, symbolAt, selectionOf, activeSymbols, selectorKey};

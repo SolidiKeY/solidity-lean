@@ -36,7 +36,7 @@ function setup(t, testing = {}) {
   const open = (text = source, version = 1) => {const doc = service.open({uri, version, text}); clearTimeout(doc.timer); return doc;};
   const of = method => events.filter(event => event.method === method).map(event => event.params);
   const row = (doc, name, status, extra = {}) => {
-    const node = ast(doc.text).nodes[0].nodes.find(n => n.name === name);
+    const node = doc.index.nodes.find(n => n.nodeType === 'FunctionDefinition' && n.name === name);
     return {source: doc.path, sourceHash: hash(doc.text), contract: 'C', function: name, signature: name === 'g' ? 'g(uint256)' : name + '()', status, sourceId: node.id, range: doc.index.nodeRange(node), ...extra};
   };
   return {service, events, handlers, logs, uri, open, of, row, feature, root};
@@ -221,4 +221,50 @@ test('a job replaced by another closes its bracket before the next one starts', 
   release(); await assert.rejects(first); await e.service.docs.get(e.uri).verifyPromise; await settle();
   assert.deepEqual(bracket(), ['started', 'completed false', 'started', 'completed true']);
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Correct]);
+});
+
+test('only reported failures are errors; undecided rows stay stale and draw no error', async t => {
+  const e = setup(t, {verify: async () => {const doc = e.service.docs.get(e.uri); return {results: [e.row(doc, 'f', 'unsupported'), e.row(doc, 'g', 'proved', {preconditions: 'unknown'})], errors: []};}});
+  e.open();
+  await e.service.verify(e.uri, {});
+  assert.ok(e.service.docs.get(e.uri).report.results.every(row => row.range && row.range.start.line > 0), 'rows carry real ranges');
+  assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Stale]);
+  assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, new Array(9).fill(L.Nothing));
+  assert.equal(e.of(M.completed).at(-1).verified, false);
+  for (const status of ['pending', 'notRun', 'excluded', 'skipped', 'internal', 'ready']) assert.equal(gutter.outcome({status}), null, status);
+  assert.equal(gutter.outcome({status: 'refuted'}), 'error'); assert.equal(gutter.outcome({status: 'error'}), 'error'); assert.equal(gutter.outcome({status: 'proved', verification: 'direct'}), 'correct');
+});
+
+test('renamed or reordered declarations drop earlier outcomes instead of inheriting them', async t => {
+  const e = setup(t, {verify: async () => {const doc = e.service.docs.get(e.uri); return {results: [e.row(doc, 'f', 'proved'), e.row(doc, 'g', 'error')], errors: []};}});
+  e.open();
+  await e.service.verify(e.uri, {});
+  const text = source.replace('function f', 'function h').replace('function g', 'function f');
+  e.service.change({textDocument: {uri: e.uri, version: 2}, contentChanges: [{text}]});
+  const doc = e.service.docs.get(e.uri); clearTimeout(doc.timer);
+  await e.service.analyze(doc);
+  assert.deepEqual(e.of(M.gutter).at(-1), {uri: e.uri, version: 2, sourceHash: hash(text), perLineStatus: new Array(9).fill(L.Nothing)});
+});
+
+test('after one symbol is verified the other declarations keep their lens, and a running job shows Cancel', async t => {
+  const {forDocument} = require('../../../src/server-features/code-lens.cjs');
+  let release; const gate = new Promise(resolve => {release = resolve;}); let hold = false;
+  const e = setup(t, {verify: async task => {if (hold) await gate; return {results: [e.row(e.service.docs.get(e.uri), task.options.function, 'proved')], errors: []};}});
+  e.open();
+  const titles = () => forDocument(e.service, {textDocument: {uri: e.uri}}).map(value => [value.range.start.line, value.command.title]).sort((a, b) => a[0] - b[0]);
+  const verify = e.handlers.get(M.verifySymbol);
+  assert.equal(await verify({textDocument: {uri: e.uri}, position: position(1, 11)}, 1), true);
+  await e.service.docs.get(e.uri).verifyPromise; await settle();
+  assert.deepEqual(titles(), [[1, 'Verify'], [1, 'proved (time unavailable)'], [5, 'Verify']]);
+  hold = true;
+  assert.equal(await verify({textDocument: {uri: e.uri}, position: position(5, 11)}, 2), true);
+  await settle(); await settle();
+  assert.deepEqual(titles(), [[1, 'Verify'], [1, 'proved (time unavailable)'], [5, 'Cancel'], [5, 'verification in progress']]);
+  release(); await e.service.docs.get(e.uri).verifyPromise;
+});
+
+test('a method collision at registration leaves the service untouched', () => {
+  const service = {docs: new Map(), notify() {}}, original = service.notify;
+  assert.throws(() => gutter.register({service, notify() {}, onRequest() {throw new Error('Request already registered');}}), /already registered/);
+  assert.equal(service.notify, original);
 });
