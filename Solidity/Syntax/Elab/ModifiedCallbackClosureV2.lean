@@ -526,4 +526,140 @@ def blockCertified (C : Contract) (ss : List RawStmt) (sc : ElabScope)
       OutputBound C (.stmt (.block ss)) sc action} :=
   ⟨blockAction C ss sc (fun i scope h => (recur i scope h).val), trivial⟩
 
+/-- Fields are listed from the outermost field to the innermost. -/
+def fieldPathExpr (a : RawExpr) : List String → RawExpr
+  | [] => a
+  | f :: fs => .field (fieldPathExpr a fs) f
+
+/-- Structural field traversal retains each actual capture suffix. -/
+def fieldPathAction [FreshNames] (C : Contract) (base : ElabM (SProg C × RawExpr)) :
+    List String → ElabM (SProg C × RawExpr)
+  | [] => base
+  | f :: fs => fieldWithBase C f (fieldPathAction C base fs)
+
+/-- Structural field suffixes invoke the base at the original reader. -/
+theorem fieldPathAction_congr [FreshNames] (C : Contract)
+    (base other : ElabM (SProg C × RawExpr)) (fs : List String) (sc : ElabScope)
+    (h : base sc = other sc) : fieldPathAction C base fs sc = fieldPathAction C other fs sc := by
+  induction fs with
+  | nil => exact h
+  | cons f fs ih =>
+    simp only [fieldPathAction, fieldWithBase, bind, ReaderT.bind, ih]
+
+theorem fieldPathExpr_height (a : RawExpr) (fs : List String) :
+    ElabCallHeight.height (fieldPathExpr a fs) = ElabCallHeight.height a + fs.length := by
+  induction fs with
+  | nil => rfl
+  | cons f fs ih =>
+    simp only [fieldPathExpr, ElabCallHeight.height, List.length_cons, ih]
+    omega
+
+/-- Each structural field suffix preserves the derived child output bound. -/
+theorem fieldPathAction_height [FreshNames] (C : Contract) (a : RawExpr)
+    (base : ElabM (SProg C × RawExpr)) (fs : List String)
+    (bound : ElabControlProof.Obs base
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height a)) :
+    ElabControlProof.Obs (fieldPathAction C base fs)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (fieldPathExpr a fs)) := by
+  induction fs with
+  | nil => exact bound
+  | cons f fs ih => exact fieldWithBase_height C f (fieldPathExpr a fs) _ ih
+
+/-- A nonempty structural field path makes only its original leaf call request. -/
+def fieldPathCallAction [FreshNames] (C : Contract) (f : String) (fs : List String)
+    (g : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.hoist (fieldPathExpr (.call g args) (f :: fs))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (fieldPathExpr (.call g args) (f :: fs))) :=
+  fieldPathAction C (fun _ => recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by
+      rw [fieldPathExpr_height]; simp only [List.length_cons]; omega)))) (f :: fs) sc
+
+/-- The path certificate follows from the actual fixed-reader leaf certificate. -/
+def fieldPathCallCertified [FreshNames] (C : Contract) (f : String) (fs : List String)
+    (g : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.hoist (fieldPathExpr (.call g args) (f :: fs))) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i scope action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (fieldPathExpr (.call g args) (f :: fs))) //
+      OutputBound C (.hoist (fieldPathExpr (.call g args) (f :: fs))) sc action} := by
+  refine ⟨fieldPathCallAction C f fs g args sc (fun i scope h => (recur i scope h).val), ?_⟩
+  let child := recur (.hoist (.call g args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by
+      rw [fieldPathExpr_height]; simp only [List.length_cons]; omega)))
+  have result := fieldPathAction_height C (.call g args) (fun _ => child.val)
+    (f :: fs) child.property
+  intro _ st memo out st' memo' run
+  exact result sc st memo out st' memo' run
+
+/-- The allocation suffix invokes its size action at the unchanged reader. -/
+theorem allocationWithSize_congr [FreshNames] (C : Contract) (T : RawTy)
+    (size other : ElabM (SProg C × RawExpr)) (sc : ElabScope) (h : size sc = other sc) :
+    allocationWithSize C T size sc = allocationWithSize C T other sc := by
+  simp only [allocationWithSize, bind, ReaderT.bind, h]
+
+/-- Structural size fields execute before allocation; only the leaf call recurs. -/
+def allocationPathAction [FreshNames] (C : Contract) (T : RawTy) (fs : List String)
+    (f : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    Action (β := ElabV2.Call.Res C) (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) :=
+  allocationWithSize C T (fieldPathAction C (fun _ => recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by
+      simp only [ElabCallHeight.height]; rw [fieldPathExpr_height]
+      simp only [ElabCallHeight.height]; omega)))) fs) sc
+
+/-- Successful allocation constructs a name, regardless of the path output shape. -/
+def allocationPathCertified [FreshNames] (C : Contract) (T : RawTy) (fs : List String)
+    (f : String) (args : List RawExpr) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc) →
+      Action (β := ElabV2.Call.Res C) i) :
+    {action : Action (β := ElabV2.Call.Res C) (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) //
+      OutputBound C (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc action} := by
+  refine ⟨allocationPathAction C T fs f args sc recur, ?_⟩
+  let child := recur (.hoist (.call f args)) sc
+    (ElabV2.rank_hoist C sc (Or.inl (by
+      simp only [ElabCallHeight.height]; rw [fieldPathExpr_height]
+      simp only [ElabCallHeight.height]; omega)))
+  intro _ st memo out nextState nextMemo run
+  have height := allocationWithSize_height C T (fieldPathAction C (fun _ => child) fs)
+    sc st memo out nextState nextMemo run
+  rw [height]
+  exact ElabCallHeight.height_pos _
+
+/-- Certification retains the complete checked action, including mode refusal
+and wrapping. The statement predicate is exactly the existing trivial bound. -/
+def checkedCertified (C : Contract) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.stmt (.checked o ss)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i scope action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.stmt (.checked o ss)) //
+      OutputBound C (.stmt (.checked o ss)) sc action} :=
+  ⟨checkedAction C o ss sc (fun i scope h => (recur i scope h).val), trivial⟩
+
+/-- The upstream normalized-child action retains every effect when certified. -/
+def uncheckedCertified (C : Contract) (ss : List RawStmt) (sc : ElabScope)
+    (recur : (i : ElabV2.Call) → (scope : ElabScope) →
+      WellFoundedRelation.rel (ElabV2.rank C i scope)
+        (ElabV2.rank C (.stmt (.unchecked ss)) sc) →
+      {action : Action (β := ElabV2.Call.Res C) i // OutputBound C i scope action}) :
+    {action : Action (β := ElabV2.Call.Res C) (.stmt (.unchecked ss)) //
+      OutputBound C (.stmt (.unchecked ss)) sc action} :=
+  ⟨uncheckedBranchAction C ss sc (fun i scope h => (recur i scope h).val), trivial⟩
+
+/-- Terminal certification retains the reader-sensitive complete action. -/
+def terminalStatementCertified [FreshNames] (C : Contract)
+    (a : TerminalStatement) (sc : ElabScope) :
+    {action : Action (β := ElabV2.Call.Res C) (.stmt a.raw) //
+      OutputBound C (.stmt a.raw) sc action} :=
+  ⟨terminalStatementAction C a sc, trivial⟩
+
 end Solidity.ModifiedCallbackClosureV2

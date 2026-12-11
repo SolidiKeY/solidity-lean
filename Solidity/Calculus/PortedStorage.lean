@@ -12,8 +12,9 @@ before a `Stmt` exists (the elaborator's `hoist`; the importer's
 
 `Find` is those statement forms, intrinsically typed.  A form *is* the block
 of a lowered program (`Find.stmt`), so no semantics is added: its run is that
-block's typed run.  The two `pop;` programs follow the importer's declaration
-and are not checked against it.  `StorageTaclet` is the
+block's typed run.  `Examples/Calculus/PortedStorage.lean` checks four of
+the programs against `sol{ … }` by `rfl`; the two `pop;` programs follow the
+importer's declaration and are not checked against it.  `StorageTaclet` is the
 seven taclets over the forms, a judgement of its own (not a `Rule` of
 `Proves`): each is solkey's line, `dl[StorageTaclet C k]{ ⟨[ s; ]⟩ ⇝ p }`, read by
 this module's table of seven lines and printed by `PortedStorage/Print.lean`
@@ -32,7 +33,7 @@ storage copy), `v` has `sp`'s type, and the pushed element has a default
 rule is the box's only, a side condition the line does not show.  The lowered
 declaration reads the pointer, and an unset pointer reverts here (decision
 17'; solc rejects the program), which the diamond does not accept and `⟨[ ]⟩`
-does.
+does (`Examples/Calculus/PortedStorage.lean`, `discard_unset_refuted`).
 -/
 
 namespace Solidity

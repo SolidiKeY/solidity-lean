@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Calculus/PortedMemory.lean:Solidity.Examples.Calculus.PortedMemory.memoryFieldWriteCaptureSrc": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

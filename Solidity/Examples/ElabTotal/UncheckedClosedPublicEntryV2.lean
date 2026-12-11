@@ -84,6 +84,21 @@ theorem placed_at_record (D : Contract) (k : Callbacks D) (h : Closed D k) (Γ :
       pure ((program, (Γ,st.2)),mm)) :=
   h.placed (callbacks D k) Γ d a m n counter rd ra sc memo hd ha
 
+/-- At any fixed point of the indexed functional, the statement entry of the
+knot itself runs the doubly nested negation through two unchecked scopes. -/
+theorem knot_doubly_nested (D : Contract)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res D))
+    (fixed : ModifiedCallbackClosureV2.modifiedKnotF D K = K) (rc : ElabRec D)
+    (Γ : ECtx) (d a : String) (m n counter : Nat) (rd ra : List (String × Nat))
+    (sc : ElabScope) (memo : CallMemo)
+    (hd : Semantics.lookupBy d Γ = some (.val .int m rd))
+    (ha : Semantics.lookupBy a Γ = some (.val .int n ra)) :
+    K (.stmt (.unchecked [.unchecked [.assign (.name d) (.unop .neg (.name a))]]))
+      sc (Γ,counter) memo =
+    scopes 2 (produceRaw D rc n d a) sc (Γ,counter) memo :=
+  (Closed.of_knot D K fixed).nested rc Γ d a m n counter rd ra memo hd ha 1 sc
+
+#print axioms knot_doubly_nested
 #print axioms doubly_nested_exact
 #print axioms nested_preprocessing_error
 end Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
