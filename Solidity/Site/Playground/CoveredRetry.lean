@@ -40,8 +40,8 @@ open Elab Tactic Meta in
 scoped elab "rt_unfold " id:ident " at " h:ident : tactic => withMainContext do
   let n := runtimePrivate id.getId
   let fvar ← getFVarId h
-  let ty ← instantiateMVars (← fvar.getType)
-  let ty' ← deltaExpand ty (· == n)
+  unless (← getEnv).contains n do throwError "rt_unfold: unknown runtime declaration {n}"
+  let ty' ← deltaExpand (← instantiateMVars (← fvar.getType)) (· == n)
   liftMetaTactic1 fun g => g.replaceLocalDeclDefEq fvar ty'
 
 /-! ## Result shapes -/
