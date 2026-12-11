@@ -18,13 +18,13 @@ H9363) is stated with, and the consequences of its refusal conjunct.
   …) is built from `partial def`s, so even an empty contract does not reduce
   under `decide +kernel`. The goal is therefore not provable by `decide`/`rfl`.
 
-Mismatch between the site and the goal text (reported, not patched): the page
-shows `unsupported`, `pending`, `skipped` and `ready` rows alike as `unknown`,
-and a request the decoder refuses (`check` returns an error, `{"gap": …}`) as
-"Unknown: no function results returned." The three statuses
-proved / refuted / unsupported are distinct in the runtime's rows (`Status`) and
-in the reason text; the page now labels `unsupported` rows `unsupported`, so
-decision H9726's `UnsupportedLabelled` holds (`unsupported_labelled`). Decision H9727 routes the kernel-evaluation blocker to a
+Site labels: the page shows `pending`, `skipped` and `ready` rows alike as
+`unknown`, `unsupported` rows as `unsupported`, and a request the decoder
+refuses (`check` returns an error, `{"gap": …}`) as "Unknown: no function
+results returned." The three statuses proved / refuted / unsupported are
+distinct in the runtime's rows (`Status`), in the reason text and in the page's
+label, so decision H9726's `UnsupportedLabelled` holds (`unsupported_labelled`).
+Decision H9727 routes the kernel-evaluation blocker to a
 separate decoder-totalization step; the goal is unchanged by it. -/
 
 namespace Solidity.Site.Playground
