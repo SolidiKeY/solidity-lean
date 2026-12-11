@@ -45,6 +45,13 @@ function activate(context, {vscode, createStatusBarItem, onNotification, output}
     update();
   }
   onNotification(method, received);
+  // A cancelled document without a compilation has no Dafny status: drop the
+  // entry so a Parsing spinner cannot outlive the cancelled work.
+  onNotification('solidityLean/status', params => {
+    if (params?.state !== 'cancelled' || typeof params.uri !== 'string') return;
+    const previous = statuses.get(params.uri);
+    if (previous && params.version >= previous.version) {statuses.delete(params.uri); update();}
+  });
   // Hosts without one of these events (test doubles) simply miss that refresh.
   for (const subscription of [
     vscode.workspace.onDidCloseTextDocument?.(doc => {statuses.delete(doc.uri.toString()); update();}),

@@ -10,12 +10,18 @@
 //   error, phase compilation, solc ParserError -> ParsingFailed
 //   error, phase compilation, other   -> ResolutionFailed
 //   queued (verification admitted)    -> PreparingVerification
-// cancelled, running, complete and verification errors are not compilation
-// phases and emit nothing. solc parses and resolves in one step, so Resolving
-// is never sent: the next packet after Parsing is the outcome.
+//   running, complete, cancelled, verification error, while the document
+//   has a current compilation         -> ResolutionSucceeded (closes the
+//                                        PreparingVerification phase)
+// A cancelled document without a compilation has no Dafny status; the client
+// drops its entry on the core cancelled status instead. solc parses and
+// resolves in one step, so Resolving is never sent. An analysis that succeeds
+// without a core ready status (a recompile that keeps an earlier report)
+// still closes Parsing with ResolutionSucceeded.
 const method = 'dafny/compilation/status';
 
-function compilationStatus(state, extra = {}) {
+function compilationStatus(state, extra = {}, compiled = false) {
+  if (compiled && (['running', 'complete', 'cancelled'].includes(state) || state === 'error' && extra.phase !== 'compilation')) return {status: 'ResolutionSucceeded'};
   if (state === 'compiling') return {status: 'Parsing'};
   if (state === 'ready') return {status: 'ResolutionSucceeded'};
   if (state === 'queued') return {status: 'PreparingVerification'};
@@ -30,14 +36,34 @@ function register(server) {
   const service = server.service;
   if (!service || typeof service.status !== 'function') throw new Error('Compilation status needs the core document service');
   const original = service.status, own = Object.hasOwn(service, 'status');
+  const analyze = service.analyze, ownAnalyze = Object.hasOwn(service, 'analyze');
+  const last = new Map();
+  const send = (doc, packet) => {
+    const previous = last.get(doc.uri);
+    if (previous && previous.version === doc.version && previous.status === packet.status && previous.message === packet.message) return;
+    last.set(doc.uri, {version: doc.version, status: packet.status, message: packet.message});
+    server.notify(method, {uri: doc.uri, version: doc.version, ...packet});
+  };
   const status = function (doc, state, extra = {}) {
     const result = original.call(this, doc, state, extra);
-    const packet = doc && Number.isSafeInteger(doc.version) && typeof doc.uri === 'string' ? compilationStatus(state, extra) : null;
-    if (packet) server.notify(method, {uri: doc.uri, version: doc.version, ...packet});
+    if (!doc || !Number.isSafeInteger(doc.version) || typeof doc.uri !== 'string') return result;
+    const packet = compilationStatus(state, extra, !!doc.compiled && doc.index !== null && doc.index !== undefined);
+    if (packet) send(doc, packet);
+    else if (state === 'cancelled') last.delete(doc.uri);
     return result;
   };
-  // An own property shadows the prototype method on this service only.
+  const analyzed = function (doc, ...rest) {
+    const version = doc?.version, promise = analyze.call(this, doc, ...rest);
+    if (promise && typeof promise.then === 'function') promise.then(() => {
+      const previous = last.get(doc.uri);
+      if (this.docs?.get(doc.uri) === doc && doc.version === version && doc.compiled && previous?.version === version && previous.status === 'Parsing') send(doc, {status: 'ResolutionSucceeded'});
+    }, () => {});
+    return promise;
+  };
+  // Own properties shadow the prototype methods on this service only.
   service.status = status;
-  return {dispose() {if (service.status !== status) return; if (own) service.status = original; else delete service.status;}};
+  service.analyze = analyzed;
+  const restore = (name, wrapper, previous, wasOwn) => {if (service[name] !== wrapper) return; if (wasOwn) service[name] = previous; else delete service[name];};
+  return {dispose() {restore('status', status, original, own); restore('analyze', analyzed, analyze, ownAnalyze); last.clear();}};
 }
 module.exports = {register, compilationStatus, method};

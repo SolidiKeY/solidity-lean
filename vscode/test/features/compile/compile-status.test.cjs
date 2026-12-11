@@ -77,6 +77,24 @@ test('a real document service emits dafny/compilation/status after each core sta
   assert.ok(events.some(e => e.method === 'solidityLean/status' && e.params.version === 3 && e.params.state === 'ready'));
 });
 
+test('verification phases and a recompile that keeps a report close every spinner with ResolutionSucceeded', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'compile-status-close-')), events = [], p = peer(events);
+  const service = new SolidityService(p, root, {automaticVerification: 'never'}, {fingerprint: () => 'fixed', analyze: async doc => compiled(doc.text)});
+  const registry = await serverRegistry.register(p, service, shim(t, require.resolve('../../../src/server-features/compile-status.cjs')));
+  t.after(async () => {await registry.dispose(); await service.dispose(); fs.rmSync(root, {recursive: true, force: true});});
+  const uri = pathToFileURL(path.join(root, 'C.sol')).href, doc = service.open({uri, version: 1, text: 'contract C {}'});
+  clearTimeout(doc.timer);
+  await service.analyze(doc);
+  const statuses = () => events.filter(e => e.method === method).map(e => e.params.status);
+  for (const [state, extra] of [['queued'], ['running'], ['complete'], ['queued'], ['error', {phase: 'verification', message: 'x'}], ['queued'], ['cancelled']]) service.status(doc, state, extra);
+  assert.deepEqual(statuses(), ['Parsing', 'ResolutionSucceeded', 'PreparingVerification', 'ResolutionSucceeded', 'PreparingVerification', 'ResolutionSucceeded', 'PreparingVerification', 'ResolutionSucceeded']);
+  // A recompile that keeps an earlier report gets no core ready status.
+  doc.report = {results: []}; doc.compiled = null; doc.index = null;
+  await service.analyze(doc);
+  assert.deepEqual(statuses().slice(-2), ['Parsing', 'ResolutionSucceeded']);
+  assert.equal(events.filter(e => e.method === 'solidityLean/status').at(-1).params.state, 'compiling');
+});
+
 function host() {
   const listeners = {}, items = [], docs = [], commands = new Map(), output = [];
   const on = name => fn => {(listeners[name] ||= new Set()).add(fn); return {dispose: () => listeners[name].delete(fn)};};
@@ -124,6 +142,15 @@ test('status bar shows the active document compilation status and ignores stale,
   assert.equal(item.text, '$(book) Resolved (not verified)');
   h.service.emit(method, {uri: a.uri.toString(), version: 2, status: 'ParsingFailed', message: 'ParserError'});
   assert.equal(item.text, '$(error) Parsing Failed');
+  // A core cancelled status drops a Parsing entry that has no compilation.
+  h.service.emit(method, {uri: a.uri.toString(), version: 2, status: 'Parsing'});
+  assert.equal(item.text, '$(sync~spin) Parsing...');
+  h.service.emit('solidityLean/status', {uri: a.uri.toString(), version: 1, state: 'cancelled'});
+  assert.equal(item.visible, true, 'an older cancellation cannot drop the current status');
+  h.service.emit('solidityLean/status', {uri: a.uri.toString(), version: 2, state: 'cancelled'});
+  assert.equal(item.visible, false);
+  h.service.emit(method, {uri: a.uri.toString(), version: 2, status: 'ParsingFailed', message: 'ParserError'});
+  assert.equal(item.text, '$(error) Parsing Failed');
   // Closing drops the status; a late packet cannot revive it.
   a.isClosed = true; h.fire('close', a);
   assert.equal(item.visible, false);
@@ -138,6 +165,7 @@ test('status bar shows the active document compilation status and ignores stale,
   await registry.dispose();
   assert.equal(item.disposed, true);
   assert.equal(h.notifications.get(method).size, 0);
+  assert.equal(h.notifications.get('solidityLean/status').size, 0);
   for (const name of ['active', 'close', 'change']) assert.equal(h.listeners[name].size, 0, name);
 });
 
