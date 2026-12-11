@@ -524,6 +524,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Inventory.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NameTotal.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/NameTotal.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ReferenceElement.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/ReferenceElement.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarConversion.lean` | [w2e-capture-scalar-conversion.md](unchecked-arithmetic.d/w2e-capture-scalar-conversion.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | [w2e-capture.md](unchecked-arithmetic.d/w2e-capture.md) |  |

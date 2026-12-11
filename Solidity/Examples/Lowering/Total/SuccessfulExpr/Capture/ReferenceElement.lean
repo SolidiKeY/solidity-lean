@@ -1,0 +1,68 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
+/-! `uint8[2][]` in storage and memory: actual `a[0]` runs whose element is a fixed array,
+composed with the accepted Source declaration, and the row and root-width boundaries. -/
+namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
+open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+open Source
+private def C : Contract := { vars := [] }
+private def S : Source.Ctx := { env := ⟨[]⟩, scope := none, locals := [] }
+private def rows : List (String × Nat) := [("[][]", 8), ("[][]", 16), ("unused", 7)]
+private def es : ECtx := [("a", .alias (.array (.fixed .uint 2)) rows)]
+private def em : ECtx := [("a", .mem (.array (.fixed .uint 2)) rows)]
+private def e : RawExpr := .index (.name "a") (.num 0)
+private def u8 : STy := .int ⟨false, 8, by decide⟩
+private def pair : Syn .typeName :=
+  .array (.elem (.int false 8 (by decide))) (.some (.lit (.num (.dec 2 0 0))))
+private theorem leaf (loc : DataLoc) : ErasedWitness C S loc (.fixed (.named "uint8") 2)
+    (.fixed .uint 2) [("[]", 8)] pair (.array loc u8 (some 2)) :=
+  .fixed 2 rfl (.existing (.atom (.integer false 8 (by decide)) (.integer false 8 (by decide))
+    (scalar_atom_elab C (.integer false 8 (by decide)) (.integer false 8 (by decide)) rfl)))
+/-- `uint8[2] storage sp1 = a[0]` over `uint8[2][] storage a`: the actual run allocates `sp1`. -/
+theorem storage_run : ∃ prog, captureExpr C e { funs := [] } (es, 1) {} =
+    .ok (((prog, .name "sp1"),
+      (("sp1", .alias (.fixed .uint 2) (shapeUnder rows "[]")) :: es, 2)), {}) := by
+  unfold e es
+  rw [capture_alias_index_zero_eq C "a" (.fixed .uint 2)]
+  exact ⟨_, rfl⟩
+/-- `uint8[2] memory mv1 = a[0]` over `uint8[2][] memory a`. -/
+theorem memory_run : ∃ prog, captureExpr C e { funs := [] } (em, 1) {} =
+    .ok (((prog, .name "mv1"),
+      (("mv1", .mem (.fixed .uint 2) (shapeUnder rows "[]")) :: em, 2)), {}) := by
+  unfold e em
+  rw [capture_mem_index_zero_eq C "a" (.fixed .uint 2) rows [] _ 1 {} rfl]
+  exact ⟨_, rfl⟩
+/-- Source accepts `uint8[2] storage sp1 = a[0]`; the slot keeps the duplicate retained row. -/
+theorem fixed_storage : Accepted S
+    (("sp1", .alias (.fixed .uint 2) (shapeUnder rows "[]")) :: es)
+    [("a", .array .storage (.array .storage u8 (some 2)) none)] "sp1" pair (some .storage)
+    (headZero "a") (.array .storage u8 (some 2)) := by
+  obtain ⟨prog, run⟩ := storage_run
+  exact capture_reference_element_accepted C S [] "a" (leaf .storage) rfl rows [] (by decide)
+    .nil run
+/-- The same for `uint8[2][] a` in memory and in calldata. -/
+theorem fixed_memory (loc : DataLoc) (hl : loc = .memory ∨ loc = .calldata) : Accepted S
+    (("mv1", .mem (.fixed .uint 2) (shapeUnder rows "[]")) :: em)
+    [("a", .array loc (.array loc u8 (some 2)) none)] "mv1" pair (some loc)
+    (headZero "a") (.array loc u8 (some 2)) := by
+  obtain ⟨prog, run⟩ := memory_run
+  exact capture_mem_reference_element_accepted C S [] "a" loc hl (leaf loc) rfl rows []
+    (by decide) .nil run
+/-- The canonical rows of the fixed-array element have no width row at their own root. -/
+theorem root_absent : Semantics.lookupBy "" [("[]", 8)] = none :=
+  (leaf .storage).reference_root_absent C
+/-- Input rows whose first element width differs are not aligned: the row premise is real. -/
+theorem width_required : ¬ RetainedRows (.array (.fixed .uint 2))
+    ([("[]", 8)].map fun (k, n) => ("[]" ++ k, n)) [("[][]", 16), ("[][]", 8)] := by decide
+/-- `uint8[3] memory y = a[0]` is not a self-declaration: another length does not convert. -/
+theorem length_target_refused : (STy.array .memory u8 (some 2)).implicit S.isBase S.mapFree
+    (.array .memory u8 (some 3)) = false := rfl
+open Lean Elab Command in
+run_elab do
+  for target in [``ErasedWitness.reference_root_absent, ``capture_reference_element_accepted,
+      ``capture_mem_reference_element_accepted] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
+end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement

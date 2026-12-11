@@ -1,0 +1,12 @@
+{
+ "Solidity/Calculus/PortedMemory.lean:Solidity.PortedMemoryTaclet.sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Calculus/PortedMemory.lean:Solidity.sound_memRefSourceCapture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
