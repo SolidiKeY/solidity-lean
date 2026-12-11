@@ -54,6 +54,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground/Examples.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
+| `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
+| `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Examples/Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated/Classification.lean` | [pr2-prose-classification-laws.md](tools.d/pr2-prose-classification-laws.md) |  |
