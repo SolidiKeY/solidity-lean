@@ -2547,6 +2547,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Primiti
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
@@ -4305,6 +4306,7 @@ import Solidity.Signature
 import Solidity.Site.Playground
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.Sound
 import Solidity.Site.Playground.Witnessed
 import Solidity.Site.PlaygroundDraft

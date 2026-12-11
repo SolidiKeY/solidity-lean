@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Site/Playground/Refuses.lean:Solidity.Site.Playground.RefusesProof.refuses_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
