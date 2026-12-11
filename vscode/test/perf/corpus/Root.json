@@ -272,11 +272,9 @@
     "input": "Solidity/Examples/Benchmark/Syntax.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "82a536b03567dedd51759eee43c8d31031dc6fee23de3882f7c303a3beb9b80c",
-    "fixture": null,
-    "fixtureSha256": null,
-    "kind": "unresolved",
-    "openQuestion": "DP3-Q9-SYNTAX",
-    "recordedAnswer": "H9841 (DP3-Q9-SYNTAX, option A): not accepted as having no single editor workload, and the rejected snippets are not omitted. Every original construct, including the intentionally rejected ones, needs a correspondence to physical Solidity input with retained negative/refusal coverage; none has been supplied, so the entry stays unfinished. No exclusion, fabricated input or synthetic fixture.",
+    "fixture": "fixtures/Syntax.sol",
+    "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+    "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
       "path": "Solidity/Examples/Benchmark/Syntax.lean",
@@ -288,7 +286,14 @@
         "text": "# What elaborates away\n\nThe benchmark's contracts (`Examples/Benchmark/`) are written with parts of\nSolidity that no statement holds: `sol{ \u2026 }` and `contract!{ \u2026 }` read them\nand leave the statements they stand for (`Syntax.lean`, \"What elaborates\naway\").  Each is pinned here by what it elaborates to, printed.\n\n* an ether or time unit on a literal is the literal times the unit;\n* address conversions retain their ABI kind and clean numeric inputs;\n* `emit E(a, b);` evaluates what of its arguments may revert or has an\n  effect, and drops the log; `event` and `error` declarations are dropped;\n* `require(c, \"msg\")`, `require(c, Err(a))` are `require(c)` (or a branch,\n  when evaluating `a` may revert); `revert Err(a);`, `revert(\"msg\");` are\n  `revert();`;\n* an enum member is its position, a `uint`;\n* a struct constructor `T(a, b)`, `T({b: y, a: x})` is a fresh memory object\n  written member by member, the arguments evaluated first, left to right;\n* a modifier is inlined around the body of the function that applies it;\n* a call with named arguments `f({q: b, p: a})` is `f(a, b)`, in the\n  parameters' order;\n* a `constructor` is the contract's constructor, which only a deployment\n  calls (`constructor(args);`), and `constant`, like `immutable`, is a\n  storage root, with its initializer run by the constructor."
       }
     ],
-    "transformations": [],
+    "transformations": [
+      "H9841 (DP3-Q9-SYNTAX, option A): every Solidity block of the input (each contract!{...}, sol{...} and sol[C]{...} outside Lean comments; 42 blocks) and every member of the Elaborates block is one construct of constructCorrespondence, copied verbatim from its input span; no construct text is edited, completed or omitted.",
+      "Each fixture is generated from input spans alone: a fixed comment header, pragma solidity 0.8.34 (reconstructed metadata selecting the existing benchmark compiler, not recovered original text), and per contract an envelope `contract <Name> { ... }` named by the input's definition, by the contract a sol[C] block names, by the module's InContract instance for a bare sol block, or Line<N> for a contract block no definition names.",
+      "A statement block is placed verbatim in a generated envelope `function line<N>() public { ... }` (N is its input line) inside the contract it is elaborated against; the function name, visibility and envelope are generated, not original text.",
+      "A statement block's context is verbatim input text only: the whole contract block it targets, or for Elaborates the members its statements reach by name (transitively). Elaborates itself is refused as a whole, so its members are separate constructs that tile the block.",
+      "The workload fixture holds exactly the constructs that the original elaborates and that solc 0.8.34 accepts on their own; every other construct keeps its own fixture under fixtures/Syntax/ with the compiler's exact expected errors (38 refusal fixtures). No visibility, struct declaration, conversion or other text is added to turn a refusal into an acceptance.",
+      "Lean declarations, expected printed elaborations, #guard_msgs expectations and proofs outside the Solidity blocks remain in the pinned input; each construct records whether the original elaborates it or refuses it, with the original's pinned error message."
+    ],
     "sourceCorrespondence": {
       "contractDefinitions": [
         {
@@ -328,12 +333,2412 @@
           "startLine": 256
         }
       ],
-      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes",
-      "unresolvedReason": "Mixed positive and negative elaboration corpus: nine named Contract definitions, standalone sol blocks, and intentionally rejected contract snippets. Elaborates uses an imported Pair type and address/integer model coercions; MissingArg omits a modifier argument; CallsCtor calls constructor inside a function; BadInit initializes uint8 with 300. A single valid Solidity workload would require changing or omitting original negative cases. No partial subset is substituted for this input."
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
     },
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
-      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; the construct fixtures are verbatim local DSL text in generated envelopes and do not establish historical original-source equivalence. Frontend acceptance or refusal of a construct is a fact about that text under solc 0.8.34, not about the local elaboration."
+    },
+    "constructCorrespondence": {
+      "constructs": [
+        {
+          "id": "L34",
+          "form": "contract",
+          "contract": "Elaborates",
+          "start": {
+            "line": 34,
+            "character": 2
+          },
+          "end": {
+            "line": 47,
+            "character": 61
+          },
+          "text": "uint public total;\n  address payable public owner;\n  Pair pair;\n  Pair[] pairs;\n  enum Phase { Open, Closed }\n  Phase public phase;\n  event Paid(address indexed to, uint amount);\n  error TooLow(uint got, uint want);\n  modifier onlyOwner(uint who) { require(who == owner, \"not owner\"); _; }\n  modifier inPhase(Phase p) { if (phase != p) { revert TooLow(0, 1); }; _; }\n  modifier counted() { _; total += 1; }\n  function pay(uint who, uint v) external onlyOwner(who) inPhase(Phase.Open) counted {\n    total += v; emit Paid(who, v); }\n  function get() public view returns (uint) { return total; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 592,
+            "startLine": 8,
+            "endLine": 21
+          }
+        },
+        {
+          "id": "L34.34",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 34,
+            "character": 2
+          },
+          "end": {
+            "line": 34,
+            "character": 20
+          },
+          "text": "uint public total;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 18,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L34.35",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 35,
+            "character": 2
+          },
+          "end": {
+            "line": 35,
+            "character": 31
+          },
+          "text": "address payable public owner;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 405,
+            "byteLength": 29,
+            "startLine": 9,
+            "endLine": 9
+          }
+        },
+        {
+          "id": "L34.36",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 36,
+            "character": 2
+          },
+          "end": {
+            "line": 36,
+            "character": 12
+          },
+          "text": "Pair pair;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34Member36.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 10,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L34.37",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 37,
+            "character": 2
+          },
+          "end": {
+            "line": 37,
+            "character": 15
+          },
+          "text": "Pair[] pairs;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34Member37.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 13,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L34.38",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 38,
+            "character": 2
+          },
+          "end": {
+            "line": 38,
+            "character": 29
+          },
+          "text": "enum Phase { Open, Closed }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 437,
+            "byteLength": 27,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L34.39",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 39,
+            "character": 2
+          },
+          "end": {
+            "line": 39,
+            "character": 21
+          },
+          "text": "Phase public phase;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 467,
+            "byteLength": 19,
+            "startLine": 11,
+            "endLine": 11
+          }
+        },
+        {
+          "id": "L34.40",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 40,
+            "character": 2
+          },
+          "end": {
+            "line": 40,
+            "character": 46
+          },
+          "text": "event Paid(address indexed to, uint amount);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 489,
+            "byteLength": 44,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L34.41",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 41,
+            "character": 2
+          },
+          "end": {
+            "line": 41,
+            "character": 36
+          },
+          "text": "error TooLow(uint got, uint want);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 536,
+            "byteLength": 34,
+            "startLine": 13,
+            "endLine": 13
+          }
+        },
+        {
+          "id": "L34.42",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 42,
+            "character": 2
+          },
+          "end": {
+            "line": 42,
+            "character": 73
+          },
+          "text": "modifier onlyOwner(uint who) { require(who == owner, \"not owner\"); _; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34Member42.sol",
+          "fixtureSpan": {
+            "byteOffset": 416,
+            "byteLength": 71,
+            "startLine": 9,
+            "endLine": 9
+          }
+        },
+        {
+          "id": "L34.43",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 43,
+            "character": 2
+          },
+          "end": {
+            "line": 43,
+            "character": 76
+          },
+          "text": "modifier inPhase(Phase p) { if (phase != p) { revert TooLow(0, 1); }; _; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34Member43.sol",
+          "fixtureSpan": {
+            "byteOffset": 473,
+            "byteLength": 74,
+            "startLine": 11,
+            "endLine": 11
+          }
+        },
+        {
+          "id": "L34.44",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 44,
+            "character": 2
+          },
+          "end": {
+            "line": 44,
+            "character": 39
+          },
+          "text": "modifier counted() { _; total += 1; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 573,
+            "byteLength": 37,
+            "startLine": 14,
+            "endLine": 14
+          }
+        },
+        {
+          "id": "L34.45",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 45,
+            "character": 2
+          },
+          "end": {
+            "line": 46,
+            "character": 36
+          },
+          "text": "function pay(uint who, uint v) external onlyOwner(who) inPhase(Phase.Open) counted {\n    total += v; emit Paid(who, v); }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line34Member45.sol",
+          "fixtureSpan": {
+            "byteOffset": 764,
+            "byteLength": 121,
+            "startLine": 17,
+            "endLine": 18
+          }
+        },
+        {
+          "id": "L34.47",
+          "form": "member",
+          "parent": "L34",
+          "contract": "Elaborates",
+          "start": {
+            "line": 47,
+            "character": 2
+          },
+          "end": {
+            "line": 47,
+            "character": 61
+          },
+          "text": "function get() public view returns (uint) { return total; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 613,
+            "byteLength": 59,
+            "startLine": 15,
+            "endLine": 15
+          }
+        },
+        {
+          "id": "L55",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 55,
+            "character": 30
+          },
+          "end": {
+            "line": 55,
+            "character": 71
+          },
+          "text": "total = 2 ether + 3 days; total = 1 gwei;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 706,
+            "byteLength": 41,
+            "startLine": 17,
+            "endLine": 17
+          }
+        },
+        {
+          "id": "L60",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 60,
+            "character": 30
+          },
+          "end": {
+            "line": 60,
+            "character": 82
+          },
+          "text": "owner = payable(address(total)); owner = address(0);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line60.sol",
+          "fixtureSpan": {
+            "byteOffset": 468,
+            "byteLength": 52,
+            "startLine": 11,
+            "endLine": 11
+          }
+        },
+        {
+          "id": "L65",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 65,
+            "character": 30
+          },
+          "end": {
+            "line": 65,
+            "character": 52
+          },
+          "text": "owner = address(this);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line65.sol",
+          "fixtureSpan": {
+            "byteOffset": 447,
+            "byteLength": 22,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L72",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 72,
+            "character": 27
+          },
+          "end": {
+            "line": 72,
+            "character": 45
+          },
+          "text": "total = 1 parsecs;",
+          "original": {
+            "outcome": "refused",
+            "message": "error: a unit is one of wei gwei ether seconds minutes hours days weeks\n---\nerror: cannot evaluate code because 'sorryAx' uses 'sorry' and/or contains errors"
+          },
+          "fixture": "fixtures/Syntax/Line72.sol",
+          "fixtureSpan": {
+            "byteOffset": 436,
+            "byteLength": 18,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L78",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 78,
+            "character": 30
+          },
+          "end": {
+            "line": 78,
+            "character": 83
+          },
+          "text": "emit Paid(owner, total); emit Paid(owner, total + 1);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 785,
+            "byteLength": 53,
+            "startLine": 20,
+            "endLine": 20
+          }
+        },
+        {
+          "id": "L82",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 82,
+            "character": 30
+          },
+          "end": {
+            "line": 82,
+            "character": 56
+          },
+          "text": "emit Paid(owner, total++);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 876,
+            "byteLength": 26,
+            "startLine": 23,
+            "endLine": 23
+          }
+        },
+        {
+          "id": "L87",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 87,
+            "character": 30
+          },
+          "end": {
+            "line": 88,
+            "character": 38
+          },
+          "text": "require(total > 0, \"empty\"); require(total > 0, TooLow(total, 2));\n    revert TooLow(1, 2); revert(\"no\");",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 940,
+            "byteLength": 105,
+            "startLine": 26,
+            "endLine": 27
+          }
+        },
+        {
+          "id": "L93",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 93,
+            "character": 30
+          },
+          "end": {
+            "line": 93,
+            "character": 71
+          },
+          "text": "require(total > 0, TooLow(total + 1, 2));",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 1083,
+            "byteLength": 41,
+            "startLine": 30,
+            "endLine": 30
+          }
+        },
+        {
+          "id": "L99",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 99,
+            "character": 30
+          },
+          "end": {
+            "line": 99,
+            "character": 51
+          },
+          "text": "phase = Phase.Closed;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 1162,
+            "byteLength": 21,
+            "startLine": 33,
+            "endLine": 33
+          }
+        },
+        {
+          "id": "L102",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 102,
+            "character": 30
+          },
+          "end": {
+            "line": 102,
+            "character": 64
+          },
+          "text": "Phase p = Phase.Closed; phase = p;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 1222,
+            "byteLength": 34,
+            "startLine": 36,
+            "endLine": 36
+          }
+        },
+        {
+          "id": "L108",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 108,
+            "character": 30
+          },
+          "end": {
+            "line": 108,
+            "character": 52
+          },
+          "text": "pair = Pair(total, 2);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line108.sol",
+          "fixtureSpan": {
+            "byteOffset": 450,
+            "byteLength": 22,
+            "startLine": 11,
+            "endLine": 11
+          }
+        },
+        {
+          "id": "L112",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 112,
+            "character": 30
+          },
+          "end": {
+            "line": 112,
+            "character": 60
+          },
+          "text": "pair = Pair({b: 2, a: total});",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line112.sol",
+          "fixtureSpan": {
+            "byteOffset": 450,
+            "byteLength": 30,
+            "startLine": 11,
+            "endLine": 11
+          }
+        },
+        {
+          "id": "L116",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 116,
+            "character": 30
+          },
+          "end": {
+            "line": 116,
+            "character": 81
+          },
+          "text": "Pair memory q = Pair(1, 2); pairs.push(Pair(1, 2));",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line116.sol",
+          "fixtureSpan": {
+            "byteOffset": 432,
+            "byteLength": 51,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L121",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 121,
+            "character": 27
+          },
+          "end": {
+            "line": 121,
+            "character": 47
+          },
+          "text": "pair = Pair({a: 1});",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: Pair({\u2026}) names each member of Pair once: [a, b]"
+          },
+          "fixture": "fixtures/Syntax/Line121.sol",
+          "fixtureSpan": {
+            "byteOffset": 429,
+            "byteLength": 20,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L124",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 124,
+            "character": 27
+          },
+          "end": {
+            "line": 124,
+            "character": 42
+          },
+          "text": "pair = Pair(1);",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: Pair has 2 members, not 1"
+          },
+          "fixture": "fixtures/Syntax/Line124.sol",
+          "fixtureSpan": {
+            "byteOffset": 429,
+            "byteLength": 15,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L135",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 135,
+            "character": 57
+          },
+          "end": {
+            "line": 135,
+            "character": 71
+          },
+          "text": "pay(owner, 5);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line135.sol",
+          "fixtureSpan": {
+            "byteOffset": 920,
+            "byteLength": 14,
+            "startLine": 20,
+            "endLine": 20
+          }
+        },
+        {
+          "id": "L138",
+          "form": "statements",
+          "contract": "Elaborates",
+          "start": {
+            "line": 138,
+            "character": 27
+          },
+          "end": {
+            "line": 138,
+            "character": 29
+          },
+          "text": "_;",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: `_;` outside a modifier's body"
+          },
+          "fixture": "fixtures/Syntax/Line138.sol",
+          "fixtureSpan": {
+            "byteOffset": 416,
+            "byteLength": 2,
+            "startLine": 9,
+            "endLine": 9
+          }
+        },
+        {
+          "id": "L142",
+          "form": "contract",
+          "contract": "Line142",
+          "start": {
+            "line": 142,
+            "character": 18
+          },
+          "end": {
+            "line": 142,
+            "character": 52
+          },
+          "text": "uint n; modifier none() { n = 1; }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: a modifier's body has a `_;`"
+          },
+          "fixture": "fixtures/Syntax/Line142.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 34,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L150",
+          "form": "contract",
+          "contract": "MissingArg",
+          "start": {
+            "line": 150,
+            "character": 40
+          },
+          "end": {
+            "line": 152,
+            "character": 39
+          },
+          "text": "uint owner;\n  modifier onlyOwner(uint who) { require(who == owner); _; }\n  function f() onlyOwner { owner = 1; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line150.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 112,
+            "startLine": 8,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L155",
+          "form": "statements",
+          "contract": "MissingArg",
+          "start": {
+            "line": 155,
+            "character": 39
+          },
+          "end": {
+            "line": 155,
+            "character": 43
+          },
+          "text": "f();",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: modifier onlyOwner takes 1 arguments, not 0"
+          },
+          "fixture": "fixtures/Syntax/Line155.sol",
+          "fixtureSpan": {
+            "byteOffset": 531,
+            "byteLength": 4,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L160",
+          "form": "contract",
+          "contract": "Twice",
+          "start": {
+            "line": 160,
+            "character": 35
+          },
+          "end": {
+            "line": 162,
+            "character": 28
+          },
+          "text": "uint x;\n  modifier m(uint y) { uint c = y; _; x = c; }\n  function h() m(2) m(5) { }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line160.sol",
+          "fixtureSpan": {
+            "byteOffset": 379,
+            "byteLength": 83,
+            "startLine": 8,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L167",
+          "form": "statements",
+          "contract": "Twice",
+          "start": {
+            "line": 167,
+            "character": 64
+          },
+          "end": {
+            "line": 167,
+            "character": 68
+          },
+          "text": "h();",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line167.sol",
+          "fixtureSpan": {
+            "byteOffset": 497,
+            "byteLength": 4,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L172",
+          "form": "contract",
+          "contract": "TwiceLocal",
+          "start": {
+            "line": 172,
+            "character": 40
+          },
+          "end": {
+            "line": 174,
+            "character": 78
+          },
+          "text": "uint n;\n  modifier twice() { _; _; }\n  function f(uint a) twice returns (uint r) { uint t = a + 1; r = t; n += t; }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line172.sol",
+          "fixtureSpan": {
+            "byteOffset": 384,
+            "byteLength": 115,
+            "startLine": 8,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L179",
+          "form": "statements",
+          "contract": "TwiceLocal",
+          "start": {
+            "line": 179,
+            "character": 69
+          },
+          "end": {
+            "line": 179,
+            "character": 83
+          },
+          "text": "uint y = f(0);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line179.sol",
+          "fixtureSpan": {
+            "byteOffset": 534,
+            "byteLength": 14,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L186",
+          "form": "contract",
+          "contract": "NamedArgs",
+          "start": {
+            "line": 186,
+            "character": 39
+          },
+          "end": {
+            "line": 188,
+            "character": 45
+          },
+          "text": "uint r;\n  function f(uint p, uint q, uint s) returns (uint) { return p * 100 + q * 10 + s; }\n  function g() { r = f({q: 2, s: 3, p: 1}); }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line186.sol",
+          "fixtureSpan": {
+            "byteOffset": 383,
+            "byteLength": 138,
+            "startLine": 8,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L193",
+          "form": "statements",
+          "contract": "NamedArgs",
+          "start": {
+            "line": 193,
+            "character": 68
+          },
+          "end": {
+            "line": 193,
+            "character": 94
+          },
+          "text": "r = f({q: 2, s: 3, p: 1});",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line193.sol",
+          "fixtureSpan": {
+            "byteOffset": 556,
+            "byteLength": 26,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L196",
+          "form": "statements",
+          "contract": "NamedArgs",
+          "start": {
+            "line": 196,
+            "character": 38
+          },
+          "end": {
+            "line": 196,
+            "character": 58
+          },
+          "text": "r = f({q: 2, p: 1});",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: f({\u2026}) names each parameter of f once: [p, q, s]"
+          },
+          "fixture": "fixtures/Syntax/Line196.sol",
+          "fixtureSpan": {
+            "byteOffset": 556,
+            "byteLength": 20,
+            "startLine": 12,
+            "endLine": 12
+          }
+        },
+        {
+          "id": "L205",
+          "form": "contract",
+          "contract": "WithCtor",
+          "start": {
+            "line": 205,
+            "character": 2
+          },
+          "end": {
+            "line": 213,
+            "character": 3
+          },
+          "text": "uint constant limit = 10;\n  address public immutable owner;\n  uint total;\n  enum Phase { Open, Closed }\n  constructor(uint start) payable {\n    Phase p = Phase.Open;\n    if (start > limit) { total = limit; } else if (start > 0) { total = start; } else { total = 1; }\n    owner = msg.sender;\n  }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 1286,
+            "byteLength": 294,
+            "startLine": 41,
+            "endLine": 49
+          }
+        },
+        {
+          "id": "L223",
+          "form": "statements",
+          "contract": "WithCtor",
+          "start": {
+            "line": 223,
+            "character": 39
+          },
+          "end": {
+            "line": 223,
+            "character": 54
+          },
+          "text": "constructor(5);",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line223.sol",
+          "fixtureSpan": {
+            "byteOffset": 711,
+            "byteLength": 15,
+            "startLine": 18,
+            "endLine": 18
+          }
+        },
+        {
+          "id": "L226",
+          "form": "contract",
+          "contract": "WithInits",
+          "start": {
+            "line": 226,
+            "character": 39
+          },
+          "end": {
+            "line": 226,
+            "character": 58
+          },
+          "text": "uint x = 5; uint y;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax.sol",
+          "fixtureSpan": {
+            "byteOffset": 1607,
+            "byteLength": 19,
+            "startLine": 53,
+            "endLine": 53
+          }
+        },
+        {
+          "id": "L228",
+          "form": "statements",
+          "contract": "WithInits",
+          "start": {
+            "line": 228,
+            "character": 40
+          },
+          "end": {
+            "line": 228,
+            "character": 54
+          },
+          "text": "constructor();",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line228.sol",
+          "fixtureSpan": {
+            "byteOffset": 437,
+            "byteLength": 14,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L231",
+          "form": "contract",
+          "contract": "CallsCtor",
+          "start": {
+            "line": 231,
+            "character": 39
+          },
+          "end": {
+            "line": 231,
+            "character": 103
+          },
+          "text": "uint n; constructor() { n = 1; } function f() { constructor(); }",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line231.sol",
+          "fixtureSpan": {
+            "byteOffset": 383,
+            "byteLength": 64,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L234",
+          "form": "statements",
+          "contract": "CallsCtor",
+          "start": {
+            "line": 234,
+            "character": 38
+          },
+          "end": {
+            "line": 234,
+            "character": 42
+          },
+          "text": "f();",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: constructor(\u2026) in a function's body or a block: only a program's own statements deploy"
+          },
+          "fixture": "fixtures/Syntax/Line234.sol",
+          "fixtureSpan": {
+            "byteOffset": 482,
+            "byteLength": 4,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L237",
+          "form": "statements",
+          "contract": "CallsCtor",
+          "start": {
+            "line": 237,
+            "character": 38
+          },
+          "end": {
+            "line": 237,
+            "character": 68
+          },
+          "text": "if (n == 0) { constructor(); }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: constructor(\u2026) in a function's body or a block: only a program's own statements deploy"
+          },
+          "fixture": "fixtures/Syntax/Line237.sol",
+          "fixtureSpan": {
+            "byteOffset": 482,
+            "byteLength": 30,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L240",
+          "form": "statements",
+          "contract": "CallsCtor",
+          "start": {
+            "line": 240,
+            "character": 38
+          },
+          "end": {
+            "line": 240,
+            "character": 71
+          },
+          "text": "while (n == 0) { constructor(); }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: constructor(\u2026) in a function's body or a block: only a program's own statements deploy"
+          },
+          "fixture": "fixtures/Syntax/Line240.sol",
+          "fixtureSpan": {
+            "byteOffset": 482,
+            "byteLength": 33,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L244",
+          "form": "contract",
+          "contract": "Line244",
+          "start": {
+            "line": 244,
+            "character": 18
+          },
+          "end": {
+            "line": 244,
+            "character": 75
+          },
+          "text": "uint n; constructor() { n = 1; } constructor() { n = 2; }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: a second constructor: a contract declares one"
+          },
+          "fixture": "fixtures/Syntax/Line244.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 57,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L248",
+          "form": "contract",
+          "contract": "Line248",
+          "start": {
+            "line": 248,
+            "character": 18
+          },
+          "end": {
+            "line": 248,
+            "character": 67
+          },
+          "text": "uint n; constructor() returns (uint r) { r = 1; }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: a constructor returns nothing: no `returns`"
+          },
+          "fixture": "fixtures/Syntax/Line248.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 49,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L252",
+          "form": "contract",
+          "contract": "Line252",
+          "start": {
+            "line": 252,
+            "character": 18
+          },
+          "end": {
+            "line": 252,
+            "character": 59
+          },
+          "text": "uint n; function constructor() { n = 1; }",
+          "original": {
+            "outcome": "refused",
+            "message": "error: `constructor` names the constructor, not a function"
+          },
+          "fixture": "fixtures/Syntax/Line252.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 41,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L256",
+          "form": "contract",
+          "contract": "BadInit",
+          "start": {
+            "line": 256,
+            "character": 37
+          },
+          "end": {
+            "line": 256,
+            "character": 55
+          },
+          "text": "uint8 small = 300;",
+          "original": {
+            "outcome": "elaborates"
+          },
+          "fixture": "fixtures/Syntax/Line256.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 18,
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "id": "L259",
+          "form": "statements",
+          "contract": "BadInit",
+          "start": {
+            "line": 259,
+            "character": 36
+          },
+          "end": {
+            "line": 259,
+            "character": 50
+          },
+          "text": "constructor();",
+          "original": {
+            "outcome": "refused",
+            "message": "error: Solidity elaboration failed: 300 does not fit uint8"
+          },
+          "fixture": "fixtures/Syntax/Line259.sol",
+          "fixtureSpan": {
+            "byteOffset": 434,
+            "byteLength": 14,
+            "startLine": 10,
+            "endLine": 10
+          }
+        },
+        {
+          "id": "L266",
+          "form": "contract",
+          "contract": "Line266",
+          "start": {
+            "line": 266,
+            "character": 52
+          },
+          "end": {
+            "line": 266,
+            "character": 64
+          },
+          "text": "uint7 small;",
+          "original": {
+            "outcome": "refused",
+            "message": "error: unknown type uint7: the integer types are `uint8` \u2026 `uint256` and `int8` \u2026 `int256`, in steps of 8\n---\nerror: could not synthesize default value for field 'vars_ok' of 'Solidity.Contract' using tactics"
+          },
+          "fixture": "fixtures/Syntax/Line266.sol",
+          "fixtureSpan": {
+            "byteOffset": 381,
+            "byteLength": 12,
+            "startLine": 8,
+            "endLine": 8
+          }
+        }
+      ],
+      "fixtures": [
+        {
+          "path": "fixtures/Syntax.sol",
+          "sha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.35",
+                "L34.38",
+                "L34.39",
+                "L34.40",
+                "L34.41",
+                "L34.44",
+                "L34.47",
+                "L55",
+                "L78",
+                "L82",
+                "L87",
+                "L93",
+                "L99",
+                "L102"
+              ]
+            },
+            {
+              "name": "WithCtor",
+              "rows": [
+                "L205"
+              ]
+            },
+            {
+              "name": "WithInits",
+              "rows": [
+                "L226"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "accepted"
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34.sol",
+          "sha256": "1b69afac88d6c226b2202e51d88a7709d4476e4b1efe0db3efc21d6f3a7b91c3",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 744,
+                "byteLength": 1
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34Member36.sol",
+          "sha256": "4d04969106713bac60b185895eeac712f0553c1c9aaa32a99ddbfb06c2389cb0",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.36"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 384,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34Member37.sol",
+          "sha256": "c045cb24da1b37b4206f0674cee0e852e94c0f985d81e21b2f794be56cc622cf",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.37"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 384,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34Member42.sol",
+          "sha256": "7e43b0a1eeeaaa7e74a9fffd01ad0c307db1c684d6069127f4b20cce8bdf03be",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.35",
+                "L34.42"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "TypeError",
+                "errorCode": "2271",
+                "message": "Built-in binary operator == cannot be applied to types uint256 and address payable.",
+                "byteOffset": 455,
+                "byteLength": 12
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34Member43.sol",
+          "sha256": "3ce602b82deec5ab9aa229798e627b8d24ecb63c21857fb7a2ab4e19ef5a8771",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.38",
+                "L34.39",
+                "L34.41",
+                "L34.43"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 541,
+                "byteLength": 1
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line34Member45.sol",
+          "sha256": "81cf8005f2435a7f5fc4b92a6f6c4644a919077f652613d24fc2f95e579e5935",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.35",
+                "L34.38",
+                "L34.39",
+                "L34.40",
+                "L34.41",
+                "L34.42",
+                "L34.43",
+                "L34.44",
+                "L34.45"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 715,
+                "byteLength": 1
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line60.sol",
+          "sha256": "09b2cac8d828901e10c2949c7bb7e0b4ea6334779bac7d710a5fc3836ef53b3c",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.35",
+                "L60"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "TypeError",
+                "errorCode": "9640",
+                "message": "Explicit type conversion not allowed from \"uint256\" to \"address\".",
+                "byteOffset": 484,
+                "byteLength": 14
+              },
+              {
+                "type": "TypeError",
+                "errorCode": "7407",
+                "message": "Type address is not implicitly convertible to expected type address payable.",
+                "byteOffset": 509,
+                "byteLength": 10
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line65.sol",
+          "sha256": "b3ebe9746b68f7e24b132a527ac4ccb07b157987efbd1ab333de243653573712",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.35",
+                "L65"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "TypeError",
+                "errorCode": "7407",
+                "message": "Type address is not implicitly convertible to expected type address payable.",
+                "byteOffset": 455,
+                "byteLength": 13
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line72.sol",
+          "sha256": "ddbf03c5106ebb26df3d2bf27ccc3b11c78b917268378d7875328396ec14546e",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L72"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "2314",
+                "message": "Expected ';' but got identifier",
+                "byteOffset": 446,
+                "byteLength": 7
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line108.sol",
+          "sha256": "41c94699557310cea6ed94462fcf1e2927224ec878ae3a6a6cd1605e588eeefb",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.36",
+                "L108"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 405,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line112.sol",
+          "sha256": "690c82dd9f77af8e34a7e457dfd896117ff31599208fb18e4c9ac5c5e24a5422",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.36",
+                "L112"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 405,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line116.sol",
+          "sha256": "160b3ab7ed8b2f49a9fde1aea28137b93deeb99587a4de832785414358b809a9",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.37",
+                "L116"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 384,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line121.sol",
+          "sha256": "3117340e7338be2e85c24433b374c7b08ce3be0de6a300f5144a697a5ec02c84",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.36",
+                "L121"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 384,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line124.sol",
+          "sha256": "b93c99ae362fbe1d802e036d9b52b9d3b5c0c32a0cdc8e1b76e45c459348876d",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.36",
+                "L124"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 384,
+                "byteLength": 4
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line135.sol",
+          "sha256": "79754ba2bd6a3bd89a71930ade563445df5bc3451e260a9c7290083516f0ee1d",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L34.34",
+                "L34.35",
+                "L34.38",
+                "L34.39",
+                "L34.40",
+                "L34.41",
+                "L34.42",
+                "L34.43",
+                "L34.44",
+                "L34.45",
+                "L135"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 715,
+                "byteLength": 1
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line138.sol",
+          "sha256": "f1134f29c7e04f549c699c3aac594bc6823d2183999806cfe4739dfd7227e7bd",
+          "contracts": [
+            {
+              "name": "Elaborates",
+              "rows": [
+                "L138"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7576",
+                "message": "Undeclared identifier.",
+                "byteOffset": 416,
+                "byteLength": 1
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line142.sol",
+          "sha256": "7c71f8fdb2242cc0902aa26ab5d9c8735059ee2001f486537cd14f6b040fe17c",
+          "contracts": [
+            {
+              "name": "Line142",
+              "rows": [
+                "L142"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "2883",
+                "message": "Modifier body does not contain '_'.",
+                "byteOffset": 405,
+                "byteLength": 10
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line150.sol",
+          "sha256": "25b8d27d1c7e980d5d24fb29b1e108e49a1024a5e5b9096ada8b142e82c69aa2",
+          "contracts": [
+            {
+              "name": "MissingArg",
+              "rows": [
+                "L150"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 459,
+                "byteLength": 37
+              },
+              {
+                "type": "TypeError",
+                "errorCode": "2973",
+                "message": "Wrong argument count for modifier invocation: 0 arguments given but expected 1.",
+                "byteOffset": 472,
+                "byteLength": 9
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line155.sol",
+          "sha256": "c02e49d3e18ebd1fe03672035afe29b8f8e401930984af993a23e63ac8af526c",
+          "contracts": [
+            {
+              "name": "MissingArg",
+              "rows": [
+                "L150",
+                "L155"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 459,
+                "byteLength": 37
+              },
+              {
+                "type": "TypeError",
+                "errorCode": "2973",
+                "message": "Wrong argument count for modifier invocation: 0 arguments given but expected 1.",
+                "byteOffset": 472,
+                "byteLength": 9
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line160.sol",
+          "sha256": "cbbe3599e1ae73d96f2de86ee2d095cf162a553ee807fa7e00da095766394637",
+          "contracts": [
+            {
+              "name": "Twice",
+              "rows": [
+                "L160"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 436,
+                "byteLength": 26
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line167.sol",
+          "sha256": "4486b1154ff557c8815b57b542f9b0c9ca828b6306c3dd190cf611c21e97332b",
+          "contracts": [
+            {
+              "name": "Twice",
+              "rows": [
+                "L160",
+                "L167"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 436,
+                "byteLength": 26
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line172.sol",
+          "sha256": "bff20e7b5d98096d571c76961881fa3a03e65f2f30f78c6f8b8f14320b580fda",
+          "contracts": [
+            {
+              "name": "TwiceLocal",
+              "rows": [
+                "L172"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 423,
+                "byteLength": 76
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line179.sol",
+          "sha256": "25e6e1b1bed5a8b60b8dc1cf7ad675da6cb58148dbec07853dab1caa36b9ba8c",
+          "contracts": [
+            {
+              "name": "TwiceLocal",
+              "rows": [
+                "L172",
+                "L179"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 423,
+                "byteLength": 76
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line186.sol",
+          "sha256": "df2d55e84e23df72f299a86ee74c84f6c1eb5b205637f9515be1a6e440d8f6fb",
+          "contracts": [
+            {
+              "name": "NamedArgs",
+              "rows": [
+                "L186"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 393,
+                "byteLength": 82
+              },
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 478,
+                "byteLength": 43
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line193.sol",
+          "sha256": "549f318ad4f6bde1711b0e9d41ed15d1bcef81f6a437e74b5f1a74037e67c515",
+          "contracts": [
+            {
+              "name": "NamedArgs",
+              "rows": [
+                "L186",
+                "L193"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 393,
+                "byteLength": 82
+              },
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 478,
+                "byteLength": 43
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line196.sol",
+          "sha256": "b6a511def2654b5335c9e5905b1feea6bb47e96d43f8d8b4e9c03a1ed9abed31",
+          "contracts": [
+            {
+              "name": "NamedArgs",
+              "rows": [
+                "L186",
+                "L196"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 393,
+                "byteLength": 82
+              },
+              {
+                "type": "SyntaxError",
+                "errorCode": "4937",
+                "message": "No visibility specified. Did you intend to add \"public\"?",
+                "byteOffset": 478,
+                "byteLength": 43
+              },
+              {
+                "type": "TypeError",
+                "errorCode": "6160",
+                "message": "Wrong argument count for function call: 2 arguments given but expected 3.",
+                "byteOffset": 560,
+                "byteLength": 15
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line223.sol",
+          "sha256": "374d1113933f6f5717e37e0b8d9470901885f02cd4dd819a7cd346e76f84770e",
+          "contracts": [
+            {
+              "name": "WithCtor",
+              "rows": [
+                "L205",
+                "L223"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 711,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line228.sol",
+          "sha256": "cd13a8d6ba47e314443c2758b3c8408baaf768c68fb98ba2768318ae9dad24dd",
+          "contracts": [
+            {
+              "name": "WithInits",
+              "rows": [
+                "L226",
+                "L228"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 437,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line231.sol",
+          "sha256": "5707cd9f1a61156bba34a9c8b7dad2ca8f628cda83198b952ef976b2839882c9",
+          "contracts": [
+            {
+              "name": "CallsCtor",
+              "rows": [
+                "L231"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 431,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line234.sol",
+          "sha256": "307173f8c1cd6e160d53ece49e4480bb93978079cbd5a434fa6d25b94d885083",
+          "contracts": [
+            {
+              "name": "CallsCtor",
+              "rows": [
+                "L231",
+                "L234"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 431,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line237.sol",
+          "sha256": "ae026ace35355309bd849db29f1270b7c0e40ca540efef0526928003e63a2288",
+          "contracts": [
+            {
+              "name": "CallsCtor",
+              "rows": [
+                "L231",
+                "L237"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 431,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line240.sol",
+          "sha256": "a344eca269759fe9029a8bdb20687862dc57ea3813820ac90c32a45d3bfd460c",
+          "contracts": [
+            {
+              "name": "CallsCtor",
+              "rows": [
+                "L231",
+                "L240"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 431,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line244.sol",
+          "sha256": "e53da2336de479f4e2234822ae83fc2a74b3fdc368e84ab19b76ec05a1d61734",
+          "contracts": [
+            {
+              "name": "Line244",
+              "rows": [
+                "L244"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7997",
+                "message": "More than one constructor defined.",
+                "byteOffset": 414,
+                "byteLength": 24
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line248.sol",
+          "sha256": "9be3b4f55857d4529d7c3bbf5842a48954626b25797a50f297e9196b795d5cc6",
+          "contracts": [
+            {
+              "name": "Line248",
+              "rows": [
+                "L248"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "TypeError",
+                "errorCode": "9712",
+                "message": "Non-empty \"returns\" directive for constructor.",
+                "byteOffset": 411,
+                "byteLength": 8
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line252.sol",
+          "sha256": "51a57c5adc7f002b5690083fa9b449abf518a450a82d2ca93146e5cd853c36b8",
+          "contracts": [
+            {
+              "name": "Line252",
+              "rows": [
+                "L252"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "3323",
+                "message": "This function is named \"constructor\" but is not the constructor of the contract. If you intend this to be a constructor, use \"constructor(...) { ... }\" without the \"function\" keyword to define it.",
+                "byteOffset": 398,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line256.sol",
+          "sha256": "fbfe0f47b27a3910ef9bc5db4d047ffc94c07626abbc17719c85bcafa9f08028",
+          "contracts": [
+            {
+              "name": "BadInit",
+              "rows": [
+                "L256"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "TypeError",
+                "errorCode": "7407",
+                "message": "Type int_const 300 is not implicitly convertible to expected type uint8. Literal is too large to fit in uint8.",
+                "byteOffset": 395,
+                "byteLength": 3
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line259.sol",
+          "sha256": "8b3a6662157d3d9ba3c757075662ebb0e489465e8d80425fb4f3ee7bc6e9a67a",
+          "contracts": [
+            {
+              "name": "BadInit",
+              "rows": [
+                "L256",
+                "L259"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "ParserError",
+                "errorCode": "6933",
+                "message": "Expected primary expression.",
+                "byteOffset": 434,
+                "byteLength": 11
+              }
+            ]
+          }
+        },
+        {
+          "path": "fixtures/Syntax/Line266.sol",
+          "sha256": "71736c825d5bd67bebbb49b28c14b788fdba3f75e11b5b0c32fe547f0f9ff888",
+          "contracts": [
+            {
+              "name": "Line266",
+              "rows": [
+                "L266"
+              ]
+            }
+          ],
+          "frontend": {
+            "outcome": "refused",
+            "errors": [
+              {
+                "type": "DeclarationError",
+                "errorCode": "7920",
+                "message": "Identifier not found or not unique.",
+                "byteOffset": 381,
+                "byteLength": 5
+              }
+            ]
+          }
+        }
+      ]
     }
   }
 ]
