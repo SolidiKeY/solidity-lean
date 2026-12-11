@@ -98,6 +98,13 @@ function storageEntries(text) {
 // counterExampleDepth bounds how many nested array/struct levels are shown;
 // deeper levels are elided as `[…]` or `{…}`, never silently dropped.
 function limitDepth(text, depth) {
+  // A value whose brackets do not pair up is shown elided as a whole.
+  const stack = [];
+  for (const character of text) {
+    if ('[{'.includes(character)) stack.push(character === '[' ? ']' : '}');
+    else if (']}'.includes(character) && stack.pop() !== character) return '…';
+  }
+  if (stack.length) return '…';
   let out = '', level = 0;
   for (const character of text) {
     if ('[{'.includes(character)) {level++; if (level === depth + 1) out += character + '…'; if (level > depth) continue;}
@@ -117,13 +124,15 @@ function counterExampleItems(report, {depth = DEFAULT_DEPTH} = {}) {
   for (const row of report?.results || []) {
     if (row?.status !== 'refuted' || !Object.prototype.hasOwnProperty.call(row, 'counterexample')) continue;
     try {validateCounterexample(row);} catch {continue;}
-    const m = row.counterexample, variables = {}, set = (name, value) => {variables[escapedText(name)] = escapedText(limitDepth(String(value), depth));};
+    const m = row.counterexample, variables = {};
+    // Keys are namespaced (storage.*, ledger[*]) and never overwrite: a repeated key gets a #n suffix.
+    const set = (name, value) => {let key = escapedText(name); for (let n = 2; Object.hasOwn(variables, key); n++) key = `${escapedText(name)}#${n}`; variables[key] = escapedText(limitDepth(String(value), depth));};
     for (const a of m.arguments) set(`${a.sourceName || a.modelName}:${a.sourceType || a.type}`, a.value);
     set('msg.sender', m.transaction.msgSender); set('msg.value', m.transaction.msgValue);
     set('block.timestamp', m.transaction.timestamp); set('address(this)', m.transaction.selfAddress);
     set('initialBalance', m.initialBalance);
     const storage = storageEntries(m.initialStorage);
-    if (storage.length) for (const [name, value] of storage) set(name, value); else set('initialStorage', m.initialStorage);
+    if (storage.length) for (const [name, value] of storage) set(`storage.${name}`, value); else set('initialStorage', m.initialStorage);
     for (const {address, amount} of m.initialLedger) set(`ledger[${address}]`, amount);
     const range = row.range, valid = p => Number.isSafeInteger(p?.line) && p.line >= 0 && Number.isSafeInteger(p?.character) && p.character >= 0;
     items.push({position: valid(range?.start) ? {line: range.start.line, character: range.start.character} : {line: 0, character: 0}, variables});

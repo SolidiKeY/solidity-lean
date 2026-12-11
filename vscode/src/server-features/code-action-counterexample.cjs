@@ -14,6 +14,7 @@ function createHandler(service){
     const controller=new AbortController(),signal=controller.signal;
     service.requests.set(id,controller);
     try{
+      if(service.closed)throw failure('Server is not initialized',-32002);
       const ref=params?.textDocument;
       if(!ref||typeof ref.uri!=='string')throw failure('Invalid counterexample request',-32602);
       const depth=params.counterExampleDepth??DEFAULT_DEPTH;

@@ -23,10 +23,13 @@ test('items carry the refuted obligation position and named model variables',()=
   const [item]=counterExampleItems({results:[refuted()]});
   assert.deepEqual(item.position,range.start);
   assert.equal(item.variables['x:uint256'],'7');
-  assert.equal(item.variables.total,'[1, [2, 3]]');assert.equal(item.variables.owner,'5');
+  assert.equal(item.variables['storage.total'],'[1, [2, 3]]');assert.equal(item.variables['storage.owner'],'5');
   assert.equal(item.variables['ledger[5]'],'-2');assert.equal(item.variables['msg.sender'],'0');
-  assert.deepEqual(counterExampleItems({results:[refuted()]},{depth:1})[0].variables.total,'[1, […]]');
+  assert.deepEqual(counterExampleItems({results:[refuted()]},{depth:1})[0].variables['storage.total'],'[1, […]]');
   assert.equal(limitDepth('{a: [1], b: 2}',0),'{…}');
+  for(const malformed of [']{secret}','[a}','[[1]','{x'])assert.equal(limitDepth(malformed,0),'…');
+  const clash=counterExampleItems({results:[refuted({initialStorage:'initialBalance = 9',arguments:[{modelName:'p',type:'uint',value:'1'},{modelName:'p',type:'uint',value:'2'}]})]})[0].variables;
+  assert.equal(clash.initialBalance,'0');assert.equal(clash['storage.initialBalance'],'9');assert.equal(clash['p:uint'],'1');assert.equal(clash['p:uint#2'],'2');
 });
 
 test('only validated refuted evidence becomes an item; no fields are invented',()=>{
@@ -52,6 +55,7 @@ test('handler reads the latest verification of the current version and never sta
   await assert.rejects(s.handler({},6),{code:-32602});
   s.service.change({textDocument:{uri:s.uri,version:2},contentChanges:[{text:text+' '}]});
   assert.deepEqual(await s.handler({textDocument:{uri:s.uri,version:2}},7),[],'an edit discards the old counterexample');
+  s.service.closed=true;await assert.rejects(s.handler({textDocument:{uri:s.uri}},8),{code:-32002});s.service.closed=false;
 });
 
 test('handler waits for running verification and refuses a result superseded by an edit',async t=>{
@@ -85,5 +89,5 @@ test('the server feature registers the exact Dafny wire method over RPC',async t
   const features=await registry.register(peer,s.service);t.after(()=>features.dispose());
   assert.ok(features.requests.includes('dafny/counterExample'));
   const items=await client.request('dafny/counterExample',{textDocument:{uri:s.uri},counterExampleDepth:1});
-  assert.deepEqual(items[0].position,range.start);assert.equal(items[0].variables.total,'[1, […]]');
+  assert.deepEqual(items[0].position,range.start);assert.equal(items[0].variables['storage.total'],'[1, […]]');
 });

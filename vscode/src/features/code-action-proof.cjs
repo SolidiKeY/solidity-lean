@@ -23,6 +23,7 @@ const changed=()=>Object.assign(new Error('Code action document changed'),{code:
 
 function registerPluginHandler(provider){
   if(!provider||typeof provider.id!=='string'||!provider.id||typeof provider.provideProofCodeActions!=='function')throw new Error('Invalid proof code action provider');
+  if(provider.id.startsWith('solidityLean.'))throw new Error(`Proof code action provider id is reserved: ${provider.id}`);
   for(const existing of pluginHandlers)if(existing.id===provider.id)throw new Error(`Proof code action provider already registered: ${provider.id}`);
   pluginHandlers.add(provider);
   return {dispose(){pluginHandlers.delete(provider);}};
@@ -31,7 +32,7 @@ function registerPluginHandler(provider){
 const hasModel=diagnostic=>/\n(?:certified model prestate|counterexample)\n/.test(diagnostic.message);
 function builtins(vscode){
   return [
-    {id:'solidityLean.counterexample',provideProofCodeActions:({diagnostic,label,code})=>code==='refuted'&&hasModel(diagnostic)?[{title:`Show counterexample for ${label}`,resolve:()=>({command:{command:'solidityLean.showCounterexample',title:'Show counterexample'}})}]:[]},
+    {id:'solidityLean.counterexample',provideProofCodeActions:({diagnostic,label,code})=>code==='refuted'&&hasModel(diagnostic)?[{title:'Open the counterexample view',resolve:()=>({command:{command:'solidityLean.showCounterexample',title:'Show counterexample'}})}]:[]},
     {id:'solidityLean.proofHelp',provideProofCodeActions:({document})=>[{title:'Help with a proof: open docs/calculus.md',resolve:()=>{
       if(!vscode.workspace.isTrusted)throw new Error('Proof documentation opens only in a trusted workspace');
       return {command:{command:'vscode.open',title:'Open proof guide',arguments:[vscode.Uri.file(proofDocuments(vscode,document.uri).guide)]}};
@@ -46,12 +47,18 @@ function activate(context,{vscode,output}) {
     const doc=owner.doc;
     if(disposed||doc.isClosed||!isSolidityFile(doc)||doc.version!==owner.version||doc.getText()!==owner.text)throw changed();
   };
+  const position=p=>Number.isSafeInteger(p?.line)&&p.line>=0&&Number.isSafeInteger(p?.character)&&p.character>=0;
   const workspaceEdit=(edit,owner)=>{
-    const result=new vscode.WorkspaceEdit();
+    const result=new vscode.WorkspaceEdit(),edits=[];
     for(const change of edit?.documentChanges||[]){
       if(change.textDocument?.uri!==owner.doc.uri.toString()||change.textDocument.version!==owner.version)throw new Error('Proof code action edit targets another document or version');
-      result.set(owner.doc.uri,change.edits.map(e=>new vscode.TextEdit(new vscode.Range(e.range.start.line,e.range.start.character,e.range.end.line,e.range.end.character),e.newText)));
+      for(const e of change.edits||[]){
+        if(!position(e?.range?.start)||!position(e.range.end)||typeof e.newText!=='string')throw new Error('Proof code action edit is malformed');
+        edits.push(new vscode.TextEdit(new vscode.Range(e.range.start.line,e.range.start.character,e.range.end.line,e.range.end.character),e.newText));
+      }
     }
+    // WorkspaceEdit.set replaces a resource's edits, so set them all at once.
+    if(edits.length)result.set(owner.doc.uri,edits);
     return result;
   };
   const provider={

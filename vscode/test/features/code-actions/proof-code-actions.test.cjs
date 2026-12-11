@@ -11,7 +11,7 @@ function fixture(t,{trusted=true,root}={}){
   class CodeAction{constructor(title,kind){this.title=title;this.kind=kind;}}
   class Range{constructor(a,b,c,d){this.start={line:a,character:b};this.end={line:c,character:d};}}
   class TextEdit{constructor(range,newText){this.range=range;this.newText=newText;}}
-  class WorkspaceEdit{constructor(){this.entries=[];}set(uri,edits){this.entries.push([uri,edits]);}}
+  class WorkspaceEdit{constructor(){this.entries=[];}set(uri,edits){this.entries=this.entries.filter(([u])=>u!==uri);this.entries.push([uri,edits]);}}
   const QuickFix={value:'quickfix',contains:k=>k.value==='quickfix'||k.value.startsWith('quickfix.')};
   const uri={scheme:'file',fsPath:path.join(root||os.tmpdir(),'C.sol'),toString(){return 'file://'+this.fsPath;}};
   let text='contract C { function f() public {} }';
@@ -34,7 +34,7 @@ test('failed verification diagnostics list lazy proof actions; proved and compil
   const f=fixture(t);
   assert.equal(f.metadata.providedCodeActionKinds[0],f.QuickFix);assert.equal(f.selector.language,'solidity');
   const actions=listing(f,[diagnostic(row('refuted',{counterexample:evidence()}))]);
-  assert.deepEqual(actions.map(a=>a.title),['Show counterexample for C.f()','Help with a proof: open docs/calculus.md']);
+  assert.deepEqual(actions.map(a=>a.title),['Open the counterexample view','Help with a proof: open docs/calculus.md']);
   for(const action of actions){assert.equal(action.edit,undefined);assert.equal(action.command,undefined);assert.equal(action.kind,f.QuickFix);}
   assert.deepEqual(listing(f,[diagnostic(row('pending'))]).map(a=>a.title),['Help with a proof: open docs/calculus.md']);
   assert.deepEqual(listing(f,[{source:'solc',code:'1878',message:'x',range}]),[]);
@@ -67,18 +67,20 @@ test('proof help resolution refuses untrusted workspaces and missing documentati
 
 test('plugin handlers add proof actions with owned edits and are isolated from each other',async t=>{
   const f=fixture(t);
-  const plugin=feature.registerPluginHandler({id:'example.plugin',provideProofCodeActions:({document,label})=>[{title:`Mark ${label}`,resolve:()=>({edit:{documentChanges:[{textDocument:{uri:document.uri.toString(),version:document.version},edits:[{range,newText:'/// reviewed\n'}]}]}})}]});
+  const plugin=feature.registerPluginHandler({id:'example.plugin',provideProofCodeActions:({document,label})=>[{title:`Mark ${label}`,resolve:()=>({edit:{documentChanges:[{textDocument:{uri:document.uri.toString(),version:document.version},edits:[{range,newText:'/// reviewed\n'}]},{textDocument:{uri:document.uri.toString(),version:document.version},edits:[{range:{start:{line:1,character:0},end:{line:1,character:0}},newText:'// second\n'}]}]}})},{title:'Malformed',resolve:()=>({edit:{documentChanges:[{textDocument:{uri:document.uri.toString(),version:document.version},edits:[{range:{start:{line:-1,character:0}},newText:'x'}]}]}})}]});
   const broken=feature.registerPluginHandler({id:'example.broken',provideProofCodeActions:()=>{throw new Error('boom');}});
   const foreign=feature.registerPluginHandler({id:'example.foreign',provideProofCodeActions:()=>[{title:'Foreign',resolve:()=>({edit:{documentChanges:[{textDocument:{uri:'file:///other.sol',version:1},edits:[]}]}})},{title:'',resolve(){}}]});
   t.after(()=>{plugin.dispose();broken.dispose();foreign.dispose();});
   assert.throws(()=>feature.registerPluginHandler({id:'example.plugin',provideProofCodeActions(){}}),/already registered/);
   assert.throws(()=>feature.registerPluginHandler({id:'x'}),/Invalid/);
+  assert.throws(()=>feature.registerPluginHandler({id:'solidityLean.proofHelp',provideProofCodeActions(){}}),/reserved/);
   const actions=listing(f,[diagnostic(row('pending'))]);
-  assert.deepEqual(actions.map(a=>a.title),['Help with a proof: open docs/calculus.md','Mark C.f()','Foreign']);
+  assert.deepEqual(actions.map(a=>a.title),['Help with a proof: open docs/calculus.md','Mark C.f()','Malformed','Foreign']);
   assert.match(f.logs.join('\n'),/example.broken failed: boom/);assert.match(f.logs.join('\n'),/example.foreign returned an invalid action/);
   const marked=await f.provider.resolveCodeAction(actions[1]);
-  assert.equal(marked.edit.entries[0][0],f.doc.uri);assert.equal(marked.edit.entries[0][1][0].newText,'/// reviewed\n');
-  await assert.rejects(f.provider.resolveCodeAction(actions[2]),/another document/);
+  assert.equal(marked.edit.entries.length,1);assert.equal(marked.edit.entries[0][0],f.doc.uri);assert.deepEqual(marked.edit.entries[0][1].map(e=>e.newText),['/// reviewed\n','// second\n'],'every edit survives');
+  await assert.rejects(f.provider.resolveCodeAction(actions[2]),/malformed/);
+  await assert.rejects(f.provider.resolveCodeAction(actions[3]),/another document/);
   plugin.dispose();
   assert.ok(!listing(f,[diagnostic(row('pending'))]).some(a=>a.title==='Mark C.f()'),'disposed plugin stops contributing');
 });
