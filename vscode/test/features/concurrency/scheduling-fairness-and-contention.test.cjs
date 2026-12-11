@@ -40,13 +40,30 @@ test('tasks of one owner and tasks without an owner keep first-come-first-served
   }finally{await e.dispose();}
 });
 
-test('a higher priority is dispatched first, across owners and inside one owner',async()=>{
+test('priority orders the tasks of one owner and never lets one owner overtake another owner turn',async()=>{
   const e=stubPool(1),r=recorder(e.pool);
   try{
-    const work=[r.run('first',{owner:'A'}),r.run('low',{owner:'A',priority:-1}),r.run('normal',{owner:'A'}),r.run('urgent',{owner:'B',priority:5}),r.run('high',{owner:'A',priority:2})];
+    const work=[r.run('first',{owner:'A'}),r.run('low',{owner:'A',priority:-1}),r.run('normal',{owner:'A'}),r.run('other',{owner:'B'}),r.run('high',{owner:'A',priority:2}),r.run('urgent',{owner:'A',priority:5})];
     await Promise.all(work);
-    assert.deepEqual(r.order,['first','urgent','high','normal','low']);
+    assert.deepEqual(r.order,['first','other','urgent','high','normal','low']);
+    r.order.length=0;
+    // Owner A's urgent backlog does not push owner B behind it.
+    await Promise.all([r.run('a1',{owner:'A',priority:9}),r.run('a2',{owner:'A',priority:9}),r.run('a3',{owner:'A',priority:9}),r.run('b1',{owner:'B',priority:-9})]);
+    assert.deepEqual(r.order,['a1','b1','a2','a3']);
     await assert.rejects(e.pool.run({label:'bad'},{priority:NaN}),error=>error.code===-32602);
+  }finally{await e.dispose();}
+});
+
+test('an owner that already waited is not overtaken by a stream of owners seen for the first time',async()=>{
+  const e=stubPool(1),r=recorder(e.pool);
+  try{
+    await r.run('a0',{owner:'A'});
+    const work=[r.run('x0',{owner:'X0'},{delayMs:60}),r.run('a1',{owner:'A'})];
+    // New owners keep arriving, one after every dispatch, while a1 waits.
+    for(let i=1;i<=6;i++){await sleep(25);work.push(r.run('x'+i,{owner:'X'+i},{delayMs:60}));}
+    await Promise.all(work);
+    assert.ok(r.order.indexOf('a1')<=2,'a1 ran after at most the owners queued before the next dispatch: '+r.order);
+    assert.deepEqual(r.order.slice(-4),['x3','x4','x5','x6'],'later owners run in arrival order after it');
   }finally{await e.dispose();}
 });
 
@@ -67,7 +84,7 @@ test('fairness holds with several workers: every owner runs before any owner run
     const work=[...['a1','a2','a3','a4','a5'].map(label=>r.run(label,{owner:'A'})),r.run('b1',{owner:'B'}),r.run('c1',{owner:'C'})];
     await Promise.all(work);
     assert.deepEqual(r.order.slice(0,2),['a1','a2']);
-    assert.deepEqual(r.order.slice(2,4).sort(),['b1','c1']);
+    assert.deepEqual(r.order.slice(2,4).sort(),['b1','c1']);assert.deepEqual(r.order.slice(4),['a3','a4','a5'],'the backlog follows in arrival order');
     assert.equal(e.pool.workers.length,2);
   }finally{await e.dispose();}
 });

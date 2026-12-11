@@ -91,11 +91,12 @@ function fingerprint(root,{sourcesOnly=false,buildInputs=false}={}){
 }
 
 // Up to `size` workers run queued tasks at the same time; size 1 is strictly
-// serial. Dispatch is fair between owners: the highest `priority` goes first,
-// then the owner served least recently, then first come first served. An
-// owner is the task's source file unless the caller names one, so one
-// document's split verification cannot starve another document's request;
-// tasks of one owner and one priority keep their arrival order. `script`/`args`
+// serial. Dispatch is fair between owners: the owner served least recently
+// goes first (an owner first seen ranks just before the owner served last, so
+// it neither waits behind a backlog nor overtakes owners that waited longer);
+// within one owner the highest `priority` goes first, then first come first
+// served. An owner is the task's source file unless the caller names one, so
+// one document's split verification cannot starve another document's request. `script`/`args`
 // name the worker entry (default: the verifier worker) and `retireGraceMs`
 // bounds a cooperative shutdown; the defaults keep every existing caller's
 // processes and deadlines.
@@ -110,7 +111,7 @@ class WorkerPool {
       const entry={task,resolve,reject,signal,onProgress,onStart,owner,priority,queuedAt:Date.now(),requestDeadline:Date.now()+timeoutMs};
       entry.abort=()=>this.finish(entry,failure('Request cancelled',-32800),undefined,true);
       entry.timer=setTimeout(()=>this.finish(entry,failure('Verification timed out',-32800),undefined,true),timeoutMs);
-      signal?.addEventListener('abort',entry.abort,{once:true});this.queue.push(entry);this.drain();
+      signal?.addEventListener('abort',entry.abort,{once:true});if(!this.turns.has(owner))this.turns.set(owner,this.turn-0.5);this.queue.push(entry);this.drain();
     });
   }
   spawn(){
@@ -156,24 +157,24 @@ class WorkerPool {
   }
   // Index of the queued task to dispatch next (see the class comment).
   pick(){
-    let best=0;
-    for(let i=1;i<this.queue.length;i++){
-      const a=this.queue[i],b=this.queue[best];
-      if(a.priority!==b.priority?a.priority>b.priority:(this.turns.get(a.owner)??0)<(this.turns.get(b.owner)??0))best=i;
-    }
+    const turn=entry=>this.turns.get(entry.owner)??0;
+    let first=0;for(let i=1;i<this.queue.length;i++)if(turn(this.queue[i])<turn(this.queue[first]))first=i;
+    let best=first;for(let i=first+1;i<this.queue.length;i++)if(this.queue[i].owner===this.queue[first].owner&&this.queue[i].priority>this.queue[best].priority)best=i;
     return best;
   }
   // Load at this instant, for callers that report contention; never retained.
   snapshot(now=Date.now()){
-    const owners={},count=(owner,key)=>{const name=owner===undefined?'':String(owner);(owners[name]??={queued:0,running:0})[key]++;};
+    const load=new Map(),count=(owner,key)=>{const name=owner===undefined?'':String(owner);if(!load.has(name))load.set(name,{queued:0,running:0});load.get(name)[key]++;};
     for(const entry of this.queue)count(entry.owner,'queued');
     const running=this.workers.filter(w=>w.busy);for(const worker of running)count(worker.busy.owner,'running');
-    return{size:this.size,workers:this.workers.length,running:running.length,queued:this.queue.length,owners,dispatched:this.dispatched,maxWaitMs:this.maxWaitMs,
+    return{size:this.size,workers:this.workers.length,running:running.length,queued:this.queue.length,owners:Object.fromEntries(load),dispatched:this.dispatched,maxWaitMs:this.maxWaitMs,
       oldestQueuedMs:this.queue.length?now-Math.min(...this.queue.map(e=>e.queuedAt)):0};
   }
   // Runs one verification as one task per listed obligation (see
   // splitAssertions) and merges the answers in listing order. The first
-  // failure cancels the sibling tasks; `signal` cancels all of them.
+  // failure cancels the sibling tasks; `signal` cancels all of them. When a
+  // worker asks for the legacy build (`deferLegacyBuild`), that request is
+  // returned unmerged for the caller to build and run again.
   async runSplit(task,listing,{signal,timeoutMs=60000,recent,owner=task?.source,onProgress,onStart}={}){
     const parts=splitAssertions(task,listing,{recent});
     if(!parts.length)return this.run(task,{signal,timeoutMs,owner,onProgress,onStart});
@@ -182,7 +183,7 @@ class WorkerPool {
     try{
       const reports=await Promise.all(parts.map(part=>this.run(part.task,{signal:controller.signal,timeoutMs,owner,priority:part.priority,onProgress,
         onStart:onStart&&(record=>onStart({...record,row:part.row}))}).catch(error=>{abort();throw error;})));
-      return mergeSplit(listing,parts,reports);
+      return reports.some(report=>report?.needsLegacyBuild)?{needsLegacyBuild:true}:mergeSplit(listing,parts,reports);
     }catch(error){if(signal?.aborted&&error?.code!==-32800)throw failure('Request cancelled',-32800);throw error;}
     finally{signal?.removeEventListener('abort',abort);}
   }
@@ -208,11 +209,12 @@ const obligation=row=>row.signature||row.function;
  * accept (`options.function`); assertions inside one function are not split.
  * assertionScheduling: obligations nearest the most recent edit (`recent`, a
  * position or range) get the highest priority; ties keep listing order. Fewer
- * than two ready obligations, a listing error or a requested precondition
- * audit with rows that are not ready leave the task whole (empty result). */
+ * than two ready obligations, a ready row that cannot be selected by contract
+ * and function, a listing error or a requested precondition audit with rows
+ * that are not ready leave the task whole (empty result). */
 function splitAssertions(task,listing,{recent}={}){
-  const ready=(listing?.results||[]).filter(row=>row.status==='ready'&&typeof row.contract==='string'&&typeof obligation(row)==='string');
-  if(listing?.errors?.length||ready.length<2||task.options?.function||task.options?.listing||task.options?.auditPreconditions&&listing.results.some(row=>row.status!=='ready'))return [];
+  const ready=(listing?.results||[]).filter(row=>row?.status==='ready');
+  if(ready.some(row=>typeof row.contract!=='string'||typeof obligation(row)!=='string')||listing?.errors?.length||ready.length<2||task.options?.function||task.options?.listing||task.options?.auditPreconditions&&listing.results.some(row=>row.status!=='ready'))return [];
   const line=recent?.start?.line??recent?.line,end=recent?.end?.line??line;
   const distance=row=>{
     if(!Number.isSafeInteger(line)||!Number.isSafeInteger(row.range?.start?.line)||!Number.isSafeInteger(row.range?.end?.line))return Infinity;

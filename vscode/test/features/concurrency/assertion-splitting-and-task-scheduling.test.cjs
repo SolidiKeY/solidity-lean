@@ -28,6 +28,8 @@ test('a task is left whole when splitting cannot help or would lose evidence',()
   assert.deepEqual(splitAssertions(task(rows,{options:{auditPreconditions:true}}),listing(rows[0],rows[1],row('s',50,{status:'skipped'}))),[],'a precondition audit with rows that are not ready');
   assert.equal(splitAssertions(task(rows,{options:{auditPreconditions:true}}),listing(...rows)).length,4);
   assert.deepEqual(splitAssertions(task(rows),null),[]);
+  assert.deepEqual(splitAssertions(task(rows),listing(rows[0],rows[1],row('x',50,{contract:undefined}))),[],'a ready obligation that cannot be selected: splitting would leave it unverified');
+  assert.deepEqual(splitAssertions(task(rows),listing(rows[0],rows[1],{status:'ready',contract:'C'})),[],'a ready obligation without a function name');
 });
 
 test('scheduling order: obligations nearest the most recent edit get the highest priority',()=>{
@@ -100,6 +102,26 @@ test('cancelling the caller cancels every split task with the cancellation code'
     assert.equal((await pending).error.code,-32800);assert.equal(e.pool.snapshot().queued,0);assert.equal(e.pool.snapshot().running,0);
     const already=new AbortController();already.abort();
     assert.equal((await settle(e.pool.runSplit(task(rows),listing(...rows),{signal:already.signal}))).error.code,-32800);
+  }finally{await e.dispose();}
+});
+
+test('a worker that asks for the legacy build is reported to the caller instead of a merged report',async()=>{
+  const e=stubPool(2);
+  try{
+    const run=e.pool.run.bind(e.pool);
+    e.pool.run=(part,options)=>part.options?.function==='c()'?Promise.resolve({needsLegacyBuild:true}):run(part,options);
+    assert.deepEqual(await e.pool.runSplit(task(rows),listing(...rows)),{needsLegacyBuild:true});
+  }finally{await e.dispose();}
+});
+
+test('split tasks ordered by a recent edit still take turns with another document',async()=>{
+  const e=stubPool(1),order=[];
+  try{
+    const split=e.pool.runSplit(task(rows,{delayMs:15}),listing(...rows),{recent:{line:41,character:0},onStart:record=>order.push(record.row.function)});
+    const other=e.pool.run({label:'other',source:'/p/Other.sol',delayMs:5},{onStart:()=>order.push('other')});
+    await Promise.all([split,other]);
+    // 'a' was dispatched while it was alone in the queue; then the other document, then edit order.
+    assert.deepEqual(order,['a','other','d','c','b']);
   }finally{await e.dispose();}
 });
 
