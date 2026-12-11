@@ -2094,6 +2094,8 @@ import Solidity.Calculus.PathGuards
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.PaymentWitness
+import Solidity.Calculus.PortedMemory
+import Solidity.Calculus.PortedMemory.Delab
 import Solidity.Calculus.PortedStorage
 import Solidity.Calculus.PortedStorage.Print
 import Solidity.Calculus.Preconditions
