@@ -90,14 +90,18 @@ function fingerprint(root,{sourcesOnly=false,buildInputs=false}={}){
   return hash.digest('hex');
 }
 
+// Up to `size` workers run queued tasks at the same time, first come first
+// served; size 1 is strictly serial. `script`/`args` name the worker entry
+// (default: the verifier worker) and `retireGraceMs` bounds a cooperative
+// shutdown; the defaults keep every existing caller's processes and deadlines.
 class WorkerPool {
-  constructor(root,directory,size=1,{startAfter,onSpawn,onRetire}={}){this.root=root;this.directory=directory;this.size=size;this.workers=[];this.queue=[];this.next=0;this.closed=false;this.onSpawn=onSpawn;this.onRetire=onRetire;this.retiring=new Set();this.ready=!startAfter;if(startAfter)Promise.resolve(startAfter).then(()=>{this.ready=true;this.drain();},error=>this.fail(error));}
-  run(task,{signal,timeoutMs=60000,onProgress}={}){
+  constructor(root,directory,size=1,{startAfter,onSpawn,onRetire,script=join(__dirname,'lsp-worker.cjs'),args=[],retireGraceMs=1000}={}){this.root=root;this.script=script;this.args=args;this.retireGraceMs=retireGraceMs;this.spawned=0;this.directory=directory;this.size=size;this.workers=[];this.queue=[];this.next=0;this.closed=false;this.onSpawn=onSpawn;this.onRetire=onRetire;this.retiring=new Set();this.ready=!startAfter;if(startAfter)Promise.resolve(startAfter).then(()=>{this.ready=true;this.drain();},error=>this.fail(error));}
+  run(task,{signal,timeoutMs=60000,onProgress,onStart}={}){
     if(this.failure)return Promise.reject(this.failure);
     if(this.closed)return Promise.reject(failure('Worker pool closed'));
     if(signal?.aborted)return Promise.reject(failure('Request cancelled',-32800));
     return new Promise((resolve,reject)=>{
-      const entry={task,resolve,reject,signal,onProgress,requestDeadline:Date.now()+timeoutMs};
+      const entry={task,resolve,reject,signal,onProgress,onStart,requestDeadline:Date.now()+timeoutMs};
       entry.abort=()=>this.finish(entry,failure('Request cancelled',-32800),undefined,true);
       entry.timer=setTimeout(()=>this.finish(entry,failure('Verification timed out',-32800),undefined,true),timeoutMs);
       signal?.addEventListener('abort',entry.abort,{once:true});this.queue.push(entry);this.drain();
@@ -105,9 +109,9 @@ class WorkerPool {
   }
   spawn(){
     const index=this.next++,directory=join(this.directory,String(index));mkdirSync(directory,{recursive:true});
-    const child=fork(join(__dirname,'lsp-worker.cjs'),[],{cwd:this.root,detached:process.platform!=='win32',stdio:['ignore','ignore','pipe','ipc']});
+    const child=fork(this.script,this.args,{cwd:this.root,detached:process.platform!=='win32',stdio:['ignore','ignore','pipe','ipc']});
     child.ownedGroup=process.platform!=='win32';
-    const worker={child,directory,busy:null,stderr:'',closed:trackChild(child)};this.workers.push(worker);
+    const worker={child,directory,ordinal:this.spawned++,busy:null,stderr:'',closed:trackChild(child)};this.workers.push(worker);
     worker.closed.then(()=>{worker.exited=true;if(!worker.retiring)this.retire(worker);});
     child.stderr.on('data',chunk=>{worker.stderr=(worker.stderr+chunk).slice(-8000);});
     child.on('message',message=>{
@@ -124,7 +128,7 @@ class WorkerPool {
   fail(error){this.failure=error;for(const entry of [...this.queue])this.finish(entry,error);}
   retire(worker,{graceful=false}={}){
     if(worker.retirement)return worker.retirement;worker.retiring=true;
-    const deadline=Date.now()+1000;let cooperative=graceful&&!worker.exited&&worker.child.connected;
+    const deadline=Date.now()+this.retireGraceMs;let cooperative=graceful&&!worker.exited&&worker.child.connected;
     if(cooperative)try{worker.child.send({action:'shutdown',deadline},error=>{if(error)try{require('./backend.cjs').terminateTree(worker.child);}catch{}});}catch{cooperative=false;}
     const retirement=waitForClose(worker.child,{closed:worker.closed,kill:!cooperative,deadline}).then(()=>{if(cooperative&&worker.child.exitCode!==0)throw new Error('Cooperative worker retirement failed');}).catch(error=>{try{require('./backend.cjs').terminateTree(worker.child);}catch{}throw error;});worker.retirement=retirement;this.retiring.add(retirement);
     retirement.then(()=>{this.retiring.delete(retirement);this.remove(worker);try{this.onRetire?.(worker.child);}catch(error){this.fail(error);}queueMicrotask(()=>this.drain());},error=>{this.retiring.delete(retirement);this.fail(error);});return retirement;
@@ -136,7 +140,10 @@ class WorkerPool {
       if(!worker){if(this.workers.length>=this.size)return;try{worker=this.spawn();}catch(error){this.fail(error);return;}}
       const entry=this.queue.shift();if(entry.done)continue;
       entry.id=++this.next;entry.worker=worker;worker.busy=entry;
-      worker.admission.then(()=>{if(entry.done||worker.retiring||this.closed)return;worker.child.send({...entry.task,id:entry.id,root:this.root,directory:worker.directory,requestDeadline:entry.requestDeadline},error=>{if(error)this.finish(entry,error,undefined,true);});},error=>this.finish(entry,error,undefined,true));
+      worker.admission.then(()=>{if(entry.done||worker.retiring||this.closed)return;
+        // Dispatch record for callers that account for concurrent load; a throwing observer fails only its own task.
+        if(entry.onStart)try{entry.onStart({worker:worker.ordinal,pid:worker.child.pid,dispatchedAt:Date.now()});}catch(error){this.finish(entry,error,undefined,true);return;}
+        worker.child.send({...entry.task,id:entry.id,root:this.root,directory:worker.directory,requestDeadline:entry.requestDeadline},error=>{if(error)this.finish(entry,error,undefined,true);});},error=>this.finish(entry,error,undefined,true));
     }
   }
   finish(entry,error,result,kill=false){
