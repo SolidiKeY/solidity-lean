@@ -291,6 +291,591 @@
           "argumentIndex": 1
         }
       ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyOz/OZNonces.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "f40431baffc7dd4597a42818d7c34f39211cb08a4a4b254cc33ec29a3dc05a28",
+        "fixture": "fixtures/SolkeyOz/OZNonces.sol",
+        "fixtureSha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyOz/OZNoncesCaller.sol"
+        },
+        "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZNoncesCaller.sol"
+          },
+          "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyOz/OZNonces.sol"
+          },
+          "sha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "OZNoncesWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZNoncesCaller.sol"
+          },
+          "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f",
+          "id": 14,
+          "src": "310:73:0",
+          "nameSrc": "319:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZNoncesCaller.sol"
+          },
+          "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f",
+          "id": 22,
+          "src": "423:20:0",
+          "nameSrc": "423:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "OZNonces",
+          "signature": "_useNonce(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZNoncesCaller.sol"
+            },
+            "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f",
+            "id": 11,
+            "src": "360:16:0",
+            "nameSrc": "360:9:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyOz/OZNonces.sol"
+            },
+            "sha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+            "id": 60,
+            "src": "806:143:1",
+            "nameSrc": "815:9:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 4
+              },
+              "end": {
+                "line": 20,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 13
+              },
+              "end": {
+                "line": 16,
+                "character": 22
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZNoncesCaller.sol"
+            },
+            "sha256": "841f2f9f6264de7eaf1bd96e593ad66d43f0d8915eb14de1c3cbfa3afca0745f",
+            "id": 6,
+            "src": "328:13:0",
+            "nameSrc": "336:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyOz/OZOwnable2Step.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "669d15387ca0147b885f69064cd5e18c09bf7d3c4d21a0d15daf42550605423d",
+        "fixture": "fixtures/SolkeyOz/OZOwnable2Step.sol",
+        "fixtureSha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+        },
+        "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+          },
+          "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyOz/OZOwnable2Step.sol"
+          },
+          "sha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "OZOwnable2StepWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+          },
+          "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b",
+          "id": 18,
+          "src": "340:88:0",
+          "nameSrc": "349:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+          },
+          "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b",
+          "id": 26,
+          "src": "468:20:0",
+          "nameSrc": "468:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "OZOwnable2Step",
+          "signature": "_transferOwnership(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+            },
+            "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b",
+            "id": 15,
+            "src": "393:28:0",
+            "nameSrc": "393:18:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 26
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyOz/OZOwnable2Step.sol"
+            },
+            "sha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+            "id": 143,
+            "src": "2252:127:1",
+            "nameSrc": "2261:18:1",
+            "range": {
+              "start": {
+                "line": 56,
+                "character": 4
+              },
+              "end": {
+                "line": 59,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 56,
+                "character": 13
+              },
+              "end": {
+                "line": 56,
+                "character": 31
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZOwnable2StepCaller.sol"
+            },
+            "sha256": "7e0ec765d285a1393f449d1625091552ad9ecbe17e50901be5c2c57225084f7b",
+            "id": 10,
+            "src": "358:16:0",
+            "nameSrc": "366:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyOz/SolmateOwned.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "f1ef3ab0aa07259964cfe7c41b2240710c72cd08d12f0b632eb349fb1ffcc133",
+        "fixture": "fixtures/SolkeyOz/SolmateOwned.sol",
+        "fixtureSha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyOz/SolmateOwnedCaller.sol"
+        },
+        "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/SolmateOwnedCaller.sol"
+          },
+          "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyOz/SolmateOwned.sol"
+          },
+          "sha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "SolmateOwnedWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/SolmateOwnedCaller.sol"
+          },
+          "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25",
+          "id": 18,
+          "src": "334:78:0",
+          "nameSrc": "343:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/SolmateOwnedCaller.sol"
+          },
+          "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25",
+          "id": 26,
+          "src": "452:20:0",
+          "nameSrc": "452:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "SolmateOwned",
+          "signature": "setOwner(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/SolmateOwnedCaller.sol"
+            },
+            "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25",
+            "id": 15,
+            "src": "387:18:0",
+            "nameSrc": "387:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 26
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyOz/SolmateOwned.sol"
+            },
+            "sha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+            "id": 69,
+            "src": "664:94:1",
+            "nameSrc": "673:8:1",
+            "range": {
+              "start": {
+                "line": 21,
+                "character": 4
+              },
+              "end": {
+                "line": 23,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 21,
+                "character": 13
+              },
+              "end": {
+                "line": 21,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/SolmateOwnedCaller.sol"
+            },
+            "sha256": "957815c343af5e2e6be58ef302efe5e47234b3590ebdd1a320789f221331da25",
+            "id": 10,
+            "src": "352:16:0",
+            "nameSrc": "360:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
     }
   ]
 }

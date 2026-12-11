@@ -36,6 +36,215 @@ function inside(root,relative){
 }
 function digest(value,label){assert.match(value??'',/^[a-f0-9]{64}$/,label+' must be SHA256');}
 function revision(value,label){assert.match(value??'',/^[a-f0-9]{40}$/,label+' must be an exact commit');}
+// Per-construct correspondence (H9841). A construct is the text of one Solidity
+// block of the checked input: `contract!{…}`, `sol{…}` or `sol[C]{…}` outside
+// Lean comments, or one member of such a contract block. Every fixture is
+// regenerated from input spans alone: nothing but the fixed envelope below is
+// text the input does not contain.
+function solidityBlocks(source){
+  let code='',depth=0;
+  for(let i=0;i<source.length;){
+    if(source.startsWith('/-',i)){depth++;code+='  ';i+=2;}
+    else if(depth&&source.startsWith('-/',i)){depth--;code+='  ';i+=2;}
+    else if(!depth&&source.startsWith('--',i)){while(i<source.length&&source[i]!=='\n'){code+=' ';i++;}}
+    else{code+=depth&&source[i]!=='\n'?' ':source[i];i++;}
+  }
+  assert.equal(depth,0,'Unbalanced Lean comment');
+  const position=at=>{const before=source.slice(0,at).split('\n');return {line:before.length,character:before.at(-1).length};};
+  const blocks=[],opener=/(contract!|sol(?:\[([A-Za-z_][A-Za-z0-9_]*)\])?)\{/g;
+  for(let m;(m=opener.exec(code));){
+    let i=m.index+m[0].length,open=1,quoted=false;const inner=i;
+    for(;i<code.length&&open;i++){const c=code[i];if(c==='"')quoted=!quoted;else if(!quoted)open+=c==='{'?1:c==='}'?-1:0;}
+    assert.equal(open,0,'Unbalanced Solidity block');
+    let a=inner,b=i-1;while(a<b&&/\s/.test(source[a]))a++;while(b>a&&/\s/.test(source[b-1]))b--;
+    blocks.push({form:m[1]==='contract!'?'contract':'statements',target:m[2]??null,opener:m.index,startOffset:a,endOffset:b,start:position(a),end:position(b),text:source.slice(a,b)});
+    opener.lastIndex=i;
+  }
+  return blocks;
+}
+// The original's own verdict: a block is refused exactly when the docstring
+// attached to its `#guard_msgs` command (no blank line between) pins an
+// `error:` message.
+function originalOutcome(source,at){
+  const close=source.lastIndexOf('-/',at),open=close<0?-1:source.lastIndexOf('/-',close);
+  const between=close<0?'':source.slice(close+2,at);
+  if(open<0||!source.startsWith('/--',open)||/\n[ \t]*\n/.test(between)||!/^\s*#guard_msgs\b/.test(between))return {outcome:'elaborates'};
+  const body=source.slice(open+3,close).trim();
+  return body.split(/\n---\n/).some(message=>message.trim().startsWith('error:'))?{outcome:'refused',message:body}:{outcome:'elaborates'};
+}
+// The Solidity contract a block belongs to: the definition it is the body of,
+// the contract `sol[C]{…}` names, the module's one `InContract` instance for a
+// bare `sol{…}`, and `Line<N>` for a contract block no definition names.
+function blockContract(source,block){
+  if(block.form==='contract')return /def ([A-Za-z_][A-Za-z0-9_]*) : Contract := $/.exec(source.slice(0,block.opener))?.[1]??'Line'+block.start.line;
+  if(block.target)return block.target;
+  const instances=[...source.matchAll(/^local instance : InContract := ⟨([A-Za-z_][A-Za-z0-9_]*)⟩$/gm)];
+  assert.equal(instances.length,1,'A bare sol{…} block needs exactly one InContract instance');
+  assert.ok(instances[0].index<block.opener,'InContract instance must precede its sol{…} blocks');
+  return instances[0][1];
+}
+function constructFixtureHeader(input,inputRevision){
+  return '// H9841 construct fixture; local DSL text, not recovered original Solidity.\n// Input: '+input+'\n// Input revision: '+inputRevision+
+    '\n// Below the pragma, every line is verbatim input text inside a generated contract or function envelope (corpus manifest: constructCorrespondence).\npragma solidity 0.8.34;\n';
+}
+function renderConstructFixture(header,contracts,rows){
+  const chunks=[Buffer.from(header)],spans=[];let offset=chunks[0].length,line=header.split('\n').length;
+  const emit=value=>{const bytes=Buffer.from(value);chunks.push(bytes);offset+=bytes.length;line+=value.split('\n').length-1;};
+  for(const contract of contracts){
+    emit('\ncontract '+contract.name+' {\n');
+    for(const id of contract.rows){
+      const row=rows[id];assert.ok(row,'Unknown construct in fixture: '+id);
+      emit(row.form==='statements'?'  function line'+row.start.line+'() public {\n    ':'  ');
+      const byteOffset=offset,startLine=line;emit(row.text);
+      spans.push({row:id,byteOffset,byteLength:offset-byteOffset,startLine,endLine:line});
+      emit(row.form==='statements'?'\n  }\n':'\n');
+    }
+    emit('}\n');
+  }
+  return {bytes:Buffer.concat(chunks),spans};
+}
+const identifier=/^[A-Za-z_][A-Za-z0-9_]*$/;
+// The name a contract member declares, and the members a text reaches by name
+// (transitively): the only context a construct is given.
+function declaredName(member){
+  const name=(/^(?:enum|event|error|modifier|function|struct)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(member)??/([A-Za-z_][A-Za-z0-9_]*)\s*(?:=[^;]*)?;$/.exec(member))?.[1];
+  assert.ok(name,'Member declares no name: '+member);return name;
+}
+function reachedMembers(subject,members){
+  const words=value=>value.match(/[A-Za-z_][A-Za-z0-9_]*/g)??[],seen=new Set(words(subject.text)),reached=new Set();
+  for(let grew=true;grew;){grew=false;for(const member of members)if(member!==subject&&!reached.has(member)&&seen.has(declaredName(member.text))){reached.add(member);words(member.text).forEach(word=>seen.add(word));grew=true;}}
+  return members.filter(member=>reached.has(member)).map(member=>member.id);
+}
+function point(value,label){shape(value,['line','character'],[],label);assert.ok(Number.isSafeInteger(value.line)&&value.line>0&&Number.isSafeInteger(value.character)&&value.character>=0,label+' must be a source position');}
+function validateConstructs(entry,inputText,fixtureRoot){
+  const table=entry.constructCorrespondence;
+  shape(table,['constructs','fixtures'],[],'Construct correspondence');
+  assert.equal(entry.kind,'reconstructed','Construct correspondence belongs to a reconstructed input');
+  assert.ok(Array.isArray(table.constructs)&&table.constructs.length,'Construct correspondence needs every construct');
+  assert.ok(Array.isArray(table.fixtures)&&table.fixtures.length,'Construct correspondence needs its fixtures');
+  const rows={},lines=inputText.split('\n');
+  const offset=p=>{assert.ok(p.line<=lines.length&&p.character<=lines[p.line-1].length,'Construct position outside the input');return lines.slice(0,p.line-1).reduce((n,l)=>n+l.length+1,0)+p.character;};
+  for(const row of table.constructs){
+    shape(row,['id','form','contract','start','end','text','original','fixture','fixtureSpan'],['parent'],'Construct');
+    assert.match(row.id??'',/^L[0-9]+(\.[0-9]+)?$/,'Construct id');assert.ok(!Object.hasOwn(rows,row.id),'Duplicate construct: '+row.id);rows[row.id]=row;
+    assert.ok(['contract','member','statements'].includes(row.form),'Unknown construct form');assert.match(row.contract??'',identifier,'Construct contract');
+    point(row.start,'Construct start');point(row.end,'Construct end');text(row.text,'Construct text');
+    assert.equal(inputText.slice(offset(row.start),offset(row.end)),row.text,'Construct text must be the verbatim input span: '+row.id);
+    assert.equal(row.id.split('.')[0],'L'+(row.form==='member'?rows[row.parent]?.start.line:row.start.line),'Construct id must name its input line: '+row.id);
+    object(row.original,'Original outcome');
+    if(row.original.outcome==='refused'){shape(row.original,['outcome','message'],[],'Original refusal');text(row.original.message,'Original refusal message');}
+    else{shape(row.original,['outcome'],[],'Original outcome');assert.equal(row.original.outcome,'elaborates','Unknown original outcome');}
+  }
+  // Exhaustive: the block constructs are exactly the input's Solidity blocks.
+  const blocks=solidityBlocks(inputText),declared=table.constructs.filter(row=>row.form!=='member');
+  assert.equal(declared.length,blocks.length,'Every Solidity block of the input needs exactly one construct');
+  blocks.forEach((block,i)=>{
+    const row=declared[i],where='Construct '+row.id;
+    assert.ok(!Object.hasOwn(row,'parent'),where+' is a block, not a member');
+    assert.deepEqual({form:row.form,start:row.start,end:row.end,text:row.text},{form:block.form,start:block.start,end:block.end,text:block.text},where+' must be the input block');
+    assert.equal(row.contract,blockContract(inputText,block),where+' contract');
+    assert.deepEqual(row.original,originalOutcome(inputText,block.opener),where+' must record the original outcome');
+  });
+  // Members tile their contract block: nothing of it is left out.
+  const parents=new Set(table.constructs.filter(row=>row.form==='member').map(row=>row.parent));
+  for(const id of parents){
+    const parent=rows[id];assert.ok(parent&&parent.form==='contract','Member parent must be a contract block');
+    let at=offset(parent.start);
+    for(const member of table.constructs.filter(row=>row.parent===id)){
+      assert.equal(member.form,'member','Only a member has a parent');
+      assert.ok(offset(member.start)>=at&&offset(member.end)>offset(member.start)&&offset(member.end)<=offset(parent.end),'Member must lie inside '+id+' after its predecessor');
+      assert.equal(inputText.slice(at,offset(member.start)).trim(),'','Members must tile '+id+' in order');at=offset(member.end);
+      assert.equal(member.contract,parent.contract,'Member contract');assert.deepEqual(member.original,parent.original,'Member shares its block outcome');
+    }
+    assert.equal(inputText.slice(at,offset(parent.end)).trim(),'','Members must cover all of '+id);
+  }
+  const header=constructFixtureHeader(entry.input,entry.inputRevision),seen=new Map(),directory=entry.fixture.replace(/\.sol$/,'/');
+  for(const fixture of table.fixtures){
+    shape(fixture,['path','sha256','contracts','frontend'],[],'Construct fixture');relativeFile(fixture.path,'Construct fixture path');
+    assert.ok(!seen.has(fixture.path),'Duplicate construct fixture');
+    assert.ok(fixture.path===entry.fixture||fixture.path.startsWith(directory)&&fixture.path.endsWith('.sol'),'Construct fixture must be the workload or lie in its directory');
+    assert.ok(Array.isArray(fixture.contracts)&&fixture.contracts.length,'Construct fixture needs contracts');
+    const names=new Set();
+    for(const contract of fixture.contracts){
+      shape(contract,['name','rows'],[],'Fixture contract');assert.match(contract.name??'',identifier,'Fixture contract name');
+      assert.ok(!names.has(contract.name),'Duplicate fixture contract');names.add(contract.name);
+      assert.ok(Array.isArray(contract.rows)&&contract.rows.length,'Fixture contract needs constructs');
+      for(const id of contract.rows){
+        const row=rows[id];assert.ok(row,'Unknown construct in fixture: '+id);
+        assert.equal(row.contract,contract.name,'Construct placed in another contract: '+id);
+      }
+      assert.equal(new Set(contract.rows).size,contract.rows.length,'Construct repeated in a fixture contract');
+    }
+    const generated=renderConstructFixture(header,fixture.contracts,rows);
+    digest(fixture.sha256,'Construct fixture digest');
+    const bytes=fs.readFileSync(inside(fixtureRoot,fixture.path));
+    assert.equal(sha256(bytes),fixture.sha256,'Fixture changed: '+fixture.path);
+    assert.ok(bytes.equals(generated.bytes),'Construct fixture must be exactly its input spans in the generated envelope: '+fixture.path);
+    object(fixture.frontend,'Frontend outcome');
+    if(fixture.frontend.outcome==='refused'){
+      shape(fixture.frontend,['outcome','errors'],[],'Frontend refusal');
+      assert.ok(Array.isArray(fixture.frontend.errors)&&fixture.frontend.errors.length,'Frontend refusal needs its expected errors');
+      for(const error of fixture.frontend.errors){
+        shape(error,['type','errorCode','message','byteOffset','byteLength'],[],'Expected frontend error');
+        text(error.type,'Frontend error type');assert.match(error.errorCode??'',/^[0-9]+$/,'Frontend error code');text(error.message,'Frontend error message');
+        assert.ok(Number.isSafeInteger(error.byteOffset)&&error.byteOffset>=0&&Number.isSafeInteger(error.byteLength)&&error.byteLength>=0,'Frontend error span');
+      }
+    }else{shape(fixture.frontend,['outcome'],[],'Frontend outcome');assert.equal(fixture.frontend.outcome,'accepted','Unknown frontend outcome');}
+    seen.set(fixture.path,{fixture,generated,subjects:[]});
+  }
+  const workload=seen.get(entry.fixture);assert.ok(workload,'The workload fixture must be a construct fixture');
+  assert.equal(workload.fixture.sha256,entry.fixtureSha256,'Workload fixture digest');
+  assert.equal(workload.fixture.frontend.outcome,'accepted','The workload fixture must be accepted by the frontend');
+  for(const row of table.constructs){
+    const home=seen.get(row.fixture);assert.ok(home,'Construct fixture is not declared: '+row.id);
+    const spans=home.generated.spans.filter(span=>span.row===row.id);assert.equal(spans.length,1,'Construct must occur once in its fixture: '+row.id);
+    const {row:_,...span}=spans[0];assert.deepEqual(row.fixtureSpan,span,'Stale fixture span: '+row.id);
+    home.subjects.push(row.id);
+  }
+  // Context is derived, never chosen: a statement block or member stands with the
+  // members of its contract block it reaches by name, or with the whole block
+  // when the block has no member constructs; a contract block stands alone.
+  const membersOf=id=>table.constructs.filter(row=>row.parent===id);
+  function context(row){
+    if(row.form==='contract')return [];
+    const owners=row.form==='member'?[rows[row.parent]]:table.constructs.filter(other=>other.form==='contract'&&other.contract===row.contract);
+    assert.equal(owners.length,1,'Construct needs exactly one contract block: '+row.id);
+    const members=membersOf(owners[0].id);
+    return members.length?reachedMembers(row,members):[owners[0].id];
+  }
+  const order=id=>table.constructs.indexOf(rows[id]),refusedRows=new Set();
+  for(const {fixture,subjects} of seen.values())if(fixture.path!==entry.fixture){
+    // Outside the workload, one fixture per construct: its derived context, then the construct.
+    assert.equal(subjects.length,1,'A construct fixture outside the workload pins exactly one construct: '+fixture.path);
+    assert.deepEqual(fixture.contracts.map(contract=>contract.rows),[[...context(rows[subjects[0]]),subjects[0]]],'A construct fixture is its construct after its derived context: '+fixture.path);
+    if(fixture.frontend.outcome==='refused')refusedRows.add(subjects[0]);
+    else assert.equal(rows[subjects[0]].original.outcome,'refused','A construct the original elaborates and the frontend accepts belongs in the workload: '+fixture.path);
+  }else{
+    // The workload holds only its own constructs, in input order, each with its context present.
+    assert.ok(subjects.length,'Unused construct fixture: '+fixture.path);
+    for(const contract of fixture.contracts){
+      assert.deepEqual(contract.rows,[...contract.rows].sort((a,b)=>order(a)-order(b)),'Workload constructs keep input order');
+      for(const id of contract.rows){
+        assert.ok(subjects.includes(id),'The workload holds only its own constructs: '+id);
+        for(const needed of context(rows[id]))assert.ok(contract.rows.includes(needed),'Construct '+id+' lacks its context '+needed+': '+fixture.path);
+      }
+    }
+  }
+  // A refusal lies in its construct, or in context that is itself a pinned refusal;
+  // which of the two is reported, so a refusal through context is never read as
+  // a refusal of the construct's own text.
+  const refusedBy={};
+  for(const {fixture,generated,subjects} of seen.values())for(const error of fixture.frontend.errors??[]){
+    const part=generated.spans.find(span=>span.byteOffset<=error.byteOffset&&error.byteOffset+error.byteLength<=span.byteOffset+span.byteLength);
+    assert.ok(part,'Frontend error must lie in input text, not in the envelope: '+fixture.path);
+    assert.ok(part.row===subjects[0]||refusedRows.has(part.row),'Frontend error in context that is not itself a pinned refusal: '+fixture.path);
+    if(part.row===subjects[0])refusedBy[subjects[0]]='construct';else refusedBy[subjects[0]]??='context';
+  }
+  // Negative coverage is retained: what the original refuses never hides in the workload.
+  for(const row of table.constructs)if(row.original.outcome==='refused')assert.notEqual(row.fixture,entry.fixture,'An originally refused construct keeps its own fixture: '+row.id);
+  return {fixtures:[...seen.values()].map(({fixture})=>({input:entry.input,path:fixture.path,frontend:fixture.frontend})),
+    constructs:table.constructs.map(row=>({input:entry.input,id:row.id,original:row.original.outcome,frontend:refusedRows.has(row.id)?'refused':'accepted',...(refusedRows.has(row.id)?{refusedBy:refusedBy[row.id]}:{}),fixture:row.fixture}))};
+}
 function validate(manifest,root,fixtureRoot){
   object(manifest,'Corpus manifest');
   assert.equal(manifest.schemaVersion,1,'Unknown corpus manifest schema');
@@ -63,7 +272,7 @@ function validate(manifest,root,fixtureRoot){
   assert.ok(Array.isArray(manifest.inputs)&&manifest.inputs.length,'Corpus manifest needs every original input');
   for(const entry of manifest.inputs)object(entry,'Corpus input');
   assert.deepEqual(manifest.inputs.map(e=>e.input).sort(),expected,'Manifest must retain every original input exactly once');
-  const fixtureNames=new Set(),unresolved=[],externalRetrievalClaims=[],openObligations=[];
+  const fixtureNames=new Set(),constructFixtures=[],constructs=[],unresolved=[],externalRetrievalClaims=[],openObligations=[];
   function trackedSource(source){
     shape(source,['repository','revision','path','sha256','trackedPath','snapshotManifestSha256'],[],'Tracked source');
     assert.equal(source.repository,solkeyRepository,'Tracked source repository must be the pinned Solkey repository');
@@ -178,6 +387,12 @@ function validate(manifest,root,fixtureRoot){
       digest(entry.fixtureSha256,'Fixture digest');assert.equal(sha256(fs.readFileSync(inside(fixtureRoot,entry.fixture))),entry.fixtureSha256,'Fixture changed: '+entry.fixture);
       if(entry.kind==='pinned-source')assert.equal(entry.fixtureSha256,entry.source.sha256,'Pinned source fixture must retain exact bytes');
     }
+    if(entry.constructCorrespondence!==undefined){
+      assert.ok(entry.fixture,'Construct correspondence needs a physical workload');
+      const table=validateConstructs(entry,inputText,fixtureRoot);
+      for(const item of table.fixtures)if(item.path!==entry.fixture)assert.ok(!constructFixtures.some(other=>other.path===item.path),'Construct fixture is shared between inputs: '+item.path);
+      constructFixtures.push(...table.fixtures);constructs.push(...table.constructs);
+    }
     if(entry.originalEquivalence.status==='verified-adjacent-source'){
       assert.equal(entry.input,adjacentInput,'Only exact adjacent StakingPool identity may be marked verified');
       assert.equal(entry.kind,'pinned-source','Adjacent source must retain exact bytes');
@@ -189,8 +404,10 @@ function validate(manifest,root,fixtureRoot){
     }else unresolved.push({input:entry.input,reason:entry.originalEquivalence.reason});
   }
   const physical=files(fixtureRoot,'.sol').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
-  assert.deepEqual([...fixtureNames].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
-  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,originalCoverageComplete:unresolved.length===0};
+  const declaredFixtures=new Set(fixtureNames);
+  for(const item of constructFixtures){assert.ok(item.path===manifest.inputs.find(e=>e.input===item.input).fixture||!fixtureNames.has(item.path),'Construct fixture is another input\'s workload: '+item.path);declaredFixtures.add(item.path);}
+  assert.deepEqual([...declaredFixtures].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
+  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,originalCoverageComplete:unresolved.length===0};
 }
 function loadManifest(fixtureRoot){
   const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));
@@ -222,4 +439,4 @@ if(require.main===module){
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,validate,requireOriginals,loadManifest};
+module.exports={sha256,validate,requireOriginals,loadManifest,solidityBlocks,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
