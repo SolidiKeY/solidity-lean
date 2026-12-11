@@ -21,7 +21,7 @@ export async function decodeSource(hash) {
 }
 export function resultHtml(report) {
   const rows = (report.results || []).map((row,i) => {
-    const status = row.status === 'proved' ? 'proved' : row.status === 'refuted' ? 'wrong' : 'unknown';
+    const status = row.status === 'proved' ? 'proved' : row.status === 'refuted' ? 'wrong' : row.status === 'unsupported' ? 'unsupported' : 'unknown';
     const model = row.counterexample ? JSON.stringify(row.counterexample,null,2) : '';
     return `<button class="result ${status}" data-result="${i}">${escapeHtml(row.contract || '')}.${escapeHtml(row.signature || row.function || '?')}: ${status}<pre>${escapeHtml(row.reason || '')}${model ? '\nModel values (executable evidence):\n'+escapeHtml(model) : ''}</pre></button>`;
   });
