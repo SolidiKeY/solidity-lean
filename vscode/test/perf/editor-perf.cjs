@@ -8,15 +8,21 @@
 // Fixture counterexamples below are injected transport data, not Lean proofs.
 // One full unrecorded feature trial, then 20 samples per file; cold analysis
 // reported separately. Nearest-rank percentiles and strict per-file budgets.
+// Load mode: the default measures one input at a time in this process (serial).
+// --concurrent[=N] (opt-in) measures inputs in N pool workers at once; those
+// latencies are measured under that load and every row says so. Budgets, sample
+// counts and acceptance rules are the same in both modes.
 
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {execFileSync}=require('node:child_process');
 const {PassThrough}=require('node:stream');
 const {pathToFileURL}=require('node:url');
 const {performance}=require('node:perf_hooks');
 const {createHash}=require('node:crypto');
 const {startServer}=require('../../src/lsp-server.cjs');
 const {RpcPeer}=require('../../src/rpc.cjs');
+const {WorkerPool,fingerprint}=require('../../src/worker-pool.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {loadManifest,validate}=require('./corpus.cjs');
@@ -56,7 +62,7 @@ function moved(range,lines){
 }
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
-function assertBudgets(perFile,elapsedMs){
+function assertBudgets(perFile,elapsedMs,load){
   assert.ok(perFile.length,'No benchmark Solidity sources');
   for(const file of perFile){
     assert.deepEqual(Object.keys(file.features).sort(),Object.keys(featureBudgets).sort(),'Every source must measure all eight editor features');
@@ -66,9 +72,9 @@ function assertBudgets(perFile,elapsedMs){
       assert.ok(Number.isFinite(r.p50Ms)&&r.p50Ms>=0&&r.p95Ms>=r.p50Ms,'Invalid latency distribution');
     }
   }
-  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
+  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...(file.load?{load:file.load}:{}),...r})));
   assert.ok(Number.isFinite(elapsedMs)&&elapsedMs>=0&&elapsedMs<120000,'Whole perf run must be under two minutes');
-  assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+  assert.deepEqual(failed,[],'p95 latency budget exceeded'+(load?' ('+loadText(load)+')':'')+'; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
 }
 function assertAccounting(perFile,expectedFiles,samples){
   assert.deepEqual(perFile.map(row=>row.file),expectedFiles,'Measured files must exactly match discovered corpus, including multiplicity');
@@ -82,6 +88,84 @@ function assertAccounting(perFile,expectedFiles,samples){
       const summary=summarize({[name]:rows.slice(i*trialsPerFile,(i+1)*trialsPerFile)})[name];
       assert.deepEqual(perFile[i].features[name],summary,'Per-file summary must match raw samples');
     }
+  }
+}
+// ---- Load mode and tested head -------------------------------------------
+// A row is `serial` only when its input was measured alone; `concurrent` rows
+// were measured while other inputs ran in sibling workers. Nothing converts
+// one into the other.
+const processesPerWorker=2; // harness process (client + in-process server) and its compiler child
+function loadText(load){return load.mode==='concurrent'?'measured under concurrent load of '+load.workers+' workers; not serial latencies':'serial, one input at a time';}
+function loadLabel({workers,requestedWorkers,peak,loadavgStart,loadavgEnd=os.loadavg()}){
+  assert.ok(Number.isSafeInteger(workers)&&workers>=1,'worker count');
+  const concurrent=workers>1;
+  // A concurrent label must describe load that really existed.
+  if(concurrent)assert.ok(Number.isSafeInteger(peak)&&peak>=2,'Concurrent label needs at least two inputs measured at the same time');
+  else assert.equal(peak,1,'Serial label needs one input at a time');
+  const load={mode:concurrent?'concurrent':'serial',workers,...(requestedWorkers===undefined?{}:{requestedWorkers}),
+    cores:os.availableParallelism(),processesPerWorker,observedPeakConcurrency:peak,loadavgStart,loadavgEnd};
+  load.statement=concurrent?'Latencies '+loadText(load)+' (at most '+peak+' inputs were measured at once; each row records its own least and most). Each worker measures one input at a time on its own event loop, client and in-process server together as in the serial run; '+
+    'workers, their compiler children and GC threads compete for '+load.cores+' cores, and the 100 ms debounce timer and synchronous fingerprint drift with that load.':
+    'Latencies measured '+loadText(load)+', in one process with one compiler child.';
+  return load;
+}
+// The commit alone does not identify a dirty tree, so the source fingerprint
+// (same inputs the server's generation uses) is recorded with it.
+function headLabel(root,sourceFingerprint){
+  try{
+    const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']});
+    if(fs.realpathSync(git(['rev-parse','--show-toplevel']).trim())!==fs.realpathSync(root))return {commit:null,dirty:null,reason:'repository root is not a git work tree',sourceFingerprint};
+    // Porcelain status lists untracked files too.
+    return {commit:git(['rev-parse','HEAD']).trim(),dirty:git(['status','--porcelain']).trim()!=='',sourceFingerprint};
+  }catch{return {commit:null,dirty:null,reason:'git head unavailable',sourceFingerprint};}
+}
+function headText(head){return 'head '+(head.commit?head.commit.slice(0,12)+(head.dirty?'+dirty':''):'unknown');}
+// How many inputs were being measured at once, per input: the least and the
+// most over its own measuring interval. Intervals are wall-clock [start,end).
+function overlap(intervals){
+  for(const i of intervals)assert.ok(Number.isFinite(i.startedAt)&&Number.isFinite(i.finishedAt)&&i.finishedAt>=i.startedAt,'Invalid measuring interval');
+  const inFlight=t=>intervals.filter(j=>j.startedAt<=t&&(t<j.finishedAt||j.startedAt===j.finishedAt&&t===j.startedAt)).length;
+  const rows=intervals.map(i=>{
+    const counts=[i.startedAt,...intervals.flatMap(j=>[j.startedAt,j.finishedAt]).filter(t=>t>i.startedAt&&t<i.finishedAt)].map(inFlight);
+    return {min:Math.min(...counts),max:Math.max(...counts)};
+  });
+  return {rows,peak:Math.max(0,...rows.map(r=>r.max))};
+}
+// Outcomes arrive in dispatch order, one per expected file. A worker that
+// answers for another file, or with a wrong number of samples, is refused
+// before anything is summarized.
+function mergeMeasurements(expectedFiles,outcomes){
+  assert.equal(outcomes.length,expectedFiles.length,'One measurement per dispatched input');
+  const samples=Object.fromEntries(Object.keys(featureBudgets).map(name=>[name,[]])),perFile=[],diagnosticPhases=[];let backendCalls=0;
+  outcomes.forEach((outcome,i)=>{
+    assert.equal(outcome?.row?.file,expectedFiles[i],'Measurement returned for a different input than dispatched');
+    assert.deepEqual(Object.keys(outcome.samples).sort(),Object.keys(featureBudgets).sort(),'Raw samples must cover all features');
+    for(const [name,rows] of Object.entries(outcome.samples)){
+      assert.ok(Array.isArray(rows)&&rows.length===trialsPerFile,'Every feature needs 20 recorded samples');samples[name].push(...rows);
+    }
+    assert.ok(Array.isArray(outcome.diagnosticPhases)&&outcome.diagnosticPhases.every(p=>p.file===expectedFiles[i]),'Diagnostic phases belong to the dispatched input');
+    assert.ok(Number.isSafeInteger(outcome.backendCalls)&&outcome.backendCalls>=0,'backend call count');
+    perFile.push(outcome.row);diagnosticPhases.push(...outcome.diagnosticPhases);backendCalls+=outcome.backendCalls;
+  });
+  return {samples,perFile,diagnosticPhases,backendCalls};
+}
+// Every row carries the mode it was measured in and the tested head.
+function labelRows(perFile,diagnosticPhases,outcomes,load,head,beganWall){
+  const lap=overlap(outcomes.map(o=>o.measuring));
+  assert.equal(lap.peak,load.observedPeakConcurrency,'Load label must match the measured overlap');
+  perFile.forEach((row,i)=>{
+    row.load={mode:load.mode,workers:load.workers};row.head={commit:head.commit,dirty:head.dirty};
+    row.concurrency={worker:outcomes[i].worker,pid:outcomes[i].pid,startedMs:outcomes[i].measuring.startedAt-beganWall,finishedMs:outcomes[i].measuring.finishedAt-beganWall,
+      minInFlight:lap.rows[i].min,maxInFlight:lap.rows[i].max};
+  });
+  for(const phase of diagnosticPhases)phase.load={mode:load.mode,workers:load.workers};
+}
+function assertLabels(perFile,load,head){
+  assert.ok(['serial','concurrent'].includes(load.mode)&&(load.mode==='serial')===(load.workers===1),'Load mode must agree with the worker count');
+  for(const row of perFile){
+    assert.deepEqual(row.load,{mode:load.mode,workers:load.workers},'Every row is labelled with the load mode');
+    assert.deepEqual(row.head,{commit:head.commit,dirty:head.dirty},'Every row is labelled with the tested head');
+    assert.ok(row.concurrency.maxInFlight<=load.workers&&(load.mode==='concurrent'||row.concurrency.maxInFlight===1),'A serial row cannot have been measured under concurrent load');
   }
 }
 // Prepared mode authenticates the complete mapping before selecting physical work.
@@ -228,19 +312,12 @@ function viewEvidence(index,fn,row){
   }
   return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
 }
-async function run({prepared=false,workloads=false,only,repositoryRoot=root,perfRoot=path.join(repositoryRoot,'vscode/test/perf'),backendRoot=repositoryRoot}={}){
-  const root=repositoryRoot,corpus=path.join(root,'Solidity/Examples/Benchmark');
-
-  assert.ok(!(prepared&&workloads),'--workloads and --prepared are separate modes');
-  const began=performance.now(),workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null;
-  if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
-  assert.ok(!only||prepared||workloads,'--input requires --prepared or --workloads');
-  const selected=workloadDiscovery?selectWorkloads(workloadDiscovery,only).map(w=>({file:w.sourceFile,workload:w})):discovery?selectPrepared(discovery,only):null;
-  const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
-  const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
+// One in-process LSP server with its client, reused for every input it is
+// given. The serial run owns one session; each concurrent worker owns one.
+async function openSession({root,backendRoot,workloads,workloadByFile,began=performance.now()}){
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const samples=Object.fromEntries(Object.keys(featureBudgets).map(name=>[name,[]]));
-  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
+  const waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
   rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
   rpc.onNotification('solidityLean/status',params=>{if(params.state==='compiling')compiling.set(params.uri+':'+params.version,performance.now());});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
@@ -248,6 +325,9 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
   let startupMs;
   let recording=false;
   const measure=async(name,action)=>{const start=performance.now();const result=await action();if(recording)samples[name].push(performance.now()-start);return result;};
+  const close=async()=>{
+    try{activeView?.dispose();await request('shutdown',{});}finally{rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();}
+  };
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{backendPath:backendRoot,settings:{...(workloads?{projectRoot:root}:{}),automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
@@ -272,144 +352,297 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
       assert.equal(doc.text,task.text,'Injected backend source must match current parsed document');
       return {results:[sourceLinkedResult(doc.index,task.text,task.source,task.options,workloadByFile.get(task.source))],errors:[]};
     };
-    for(const file of files){
-      let text=fs.readFileSync(file,'utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
-      const cold=performance.now();
-      rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
-      const ref=()=>({uri,version});
-      const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
-      const coldAnalysisMs=performance.now()-cold;
-      const doc=server.service.docs.get(uri),index=doc.index;
-      let adapted;
-      try{adapted=adaptFunctional(index,text,workload?bindWorkload(workload,index):null);}catch(error){error.message=file+': '+error.message;throw error;}
-      const {fn,parent,signature,point,signaturePoint}=adapted;
-      const options={contract:parent.name,function:signature,counterexamples:true};
-      activeView=view(rpc,uri,text,index.nodeRange(fn).start);
-      const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
-      const firstVerifyStart=performance.now();
-      const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
-      const firstVerifyMs=performance.now()-firstVerifyStart;
-      const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
-      const firstViewStart=performance.now();
-      const firstShown=await activeView.show();
-      const firstViewMs=performance.now()-firstViewStart;
-      if(workload)assertWorkloadViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text,bindWorkload(workload,index));
-      else assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
-      let shift=0;const selection=index.nodeRange(fn).start;
-      for(let trial=-1;trial<trialsPerFile;trial++){
-        recording=trial>=0;
-        const at=moved(point,shift),helpAt=moved(signaturePoint,shift);
-        const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:at}));
-        assert.ok(hover,'nonempty hover');
-        assert.ok(hover.contents.value.includes(fn.name),'hover identifies the selected function');
-        assert.ok(language.contains(hover.range,at),'hover range contains the queried occurrence');
-        const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:at}));assert.ok(completion.items.some(i=>i.label===fn.name));
-        const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:helpAt}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
-        const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:at}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,moved(index.nameRange(fn),shift),'definition follows edited source lines');
-        const lenses=await measure('codeLens',()=>request('textDocument/codeLens',{textDocument:ref()}));assert.ok(lenses.some(l=>l.command.command==='solidityLean.codeLens.verify'));
-        const selectedLens=lenses.find(l=>l.command.command==='solidityLean.codeLens.verify'&&l.command.arguments?.[0]?.function===signature);
-        assert.ok(selectedLens,'selected function has a verify lens');
-        assert.deepEqual(selectedLens.command.arguments,[{uri,version,contract:parent.name,function:signature}]);
-        assert.deepEqual(selectedLens.range,moved(index.nodeRange(fn),shift),'code lens follows edited source lines');
-        // Force misses so this cannot accidentally measure only cached proofs.
-        server.service.cache.clear();const count=backendCalls;
-        const verified=await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
-        assert.equal(verified.results.length,1);assert.deepEqual(verified.errors,[]);
-        const result=verified.results[0];
-        assert.equal(result.source,file);assert.equal(result.sourceHash,hash(text));
-        assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
-        assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
-        assert.deepEqual(result.range,moved(index.nodeRange(fn),shift),'verified range follows edited source lines');assert.ok(result.counterexample);
-        assertSourceLinkedResult(result,doc.index,text,file,options,workload);
-        assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
-        assert.equal(latestReport.sourceHash,hash(text));
-        assert.deepEqual(latestReport.report.results,verified.results);
-        // Fresh report resets view selection; includes symbol/definition queries.
-        const shown=await measure('counterexampleView',()=>activeView.show());
-        if(workload)assertWorkloadViewEvidence(shown,viewEvidence(doc.index,doc.index.declarations.get(fn.id),result),text,bindWorkload(workload,doc.index));
-        else{
-          const expected=viewEvidence(index,fn,result);
-          assertViewEvidence(shown,{...expected,annotations:expected.annotations.map(a=>({...a,line:a.line+shift}))},text);
-        }
-        const inserted='// editor latency trial '+trial+'\n',next=inserted+text,nextVersion=version+1;
-        editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
-        const receipt=await notificationTiming({waiters,
-          // didChange immediately migrates diagnostics; await actual compilation.
-          accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
-          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:inserted}]})
-        });
-        const work=editWork;editWork=null;
-        if(recording){
-          samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
-          const resumedAt=performance.now();
-          diagnosticPhases.push({file:path.relative(root,file),trial,...work,
-            debounceAndDispatchMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt-work.changeMs-work.fingerprintMs,
-            scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
-            compileMs:doc.compileMs,
-            indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,
-            totalMs:receipt.elapsedMs,
-            // Preserve the previous endpoint for comparison; it also counted
-            // server work after delivery on the shared in-process event loop.
-            awaitCompletionMs:resumedAt-receipt.startedAt,
-            afterDeliveryMs:resumedAt-receipt.receivedAt});
-        }
-        assert.equal(receipt.params.sourceHash,hash(next),'diagnostics identify the edited source');
-        assert.ok(Array.isArray(receipt.params.diagnostics),'diagnostics include their payload');
-        assert.ok(!receipt.params.diagnostics.some(d=>d.severity===1),'valid edited source has no compiler errors');
-        text=next;version=nextVersion;shift++;activeView.update(text,version,moved(selection,shift));
-        assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
-        if(workload){
-          // Catalog snapshots cannot authenticate edited bytes. Demonstrate the
-          // strict refusal, then restore exact bytes at a fresh editor version.
-          assert.throws(()=>bindWorkload(workload,doc.index),/snapshot mismatch|hash mismatch/);
-          const restored=version+1;
-          await notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
-            send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:restored},contentChanges:[{text:originalText}]})});
-          text=originalText;version=restored;shift=0;activeView.update(text,version,selection);
-          bindWorkload(workload,doc.index);
-        }
-        await verify(); // restore current report outside language-service measurements
+  }catch(error){try{await close();}catch{}throw error;}
+  const measureFile=async file=>{
+    const measuringStartedAt=wallNow(),phasesBefore=diagnosticPhases.length,callsBefore=backendCalls;
+    const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
+    let text=fs.readFileSync(file,'utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
+    const cold=performance.now();
+    rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
+    const ref=()=>({uri,version});
+    const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
+    const coldAnalysisMs=performance.now()-cold;
+    const doc=server.service.docs.get(uri),index=doc.index;
+    let adapted;
+    try{adapted=adaptFunctional(index,text,workload?bindWorkload(workload,index):null);}catch(error){error.message=file+': '+error.message;throw error;}
+    const {fn,parent,signature,point,signaturePoint}=adapted;
+    const options={contract:parent.name,function:signature,counterexamples:true};
+    activeView=view(rpc,uri,text,index.nodeRange(fn).start);
+    const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
+    const firstVerifyStart=performance.now();
+    const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
+    const firstVerifyMs=performance.now()-firstVerifyStart;
+    const firstViewStart=performance.now();
+    const firstShown=await activeView.show();
+    const firstViewMs=performance.now()-firstViewStart;
+    if(workload)assertWorkloadViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text,bindWorkload(workload,index));
+    else assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
+    let shift=0;const selection=index.nodeRange(fn).start;
+    for(let trial=-1;trial<trialsPerFile;trial++){
+      recording=trial>=0;
+      const at=moved(point,shift),helpAt=moved(signaturePoint,shift);
+      const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:at}));
+      assert.ok(hover,'nonempty hover');
+      assert.ok(hover.contents.value.includes(fn.name),'hover identifies the selected function');
+      assert.ok(language.contains(hover.range,at),'hover range contains the queried occurrence');
+      const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:at}));assert.ok(completion.items.some(i=>i.label===fn.name));
+      const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:helpAt}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
+      const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:at}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,moved(index.nameRange(fn),shift),'definition follows edited source lines');
+      const lenses=await measure('codeLens',()=>request('textDocument/codeLens',{textDocument:ref()}));assert.ok(lenses.some(l=>l.command.command==='solidityLean.codeLens.verify'));
+      const selectedLens=lenses.find(l=>l.command.command==='solidityLean.codeLens.verify'&&l.command.arguments?.[0]?.function===signature);
+      assert.ok(selectedLens,'selected function has a verify lens');
+      assert.deepEqual(selectedLens.command.arguments,[{uri,version,contract:parent.name,function:signature}]);
+      assert.deepEqual(selectedLens.range,moved(index.nodeRange(fn),shift),'code lens follows edited source lines');
+      // Force misses so this cannot accidentally measure only cached proofs.
+      server.service.cache.clear();const count=backendCalls;
+      const verified=await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
+      assert.equal(verified.results.length,1);assert.deepEqual(verified.errors,[]);
+      const result=verified.results[0];
+      assert.equal(result.source,file);assert.equal(result.sourceHash,hash(text));
+      assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
+      assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
+      assert.deepEqual(result.range,moved(index.nodeRange(fn),shift),'verified range follows edited source lines');assert.ok(result.counterexample);
+      assertSourceLinkedResult(result,doc.index,text,file,options,workload);
+      assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
+      assert.equal(latestReport.sourceHash,hash(text));
+      assert.deepEqual(latestReport.report.results,verified.results);
+      // Fresh report resets view selection; includes symbol/definition queries.
+      const shown=await measure('counterexampleView',()=>activeView.show());
+      if(workload)assertWorkloadViewEvidence(shown,viewEvidence(doc.index,doc.index.declarations.get(fn.id),result),text,bindWorkload(workload,doc.index));
+      else{
+        const expected=viewEvidence(index,fn,result);
+        assertViewEvidence(shown,{...expected,annotations:expected.annotations.map(a=>({...a,line:a.line+shift}))},text);
       }
-      // Unrecorded control after the last sample: the valid-edit trials only ever
-      // expect an empty error list, so prove the same endpoint reports a real
-      // compiler error for the exact broken bytes, on the inserted line.
-      recording=false;
-      const broken='}\n'+text,brokenVersion=version+1;
-      const refusal=await notificationTiming({waiters,
-        accept:params=>params.uri===uri&&params.version===brokenVersion&&params.sourceHash===hash(broken)&&params.diagnostics?.some(d=>d.severity===1),
-        send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:brokenVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:'}\n'}]})});
-      // A located solc error carries its numeric errorCode; the analysis-failure
-      // fallback (crash, timeout, hash mismatch) and imported-file errors also
-      // land on line 0 but have no code or an 'import:' code, so they cannot pass.
-      assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.source==='solc'&&/^[0-9]+$/.test(d.code??'')&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
-      const brokenControlMs=refusal.elapsedMs;
-      perFile.push({file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
-      activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
+      const inserted='// editor latency trial '+trial+'\n',next=inserted+text,nextVersion=version+1;
+      editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
+      const receipt=await notificationTiming({waiters,
+        // didChange immediately migrates diagnostics; await actual compilation.
+        accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
+        send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:inserted}]})
+      });
+      const work=editWork;editWork=null;
+      if(recording){
+        samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
+        const resumedAt=performance.now();
+        diagnosticPhases.push({file:path.relative(root,file),trial,...work,
+          debounceAndDispatchMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt-work.changeMs-work.fingerprintMs,
+          scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
+          compileMs:doc.compileMs,
+          indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,
+          totalMs:receipt.elapsedMs,
+          // Preserve the previous endpoint for comparison; it also counted
+          // server work after delivery on the shared in-process event loop.
+          awaitCompletionMs:resumedAt-receipt.startedAt,
+          afterDeliveryMs:resumedAt-receipt.receivedAt});
+      }
+      assert.equal(receipt.params.sourceHash,hash(next),'diagnostics identify the edited source');
+      assert.ok(Array.isArray(receipt.params.diagnostics),'diagnostics include their payload');
+      assert.ok(!receipt.params.diagnostics.some(d=>d.severity===1),'valid edited source has no compiler errors');
+      text=next;version=nextVersion;shift++;activeView.update(text,version,moved(selection,shift));
+      assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
+      if(workload){
+        // Catalog snapshots cannot authenticate edited bytes. Demonstrate the
+        // strict refusal, then restore exact bytes at a fresh editor version.
+        assert.throws(()=>bindWorkload(workload,doc.index),/snapshot mismatch|hash mismatch/);
+        const restored=version+1;
+        await notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
+          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:restored},contentChanges:[{text:originalText}]})});
+        text=originalText;version=restored;shift=0;activeView.update(text,version,selection);
+        bindWorkload(workload,doc.index);
+      }
+      await verify(); // restore current report outside language-service measurements
     }
+    // Unrecorded control after the last sample: the valid-edit trials only ever
+    // expect an empty error list, so prove the same endpoint reports a real
+    // compiler error for the exact broken bytes, on the inserted line.
+    recording=false;
+    const broken='}\n'+text,brokenVersion=version+1;
+    const refusal=await notificationTiming({waiters,
+      accept:params=>params.uri===uri&&params.version===brokenVersion&&params.sourceHash===hash(broken)&&params.diagnostics?.some(d=>d.severity===1),
+      send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:brokenVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:'}\n'}]})});
+    // A located solc error carries its numeric errorCode; the analysis-failure
+    // fallback (crash, timeout, hash mismatch) and imported-file errors also
+    // land on line 0 but have no code or an 'import:' code, so they cannot pass.
+    assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.source==='solc'&&/^[0-9]+$/.test(d.code??'')&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
+    const brokenControlMs=refusal.elapsedMs;
+    const recorded=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])]));
+    const row={file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(recorded)};
+    activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
+    return {row,samples:recorded,diagnosticPhases:diagnosticPhases.slice(phasesBefore),backendCalls:backendCalls-callsBefore,
+      measuring:{startedAt:measuringStartedAt,finishedAt:wallNow()},worker:0,pid:process.pid};
+  };
+  return {measureFile,close,startupMs,get serviceDirectory(){return server.service.directory;}};
+}
+// Wall-clock milliseconds that cannot step backwards within a process, comparable across workers.
+const wallNow=()=>performance.timeOrigin+performance.now();
+const sha256File=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const selectionDigest=selection=>hash(JSON.stringify(selection));
+// Inputs run in `workers` pool processes, first come first served in corpus
+// order. Any failure stops the run: no retry, and the remaining inputs are
+// cancelled. Results come back in dispatch order.
+async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,workloadByFile,workers,deadline}){
+  fs.mkdirSync(path.join(root,'.lake'),{recursive:true});
+  const directory=fs.mkdtempSync(path.join(root,'.lake/editor-perf-pool-')),serviceDirectories=new Set();
+  // The grace covers each worker's own LSP shutdown, which retires its compiler child.
+  const pool=new WorkerPool(root,directory,workers,{script:__filename,args:['--pool-worker'],retireGraceMs:8000});
+  const abort=new AbortController();let failed=false,spawned=0;
+  const fail=()=>{if(!failed){failed=true;abort.abort();}};
+  // The wrapper's timeout signals only this process: stop the workers and clean up before failing.
+  const interrupted=()=>fail();
+  for(const signal of ['SIGTERM','SIGINT'])process.once(signal,interrupted);
+  try{
+    const outcomes=await Promise.all(files.map(file=>{
+      const workload=workloadByFile.get(file),dispatch={};
+      const task={action:'measure',file,sha256:sha256File(file),workloads,perfRoot,backendRoot,
+        ...(workload?{input:workload.input,selectionDigest:selectionDigest(workload)}:{})};
+      // The pool's deadline runs from enqueue, so give every input what is left of the whole-run budget.
+      return pool.run(task,{signal:abort.signal,timeoutMs:Math.max(1,deadline-performance.now()),onStart:info=>Object.assign(dispatch,info),
+        onProgress:progress=>{if(progress.serviceDirectory)serviceDirectories.add(progress.serviceDirectory);}})
+        .then(outcome=>{
+          assert.equal(outcome.pid,dispatch.pid,'Measurement must come from the worker it was dispatched to');
+          return {...outcome,worker:dispatch.worker};
+        }).catch(error=>{
+          fail();
+          // The pool forwards only message and diagnostics; restore the harness fields.
+          const detail=error.diagnostics;
+          if(detail?.editorPerf){delete error.diagnostics;if(detail.code!==undefined)error.code=detail.code;if(detail.missing!==undefined)error.missing=detail.missing;error.workerStack=detail.stack;}
+          throw error;
+        });
+    }));
+    spawned=pool.spawned;
+    return {outcomes,spawned};
   }finally{
-    activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
+    // Disposal is part of the run; after a failure its own errors must not hide the first one.
+    try{await pool.dispose();}catch(error){if(!failed)throw error;}
+    finally{
+      for(const signal of ['SIGTERM','SIGINT'])process.removeListener(signal,interrupted);
+      if(failed)for(const leftover of serviceDirectories)fs.rmSync(leftover,{recursive:true,force:true});
+      fs.rmSync(directory,{recursive:true,force:true});
+    }
   }
-  const results=summarize(samples),elapsedMs=performance.now()-began;
-  assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
+}
+async function run({prepared=false,workloads=false,only,concurrent=false,repositoryRoot=root,perfRoot=path.join(repositoryRoot,'vscode/test/perf'),backendRoot=repositoryRoot}={}){
+  const root=repositoryRoot,corpus=path.join(root,'Solidity/Examples/Benchmark');
+
+  assert.ok(!(prepared&&workloads),'--workloads and --prepared are separate modes');
+  assert.ok(concurrent===false||concurrent===true||Number.isSafeInteger(concurrent)&&concurrent>=1,'--concurrent takes a positive worker count');
+  const inputs=only===undefined?null:[].concat(only);
+  assert.ok(!inputs||inputs.length&&new Set(inputs).size===inputs.length,'--input values must be distinct');
+  // Whole-run time starts here in both modes and ends after every worker and
+  // server has shut down.
+  const began=performance.now(),beganWall=performance.timeOrigin+began,loadavgStart=os.loadavg();
+  const workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null;
+  if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
+  assert.ok(!inputs||prepared||workloads,'--input requires --prepared or --workloads');
+  const each=select=>inputs?inputs.flatMap(input=>select(input)):select(undefined);
+  const selected=workloadDiscovery?each(input=>selectWorkloads(workloadDiscovery,input)).map(w=>({file:w.sourceFile,workload:w})):discovery?each(input=>selectPrepared(discovery,input)):null;
+  const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
+  const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
+  const expectedFiles=files.map(file=>path.relative(root,file));
+  const requestedWorkers=concurrent===false?undefined:concurrent===true?os.availableParallelism():concurrent;
+  // One input cannot be measured under concurrent load: it runs, and is labelled, serial.
+  const workers=Math.min(requestedWorkers??1,files.length);
+  const sourceFingerprint=fingerprint(backendRoot,{sourcesOnly:true}),head=headLabel(root,sourceFingerprint);
+  assert.ok(workers===1||head.commit,'Concurrent rows need a tested git head: '+head.reason);
+  let outcomes,startupMs,dispatchReadyMs,spawned=1,workerSessions;
+  if(workers===1){
+    const session=await openSession({root,backendRoot,workloads,workloadByFile,began});
+    startupMs=session.startupMs;outcomes=[];
+    try{for(const file of files)outcomes.push(await session.measureFile(file));}
+    finally{await session.close();}
+  }else{
+    // No single server start exists here: record when dispatch began; workerSessions has each worker's own startup.
+    dispatchReadyMs=performance.now()-began;
+    ({outcomes,spawned}=await measureConcurrently({root,perfRoot,backendRoot,workloads,files,workloadByFile,workers,deadline:began+120000}));
+    for(const outcome of outcomes)assert.equal(outcome.sourceFingerprint,sourceFingerprint,'Sources changed between the parent and a worker');
+    workerSessions=[...new Map(outcomes.map(o=>[o.pid,{worker:o.worker,pid:o.pid,...o.session,inputs:outcomes.filter(x=>x.pid===o.pid).length}])).values()].sort((a,b)=>a.worker-b.worker);
+  }
+  assert.equal(fingerprint(backendRoot,{sourcesOnly:true}),sourceFingerprint,'Sources changed during the run');
+  const elapsedMs=performance.now()-began;
+  const {samples,perFile,diagnosticPhases,backendCalls}=mergeMeasurements(expectedFiles,outcomes);
+  const load=loadLabel({workers:spawned,requestedWorkers,peak:overlap(outcomes.map(o=>o.measuring)).peak,loadavgStart});
+  assert.ok(workers===1||spawned===workers,'Every requested worker must have run');
+  labelRows(perFile,diagnosticPhases,outcomes,load,head,beganWall);assertLabels(perFile,load,head);
+  const results=summarize(samples),label='['+(load.mode==='concurrent'?'concurrent, '+load.workers+' workers':'serial')+', '+headText(head)+']';
+  assertAccounting(perFile,expectedFiles,samples);
   const rel=file=>path.relative(root,file).split(path.sep).join('/');
   const coverage=originalCoverage(sources(corpus,'.lean').map(rel),
     selected?selected.map(e=>e.input??e.workload.input):files.map(rel).map(file=>file.replace(/\.sol$/,'.lean')).filter(input=>fs.existsSync(path.join(root,input))),
-    {subset:!!only,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
-  console.error('coverage: measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
-  console.log(JSON.stringify({schemaVersion:3,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
-  for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
-  assertBudgets(perFile,elapsedMs);
+    {subset:!!inputs,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
+  console.error('coverage '+label+': measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
+  console.log(JSON.stringify({schemaVersion:4,load,head,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!inputs,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,dispatchReadyMs,workerSessions,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing; '+loadText(load),diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,elapsedOrigin:'start of run() before discovery, to after all servers and workers shut down',samples,diagnosticPhases,results},null,2));
+  for(const [name,r] of Object.entries(results))console.error(name+' '+label+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
+  console.error('whole run '+label+': '+(elapsedMs/1000).toFixed(1)+'s budget<120s');
+  assertBudgets(perFile,elapsedMs,load);
+}
+// Pool worker entry (forked by measureConcurrently with the pool's IPC
+// protocol). One session per worker; inputs arrive one at a time. Any failure
+// ends the worker, so a half-measured session never takes another input.
+function poolWorker(){
+  let session,sessionInfo,discovery,stopping=false,queue=Promise.resolve();const workloadByFile=new Map();
+  const stop=code=>{
+    if(stopping)return;stopping=true;
+    setTimeout(()=>process.exit(1),6000).unref();
+    Promise.resolve(session?.close()).then(()=>process.exit(code),()=>process.exit(1));
+  };
+  const measureTask=async task=>{
+    const {root,file,workloads,perfRoot,backendRoot}=task,started=performance.now();
+    assert.equal(task.action,'measure','unknown worker action');
+    assert.equal(sha256File(file),task.sha256,'Worker input bytes differ from the dispatched input');
+    if(workloads){
+      // Selections are authenticated per process: repeat discovery here and
+      // require the same selection the parent made.
+      discovery??=discoverWorkloads(root,perfRoot);
+      const selection=selectWorkloads(discovery,task.input)[0];
+      assert.equal(selection.sourceFile,file,'Worker selection names a different source');
+      assert.equal(selectionDigest(selection),task.selectionDigest,'Worker selection differs from the dispatched selection');
+      workloadByFile.set(file,selection);
+    }
+    if(!session){
+      const discoveryMs=performance.now()-started;
+      session=await openSession({root,backendRoot,workloads,workloadByFile});
+      sessionInfo={discoveryMs,sessionStartupMs:session.startupMs};
+    }
+    process.send({id:task.id,progress:{serviceDirectory:session.serviceDirectory}});
+    const outcome=await session.measureFile(file);
+    return {...outcome,session:sessionInfo,sourceFingerprint:fingerprint(backendRoot,{sourcesOnly:true})};
+  };
+  process.on('message',task=>{
+    if(task.action==='shutdown'){queue.then(()=>stop(0));return;}
+    queue=queue.then(async()=>{
+      if(stopping)return;
+      try{const result=await measureTask(task);if(!stopping)process.send({id:task.id,result});}
+      catch(error){
+        const send=()=>new Promise(resolve=>process.send({id:task.id,error:{message:error.message,diagnostics:{editorPerf:true,code:error.code,missing:error.missing,stack:error.stack}}},resolve));
+        if(!stopping&&process.connected)await send().catch(()=>{});
+        stop(1);
+      }
+    });
+  });
+  process.on('disconnect',()=>stop(0));
+  for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>stop(0));
 }
 function cliOptions(args){
-  const at=args.indexOf('--input');
-  assert.ok(at<0||typeof args[at+1]==='string'&&!args[at+1].startsWith('--'),'--input needs an original input path');
+  const inputs=[];let concurrent;
+  args.forEach((arg,i)=>{
+    if(arg==='--input'){assert.ok(typeof args[i+1]==='string'&&!args[i+1].startsWith('--'),'--input needs an original input path');inputs.push(args[i+1]);}
+    // --concurrent, --concurrent N or --concurrent=N; without N one worker per core.
+    const count=arg==='--concurrent'?(/^[0-9]+$/.test(args[i+1]??'')?args[i+1]:true):arg.startsWith('--concurrent=')?arg.slice(13):undefined;
+    if(arg==='--concurrent'&&count===true)assert.ok(args[i+1]===undefined||args[i+1].startsWith('--'),'--concurrent takes a positive worker count');
+    if(count!==undefined){
+      assert.equal(concurrent,undefined,'--concurrent given twice');
+      assert.ok(count===true||/^[1-9][0-9]*$/.test(count)&&Number.isSafeInteger(Number(count)),'--concurrent takes a positive worker count');
+      concurrent=count===true?true:Number(count);
+    }
+  });
   assert.ok(!(args.includes('--prepared')&&args.includes('--workloads')),'--workloads and --prepared are separate modes');
-  return {prepared:args.includes('--prepared'),...(args.includes('--workloads')?{workloads:true}:{}),only:at<0?undefined:args[at+1]};
+  return {prepared:args.includes('--prepared'),...(args.includes('--workloads')?{workloads:true}:{}),only:inputs.length>1?inputs:inputs[0],...(concurrent===undefined?{}:{concurrent})};
 }
-if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
+if(require.main===module&&process.argv.includes('--pool-worker')&&process.send)poolWorker();
+else if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
   // Error inspection abbreviates nested ranges/arrays; retain a complete record
   // for consumers auditing unsupported fixture prerequisites.
   if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
   console.error(error);process.exitCode=1;
 });
-module.exports={sources,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
+module.exports={sources,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,loadLabel,loadText,headLabel,overlap,mergeMeasurements,labelRows,assertLabels,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
