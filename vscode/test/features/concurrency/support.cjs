@@ -46,4 +46,32 @@ function service(overrides={},configuration={}){
   const of=method=>events.filter(event=>event.method===method).map(event=>event.params);
   return{root,service:instance,events,state,open,edit,of,async dispose(){await instance.dispose();fs.rmSync(root,{recursive:true,force:true});}};
 }
-module.exports={repository,hash,tick,sleep,deferred,settle,stubPool,overlap,peak,source,compiled,provedRow,service};
+/** Real language server process, real compiler worker and the managed client,
+ * with every JSON-RPC message of the client peers recorded in order. */
+function nativeSession(configuration={}){
+  const {LanguageServers}=require('../../../src/lsp-client.cjs'),{RpcPeer}=require('../../../src/rpc.cjs');
+  const output=fs.mkdtempSync(path.join(os.tmpdir(),'concurrency-native-')),traffic=[];let sequence=0,onWrite=null;
+  const write=RpcPeer.prototype.write,receive=RpcPeer.prototype.receive;
+  RpcPeer.prototype.write=function(message){traffic.push({sequence:++sequence,direction:'client',message});const result=write.call(this,message);onWrite?.(message);return result;};
+  RpcPeer.prototype.receive=function(message){traffic.push({sequence:++sequence,direction:'server',message});return receive.call(this,message);};
+  const servers=new LanguageServers(()=>({backendPath:repository,nodePath:process.execPath,projectRoot:output,automaticVerification:'never',workers:1,...configuration}));
+  const document=(name,text)=>{const doc={uri:pathToFileURL(path.join(output,name+'.sol')),version:1,isClosed:false,text,getText(){return this.text;}};fs.writeFileSync(doc.uri,text);return doc;};
+  const session={output,servers,traffic,document,
+    symbols:(doc,options)=>servers.request('textDocument/documentSymbol',doc,{},options),
+    client:doc=>servers.owners.get(doc.uri.href),
+    synchronization:doc=>servers.owners.get(doc.uri.href).documents.get(doc.uri.href).synchronizationId,
+    async edit(doc,text,step=1){doc.version+=step;doc.text=text;await servers.owners.get(doc.uri.href).sync(doc);},
+    packets:doc=>traffic.filter(row=>row.direction==='server'&&row.message.method==='textDocument/publishDiagnostics'&&row.message.params.uri===doc.uri.href).map(row=>({sequence:row.sequence,...row.message.params})),
+    stats:doc=>servers.owners.get(doc.uri.href).peer.request('solidityLean/stats',{}),
+    /** Resolves when the client next writes a request for `method`. */
+    written:method=>new Promise(resolve=>{onWrite=message=>{if(message.method===method){onWrite=null;resolve(message);}};}),
+    async dispose(){
+      const children=[...servers.clients.values()].map(client=>client.child).filter(Boolean);
+      try{await servers.dispose();}finally{RpcPeer.prototype.write=write;RpcPeer.prototype.receive=receive;fs.rmSync(output,{recursive:true,force:true});}
+      return children;
+    }};
+  return session;
+}
+const exited=child=>child.exitCode!==null||child.signalCode!==null;
+const alive=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
+module.exports={nativeSession,exited,alive,repository,hash,tick,sleep,deferred,settle,stubPool,overlap,peak,source,compiled,provedRow,service};
