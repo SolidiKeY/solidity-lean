@@ -16,7 +16,7 @@
  "baseline": "not-measured",
  "builder": {
   "path": "scripts/bench/build-u01-manifest.mjs",
-  "sha256": "0c3577fe6d50a42b9e687b399b44e9ab123fdd8c65e8376959a0d03e4f9db7be",
+  "sha256": "c7bff6dbad9466f2a19a4e21a3fbbad0627abe12d3f0d78f429fd3a480d5b2a4",
   "command": "node scripts/bench/build-u01-manifest.mjs --snapshot-dir DIR --soljson-dir DIR --out FILE"
  },
  "adapters": {
@@ -29,6 +29,13 @@
    "sha256": "704ea0504eacff6672908c1ef4903b602ab6f9f9528167f5655bd24f5a751129"
   }
  },
+ "oracles": [
+  {
+   "path": "tests/solkey/expected.tsv",
+   "sha256": "1e03f5e2c96ffe742a0792b96845234a5c529b96b05c7648c067fdd5fbefdf41",
+   "group": "testsuite"
+  }
+ ],
  "compilers": [
   {
    "version": "0.8.34+commit.80d5c536.Emscripten.clang",
@@ -44,7 +51,7 @@
  "routes": {
   "solkey": {
    "compiler": "0.8.34+commit.80d5c536.Emscripten.clang",
-   "invocation": "node scripts/test-solidity.mjs --json --no-build --contract CONTRACT --function SIGNATURE FILE",
+   "invocation": "runSolidityTests (scripts/test-solidity.mjs) per declaration with contract and function; TestSuite with renaming {Triple:FixedTriple} as scripts/test-solidity.test.mjs; archive members from the verified upstream snapshot, generated Velvet sources from scripts/testsuite-performance.mjs",
    "preamble": false
   },
   "upstream": {
@@ -144,12 +151,12 @@
     "auxiliary": 1,
     "modes": {
      "fast": {
-      "complete": 564,
-      "incomplete": 55
+      "complete": 563,
+      "incomplete": 56
      },
      "certified": {
-      "complete": 564,
-      "incomplete": 55
+      "complete": 563,
+      "incomplete": 56
      }
     }
    },
@@ -182,8 +189,8 @@
       "incomplete": 0
      },
      "certified": {
-      "complete": 83,
-      "incomplete": 0
+      "complete": 0,
+      "incomplete": 83
      }
     }
    },
@@ -195,12 +202,12 @@
     "auxiliary": 6,
     "modes": {
      "fast": {
-      "complete": 5,
-      "incomplete": 1
+      "complete": 0,
+      "incomplete": 6
      },
      "certified": {
-      "complete": 5,
-      "incomplete": 1
+      "complete": 0,
+      "incomplete": 6
      }
     }
    },
@@ -212,12 +219,12 @@
     "auxiliary": 1,
     "modes": {
      "fast": {
-      "complete": 2,
-      "incomplete": 0
+      "complete": 0,
+      "incomplete": 2
      },
      "certified": {
-      "complete": 2,
-      "incomplete": 0
+      "complete": 0,
+      "incomplete": 2
      }
     }
    },
@@ -250,23 +257,23 @@
   "tables": [
    {
     "path": "docs/benchmarks/u01-manifest-testsuite.json",
-    "sha256": "dc4395d1d179ab36cd1490da9427288b213d4e49dda273e71f56ccea9389e681",
-    "bytes": 106724
+    "sha256": "677d72a647941e51aef1939e2a059cdced496399250593470ae0ecddec3589f3",
+    "bytes": 112677
    },
    {
     "path": "docs/benchmarks/u01-manifest-velvet.json",
-    "sha256": "35480c6cd3895aee3d7cd35d6fea052d56d00939a41dc0d40d1f6d1b9bf78d12",
-    "bytes": 88259
+    "sha256": "7605137f35cbe05563beef0bd10e99878068867eea614bef7fca8ae0dc416712",
+    "bytes": 97970
    },
    {
     "path": "docs/benchmarks/u01-manifest-typical-token.json",
-    "sha256": "a589082d2a5c8248cd8c41704dc40c7f342382cddf4ce8c6b2ffe0e39b324d7e",
-    "bytes": 3852
+    "sha256": "d5e27e5049038ec2b6329c1d6d064b592feefcebfb32a84cab4241c2af939e85",
+    "bytes": 4740
    },
    {
     "path": "docs/benchmarks/u01-manifest-typical-vault.json",
-    "sha256": "0f6d2d6d8374ee6a755e5cadba4d443c2e471e2caf3e05608a7425a2dc13b437",
-    "bytes": 1935
+    "sha256": "7d768e3ce58a437c6b8040417f0f23d51d342491f78937c15313e72273cb0795",
+    "bytes": 2227
    },
    {
     "path": "docs/benchmarks/u01-manifest-typical-multisig.json",
@@ -279,26 +286,30 @@
     "upstream-semantic"
    ],
    "regenerate": "node scripts/bench/build-u01-manifest.mjs --snapshot-dir DIR --soljson-dir DIR --out FILE --check",
-   "fullManifestSha256": "ea995bebbcb2454ff1ef88971ddd23ca74a0c57d79c6c7ae7d0e57388bfb9763",
-   "fullManifestBytes": 8399238
+   "fullManifestSha256": "7a038d40909a7905329d681bdd619fc98a1139e3c4727ef383bc06c12b6cb08b",
+   "fullManifestBytes": 8419198
   }
  },
  "groupDigests": {
-  "testsuite": "60cea47a260e541652238b3e8ef51d1be9bb81ac02b7f8661e5eff4dc7c8ff0e",
+  "testsuite": "dee89ad9cd6979f6795600089c6dc9929effb811df1a89fea24c3d53c60d8a87",
   "upstream-semantic": "65159edf89374e2bdadb359fb1686d226fbfea520d66adc3995ebdc38db8f566",
-  "velvet": "2a65a43bc581fcc396d57cbe33b90938148c292f4ebe05b8fe90fd3c9019119f",
-  "typical-token": "447b774fcddfb301185b6e8c0738b86b9047fef2b9e3a685200f38beec7dd37a",
-  "typical-vault": "7a74e9748016e32665c555ac1bed40fcfe419a69c6a57ce3165863974db1a3be",
+  "velvet": "0fc578e9de35b23622e8f5147426925581bf518d487d9f05088e4609bf2959ca",
+  "typical-token": "32fc23b5e8abf4384961f379228a3880163fc7abc90d644253b5cb30a9b83691",
+  "typical-vault": "c40590e144ed22cce7dd5fecbc800b34d5f6623f8b9f0cb76d34f25e5685b620",
   "typical-multisig": "2d513e4bed40e3bc40522480fc61ab24f9f93500b327c57260a39f007fac0fa4"
  },
  "incompleteReasons": {
   "testsuite": {
+   "fast: no-existing-oracle-row (tests/solkey/expected.tsv)": 53,
    "fast: internal-declaration-has-no-standalone-verdict": 53,
    "fast: non-deployable-library": 2,
+   "certified: no-existing-oracle-row (tests/solkey/expected.tsv)": 53,
    "certified: internal-declaration-has-no-standalone-verdict": 53,
    "certified: non-deployable-library": 2,
-   "fast: existing-skip-annotation-is-unmet-admission": 2,
-   "certified: existing-skip-annotation-is-unmet-admission": 2
+   "fast: existing-oracle-excluded-is-unmet-admission": 1,
+   "certified: existing-oracle-excluded-is-unmet-admission": 1,
+   "fast: existing-oracle-skip-is-unmet-admission": 2,
+   "certified: existing-oracle-skip-is-unmet-admission": 2
   },
   "upstream-semantic": {
    "fast: frontend-verdict-oracle-not-established; fixture expectations are EVM vectors, a separate claim": 4330,
@@ -316,11 +327,20 @@
    "fast: non-deployable-abstract": 31,
    "certified: non-deployable-abstract": 31
   },
+  "velvet": {
+   "certified: certified-oracle-not-established; the existing Velvet oracle is native only": 83
+  },
   "typical-token": {
+   "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 6,
    "fast: existing-skip-annotation-is-unmet-admission": 1,
    "fast: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1,
+   "certified: frontend-verdict-oracle-not-established; no existing oracle for this contract": 6,
    "certified: existing-skip-annotation-is-unmet-admission": 1,
    "certified: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1
+  },
+  "typical-vault": {
+   "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 2,
+   "certified: frontend-verdict-oracle-not-established; no existing oracle for this contract": 2
   },
   "typical-multisig": {
    "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 17,

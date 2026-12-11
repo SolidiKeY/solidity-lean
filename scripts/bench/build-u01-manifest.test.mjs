@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {standardInput,expectation,declarationsOf,inputRow,buildManifest,committedFiles,verifyAgainstCommitted,
-  signature,customKeys,MODES,TABLE_GROUPS,BULK_GROUPS,MANIFEST_PATH,tablePath} from './build-u01-manifest.mjs';
+  signature,customKeys,parseOracle,MODES,TABLE_GROUPS,BULK_GROUPS,MANIFEST_PATH,tablePath} from './build-u01-manifest.mjs';
 import {withPreamble,evmCompatible,runtimePipelines,EVM} from '../solidity-upstream.mjs';
 
 const adapters={withPreamble,evmCompatible,runtimePipelines,EVM};
@@ -51,26 +51,33 @@ test('multi-source fixtures list declarations of every unit and keep the upstrea
   assert.match(found.declarations[0].modes.certified.incomplete[0],/oracle-not-established/);
 });
 
-test('existing oracle gives proved only to complete rows; unsupported rows stay listed in both modes',()=>{
-  const c=contract('C',[]),lib=contract('L',[],{contractKind:'library'});
-  const proved=expectation('testsuite',c,fn('ok'));
-  for(const m of MODES){assert.equal(proved.modes[m.id].expectedVerdict,'proved');assert.equal(proved.modes[m.id].complete,true);
-    assert.equal(proved.modes[m.id].verification,m.verification);}
-  const cases=[[fn('i',{visibility:'internal'}),'internal','internal-declaration'],
-    [fn('s',{documentation:{text:' @custom:key skip'}}),'skip','existing-skip'],
-    [fn('',{kind:'constructor',parameters:{parameters:[param('uint8')]}}),'proved','constructor-shape'],
-    [fn('n',{implemented:false}),'proved','without-body']];
-  for(const [node,oracle,reason] of cases){
-    const e=expectation('typical-token',c,node);
-    assert.equal(e.existingOracle,oracle);
+test('expected verdicts come only from existing oracle rows; everything else stays listed in both modes',()=>{
+  const c=contract('TestSuite',[]),lib=contract('L',[],{contractKind:'library'});
+  const oracle=parseOracle('taclets\tTestSuite\tok\tderived\tbox\tx\ntaclets\tTestSuite\tbad\trefuted\t\t\n'+
+    'taclets\tTestSuite\tex\texcluded\t\t\ntaclets\tTestSuite\ts\tskip\t\t\nproofs\tProofs\tok\tderived\t\t\n');
+  assert.equal(oracle.size,4);
+  for(const [name,verdict] of [['ok','proved'],['bad','refuted']]){
+    const e=expectation('testsuite',c,fn(name),oracle);
+    for(const m of MODES){assert.equal(e.modes[m.id].expectedVerdict,verdict);assert.equal(e.modes[m.id].complete,true);
+      assert.equal(e.modes[m.id].verification,m.verification);}
+  }
+  const cases=[['testsuite',fn('ex'),'existing-oracle-excluded'],['testsuite',fn('s',{documentation:{text:' @custom:key skip'}}),'existing-oracle-skip'],
+    ['testsuite',fn('absent'),'no-existing-oracle-row'],['testsuite',fn('ok',{visibility:'internal'}),'internal-declaration'],
+    ['typical-token',fn('',{kind:'constructor',parameters:{parameters:[param('uint8')]}}),'constructor-shape'],
+    ['typical-token',fn('transfer'),'no existing oracle'],['typical-vault',fn('n',{implemented:false}),'without-body']];
+  for(const [group,node,reason] of cases){
+    const e=expectation(group,c,node,oracle);
     for(const m of MODES){assert.equal(e.modes[m.id].expectedVerdict,null);assert.equal(e.modes[m.id].complete,false);
       assert.ok(e.modes[m.id].incomplete.some(r=>r.includes(reason)),reason);}
   }
-  assert.ok(expectation('testsuite',lib,fn('x')).modes.fast.incomplete.includes('non-deployable-library'));
-  const multisig=expectation('typical-multisig',c,fn('x'));
-  assert.equal(multisig.existingOracle,null);assert.equal(multisig.modes.certified.expectedVerdict,null);
+  assert.equal(expectation('testsuite',c,fn('s',{documentation:{text:'@custom:key skip'}}),oracle).modes.fast.incomplete.length,1);
+  const velvet=expectation('velvet',c,fn('w'));
+  assert.equal(velvet.modes.fast.expectedVerdict,'proved');assert.equal(velvet.modes.fast.complete,true);
+  assert.equal(velvet.modes.certified.expectedVerdict,null);assert.match(velvet.modes.certified.incomplete[0],/native only/);
+  assert.ok(expectation('testsuite',lib,fn('ok'),oracle).modes.fast.incomplete.includes('non-deployable-library'));
   assert.deepEqual(customKeys({documentation:'@custom:key box\n@custom:key skip'}),['box','skip']);
   assert.equal(signature(fn('',{kind:'receive'})),'receive()');
+  assert.throws(()=>parseOracle('taclets\tTestSuite\ta\tderived\ntaclets\tTestSuite\ta\trefuted\n'),/duplicate/);
 });
 
 test('compile, preparation and missing-contract failures remain distinct rows, never dropped',()=>{
@@ -97,7 +104,8 @@ function syntheticManifest(){
 
 test('committed files: index plus one table per non-bulk group, and any drift is reported',()=>{
   const manifest=syntheticManifest();
-  assert.equal(manifest.summary.total.declarations,12);assert.equal(manifest.complete,false);
+  assert.equal(manifest.summary.total.declarations,12);
+  assert.equal(manifest.inputs[0].declarationRows[0].modes.fast.complete,false,'no oracle row, no verdict');assert.equal(manifest.complete,false);
   const files=committedFiles(manifest);
   assert.deepEqual(Object.keys(files),[MANIFEST_PATH,...TABLE_GROUPS.map(tablePath)]);
   const index=JSON.parse(files[MANIFEST_PATH]);

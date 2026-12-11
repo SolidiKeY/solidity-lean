@@ -32,7 +32,7 @@ function need(condition,message){if(!condition)throw new Error(message);}
  * take the upstream snapshot pin of solidity-upstream.mjs. */
 export const ROUTES={
   solkey:{compiler:'0.8.34+commit.80d5c536.Emscripten.clang',
-    invocation:'node scripts/test-solidity.mjs --json --no-build --contract CONTRACT --function SIGNATURE FILE',
+    invocation:'runSolidityTests (scripts/test-solidity.mjs) per declaration with contract and function; TestSuite with renaming {Triple:FixedTriple} as scripts/test-solidity.test.mjs; archive members from the verified upstream snapshot, generated Velvet sources from scripts/testsuite-performance.mjs',
     preamble:false},
   upstream:{compiler:'0.8.38+commit.1835d247.Emscripten.clang',
     invocation:'node scripts/solidity-upstream.mjs (semantic stage: withPreamble, evmVersion osaka, fixture pipelines)',
@@ -40,9 +40,22 @@ export const ROUTES={
 };
 export const GROUP_ROUTE={testsuite:'solkey','typical-token':'solkey','typical-vault':'solkey',velvet:'solkey',
   'typical-multisig':'solkey','upstream-semantic':'upstream'};
-/** Groups with an existing frontend verdict oracle: test-solidity.mjs testsPassed for
- * SolKey examples, and testsuite-performance.mjs (`proved` in every round) for Velvet. */
-export const ORACLE_GROUPS=['testsuite','typical-token','typical-vault','velvet'];
+/** Existing per-declaration oracles; nothing else yields an expected verdict.
+ * TestSuite: tests/solkey/expected.tsv rows `taclets TestSuite NAME STATUS`.
+ * Velvet: scripts/testsuite-performance.mjs asserts `proved` from the native
+ * backend only, so it covers fast mode and leaves certified mode unestablished. */
+export const ORACLE_FILE='tests/solkey/expected.tsv';
+export function parseOracle(text){
+  const rows=new Map();
+  for(const line of text.split('\n')){
+    const [area,contract,name,status]=line.split('\t');
+    if(area!=='taclets'||contract!=='TestSuite')continue;
+    need(!rows.has('TestSuite.'+name),'duplicate TestSuite oracle row: '+name);
+    rows.set('TestSuite.'+name,status);
+  }
+  return rows;
+}
+const ORACLE_VERDICT={derived:'proved',refuted:'refuted'};
 export const MODES=[{id:'fast',verification:'native',trust:'native verdict, never a theorem'},
   {id:'certified',verification:'certified',trust:'kernel-checked theorem with transitive axiom audit'}];
 
@@ -94,33 +107,40 @@ export function signature(node){
   return name+'('+(node.parameters?.parameters??[]).map(typeOf).join(',')+')';
 }
 
-/** Existing oracle (test-solidity.mjs testsPassed): every listed declaration is
- * `proved` unless the listing reports it `internal` or `skip`. U01 needs a verdict
- * and trust marker for every declaration, so internal, skipped, bodiless,
- * non-deployable and argument-taking constructor rows stay incomplete in every
- * group; groups without an existing oracle get no expected verdict at all. */
-export function expectation(group,contract,node){
-  const keys=customKeys(node), incomplete=[];
+/** Expected verdicts only from an existing oracle row for this exact declaration;
+ * anything else (no row, `excluded`, `skip`, internal, bodiless, non-deployable,
+ * argument-taking constructor) stays listed as incomplete with reasons. */
+export function expectation(group,contract,node,testSuiteOracle=new Map()){
+  const keys=customKeys(node), common=[];
+  const perMode={fast:[],certified:[]};
   let oracle=null;
-  if(ORACLE_GROUPS.includes(group))oracle='proved';
-  else if(group==='upstream-semantic')
-    incomplete.push('frontend-verdict-oracle-not-established; fixture expectations are EVM vectors, a separate claim');
-  else incomplete.push('frontend-verdict-oracle-not-established; no existing oracle for this contract');
-  if(['internal','private'].includes(node.visibility)){if(oracle)oracle='internal';incomplete.push('internal-declaration-has-no-standalone-verdict');}
-  if(keys.includes('skip')){if(oracle)oracle='skip';incomplete.push('existing-skip-annotation-is-unmet-admission');}
-  if(!node.implemented)incomplete.push('declaration-without-body');
-  if(contract.contractKind!=='contract'||contract.abstract)incomplete.push('non-deployable-'+(contract.abstract?'abstract':contract.contractKind));
+  if(group==='testsuite'){
+    oracle=node.kind==='function'?testSuiteOracle.get(contract.name+'.'+node.name)??null:null;
+    if(oracle===null)common.push('no-existing-oracle-row ('+ORACLE_FILE+')');
+    else if(!ORACLE_VERDICT[oracle])common.push('existing-oracle-'+oracle+'-is-unmet-admission');
+  }else if(group==='velvet'){
+    oracle='proved (native, scripts/testsuite-performance.mjs)';
+    perMode.certified.push('certified-oracle-not-established; the existing Velvet oracle is native only');
+  }else if(group==='upstream-semantic')
+    common.push('frontend-verdict-oracle-not-established; fixture expectations are EVM vectors, a separate claim');
+  else common.push('frontend-verdict-oracle-not-established; no existing oracle for this contract');
+  if(['internal','private'].includes(node.visibility))common.push('internal-declaration-has-no-standalone-verdict');
+  if(keys.includes('skip')&&!common.some(r=>r.includes('-skip-')))common.push('existing-skip-annotation-is-unmet-admission');
+  if(!node.implemented)common.push('declaration-without-body');
+  if(contract.contractKind!=='contract'||contract.abstract)common.push('non-deployable-'+(contract.abstract?'abstract':contract.contractKind));
   if(node.kind==='constructor'&&(node.parameters?.parameters?.length??0)>0)
-    incomplete.push('constructor-shape-admission-pending (vu1c-u01-ctor-admission)');
-  const expected=incomplete.length?null:oracle;
-  return {customKeys:keys,existingOracle:oracle,modes:Object.fromEntries(MODES.map(mode=>[mode.id,
-    {verification:mode.verification,expectedVerdict:expected,complete:incomplete.length===0,incomplete:[...incomplete]}]))};
+    common.push('constructor-shape-admission-pending (vu1c-u01-ctor-admission)');
+  const verdict=group==='velvet'?'proved':ORACLE_VERDICT[oracle]??null;
+  return {customKeys:keys,existingOracle:oracle,modes:Object.fromEntries(MODES.map(mode=>{
+    const incomplete=[...common,...perMode[mode.id]];
+    return [mode.id,{verification:mode.verification,expectedVerdict:incomplete.length?null:verdict,
+      complete:incomplete.length===0,incomplete}];}))};
 }
 
 /** Every FunctionDefinition of every contract in every compiled unit, in AST order.
  * Overloads are separated by declaration id and signature, never by name alone.
  * Public getters and free functions are listed separately and never counted. */
-export function declarationsOf(record,compiled,output){
+export function declarationsOf(record,compiled,output,testSuiteOracle){
   const declarations=[], auxiliary=[];
   const selectedContracts=record.contracts==='all'||String(record.contracts).startsWith('all')?null:record.contracts;
   const seenContracts=new Set();
@@ -147,7 +167,7 @@ export function declarationsOf(record,compiled,output){
           contractId:top.id,declarationId:node.id,kind:node.kind,name:node.name,signature:signature(node),
           selector:node.functionSelector??null,visibility:node.visibility,stateMutability:node.stateMutability,
           implemented:!!node.implemented,parameterCount:node.parameters?.parameters?.length??0,
-          src:node.src,...expectation(record.group,top,node)});
+          src:node.src,...expectation(record.group,top,node,testSuiteOracle)});
       }
     }
   }
@@ -156,7 +176,7 @@ export function declarationsOf(record,compiled,output){
 }
 
 /** One manifest input row per prepared record; failures stay rows with reasons. */
-export function inputRow(record,{compile,adapters}){
+export function inputRow(record,{compile,adapters,testSuiteOracle}){
   const row={inputId:record.inputId,group:record.group,sourceKind:record.sourceKind,
     path:record.path??null,archive:record.archive??null,member:record.member??null,
     originalFunctionName:record.originalFunctionName??null,contracts:record.contracts,declarations:record.declarations,
@@ -180,7 +200,7 @@ export function inputRow(record,{compile,adapters}){
   const errors=(output.errors??[]).filter(e=>e.severity==='error');
   if(errors.length){row.status='compile-error';row.diagnostics=errors.map(e=>e.formattedMessage??e.message);return row;}
   try{
-    const found=declarationsOf(record,compiled,output);
+    const found=declarationsOf(record,compiled,output,testSuiteOracle);
     row.declarationRows=found.declarations;row.auxiliary=found.auxiliary;row.missingContracts=found.missingContracts;
     row.declarationsKnown=found.missingContracts.length===0;
     row.status=row.declarationsKnown?'listed':'selected-contract-missing';
@@ -203,10 +223,11 @@ export function summarize(inputs){
   return {groups,total};
 }
 
-export function buildManifest(preparation,{compile,adapters,builderSha256,compilers}){
+export function buildManifest(preparation,{compile,adapters,builderSha256,compilers,oracle=null}){
   need(preparation.kind==='u01-source-preparation'&&preparation.preparationComplete===true,
     'source preparation must be complete; never build a manifest over a partial selection');
-  const inputs=preparation.records.map(record=>inputRow(record,{compile,adapters}));
+  const testSuiteOracle=oracle?parseOracle(oracle.text):new Map();
+  const inputs=preparation.records.map(record=>inputRow(record,{compile,adapters,testSuiteOracle}));
   const ids=inputs.flatMap(row=>row.declarationRows.map(d=>d.id));
   need(new Set(ids).size===ids.length,'duplicate declaration identity');
   const summary=summarize(inputs);
@@ -216,7 +237,7 @@ export function buildManifest(preparation,{compile,adapters,builderSha256,compil
     accepted:false,admission:'not-run',verification:'not-run',baseline:'not-measured',
     builder:{path:'scripts/bench/build-u01-manifest.mjs',sha256:builderSha256,
       command:'node scripts/bench/build-u01-manifest.mjs --snapshot-dir DIR --soljson-dir DIR --out FILE'},
-    adapters:preparation.adapters,compilers,routes:ROUTES,modes:MODES,
+    adapters:preparation.adapters,oracles:oracle?[{path:ORACLE_FILE,sha256:oracle.sha256,group:'testsuite'}]:[],compilers,routes:ROUTES,modes:MODES,
     selectionRule:preparation.selectionRule,groups:preparation.groups,
     denominator:'every declaration row of every input, in each mode; inputs with unknown declarations are incomplete, never zero',
     complete:summary.total.inputsWithUnknownDeclarations===0&&inputs.every(row=>row.declarationRows.every(d=>MODES.every(m=>d.modes[m.id].complete))),
@@ -339,7 +360,8 @@ async function main(args){
   const pins=COMPILERS.filter(pin=>Object.values(ROUTES).some(route=>route.compiler===pin.version));
   need(pins.length===Object.keys(ROUTES).length,'route compiler is not a repository pin');
   const compile=loadCompilers(path.resolve(options['--soljson-dir']),pins);
-  const manifest=buildManifest(preparation,{compile,adapters:upstream,
+  const oracleBytes=fs.readFileSync(path.join(root,ORACLE_FILE));
+  const manifest=buildManifest(preparation,{compile,adapters:upstream,oracle:{text:oracleBytes.toString('utf8'),sha256:sha(oracleBytes)},
     builderSha256:sha(fs.readFileSync(fileURLToPath(import.meta.url))),
     compilers:pins.map(({version,file,sha256})=>({version,file,sha256}))});
   const fullBytes=serialize(manifest);
