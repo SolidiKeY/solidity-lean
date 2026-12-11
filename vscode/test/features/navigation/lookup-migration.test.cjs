@@ -8,7 +8,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {workspace} = require('./fixture.cjs').suite(__filename);
-const {store} = require('./sources.cjs');
+const {store, scopes} = require('./sources.cjs');
 const lookup = require('../../../src/lookup-state.cjs');
 const solidityText = require('../../../src/solidity-text.cjs');
 
@@ -108,6 +108,36 @@ test('scenario:lookup-conservative-invalidation: edited names, crossed declarati
   // A touched declaration header voids everything; otherwise names the edit never touched keep their bindings.
   for (const w of [a, b]) assert.equal(w.doc(N).lookup, null);
   for (const w of [d, e]) assert.deepEqual(await w.define('small); }', 0, 0), w.place('bool small', 0, 'small'));
+});
+// A second subject for scopes and names the first one does not contain.
+function openScopes(t) {
+  const S = 'Scopes.sol', w = workspace({[S]: scopes}); t.after(() => w.dispose()); w.open(S);
+  w.cut = (needle, word, text = '') => ({range: {start: w.at(S, needle, 0, needle.lastIndexOf(word)), end: w.at(S, needle, 0, needle.lastIndexOf(word) + word.length)}, text});
+  w.define = (needle, delta) => w.request('definition', S, {position: w.at(S, needle, 0, delta)});
+  // Changes are listed lowest in the file first; the break goes after the last token.
+  w.edit = async (...changes) => { await w.request('documentSymbol', S); const end = {line: w.doc(S).text.split('\n').length - 1, character: 0}; w.change(S, [{range: {start: end, end}, text: 'BROKEN\n'}, ...changes]); };
+  return {w, S};
+}
+test('scenario:lookup-conservative-invalidation: a for-init scope removed without touching a brace, and a name our keyword list rejects, retire their bindings', async t => {
+  // `for (uint256 i = 0; ; ) {}` becomes `uint256 i = 0;`: the later `i = 5` now binds to that local.
+  const unwrap = w => [w.cut('; ; ) {}', '; ; ) {}', ';'), w.cut('for (uint256 i', 'for (')];
+  const {w, S} = openScopes(t); assert.deepEqual(await w.define('i = 5', 0), {uri: w.uri(S), range: w.span(S, 'uint256 i;', 0, 'i')});
+  await w.edit(...unwrap(w));
+  assert.equal(await w.define('i = 5', 0), null); assert.equal(w.doc(S).index, null); assert.equal(w.doc(S).lookup, null);
+  const fresh = openScopes(t).w; fresh.change(S, unwrap(fresh));
+  assert.deepEqual(await fresh.define('i = 5', 0), {uri: fresh.uri(S), range: fresh.span(S, 'uint256 i = 0', 0, 'i')}); assert.ok(fresh.doc(S).index);
+  // `from` is a legal Solidity name: uncommenting its local declaration must retire it too.
+  const named = openScopes(t).w; await named.edit(named.cut('// uint256 from', '// '));
+  assert.equal(await named.define('return from', 7), null); assert.equal(named.doc(S).index, null);
+  assert.deepEqual(await named.define('y = 1', 0), {uri: named.uri(S), range: named.span(S, 'uint256 y', 0, 'y')});
+  const fresh2 = openScopes(t).w; fresh2.change(S, [fresh2.cut('// uint256 from', '// ')]);
+  assert.deepEqual(await fresh2.define('return from', 7), {uri: fresh2.uri(S), range: fresh2.span(S, 'uint256 from = 7', 0, 'from')});
+});
+test('scenario:lookup-structural-provenance: the outdated outline drops members whose enclosing declaration was closed above them', async t => {
+  const {w, S} = openScopes(t); const at = w.at(S, '  struct S');
+  await w.edit({range: {start: at, end: at}, text: '}\ncontract D {\n'});
+  const symbols = await w.request('documentSymbol', S); assert.equal(w.doc(S).index, null);
+  assert.deepEqual(symbols.map(s => [s.name, s.children.map(c => c.name)]), [['Scopes', ['i', 'from', 'y']]]);
 });
 test('scenario:lookup-proof-edit-isolation: historical lookups grant no rename or verification authority, and specification-comment edits disturb nothing', async t => {
   const w = open(t); await w.request('documentSymbol', N);

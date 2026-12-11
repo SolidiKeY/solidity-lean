@@ -79,4 +79,22 @@ const store = {
     '  function second() public pure returns (uint256) { return 2; }',
     '}', ''].join('\r\n')
 };
-module.exports = {header, token, tokenSettings, shapes, store};
+// Scopes no brace delimits (for-init) and names our own keyword list would reject (from).
+const scopes = header + `contract Scopes {
+  uint256 i;
+  uint256 from;
+  uint256 y;
+  struct S { uint256 f; }
+  function loop() public {
+    for (uint256 i = 0; ; ) {}
+    y = 1;
+    i = 5;
+  }
+  function named() public returns (uint256) {
+    // uint256 from = 7;
+    from = 1;
+    return from;
+  }
+}
+`;
+module.exports = {header, token, tokenSettings, shapes, store, scopes};
