@@ -275,6 +275,7 @@
     "fixture": null,
     "fixtureSha256": null,
     "kind": "unresolved",
+    "openQuestion": "DP3-Q9-SYNTAX",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
       "path": "Solidity/Examples/Benchmark/Syntax.lean",
