@@ -3067,6 +3067,7 @@ import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
 import Solidity.Finish.Taclets
+import Solidity.Finish.Verifier
 import Solidity.Finish.VerifierAssembly
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
