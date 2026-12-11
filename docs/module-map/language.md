@@ -498,3 +498,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Panic/ProvenanceControl.lean` | [w3y2-control.md](language.d/w3y2-control.md) |  |
 | `Correctness/Panic/Provenance/Updates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
 | `Examples/Panic/ProvenanceUpdates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
+| `Syntax/Elab/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |
+| `Examples/ElabTotal/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |

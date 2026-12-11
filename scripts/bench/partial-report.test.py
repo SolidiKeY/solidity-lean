@@ -101,4 +101,35 @@ class ReportTests(unittest.TestCase):
    self.assertEqual(g['rowProvenance'][0]['attempts'][0]['errors'],attempt['errors'])
    self.assertEqual(g['rowProvenance'][0]['attempts'][0]['returnedIdentities'][0]['sourceId'],1)
 
+ def test_stored_declaration_metadata_conflicts_do_not_enter_statistics(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d)
+   expected={'source':'/a.sol','sourceHash':'hash','contract':'C','sourceId':1,
+             'signature':'f(uint256)','function':'f','tag':'specified',
+             'invalidSpecification':False,'reading':'clean'}
+   sizes=p/'sizes.json';sizes.write_text(json.dumps({'results':[]}))
+   for field in ['signature','function','tag','invalidSpecification']:
+    for value in [None,0,'other']:
+     for absent in [False,True]:
+      actual=dict(expected,status='proved',elapsedMs=7,reading='solc')
+      if absent: actual.pop(field)
+      else: actual[field]=value
+      attempt={'wallMs':7,'maxIndividualProcessRssKiB':8,'attemptFinished':True,'results':[actual],'errors':[]}
+      report=p/'process.json';report.write_text(json.dumps({'rows':[{'input':expected,'state':'failed','attempts':[attempt]}],'attemptFinished':True}))
+      group=m.summarize([('conflict',str(report),str(sizes))])['groups'][0]
+      self.assertIsNone(group['wallMsAllCompletedFunctionTotals'])
+      self.assertEqual(group['states'],{'failed':1})
+      self.assertTrue(group['rowProvenance'][0]['attempts'][0]['identityErrors'])
+      batch=p/'batch.json';batch.write_text(json.dumps({'rows':[{'input':expected,'observations':[actual],'functionReportedElapsedMs':7}],
+              'attemptFinished':True,'timerScope':'check only','apiWallMs':7}))
+      summary=m.summarize([],str(batch))['batchChecks']
+      self.assertIsNone(summary['reportedCheckElapsedMs'])
+      self.assertEqual(summary['rawStatuses'],{'proved':1})
+   actual=dict(expected,status='proved',reading='solc')
+   row={'input':expected,'state':'passed','attempts':[dict(attempt,results=[actual])]}
+   self.assertTrue(m.row_provenance(row)['statisticsAllowed'])
+   legacy={'source':'/a.sol','sourceHash':'hash','contract':'C','sourceId':1}
+   self.assertTrue(m.declaration_metadata_matches(legacy,legacy))
+   self.assertFalse(m.declaration_metadata_matches(legacy,dict(legacy,tag=None)))
+
 if __name__=='__main__':unittest.main()
