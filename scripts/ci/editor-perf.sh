@@ -7,6 +7,8 @@ cd "$(dirname "$0")/../.."
 # run and budgets with inputs measured in N workers at once (default one per
 # core); its rows are labelled as measured under that load. Without it the run
 # stays serial, and a concurrent pass says nothing about the serial run.
+# A corpus with a single source has nothing to run beside it: that run is
+# measured and labelled serial even with --concurrent.
 refuse() {
   echo "editor-perf.sh takes no arguments except --concurrent [N]; run node vscode/test/perf/editor-perf.cjs for preparatory or subset modes" >&2
   exit 2

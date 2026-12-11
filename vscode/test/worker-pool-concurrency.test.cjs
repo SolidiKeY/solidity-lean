@@ -35,7 +35,7 @@ test('default pool options keep the verifier worker, no extra arguments and the 
 });
 test('a pool of three runs three tasks at once and returns results in request order',async t=>{
   const {root,pool}=fixture(t,3),starts=[];
-  const results=await Promise.all(['a','b','c','d','e','f'].map(label=>pool.run(sleep(label),{onStart:info=>starts.push({label,...info})})));
+  const results=await Promise.all(['a','b','c','d','e','f'].map(label=>pool.run(sleep(label,1000),{onStart:info=>starts.push({label,...info})})));
   assert.deepEqual(results.map(r=>r.label),['a','b','c','d','e','f']);
   const lap=overlap(results);
   assert.equal(lap.peak,3,'three workers overlap');assert.ok(lap.rows.every(r=>r.max<=3));

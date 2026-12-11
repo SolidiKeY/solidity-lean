@@ -104,7 +104,7 @@ function loadLabel({workers,requestedWorkers,peak,loadavgStart,loadavgEnd=os.loa
   else assert.equal(peak,1,'Serial label needs one input at a time');
   const load={mode:concurrent?'concurrent':'serial',workers,...(requestedWorkers===undefined?{}:{requestedWorkers}),
     cores:os.availableParallelism(),processesPerWorker,observedPeakConcurrency:peak,loadavgStart,loadavgEnd};
-  load.statement=concurrent?'Latencies '+loadText(load)+'. Each worker measures one input at a time on its own event loop, client and in-process server together as in the serial run; '+
+  load.statement=concurrent?'Latencies '+loadText(load)+' (at most '+peak+' inputs were measured at once; each row records its own least and most). Each worker measures one input at a time on its own event loop, client and in-process server together as in the serial run; '+
     'workers, their compiler children and GC threads compete for '+load.cores+' cores, and the 100 ms debounce timer and synchronous fingerprint drift with that load.':
     'Latencies measured '+loadText(load)+', in one process with one compiler child.';
   return load;
@@ -354,7 +354,7 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
     };
   }catch(error){try{await close();}catch{}throw error;}
   const measureFile=async file=>{
-    const measuringStartedAt=Date.now(),phasesBefore=diagnosticPhases.length,callsBefore=backendCalls;
+    const measuringStartedAt=wallNow(),phasesBefore=diagnosticPhases.length,callsBefore=backendCalls;
     const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
     let text=fs.readFileSync(file,'utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
     const cold=performance.now();
@@ -469,10 +469,12 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
     const row={file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(recorded)};
     activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
     return {row,samples:recorded,diagnosticPhases:diagnosticPhases.slice(phasesBefore),backendCalls:backendCalls-callsBefore,
-      measuring:{startedAt:measuringStartedAt,finishedAt:Date.now()},worker:0,pid:process.pid};
+      measuring:{startedAt:measuringStartedAt,finishedAt:wallNow()},worker:0,pid:process.pid};
   };
   return {measureFile,close,startupMs,get serviceDirectory(){return server.service.directory;}};
 }
+// Wall-clock milliseconds that cannot step backwards within a process, comparable across workers.
+const wallNow=()=>performance.timeOrigin+performance.now();
 const sha256File=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const selectionDigest=selection=>hash(JSON.stringify(selection));
 // Inputs run in `workers` pool processes, first come first served in corpus
@@ -482,8 +484,12 @@ async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,wo
   fs.mkdirSync(path.join(root,'.lake'),{recursive:true});
   const directory=fs.mkdtempSync(path.join(root,'.lake/editor-perf-pool-')),serviceDirectories=new Set();
   // The grace covers each worker's own LSP shutdown, which retires its compiler child.
-  const pool=new WorkerPool(root,directory,workers,{script:__filename,args:['--pool-worker'],retireGraceMs:5000});
+  const pool=new WorkerPool(root,directory,workers,{script:__filename,args:['--pool-worker'],retireGraceMs:8000});
   const abort=new AbortController();let failed=false,spawned=0;
+  const fail=()=>{if(!failed){failed=true;abort.abort();}};
+  // The wrapper's timeout signals only this process: stop the workers and clean up before failing.
+  const interrupted=()=>fail();
+  for(const signal of ['SIGTERM','SIGINT'])process.once(signal,interrupted);
   try{
     const outcomes=await Promise.all(files.map(file=>{
       const workload=workloadByFile.get(file),dispatch={};
@@ -495,8 +501,8 @@ async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,wo
         .then(outcome=>{
           assert.equal(outcome.pid,dispatch.pid,'Measurement must come from the worker it was dispatched to');
           return {...outcome,worker:dispatch.worker};
-        },error=>{
-          if(!failed){failed=true;abort.abort();}
+        }).catch(error=>{
+          fail();
           // The pool forwards only message and diagnostics; restore the harness fields.
           const detail=error.diagnostics;
           if(detail?.editorPerf){delete error.diagnostics;if(detail.code!==undefined)error.code=detail.code;if(detail.missing!==undefined)error.missing=detail.missing;error.workerStack=detail.stack;}
@@ -509,6 +515,7 @@ async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,wo
     // Disposal is part of the run; after a failure its own errors must not hide the first one.
     try{await pool.dispose();}catch(error){if(!failed)throw error;}
     finally{
+      for(const signal of ['SIGTERM','SIGINT'])process.removeListener(signal,interrupted);
       if(failed)for(const leftover of serviceDirectories)fs.rmSync(leftover,{recursive:true,force:true});
       fs.rmSync(directory,{recursive:true,force:true});
     }
@@ -523,7 +530,7 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   assert.ok(!inputs||inputs.length&&new Set(inputs).size===inputs.length,'--input values must be distinct');
   // Whole-run time starts here in both modes and ends after every worker and
   // server has shut down.
-  const began=performance.now(),beganWall=Date.now(),loadavgStart=os.loadavg();
+  const began=performance.now(),beganWall=performance.timeOrigin+began,loadavgStart=os.loadavg();
   const workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null;
   if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
   assert.ok(!inputs||prepared||workloads,'--input requires --prepared or --workloads');
@@ -537,14 +544,15 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   const workers=Math.min(requestedWorkers??1,files.length);
   const sourceFingerprint=fingerprint(backendRoot,{sourcesOnly:true}),head=headLabel(root,sourceFingerprint);
   assert.ok(workers===1||head.commit,'Concurrent rows need a tested git head: '+head.reason);
-  let outcomes,startupMs,spawned=1,workerSessions;
+  let outcomes,startupMs,dispatchReadyMs,spawned=1,workerSessions;
   if(workers===1){
     const session=await openSession({root,backendRoot,workloads,workloadByFile,began});
     startupMs=session.startupMs;outcomes=[];
     try{for(const file of files)outcomes.push(await session.measureFile(file));}
     finally{await session.close();}
   }else{
-    startupMs=performance.now()-began;
+    // No single server start exists here: record when dispatch began; workerSessions has each worker's own startup.
+    dispatchReadyMs=performance.now()-began;
     ({outcomes,spawned}=await measureConcurrently({root,perfRoot,backendRoot,workloads,files,workloadByFile,workers,deadline:began+120000}));
     for(const outcome of outcomes)assert.equal(outcome.sourceFingerprint,sourceFingerprint,'Sources changed between the parent and a worker');
     workerSessions=[...new Map(outcomes.map(o=>[o.pid,{worker:o.worker,pid:o.pid,...o.session,inputs:outcomes.filter(x=>x.pid===o.pid).length}])).values()].sort((a,b)=>a.worker-b.worker);
@@ -562,7 +570,7 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
     selected?selected.map(e=>e.input??e.workload.input):files.map(rel).map(file=>file.replace(/\.sol$/,'.lean')).filter(input=>fs.existsSync(path.join(root,input))),
     {subset:!!inputs,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
   console.error('coverage '+label+': measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
-  console.log(JSON.stringify({schemaVersion:4,load,head,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!inputs,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,workerSessions,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing; '+loadText(load),diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,elapsedOrigin:'start of run() before discovery, to after all servers and workers shut down',samples,diagnosticPhases,results},null,2));
+  console.log(JSON.stringify({schemaVersion:4,load,head,coverage,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!inputs,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,dispatchReadyMs,workerSessions,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing; '+loadText(load),diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,elapsedOrigin:'start of run() before discovery, to after all servers and workers shut down',samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+' '+label+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   console.error('whole run '+label+': '+(elapsedMs/1000).toFixed(1)+'s budget<120s');
   assertBudgets(perFile,elapsedMs,load);
@@ -574,7 +582,7 @@ function poolWorker(){
   let session,sessionInfo,discovery,stopping=false,queue=Promise.resolve();const workloadByFile=new Map();
   const stop=code=>{
     if(stopping)return;stopping=true;
-    setTimeout(()=>process.exit(1),4000).unref();
+    setTimeout(()=>process.exit(1),6000).unref();
     Promise.resolve(session?.close()).then(()=>process.exit(code),()=>process.exit(1));
   };
   const measureTask=async task=>{
@@ -620,6 +628,7 @@ function cliOptions(args){
     if(arg==='--input'){assert.ok(typeof args[i+1]==='string'&&!args[i+1].startsWith('--'),'--input needs an original input path');inputs.push(args[i+1]);}
     // --concurrent, --concurrent N or --concurrent=N; without N one worker per core.
     const count=arg==='--concurrent'?(/^[0-9]+$/.test(args[i+1]??'')?args[i+1]:true):arg.startsWith('--concurrent=')?arg.slice(13):undefined;
+    if(arg==='--concurrent'&&count===true)assert.ok(args[i+1]===undefined||args[i+1].startsWith('--'),'--concurrent takes a positive worker count');
     if(count!==undefined){
       assert.equal(concurrent,undefined,'--concurrent given twice');
       assert.ok(count===true||/^[1-9][0-9]*$/.test(count)&&Number.isSafeInteger(Number(count)),'--concurrent takes a positive worker count');

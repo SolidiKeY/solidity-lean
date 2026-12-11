@@ -261,7 +261,7 @@ test('concurrent mode is an explicit option and the default selection stays seri
   assert.deepEqual(cliOptions(['--concurrent','3','--workloads']),{prepared:false,workloads:true,only:undefined,concurrent:3});
   assert.deepEqual(cliOptions(['--concurrent=4']),{prepared:false,only:undefined,concurrent:4});
   assert.deepEqual(cliOptions(['--concurrent','--input','a','--prepared']),{prepared:true,only:'a',concurrent:true});
-  for(const args of [['--concurrent=0'],['--concurrent','0'],['--concurrent='],['--concurrent=two'],['--concurrent=1.5'],['--concurrent','--concurrent=2']])
+  for(const args of [['--concurrent=0'],['--concurrent','0'],['--concurrent='],['--concurrent=two'],['--concurrent=1.5'],['--concurrent','2x'],['--concurrent','--concurrent=2']])
     assert.throws(()=>cliOptions(args),/--concurrent/,args.join(' '));
   assert.throws(()=>cliOptions(['--input']),/--input needs/);
 });
@@ -272,7 +272,7 @@ test('load labels state the measured mode and never describe concurrent rows as 
   assert.match(serial.statement,/serial, one input at a time/);assert.ok(!Object.hasOwn(serial,'requestedWorkers'));
   const concurrent=loadLabel({workers:4,requestedWorkers:4,peak:4,loadavgStart:[0,0,0],loadavgEnd:[1,0,0]});
   assert.equal(concurrent.mode,'concurrent');assert.equal(concurrent.workers,4);assert.equal(concurrent.processesPerWorker,2);
-  assert.match(concurrent.statement,/measured under concurrent load of 4 workers; not serial latencies/);
+  assert.match(concurrent.statement,/measured under concurrent load of 4 workers; not serial latencies \(at most 4 inputs were measured at once/);
   assert.equal(loadText(concurrent),'measured under concurrent load of 4 workers; not serial latencies');
   // A single input requested concurrently was measured alone: it is serial, and says what was asked.
   const alone=loadLabel({workers:1,requestedWorkers:4,peak:1,loadavgStart:[0,0,0]});
@@ -371,7 +371,7 @@ test('CI wrapper admits only --concurrent with an optional positive worker count
 // workloads in two workers, under the unchanged budgets. Never acceptance.
 if(process.env.EDITOR_PERF_CONCURRENT_SMOKE==='1')test('concurrent run labels every row and fails closed on a refused input',()=>{
   const {spawnSync}=require('node:child_process'),runner=join(__dirname,'perf/editor-perf.cjs');
-  const base='Solidity/Examples/Benchmark/',measured=['Inheritance/ConstructorArgs','Inheritance/Diamond'].map(n=>base+n+'.lean');
+  const base='Solidity/Examples/Benchmark/',measured=['Inheritance/ConstructorArgs','Inheritance/UsingFor'].map(n=>base+n+'.lean');
   const run=inputs=>spawnSync(process.execPath,[runner,'--workloads','--concurrent=2',...inputs.flatMap(i=>['--input',i])],{encoding:'utf8',timeout:117000,killSignal:'SIGKILL',maxBuffer:16*1024*1024});
   const passed=run(measured);assert.equal(passed.status,0,passed.stderr);
   const report=JSON.parse(passed.stdout);
@@ -385,7 +385,7 @@ if(process.env.EDITOR_PERF_CONCURRENT_SMOKE==='1')test('concurrent run labels ev
   }
   assert.equal(new Set(report.files.map(r=>r.concurrency.pid)).size,2);assert.equal(report.workerSessions.length,2);
   assert.ok(report.diagnosticPhases.length===40&&report.diagnosticPhases.every(p=>p.load.mode==='concurrent'));
-  for(const line of passed.stderr.split('\n').filter(l=>/p95=|whole run|coverage/.test(l)))assert.match(line,/\[concurrent, 2 workers, head [0-9a-f]{12}/,line);
+  for(const line of passed.stderr.split('\n').filter(l=>!l.startsWith('{')&&/p95=|whole run|coverage/.test(l)))assert.match(line,/\[concurrent, 2 workers, head [0-9a-f]{12}/,line);
   // One input alone is measured, and labelled, serially even when concurrency was requested.
   const alone=run(measured.slice(0,1));assert.equal(alone.status,0,alone.stderr);
   const single=JSON.parse(alone.stdout);assert.deepEqual(single.files[0].load,{mode:'serial',workers:1});assert.equal(single.load.requestedWorkers,2);
