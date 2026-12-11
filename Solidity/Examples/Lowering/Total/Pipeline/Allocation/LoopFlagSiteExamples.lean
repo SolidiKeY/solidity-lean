@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
 
@@ -488,5 +489,141 @@ theorem break_duplicate_guard_threading [FreshNames] (alias : String) (sc : Elab
     (locals, n + 1) memo extra start run
   have fresh := receipt.2.2.2.2.2.2.2 [.brk, .brk, .ret] .cnt
   exact (fresh rfl).1
+
+private theorem clause_loop_head [FreshNames] (guarded : Bool) (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (names : List String) (start n : Nat)
+    (floor : ValuesV2.nextIndex names start ≤ n) :
+    let fl := { outer with inLoop := false }
+    let body : List RawStmt := if guarded then [.block [.brk], .setBool "tick" true] else [.brk]
+    ∃ out, SpineHead none sc names start (.loop {} (.bool true) body) out []
+      fl fl (locals, n) (locals, n + 1) memo memo := by
+  have actual : ∃ out, ((((lowerStmt none (.loop {} (.bool true)
+      (if guarded then [.block [.brk], .setBool "tick" true] else [.brk]))).run
+      { outer with inLoop := false }).run sc).run (locals, n)).run memo =
+        .ok ((((out, []), { outer with inLoop := false }), (locals, n + 1)), memo) := by
+    cases guarded <;> (
+      refine ⟨?_, ?_⟩
+      rotate_left
+      rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+      rfl)
+  obtain ⟨out, run⟩ := actual
+  exact ⟨out, run, rfl, rfl, Nat.le_succ _, floor, Nat.le_trans floor (Nat.le_succ _)⟩
+
+/-- Two actual allocating try clauses precede a reached clause loop whose body
+allocates brk at n+2 and whose guard before the body tail reuses it at n+3. -/
+theorem try_clause_loop_guard_frontier [FreshNames] (outer : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let fl := { outer with inLoop := false }
+    let prefixBody : List RawStmt := [.loop {} (.bool true) [.brk]]
+    let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+    let target := RawStmt.loop {} (.bool true) body
+    let input := RawStmt.tryCall (.name "receiver") "f" [] [] prefixBody prefixBody none [target] []
+    let b := FreshNames.name "brk" (n + 2)
+    let bodyFlags := { entry fl with brk := some b }
+    let lowered : List RawStmt := [.block [.setBool b true], .ite (spineGuard [b]) [.setBool "tick" true] []]
+    ∃ out0 out1 out2,
+      let output := RawStmt.tryCall (.name "receiver") "f" [] [] [out0] [out1] none [out2] []
+      ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+        .ok ((((output, []), fl), (locals, n + 3)), memo) ∧
+      ((((lowerList none [input]).run fl).run sc).run (locals, n)).run memo =
+        .ok (((([output], []), fl), (locals, n + 3)), memo) ∧
+      ∃ clauses : ClauseSpine none sc names start [prefixBody, prefixBody, [target], []] fl (locals, n) memo
+          [[out0], [out1], [out2], []] fl (locals, n + 3) memo,
+        ∃ visit : SpineHead none sc names start target out2 [] fl fl
+            (locals, n + 2) (locals, n + 3) memo memo,
+          ClauseHeadVisit clauses visit ∧
+          ((((lowerLoop none target).run fl).run sc).run (locals, n + 2)).run memo =
+            .ok ((((out2, []), fl), (locals, n + 3)), memo) ∧
+          ∃ expanded : ListSpine none sc names start body (entry fl) (locals, n + 2) memo
+              lowered [.brk] bodyFlags (locals, n + 3) memo,
+            ((((lowerList none body).run (entry fl)).run sc).run (locals, n + 2)).run memo =
+              .ok ((((lowered, [.brk]), bodyFlags), (locals, n + 3)), memo) ∧
+            GuardVisit expanded [b] ∧
+            ((((notAny [.brk]).run bodyFlags).run sc).run (locals, n + 3)).run memo =
+              .ok ((((spineGuard [b], bodyFlags), (locals, n + 3)), memo)) ∧
+            ReservedOrigin fl n names b ∧
+            ∀ xs, GuardVisit expanded xs → ∀ x ∈ xs, ReservedOrigin fl n names x := by
+  let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+  let n := ValuesV2.nextIndex names start
+  let fl := { outer with inLoop := false }
+  let prefixBody : List RawStmt := [.loop {} (.bool true) [.brk]]
+  let body : List RawStmt := [.block [.brk], .setBool "tick" true]
+  let target := RawStmt.loop {} (.bool true) body
+  let input := RawStmt.tryCall (.name "receiver") "f" [] [] prefixBody prefixBody none [target] []
+  let b := FreshNames.name "brk" (n + 2)
+  let bodyFlags := { entry fl with brk := some b }
+  let lowered : List RawStmt := [.block [.setBool b true], .ite (spineGuard [b]) [.setBool "tick" true] []]
+  have floor0 : ValuesV2.nextIndex names start ≤ n := Nat.le_refl _
+  have floor1 : ValuesV2.nextIndex names start ≤ n + 1 := Nat.le_succ _
+  have floor2 : ValuesV2.nextIndex names start ≤ n + 2 := Nat.le_trans floor1 (Nat.le_succ _)
+  have floor3 : ValuesV2.nextIndex names start ≤ n + 3 := Nat.le_trans floor2 (Nat.le_succ _)
+  obtain ⟨out0, h0⟩ := clause_loop_head false outer sc locals memo names start n floor0
+  obtain ⟨out1, h1⟩ := clause_loop_head false outer sc locals memo names start (n + 1) floor1
+  obtain ⟨out2, h2⟩ := clause_loop_head true outer sc locals memo names start (n + 2) floor2
+  let c0 : ListSpine none sc names start prefixBody fl (locals, n) memo [out0] [] fl (locals, n + 1) memo := .quiet h0 rfl (.nil floor1)
+  let c1 : ListSpine none sc names start prefixBody fl (locals, n + 1) memo [out1] [] fl (locals, n + 2) memo := .quiet h1 rfl (.nil floor2)
+  let c2 : ListSpine none sc names start [target] fl (locals, n + 2) memo [out2] [] fl (locals, n + 3) memo := .quiet h2 rfl (.nil floor3)
+  let c3 : ListSpine none sc names start [] fl (locals, n + 3) memo [] [] fl (locals, n + 3) memo := .nil floor3
+  let output := RawStmt.tryCall (.name "receiver") "f" [] [] [out0] [out1] none [out2] []
+  have parentRun : ((((lowerStmt none input).run fl).run sc).run (locals, n)).run memo =
+      .ok ((((output, []), fl), (locals, n + 3)), memo) := by
+    apply (try_success_action_iff none (.name "receiver") "f" [] [] prefixBody prefixBody none [target] []
+      output [] fl fl sc (locals, n) (locals, n + 3) memo memo).mpr
+    refine ⟨(by intro impossible; cases impossible), fl, ?_, rfl⟩
+    simp only [show fl.inLoop = false from rfl, Bool.false_eq_true, ↓reduceIte]
+    rw [run_bind_ok _ _ fl fl sc (locals, n) (locals, n + 1) memo memo _ c0.run]
+    rw [run_bind_ok _ _ fl fl sc (locals, n + 1) (locals, n + 2) memo memo _ c1.run]
+    rw [run_bind_ok _ _ fl fl sc (locals, n + 2) (locals, n + 3) memo memo _ c2.run]
+    rw [run_bind_ok _ _ fl fl sc (locals, n + 3) (locals, n + 3) memo memo _ c3.run]
+    rfl
+  have headR : SpineHead none sc names start input output [] fl fl (locals, n) (locals, n + 3) memo memo :=
+    ⟨parentRun, rfl, rfl, Nat.le_add_right n 3, floor0, floor3⟩
+  let parent : ListSpine none sc names start [input] fl (locals, n) memo [output] [] fl (locals, n + 3) memo :=
+    .quiet headR rfl (.nil floor3)
+  have seen : HeadVisit parent headR := .hereQuiet (quiet := rfl) headR (.nil floor3)
+  obtain ⟨actual, ok', err', pnc', other', flags, shape, _metadata, restored, _allowed, clauses, follow⟩ :=
+    seen.try_clause_loop_body
+  simp [output, RawStmt.tryCall.injEq] at shape
+  rcases shape with ⟨hOk, hErr, hPnc, hOther⟩
+  subst ok' err' pnc' other'
+  have flagsEq : flags = fl := restored.symm
+  subst flags
+  have nested : ClauseHeadVisit clauses h2 :=
+    .next c0 (.next c1 (.here c2 (.next c3 .nil) (.hereQuiet (quiet := rfl) h2 (.nil floor3))))
+  have frontier := follow rfl nested
+  simp only [↓reduceIte] at frontier
+  obtain ⟨loopRun, bodyOut, kinds, flags, st, bodyMemo, _ctx, _memo, _grow, expanded, origins⟩ := frontier
+  have bodyRun : ((((lowerList none body).run (entry fl)).run sc).run (locals, n + 2)).run memo =
+      .ok ((((lowered, [.brk]), bodyFlags), (locals, n + 3)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have same := expanded.run
+  change ((((lowerList none body).run (entry fl)).run sc).run (locals, n + 2)).run memo =
+    .ok ((((bodyOut, kinds), flags), st), bodyMemo) at same
+  rw [bodyRun] at same
+  cases same
+  have first : SpineHead none sc names start (.block [.brk]) (.block [.setBool b true]) [.brk]
+      (entry fl) bodyFlags (locals, n + 2) (locals, n + 3) memo memo := by
+    refine ⟨?_, rfl, rfl, Nat.le_succ _, floor2, floor3⟩
+    rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have tick : SpineHead none sc names start (.setBool "tick" true) (.setBool "tick" true) []
+      bodyFlags bodyFlags (locals, n + 3) (locals, n + 3) memo memo :=
+    ⟨by rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]; rfl,
+      rfl, rfl, Nat.le_refl _, floor3, floor3⟩
+  let tail : ListSpine none sc names start [.setBool "tick" true] bodyFlags (locals, n + 3) memo
+      [.setBool "tick" true] [] bodyFlags (locals, n + 3) memo := .quiet tick rfl (.nil floor3)
+  have guardR : SpineGuard [.brk] bodyFlags sc (locals, n + 3) memo names start [b] bodyFlags (n + 3) := by
+    refine ⟨rfl, rfl, floor3, floor3, Nat.le_refl _, ?_, ?_⟩
+    · intro x member
+      simp only [List.mem_singleton] at member
+      subst x
+      exact Or.inl ⟨.brk, rfl⟩
+    · exact fun k x held => Or.inl ⟨k, held⟩
+  have reached : GuardVisit expanded [b] := .here (abrupt := rfl) (notJump := rfl) (nonempty := rfl) first tail guardR
+  exact ⟨out0, out1, out2, actual, parent.run, clauses, h2, nested, loopRun, expanded,
+    bodyRun, reached, guardR.run, origins [b] reached b (by simp), origins⟩
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
