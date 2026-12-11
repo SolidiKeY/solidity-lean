@@ -38,8 +38,8 @@ local elab "open_private " ids:ident* " from " mod:ident " in " ns:ident : comma
   modifyScope fun sc => { sc with openDecls := ids.toList.map (fun id =>
     OpenDecl.explicit id.getId (mkPrivateNameCore mod.getId (ns.getId ++ id.getId))) ++ sc.openDecls }
 
-open_private compiledResult arithmeticLeaf prepareLeaf Stronger Stronger.sound RequestPlan
-  RequestPlan.done RequestPlan.listing RequestPlan.verify RequestPlan.trace requestPlan successfulTrace finishRow buildObligation hasAnnotatedLoop unrollLoops
+open_private compiledResult arithmeticLeaf Stronger.sound RequestPlan RequestPlan.done
+  RequestPlan.listing RequestPlan.verify RequestPlan.trace requestPlan successfulTrace finishRow
   from Solidity.Tools.DirectRuntime in Solidity.Tools.DirectRuntime
 open_private decodeContract from Solidity.Frontend.ExecutableAst.Shared.Translate
   in Solidity.Frontend.ExecutableAst.Shared
