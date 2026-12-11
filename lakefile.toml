@@ -101,3 +101,7 @@ root = "SolCases"
 name = "hbcollect"
 root = "Tools.Heartbeats.Main"
 supportInterpreter = true
+
+[[lean_exe]]
+name = "velvetsmt"
+root = "Experiments.VelvetSmt"
