@@ -232,7 +232,7 @@ controls use the same identity/index distinction as `memoryRules.key`'s
 | `memoryIndexWriteMemRefCaptureAllComplexRecv` | same | find same | `… mv[ie] = mpath`: a memory path is a source as it stands |
 | `memoryIndexWriteCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = e ⇝ T se = e; T ie = nse; mv[ie] = se`: KeY rebinds the receiver (`T memory mv' = mv`); the receiver is already a simple memory local, typed by its position, so the rebinding would only rename it: left out to keep the rule text and its fresh names (a deviation in shape) |
 | `memoryIndexWriteMemRefCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = mpath ⇝ T ie = nse; mv[ie] = mpath` |
-| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult`, `memoryIndexWriteStorageRefRhsCapture` | — | ported | `Stmt.step` does not fire them (a memory path is a source as it stands, `mpath`, so `memoryFieldWriteCopy` writes it in one step; a value read is captured by the value-RHS rules below); they are claimed by `PortedMemoryTaclet`, [Ported memory taclets](#ported-memory-taclets) |
+| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult`, `memoryIndexWriteStorageRefRhsCapture` | `PortedMemoryTaclet.*` (below) | ported | `Stmt.step` does not fire them (a memory path is a source as it stands, `mpath`, so `memoryFieldWriteCopy` writes it in one step; a value read is captured by the value-RHS rules below); they are claimed by `PortedMemoryTaclet`, [Ported memory taclets](#ported-memory-taclets) |
 
 ## Memory delete
 
@@ -397,7 +397,7 @@ Constructors of `PortedMemoryTaclet` (`Calculus/PortedMemory.lean`), lines `Stmt
 | `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResult` | ported | `nlhs = mv[ie];` ⇝ `T se = mv[ie]; nlhs = se;`, `nlhs` in storage |
 | `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResultMemory` | merged | the same, `nlhs` in memory (`mloc`) |
 | `memoryFieldWriteCaptureSrc` | `PortedMemoryTaclet.memoryFieldWriteCaptureSrc` | ported | `mv₁.fld = nmp;` ⇝ `T memory mv = nmp; mv₁.fld = mv;`; `nmp` not a memory local and bindable |
-| `memoryIndexWriteMemRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture` | ported | `mv₁[ie] = nmp;` ⇝ `T memory mv = nmp; mv₁[ie] = mv;` |
+| `memoryIndexWriteMemRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture` | ported | `mv₁[ie] = nmp;` ⇝ `T memory mv = nmp; mv₁[ie] = mv;`; `nmp` not a memory local and bindable |
 | `memoryIndexWriteStorageRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture` | derived | stated by hand on the hoisted form: `{ T memory mv = src; mv₁[ie] = mv; }` ⇝ the pair in the open, `mv` popped; derived from `Taclet.blockEmpty`. `mv₁[ie] = src;` with `src` a storage reference is not a `Stmt`; the elaborator's `hoistAssignPartsWith` takes this step |
 
 ## Payments
