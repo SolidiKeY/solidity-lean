@@ -1,6 +1,6 @@
 'use strict';
 // Dafny verification wire protocol, produced from the server's own document
-// state: symbol status, per-line gutter status, compilation status, the
+// state: symbol status, per-line gutter status, the
 // verification started/completed bracket, the server version and the
 // verify/cancel symbol requests. Presentation of reported outcomes only: no
 // proof is inferred, and a document job never claims per-function progress.
@@ -16,7 +16,6 @@ const methods = Object.freeze({
   gutter: 'dafny/verification/status/gutter',
   started: 'dafny/verification/started',
   completed: 'dafny/verification/completed',
-  compilation: 'dafny/compilation/status',
   version: 'dafnyLanguageServerVersionReceived',
   verifySymbol: 'dafny/textDocument/verifySymbol',
   cancelVerifySymbol: 'dafny/textDocument/cancelVerifySymbol'
@@ -30,7 +29,6 @@ const LineVerificationStatus = Object.freeze({
   AssertionFailed: 400, AssertionFailedObsolete: 401, AssertionFailedVerifying: 402,
   ResolutionError: 500
 });
-const CompilationStatus = Object.freeze({ResolutionStarted: 'ResolutionStarted', ParsingFailed: 'ParsingFailed', ResolutionFailed: 'ResolutionFailed', ResolutionSucceeded: 'ResolutionSucceeded'});
 const cancelCodes = [-32800, -32801];
 
 // Mirrors Solidity.Frontend.Testing.functionSelectorKey: uint256/int256 aliases.
@@ -152,11 +150,6 @@ function create(server) {
     if (!versionSent) {versionSent = true; emit(methods.version, require('../../package.json').version);}
     const state = entry(doc), table = symbols(doc), selection = jobSelection(doc), identity = {uri: doc.uri, version: doc.version, sourceHash: createHash('sha256').update(doc.text).digest('hex')};
     const compileFailed = params.state === 'error' && params.phase === 'compilation';
-    if (params.state === 'compiling') once(state, methods.compilation, {...identity, status: CompilationStatus.ResolutionStarted, message: null});
-    else if (compileFailed) {
-      const parsing = (doc.publishedDiagnostics?.values || []).some(d => d?.source === 'solc' && d.severity === 1 && /^ParserError\b/.test(String(d.message)));
-      once(state, methods.compilation, {...identity, status: parsing ? CompilationStatus.ParsingFailed : CompilationStatus.ResolutionFailed, message: typeof params.message === 'string' ? params.message : null});
-    } else if (table) once(state, methods.compilation, {...identity, status: CompilationStatus.ResolutionSucceeded, message: null});
     const verifying = selection && !selection.listing;
     // A job replaced by another one never reports its own end; close its bracket first.
     if (state.job && state.job !== doc.verifyJob && ['queued', 'running', 'complete'].includes(params.state)) {state.job = null; emit(methods.completed, {...identity, verified: false});}
@@ -246,4 +239,4 @@ function register(server) {
   } catch (error) {feature.dispose(); throw error;}
   return feature;
 }
-module.exports = {register, create, methods, PublishedVerificationStatus, LineVerificationStatus, CompilationStatus, symbols, outcome, jobSelection, selected, phases, symbolStatus, perLineStatus, resolutionLines, symbolAt, selectionOf, activeSymbols, selectorKey};
+module.exports = {register, create, methods, PublishedVerificationStatus, LineVerificationStatus, symbols, outcome, jobSelection, selected, phases, symbolStatus, perLineStatus, resolutionLines, symbolAt, selectionOf, activeSymbols, selectorKey};

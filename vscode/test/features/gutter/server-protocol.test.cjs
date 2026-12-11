@@ -44,11 +44,10 @@ function setup(t, testing = {}) {
 const position = (line, character) => ({line, character});
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-test('open publishes the server version once, compilation status, stale symbols and an empty gutter', async t => {
+test('open publishes the server version once, stale symbols and an empty gutter', async t => {
   const e = setup(t), doc = e.open();
   await e.service.analyze(doc);
   assert.deepEqual(e.of(M.version), [require('../../../package.json').version]);
-  assert.deepEqual(e.of(M.compilation).map(p => p.status), ['ResolutionStarted', 'ResolutionSucceeded']);
   assert.deepEqual(e.of(M.symbolStatus), [{uri: e.uri, version: 1, sourceHash: hash(source), namedVerifiables: [
     {nameRange: {start: position(1, 11), end: position(1, 12)}, status: S.Stale},
     {nameRange: {start: position(5, 11), end: position(5, 12)}, status: S.Stale}]}]);
@@ -139,7 +138,7 @@ test('cancelVerifySymbol aborts only a job that covers the symbol and closes the
   assert.deepEqual(e.logs, [], 'a cancelled symbol verification is not logged as a failure');
 });
 
-test('a compiler failure reports failed resolution and error lines, and no symbol can be verified', async t => {
+test('a compiler failure reports resolution-error lines, and no symbol can be verified', async t => {
   const broken = 'contract C {\n  function f( public {}\n}\n';
   const e = setup(t, {analyze: async doc => {
     if (doc.text === broken) throw Object.assign(new Error('compile failed'), {diagnostics: [{severity: 'error', errorCode: '2314', message: 'Expected )', formattedMessage: 'ParserError: Expected )', sourceLocation: {start: 26, end: 32}}]});
@@ -147,7 +146,6 @@ test('a compiler failure reports failed resolution and error lines, and no symbo
   }});
   const doc = e.open(broken);
   await assert.rejects(e.service.analyze(doc));
-  assert.deepEqual(e.of(M.compilation).map(p => [p.status, p.message]), [['ResolutionStarted', null], ['ParsingFailed', 'compile failed']]);
   assert.deepEqual(e.of(M.gutter), [{uri: e.uri, version: 1, sourceHash: hash(broken), perLineStatus: [0, L.ResolutionError, 0, 0]}]);
   assert.deepEqual(e.of(M.symbolStatus), []);
   assert.equal(await e.handlers.get(M.verifySymbol)({textDocument: {uri: e.uri}, position: position(1, 11)}, 1), false);
@@ -195,11 +193,11 @@ test('the feature is discovered by the server registry and disposal restores the
   assert.equal(registry.codeLens, true);
   assert.notEqual(service.notify, prototype);
   const seen = [];
-  for (const name of [M.version, M.compilation, M.symbolStatus, M.gutter]) client.onNotification(name, params => seen.push(name));
+  for (const name of [M.version, M.symbolStatus, M.gutter]) client.onNotification(name, params => seen.push(name));
   const uri = pathToFileURL(path.join(root, 'C.sol')).href, doc = service.open({uri, version: 1, text: source}); clearTimeout(doc.timer);
   await service.analyze(doc);
   assert.equal(await client.request(M.verifySymbol, {textDocument: {uri}, position: position(0, 0)}), false);
-  assert.deepEqual([...new Set(seen)].sort(), [M.version, M.compilation, M.symbolStatus, M.gutter].sort());
+  assert.deepEqual([...new Set(seen)].sort(), [M.version, M.symbolStatus, M.gutter].sort());
   assert.ok(!logs.some(message => /failed/.test(message)), logs.join('\n'));
   await registry.dispose();
   assert.equal(service.notify, prototype); assert.equal(Object.hasOwn(service, 'notify'), false);

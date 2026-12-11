@@ -1,21 +1,19 @@
 'use strict';
 // Client side of the Dafny verification protocol: symbol status, the
-// started/completed bracket, compilation status and server version
-// notifications, and the verify/cancel symbol requests. It records what the
+// started/completed bracket and server version notifications (compilation
+// status belongs to the compile-status feature), and the verify/cancel symbol requests. It records what the
 // server reported for open documents and never derives an outcome itself.
 const {createHash} = require('node:crypto');
 const methods = Object.freeze({
   symbolStatus: 'dafny/textDocument/symbolStatus',
   started: 'dafny/verification/started',
   completed: 'dafny/verification/completed',
-  compilation: 'dafny/compilation/status',
   version: 'dafnyLanguageServerVersionReceived',
   verifySymbol: 'dafny/textDocument/verifySymbol',
   cancelVerifySymbol: 'dafny/textDocument/cancelVerifySymbol'
 });
 const PublishedVerificationStatus = Object.freeze({Stale: 0, Queued: 1, Running: 2, Error: 4, Correct: 5});
 const published = new Set(Object.values(PublishedVerificationStatus));
-const compilationStatuses = new Set(['Parsing', 'ParsingFailed', 'ResolutionStarted', 'ResolutionFailed', 'ResolutionSucceeded']);
 const cancelCodes = [-32800, -32801, 'CANCELLED'];
 const position = value => value && Number.isSafeInteger(value.line) && value.line >= 0 && Number.isSafeInteger(value.character) && value.character >= 0;
 const range = value => value && position(value.start) && position(value.end);
@@ -32,7 +30,7 @@ function activate(context, services) {
     if (!document || params.version !== undefined && params.version !== null && params.version !== document.version) return null;
     if (params.sourceHash !== undefined && params.sourceHash !== createHash('sha256').update(document.getText()).digest('hex')) return null;
     let state = states.get(params.uri);
-    if (!state || state.document !== document || state.version !== document.version) {state = {document, version: document.version, namedVerifiables: [], compilation: null, verifying: false, verified: null}; states.set(params.uri, state);}
+    if (!state || state.document !== document || state.version !== document.version) {state = {document, version: document.version, namedVerifiables: [], verifying: false, verified: null}; states.set(params.uri, state);}
     return state;
   };
   const handlers = {
@@ -48,11 +46,6 @@ function activate(context, services) {
       if (!state) return;
       state.verifying = false; state.verified = params.verified;
       output?.appendLine?.(`Verification completed for ${params.uri}: ${params.verified ? 'every selected obligation was reported correct' : 'not verified'}`);
-    },
-    [methods.compilation](params) {
-      if (!compilationStatuses.has(params?.status)) return;
-      const state = current(params);
-      if (state) state.compilation = {status: params.status, message: typeof params.message === 'string' ? params.message : null};
     },
     [methods.version](version) {if (!disposed && typeof version === 'string' && version.length <= 128) serverVersion = version;}
   };
@@ -82,7 +75,7 @@ function activate(context, services) {
   const snapshot = uri => {
     const state = states.get(String(uri));
     return state && openDocument(String(uri)) === state.document && state.document.version === state.version
-      ? structuredClone({version: state.version, namedVerifiables: state.namedVerifiables, compilation: state.compilation, verifying: state.verifying, verified: state.verified, serverVersion}) : null;
+      ? structuredClone({version: state.version, namedVerifiables: state.namedVerifiables, verifying: state.verifying, verified: state.verified, serverVersion}) : null;
   };
   services.registerCommand('solidityLean.verifySymbol', target => send(methods.verifySymbol, target));
   services.registerCommand('solidityLean.cancelVerifySymbol', target => send(methods.cancelVerifySymbol, target));

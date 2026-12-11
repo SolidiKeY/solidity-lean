@@ -10,7 +10,7 @@ const range = (line, from, to) => ({start: {line, character: from}, end: {line, 
 test('the client subscribes to the original notification methods and sends the original requests', async t => {
   const h = host(t), feature = symbols.activate(h.context, h.services);
   t.after(() => feature.dispose());
-  assert.deepEqual([...h.listeners.keys()].sort(), ['dafny/compilation/status', 'dafny/textDocument/symbolStatus', 'dafny/verification/completed', 'dafny/verification/started', 'dafnyLanguageServerVersionReceived']);
+  assert.deepEqual([...h.listeners.keys()].sort(), ['dafny/textDocument/symbolStatus', 'dafny/verification/completed', 'dafny/verification/started', 'dafnyLanguageServerVersionReceived']);
   assert.deepEqual([...h.commands.keys()].sort(), ['solidityLean.cancelVerifySymbol', 'solidityLean.symbolStatus', 'solidityLean.verifySymbol']);
   const doc = h.document('/w/C.sol'), [editor] = h.show(doc), uri = doc.uri.toString();
   editor.selection.active = {line: 3, character: 4};
@@ -48,14 +48,13 @@ test('reported state is recorded per open document version and never from closed
   h.show(a, b);
   assert.equal(read(ua), null);
   h.service.emit(M.version, '1.2.3');
-  h.service.emit(M.compilation, {uri: ua, version: 1, status: 'ResolutionSucceeded', message: null});
   h.service.emit(M.symbolStatus, {uri: ua, version: 1, namedVerifiables: [{nameRange: range(1, 11, 12), status: S.Running, extra: 1}, {nameRange: range(5, 11, 12), status: S.Stale}]});
   h.service.emit(M.started, {uri: ua, version: 1});
-  assert.deepEqual(read(ua), {version: 1, namedVerifiables: [{nameRange: range(1, 11, 12), status: 2}, {nameRange: range(5, 11, 12), status: 0}], compilation: {status: 'ResolutionSucceeded', message: null}, verifying: true, verified: null, serverVersion: '1.2.3'});
+  assert.deepEqual(read(ua), {version: 1, namedVerifiables: [{nameRange: range(1, 11, 12), status: 2}, {nameRange: range(5, 11, 12), status: 0}], verifying: true, verified: null, serverVersion: '1.2.3'});
   assert.deepEqual(read(), read(ua), 'defaults to the active editor');
   const before = JSON.stringify(read(ua));
   for (const [name, bad] of [[M.symbolStatus, {uri: ua, version: 1, sourceHash: 'previous synchronization', namedVerifiables: []}], [M.symbolStatus, {uri: ua, version: 2, namedVerifiables: []}], [M.symbolStatus, {uri: ua, version: 1, namedVerifiables: [{nameRange: range(0, 0, 1), status: 3}]}], [M.symbolStatus, {uri: ua, version: 1, namedVerifiables: [{status: 5}]}],
-    [M.symbolStatus, {uri: 'file:///closed.sol', version: 1, namedVerifiables: []}], [M.completed, {uri: ua, version: 1, verified: 'yes'}], [M.completed, {uri: ua, version: 0, verified: true}], [M.compilation, {uri: ua, version: 1, status: 'Invented'}], [M.started, null], [M.version, 7]])
+    [M.symbolStatus, {uri: 'file:///closed.sol', version: 1, namedVerifiables: []}], [M.completed, {uri: ua, version: 1, verified: 'yes'}], [M.completed, {uri: ua, version: 0, verified: true}], [M.started, null], [M.version, 7]])
     h.service.emit(name, bad);
   assert.equal(JSON.stringify(read(ua)), before);
   assert.equal(read('file:///closed.sol'), null); assert.equal(read(ub), null);
