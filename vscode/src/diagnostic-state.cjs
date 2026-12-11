@@ -48,14 +48,19 @@ function incrementalChange(before,after){
 // They state proof obligations and are erased from compiled code, like Dafny ghost
 // statements. A `///` line without its own tag continues the previous tag; inside a
 // `/** */` block a tag runs until the next tag line or the end of the block.
-const ghostTag=/^@custom:key\b/,tagLine=/^@\S/;
+const ghostTag=/^@custom:key(?![\w-])/,tagLine=/^@\S/;
+// Offset -> UTF-16 position through one line-start table (linear for a whole scan).
+function locator(text){
+  const starts=[0];for(let i=0;i<text.length;i++){if(text[i]==='\r'){if(text[i+1]==='\n')i++;starts.push(i+1);}else if(text[i]==='\n')starts.push(i+1);}
+  return n=>{let lo=0,hi=starts.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(starts[mid]<=n)lo=mid;else hi=mid-1;}return {line:lo,character:n-starts[lo]};};
+}
 function ghostRanges(text){
   if(typeof text!=='string')return [];
-  const out=[],push=(a,b)=>{if(b>a)out.push({start:position(text,a),end:position(text,b)});};
+  const at=locator(text),out=[],push=(a,b)=>{if(b>a)out.push({start:at(a),end:at(b)});};
   let previous=null,previousLine=-2;
   for(const token of tokens(text)){
-    if(token.kind!=='comment')continue;
-    const line=position(text,token.start).line;
+    if(token.kind!=='comment'){previous=null;previousLine=-2;continue;} // Code between comments ends a NatSpec block.
+    const line=at(token.start).line;
     if(token.text.startsWith('///')&&!token.text.startsWith('////')){
       const body=token.text.slice(3).trim(),tagged=tagLine.test(body);
       const ghost=tagged?ghostTag.test(body):previousLine===line-1&&previous===true&&body.length>0;

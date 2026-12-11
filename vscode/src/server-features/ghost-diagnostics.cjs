@@ -18,7 +18,7 @@ function register(server) {
   const original = Object.hasOwn(service, 'notify') ? service.notify : null, inherited = service.notify;
   let live = true, sent = new Map();
   const follow = params => queueMicrotask(() => {
-    if (!live || typeof params?.uri !== 'string') return;
+    if (!live || service.closed || typeof params?.uri !== 'string') return;
     const doc = service.docs.get(params.uri);
     if (!doc) {if (sent.delete(params.uri)) server.notify(method, {uri: params.uri, version: params.version, synchronizationId: params.synchronizationId, diagnostics: []}); return;}
     if (doc.version !== params.version || doc.synchronizationId !== params.synchronizationId) return; // A newer publish follows.

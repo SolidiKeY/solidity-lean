@@ -47,6 +47,7 @@ function activate(context, services) {
     services.onNotification(method, receive),
     vscode.workspace.onDidCloseTextDocument(doc => clearGhostDiagnostics(key(doc))),
     vscode.window.onDidChangeActiveTextEditor(editor => refreshGhostDiagnostics(editor)),
+    ...(vscode.window.onDidChangeVisibleTextEditors ? [vscode.window.onDidChangeVisibleTextEditors(editors => {for (const editor of editors || []) refreshGhostDiagnostics(editor);})] : []),
     vscode.workspace.onDidChangeTextDocument(changed),
     ...(vscode.workspace.onDidChangeConfiguration ? [vscode.workspace.onDidChangeConfiguration(e => {
       if (!e?.affectsConfiguration || e.affectsConfiguration('solidityLean.markGhostStatements')) for (const editor of vscode.window.visibleTextEditors || []) refreshGhostDiagnostics(editor);

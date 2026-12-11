@@ -53,7 +53,7 @@ function host() {
       getConfiguration: () => ({get: (name, fallback) => config[name] === undefined ? fallback : config[name]}),
       onDidCloseTextDocument: on('close'), onDidChangeTextDocument: on('change'), onDidChangeConfiguration: on('configuration')
     },
-    window: {visibleTextEditors: editors, activeTextEditor: null, onDidChangeActiveTextEditor: on('active')},
+    window: {visibleTextEditors: editors, activeTextEditor: null, onDidChangeActiveTextEditor: on('active'), onDidChangeVisibleTextEditors: on('visible')},
     languages: {getDiagnostics: () => [...diagnostics].map(([uri, rows]) => [Uri(uri), rows]), onDidChangeDiagnostics: on('diagnostics')}
   };
   const services = {
@@ -65,6 +65,11 @@ function host() {
   function document(uri, body, version = 1) {
     const doc = {uri: Uri(uri), version, text: body, isClosed: false, getText() {return this.text;}};
     documents.push(doc); return doc;
+  }
+  // Opened beside the current editor without focus: visible, not active.
+  function reveal(doc) {
+    const editor = {document: doc, setDecorations(type, ranges) {decorations.push({uri: doc.uri.toString(), type, ranges: structuredClone(ranges)});}};
+    editors.push(editor); fire('visible', [...editors]); return editor;
   }
   function show(doc) {
     const editor = {document: doc, setDecorations(type, ranges) {decorations.push({uri: doc.uri.toString(), type, ranges: structuredClone(ranges)});}};
@@ -82,6 +87,6 @@ function host() {
   function setDiagnostics(uri, rows) {if (rows.length) diagnostics.set(uri, rows); else diagnostics.delete(uri); fire('diagnostics', {uris: [Uri(uri)]});}
   const last = (uri, type) => decorations.filter(d => d.uri === uri && (!type || d.type === type)).at(-1)?.ranges;
   const dispose = async () => {for (const item of subscriptions.reverse()) await item?.dispose?.();};
-  return {vscode, services, context, documents, editors, decorations, types, notifications, config, Uri, fire, document, show, edit, close, setDiagnostics, last, dispose};
+  return {vscode, services, context, documents, editors, decorations, types, notifications, config, Uri, fire, document, reveal, show, edit, close, setDiagnostics, last, dispose};
 }
 module.exports = {hash, range, text, compiled, server, host};

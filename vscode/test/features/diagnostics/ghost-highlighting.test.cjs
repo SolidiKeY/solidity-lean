@@ -50,6 +50,14 @@ test('ghost ranges cover exactly the SolKey specification tags, with continuatio
   assert.deepEqual(ghostRanges(crlf), [range(1, 0, 1, 19)]);
   // A continuation after a non-ghost tag or a gap line is not ghost.
   assert.deepEqual(ghostRanges('/// @dev x\n///   more\n/// @custom:key box\n\n///   detached'), [range(2, 0, 2, 19)]);
+  // Other custom tags (names may contain '-') and code between comments end ghost text.
+  assert.deepEqual(ghostRanges('/// @custom:key-other foo\n/// @custom:keyword x'), []);
+  assert.deepEqual(ghostRanges('/// @custom:key a\nfoo(); /// note'), [range(0, 0, 0, 17)]);
+  // Linear scan: a large spec-heavy file stays fast.
+  const big = Array.from({length: 4000}, (_, i) => `/// @custom:key ensures x == ${i}\n// plain ${i}\nfunction f${i}() {}`).join('\n');
+  const started = Date.now(), many = ghostRanges(big);
+  assert.equal(many.length, 4000); assert.deepEqual(many[3999], range(11997, 0, 11997, 33));
+  assert.ok(Date.now() - started < 1000, 'ghostRanges must not be quadratic');
   assert.deepEqual(ghostDiagnostics('/// @custom:key box')[0], {range: range(0, 0, 0, 19), severity: 4, source: 'Solidity Lean', message: 'Ghost specification: checked by the verifier, erased from compiled code'});
 });
 
@@ -74,9 +82,12 @@ test('protocol: the server follows each publishDiagnostics with a dafny/ghost/di
   s.change(3, [{range: range(0, 0, 0, 0), text: '\n'}]); s.change(4, [{range: range(0, 0, 0, 0), text: '\n'}]); await s.flush();
   assert.deepEqual(s.published(producer.method).slice(-1).map(g => g.version), [4]);
   assert.equal(s.published(producer.method).filter(g => g.version === 3).length, 0);
+  // Batches carry the client's synchronization identity.
+  s.service.docs.get(s.uri).synchronizationId = 'sync-a'; s.service.diagnostics(s.service.docs.get(s.uri), []); await s.flush();
+  assert.equal(s.published(producer.method).at(-1).synchronizationId, 'sync-a');
   // Close: one empty batch, and the next open of the same text is announced again.
   s.service.close(s.uri); await s.flush();
-  assert.deepEqual(s.published(producer.method).at(-1), {uri: s.uri, version: 4, synchronizationId: undefined, diagnostics: []});
+  assert.deepEqual(s.published(producer.method).at(-1), {uri: s.uri, version: 4, synchronizationId: 'sync-a', diagnostics: []});
   const reopened = s.open(4); await s.service.analyze(reopened); await s.flush();
   assert.equal(s.published(producer.method).at(-1).diagnostics.length, ghostRanges(reopened.text).length);
 });
@@ -92,6 +103,9 @@ test('the producer is discovered by the server feature registry and disposal res
   const doc = s.open(); await s.service.analyze(doc); await s.flush();
   peer.onRequest('test/barrier', () => true); await client.request('test/barrier', {});
   assert.equal(seen.length, 1); assert.deepEqual(seen[0].diagnostics.map(d => d.range), ghostRanges(spec));
+  // A closed service publishes nothing, so no ghost batch follows.
+  s.service.closed = true; s.service.diagnostics(s.service.docs.get(s.uri), []); await s.flush();
+  await client.request('test/barrier', {}); assert.equal(seen.length, 1); s.service.closed = false;
   await registry.dispose();
   assert.equal(Object.hasOwn(s.service, 'notify'), false); assert.equal(s.service.notify, before);
   s.change(2, [{range: range(0, 0, 0, 0), text: '\n'}]); await s.flush();
@@ -135,6 +149,11 @@ test('client: ghost ranges decorate only their document version, follow edits an
   const reopened = h.document(uri, doc.text, version); h.show(reopened);
   assert.deepEqual(h.last(uri, type), []);
   void otherEditor;
+  // An editor revealed beside the active one without focus is decorated too.
+  const third = h.document('file:///E.sol', spec);
+  receive({uri: 'file:///E.sol', version: 1, sourceHash: hash(spec), diagnostics: ghostDiagnostics(spec)});
+  h.reveal(third);
+  assert.deepEqual(h.last('file:///E.sol', type), ghostRanges(spec));
 });
 
 test('client: the decoration type and listeners are owned by the feature registry', async t => {

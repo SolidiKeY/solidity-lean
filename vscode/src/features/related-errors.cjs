@@ -44,6 +44,7 @@ function activate(context, services) {
   context.subscriptions.push(
     vscode.workspace.onDidCloseTextDocument(doc => clearRelatedErrors(key(doc.uri))),
     vscode.window.onDidChangeActiveTextEditor(editor => refreshRelatedErrors(editor)),
+    ...(vscode.window.onDidChangeVisibleTextEditors ? [vscode.window.onDidChangeVisibleTextEditors(editors => {for (const editor of editors || []) refreshRelatedErrors(editor);})] : []),
     vscode.languages.onDidChangeDiagnostics(() => {collect(); refreshAll();}),
     {dispose() {relatedErrors.clear();}}
   );

@@ -46,6 +46,10 @@ test('related errors decorate same-file locations, expand foreign ones into thei
   h.close(a); h.fire('active', h.show(h.document(A, 'a')));
   assert.deepEqual(shown(h.last(A, type)), []);
   h.setDiagnostics(B, []); assert.deepEqual(shown(h.last(A, type)), []);
+  // An editor revealed without focus receives current decorations.
+  h.setDiagnostics(B, [diag(range(0, 0, 0, 1), 'from B', [related('file:///C.sol', range(0, 0, 0, 1), 'in C')])]);
+  h.reveal(h.document('file:///C.sol', 'c'));
+  assert.deepEqual(shown(h.last('file:///C.sol', type)).map(r => r.text), ['in C']);
   void b;
 });
 
