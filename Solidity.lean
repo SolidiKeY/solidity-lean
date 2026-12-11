@@ -3056,6 +3056,7 @@ import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
+import Solidity.Finish.Calculus
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
@@ -3614,6 +3615,7 @@ import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
+import Solidity.Goals.Verifier
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge
@@ -4297,6 +4299,8 @@ import Solidity.Semantics.TryConditions
 import Solidity.Semantics.TryCreateConditions
 import Solidity.Semantics.Value
 import Solidity.Signature
+import Solidity.Site.Playground
+import Solidity.Site.Playground.Examples
 import Solidity.Site.PlaygroundDraft
 import Solidity.SolcValidation.DataLayout
 import Solidity.SolcValidation.DataResolution
@@ -4596,6 +4600,7 @@ import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.MeasureV3.StructLiterals
+import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
@@ -4603,6 +4608,7 @@ import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
+import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
