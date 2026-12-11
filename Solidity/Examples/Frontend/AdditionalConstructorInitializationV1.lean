@@ -199,8 +199,7 @@ example : (reconstructFormula { constructorControl with
 -- by the kernel. A control of the quotation only, not an admitted member.
 open Lean in
 run_cmd do
-  let C ← Elab.Command.liftTermElabM <| unsafe Meta.evalExpr Contract (mkConst ``Contract)
-    (mkConst ``constructorControl)
+  let C ← Elab.Command.liftTermElabM <| Solidity.Frontend.importedContract ``constructorControl
   let .ok φ := reconstructFormula C inputMetadata | throwError "refused"
   Elab.Command.liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx `U01QuoteControl.u01 []
     (mkApp2 (mkConst ``Fml) (mkConst ``constructorControl) (ctxE []))
@@ -219,5 +218,11 @@ solc_import "../../../tests/solc/Counter.ast.json" hash 0x2d54a4ea32c96108 as U0
 /-- error: U01 constructor requires the actual normalization capture of U01PlainControl.Counter -/
 #guard_msgs in
 run_cmd declareAdditionalConstructorInitializationV1 `U01PlainControl.Counter 0 `U01PlainControl.u01
+-- A declaration inside the import namespace is refused before anything else.
+/-- error: U01 constructor declaration must not be under the import namespace U01PlainControl.Counter -/
+#guard_msgs in
+run_cmd do
+  let N := `U01PlainControl.Counter
+  declareAdditionalConstructorInitializationV1 N 0 (N ++ `constructor)
 
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1

@@ -332,8 +332,10 @@ def sourceSha256 : String := "4c4ec559d94bbe6bc02900964a074496f37e2c0b8f5bb49a4f
 
 open Lean Elab Command Meta in
 /-- The fixed H5711 declaration API. It reads the actual capture of the import
-`N`, checks the frozen source, contract and declaration identity, checks that the
-ordinary constructor row stays skipped and unexported, evaluates the imported
+`N` (a plain import: no renaming, `testing` or `entrypoints`), checks the frozen
+source digest the fixture header records and the contract name, checks the
+caller's `sourceId` against the captured constructor and the ordinary row, which
+must stay skipped and unexported, refuses a `declaration` under `N`, evaluates the imported
 constant `N` and reconstructs the unchanged call (`reconstructFormula`). Only
 then it declares `declaration : Fml N []` (kernel-checked quotation) and
 `declaration.fixtureSha256V1`, the SHA-256 of the captured fixture bytes, for the
@@ -343,10 +345,15 @@ def declareAdditionalConstructorInitializationV1 (N : Lean.Name) (sourceId : Int
     (declaration : Lean.Name) : CommandElabM Unit := do
   let env ← getEnv
   let digestName := declaration ++ `fixtureSha256V1
+  if N.isPrefixOf declaration then
+    throwError "U01 constructor declaration must not be under the import namespace {N}"
   if env.contains declaration || env.contains digestName then
     throwError "U01 constructor declaration {declaration} already exists"
   let some capture ← importedNormalizationCaptureV1? N
     | throwError "U01 constructor requires the actual normalization capture of {N}"
+  unless capture.context.ren.isEmpty && !capture.context.testing &&
+      !capture.context.entrypoints do
+    throwError "U01 constructor requires a plain ordinary import"
   unless capture.context.name == "ERC20" &&
       capture.context.provenance.sourceSha256 == sourceSha256 do
     throwError "U01 constructor frozen source identity mismatch"
@@ -359,7 +366,7 @@ def declareAdditionalConstructorInitializationV1 (N : Lean.Name) (sourceId : Int
     throwError "U01 ordinary constructor row is not the skipped original"
   if env.contains (N ++ `constructor) then
     throwError "U01 ordinary constructor must not be exported"
-  let C ← liftTermElabM <| unsafe evalExpr Contract (mkConst ``Contract) (mkConst N)
+  let C ← liftTermElabM <| importedContract N
   let φ ← match reconstructFormula C f with
     | .ok φ => pure φ
     | .error e => throwError "U01 constructor reconstruction refused: {e}"
@@ -373,8 +380,8 @@ def declareAdditionalConstructorInitializationV1 (N : Lean.Name) (sourceId : Int
       hints := .abbrev, safety := .safe }
 
 /-- `solc_import_additional_constructor_v1 "f.ast.json" hash H as N source ID declaring D`:
-request the capture, run the ordinary `solc_import` unchanged, check the fixture
-bytes did not change, then `declareAdditionalConstructorInitializationV1 N ID D`. -/
+request the capture, run the ordinary `solc_import` unchanged, refuse if it logged
+an error or the fixture bytes changed, then `declareAdditionalConstructorInitializationV1 N ID D`. -/
 syntax (name := solcImportAdditionalConstructorV1)
   "solc_import_additional_constructor_v1 " str " hash " num " as " ident
   " source " num " declaring " ident : command
@@ -388,7 +395,11 @@ def elabSolcImportAdditionalConstructorV1 : CommandElab := fun stx => do
   let input := ((System.FilePath.mk (← getFileName)).parent.getD ".") / path.getString
   let before ← IO.FS.readBinFile input
   requestImportNormalizationV1 N.getId
+  let errors := fun (log : MessageLog) => log.toList.countP (·.severity == .error)
+  let before_errors := errors (← get).messages
   elabCommand (← `(solc_import $path hash $fixtureHash as $N))
+  if errors (← get).messages != before_errors then
+    throwError "U01 constructor ordinary import failed"
   let some capture ← importedNormalizationCaptureV1? N.getId
     | throwError "U01 constructor requires the actual normalization capture of {N.getId}"
   unless capture.bytes == before && before == (← IO.FS.readBinFile input) do
