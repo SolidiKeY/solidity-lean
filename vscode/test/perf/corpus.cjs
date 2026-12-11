@@ -165,8 +165,11 @@ function validate(manifest,root,fixtureRoot){
     // recorded question whose answer decides it, and is reported, never dropped.
     if(entry.kind==='unresolved'){
       assert.ok(typeof entry.openQuestion==='string'&&/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(entry.openQuestion),'Unresolved input must cite its open question: '+entry.input);
+      // A recorded answer that still requires a physical input leaves the entry
+      // unfinished; it never resolves the entry by itself.
+      if(Object.hasOwn(entry,'recordedAnswer'))text(entry.recordedAnswer,'Recorded answer');
       openObligations.push({input:entry.input,openQuestion:entry.openQuestion});
-    }else assert.ok(!Object.hasOwn(entry,'openQuestion'),'Only an unresolved input cites an open question: '+entry.input);
+    }else assert.ok(!Object.hasOwn(entry,'openQuestion')&&!Object.hasOwn(entry,'recordedAnswer'),'Only an unresolved input cites an open question: '+entry.input);
     if(entry.fixture===null){
       assert.equal(entry.kind,'unresolved','Missing fixture must remain unresolved');assert.equal(entry.fixtureSha256,null,'Missing fixture has no digest');
     }else{
