@@ -536,8 +536,8 @@ function startServer(input=process.stdin,output=process.stdout){
     features=await featureStart;
     if(shuttingDown||peer.closed){await features.dispose();throw failure('Server stopped during initialization',-32002);}
     const capabilities={...(features.codeLens?{codeLensProvider:{resolveProvider:false}}:{}),experimental:{solidityLeanRequests:features.requests.filter(name=>name.startsWith('solidityLean/'))},textDocumentSync:{openClose:true,change:2,save:{includeText:true}},hoverProvider:true,
-      completionProvider:{triggerCharacters:['.']},definitionProvider:true,referencesProvider:true,documentSymbolProvider:true,documentHighlightProvider:true,
-      workspaceSymbolProvider:true,documentFormattingProvider:true,codeActionProvider:{codeActionKinds:['quickfix'],resolveProvider:true},renameProvider:{prepareProvider:true},signatureHelpProvider:{triggerCharacters:['(',',']}};
+      completionProvider:{triggerCharacters:['.']},definitionProvider:{},referencesProvider:{},documentSymbolProvider:{},documentHighlightProvider:true,
+      workspaceSymbolProvider:{},documentFormattingProvider:true,codeActionProvider:{codeActionKinds:['quickfix'],resolveProvider:true},renameProvider:{},signatureHelpProvider:{triggerCharacters:['(',',']}};
     for(const key of Object.keys(features.capabilities||{}))if(Object.hasOwn(capabilities,key))peer.notify('window/logMessage',{type:2,message:`Server feature capability ignored; the server owns ${key}`});
     return {serverInfo:identity(),capabilities:{...features.capabilities,...capabilities}};
   });
