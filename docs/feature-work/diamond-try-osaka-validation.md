@@ -8,7 +8,7 @@ target, callback/default semantics, producer, P4/P5b/P8, expected observation,
 compiler flag, proof/gas/step/fuel/node/process budget or dependency lock changed.
 It is not original-assignment completion or an integration delivery.
 
-The [pre-execution plan](diamond-try-osaka-validation/plan.md) records exact commands,
+The pre-execution plan records exact commands,
 transitive execution paths and exclusions. Both read-only reviewers checked
 actual prepare/CLI/import/test paths before execution. Native prepare parses
 fixture settings then rejects incompatible EVMVersion before compile-input/jobs.
@@ -85,19 +85,19 @@ Strict docs comparison/independent final review are recorded below after checks.
 Delivery records the direct user authorization and actual execution-tool chunks.
 No worker-visible coordinator journaled-resume/receipt helper exists; the
 coordinator's receipt/turn reconciliation remains explicitly deferred, not
-fabricated or re-dispatched. See [delivery](diamond-try-osaka-validation/delivery.json).
+fabricated or re-dispatched. See delivery.
 
 Evidence: VM location: next10-diamond-try-evidence/osaka-validation, including exact
 commands/logs, complete native/reference receipts, source/dependency hashes,
-preflight failures and [machine-readable results](diamond-try-osaka-validation/results.json).
+preflight failures and machine-readable results.
 
 Final read-only finder/skeptic review confirmed actual scope/counts against raw
 logs and static accounting. Finder corrected one JSON label to explicitly say
 “not compiled or executed THIS INCREMENT,” preserving the earlier authorized
 static compiler investigation in task history. No current-run historical
 execution was found. Review scope excludes new execution or coordinator-receipt
-certification; [review record](diamond-try-osaka-validation/reviews.txt).
+certification; review record.
 
 Strict documentation paths retained actual exit1 (20 missing references and
 unchanged ambiguity notices). The complete pre-resource-footer output is
-byte-identical to post-M1 baseline; zero new findings. [Comparison](diamond-try-osaka-validation/documentation-comparison.json).
+byte-identical to post-M1 baseline; zero new findings. Comparison.
