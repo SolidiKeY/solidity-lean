@@ -76,8 +76,9 @@ function mapper(before,change){
   };
   const context=r=>{const mapped=unchanged(r);return mapped&&neighbors(oldTokens,old.at(r.start),old.at(r.end))===neighbors(newTokens,next.at(mapped.start),next.at(mapped.end))?mapped:null;};
   const code=range=>!!range&&words.has(next.at(range.start)+':'+next.at(range.end));
-  // Names whose role can change without being typed: the changed code-token window (anchored at
-  // the edit, so a repeated token cannot shift it) plus one token on each side. Removing a comment marker or quote exposes old text as new code, and a
+  // Names an edit can rebind: every identifier in the changed code-token window (anchored at the
+  // edit, so a repeated token cannot shift it) plus one token on each side. Text that stays inside a
+  // comment or string is no code token, so editing a specification comment retires nothing. Removing a comment marker or quote exposes old text as new code, and a
   // type inserted before a use turns it into a declaration that shadows every later use.
   const touched=new Set();{
     const same=(x,y)=>x.kind===y.kind&&x.text===y.text,least=Math.min(oldTokens.length,newTokens.length);let head=0,tail=0;
@@ -96,7 +97,7 @@ function migrate(previous,text,changes,version){
     if(!change.range)return null;
     const map=mapper(text,change);if(directives(text)!==directives(map.after))return null;
     const bindingInputs=(state.bindingInputs||[]).map(map.tokensUnchanged);if(!bindingInputs.every(Boolean))return null;state.bindingInputs=bindingInputs;
-    const editedNames=new Set([...source.tokens(map.removed+' '+change.text).filter(t=>t.kind==='word').map(t=>t.text),...map.touched]);
+    const editedNames=map.touched;
     const guards=ranges=>{const result=ranges.map(map.move);return result.every(Boolean)?result:null;};
     state.declarations=state.declarations.flatMap(d=>{
       if(editedNames.has(d.name))return [];

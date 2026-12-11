@@ -55,9 +55,12 @@ function workspace(files, {settings = {}, projectRoot = true} = {}) {
   for (const [name, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(root, name)), {recursive: true}); fs.writeFileSync(path.join(root, name), text); }
   const peer = {notify: (method, params) => events.push({method, params: structuredClone(params)})};
   let service;
-  const analyze = (source, text) => { state.compilations++; return compile(projects.snapshot(source, text, service.settings, service.projectDocuments()), text); };
   service = new SolidityService(peer, root, {automaticVerification: 'never', ...(projectRoot ? {projectRoot: root} : {}), ...settings},
-    {fingerprint: () => state.generation, analyze: async doc => analyze(doc.path, doc.text)});
+    {fingerprint: () => state.generation, analyze: async doc => {
+      // As in production: the project snapshot is known before the compiler answers, so its errors can be located.
+      state.compilations++; const project = projects.snapshot(doc.path, doc.text, service.settings, service.projectDocuments()); doc.projectSnapshot = project;
+      return compile(project, doc.text);
+    }});
   // Unopened workspace files and rename validation compile through the analysis pool.
   const constructed = service.analysisPool;
   const pool = {workers: [], queue: [], run: async (task, options) => { if (options?.signal?.aborted) throw Object.assign(new Error('Request cancelled'), {code: -32800}); state.compilations++; return compile(task.project, task.text); }, dispose: async () => {}};

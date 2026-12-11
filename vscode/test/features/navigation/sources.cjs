@@ -54,4 +54,29 @@ const shapes = [header.trimEnd().split('\n').join('\r\n'),
   '  function mode() external pure returns (Mode) { return Mode.On; }',
   '  function left(address a) external view returns (uint256) { Pair storage p = pairs[a]; return p.left; }',
   '}', ''].join('\r\n');
-module.exports = {header, token, tokenSettings, shapes};
+// Lookup-migration subject: CRLF, an astral comment, an import, overloads, a struct
+// receiver, a commented-out shadowing declaration and a specification comment.
+const store = {
+  'Dep.sol': header + 'contract Dep { uint256 internal limit; }\n',
+  'Store.sol': [header.trimEnd().split('\n').join('\r\n'),
+    'import "./Dep.sol";',
+    '// \u{1F600} astral',
+    'contract Store is Dep {',
+    '  struct Slot { uint256 value; }',
+    '  uint256 public x;',
+    '  Slot internal slot;',
+    '  /// @custom:key ensures \\result == x + limit',
+    '  function get() public view returns (uint256) { return x + limit; }',
+    '  function pick(bool a) internal pure returns (uint256) { return a ? 1 : 0; }',
+    '  function pick(uint256 a) internal pure returns (uint256) { return a; }',
+    '  function use() public view returns (uint256) {',
+    '    bool small = true;',
+    '    // uint256 x = 7;',
+    '    if (x > 0) { return pick(small); }',
+    '    return slot.value + pick(x);',
+    '  }',
+    '  function set(uint256 v) public { x = v; x = v + 1; }',
+    '  function second() public pure returns (uint256) { return 2; }',
+    '}', ''].join('\r\n')
+};
+module.exports = {header, token, tokenSettings, shapes, store};
