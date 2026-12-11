@@ -63,7 +63,7 @@ function activate(context, services) {
     return editor?.document && !editor.document.isClosed && position(active) ? {document: editor.document, position: plain(active)} : null;
   }
   async function send(method, target) {
-    if (disposed || vscode.workspace.isTrusted === false || typeof services.service?.request !== 'function') return false;
+    if (disposed || !vscode.workspace.isTrusted || typeof services.service?.request !== 'function') return false;
     const resolved = resolve(target);
     if (!resolved) return false;
     try {return await services.service.request(method, resolved.document, {position: resolved.position}) === true;}
