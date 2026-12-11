@@ -10,10 +10,11 @@ checks the correspondence: `tacletOrigins` gives every constructor a typed
 `KeyOrigin` (`.taclet t` or `.merged [t₁, …]`; a missing or misspelled row
 fails the build), `unclaimedTaclets` excuses the rest with a reason,
 `callbackOrigins` does the same for `CallbackTaclet`, `storageOrigins` for
-`PortedStorage.StorageTaclet`, and `taclets_partitioned`
+`PortedStorage.StorageTaclet`, `memoryOrigins` for `PortedMemoryTaclet`, and
+`taclets_partitioned`
 says every taclet is claimed, architecturally excused, or a pending migration
-gap, in exactly one category (`claimedTaclets_count = 349`,
-`unclaimedTaclets_count = 28`, 0 pending). The pending-name list is empty;
+gap, in exactly one category (`claimedTaclets_count = 354`,
+`unclaimedTaclets_count = 23`, 0 pending). The pending-name list is empty;
 semantic and source-support gaps, including effectful call-receiver operands,
 remain tracked in `docs/solkey-migration.md`.
 The existing `LeanTaclet` layer (`leanTaclets`) has, among others, the rules
@@ -231,7 +232,7 @@ controls use the same identity/index distinction as `memoryRules.key`'s
 | `memoryIndexWriteMemRefCaptureAllComplexRecv` | same | find same | `… mv[ie] = mpath`: a memory path is a source as it stands |
 | `memoryIndexWriteCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = e ⇝ T se = e; T ie = nse; mv[ie] = se`: KeY rebinds the receiver (`T memory mv' = mv`); the receiver is already a simple memory local, typed by its position, so the rebinding would only rename it: left out to keep the rule text and its fresh names (a deviation in shape) |
 | `memoryIndexWriteMemRefCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = mpath ⇝ T ie = nse; mv[ie] = mpath` |
-| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult` | — | unclaimed | KeY captures a memory reference into an alias before using it as a source; here a memory path is a source as it stands (`mpath`), so `memoryFieldWriteCopy` writes it in one step. A value read is captured by the value-RHS rules below |
+| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult`, `memoryIndexWriteStorageRefRhsCapture` | — | ported | `Stmt.step` does not fire them (a memory path is a source as it stands, `mpath`, so `memoryFieldWriteCopy` writes it in one step; a value read is captured by the value-RHS rules below); they are claimed by `PortedMemoryTaclet`, [Ported memory taclets](#ported-memory-taclets) |
 
 ## Memory delete
 
@@ -384,6 +385,20 @@ Constructors of `PortedStorage.StorageTaclet` (`Calculus/PortedStorage.lean`), a
 | `storageFieldRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver` | ported | `lhs = fc.fld;` ⇝ `aliasType storage sp = fc; lhs = sp.fld;`; `lhs` an `SHole` |
 | `storageIndexRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver` | ported | `lhs = fc[ie];` ⇝ `aliasType storage sp = fc; lhs = sp[ie];`; `lhs` an `SHole` |
 | `storageLocalRootPush_unfold_leftCallReceiver` | `PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver` | ported | `lsv = fc.push();` ⇝ `aliasType storage sp = fc; lsv = sp.push();`; element with a default |
+
+## Ported memory taclets
+
+Constructors of `PortedMemoryTaclet` (`Calculus/PortedMemory.lean`), lines `Stmt.step` never fires, sound by `PortedMemoryTaclet.sound`; claimed by `memoryOrigins`. A read taclet is two constructors, since a storage target (`Stmt.assign`) and a memory target (`Stmt.assignMem`) are different statements.
+
+| KeY taclet | `Taclet` constructor | Status | Notes |
+| --- | --- | --- | --- |
+| `memoryFieldRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResult` | ported | `nlhs = mv.fld;` ⇝ `T se = mv.fld; nlhs = se;`, `nlhs` in storage; the fresh local is `se` (upstream `pv`) |
+| `memoryFieldRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResultMemory` | merged | the same, `nlhs` in memory (`mloc`) |
+| `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResult` | ported | `nlhs = mv[ie];` ⇝ `T se = mv[ie]; nlhs = se;`, `nlhs` in storage |
+| `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResultMemory` | merged | the same, `nlhs` in memory (`mloc`) |
+| `memoryFieldWriteCaptureSrc` | `PortedMemoryTaclet.memoryFieldWriteCaptureSrc` | ported | `mv₁.fld = nmp;` ⇝ `T memory mv = nmp; mv₁.fld = mv;`; `nmp` not a memory local and bindable |
+| `memoryIndexWriteMemRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture` | ported | `mv₁[ie] = nmp;` ⇝ `T memory mv = nmp; mv₁[ie] = mv;` |
+| `memoryIndexWriteStorageRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture` | derived | stated by hand on the hoisted form: `{ T memory mv = src; mv₁[ie] = mv; }` ⇝ the pair in the open, `mv` popped; derived from `Taclet.blockEmpty`. `mv₁[ie] = src;` with `src` a storage reference is not a `Stmt`; the elaborator's `hoistAssignPartsWith` takes this step |
 
 ## Payments
 
