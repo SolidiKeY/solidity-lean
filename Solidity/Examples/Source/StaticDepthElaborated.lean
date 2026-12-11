@@ -15,8 +15,6 @@ open Solidity.Roadmap (Address Word Bytes Outcome Pipeline)
 open Solidity.Source.Progress.StaticDepthReachability (address zero fixed request
   interfaceInput)
 
-/-- `try I(address(this)).f() {} catch { payable(address(2)).send(1); }` in `C`'s
-non-view fallback, and `function f() external view` in interface `I`. -/
 def num (n : Nat) : Syn .expr := .lit (.num (.dec n 0 0))
 def callee : Syn .expr :=
   .call (.member (.call (.ident "I") (.positional (.cons
@@ -35,6 +33,8 @@ def interfacePart : Syn (.part false) :=
   .function (.ident "f") .nil (some .external) (some .view) .nil false none .nil .none
 def contractTop : Syn .top := .contract false "C" .none .nil (.cons fallbackPart .nil)
 def interfaceSyn : Syn .top := .interface "I" .nil (.cons interfacePart .nil)
+/-- `try I(address(this)).f() {} catch { payable(address(2)).send(1); }` in `C`'s
+non-view fallback, and `function f() external view` in interface `I`. -/
 def unit : Syn .unit := .unit (.cons contractTop (.cons interfaceSyn .nil))
 def resolution (p : Pipeline) := resolveUnit {pipeline := p} unit
 def contractDecl : Decl := ⟨.contract, "C", none, true, contractTop⟩
@@ -418,22 +418,35 @@ def freeProbe : Probe := .send recipient (.conv (.const (Q.ofInt 0)) (.inl (by d
 /-- What is established, for either pipeline `p`: the surface unit `unit` (contract
 `C` with the non-view fallback `try I(address(this)).f() {} catch {
 payable(address(2)).send(1); }` and interface `I` with `function f() external view`)
-is resolved by `resolveUnit` and accepted by the unchanged frontend `elaborate`, and
-for `global p`, built from its actual elaboration image `progOf (resolution p).env`
-(whose only body is the fallback's, `prog_bodies`), under the unchanged Source evaluator
-and from the hand-built `initial` state:
-1. `runTx` at fuel `6 * 1024 + 20` returns `success []` with state `finalState`;
-2. the root dispatch is `descent probe` of height 1024 (written over `cached probe p`,
-   which is `global p`), whose level `0` evaluates the catch clause's send in the
-   static frame at depth 1024;
+is resolved by `resolveUnit` and accepted by the unchanged frontend `elaborate`. Among
+its four declarations its elaboration image `progOf (resolution p).env` has a body on
+the fallback only, the flat `body probe`. For `global p`, built from that image, under
+the unchanged Source evaluator:
+1. `runTx` at fuel `6 * 1024 + 20` from `initial` returns `success []` with `finalState`;
+2. the root dispatch is `descent probe` of height 1024, whose level `0` evaluates the
+   catch clause's send in the static frame at depth 1024. `descent` is written over
+   `cached probe p`, which is `global p`; the same path holds for `cached e p`, the
+   image with its catch expression replaced by any `e` (not itself an elaboration image);
 3. that value-1 send returns `false` there (depth guard first);
 4. one level lower the same static send halts (static-value guard);
 5. there the zero-value send does not halt and returns `true`.
+Hand-built surroundings, as in the landed witness: `initial` (code at `address`, not
+shown to be a deployment result), the self-sent zero-value `request`, and the `Glob`
+stubs of `global` (`fixed` with constant keccak `0`, so `f`'s selector is four zero
+bytes; zero balances; no foreign code; a constant callee). Items 2 to 5 are at state
+`entry` (to which `descent` and `restoreCall` are specialised), fuel 14 and `frame`.
 `runTx` only: `runTxWithPlan`, deployment, other fuels and any EVM correspondence are
-not covered, and `initial` is not shown to be a deployment result. -/
+not covered. -/
 theorem elaborated_root_to_boundary (p : Pipeline) :
     elaborates (resolution p).env = true ∧ (elaborate (resolution p)).isSome = true ∧
+    ((progOf (resolution p).env).body fallbackDecl = some (body probe) ∧
+      (progOf (resolution p).env).body contractDecl = none ∧
+      (progOf (resolution p).env).body interfaceTop = none ∧
+      (progOf (resolution p).env).body interfaceDecl = none) ∧
     cached probe p = global p ∧
+    (∀ e : Probe,
+      (dispatch (cached e p) (frame 0 false) (6 * 1024 + 20) []).run (L0 environment, entry) =
+        (descent e p 1024 0 false []).run (L0 environment, entry)) ∧
     (runTx (global p) (6 * 1024 + 20) request).run (L0 environment, initial) =
       (.ok (.success []), (L0 environment, finalState)) ∧
     (dispatch (global p) (frame 0 false) (6 * 1024 + 20) []).run (L0 environment, entry) =
@@ -447,7 +460,8 @@ theorem elaborated_root_to_boundary (p : Pipeline) :
       (.error (.revert []), (L0 environment, entry)) ∧
     ((evalE (global p) (frame 1023 true interfaceInput) 14 freeProbe).run
       (L0 environment, entry)).1 = .ok (.val (.bool true)) := by
-  refine ⟨elaborates_eq p, actual_elaboration p, cached_eq p, ?_⟩
+  refine ⟨elaborates_eq p, actual_elaboration p, prog_bodies, cached_eq p,
+    fun e => dispatch_descent e p 1024 0 false [] rfl, ?_⟩
   rw [← cached_eq p]
   exact ⟨transaction_execution p, dispatch_descent probe p 1024 0 false [] rfl, rfl, rfl, rfl,
     rfl⟩
