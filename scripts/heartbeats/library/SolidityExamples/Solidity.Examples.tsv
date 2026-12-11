@@ -160,7 +160,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46596
+Goals.OffCriticalPath	46600
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -379,6 +379,7 @@ Tactics.SignedNumericImport	68119
 Tactics.SliceCopies	112408
 Tactics.SliceCopiesImport	116365
 Tactics.SliceReferenceCopies	237933
+Tactics.SmtRefute.Leaf	19585
 Tactics.SolSpec	147757
 Tactics.SolcOpen	91151
 Tactics.SourceAdmissionImport	50538
