@@ -93,6 +93,14 @@
       {
         "command": "solidityLean.showCounterexample",
         "title": "Solidity Lean: Show Counterexample"
+      },
+      {
+        "command": "solidityLean.verifySymbol",
+        "title": "Solidity Lean: Verify Symbol at Cursor"
+      },
+      {
+        "command": "solidityLean.cancelVerifySymbol",
+        "title": "Solidity Lean: Cancel Symbol Verification at Cursor"
       }
     ],
     "submenus": [
@@ -174,6 +182,16 @@
           "command": "solidityLean.copyVerificationTrace",
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted && solidityLean.verificationTrace.CanCopy",
           "group": "4_trace"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "solidityLean.verifySymbol",
+          "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted"
+        },
+        {
+          "command": "solidityLean.cancelVerifySymbol",
+          "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted"
         }
       ]
     },
