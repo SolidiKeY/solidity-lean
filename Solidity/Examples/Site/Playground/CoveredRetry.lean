@@ -60,12 +60,15 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : c
 
 example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreement (open)
 example := @checkWithGoals_retrySound_of_agree -- `Sound` discharged; agreement open
-/-! `RetrySound`'s premise (b) is about `unrollLoops d.body`; `unrollLoops` is a
-`partial def`, opaque to the kernel. This fails once it becomes unfoldable. -/
+/-! `RetrySound`'s premise (b) is about `unrollLoops d.body`. `unrollLoops` is a
+total definition the kernel unfolds (plan step `pg-playground-retry-agree`,
+`Site/Playground/RetryAgree.lean`); `hasAnnotatedLoop`, which only selects the
+retry, stays a `partial def`. -/
 run_cmd do
-  for n in [`unrollLoops, `hasAnnotatedLoop] do
-    unless (← getEnv).find? (runtimePrivate n) matches some (.opaqueInfo _) do
-      throwError "{n} is no longer opaque: revisit RetrySound premise (b)"
+  unless (← getEnv).find? ``unrollLoops matches some (.defnInfo _) do
+    throwError "unrollLoops is not a definition: revisit Site/Playground/RetryAgree.lean"
+  unless (← getEnv).find? (runtimePrivate `hasAnnotatedLoop) matches some (.opaqueInfo _) do
+    throwError "hasAnnotatedLoop is no longer opaque: update this pin"
 
 /-- A decided row without its capture is not covered: coverage is not vacuous. -/
 example : ¬ Covered (Json.arr #[Solidity.Examples.Site.PlaygroundDraft.provedRow]) #[] :=
