@@ -11,9 +11,9 @@ elaborates `DirectRuntime.unrollLoops` of a body; this module relates what
 * `lowerList_unrollLoops`, `lowerLoops_unrollLoops`: on a body with
   `unrollCommutes`, lowering the unrolled body is lowering the body and erasing,
   as one computation: output, abrupt lists, flags, fresh counter and errors.
-* `lowerStmt_unroll_effectful`: an annotated `while` with an effectful condition
-  is the one loop the two sides lower differently. Unrolled, it lowers as the
-  rewritten `while (true) { if (!c) break; body }` does.
+* `lowerStmt_unroll_effectful`: the excluded loop, a `while` with an effectful
+  condition. Unrolled, it lowers as the rewritten `while (true) { if (!c) break;
+  body }` does, up to the erasure, when its body has `unrollCommutes`.
 * `namesList_unrollLoops`: the unrolled body's names are a sublist of the body's.
 
 `unrollCommutes` also asks that each `try` has the same `hasJump` unrolled:
@@ -31,12 +31,10 @@ map `unrollLoops`, read on output. Each statement goes through `mapBlocks`, then
 a loop's specification is cleared (`RetryAgreeProof.unrollLoops_eq_map`). -/
 abbrev eraseSpecs : List RawStmt → List RawStmt := unrollLoops
 
-theorem unrollLoops_append (a b : List RawStmt) :
-    unrollLoops (a ++ b) = unrollLoops a ++ unrollLoops b := by
+theorem unrollLoops_append (a b : List RawStmt) : unrollLoops (a ++ b) = unrollLoops a ++ unrollLoops b := by
   induction a <;> simp_all [unrollLoops]
 
-theorem unrollLoops_isEmpty (a : List RawStmt) : (unrollLoops a).isEmpty = a.isEmpty := by
-  cases a <;> rfl
+theorem unrollLoops_isEmpty (a : List RawStmt) : (unrollLoops a).isEmpty = a.isEmpty := by cases a <;> rfl
 
 theorem unrollLoops_map {α : Type} (f : α → RawStmt) (hf : ∀ a, unrollStmt (f a) = f a) (l : List α) :
     unrollLoops (l.map f) = l.map f := by
@@ -68,14 +66,18 @@ theorem flatMapDeep_unrollLoops {α : Type} (f : RawStmt → List α)
 end
 
 /-- **Names.** The names of the unrolled body are a sublist of the body's
-(`elabProgAtS.go` seeds fresh names from them): unrolling drops exactly the
-names of the cleared annotations, and adds none. -/
+(`elabProgAtS.go` seeds fresh names from them): unrolling adds no name. Those
+it drops are names of cleared annotations (`unrollStmt` changes nothing else). -/
 theorem namesList_unrollLoops (ss : List RawStmt) :
     (RawStmt.namesList (unrollLoops ss)).Sublist (RawStmt.namesList ss) := by
   refine flatMapDeep_unrollLoops _ (fun s => ?_) ss
   cases s <;> simp [unrollStmt, RawStmt.exprs, RawLoopSpec.exprs] <;>
     exact List.sublist_append_of_sublist_right (List.sublist_append_of_sublist_right
       (List.sublist_append_of_sublist_right (List.Sublist.refl _)))
+
+/-- The same for one statement. -/
+theorem names_unrollStmt (s : RawStmt) : (unrollStmt s).names.Sublist s.names := by
+  simpa [RawStmt.namesList, unrollLoops] using namesList_unrollLoops [s]
 
 /-! ## Lowering: `loopFinish` -/
 
@@ -84,8 +86,7 @@ theorem namesList_unrollLoops (ss : List RawStmt) :
 @[simp] def onStmt (p : RawStmt × List Abrupt) : RawStmt × List Abrupt := (unrollStmt p.1, p.2)
 
 theorem map_ite {α β : Type} (f : α → β) (c : Prop) [Decidable c] (a b : LowerM α) :
-    f <$> (if c then a else b) = if c then f <$> a else f <$> b := by
-  split <;> rfl
+    f <$> (if c then a else b) = if c then f <$> a else f <$> b := by split <;> rfl
 
 theorem map_throw {α β : Type} (f : α → β) (e : String) : f <$> (throw e : LowerM α) = throw e := rfl
 
@@ -370,8 +371,7 @@ def unrollCommutes : List RawStmt → Bool
 end
 
 omit [FreshNames] in
-theorem isJump_unrollStmt (s : RawStmt) : (unrollStmt s).isJump = s.isJump := by
-  cases s <;> rfl
+theorem isJump_unrollStmt (s : RawStmt) : (unrollStmt s).isJump = s.isJump := by cases s <;> rfl
 
 mutual
 
