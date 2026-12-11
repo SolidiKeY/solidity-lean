@@ -155,6 +155,7 @@ Goals.Shrink	16
 Goals.SoundnessRedTeam	10
 Goals.Taclets	57
 Goals.Total	5901
+Goals.Verifier	52240
 InputReduction	146447
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
