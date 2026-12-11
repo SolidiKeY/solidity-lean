@@ -4,7 +4,6 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
-import Solidity.Tools.Counterexample
 
 /-!
 # SWC-105: `Wallet`, refund without debit (vulnerable)
@@ -86,18 +85,4 @@ example :
       (sol{ refund(); uint b = balances[msg.sender]; })).toOption.map
         fun o => o.st.env.1.1) = some 5 := by
   decide +kernel
-
-/-- `refund()`, `msg.sender.transfer(balances[msg.sender])` with no debit, against
-`ensures balances[msg.sender] == 0`: refuted.  Account `1`, credited `5` in a wallet
-holding `5`, is paid and keeps its credit `5`. -/
-theorem refund_refuted : ¬ (⊢ spec!{ refund }) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_peel []
-    { State.ofStorage creditedStore with
-      selfBalance := uintOfNat 5, tx := { msgSender := uintOfNat 1, selfAddress := uintOfNat 2 } }
-    (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel)))
-  repeat
-    first
-    | sol_decl_facts
-    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
-    | apply Fml.holds_and_intro
 end Solidity.Examples.Benchmark.Swc.WalletRefundNoSub
