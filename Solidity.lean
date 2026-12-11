@@ -4312,6 +4312,7 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.RetryAgree
 import Solidity.Site.Playground.Sound
