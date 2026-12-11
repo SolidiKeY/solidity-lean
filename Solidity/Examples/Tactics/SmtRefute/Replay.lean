@@ -24,6 +24,11 @@ open Lean Solidity Solidity.Tools Solidity.Tools.SmtRefute
 
 /-! ## Replay decides, not the solver -/
 
+/-- What replay reports is a refutation of the obligation itself: the
+interpreter's `ff` (`Fml.not_valid_of_eval3Peel`), not the solver's `sat`. -/
+example {C : Contract} (a : Assignment) {φ : Fml C []} (h : a.replay φ = .ff) : ¬ Fml.Valid φ :=
+  a.not_valid_of_replay h
+
 /-- The direct-check request for `fn` in `ClosedSpecs`. -/
 def closedSpecs (fn : String) : IO Json := do
   let .ok j := Json.parse (← IO.FS.readFile "tests/automation/ClosedSpecs.ast.json")

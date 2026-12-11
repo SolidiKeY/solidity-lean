@@ -117,8 +117,8 @@ def declare (n cmd : String) : M Unit := modify fun s =>
 def fact (f : String) : M Unit := modify fun s => { s with facts := s.facts.push f }
 
 def range (v : String) : PrimTy → String
-  | .uint => s!"(and (<= 0 {v}) (< {v} {uB}))"
-  | .int => s!"(and (<= (- {iB}) {v}) (< {v} {iB}))"
+  | .uint => let u := uB; s!"(and (<= 0 {v}) (< {v} {u}))"
+  | .int => let i := iB; s!"(and (<= (- {i}) {v}) (< {v} {i}))"
   | .bool => "true"
 
 def primSort : PrimTy → String | .bool => "Bool" | _ => "Int"
@@ -234,7 +234,8 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
   | _, @LTm.var _ p k => do
     let x := varName p k
     unless (← get).bound.contains x do
-      declare x s!"(declare-const {x} {primSort p})"
+      let so := primSort p
+      declare x s!"(declare-const {x} {so})"
       fact (range x p)
     return ("true", x)
   | _, .app0 o => match o with
@@ -320,7 +321,8 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
   | _, @LTm.index _ _ k _ _ q i => do
     let (dq, vq) ← tm q
     let (di, vi) ← tm i
-    return (conj [dq, di], s!"(pidx {vq} {keyOf k vi})")
+    let key := keyOf k vi
+    return (conj [dq, di], s!"(pidx {vq} {key})")
   | _, @LTm.obsW _ p q => do
     declObs
     let (dq, vq) ← tm q

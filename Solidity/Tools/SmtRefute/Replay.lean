@@ -122,7 +122,8 @@ def Query.terms (q : Query) : List String :=
 
 /-- The command asking for `q.terms`, or `none` where there is nothing to read. -/
 def Query.getValue (q : Query) : Option String :=
-  if q.terms.isEmpty then none else some s!"(get-value ({" ".intercalate q.terms}))"
+  let ts := q.terms
+  if ts.isEmpty then none else some s!"(get-value ({" ".intercalate ts}))"
 
 /-! ## The candidate -/
 
