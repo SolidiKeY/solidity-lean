@@ -1,5 +1,7 @@
 // Concrete typed-model execution and compiler artifacts; never verification verdicts.
 'use strict';
+// Dafny compileCommands NoArgumentsGiven: an empty custom-arguments prompt is refused before admission.
+const noArgumentsGiven='No compiler import options given';
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{createHash,randomUUID}=require('node:crypto');
 const {terminateTree}=require('./backend.cjs'),{trackChild,waitForClose,waitForGroup,enableChildLifetimeObservation,childLifetimeObservation}=require('./child-lifetime.cjs'),{processState}=require('./process-state.cjs');
 const {isPromise}=require('node:util').types,promiseThen=Promise.prototype.then;
@@ -91,7 +93,7 @@ function install(vscode,context,{settings,output,cancelVerification}){
    await stop(uri);if(!isCurrent(doc,version,text,epoch))return;
    if(doc.isUntitled||!await doc.save())return;version=doc.version;text=doc.getText();let input={};
    if(operation==='buildCustomArgs'){
-    const configured=settings(doc),value=await vscode.window.showInputBox({prompt:'Compiler import options as JSON (includePaths, remappings only)',value:JSON.stringify({includePaths:configured.includePaths||[],remappings:configured.remappings||[]})});if(value===undefined)return;input=buildArguments(JSON.parse(value));
+    const configured=settings(doc),value=await vscode.window.showInputBox({prompt:'Compiler import options as JSON (includePaths, remappings only)',value:JSON.stringify({includePaths:configured.includePaths||[],remappings:configured.remappings||[]})});if(value===undefined)return;if(!value.trim())throw Object.assign(Error(noArgumentsGiven),{code:'NO_ARGUMENTS_GIVEN'});input=buildArguments(JSON.parse(value));
    }else if(operation==='run'){
     const target=await vscode.window.showInputBox({prompt:'Concrete typed-model call: Contract::function(signature)'});if(target===undefined)return;selection(target);
     const args=await vscode.window.showInputBox({prompt:'Arguments as JSON booleans/integer strings',value:'[]'});if(args===undefined)return;input={target,args:JSON.parse(args)};argumentsOf(input.args);
@@ -120,4 +122,4 @@ function install(vscode,context,{settings,output,cancelVerification}){
  if(vscode.workspace.onDidChangeConfiguration)subscriptions.push(vscode.workspace.onDidChangeConfiguration(event=>{for(const [uri,doc]of documents)if(['backendPath','nodePath','timeoutMs','includePaths','remappings','compilerOutputDir'].some(key=>event.affectsConfiguration('solidityLean.'+key,doc.uri))){touch(uri);stop(uri).catch(recordFailure);}}));
  subscriptions.push({dispose:()=>{dispose().catch(recordFailure);}});context.subscriptions.push(...subscriptions);return{cancel:uri=>{if(uri===undefined)for(const key of epochs.keys())touch(key);else touch(uri);const result=stop(uri);result.catch(recordFailure);return result;},dispose};
 }
-module.exports={execute,install,selection,argumentsOf,buildArguments,processJob};
+module.exports={noArgumentsGiven,execute,install,selection,argumentsOf,buildArguments,processJob};
