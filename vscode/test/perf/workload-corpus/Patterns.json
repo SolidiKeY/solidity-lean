@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "family": "Patterns",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4",
+        "fixture": "fixtures/Patterns/CommitReveal.sol",
+        "fixtureSha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Patterns/CommitRevealCaller.sol"
+        },
+        "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Patterns/CommitReveal.sol"
+          },
+          "sha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/CommitRevealCaller.sol"
+          },
+          "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "CommitRevealWorkload",
+        "signature": "scenario(bytes32)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/CommitRevealCaller.sol"
+          },
+          "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62",
+          "id": 14,
+          "src": "329:94:0",
+          "nameSrc": "338:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/CommitRevealCaller.sol"
+          },
+          "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62",
+          "id": 22,
+          "src": "463:20:0",
+          "nameSrc": "463:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "SecuredFindThisHash",
+          "signature": "commitSolution(bytes32)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/CommitRevealCaller.sol"
+            },
+            "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62",
+            "id": 11,
+            "src": "387:29:0",
+            "nameSrc": "387:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 37
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Patterns/CommitReveal.sol"
+            },
+            "sha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd",
+            "id": 111,
+            "src": "1060:288:1",
+            "nameSrc": "1069:14:1",
+            "range": {
+              "start": {
+                "line": 29,
+                "character": 2
+              },
+              "end": {
+                "line": 35,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 29,
+                "character": 11
+              },
+              "end": {
+                "line": 29,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/CommitRevealCaller.sol"
+            },
+            "sha256": "38e87cfb0df4e29382394065de185c8545988f3b81cfd7d7a7f44cd824458a62",
+            "id": 6,
+            "src": "347:21:0",
+            "nameSrc": "355:13:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Patterns/RateLimiter.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "094d586afcf88ff4d71f0bdc70f350cccb2694927f5d3be884ada6a07eb1f4d7",
+        "fixture": "fixtures/Patterns/RateLimiter.sol",
+        "fixtureSha256": "311cf5aa945dfc323d11d21f7861a2e1b3198cce5b829a112269c68fcbe59060"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Patterns/RateLimiterCaller.sol"
+        },
+        "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Patterns/RateLimiter.sol"
+          },
+          "sha256": "311cf5aa945dfc323d11d21f7861a2e1b3198cce5b829a112269c68fcbe59060",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/RateLimiterCaller.sol"
+          },
+          "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "RateLimiterWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/RateLimiterCaller.sol"
+          },
+          "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb",
+          "id": 16,
+          "src": "325:71:0",
+          "nameSrc": "334:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/RateLimiterCaller.sol"
+          },
+          "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb",
+          "id": 21,
+          "src": "436:11:0",
+          "nameSrc": "436:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "RateLimiter",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/RateLimiterCaller.sol"
+            },
+            "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb",
+            "id": 13,
+            "src": "373:16:0",
+            "nameSrc": "373:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Patterns/RateLimiter.sol"
+            },
+            "sha256": "311cf5aa945dfc323d11d21f7861a2e1b3198cce5b829a112269c68fcbe59060",
+            "id": 123,
+            "src": "1387:329:1",
+            "nameSrc": "1396:8:1",
+            "range": {
+              "start": {
+                "line": 28,
+                "character": 2
+              },
+              "end": {
+                "line": 35,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 28,
+                "character": 11
+              },
+              "end": {
+                "line": 28,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/RateLimiterCaller.sol"
+            },
+            "sha256": "515474e318db93bccc52a3939d765b84a7f32927e8da132a795b4a6f43815acb",
+            "id": 8,
+            "src": "343:11:0",
+            "nameSrc": "348:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 27
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad",
+        "fixture": "fixtures/Patterns/TwoStepOwnership.sol",
+        "fixtureSha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Patterns/TwoStepOwnershipCaller.sol"
+        },
+        "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Patterns/TwoStepOwnership.sol"
+          },
+          "sha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/TwoStepOwnershipCaller.sol"
+          },
+          "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "TwoStepOwnershipWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/TwoStepOwnershipCaller.sol"
+          },
+          "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c",
+          "id": 14,
+          "src": "328:100:0",
+          "nameSrc": "337:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Patterns/TwoStepOwnershipCaller.sol"
+          },
+          "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c",
+          "id": 22,
+          "src": "468:20:0",
+          "nameSrc": "468:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Unitroller",
+          "signature": "_setPendingAdmin(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/TwoStepOwnershipCaller.sol"
+            },
+            "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c",
+            "id": 11,
+            "src": "388:33:0",
+            "nameSrc": "388:16:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Patterns/TwoStepOwnership.sol"
+            },
+            "sha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10",
+            "id": 95,
+            "src": "876:327:1",
+            "nameSrc": "885:16:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 28,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 27
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Patterns/TwoStepOwnershipCaller.sol"
+            },
+            "sha256": "7ae1d627a1afb3f705d4ca0fedd9b20b5551ba9aa4b35d0ff872a4316891ee6c",
+            "id": 6,
+            "src": "346:23:0",
+            "nameSrc": "354:15:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 45
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 45
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}

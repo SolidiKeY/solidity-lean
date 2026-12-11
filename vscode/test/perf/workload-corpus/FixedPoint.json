@@ -1,0 +1,1356 @@
+{
+  "schemaVersion": 1,
+  "family": "FixedPoint",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/FixedPoint/BondingCurve.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "358b52c5f3d8f918c4565f7f09f914a6e5eca127b65e7ae93a1b64c6b07247df",
+        "fixture": "fixtures/FixedPoint/BondingCurve.sol",
+        "fixtureSha256": "901728e5fb12ab72795e5cf26a82a2e6bd49ad621231d89d1187edb9325701cb"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "FixedPoint/BondingCurveCaller.sol"
+        },
+        "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/FixedPoint/BondingCurve.sol"
+          },
+          "sha256": "901728e5fb12ab72795e5cf26a82a2e6bd49ad621231d89d1187edb9325701cb",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/BondingCurveCaller.sol"
+          },
+          "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "BondingCurveWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/BondingCurveCaller.sol"
+          },
+          "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50",
+          "id": 14,
+          "src": "324:95:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/BondingCurveCaller.sol"
+          },
+          "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50",
+          "id": 19,
+          "src": "464:11:0",
+          "nameSrc": "464:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "BondingCurve",
+          "signature": "getPoolBalance(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/BondingCurveCaller.sol"
+            },
+            "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50",
+            "id": 11,
+            "src": "385:27:0",
+            "nameSrc": "385:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/BondingCurve.sol"
+            },
+            "sha256": "901728e5fb12ab72795e5cf26a82a2e6bd49ad621231d89d1187edb9325701cb",
+            "id": 62,
+            "src": "425:275:1",
+            "nameSrc": "434:14:1",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 11
+              },
+              "end": {
+                "line": 11,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/BondingCurveCaller.sol"
+            },
+            "sha256": "afbd379040eac24f8ccac32cf48dd2a6bdca342217a9c375a42b39ebd9badb50",
+            "id": 6,
+            "src": "342:19:0",
+            "nameSrc": "350:11:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/FixedPoint/FeeSplit.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "3aa04625c4993855df90f36cb9ae58165898f72a481f97cdde9459d34d732680",
+        "fixture": "fixtures/FixedPoint/FeeSplit.sol",
+        "fixtureSha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "FixedPoint/FeeSplitCaller.sol"
+        },
+        "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/FixedPoint/FeeSplit.sol"
+          },
+          "sha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/FeeSplitCaller.sol"
+          },
+          "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "FeeSplitWorkload",
+        "signature": "scenario(uint256,uint256,uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/FeeSplitCaller.sol"
+          },
+          "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+          "id": 23,
+          "src": "312:199:0",
+          "nameSrc": "321:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/FeeSplitCaller.sol"
+          },
+          "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+          "id": 31,
+          "src": "556:23:0",
+          "nameSrc": "556:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 31
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "FeeSplit",
+          "signature": "pendingPayment(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 20,
+            "src": "437:67:0",
+            "nameSrc": "437:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 75
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/FeeSplit.sol"
+            },
+            "sha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+            "id": 60,
+            "src": "432:219:1",
+            "nameSrc": "441:14:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 6,
+            "src": "330:21:0",
+            "nameSrc": "338:13:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "FeeSplit",
+          "signature": "pendingPayment(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 20,
+            "src": "437:67:0",
+            "nameSrc": "437:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 75
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/FeeSplit.sol"
+            },
+            "sha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+            "id": 60,
+            "src": "432:219:1",
+            "nameSrc": "441:14:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 8,
+            "src": "353:14:0",
+            "nameSrc": "361:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 45
+              },
+              "end": {
+                "line": 8,
+                "character": 59
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 53
+              },
+              "end": {
+                "line": 8,
+                "character": 59
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "FeeSplit",
+          "signature": "pendingPayment(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 20,
+            "src": "437:67:0",
+            "nameSrc": "437:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 75
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/FeeSplit.sol"
+            },
+            "sha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+            "id": 60,
+            "src": "432:219:1",
+            "nameSrc": "441:14:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 10,
+            "src": "369:19:0",
+            "nameSrc": "377:11:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 61
+              },
+              "end": {
+                "line": 8,
+                "character": 80
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 69
+              },
+              "end": {
+                "line": 8,
+                "character": 80
+              }
+            }
+          },
+          "argumentIndex": 2
+        },
+        {
+          "contract": "FeeSplit",
+          "signature": "pendingPayment(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 20,
+            "src": "437:67:0",
+            "nameSrc": "437:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 75
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/FeeSplit.sol"
+            },
+            "sha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+            "id": 60,
+            "src": "432:219:1",
+            "nameSrc": "441:14:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/FeeSplitCaller.sol"
+            },
+            "sha256": "a1ecd20bb5edfd2d116dafb8ba2fde0fb4f8f59d49edaec41539a1711eef6d27",
+            "id": 12,
+            "src": "390:23:0",
+            "nameSrc": "398:15:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 82
+              },
+              "end": {
+                "line": 8,
+                "character": 105
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 90
+              },
+              "end": {
+                "line": 8,
+                "character": 105
+              }
+            }
+          },
+          "argumentIndex": 3
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656",
+        "fixture": "fixtures/FixedPoint/RayMath.sol",
+        "fixtureSha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "FixedPoint/RayMathCaller.sol"
+        },
+        "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/FixedPoint/RayMath.sol"
+          },
+          "sha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/RayMathCaller.sol"
+          },
+          "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "RayMathWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/RayMathCaller.sol"
+          },
+          "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+          "id": 17,
+          "src": "309:81:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/RayMathCaller.sol"
+          },
+          "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+          "id": 23,
+          "src": "435:14:0",
+          "nameSrc": "435:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "RayMath",
+          "signature": "rayMul(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/RayMathCaller.sol"
+            },
+            "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+            "id": 14,
+            "src": "371:12:0",
+            "nameSrc": "371:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/RayMath.sol"
+            },
+            "sha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137",
+            "id": 75,
+            "src": "581:283:1",
+            "nameSrc": "590:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/RayMathCaller.sol"
+            },
+            "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+            "id": 6,
+            "src": "327:9:0",
+            "nameSrc": "335:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "RayMath",
+          "signature": "rayMul(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/RayMathCaller.sol"
+            },
+            "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+            "id": 14,
+            "src": "371:12:0",
+            "nameSrc": "371:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/RayMath.sol"
+            },
+            "sha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137",
+            "id": 75,
+            "src": "581:283:1",
+            "nameSrc": "590:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/RayMathCaller.sol"
+            },
+            "sha256": "e72b6b0d3cf87f7e4523ac51f6b8f38aaf8daab3fec911020846ef2f23ce4fb3",
+            "id": 8,
+            "src": "338:9:0",
+            "nameSrc": "346:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/FixedPoint/WadMath.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "2d2f6ae3759312de770a817d15ad056d2c8e9e717c35416e5efad58652005f23",
+        "fixture": "fixtures/FixedPoint/WadMath.sol",
+        "fixtureSha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "FixedPoint/WadMathCaller.sol"
+        },
+        "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/FixedPoint/WadMath.sol"
+          },
+          "sha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/WadMathCaller.sol"
+          },
+          "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "WadMathWorkload",
+        "signature": "scenario(uint256,uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/WadMathCaller.sol"
+          },
+          "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+          "id": 20,
+          "src": "309:99:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/WadMathCaller.sol"
+          },
+          "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+          "id": 27,
+          "src": "453:17:0",
+          "nameSrc": "453:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 25
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "WadMath",
+          "signature": "mulDivDown(uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 17,
+            "src": "382:19:0",
+            "nameSrc": "382:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/WadMath.sol"
+            },
+            "sha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823",
+            "id": 52,
+            "src": "440:112:1",
+            "nameSrc": "449:10:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 6,
+            "src": "327:9:0",
+            "nameSrc": "335:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "WadMath",
+          "signature": "mulDivDown(uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 17,
+            "src": "382:19:0",
+            "nameSrc": "382:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/WadMath.sol"
+            },
+            "sha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823",
+            "id": 52,
+            "src": "440:112:1",
+            "nameSrc": "449:10:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 8,
+            "src": "338:9:0",
+            "nameSrc": "346:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "WadMath",
+          "signature": "mulDivDown(uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 17,
+            "src": "382:19:0",
+            "nameSrc": "382:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/WadMath.sol"
+            },
+            "sha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823",
+            "id": 52,
+            "src": "440:112:1",
+            "nameSrc": "449:10:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/WadMathCaller.sol"
+            },
+            "sha256": "56cd436b917bac6bd0e2eff9ca53ee34417360376af93b7d4f2c8ad1636b37e2",
+            "id": 10,
+            "src": "349:9:0",
+            "nameSrc": "357:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 44
+              },
+              "end": {
+                "line": 8,
+                "character": 53
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 52
+              },
+              "end": {
+                "line": 8,
+                "character": 53
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    }
+  ]
+}

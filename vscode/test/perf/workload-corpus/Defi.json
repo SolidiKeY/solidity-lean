@@ -1,0 +1,2046 @@
+{
+  "schemaVersion": 1,
+  "family": "Defi",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/ERC4626.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "96f837e18ef5ddf691000c990a370b84f433165ff3f0864d87faa76516ae8bea",
+        "fixture": "fixtures/Defi/ERC4626.sol",
+        "fixtureSha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/ERC4626Caller.sol"
+        },
+        "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/ERC4626.sol"
+          },
+          "sha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/ERC4626Caller.sol"
+          },
+          "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ERC4626Workload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/ERC4626Caller.sol"
+          },
+          "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb",
+          "id": 14,
+          "src": "303:87:0",
+          "nameSrc": "312:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/ERC4626Caller.sol"
+          },
+          "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb",
+          "id": 19,
+          "src": "435:11:0",
+          "nameSrc": "435:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ERC4626",
+          "signature": "_convertToShares(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/ERC4626Caller.sol"
+            },
+            "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb",
+            "id": 11,
+            "src": "359:24:0",
+            "nameSrc": "359:16:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/ERC4626.sol"
+            },
+            "sha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2",
+            "id": 53,
+            "src": "471:138:1",
+            "nameSrc": "480:16:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 27
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/ERC4626Caller.sol"
+            },
+            "sha256": "d2cc06a6d2e489579c51b360584c2153bf64190e13272b703e844e03241876bb",
+            "id": 6,
+            "src": "321:14:0",
+            "nameSrc": "329:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "3e91de9eea63497a10433d0f25a24d2eba75ecf2d5fb19c4e4bb890bbdeb7c8a",
+        "fixture": "fixtures/Defi/Escrow.sol",
+        "fixtureSha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/EscrowCaller.sol"
+        },
+        "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/Escrow.sol"
+          },
+          "sha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/EscrowCaller.sol"
+          },
+          "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "EscrowWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/EscrowCaller.sol"
+          },
+          "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6",
+          "id": 14,
+          "src": "300:79:0",
+          "nameSrc": "309:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/EscrowCaller.sol"
+          },
+          "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6",
+          "id": 22,
+          "src": "424:20:0",
+          "nameSrc": "424:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Escrow",
+          "signature": "depositsOf(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/EscrowCaller.sol"
+            },
+            "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6",
+            "id": 11,
+            "src": "355:17:0",
+            "nameSrc": "355:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 25
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/Escrow.sol"
+            },
+            "sha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64",
+            "id": 55,
+            "src": "481:95:1",
+            "nameSrc": "490:10:1",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 2
+              },
+              "end": {
+                "line": 17,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 15,
+                "character": 11
+              },
+              "end": {
+                "line": 15,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/EscrowCaller.sol"
+            },
+            "sha256": "4ef78a5fadee8a2a55eca29d4ac585a9716103ff1f6ac4169078dd42b5de6ea6",
+            "id": 6,
+            "src": "318:13:0",
+            "nameSrc": "326:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "9dfba77dfa4039ed44b7a5bd5a1e533825e4f3eeda04a422318b216cf7fb2682",
+        "fixture": "fixtures/Defi/FixedRateVault.sol",
+        "fixtureSha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/FixedRateVaultCaller.sol"
+        },
+        "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/FixedRateVault.sol"
+          },
+          "sha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/FixedRateVaultCaller.sol"
+          },
+          "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "FixedRateVaultWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/FixedRateVaultCaller.sol"
+          },
+          "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f",
+          "id": 14,
+          "src": "324:71:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/FixedRateVaultCaller.sol"
+          },
+          "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f",
+          "id": 19,
+          "src": "435:11:0",
+          "nameSrc": "435:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "FixedRateVault",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/FixedRateVaultCaller.sol"
+            },
+            "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f",
+            "id": 11,
+            "src": "372:16:0",
+            "nameSrc": "372:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/FixedRateVault.sol"
+            },
+            "sha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a",
+            "id": 85,
+            "src": "1010:173:1",
+            "nameSrc": "1019:8:1",
+            "range": {
+              "start": {
+                "line": 22,
+                "character": 2
+              },
+              "end": {
+                "line": 27,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 22,
+                "character": 11
+              },
+              "end": {
+                "line": 22,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/FixedRateVaultCaller.sol"
+            },
+            "sha256": "ac879a8b2c3d951cf2a2eee5fc380b44fd9a42d5011c64d85b0b8f8302ed2d7f",
+            "id": 6,
+            "src": "342:11:0",
+            "nameSrc": "347:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 27
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "2cb1d77efd2b24e552ec73ff85146c8c5a030d3fdf6245e6b48dd92a356c2f9e",
+        "fixture": "fixtures/Defi/PaymentSplitter.sol",
+        "fixtureSha256": "f3de5b62d6d004704caef5d9513dab69253f421e273fcbcea8efaa1233f44bbf"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/PaymentSplitterCaller.sol"
+        },
+        "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/PaymentSplitter.sol"
+          },
+          "sha256": "f3de5b62d6d004704caef5d9513dab69253f421e273fcbcea8efaa1233f44bbf",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/PaymentSplitterCaller.sol"
+          },
+          "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "PaymentSplitterWorkload",
+        "signature": "scenario(address payable)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/PaymentSplitterCaller.sol"
+          },
+          "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06",
+          "id": 24,
+          "src": "363:83:0",
+          "nameSrc": "372:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/PaymentSplitterCaller.sol"
+          },
+          "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06",
+          "id": 35,
+          "src": "486:29:0",
+          "nameSrc": "486:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 37
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "PaymentSplitter",
+          "signature": "release(address payable)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/PaymentSplitterCaller.sol"
+            },
+            "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06",
+            "id": 21,
+            "src": "423:16:0",
+            "nameSrc": "423:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/PaymentSplitter.sol"
+            },
+            "sha256": "f3de5b62d6d004704caef5d9513dab69253f421e273fcbcea8efaa1233f44bbf",
+            "id": 274,
+            "src": "3446:378:1",
+            "nameSrc": "3455:7:1",
+            "range": {
+              "start": {
+                "line": 59,
+                "character": 2
+              },
+              "end": {
+                "line": 68,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 59,
+                "character": 11
+              },
+              "end": {
+                "line": 59,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/PaymentSplitterCaller.sol"
+            },
+            "sha256": "7cae4927fa613023da2c772939c91345e422d56e12d0a71f587419dd86900e06",
+            "id": 16,
+            "src": "381:23:0",
+            "nameSrc": "397:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 45
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 38
+              },
+              "end": {
+                "line": 8,
+                "character": 45
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "cfd77ee57348e41f8eb85bf5718f367fa05a1eb7a3b33e6d109b658896bf6c37",
+        "fixture": "fixtures/Defi/RefundEscrow.sol",
+        "fixtureSha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/RefundEscrowCaller.sol"
+        },
+        "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/RefundEscrow.sol"
+          },
+          "sha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/RefundEscrowCaller.sol"
+          },
+          "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "RefundEscrowWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/RefundEscrowCaller.sol"
+          },
+          "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024",
+          "id": 18,
+          "src": "330:71:0",
+          "nameSrc": "339:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/RefundEscrowCaller.sol"
+          },
+          "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024",
+          "id": 26,
+          "src": "441:20:0",
+          "nameSrc": "441:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "RefundEscrow",
+          "signature": "deposit(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/RefundEscrowCaller.sol"
+            },
+            "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024",
+            "id": 15,
+            "src": "380:14:0",
+            "nameSrc": "380:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/RefundEscrow.sol"
+            },
+            "sha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff",
+            "id": 96,
+            "src": "717:145:1",
+            "nameSrc": "726:7:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 24,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/RefundEscrowCaller.sol"
+            },
+            "sha256": "0f9496ce47870f3d3d3b95c4fd9b5af6cd8c4835fca74eea91f8a78f2a66c024",
+            "id": 10,
+            "src": "348:13:0",
+            "nameSrc": "356:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "dcae8f76a14e0014fec63451638f7b5610338bd7b1a7aa50fe940090bbf39bd0",
+        "fixture": "fixtures/Defi/StakingPool.sol",
+        "fixtureSha256": "86825501b25324b4ff8dd7011840655121e68239a53696a9284a5007496bff45"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/StakingPoolCaller.sol"
+        },
+        "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/StakingPool.sol"
+          },
+          "sha256": "86825501b25324b4ff8dd7011840655121e68239a53696a9284a5007496bff45",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingPoolCaller.sol"
+          },
+          "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "StakingPoolWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingPoolCaller.sol"
+          },
+          "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b",
+          "id": 24,
+          "src": "342:78:0",
+          "nameSrc": "351:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingPoolCaller.sol"
+          },
+          "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b",
+          "id": 29,
+          "src": "460:11:0",
+          "nameSrc": "460:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "StakingRewards",
+          "signature": "stake(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingPoolCaller.sol"
+            },
+            "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b",
+            "id": 21,
+            "src": "394:19:0",
+            "nameSrc": "399:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 13
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/StakingPool.sol"
+            },
+            "sha256": "86825501b25324b4ff8dd7011840655121e68239a53696a9284a5007496bff45",
+            "id": 226,
+            "src": "3520:262:1",
+            "nameSrc": "3529:5:1",
+            "range": {
+              "start": {
+                "line": 79,
+                "character": 4
+              },
+              "end": {
+                "line": 84,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 79,
+                "character": 13
+              },
+              "end": {
+                "line": 79,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingPoolCaller.sol"
+            },
+            "sha256": "f9eec0e1f0ddabc568c6fbdf98af4cc51bd5bf3cced3c482d103ef8899e82f7b",
+            "id": 14,
+            "src": "360:15:0",
+            "nameSrc": "368:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "14f88358d4d0ddaf16aa9cb04e492d45ddca531cbceba911fb24acd6066be7c3",
+        "fixture": "fixtures/Defi/StakingRewards.sol",
+        "fixtureSha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/StakingRewardsCaller.sol"
+        },
+        "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/StakingRewards.sol"
+          },
+          "sha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingRewardsCaller.sol"
+          },
+          "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "StakingRewardsWorkload",
+        "signature": "scenario(uint256,uint256,uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingRewardsCaller.sol"
+          },
+          "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+          "id": 23,
+          "src": "324:143:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/StakingRewardsCaller.sol"
+          },
+          "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+          "id": 31,
+          "src": "512:20:0",
+          "nameSrc": "512:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "StakingRewards",
+          "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 20,
+            "src": "415:45:0",
+            "nameSrc": "415:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 53
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/StakingRewards.sol"
+            },
+            "sha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
+            "id": 68,
+            "src": "472:220:1",
+            "nameSrc": "481:14:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 6,
+            "src": "342:11:0",
+            "nameSrc": "347:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 27
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "StakingRewards",
+          "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 20,
+            "src": "415:45:0",
+            "nameSrc": "415:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 53
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/StakingRewards.sol"
+            },
+            "sha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
+            "id": 68,
+            "src": "472:220:1",
+            "nameSrc": "481:14:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 8,
+            "src": "355:11:0",
+            "nameSrc": "360:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 35
+              },
+              "end": {
+                "line": 8,
+                "character": 46
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 40
+              },
+              "end": {
+                "line": 8,
+                "character": 46
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "StakingRewards",
+          "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 20,
+            "src": "415:45:0",
+            "nameSrc": "415:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 53
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/StakingRewards.sol"
+            },
+            "sha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
+            "id": 68,
+            "src": "472:220:1",
+            "nameSrc": "481:14:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 10,
+            "src": "368:12:0",
+            "nameSrc": "373:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 48
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 53
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            }
+          },
+          "argumentIndex": 2
+        },
+        {
+          "contract": "StakingRewards",
+          "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 20,
+            "src": "415:45:0",
+            "nameSrc": "415:14:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 53
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/StakingRewards.sol"
+            },
+            "sha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
+            "id": 68,
+            "src": "472:220:1",
+            "nameSrc": "481:14:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/StakingRewardsCaller.sol"
+            },
+            "sha256": "8d9afc89c15d3c42aeb95c6aa3d39c267f71e525ae9ab30772075b4692b81b14",
+            "id": 12,
+            "src": "382:9:0",
+            "nameSrc": "387:4:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 62
+              },
+              "end": {
+                "line": 8,
+                "character": 71
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 67
+              },
+              "end": {
+                "line": 8,
+                "character": 71
+              }
+            }
+          },
+          "argumentIndex": 3
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/VestingWallet.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ae8511e8ee0e820a5353f0d7d31266199f8b7971763c1a063c52007c7c6702e7",
+        "fixture": "fixtures/Defi/VestingWallet.sol",
+        "fixtureSha256": "63cdfab6ab64d7b6d03d9c1812c72bf2b93402fe61052e8ca5f397214b19057a"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/VestingWalletCaller.sol"
+        },
+        "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/VestingWallet.sol"
+          },
+          "sha256": "63cdfab6ab64d7b6d03d9c1812c72bf2b93402fe61052e8ca5f397214b19057a",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/VestingWalletCaller.sol"
+          },
+          "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "VestingWalletWorkload",
+        "signature": "scenario(uint64)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/VestingWalletCaller.sol"
+          },
+          "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf",
+          "id": 20,
+          "src": "339:88:0",
+          "nameSrc": "348:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/VestingWalletCaller.sol"
+          },
+          "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf",
+          "id": 25,
+          "src": "472:11:0",
+          "nameSrc": "472:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "VestingWallet",
+          "signature": "vestedAmount(uint64)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/VestingWalletCaller.sol"
+            },
+            "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf",
+            "id": 17,
+            "src": "397:23:0",
+            "nameSrc": "397:12:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/VestingWallet.sol"
+            },
+            "sha256": "63cdfab6ab64d7b6d03d9c1812c72bf2b93402fe61052e8ca5f397214b19057a",
+            "id": 165,
+            "src": "2521:151:1",
+            "nameSrc": "2530:12:1",
+            "range": {
+              "start": {
+                "line": 54,
+                "character": 2
+              },
+              "end": {
+                "line": 56,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 54,
+                "character": 11
+              },
+              "end": {
+                "line": 54,
+                "character": 23
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/VestingWalletCaller.sol"
+            },
+            "sha256": "0b8a32bce8b9e7ef19d542f932194632813db9b05af8d6d223bce664891f49cf",
+            "id": 12,
+            "src": "357:16:0",
+            "nameSrc": "364:9:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 29
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "7e70a4a2f5fd0dae8eee4acdd92f0262737c948f6c159dd8b2fd601497c35593",
+        "fixture": "fixtures/Defi/WrappedEther.sol",
+        "fixtureSha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Defi/WrappedEtherCaller.sol"
+        },
+        "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Defi/WrappedEther.sol"
+          },
+          "sha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Defi/WrappedEtherCaller.sol"
+          },
+          "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "WrappedEtherWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/WrappedEtherCaller.sol"
+          },
+          "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a",
+          "id": 14,
+          "src": "318:71:0",
+          "nameSrc": "327:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Defi/WrappedEtherCaller.sol"
+          },
+          "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a",
+          "id": 19,
+          "src": "429:11:0",
+          "nameSrc": "429:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "WrappedEther",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/WrappedEtherCaller.sol"
+            },
+            "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a",
+            "id": 11,
+            "src": "366:16:0",
+            "nameSrc": "366:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Defi/WrappedEther.sol"
+            },
+            "sha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117",
+            "id": 76,
+            "src": "1027:163:1",
+            "nameSrc": "1036:8:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 24,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Defi/WrappedEtherCaller.sol"
+            },
+            "sha256": "f47494a71e64a57f1eda1e160f67d91388877a495b52b547701b0b8aea3d275a",
+            "id": 6,
+            "src": "336:11:0",
+            "nameSrc": "341:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 27
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}
