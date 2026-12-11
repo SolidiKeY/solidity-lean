@@ -250,3 +250,147 @@ test('shifted expectations reject coordinates answered from an index older than 
   for(const lines of [1,2,20])assert.notDeepEqual(range,moved(range,lines));
   for(const lines of [-1,1.5,NaN,'1'])assert.throws(()=>moved(range,lines),/line shift/);
 });
+
+// ---- Concurrent load mode (H10013) ---------------------------------------
+test('concurrent mode is an explicit option and the default selection stays serial',()=>{
+  const {cliOptions}=require('./perf/editor-perf.cjs');
+  assert.deepEqual(cliOptions([]),{prepared:false,only:undefined});
+  assert.deepEqual(cliOptions(['--workloads','--input','a']),{prepared:false,workloads:true,only:'a'});
+  assert.deepEqual(cliOptions(['--workloads','--input','a','--input','b']),{prepared:false,workloads:true,only:['a','b']});
+  assert.deepEqual(cliOptions(['--concurrent']),{prepared:false,only:undefined,concurrent:true});
+  assert.deepEqual(cliOptions(['--concurrent','3','--workloads']),{prepared:false,workloads:true,only:undefined,concurrent:3});
+  assert.deepEqual(cliOptions(['--concurrent=4']),{prepared:false,only:undefined,concurrent:4});
+  assert.deepEqual(cliOptions(['--concurrent','--input','a','--prepared']),{prepared:true,only:'a',concurrent:true});
+  for(const args of [['--concurrent=0'],['--concurrent','0'],['--concurrent='],['--concurrent=two'],['--concurrent=1.5'],['--concurrent','--concurrent=2']])
+    assert.throws(()=>cliOptions(args),/--concurrent/,args.join(' '));
+  assert.throws(()=>cliOptions(['--input']),/--input needs/);
+});
+test('load labels state the measured mode and never describe concurrent rows as serial',()=>{
+  const {loadLabel,loadText}=require('./perf/editor-perf.cjs');
+  const serial=loadLabel({workers:1,peak:1,loadavgStart:[0,0,0],loadavgEnd:[0,0,0]});
+  assert.equal(serial.mode,'serial');assert.equal(serial.workers,1);assert.equal(serial.observedPeakConcurrency,1);
+  assert.match(serial.statement,/serial, one input at a time/);assert.ok(!Object.hasOwn(serial,'requestedWorkers'));
+  const concurrent=loadLabel({workers:4,requestedWorkers:4,peak:4,loadavgStart:[0,0,0],loadavgEnd:[1,0,0]});
+  assert.equal(concurrent.mode,'concurrent');assert.equal(concurrent.workers,4);assert.equal(concurrent.processesPerWorker,2);
+  assert.match(concurrent.statement,/measured under concurrent load of 4 workers; not serial latencies/);
+  assert.equal(loadText(concurrent),'measured under concurrent load of 4 workers; not serial latencies');
+  // A single input requested concurrently was measured alone: it is serial, and says what was asked.
+  const alone=loadLabel({workers:1,requestedWorkers:4,peak:1,loadavgStart:[0,0,0]});
+  assert.equal(alone.mode,'serial');assert.equal(alone.requestedWorkers,4);
+  // Labels must describe load that existed.
+  assert.throws(()=>loadLabel({workers:4,peak:1,loadavgStart:[0,0,0]}),/at least two inputs measured at the same time/);
+  assert.throws(()=>loadLabel({workers:1,peak:2,loadavgStart:[0,0,0]}),/one input at a time/);
+  for(const workers of [0,1.5,NaN,'4'])assert.throws(()=>loadLabel({workers,peak:1,loadavgStart:[0,0,0]}),/worker count/);
+});
+test('measuring overlap is computed per input from wall-clock intervals',()=>{
+  const {overlap}=require('./perf/editor-perf.cjs');
+  const at=(startedAt,finishedAt)=>({startedAt,finishedAt});
+  assert.deepEqual(overlap([at(0,10),at(10,20),at(20,30)]),{rows:[{min:1,max:1},{min:1,max:1},{min:1,max:1}],peak:1});
+  assert.deepEqual(overlap([at(0,10),at(0,10),at(5,30),at(12,20)]),{rows:[{min:2,max:3},{min:2,max:3},{min:1,max:3},{min:2,max:2}],peak:3});
+  assert.deepEqual(overlap([]),{rows:[],peak:0});
+  for(const bad of [at(5,1),at(NaN,1),at(0,Infinity)])assert.throws(()=>overlap([bad]),/Invalid measuring interval/);
+});
+test('worker measurements merge in dispatch order and refuse foreign, short or misattributed results',()=>{
+  const {mergeMeasurements,assertAccounting,labelRows,assertLabels,loadLabel,assertBudgets}=require('./perf/editor-perf.cjs');
+  const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
+  const outcome=(file,value,startedAt,finishedAt,worker)=>{
+    const raw=Object.fromEntries(names.map(name=>[name,Array(20).fill(value)]));
+    return {row:{file,features:summarize(raw)},samples:raw,diagnosticPhases:[{file,trial:0}],backendCalls:42,measuring:{startedAt,finishedAt},worker,pid:100+worker};
+  };
+  const outcomes=()=>[outcome('a.sol',1,1000,2000,0),outcome('b.sol',2,1100,2100,1),outcome('c.sol',3,2000,3000,0)];
+  const merged=mergeMeasurements(['a.sol','b.sol','c.sol'],outcomes());
+  assert.deepEqual(merged.perFile.map(r=>r.file),['a.sol','b.sol','c.sol']);assert.equal(merged.backendCalls,126);
+  assert.deepEqual(merged.samples.hover,[...Array(20).fill(1),...Array(20).fill(2),...Array(20).fill(3)]);
+  assert.doesNotThrow(()=>assertAccounting(merged.perFile,['a.sol','b.sol','c.sol'],merged.samples));
+  // The unchanged accounting rule still catches a worker whose summary disagrees with its raw samples.
+  const forged=outcomes();forged[1].row.features.hover.p95Ms=0;
+  const forgedMerge=mergeMeasurements(['a.sol','b.sol','c.sol'],forged);
+  assert.throws(()=>assertAccounting(forgedMerge.perFile,['a.sol','b.sol','c.sol'],forgedMerge.samples),/match raw samples/);
+  assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],outcomes().slice(0,2)),/One measurement per dispatched input/);
+  assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],outcomes().toReversed()),/different input than dispatched/);
+  const duplicated=outcomes();duplicated[2]=duplicated[0];
+  assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],duplicated),/different input than dispatched/);
+  const short=outcomes();short[0].samples.hover.pop();assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],short),/20 recorded samples/);
+  const missing=outcomes();delete missing[0].samples.verifyFunction;assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],missing),/all features/);
+  const foreign=outcomes();foreign[0].diagnosticPhases[0].file='b.sol';assert.throws(()=>mergeMeasurements(['a.sol','b.sol','c.sol'],foreign),/belong to the dispatched input/);
+
+  // Labels: every row and phase carries the mode and head; overlap is per row.
+  const head={commit:'0123456789abcdef',dirty:false,sourceFingerprint:'f'},list=outcomes();
+  const load=loadLabel({workers:2,requestedWorkers:2,peak:2,loadavgStart:[0,0,0]});
+  labelRows(merged.perFile,merged.diagnosticPhases,list,load,head,1000);
+  assert.deepEqual(merged.perFile.map(r=>r.load),Array(3).fill({mode:'concurrent',workers:2}));
+  assert.deepEqual(merged.perFile.map(r=>r.head),Array(3).fill({commit:'0123456789abcdef',dirty:false}));
+  assert.deepEqual(merged.perFile.map(r=>r.concurrency),[
+    {worker:0,pid:100,startedMs:0,finishedMs:1000,minInFlight:1,maxInFlight:2},
+    {worker:1,pid:101,startedMs:100,finishedMs:1100,minInFlight:2,maxInFlight:2},
+    {worker:0,pid:100,startedMs:1000,finishedMs:2000,minInFlight:1,maxInFlight:2}]);
+  assert.ok(merged.diagnosticPhases.every(p=>p.load.mode==='concurrent'&&p.load.workers===2));
+  assert.doesNotThrow(()=>assertLabels(merged.perFile,load,head));
+  // Relabelling a concurrently measured row as serial is refused, as is a missing or foreign label.
+  const serial=loadLabel({workers:1,peak:1,loadavgStart:[0,0,0]});
+  assert.throws(()=>assertLabels(merged.perFile,serial,head),/labelled with the load mode/);
+  const relabelled=structuredClone(merged.perFile);for(const row of relabelled)row.load={mode:'serial',workers:1};
+  assert.throws(()=>assertLabels(relabelled,serial,head),/serial row cannot have been measured under concurrent load/);
+  assert.throws(()=>labelRows(structuredClone(merged.perFile),[],list,serial,head,1000),/Load label must match the measured overlap/);
+  const unlabelled=structuredClone(merged.perFile);delete unlabelled[1].load;assert.throws(()=>assertLabels(unlabelled,load,head),/load mode/);
+  const otherHead=structuredClone(merged.perFile);otherHead[2].head.commit='other';assert.throws(()=>assertLabels(otherHead,load,head),/tested head/);
+  assert.throws(()=>assertLabels(merged.perFile,{...load,mode:'serial'},head),/agree with the worker count/);
+
+  // Budgets are the same under load, and a failure names the load it was measured under.
+  assert.doesNotThrow(()=>assertBudgets(merged.perFile,119999,load));
+  assert.throws(()=>assertBudgets(merged.perFile,120000,load),/Whole perf run/);
+  const slow=structuredClone(merged.perFile);slow[1].features.hover=summarize({hover:Array(20).fill(300)}).hover;
+  assert.throws(()=>assertBudgets(slow,1,load),error=>/measured under concurrent load of 2 workers; not serial latencies/.test(error.message)&&
+    error.actual[0].file==='b.sol'&&error.actual[0].load.mode==='concurrent');
+  assert.throws(()=>assertBudgets(slow,1,serial),/serial, one input at a time/);
+});
+test('tested head names the commit and dirtiness, or says why it is unknown',()=>{
+  const {headLabel}=require('./perf/editor-perf.cjs'),{execFileSync}=require('node:child_process');
+  const repository=join(__dirname,'../..'),head=headLabel(repository,'fp');
+  assert.equal(head.commit,execFileSync('git',['rev-parse','HEAD'],{cwd:repository,encoding:'utf8'}).trim());
+  assert.equal(typeof head.dirty,'boolean');assert.equal(head.sourceFingerprint,'fp');
+  // A directory inside the work tree is not the tested repository root.
+  assert.deepEqual(headLabel(__dirname,'fp'),{commit:null,dirty:null,reason:'repository root is not a git work tree',sourceFingerprint:'fp'});
+  const outside=mkdtempSync(join(tmpdir(),'perf-head-'));
+  try{assert.deepEqual(headLabel(outside,'fp'),{commit:null,dirty:null,reason:'git head unavailable',sourceFingerprint:'fp'});}
+  finally{rmSync(outside,{recursive:true,force:true});}
+});
+test('CI wrapper admits only --concurrent with an optional positive worker count',()=>{
+  const {spawnSync}=require('node:child_process');
+  const script=join(__dirname,'../../scripts/ci/editor-perf.sh');
+  for(const args of [['--concurrent','0'],['--concurrent','x'],['--concurrent','2','3'],['--concurrent','--workloads'],['--concurrent','--input'],['--workloads','--concurrent'],['--concurrent=2'],['--serial']]){
+    const result=spawnSync('bash',[script,...args],{encoding:'utf8',timeout:10000});
+    assert.equal(result.status,2,args.join(' '));assert.equal(result.stdout,'');assert.match(result.stderr,/takes no arguments except --concurrent \[N\]/);
+  }
+  const text=require('node:fs').readFileSync(script,'utf8');
+  assert.match(text,/timeout --signal=TERM --kill-after=1s 117s node vscode\/test\/perf\/editor-perf\.cjs /,'the 117 s whole-run limit applies to both modes');
+  assert.equal(text.split('\n').filter(line=>/^\s*(timeout|node)\b/.test(line)).length,1,'one runner invocation, always under the limit');
+});
+
+// Opt-in measured smoke with the real compiler (about 25 s): two registered
+// workloads in two workers, under the unchanged budgets. Never acceptance.
+if(process.env.EDITOR_PERF_CONCURRENT_SMOKE==='1')test('concurrent run labels every row and fails closed on a refused input',()=>{
+  const {spawnSync}=require('node:child_process'),runner=join(__dirname,'perf/editor-perf.cjs');
+  const base='Solidity/Examples/Benchmark/',measured=['Inheritance/ConstructorArgs','Inheritance/Diamond'].map(n=>base+n+'.lean');
+  const run=inputs=>spawnSync(process.execPath,[runner,'--workloads','--concurrent=2',...inputs.flatMap(i=>['--input',i])],{encoding:'utf8',timeout:117000,killSignal:'SIGKILL',maxBuffer:16*1024*1024});
+  const passed=run(measured);assert.equal(passed.status,0,passed.stderr);
+  const report=JSON.parse(passed.stdout);
+  assert.equal(report.schemaVersion,4);assert.equal(report.load.mode,'concurrent');assert.equal(report.load.workers,2);assert.equal(report.load.observedPeakConcurrency,2);
+  assert.equal(report.subset,true);assert.equal(report.coverage.originalCorpusAcceptance,false);
+  assert.equal(report.files.length,2);assert.match(report.head.commit,/^[0-9a-f]{40}$/);
+  for(const row of report.files){
+    assert.deepEqual(row.load,{mode:'concurrent',workers:2});assert.equal(row.head.commit,report.head.commit);
+    assert.equal(row.concurrency.maxInFlight,2);assert.equal(Object.keys(row.features).length,8);
+    for(const feature of Object.values(row.features))assert.equal(feature.samples,20);
+  }
+  assert.equal(new Set(report.files.map(r=>r.concurrency.pid)).size,2);assert.equal(report.workerSessions.length,2);
+  assert.ok(report.diagnosticPhases.length===40&&report.diagnosticPhases.every(p=>p.load.mode==='concurrent'));
+  for(const line of passed.stderr.split('\n').filter(l=>/p95=|whole run|coverage/.test(l)))assert.match(line,/\[concurrent, 2 workers, head [0-9a-f]{12}/,line);
+  // One input alone is measured, and labelled, serially even when concurrency was requested.
+  const alone=run(measured.slice(0,1));assert.equal(alone.status,0,alone.stderr);
+  const single=JSON.parse(alone.stdout);assert.deepEqual(single.files[0].load,{mode:'serial',workers:1});assert.equal(single.load.requestedWorkers,2);
+  // A refused workload fails the whole run with its record and publishes nothing.
+  const refused=run([measured[0],base+'Coin.lean']);assert.equal(refused.status,1);assert.equal(refused.stdout.trim(),'');
+  assert.match(refused.stderr,/unknown ledger state/);assert.ok(refused.stderr.includes("code: 'UNMET_FUNCTIONAL_PREREQUISITES'"),refused.stderr);
+  assert.ok(refused.stderr.split('\n').some(l=>l.startsWith('{"kind":"unmet-prerequisites"')));
+});
