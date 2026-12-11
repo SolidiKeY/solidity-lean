@@ -3,11 +3,51 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {sha256,validate,requireOriginals,loadManifest}=require('./corpus.cjs');
+const {sha256,validate,requireOriginals,loadManifest,solidityBlocks,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
 const {createProof}=require('./git-corpus.cjs');
 require('./git-corpus.test.cjs');
 const prefix='Solidity/Examples/Benchmark/';
-function fixture(t){
+// A small module with every construct shape: a contract block the frontend
+// refuses as a whole, split into members; an accepted statement block; a statement
+// block and an anonymous contract block the original refuses.
+const constructInput=prefix+'Syn.lean',constructSource=[
+  '/-! Construct source. `sol{ … }` in prose is no block. -/',
+  '/-- Elaborated. -/',
+  'def Ok : Contract := contract!{ uint n;',
+  '  Pair pair;',
+  '  function get() public view returns (uint) { return n; } }',
+  '',
+  'local instance : InContract := ⟨Ok⟩',
+  '',
+  'example : sol{ n = 1; } = x := rfl -- not a block: sol{ n = 2; }',
+  '',
+  '/-- error: a unit is one of wei -/',
+  '#guard_msgs in #check sol{ n = 1 parsecs; }',
+  '',
+  '/-- error: unknown type uint7 -/',
+  '#guard_msgs in #check contract!{ uint7 small; }',
+  ''].join('\n');
+function constructTable(entry,write,perf){
+  const rows=solidityBlocks(constructSource).map(b=>({id:'L'+b.start.line,form:b.form,contract:blockContract(constructSource,b),start:b.start,end:b.end,text:b.text,original:originalOutcome(constructSource,b.opener)}));
+  const member=(line,text)=>{const character=constructSource.split('\n')[line-1].indexOf(text);return {id:'L3.'+line,form:'member',parent:'L3',contract:'Ok',start:{line,character},end:{line,character:character+text.length},text,original:{outcome:'elaborates'}};};
+  rows.splice(1,0,member(3,'uint n;'),member(4,'Pair pair;'),member(5,'function get() public view returns (uint) { return n; }'));
+  const byId=Object.fromEntries(rows.map(r=>[r.id,r])),header=constructFixtureHeader(entry.input,entry.inputRevision);
+  const pair={at:'Pair',type:'DeclarationError',errorCode:'7920',message:'Identifier not found or not unique.'};
+  const layout=[['fixtures/Syn.sol',['L3.3','L3.5','L9'],'Ok',null],
+    ['fixtures/Syn/Line3.sol',['L3'],'Ok',pair],['fixtures/Syn/Line3Member4.sol',['L3.4'],'Ok',pair],
+    ['fixtures/Syn/Line12.sol',['L3.3','L12'],'Ok',{at:'parsecs',type:'ParserError',errorCode:'2314',message:"Expected ';' but got identifier"}],
+    ['fixtures/Syn/Line15.sol',['L15'],'Line15',{at:'uint7',type:'DeclarationError',errorCode:'7920',message:'Identifier not found or not unique.'}]];
+  const fixtures=layout.map(([file,ids,name,refusal])=>{
+    const contracts=[{name,rows:ids}],g=renderConstructFixture(header,contracts,byId);write(perf,file,g.bytes);
+    for(const span of g.spans)if(!refusal||span.row===ids.at(-1)){const {row,...rest}=span;byId[row].fixture=file;byId[row].fixtureSpan=rest;}
+    const frontend=refusal?{outcome:'refused',errors:[{type:refusal.type,errorCode:refusal.errorCode,message:refusal.message,
+      byteOffset:g.spans.at(-1).byteOffset+byId[ids.at(-1)].text.indexOf(refusal.at),byteLength:refusal.at.length}]}:{outcome:'accepted'};
+    return {path:file,sha256:sha256(g.bytes),contracts,frontend};
+  });
+  entry.fixture=fixtures[0].path;entry.fixtureSha256=fixtures[0].sha256;
+  entry.constructCorrespondence={constructs:rows,fixtures};
+}
+function fixture(t,withConstructs=false){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-')),root=path.join(directory,'repo'),perf=path.join(directory,'perf');
   fs.mkdirSync(root);fs.mkdirSync(perf);
   t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
@@ -24,6 +64,7 @@ function fixture(t){
     [prefix+'Coin.lean']:'/- '+repository+'/blob/'+remoteRevision+'/'+remotePath+'; snapshot candidate '+snapshotPath+' -/\ndef Coin := 3\n',
     [prefix+'Defi/StakingPool.lean']:'solc_import "StakingPool.ast.json"\n'
   };
+  if(withConstructs)original[constructInput]=constructSource;
   for(const [file,bytes] of Object.entries(original))write(root,file,bytes);
   const stakingPath=prefix+'Defi/StakingPool.sol',stakingBytes='pragma solidity 0.8.34; contract StakingPool {}\n';
   write(root,stakingPath,stakingBytes);
@@ -39,7 +80,7 @@ function fixture(t){
   const entry=(input,kind,fixture,bytes)=>{
     const e={input,inputRevision:revision,inputSha256:sha256(original[input]),fixture,fixtureSha256:fixture?sha256(bytes):null,kind,
       source:{revision,path:input,sha256:sha256(original[input])},transformations:kind==='reconstructed'?['Reconstructed fixture from local source.']:[],
-      provenance:[{kind:'local-module-narrative',text:input.endsWith('LeafKit.lean')?'Lean-only helper.':'Local adaptation source.'}],
+      provenance:[{kind:'local-module-narrative',text:input.endsWith('LeafKit.lean')?'Lean-only helper.':input===constructInput?'Construct source.':'Local adaptation source.'}],
       originalEquivalence:{status:'UNVERIFIABLE',reason:'No original-equivalence claim.'}};
     if(fixture)write(perf,fixture,bytes);
     return e;
@@ -54,9 +95,11 @@ function fixture(t){
   adjacent.provenance=[{kind:'adjacent-solc-import',path:astPath,sha256:sha256(astBytes)}];
   adjacent.originalEquivalence={status:'verified-adjacent-source',reason:'Exact adjacent source bytes only.'};
   const manifest={schemaVersion:1,corpusRevision:revision,gitProof:'git-corpus-proof.json',inputs:[reconstructed,unresolved,remote,adjacent]};
+  let constructs;
+  if(withConstructs){constructs=entry(constructInput,'reconstructed',null,null);constructTable(constructs,write,perf);manifest.inputs.push(constructs);}
   const bound=[...Object.keys(original),stakingPath,astPath,'tests/migration/solkey.pin.json','tests/migration/solkey/snapshot.json',remote.source.trackedCandidate.trackedPath];
   write(perf,manifest.gitProof,JSON.stringify(createProof(root,revision,bound,prefix)));
-  return {root,perf,manifest,reconstructed,unresolved,remote,adjacent,write,git,check:m=>validate(m??manifest,root,perf)};
+  return {root,perf,manifest,reconstructed,unresolved,remote,adjacent,constructs,write,git,check:m=>validate(m??manifest,root,perf)};
 }
 test('corpus validates Git-bound bytes while preserving every unresolved original',t=>{
   const f=fixture(t),result=f.check();
@@ -189,20 +232,178 @@ test('an unresolved input must cite its open question and a resolved one must no
   const result=f.check(answered);assert.equal(result.physicalFixtures,3);assert.equal(result.openObligations.length,1);
   for(const value of ['',null,7]){const m=structuredClone(answered);m.inputs[1].recordedAnswer=value;assert.throws(()=>f.check(m),/Recorded answer/);}
 });
-// The two inputs with no physical workload stay open obligations of the original
-// 153-input assignment until their recorded questions are answered.
-test('committed corpus keeps exactly LeafKit and Syntax unresolved, each citing its question',()=>{
-  const manifest=loadManifest(__dirname),result=validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
-  assert.equal(result.inputs,153);assert.equal(result.physicalFixtures,151);
-  assert.deepEqual(result.openObligations,[
-    {input:prefix+'Algorithms/LeafKit.lean',openQuestion:'DP3-Q8'},
-    {input:prefix+'Syntax.lean',openQuestion:'DP3-Q9-SYNTAX'}]);
+// H9821: LeafKit holds no Solidity text, so no authentic physical input can be
+// derived from it; it stays the one open obligation. H9841: Syntax is resolved by
+// its per-construct correspondence.
+test('committed corpus keeps exactly LeafKit unresolved, citing its question',()=>{
+  const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),result=validate(manifest,root,__dirname);
+  assert.equal(result.inputs,153);assert.equal(result.physicalFixtures,152);
+  assert.deepEqual(result.openObligations,[{input:prefix+'Algorithms/LeafKit.lean',openQuestion:'DP3-Q8'}]);
   assert.deepEqual(manifest.inputs.filter(e=>e.kind==='unresolved'||e.fixture===null).map(e=>e.input),result.openObligations.map(o=>o.input));
   assert.equal(result.originalCoverageComplete,false);assert.throws(()=>requireOriginals(result),/UNVERIFIABLE/);
-  // Both answers require an authentic physical input that has not been supplied.
-  const answers=Object.fromEntries(manifest.inputs.filter(e=>e.kind==='unresolved').map(e=>[e.openQuestion,e.recordedAnswer]));
-  assert.match(answers['DP3-Q8'],/^H9821 .*authentic physical Solidity input.*stays unfinished/);
-  assert.match(answers['DP3-Q9-SYNTAX'],/^H9841 .*intentionally rejected.*stays unfinished/);
+  const leafKit=manifest.inputs.find(e=>e.kind==='unresolved');
+  assert.match(leafKit.recordedAnswer,/^H9821 .*authentic physical Solidity input.*stays unfinished/);
+  assert.deepEqual(solidityBlocks(fs.readFileSync(path.join(root,leafKit.input),'utf8')),[],'LeafKit contains no Solidity text to derive an input from');
+});
+test('committed Syntax input maps every original construct to a fixture span or a pinned refusal',()=>{
+  const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),result=validate(manifest,root,__dirname);
+  const input=prefix+'Syntax.lean',entry=manifest.inputs.find(e=>e.input===input);
+  assert.equal(entry.kind,'reconstructed');assert.equal(entry.fixture,'fixtures/Syntax.sol');assert.equal(entry.originalEquivalence.status,'UNVERIFIABLE');
+  assert.deepEqual([...new Set(result.constructs.map(c=>c.input))],[input],'no other input changes shape');
+  const blocks=solidityBlocks(fs.readFileSync(path.join(root,input),'utf8')),table=entry.constructCorrespondence.constructs;
+  assert.equal(blocks.length,42);assert.equal(table.filter(row=>row.form!=='member').length,42);assert.equal(table.filter(row=>row.form==='member').length,13);
+  // Every named contract definition of the input is a construct.
+  assert.deepEqual(table.filter(row=>row.form==='contract'&&!/^Line[0-9]+$/.test(row.contract)).map(row=>row.contract),entry.sourceCorrespondence.contractDefinitions.map(d=>d.name));
+  const refused=result.constructs.filter(c=>c.frontend==='refused'),accepted=result.constructs.filter(c=>c.frontend==='accepted');
+  assert.equal(refused.length,38);assert.equal(accepted.length,17);
+  assert.ok(accepted.every(c=>c.fixture===entry.fixture&&c.original==='elaborates'),'accepted constructs are spans of the workload');
+  // Retained negative coverage: each construct the original refuses keeps a refusal
+  // fixture of its own. For nine the frontend's error lies in the construct's text;
+  // for six it lies only in context that is itself a pinned refusal, so the
+  // frontend's verdict on the construct's own text is not observed.
+  const negative=result.constructs.filter(c=>c.original==='refused');
+  assert.equal(negative.length,15);assert.ok(negative.every(c=>c.frontend==='refused'&&c.fixture.startsWith('fixtures/Syntax/')));
+  assert.deepEqual(negative.filter(c=>c.refusedBy==='construct').map(c=>c.id),['L72','L138','L142','L196','L244','L248','L252','L259','L266']);
+  assert.deepEqual(negative.filter(c=>c.refusedBy==='context').map(c=>c.id),['L121','L124','L155','L234','L237','L240']);
+  assert.deepEqual(refused.filter(c=>c.refusedBy==='context'&&c.original==='elaborates').map(c=>c.id),['L34.45','L108','L112','L116','L135','L167','L179','L193']);
+  assert.ok(refused.every(c=>['construct','context'].includes(c.refusedBy))&&accepted.every(c=>!Object.hasOwn(c,'refusedBy')));
+  assert.equal(new Set(refused.map(c=>c.fixture)).size,38);assert.equal(result.constructFixtures.length,39);
+});
+// The expected refusals are compiler facts: without the pinned compiler this
+// fails, rather than trusting the recorded outcomes.
+test('pinned compiler accepts the Syntax workload and refuses each refusal fixture exactly as recorded',async()=>{
+  const root=path.resolve(__dirname,'../../..'),result=validate(loadManifest(__dirname),root,__dirname);
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-constructs-'));
+  try{
+    assert.ok(result.constructFixtures.length);
+    for(const item of result.constructFixtures){
+      let frontend={outcome:'accepted'};
+      try{compileFixture({args:['--source',path.join(__dirname,item.path),'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',root],analysisOnly:true,quiet:true});}
+      catch(error){
+        assert.ok(Array.isArray(error.diagnostics),item.path+': '+error.message);
+        frontend={outcome:'refused',errors:error.diagnostics.filter(d=>d.severity==='error').map(d=>({type:d.type,errorCode:d.errorCode,message:d.message,byteOffset:d.sourceLocation.start,byteLength:d.sourceLocation.end-d.sourceLocation.start}))};
+      }
+      assert.deepEqual(frontend,item.frontend,'frontend outcome changed: '+item.path);
+    }
+  }finally{fs.rmSync(out,{recursive:true,force:true});}
+});
+// Rebuild a table after moving constructs between fixtures, with fresh bytes, digests and spans.
+function relayout(f,table,layout){
+  const rows=Object.fromEntries(table.constructs.map(r=>[r.id,r])),header=constructFixtureHeader(constructInput,f.constructs.inputRevision);
+  table.fixtures=layout.map(([file,contracts,frontend,subjects])=>{
+    const g=renderConstructFixture(header,contracts,rows);f.write(f.perf,file,g.bytes);
+    for(const span of g.spans)if(subjects.includes(span.row)){const {row,...rest}=span;rows[row].fixture=file;rows[row].fixtureSpan=rest;}
+    return {path:file,sha256:sha256(g.bytes),contracts,frontend};
+  });
+  f.constructs.fixture=table.fixtures[0].path;f.constructs.fixtureSha256=table.fixtures[0].sha256;
+}
+test('construct correspondence is exhaustive, verbatim and regenerated from input spans',t=>{
+  const f=fixture(t,true),result=f.check();
+  assert.equal(result.inputs,5);assert.equal(result.physicalFixtures,4);assert.equal(result.constructFixtures.length,5);
+  assert.deepEqual(result.constructs.map(c=>[c.id,c.original,c.frontend,c.refusedBy]),[['L3','elaborates','refused','construct'],['L3.3','elaborates','accepted',undefined],['L3.4','elaborates','refused','construct'],
+    ['L3.5','elaborates','accepted',undefined],['L9','elaborates','accepted',undefined],['L12','refused','refused','construct'],['L15','refused','refused','construct']]);
+  const mutate=(change,pattern)=>{const m=structuredClone(f.manifest);change(m.inputs[4].constructCorrespondence,m.inputs[4]);assert.throws(()=>f.check(m),pattern);};
+  const at=(c,id)=>c.constructs.find(row=>row.id===id);
+  // Omitted, duplicated or invented constructs.
+  mutate(c=>{c.constructs.pop();},/Every Solidity block of the input needs exactly one construct/);
+  mutate(c=>{c.constructs.splice(c.constructs.indexOf(at(c,'L9')),1);},/Every Solidity block of the input needs exactly one construct/);
+  mutate(c=>{c.constructs.push(structuredClone(c.constructs[0]));},/Duplicate construct/);
+  // Text, position, contract and original outcome come from the input.
+  mutate(c=>{at(c,'L9').text='n = 2;';},/verbatim input span/);
+  mutate(c=>{at(c,'L9').start.character++;},/verbatim input span/);
+  mutate(c=>{at(c,'L9').contract='Other';},/Construct L9 contract/);
+  mutate(c=>{at(c,'L12').original={outcome:'elaborates'};},/must record the original outcome/);
+  mutate(c=>{at(c,'L12').original.message='error: something else';},/must record the original outcome/);
+  mutate(c=>{at(c,'L3').original={outcome:'refused',message:'error: invented'};},/must record the original outcome/);
+  // Members tile their block: none dropped, none reaching past it into Lean text.
+  mutate(c=>{c.constructs.splice(c.constructs.indexOf(at(c,'L3.4')),1);},/Members must tile L3 in order/);
+  mutate(c=>{c.constructs.splice(c.constructs.indexOf(at(c,'L3.5')),1);},/Members must cover all of L3/);
+  mutate(c=>{const m=at(c,'L3.5');m.end={line:7,character:35};m.text=constructSource.split('\n').slice(4,7).join('\n').trimStart();},/Member must lie inside L3/);
+  mutate(c=>{const m=at(c,'L3.4');m.start=structuredClone(at(c,'L3.3').start);m.text='uint n;\n  Pair pair;';},/Member must lie inside L3/);
+  mutate(c=>{at(c,'L3.4').original={outcome:'refused',message:'error: x'};},/Member shares its block outcome/);
+  // Spans and fixture assignment.
+  mutate(c=>{at(c,'L9').fixtureSpan.byteOffset++;},/Stale fixture span/);
+  mutate(c=>{at(c,'L12').fixture='fixtures/Syn.sol';},/occur once in its fixture/);
+  mutate(c=>{at(c,'L15').fixture='fixtures/Syn/Missing.sol';},/Construct fixture is not declared/);
+  // Refusals: exact expected errors inside input text of the pinned construct.
+  mutate(c=>{c.fixtures[3].frontend={outcome:'refused',errors:[]};},/Frontend refusal needs its expected errors/);
+  mutate(c=>{c.fixtures[3].frontend.errors[0].byteOffset=0;},/not in the envelope/);
+  mutate(c=>{c.fixtures[3].frontend.errors[0].byteOffset=at(c,'L3.3').fixtureSpan.byteOffset;c.fixtures[3].frontend.errors[0].byteLength=1;},/not itself a pinned refusal/);
+  mutate(c=>{c.fixtures[0].frontend={outcome:'refused',errors:c.fixtures[3].frontend.errors};},/The workload fixture must be accepted by the frontend/);
+  mutate(c=>{c.fixtures[3].frontend.claimed=true;},/Frontend refusal unknown field/);
+  // The workload must be a declared, accepted construct fixture of this input.
+  mutate((c,e)=>{e.fixture='fixtures/Syn/Line3.sol';e.fixtureSha256=c.fixtures[1].sha256;},/Construct fixture must be the workload or lie in its directory/);
+  mutate((c,e)=>{e.kind='unresolved';e.openQuestion='DP3-Q9-SYNTAX';},/must not invent a physical workload/);
+  mutate(c=>{c.fixtures[4].path='fixtures/Other/Line15.sol';},/lie in its directory/);
+  // Offline, a recorded outcome is only a claim; the compiler test pins the committed ones.
+  {const m=structuredClone(f.manifest);m.inputs[4].constructCorrespondence.fixtures[3].frontend={outcome:'accepted'};
+    assert.deepEqual(f.check(m).constructs.find(c=>c.id==='L12'),{input:constructInput,id:'L12',original:'refused',frontend:'accepted',fixture:'fixtures/Syn/Line12.sol'});}
+});
+test('construct context is derived and the workload cannot shed or absorb constructs',t=>{
+  const accepted={outcome:'accepted'};
+  const pairError=(table,file,row)=>{const fx=table.fixtures.find(x=>x.path===file),r=table.constructs.find(x=>x.id===row),header=constructFixtureHeader(constructInput,'0'.repeat(40));
+    const span=renderConstructFixture(header,fx.contracts,Object.fromEntries(table.constructs.map(x=>[x.id,x]))).spans.find(s=>s.row===row);
+    fx.frontend={outcome:'refused',errors:[{type:'DeclarationError',errorCode:'7920',message:'Identifier not found or not unique.',byteOffset:span.byteOffset+r.text.indexOf('Pair'),byteLength:4}]};};
+  const keep=table=>table.fixtures.filter(x=>!['fixtures/Syn.sol','fixtures/Syn/Line12.sol'].includes(x.path)).map(x=>[x.path,x.contracts,x.frontend,[x.contracts[0].rows.at(-1)]]);
+  // An accepted statement block cannot be pushed out of the workload behind refused context it never reaches.
+  {const f=fixture(t,true),table=f.constructs.constructCorrespondence,rest=keep(table);
+    relayout(f,table,[['fixtures/Syn.sol',[{name:'Ok',rows:['L3.3','L3.5']}],accepted,['L3.3','L3.5']],['fixtures/Syn/Line9.sol',[{name:'Ok',rows:['L3.3','L3.4','L9']}],accepted,['L9']],
+      ['fixtures/Syn/Line12.sol',[{name:'Ok',rows:['L3.3','L12']}],table.fixtures[3].frontend,['L12']],...rest]);
+    pairError(table,'fixtures/Syn/Line9.sol','L3.4');
+    assert.throws(()=>f.check(),/A construct fixture is its construct after its derived context/);}
+  // Nor may a refusal drop the context its construct reaches.
+  {const f=fixture(t,true),table=f.constructs.constructCorrespondence,rest=keep(table);
+    relayout(f,table,[['fixtures/Syn.sol',[{name:'Ok',rows:['L3.3','L3.5','L9']}],accepted,['L3.3','L3.5','L9']],
+      ['fixtures/Syn/Line12.sol',[{name:'Ok',rows:['L12']}],table.fixtures[3].frontend,['L12']],...rest]);
+    table.fixtures[1].frontend.errors[0].byteOffset=table.constructs.find(r=>r.id==='L12').fixtureSpan.byteOffset;
+    assert.throws(()=>f.check(),/A construct fixture is its construct after its derived context/);}
+  // An accepted construct needs its context beside it.
+  {const f=fixture(t,true),table=f.constructs.constructCorrespondence,rest=keep(table);
+    relayout(f,table,[['fixtures/Syn.sol',[{name:'Ok',rows:['L3.5','L9']}],accepted,['L3.5','L9']],['fixtures/Syn/Line3Member3.sol',[{name:'Ok',rows:['L3.3']}],accepted,['L3.3']],
+      ['fixtures/Syn/Line12.sol',[{name:'Ok',rows:['L3.3','L12']}],table.fixtures[3].frontend,['L12']],...rest]);
+    assert.throws(()=>f.check(),/Construct L3\.5 lacks its context L3\.3/);}
+  // An accepted construct the original elaborates belongs in the workload.
+  {const f=fixture(t,true),table=f.constructs.constructCorrespondence,rest=keep(table);
+    relayout(f,table,[['fixtures/Syn.sol',[{name:'Ok',rows:['L3.3','L3.5']}],accepted,['L3.3','L3.5']],['fixtures/Syn/Line9.sol',[{name:'Ok',rows:['L3.3','L9']}],accepted,['L9']],
+      ['fixtures/Syn/Line12.sol',[{name:'Ok',rows:['L3.3','L12']}],table.fixtures[3].frontend,['L12']],...rest]);
+    assert.throws(()=>f.check(),/A construct the original elaborates and the frontend accepts belongs in the workload/);}
+  // An originally refused construct cannot be folded into the workload, even with regenerated bytes.
+  {const f=fixture(t,true),table=f.constructs.constructCorrespondence,rest=keep(table);
+    fs.unlinkSync(path.join(f.perf,'fixtures/Syn/Line12.sol'));
+    relayout(f,table,[['fixtures/Syn.sol',[{name:'Ok',rows:['L3.3','L3.5','L9','L12']}],accepted,['L3.3','L3.5','L9','L12']],...rest]);
+    assert.throws(()=>f.check(),/An originally refused construct keeps its own fixture: L12/);}
+});
+test('construct fixtures admit no text beyond input spans and no undeclared file',t=>{
+  const f=fixture(t,true),table=f.constructs.constructCorrespondence;
+  // Adding a visibility, a declaration or any other byte breaks regeneration even with a refreshed digest.
+  const file=table.fixtures[0].path,bytes=fs.readFileSync(path.join(f.perf,file),'utf8');
+  const edited=bytes.replace('uint n;','uint n; uint invented;');assert.notEqual(edited,bytes);
+  f.write(f.perf,file,edited);assert.throws(()=>f.check(),/Fixture changed/);
+  table.fixtures[0].sha256=sha256(edited);f.constructs.fixtureSha256=sha256(edited);assert.throws(()=>f.check(),/exactly its input spans/);
+  f.write(f.perf,file,bytes);table.fixtures[0].sha256=sha256(bytes);f.constructs.fixtureSha256=sha256(bytes);f.check();
+  f.write(f.perf,'fixtures/Syn/Extra.sol','contract Extra {}');assert.throws(()=>f.check(),/exactly match declared workload/);
+  fs.unlinkSync(path.join(f.perf,'fixtures/Syn/Extra.sol'));
+  // A refusal fixture cannot double as another input's workload.
+  const m=structuredClone(f.manifest);m.inputs[0].fixture=table.fixtures[1].path;m.inputs[0].fixtureSha256=table.fixtures[1].sha256;
+  assert.throws(()=>f.check(m),/another input's workload/);
+});
+test('Solidity blocks are found outside Lean comments with their contract and original outcome',()=>{
+  const blocks=solidityBlocks(constructSource);
+  assert.deepEqual(blocks.map(b=>[b.start.line,b.form,blockContract(constructSource,b),originalOutcome(constructSource,b.opener).outcome]),
+    [[3,'contract','Ok','elaborates'],[9,'statements','Ok','elaborates'],[12,'statements','Ok','refused'],[15,'contract','Line15','refused']]);
+  assert.equal(blocks[0].text,'uint n;\n  Pair pair;\n  function get() public view returns (uint) { return n; }');
+  assert.deepEqual(solidityBlocks('/- sol{ a; } /- contract!{ b } -/ -/ def x := 1'),[]);
+  // A line comment hides neither a later block nor a comment opener's text.
+  assert.deepEqual(solidityBlocks('-- see /-\nexample : sol{ a; } = y').map(b=>b.text),['a;']);
+  assert.deepEqual(solidityBlocks('example : sol[C]{ f("}"); } = y').map(b=>[b.target,b.text]),[['C','f("}");']]);
+  assert.throws(()=>solidityBlocks('sol{ a; '),/Unbalanced Solidity block/);
+  // Refused means an attached #guard_msgs docstring pinning an error, in any of its messages.
+  const outcome=source=>originalOutcome(source,source.indexOf('sol{')).outcome;
+  assert.equal(outcome('/--\ninfo: x\n---\nerror: y\n-/\n#guard_msgs in #check sol{ a; }'),'refused');
+  assert.equal(outcome('/-- error: y -/\nexample : sol{ a; } = z'),'elaborates');
+  assert.equal(outcome('/-- error: y -/\n#guard_msgs in #check 1\n\nexample : sol{ a; } = z'),'elaborates');
+  assert.equal(outcome('/--\ninfo: y\n-/\n#guard_msgs in #eval sol{ a; }'),'elaborates');
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
