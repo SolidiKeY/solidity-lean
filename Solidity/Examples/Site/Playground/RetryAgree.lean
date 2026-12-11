@@ -39,6 +39,7 @@ example : unrollLoops (unrollLoops sample) = unrollLoops sample := rfl
 /-- A body without loops is unchanged, so its two obligations are one
 (`obligationsAgree_of_fixed`). -/
 example : unrollLoops [.ret none, .block [.brk]] = [.ret none, .block [.brk]] := rfl
+example := @obligationsAgree_of_fixed
 
 /-- Control: the sample is changed, so `obligationsAgree_of_fixed` does not
 cover it. -/

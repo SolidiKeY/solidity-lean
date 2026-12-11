@@ -17,12 +17,22 @@ premise (b): a retry capture's obligation and its first evaluation's agree on
   `ObligationsAgree`, a statement about the obligation builder alone (one
   decoded declaration, its body against `unrollLoops` of its body).
 
-`ObligationsAgree` itself is not proved, and cannot be while the builder calls
-kernel-opaque functions on the two bodies: `Solidity.elabStmtP`
-(`Syntax/Elab/Stmt.lean`, a `partial def`, reached through `elabProgAtS.go`) and
-`Solidity.Frontend.hasLoopReturn` (`Frontend/Import.lean`, a `partial def`,
-reached through `lowerBodyLoops`). `obligationsAgree_of_fixed` is the part that
-needs neither: a body `unrollLoops` leaves unchanged. -/
+`ObligationsAgree` itself is not proved. The builder runs kernel-opaque
+`partial def`s on the two bodies, so their results cannot be related:
+
+* `Solidity.elabStmtP` (`Syntax/Elab/Stmt.lean`), on the plain path through
+  `elabProgAtS.go` and on the specified path through `specObligation`'s
+  `elabStmtsP` (with the partial `elabCallRet`). Its defining equation exists
+  only under the open goal `Solidity.Goals.elabKernelTotal`;
+* `Solidity.Frontend.hasLoopReturn` (`Frontend/Import.lean`), on the plain path
+  through `lowerBodyLoops`; no equation of it exists.
+
+Two more facts a later proof has to meet: `lowerLoop` lowers an unannotated
+`while` with an effectful condition differently from an annotated one, and
+`elabProgAtS.go` seeds fresh names from `RawStmt.namesList`, which reads
+annotation expressions. So the two programs are not equal up to annotations
+alone. `obligationsAgree_of_fixed` is the part that needs none of this: a body
+`unrollLoops` leaves unchanged. -/
 
 namespace Solidity.Site.Playground.RetryAgreeProof
 
@@ -47,9 +57,6 @@ theorem unrollLoops_eq_map (ss : List RawStmt) :
     rw [unrollLoops, List.map_cons, ← ih]
     congr 1
     cases s <;> rfl
-
-theorem unrollLoops_length (ss : List RawStmt) : (unrollLoops ss).length = ss.length := by
-  rw [unrollLoops_eq_map, List.length_map]
 
 /-! ## What a capture is built from -/
 
