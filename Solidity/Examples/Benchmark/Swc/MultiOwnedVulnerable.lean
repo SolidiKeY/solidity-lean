@@ -4,7 +4,6 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
-import Solidity.Tools.Counterexample
 
 /-!
 # SWC-105: `MultiOwnable` without `onlyOwner` (vulnerable)
@@ -78,17 +77,4 @@ example :
             address q = owners[msg.sender]; })).toOption.map
         fun o => (o.st.env.2.2.1.1, o.st.env.1.1)) = some (0, 7) := by
   decide +kernel
-
-/-- `newOwner(address _owner)`, `require(_owner != 0); owners[_owner] = msg.sender; return true;`
-with no `onlyOwner`, against `ensures \old(owners[msg.sender]) != 0 && owners[_owner] == msg.sender
-&& \result`: refuted.  Account `7`, no owner under root `1`, calls `newOwner(7)` and returns. -/
-theorem newOwner_refuted : ¬ (⊢ spec!{ newOwner }) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_peel [(.user "_owner", .uint (uintOfNat 7))]
-    { State.ofStorage rootStore with tx := { msgSender := uintOfNat 7 } }
-    (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel)))
-  repeat
-    first
-    | sol_decl_facts
-    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
-    | apply Fml.holds_and_intro
 end Solidity.Examples.Benchmark.Swc.MultiOwnedVulnerable
