@@ -228,7 +228,7 @@ test('scenario:testing-hierarchy-historical-rejection',async()=>{
    assert.equal(e.runs.length,0);assert.equal(e.proofs.length,0);
   }finally{await e.api.dispose();}
  }
- // The validator itself: historical or malformed input yields no symbols, and never a filtered subset.
+ // The validator itself: historical input yields no symbols, and never a filtered subset.
  assert.equal(tree.currentSymbols(symbols().map(s=>({...s,detail:'Outdated: x'})),TEXT),null);
  assert.deepEqual(tree.currentSymbols(symbols().map(s=>({...s,detail:'not outdated: x'})),TEXT).length,2);
  // A later current reply replaces the fallback grouping.

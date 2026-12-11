@@ -132,6 +132,19 @@ test('scenario:testing-automatic-companion-idempotence',async()=>{
  }
 });
 
+test('scenario:testing-automatic-companion-idempotence: a status-side stop followed by a skip report is one outcome',async()=>{
+ for(const stop of ['stale','cancelled','skip','skipped','internal']){
+  const e=setup();try{
+   await listed(e);progress(e,e.doc);progress(e,e.doc,stop);
+   assert.deepEqual(names(e.runs[0]),['started','skipped','end'],stop);
+   e.service.emit('report',packet(e.doc,[{...row(e.doc),status:'skip'}]));
+   assert.equal(e.runs.length,1,stop);assert.equal(leaves(fileItem(e))[0].description,'skip');
+   // A different kind of outcome afterwards is still reported.
+   e.service.emit('report',packet(e.doc));assert.deepEqual(names(e.runs[1]),['passed','end'],stop);
+  }finally{await e.api.dispose();}
+ }
+});
+
 test('scenario:testing-automatic-manual-overlap',async()=>{
  let release;
  const e=fixture(args=>args.listing?{results:[{...row(args.document),status:'ready'}],errors:[]}:new Promise(resolve=>{release=()=>resolve({results:[row(args.document)],errors:[]});}));try{
@@ -440,9 +453,9 @@ test('scenario:testing-automatic-duration',async()=>{
   progress(e,e.doc);e.service.emit('report',packet(e.doc,[{...row(e.doc),elapsedMs:123}]));
   assert.equal(of(e.runs[0],'passed')[0][2],123);
   // No reported time: the span since the explicit per-function "running" notification.
-  progress(e,e.doc,'queued');progress(e,e.doc);await new Promise(resolve=>setTimeout(resolve,5));
+  progress(e,e.doc,'queued');const before=performance.now();progress(e,e.doc);await new Promise(resolve=>setTimeout(resolve,5));
   e.service.emit('report',packet(e.doc));
-  const observed=of(e.runs[1],'passed')[0][2];assert.equal(typeof observed,'number');assert.ok(observed>=4&&observed<60000,String(observed));
+  const observed=of(e.runs[1],'passed')[0][2],bound=performance.now()-before;assert.equal(typeof observed,'number');assert.ok(observed>=4&&observed<=bound,observed+' is a span within '+bound);
   // Neither: no duration at all, rather than queue time or zero.
   progress(e,e.doc,'queued');e.service.emit('report',packet(e.doc,[{...row(e.doc),status:'pending'}]));
   assert.deepEqual(names(e.runs[2]),['enqueued','failed','end']);assert.equal(of(e.runs[2],'failed')[0][3],undefined);
@@ -451,12 +464,13 @@ test('scenario:testing-automatic-duration',async()=>{
   // Values that are not a time are never handed to the Testing API.
   for(const [index,bad]of [-5,Number.NaN,Number.POSITIVE_INFINITY,'12',null,{},true].entries()){
    e.service.emit('report',{...packet(e.doc,[{...row(e.doc),status:'error',reason:'r'+index}]),report:{results:[{...row(e.doc),status:'error',reason:'r'+index,elapsedMs:bad}],errors:[]}});
+   assert.equal(e.runs.length,5+index,'each distinct outcome opens its own run');
    const call=of(e.runs.at(-1),'errored')[0];assert.equal(call[3],undefined,'not a duration: '+String(bad));
   }
   // An invalid reported time falls back to the observed running span.
-  progress(e,e.doc,'queued');progress(e,e.doc);
+  progress(e,e.doc,'queued');const start=performance.now();progress(e,e.doc);
   e.service.emit('report',{...packet(e.doc),report:{results:[{...row(e.doc),elapsedMs:-1}],errors:[]}});
-  const fallback=of(e.runs.at(-1),'passed')[0][2];assert.equal(typeof fallback,'number');assert.ok(fallback>=0);
+  const fallback=of(e.runs.at(-1),'passed')[0][2];assert.equal(typeof fallback,'number');assert.ok(fallback>=0&&fallback<=performance.now()-start);
   wellFormed(e);
  }finally{await e.api.dispose();}
 });
