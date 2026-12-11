@@ -6,9 +6,14 @@ import Solidity.Frontend.Problems
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
-H5711. These components do not admit a source or override its ordinary skip.
-The producer must still validate the complete frozen source/capture identity,
-construct the unchanged call and domain, and prove snapshot preservation.
+H5711, and its fixed declaration API (`declareAdditionalConstructorInitializationV1`,
+`solc_import_additional_constructor_v1`). Nothing overrides the ordinary skip:
+the declaration reads the actual importer capture, checks the frozen source,
+contract and declaration identity and the still-skipped ordinary row, and only
+then declares the reconstructed formula. The selected ERC20 call is refused today
+by the source elaborator's whole-reference check on its narrow string parameters
+(docs/benchmarks/u01-constructor-shape-proposal.md); the producer still binds the
+compiler, compilation and fixture identity outside Lean.
 -/
 
 namespace Solidity.Frontend.AdditionalConstructorInitializationV1
@@ -321,5 +326,73 @@ def reconstructFormula (C : Contract) (f : SolcFun) : Except String (Fml C []) :
   let layout ← checkedLayout C
   let ⟨_, program⟩ ← reconstructCall C f
   checkedFormula layout.down program f inputContext
+
+/-- The frozen selected input: `real-world/ERC20.sol`, contract `ERC20`. -/
+def sourceSha256 : String := "4c4ec559d94bbe6bc02900964a074496f37e2c0b8f5bb49a4f632140658cba0c"
+
+open Lean Elab Command Meta in
+/-- The fixed H5711 declaration API. It reads the actual capture of the import
+`N`, checks the frozen source, contract and declaration identity, checks that the
+ordinary constructor row stays skipped and unexported, evaluates the imported
+constant `N` and reconstructs the unchanged call (`reconstructFormula`). Only
+then it declares `declaration : Fml N []` (kernel-checked quotation) and
+`declaration.fixtureSha256V1`, the SHA-256 of the captured fixture bytes, for the
+producer's compiler/compilation/fixture binding. Any mismatch or refusal throws
+and declares nothing; no ordinary row, report or problem table is touched. -/
+def declareAdditionalConstructorInitializationV1 (N : Lean.Name) (sourceId : Int)
+    (declaration : Lean.Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let digestName := declaration ++ `fixtureSha256V1
+  if env.contains declaration || env.contains digestName then
+    throwError "U01 constructor declaration {declaration} already exists"
+  let some capture ← importedNormalizationCaptureV1? N
+    | throwError "U01 constructor requires the actual normalization capture of {N}"
+  unless capture.context.name == "ERC20" &&
+      capture.context.provenance.sourceSha256 == sourceSha256 do
+    throwError "U01 constructor frozen source identity mismatch"
+  let some f := capture.result.1.ctor | throwError "U01 captured constructor is missing"
+  unless 0 ≤ sourceId && f.sourceId == sourceId do
+    throwError "U01 constructor source declaration mismatch"
+  let some row := (← reportRows N).find? (·.name == "constructor")
+    | throwError "U01 ordinary constructor row is missing"
+  unless row.status == .skipped && row.tag == .skip && row.sourceId == sourceId do
+    throwError "U01 ordinary constructor row is not the skipped original"
+  if env.contains (N ++ `constructor) then
+    throwError "U01 ordinary constructor must not be exported"
+  let C ← liftTermElabM <| unsafe evalExpr Contract (mkConst ``Contract) (mkConst N)
+  let φ ← match reconstructFormula C f with
+    | .ok φ => pure φ
+    | .error e => throwError "U01 constructor reconstruction refused: {e}"
+  let digest := Hashes.sha256Nat (capture.bytes.data.toList.map UInt8.toNat)
+  liftCoreM do
+    U01Telemetry.withKernel <| addDecl <| .defnDecl {
+      name := declaration, levelParams := [], type := mkApp2 (mkConst ``Fml) (mkConst N) (ctxE []),
+      value := Fml.quote (mkConst N) φ, hints := .abbrev, safety := .safe }
+    addDecl <| .defnDecl {
+      name := digestName, levelParams := [], type := mkConst ``Nat, value := toExpr digest,
+      hints := .abbrev, safety := .safe }
+
+/-- `solc_import_additional_constructor_v1 "f.ast.json" hash H as N source ID declaring D`:
+request the capture, run the ordinary `solc_import` unchanged, check the fixture
+bytes did not change, then `declareAdditionalConstructorInitializationV1 N ID D`. -/
+syntax (name := solcImportAdditionalConstructorV1)
+  "solc_import_additional_constructor_v1 " str " hash " num " as " ident
+  " source " num " declaring " ident : command
+
+open Lean Elab Command in
+@[command_elab solcImportAdditionalConstructorV1]
+def elabSolcImportAdditionalConstructorV1 : CommandElab := fun stx => do
+  let path : TSyntax `str := ⟨stx[1]⟩
+  let fixtureHash : TSyntax `num := ⟨stx[3]⟩
+  let N : TSyntax `ident := ⟨stx[5]⟩
+  let input := ((System.FilePath.mk (← getFileName)).parent.getD ".") / path.getString
+  let before ← IO.FS.readBinFile input
+  requestImportNormalizationV1 N.getId
+  elabCommand (← `(solc_import $path hash $fixtureHash as $N))
+  let some capture ← importedNormalizationCaptureV1? N.getId
+    | throwError "U01 constructor requires the actual normalization capture of {N.getId}"
+  unless capture.bytes == before && before == (← IO.FS.readBinFile input) do
+    throwError "U01 constructor fixture changed during import"
+  declareAdditionalConstructorInitializationV1 N.getId stx[7].isNatLit?.get! stx[9].getId
 
 end Solidity.Frontend.AdditionalConstructorInitializationV1

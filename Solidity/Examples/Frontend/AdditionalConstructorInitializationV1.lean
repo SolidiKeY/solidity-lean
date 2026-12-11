@@ -194,4 +194,30 @@ example : (reconstructFormula { constructorControl with
     ctor := constructorControl.ctor.map fun d => { d with paramLocs := [] } }
     inputMetadata).isOk = false := rfl
 
+-- The declaration path on the synthetic control: the reconstructed formula,
+-- quoted as `declareAdditionalConstructorInitializationV1` quotes it, is accepted
+-- by the kernel. A control of the quotation only, not an admitted member.
+open Lean in
+run_cmd do
+  let C ← Elab.Command.liftTermElabM <| unsafe Meta.evalExpr Contract (mkConst ``Contract)
+    (mkConst ``constructorControl)
+  let .ok φ := reconstructFormula C inputMetadata | throwError "refused"
+  Elab.Command.liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx `U01QuoteControl.u01 []
+    (mkApp2 (mkConst ``Fml) (mkConst ``constructorControl) (ctxE []))
+    (Fml.quote (mkConst ``constructorControl) φ) .abbrev .safe []
+
+-- Refused declaration controls. An ordinary import with its own explicit
+-- constructor is captured but is not the frozen ERC20 source: nothing is declared.
+/-- error: U01 constructor frozen source identity mismatch -/
+#guard_msgs in
+solc_import_additional_constructor_v1 "../../../tests/solc/Counter.ast.json"
+  hash 0x2d54a4ea32c96108 as U01CounterControl.Counter source 0 declaring U01CounterControl.u01
+run_cmd do
+  if (← Lean.getEnv).contains `U01CounterControl.u01 then throwError "declared"
+-- An import without the requested capture is refused before any identity check.
+solc_import "../../../tests/solc/Counter.ast.json" hash 0x2d54a4ea32c96108 as U01PlainControl.Counter
+/-- error: U01 constructor requires the actual normalization capture of U01PlainControl.Counter -/
+#guard_msgs in
+run_cmd declareAdditionalConstructorInitializationV1 `U01PlainControl.Counter 0 `U01PlainControl.u01
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
