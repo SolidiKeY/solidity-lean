@@ -27,7 +27,9 @@ test('every parameter label is its own text inside the signature label',()=>{
 });
 test('unresolved overloads keep every candidate and activate the first that accepts the argument',()=>{
   const draft=members.text.replace('return this.add(first, size)','return add(first, size, ');
-  // The edited text has no compiler output yet: names resolve against the last index.
+  // language-services only: a caller that supplies an index for text the compiler
+  // has not resolved. The server drops its index on every edit, so today it
+  // answers null for such a draft (asserted in the service test below).
   const at=support.point(draft,'return add(first, size, '),value=language.signatureHelp(draft,at,{...analysis,nodes:[]});
   assert.deepEqual(value.signatures.map(signature=>signature.label),[two.label,three.label]);assert.equal(value.activeSignature,1);assert.equal(value.activeParameter,2);
   const first=language.signatureHelp(draft,support.point(draft,'return add('),{...analysis,nodes:[]});assert.equal(first.activeSignature,0);assert.equal(first.activeParameter,0);
@@ -45,7 +47,9 @@ test('the service answers signature help from the current document index',async(
   try{
     const doc=s.open('members'),value=await s.service.language('textDocument/signatureHelp',{textDocument:{uri:doc.uri,version:1},position:after('this.add(first, ')});
     assert.deepEqual(value,{signatures:[two],activeSignature:0,activeParameter:1});
-    await assert.rejects(s.service.language('textDocument/signatureHelp',{textDocument:{uri:doc.uri,version:2},position:after('this.add(')}),error=>error.code===-32801);
+    const draft=members.text.replace('return this.add(first, size)','return add(first, size, ');s.service.change({textDocument:{uri:doc.uri,version:2},contentChanges:[{text:draft}]});clearTimeout(doc.timer);
+    assert.equal(await s.service.language('textDocument/signatureHelp',{textDocument:{uri:doc.uri,version:2},position:support.point(draft,'return add(first, size, ')}),null,'no index for text that does not compile, so no signature');
+    await assert.rejects(s.service.language('textDocument/signatureHelp',{textDocument:{uri:doc.uri,version:3},position:after('this.add(')}),error=>error.code===-32801);
   }finally{s.dispose();}
 });
 test('the production stdio server answers signature help on the pinned compiler',{timeout:120000},async t=>{

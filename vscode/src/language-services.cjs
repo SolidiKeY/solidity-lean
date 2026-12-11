@@ -121,7 +121,8 @@ function fallbackMembers(text,point){
   else{
     const receiver=match[1].replace(/\$/g,'\\$');
     const declarations=[...before.slice(0,match.index).matchAll(new RegExp('([A-Za-z_$][\\w$]*(?:\\s*\\[\\s*\\])?)(?:\\s+(storage|memory|calldata))?\\s+'+receiver+'(?![\\w$])','g'))];
-    const declaration=declarations.at(-1);
+    // `return x`, `delete x` or `emit x` is a statement on x, not its declaration.
+    const declaration=declarations.filter(d=>!['return','delete','emit','else','new','is','using','import','as','from','returns','do'].includes(d[1])).at(-1);
     if(!declaration&&!scopes.some(s=>s.name===match[1])){const globals=globalReceiver(before,match);if(globals)return globals;}
     if(declaration){
       type=declaration[1].replace(/\s+/g,'');

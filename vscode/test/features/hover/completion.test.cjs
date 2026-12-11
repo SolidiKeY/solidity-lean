@@ -48,6 +48,8 @@ test('global objects complete their members unless a declaration shadows the nam
   assert.deepEqual(labels('function f() { block.t|'),['timestamp']);assert.deepEqual(labels('function f() { tx.|'),['origin','gasprice']);
   assert.deepEqual(labels('function f() { abi.encodeW|'),['encodeWithSelector','encodeWithSignature']);
   assert.deepEqual(query('function f() { abi.decode|').items,[{label:'decode',kind:3,detail:undefined}]);assert.deepEqual(query('function f() { msg.val|').items,[{label:'value',kind:6,detail:'uint256'}]);
+  for(const earlier of ['return block.number; } function g() public view { uint t = ','if (true) return block.number; uint t = ','delete block; uint t = '])assert.deepEqual(labels('contract C { function f() public view returns (uint) { '+earlier+'block.|'),['number','timestamp','chainid','coinbase','basefee','blobbasefee','prevrandao','gaslimit'],earlier);
+  assert.deepEqual(labels('uint[] items; function f() { return items; } function g() { items.|'),['length','push','pop'],'a statement on a name does not hide its declaration');
   assert.deepEqual(labels('x.msg.|'),[],'a member named msg is not the global');assert.deepEqual(labels('uint[] msg; msg.|'),['length','push','pop'],'a declaration shadows the global');
   assert.deepEqual(labels('struct msg { uint mine; } msg.|'),[],'a type named msg is not the global either');assert.deepEqual(labels('message.|'),[]);
 });
@@ -117,7 +119,7 @@ test('the production stdio server completes members and attributes on the pinned
   assert.deepEqual(await complete('mode = Mode.On','Mode'),['Off','On']);
   const edited=members.text.replace('uint256 funds = owner.balance;','uint256 funds = owner.balance; owner.');server.change(doc,edited);
   const incomplete=await server.request('textDocument/completion',{textDocument:{uri:doc.uri,version:doc.version},position:support.point(edited,'owner.balance; owner.')});
-  assert.ok(Array.isArray(incomplete.items),'an incomplete member access still answers');
+  assert.deepEqual(incomplete.items.map(item=>item.label),[],'text that does not compile has no compiler type; the textual fallback knows no address members');
   const attribute=members.text.replace('  /// @notice Sum two values.','  /// @custom:key \n  /// @notice Sum two values.');server.change(doc,attribute);
   const clauses=await server.request('textDocument/completion',{textDocument:{uri:doc.uri,version:doc.version},position:support.point(attribute,'/// @custom:key ')});
   assert.deepEqual(clauses.items.map(item=>item.label),directives);
