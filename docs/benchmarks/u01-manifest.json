@@ -1,0 +1,646 @@
+{
+ "kind": "u01-suite-manifest",
+ "version": 1,
+ "approval": {
+  "decision": "H4585",
+  "proposal": {
+   "path": "docs/benchmarks/u01-proposal.json",
+   "sha256": "b8f4392694b87a0bcf4183228e5028d4727a956fc087c315a8c1c92c8b91433f",
+   "approvalDecision": "H4585"
+  },
+  "note": "docs/benchmarks/u01-proposal.json keeps its historical pending metadata; it does not supersede H4585."
+ },
+ "accepted": false,
+ "admission": "not-run",
+ "verification": "not-run",
+ "baseline": "not-measured",
+ "builder": {
+  "path": "scripts/bench/build-u01-manifest.mjs",
+  "sha256": "c7bff6dbad9466f2a19a4e21a3fbbad0627abe12d3f0d78f429fd3a480d5b2a4",
+  "command": "node scripts/bench/build-u01-manifest.mjs --snapshot-dir DIR --soljson-dir DIR --out FILE"
+ },
+ "adapters": {
+  "upstream": {
+   "path": "scripts/solidity-upstream.mjs",
+   "sha256": "3e72044a71fea75b81dd6f0027f1f8edfab6e12f4ba27b7c34a76843e4af0154"
+  },
+  "velvet": {
+   "path": "scripts/testsuite-performance.mjs",
+   "sha256": "704ea0504eacff6672908c1ef4903b602ab6f9f9528167f5655bd24f5a751129"
+  }
+ },
+ "oracles": [
+  {
+   "path": "tests/solkey/expected.tsv",
+   "sha256": "1e03f5e2c96ffe742a0792b96845234a5c529b96b05c7648c067fdd5fbefdf41",
+   "group": "testsuite"
+  }
+ ],
+ "compilers": [
+  {
+   "version": "0.8.34+commit.80d5c536.Emscripten.clang",
+   "file": "soljson-v0.8.34+commit.80d5c536.js",
+   "sha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8"
+  },
+  {
+   "version": "0.8.38+commit.1835d247.Emscripten.clang",
+   "file": "soljson-v0.8.38+commit.1835d247.js",
+   "sha256": "6c74ffba0ea4cf9521e78b16052a98208770bb7677616de08ced239f4312d390"
+  }
+ ],
+ "routes": {
+  "solkey": {
+   "compiler": "0.8.34+commit.80d5c536.Emscripten.clang",
+   "invocation": "runSolidityTests (scripts/test-solidity.mjs) per declaration with contract and function; TestSuite with renaming {Triple:FixedTriple} as scripts/test-solidity.test.mjs; archive members from the verified upstream snapshot, generated Velvet sources from scripts/testsuite-performance.mjs",
+   "preamble": false
+  },
+  "upstream": {
+   "compiler": "0.8.38+commit.1835d247.Emscripten.clang",
+   "invocation": "node scripts/solidity-upstream.mjs (semantic stage: withPreamble, evmVersion osaka, fixture pipelines)",
+   "preamble": true
+  }
+ },
+ "modes": [
+  {
+   "id": "fast",
+   "verification": "native",
+   "trust": "native verdict, never a theorem"
+  },
+  {
+   "id": "certified",
+   "verification": "certified",
+   "trust": "kernel-checked theorem with transitive axiom audit"
+  }
+ ],
+ "selectionRule": "All source-declared functions, constructors, fallback and receive declarations in every selected contract, including internal/private functions; preserve refusal, skip, unsupported and failed rows. Compiler-generated getters are listed separately, never silently substituted for source functions. Overloads use source hash, contract, source declaration id and signature, not name alone.",
+ "groups": [
+  {
+   "id": "testsuite",
+   "path": "tests/migration/solkey/keyext.solidity.examples/TestSuite.sol",
+   "sha256": "12de663ea2bbe38e6be7254589e6e43d6c39be16716940da072279ae385db792",
+   "contracts": "all",
+   "declarations": "all"
+  },
+  {
+   "id": "upstream-semantic",
+   "archive": "tests/upstream/solidity-0.8.38.tar.gz",
+   "archiveSha256": "9200f2a26b08be5b77faf877c44f5cfbf5ea95f1bccc45dae559d2fbc7cefb2d",
+   "snapshot": "tests/upstream/snapshot.json",
+   "snapshotSha256": "8aa1a5fb5fc7c3527a7328f0dca786e52dd3bb8360e3f1dfbb9fb8d754041095",
+   "upstreamCommit": "1835d247de183f23e7b0e2bc4a50732af525b77c",
+   "memberPrefix": "test/libsolidity/semanticTests/",
+   "memberSuffix": ".sol",
+   "memberCount": 1701,
+   "contracts": "all",
+   "declarations": "all",
+   "sourceHandling": "Use existing upstream fixture parser for multi-source cases and compiler directives; preserve every source unit and oracle. No regex rewriting, reduced corpus or new benchmark-only semantics."
+  },
+  {
+   "id": "velvet",
+   "path": "Bridge/SolidityVelvet/TestSuite.lean",
+   "sha256": "a4c66b77ffbdc4337be20a8822f176a4b22d50a91247b159acd8024969c11f43",
+   "adapter": "scripts/testsuite-performance.mjs",
+   "adapterSha256": "704ea0504eacff6672908c1ef4903b602ab6f9f9528167f5655bd24f5a751129",
+   "adapterExport": "suiteSources",
+   "contracts": "all generated TestSuite contracts",
+   "declarations": "all returned workloads; retain generated source hashes and original function names"
+  },
+  {
+   "id": "typical-token",
+   "path": "tests/migration/solkey/keyext.solidity.examples/real-world/ERC20.sol",
+   "sha256": "4c4ec559d94bbe6bc02900964a074496f37e2c0b8f5bb49a4f632140658cba0c",
+   "contracts": [
+    "ERC20"
+   ],
+   "declarations": "all",
+   "admission": "not established; constructor has existing skip annotation; retain it as an unmet admission obligation, not an approved exclusion"
+  },
+  {
+   "id": "typical-vault",
+   "path": "tests/migration/solkey/keyext.solidity.examples/real-world/EtherStore.sol",
+   "sha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a",
+   "contracts": [
+    "EtherStore"
+   ],
+   "declarations": "all",
+   "admission": "not established",
+   "rationale": "Existing-owner deposit/withdraw custody example. Propose explicitly as the vault representative; not an ERC4626 vault. Preserve its reentrancy-sensitive call and documented default transfer semantics."
+  },
+  {
+   "id": "typical-multisig",
+   "archive": "tests/upstream/solidity-0.8.38.tar.gz",
+   "archiveSha256": "9200f2a26b08be5b77faf877c44f5cfbf5ea95f1bccc45dae559d2fbc7cefb2d",
+   "member": "test/compilationTests/MultiSigWallet/MultiSigWallet.sol",
+   "sha256": "d5ce08a676d880516be2462389134d9d8606dd56712790964ebbdd27275539f0",
+   "contracts": [
+    "MultiSigWallet"
+   ],
+   "declarations": "all",
+   "admission": "not established; legacy Solidity syntax and external calls may require owner fixes. Do not port, trim or replace the original without approval."
+  }
+ ],
+ "denominator": "every declaration row of every input, in each mode; inputs with unknown declarations are incomplete, never zero",
+ "complete": false,
+ "summary": {
+  "groups": {
+   "testsuite": {
+    "inputs": 1,
+    "inputsListed": 1,
+    "inputsWithUnknownDeclarations": 0,
+    "declarations": 619,
+    "auxiliary": 1,
+    "modes": {
+     "fast": {
+      "complete": 563,
+      "incomplete": 56
+     },
+     "certified": {
+      "complete": 563,
+      "incomplete": 56
+     }
+    }
+   },
+   "upstream-semantic": {
+    "inputs": 1701,
+    "inputsListed": 1691,
+    "inputsWithUnknownDeclarations": 10,
+    "declarations": 4330,
+    "auxiliary": 680,
+    "modes": {
+     "fast": {
+      "complete": 0,
+      "incomplete": 4330
+     },
+     "certified": {
+      "complete": 0,
+      "incomplete": 4330
+     }
+    }
+   },
+   "velvet": {
+    "inputs": 83,
+    "inputsListed": 83,
+    "inputsWithUnknownDeclarations": 0,
+    "declarations": 83,
+    "auxiliary": 0,
+    "modes": {
+     "fast": {
+      "complete": 83,
+      "incomplete": 0
+     },
+     "certified": {
+      "complete": 0,
+      "incomplete": 83
+     }
+    }
+   },
+   "typical-token": {
+    "inputs": 1,
+    "inputsListed": 1,
+    "inputsWithUnknownDeclarations": 0,
+    "declarations": 6,
+    "auxiliary": 6,
+    "modes": {
+     "fast": {
+      "complete": 0,
+      "incomplete": 6
+     },
+     "certified": {
+      "complete": 0,
+      "incomplete": 6
+     }
+    }
+   },
+   "typical-vault": {
+    "inputs": 1,
+    "inputsListed": 1,
+    "inputsWithUnknownDeclarations": 0,
+    "declarations": 2,
+    "auxiliary": 1,
+    "modes": {
+     "fast": {
+      "complete": 0,
+      "incomplete": 2
+     },
+     "certified": {
+      "complete": 0,
+      "incomplete": 2
+     }
+    }
+   },
+   "typical-multisig": {
+    "inputs": 1,
+    "inputsListed": 1,
+    "inputsWithUnknownDeclarations": 0,
+    "declarations": 17,
+    "auxiliary": 7,
+    "modes": {
+     "fast": {
+      "complete": 0,
+      "incomplete": 17
+     },
+     "certified": {
+      "complete": 0,
+      "incomplete": 17
+     }
+    }
+   }
+  },
+  "total": {
+   "inputs": 1788,
+   "declarations": 5057,
+   "inputsWithUnknownDeclarations": 10
+  }
+ },
+ "files": {
+  "index": "docs/benchmarks/u01-manifest.json",
+  "tables": [
+   {
+    "path": "docs/benchmarks/u01-manifest-testsuite.json",
+    "sha256": "677d72a647941e51aef1939e2a059cdced496399250593470ae0ecddec3589f3",
+    "bytes": 112677
+   },
+   {
+    "path": "docs/benchmarks/u01-manifest-velvet.json",
+    "sha256": "7605137f35cbe05563beef0bd10e99878068867eea614bef7fca8ae0dc416712",
+    "bytes": 97970
+   },
+   {
+    "path": "docs/benchmarks/u01-manifest-typical-token.json",
+    "sha256": "d5e27e5049038ec2b6329c1d6d064b592feefcebfb32a84cab4241c2af939e85",
+    "bytes": 4740
+   },
+   {
+    "path": "docs/benchmarks/u01-manifest-typical-vault.json",
+    "sha256": "7d768e3ce58a437c6b8040417f0f23d51d342491f78937c15313e72273cb0795",
+    "bytes": 2227
+   },
+   {
+    "path": "docs/benchmarks/u01-manifest-typical-multisig.json",
+    "sha256": "be97ec566cf643030b650ff214dcfa6e76b699a52fca9ab385940b0ddda9597a",
+    "bytes": 8021
+   }
+  ],
+  "bulk": {
+   "groups": [
+    "upstream-semantic"
+   ],
+   "regenerate": "node scripts/bench/build-u01-manifest.mjs --snapshot-dir DIR --soljson-dir DIR --out FILE --check",
+   "fullManifestSha256": "7a038d40909a7905329d681bdd619fc98a1139e3c4727ef383bc06c12b6cb08b",
+   "fullManifestBytes": 8419198
+  }
+ },
+ "groupDigests": {
+  "testsuite": "dee89ad9cd6979f6795600089c6dc9929effb811df1a89fea24c3d53c60d8a87",
+  "upstream-semantic": "65159edf89374e2bdadb359fb1686d226fbfea520d66adc3995ebdc38db8f566",
+  "velvet": "0fc578e9de35b23622e8f5147426925581bf518d487d9f05088e4609bf2959ca",
+  "typical-token": "32fc23b5e8abf4384961f379228a3880163fc7abc90d644253b5cb30a9b83691",
+  "typical-vault": "c40590e144ed22cce7dd5fecbc800b34d5f6623f8b9f0cb76d34f25e5685b620",
+  "typical-multisig": "2d513e4bed40e3bc40522480fc61ab24f9f93500b327c57260a39f007fac0fa4"
+ },
+ "incompleteReasons": {
+  "testsuite": {
+   "fast: no-existing-oracle-row (tests/solkey/expected.tsv)": 53,
+   "fast: internal-declaration-has-no-standalone-verdict": 53,
+   "fast: non-deployable-library": 2,
+   "certified: no-existing-oracle-row (tests/solkey/expected.tsv)": 53,
+   "certified: internal-declaration-has-no-standalone-verdict": 53,
+   "certified: non-deployable-library": 2,
+   "fast: existing-oracle-excluded-is-unmet-admission": 1,
+   "certified: existing-oracle-excluded-is-unmet-admission": 1,
+   "fast: existing-oracle-skip-is-unmet-admission": 2,
+   "certified: existing-oracle-skip-is-unmet-admission": 2
+  },
+  "upstream-semantic": {
+   "fast: frontend-verdict-oracle-not-established; fixture expectations are EVM vectors, a separate claim": 4330,
+   "certified: frontend-verdict-oracle-not-established; fixture expectations are EVM vectors, a separate claim": 4330,
+   "fast: internal-declaration-has-no-standalone-verdict": 411,
+   "certified: internal-declaration-has-no-standalone-verdict": 411,
+   "fast: non-deployable-library": 297,
+   "certified: non-deployable-library": 297,
+   "fast: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 69,
+   "certified: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 69,
+   "fast: declaration-without-body": 77,
+   "fast: non-deployable-interface": 63,
+   "certified: declaration-without-body": 77,
+   "certified: non-deployable-interface": 63,
+   "fast: non-deployable-abstract": 31,
+   "certified: non-deployable-abstract": 31
+  },
+  "velvet": {
+   "certified: certified-oracle-not-established; the existing Velvet oracle is native only": 83
+  },
+  "typical-token": {
+   "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 6,
+   "fast: existing-skip-annotation-is-unmet-admission": 1,
+   "fast: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1,
+   "certified: frontend-verdict-oracle-not-established; no existing oracle for this contract": 6,
+   "certified: existing-skip-annotation-is-unmet-admission": 1,
+   "certified: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1
+  },
+  "typical-vault": {
+   "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 2,
+   "certified: frontend-verdict-oracle-not-established; no existing oracle for this contract": 2
+  },
+  "typical-multisig": {
+   "fast: frontend-verdict-oracle-not-established; no existing oracle for this contract": 17,
+   "fast: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1,
+   "certified: frontend-verdict-oracle-not-established; no existing oracle for this contract": 17,
+   "certified: constructor-shape-admission-pending (vu1c-u01-ctor-admission)": 1,
+   "fast: internal-declaration-has-no-standalone-verdict": 1,
+   "certified: internal-declaration-has-no-standalone-verdict": 1
+  }
+ },
+ "exceptions": [
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/abicoder/return_dynamic_types_cross_call_out_of_range_homestead.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: =homestead"
+   ],
+   "listingEvmVersion": "homestead",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/enums/enum_explicit_overflow_homestead.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <byzantium"
+   ],
+   "listingEvmVersion": "spuriousDragon",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalContracts/_prbmath/PRBMathSD59x18.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"PRBMathCommon.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalContracts/_prbmath/PRBMathUD60x18.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"PRBMathCommon.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_external/import.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"external.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"other_external.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_external/import_with_subdir.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"subdir/import.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_external/subdir/import.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"sub_external.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_relativeImports/dir/B/b.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"c.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_relativeImports/dir/G/g.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"B/b.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_relativeImports/dir/contract.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"a.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"B/b.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"c.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"D/d.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"G/g.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"_relativeImports/h.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/externalSource/_sourceNameStartingWithDots/dir/contract.sol",
+   "status": "compile-error",
+   "routeBlocked": [],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "ParserError: Source \"a.sol\" not found: File not supplied initially.",
+    "ParserError: Source \"b.sol\" not found: File not supplied initially."
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/functionCall/delegatecall_return_value_pre_byzantium.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <byzantium"
+   ],
+   "listingEvmVersion": "spuriousDragon",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/functionCall/return_size_shorter_than_expected.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <=homestead"
+   ],
+   "listingEvmVersion": "homestead",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/basefee_berlin_function.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <=berlin"
+   ],
+   "listingEvmVersion": "berlin",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/blobbasefee_shanghai_function.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <=shanghai"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/blobhash_pre_cancun.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <cancun"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/clz_pre_osaka.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <osaka"
+   ],
+   "listingEvmVersion": "prague",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/difficulty.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <paris"
+   ],
+   "listingEvmVersion": "london",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/mcopy_as_identifier_pre_cancun.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <cancun"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/slotnum_pre_amsterdam_function.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "evm-setting: unsupported EVM constraint: <amsterdam"
+   ],
+   "listingEvmVersion": "osaka",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/inlineAssembly/tload_tstore_not_reserved_before_cancun.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <cancun"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/isoltestTesting/future_evm_version_smoke_test.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "evm-setting: unsupported EVM constraint: =@future"
+   ],
+   "listingEvmVersion": "osaka",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/state/block_difficulty.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <paris"
+   ],
+   "listingEvmVersion": "london",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/state/block_prevrandao_pre_paris.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <paris"
+   ],
+   "listingEvmVersion": "london",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/state/block_slotnum_post_amsterdam.sol",
+   "status": "compile-error",
+   "routeBlocked": [
+    "evm-setting: unsupported EVM constraint: >=amsterdam"
+   ],
+   "listingEvmVersion": "osaka",
+   "diagnostics": [
+    "TypeError: \"slotnum\" is not supported by the VM version.",
+    "DeclarationError: Function \"slotnum\" not found.",
+    "DeclarationError: Variable count for assignment to \"ret\" does not match number of values (1 vs. 0)"
+   ]
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/tryCatch/assert_pre_byzantium.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <byzantium"
+   ],
+   "listingEvmVersion": "spuriousDragon",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/tryCatch/require_pre_byzantium.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <byzantium"
+   ],
+   "listingEvmVersion": "spuriousDragon",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/various/selfdestruct_pre_cancun.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: =shanghai"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/various/selfdestruct_pre_cancun_multiple_beneficiaries.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <=shanghai"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/various/selfdestruct_pre_cancun_redeploy.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: =shanghai"
+   ],
+   "listingEvmVersion": "shanghai",
+   "diagnostics": []
+  },
+  {
+   "inputId": "upstream-semantic:test/libsolidity/semanticTests/various/staticcall_for_view_and_pure_pre_byzantium.sol",
+   "status": "listed",
+   "routeBlocked": [
+    "upstream EVM constraint excludes osaka: <byzantium"
+   ],
+   "listingEvmVersion": "spuriousDragon",
+   "diagnostics": []
+  }
+ ]
+}
