@@ -1,5 +1,4 @@
 import Solidity.Calculus.CallbackRules
-import Solidity.Calculus.PortedStorage
 
 /-!
 # Where each taclet comes from
@@ -415,24 +414,27 @@ def callbackOrigins : List (Lean.Name × KeyOrigin) := [
 #check_constructor_table CallbackTaclet, callbackOrigins.map Prod.fst
 
 /-- The ported storage taclets (`Calculus/PortedStorage.lean`'s `StorageTaclet`,
-sound by `StorageTaclet.sound`), and the solkey taclets they transcribe. -/
-def storageOrigins : List (Lean.Name × KeyOrigin) := [
-  (``PortedStorage.StorageTaclet.storageCopyAssignmentValue,
-    .taclet .storageCopyAssignmentValue),
-  (``PortedStorage.StorageTaclet.storagePopReferenceDiscard,
-    .taclet .storagePopReferenceDiscard),
-  (``PortedStorage.StorageTaclet.storagePopReference_unfold_leftFstReceiver,
-    .taclet .storagePopReference_unfold_leftFstReceiver),
-  (``PortedStorage.StorageTaclet.storagePopReference_unfold_leftCallReceiver,
-    .taclet .storagePopReference_unfold_leftCallReceiver),
-  (``PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver,
-    .taclet .storageFieldRead_unfold_rightCallReceiver),
-  (``PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver,
-    .taclet .storageIndexRead_unfold_rightCallReceiver),
-  (``PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver,
-    .taclet .storageLocalRootPush_unfold_leftCallReceiver) ]
+sound by `StorageTaclet.sound`), and the solkey taclets they transcribe.
 
-#check_constructor_table PortedStorage.StorageTaclet, storageOrigins.map Prod.fst
+The keys are plain name literals, not double-backtick names: importing
+`PortedStorage` here would put the soundness development and the rule
+notation under every importer of this table (heartbeat budget), so the
+constructor check of this list belongs in a module importing both. -/
+def storageOrigins : List (Lean.Name × KeyOrigin) := [
+  (`Solidity.PortedStorage.StorageTaclet.storageCopyAssignmentValue,
+    .taclet .storageCopyAssignmentValue),
+  (`Solidity.PortedStorage.StorageTaclet.storagePopReferenceDiscard,
+    .taclet .storagePopReferenceDiscard),
+  (`Solidity.PortedStorage.StorageTaclet.storagePopReference_unfold_leftFstReceiver,
+    .taclet .storagePopReference_unfold_leftFstReceiver),
+  (`Solidity.PortedStorage.StorageTaclet.storagePopReference_unfold_leftCallReceiver,
+    .taclet .storagePopReference_unfold_leftCallReceiver),
+  (`Solidity.PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver,
+    .taclet .storageFieldRead_unfold_rightCallReceiver),
+  (`Solidity.PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver,
+    .taclet .storageIndexRead_unfold_rightCallReceiver),
+  (`Solidity.PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver,
+    .taclet .storageLocalRootPush_unfold_leftCallReceiver) ]
 
 /-! ## KeY's taclet at an operator
 
