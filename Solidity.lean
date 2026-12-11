@@ -2346,6 +2346,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.Control
 import Solidity.Correctness.IntrinsicSession.Storage.Frames
 import Solidity.Correctness.IntrinsicSession.Storage.Fuel
 import Solidity.Correctness.IntrinsicSession.Storage.Program
+import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
@@ -3633,6 +3634,7 @@ import Solidity.Hash.CollisionBridge
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.Hash.CompilerCorrect
 import Solidity.Hash.CompilerCorrect.Prefix
+import Solidity.Hash.MachineV2Bridge
 import Solidity.Hashes
 import Solidity.Interfaces.FrontendExecution
 import Solidity.Interfaces.FrontendValidation
@@ -4313,6 +4315,7 @@ import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
 import Solidity.Site.Playground.LoopReturn
+import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.RetryAgree
 import Solidity.Site.Playground.Sound

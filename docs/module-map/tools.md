@@ -50,6 +50,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |
 | `Examples/Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |
+| `Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
+| `Examples/Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
 | `Site/Playground/Compose.lean` | [pg-playground-compose.md](tools.d/pg-playground-compose.md) |  |
 | `Examples/Site/Playground/Compose.lean` | [pg-playground-compose.md](tools.d/pg-playground-compose.md) |  |
 | `Site/Playground/CoveredRetry.lean` | [pg-playground-covered-retry.md](tools.d/pg-playground-covered-retry.md) |  |
