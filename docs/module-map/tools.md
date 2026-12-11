@@ -50,6 +50,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Docs/ProseRatio.lean` | [pb3-prose-ratio-laws.md](tools.d/pb3-prose-ratio-laws.md) |  |
 | `Site/Playground.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/Playground/Examples.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
+| `Site/Playground/Sound.lean` | [pg-playground-sound.md](tools.d/pg-playground-sound.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
