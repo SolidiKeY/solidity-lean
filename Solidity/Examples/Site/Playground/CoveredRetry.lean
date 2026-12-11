@@ -61,6 +61,19 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : c
 
 example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreement (open)
 
+/-! ## Why `RetrySound` stays open
+
+Its premise (b), agreement of the retry obligation with the annotated one, is
+about `unrollLoops d.body`, and `unrollLoops` (like `hasAnnotatedLoop`) is a
+`partial def`: the kernel has only an opaque constant, so no property of the
+retry body can be proved without changing `DirectRuntime`. This fails as soon
+as either becomes an unfoldable definition, so the premise can be revisited. -/
+open Elab Command in
+run_cmd do
+  for n in [`unrollLoops, `hasAnnotatedLoop] do
+    unless (← getEnv).find? (runtimePrivate n) matches some (.opaqueInfo _) do
+      throwError "{n} is no longer opaque: revisit RetrySound premise (b)"
+
 /-! ## Controls -/
 
 /-- A decided row without its capture is not covered: coverage is not vacuous. -/

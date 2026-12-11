@@ -15,9 +15,9 @@ Plan step `pg-playground-covered-retry`, part of `Solidity.Goals.playground`
 `PlaygroundDraft.RetrySound` is not proved here. Beyond the anchoring it needs
 (a) the retry capture's verdict to be true of its own obligation, which is the
 `Sound` conjunct (step `pg-playground-sound`), and (b) the annotated and the
-`unrollLoops` obligations of the same declaration to agree on `Holds`, which goes
-through the executable elaborator and loop lowering (`lowerLoops`, whose
-correctness goal `Solidity.Goals.lowerLoopsCorrect` is still `Unstated`).
+`unrollLoops` obligations of the same declaration to agree on `Holds`. (b) is not
+provable as the runtime is defined: `unrollLoops` is a `partial def`, opaque to the
+kernel (checked in `Examples/Site/Playground/CoveredRetry.lean`).
 `checkWithGoals_retrySound_of` states exactly that reduction.
 `rt%`/`rt_unfold` read the runtime's private plan by name without changing it. -/
 
