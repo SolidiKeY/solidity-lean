@@ -899,6 +899,7 @@ import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
+import Solidity.Examples.Site.Playground.LowerUnroll
 import Solidity.Examples.Site.Playground.Refuses
 import Solidity.Examples.Site.Playground.RetryAgree
 import Solidity.Examples.Site.Playground.Sound
