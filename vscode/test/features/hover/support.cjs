@@ -8,6 +8,8 @@ const root=path.resolve(__dirname,'../../../..'),src=path.join(root,'vscode/src'
 const hash=text=>createHash('sha256').update(text).digest('hex');
 const sources={
   'hover-cases':()=>fs.readFileSync(path.join(root,'tests/editor-parity/hover.sol'),'utf8'),
+  // The proof-broken phase: the same contract with a changed helper body.
+  'hover-broken':()=>sources['hover-cases']().replace('{ return a; }','{ return a + 1; }'),
   'hover-header':()=>'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.34;\ncontract Header { struct S { uint256 x; } modifier check(S memory s) { _; } function tricky() public check(S({x: 1})) returns (uint256) { return 1; } }',
   'members':()=>['// SPDX-License-Identifier: MIT','pragma solidity ^0.8.34;','contract Members {','  struct Point { uint256 x; uint256 y; }','  enum Mode { Off, On }','  Point origin;','  uint256[] values;','  address payable owner;','  address watcher;',
     '  /// @notice Sum two values.','  /// @param a Left input.','  /// @param b Right input.','  /// @return total The sum.','  function add(uint256 a, uint256 b) public pure returns (uint256 total) { return a + b; }',
