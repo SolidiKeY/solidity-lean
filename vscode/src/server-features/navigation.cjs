@@ -7,7 +7,8 @@ const projects = require('../project.cjs');
 // compiler's own override and linearization facts are the only authority here:
 //   refined   the declarations the selected one overrides or inherits from
 //             (baseFunctions, baseModifiers, linearizedBaseContracts), nearest first;
-//   refining  the declarations that override or inherit from the selected one.
+//   refining  the declarations that override or inherit from the selected one; a dependent
+//             workspace file that does not compile is skipped and named in the server log.
 // Wire request: solidityLean/navigation/refinement
 //   {textDocument:{uri,version},position,direction:'refined'|'refining'}
 //   -> [{uri,range,name,kind,container}], range being the declaration's name.
@@ -73,6 +74,8 @@ function createHandler(service) {
       if (params.direction === 'refining' && service.settings.projectRoot) {
         const indices = await service.workspaceIndices(signal, {target: identity.uri});
         indices.validate?.(); current();
+        // Indexing re-analyses this document; facts captured from a replaced index are stale.
+        if (doc.index !== index) throw failure('Document content changed', -32801);
         for (const {index: other} of indices) {
           const same = [...other.declarations.values()].find(node => { const location = other.location(node); return location.range && key({uri: location.uri, range: location.range}) === key(identity); });
           if (same) found.push(...refining(other, same).map(node => describe(other, node)).filter(item => item?.uri));
@@ -82,8 +85,9 @@ function createHandler(service) {
       current();
       const sorted = [...new Map(found.filter(item => key(item) !== key(identity)).map(item => [key(item), item])).values()];
       // Workspace roots are visited in directory order; keep the answer independent of it.
-      if (params.direction === 'refining') sorted.sort((a, b) => projects.identity(fileURLToPath(a.uri)).localeCompare(projects.identity(fileURLToPath(b.uri))) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character);
-      return sorted;
+      if (params.direction !== 'refining') return sorted;
+      const paths = new Map(sorted.map(item => [item, projects.identity(fileURLToPath(item.uri))]));
+      return sorted.sort((a, b) => paths.get(a).localeCompare(paths.get(b)) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character);
     } finally { service.requests.delete(id); }
   };
 }

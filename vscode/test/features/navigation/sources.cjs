@@ -90,6 +90,10 @@ const scopes = header + `contract Scopes {
     y = 1;
     i = 5;
   }
+  function body(uint256 n) public returns (uint256) {
+    for (uint256 i = 0; i < n; i++) y += 1;
+    return i;
+  }
   function named() public returns (uint256) {
     // uint256 from = 7;
     from = 1;

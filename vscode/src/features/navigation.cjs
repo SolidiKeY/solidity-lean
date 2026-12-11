@@ -4,7 +4,7 @@ const {validRange} = require('../model.cjs');
 const METHOD = 'solidityLean/navigation/refinement';
 // Refinement navigation for the editor. Solidity refines by overriding, so
 //   Go to Declaration      opens what the selected declaration overrides or inherits from;
-//   Go to Implementations  opens what overrides or inherits from it, workspace-wide.
+//   Go to Implementations  opens what overrides or inherits from it in every workspace file that compiles.
 // Both ask the language server for compiler facts; nothing is guessed from text.
 // Library sources are ordinary files, so every answer is a plain file location.
 function activate(context, {vscode, client, output}) {

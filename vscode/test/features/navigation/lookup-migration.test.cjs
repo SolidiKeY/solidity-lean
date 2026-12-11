@@ -126,6 +126,12 @@ test('scenario:lookup-conservative-invalidation: a for-init scope removed withou
   assert.equal(await w.define('i = 5', 0), null); assert.equal(w.doc(S).index, null); assert.equal(w.doc(S).lookup, null);
   const fresh = openScopes(t).w; fresh.change(S, unwrap(fresh));
   assert.deepEqual(await fresh.define('i = 5', 0), {uri: fresh.uri(S), range: fresh.span(S, 'uint256 i = 0', 0, 'i')}); assert.ok(fresh.doc(S).index);
+  // Deleting an unbraced loop body pulls the next statement, and its `i`, into the loop scope.
+  const body = openScopes(t).w; assert.deepEqual(await body.define('return i', 7), {uri: body.uri(S), range: body.span(S, 'uint256 i;', 0, 'i')});
+  await body.edit(body.cut('y += 1;', 'y += 1;'));
+  assert.equal(await body.define('return i', 7), null); assert.equal(body.doc(S).index, null);
+  const fresh3 = openScopes(t).w; fresh3.change(S, [fresh3.cut('y += 1;', 'y += 1;')]);
+  assert.deepEqual(await fresh3.define('return i', 7), {uri: fresh3.uri(S), range: {start: fresh3.at(S, '(uint256 i = 0; i < n', 0, 9), end: fresh3.at(S, '(uint256 i = 0; i < n', 0, 10)}});
   // `from` is a legal Solidity name: uncommenting its local declaration must retire it too.
   const named = openScopes(t).w; await named.edit(named.cut('// uint256 from', '// '));
   assert.equal(await named.define('return from', 7), null); assert.equal(named.doc(S).index, null);
