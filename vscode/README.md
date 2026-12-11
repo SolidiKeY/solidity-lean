@@ -148,7 +148,7 @@ code reads it.
 ### Gutter highlights
 
 With `solidityLean.displayGutterStatus` on, each function declaration shows one
-icon for the current document version: proved, error (refuted or failed),
+icon for the current document version: proved, error (refuted or a backend error),
 running, or pending (queued, stale, cancelled, unknown, unsupported or not run).
 An edit removes the icons for the old version, and nothing is restored after
 close and reopen. The icons summarise whole functions; Dafny's per-line and
