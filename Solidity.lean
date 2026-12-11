@@ -4309,6 +4309,7 @@ import Solidity.Semantics.TryCreateConditions
 import Solidity.Semantics.Value
 import Solidity.Signature
 import Solidity.Site.Playground
+import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
 import Solidity.Site.Playground.Refuses
