@@ -1,0 +1,7 @@
+{
+ "Solidity/Site/Playground/Sound.lean:Solidity.Site.Playground.SoundProof.checkWithGoals_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

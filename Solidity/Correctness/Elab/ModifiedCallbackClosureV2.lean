@@ -365,4 +365,85 @@ theorem modifiedKnotF_blockCertified (C : Contract) (ss : List RawStmt)
       (blockCertified C ss sc (fun i scope _ => k i scope)).val :=
   modifiedKnotF_block C ss sc (erase (OutputBound C) k)
 
+/-- The production structural wrapper executes the same field suffix recursively. -/
+theorem callBodyRec_hoist_field (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : RawExpr) (f : String) :
+    (ElabAgree.callBodyRec C k).hoist (.field a f) =
+      fieldWithBase C f ((ElabAgree.callBodyRec C k).hoist a) := by
+  change ElabHoist.namedStructural C _ _ _ (.field a f) = _
+  rw [ElabHoist.namedStructural_eq]
+  rfl
+
+theorem callBodyRec_hoist_fieldPath (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (a : RawExpr) (fs : List String) :
+    (ElabAgree.callBodyRec C k).hoist (fieldPathExpr a fs) =
+      fieldPathAction C ((ElabAgree.callBodyRec C k).hoist a) fs := by
+  induction fs with
+  | nil => rfl
+  | cons f fs ih =>
+    change (ElabAgree.callBodyRec C k).hoist (.field (fieldPathExpr a fs) f) = _
+    rw [callBodyRec_hoist_field, ih]
+    rfl
+
+/-- Arbitrarily nested field operands retain actual structural callback routing. -/
+theorem modifiedKnotF_fieldPath (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (fs : List String) (g : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (fieldPathExpr (.call g args) (f :: fs))) sc =
+      fieldPathCallAction C f fs g args sc (fun i scope _ => k i scope) := by
+  change modifiedKnotF C k (.hoist (.field (fieldPathExpr (.call g args) fs) f)) sc = _
+  rw [modifiedKnotF_field, callBodyRec_hoist_fieldPath, callBodyRec_hoist_call]
+  change fieldPathAction C (k (.hoist (.call g args))) (f :: fs) sc =
+    fieldPathAction C (fun _ => k (.hoist (.call g args)) sc) (f :: fs) sc
+  exact fieldPathAction_congr C _ _ _ sc rfl
+
+/-- Certification erases to the same complete nested-field action. -/
+theorem modifiedKnotF_fieldPathCertified (C : Contract)
+    (k : CertifiedKnot (OutputBound C)) (f : String) (fs : List String)
+    (g : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C (erase (OutputBound C) k)
+      (.hoist (fieldPathExpr (.call g args) (f :: fs))) sc =
+      (fieldPathCallCertified C f fs g args sc (fun i scope _ => k i scope)).val :=
+  modifiedKnotF_fieldPath C (erase (OutputBound C) k) f fs g args sc
+
+/-- Allocation size traversal matches the actual structural wrapper completely. -/
+theorem modifiedKnotF_allocationPath (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (fs : List String)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc =
+      allocationPathAction C T fs f args sc (fun i scope _ => k i scope) := by
+  rw [modifiedKnotF_newArr, callBodyRec_hoist_fieldPath, callBodyRec_hoist_call]
+  apply allocationWithSize_congr
+  exact fieldPathAction_congr C _ _ fs sc rfl
+
+/-- The actual allocation-path equation needs no supplied child output invariant. -/
+theorem modifiedKnotF_allocationPathCertified (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (T : RawTy) (fs : List String)
+    (f : String) (args : List RawExpr) (sc : ElabScope) :
+    modifiedKnotF C k (.hoist (.newArr T (fieldPathExpr (.call f args) fs))) sc =
+      (allocationPathCertified C T fs f args sc (fun i scope _ => k i scope)).val :=
+  modifiedKnotF_allocationPath C k T fs f args sc
+
+/-- Erasing checked-arm certificates retains the actual whole functional action. -/
+theorem modifiedKnotF_checkedCertified (C : Contract) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (k : CertifiedKnot (OutputBound C)) :
+    modifiedKnotF C (erase (OutputBound C) k) (.stmt (.checked o ss)) sc =
+      (checkedCertified C o ss sc (fun i scope _ => k i scope)).val :=
+  modifiedKnotF_checked C o ss sc (erase (OutputBound C) k)
+
+/-- Unchecked certificate erasure preserves preprocessing and the entire action. -/
+theorem modifiedKnotF_uncheckedCertified (C : Contract) (ss : List RawStmt)
+    (sc : ElabScope) (k : CertifiedKnot (OutputBound C)) :
+    modifiedKnotF C (erase (OutputBound C) k) (.stmt (.unchecked ss)) sc =
+      (uncheckedCertified C ss sc (fun i scope _ => k i scope)).val :=
+  modifiedKnotF_uncheckedBranch C ss sc (erase (OutputBound C) k)
+
+/-- The actual terminal branch equals the certified action for any callbacks. -/
+theorem modifiedKnotF_terminalCertified (C : Contract)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (a : TerminalStatement) (sc : ElabScope) :
+    modifiedKnotF C k (.stmt a.raw) sc =
+      (terminalStatementCertified C a sc).val :=
+  congrFun (modifiedKnotF_terminalStatement C k a) sc
+
 end Solidity.ModifiedCallbackClosureV2
