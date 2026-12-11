@@ -9,7 +9,7 @@ function lenses(report, uri, version, live = {}) {
   const active = live.active || [], cancel = (range, position) => [
     lens(range, "Cancel", "solidityLean.codeLens.cancelSymbol", [{uri, version, position}]), lens(range, "verification in progress")];
   const rows = report && Array.isArray(report.results) ? report.results.filter(row => validRange(row.range) && typeof row.contract === "string" && typeof row.function === "string" && (row.signature === undefined || typeof row.signature === "string")) : [];
-  if (!rows.length) return (live.symbols || []).flatMap(symbol => active.includes(symbol) ? cancel(symbol.range, symbol.nameRange.start)
+  if (!rows.length) return (live.symbols || []).flatMap(symbol => active.some(item => item.id === symbol.id) ? cancel(symbol.range, symbol.nameRange.start)
     : [lens(symbol.range, "Verify", "solidityLean.codeLens.verifySymbol", [{uri, version, position: symbol.nameRange.start}])]);
   return rows.flatMap(row => {
     const running = active.find(symbol => symbol.row === row);

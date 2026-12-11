@@ -49,10 +49,10 @@ test('open publishes the server version once, compilation status, stale symbols 
   await e.service.analyze(doc);
   assert.deepEqual(e.of(M.version), [require('../../../package.json').version]);
   assert.deepEqual(e.of(M.compilation).map(p => p.status), ['ResolutionStarted', 'ResolutionSucceeded']);
-  assert.deepEqual(e.of(M.symbolStatus), [{uri: e.uri, version: 1, namedVerifiables: [
+  assert.deepEqual(e.of(M.symbolStatus), [{uri: e.uri, version: 1, sourceHash: hash(source), namedVerifiables: [
     {nameRange: {start: position(1, 11), end: position(1, 12)}, status: S.Stale},
     {nameRange: {start: position(5, 11), end: position(5, 12)}, status: S.Stale}]}]);
-  assert.deepEqual(e.of(M.gutter), [{uri: e.uri, version: 1, perLineStatus: new Array(9).fill(L.Nothing)}]);
+  assert.deepEqual(e.of(M.gutter), [{uri: e.uri, version: 1, sourceHash: hash(source), perLineStatus: new Array(9).fill(L.Nothing)}]);
   assert.deepEqual(e.of(M.started), []); assert.deepEqual(e.of(M.completed), []);
   // The core notifications are untouched and still precede the projection.
   assert.equal(e.events.filter(event => event.method === 'solidityLean/status').at(-1).params.state, 'ready');
@@ -66,14 +66,14 @@ test('verifySymbol replies once scheduled; only the named function reports Runni
   assert.equal(await e.handlers.get(M.verifySymbol)({textDocument: {uri: e.uri, version: 1}, position: position(1, 11)}, 1), true);
   await settle(); await settle();
   assert.equal(tasks.length, 1); assert.equal(tasks[0].contract, 'C'); assert.equal(tasks[0].function, 'f');
-  assert.deepEqual(e.of(M.started), [{uri: e.uri, version: 1}]);
+  assert.deepEqual(e.of(M.started), [{uri: e.uri, version: 1, sourceHash: hash(source)}]);
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Running, S.Stale]);
   assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, [0, L.Scheduled, L.Scheduled, L.Scheduled, 0, 0, 0, 0, 0]);
   assert.deepEqual(e.of(M.completed), []);
   release(); await e.service.docs.get(e.uri).verifyPromise; await settle();
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Correct, S.Stale]);
   assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, [0, L.Verified, L.Verified, L.Verified, 0, 0, 0, 0, 0]);
-  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, verified: true}]);
+  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, sourceHash: hash(source), verified: true}]);
   assert.deepEqual(e.of(M.started).length, 1);
   assert.deepEqual(e.logs, []);
 });
@@ -84,14 +84,14 @@ test('a document job queues every symbol without fabricating Running, and a fail
   e.open();
   const pending = e.service.verify(e.uri, {});
   await settle(); await settle();
-  assert.deepEqual(e.of(M.started), [{uri: e.uri, version: 1}]);
+  assert.deepEqual(e.of(M.started), [{uri: e.uri, version: 1, sourceHash: hash(source)}]);
   for (const packet of e.of(M.symbolStatus)) assert.ok(!packet.namedVerifiables.some(v => v.status === S.Running));
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Queued, S.Queued]);
   assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, [0, 1, 1, 1, 0, 1, 1, 0, 0]);
   release(); await pending;
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Correct, S.Error]);
   assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, [0, L.Verified, L.Verified, L.Verified, 0, L.AssertionFailed, L.ErrorContext, 0, 0]);
-  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, verified: false}]);
+  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, sourceHash: hash(source), verified: false}]);
 });
 
 test('an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying', async t => {
@@ -106,7 +106,7 @@ test('an edit keeps earlier outcomes as obsolete lines and stale symbols; re-ver
   const stale = e.of(M.symbolStatus).at(-1);
   assert.equal(stale.version, 2);
   assert.deepEqual(stale.namedVerifiables.map(v => [v.nameRange.start.line, v.status]), [[2, S.Stale], [6, S.Stale]]);
-  assert.deepEqual(e.of(M.gutter).at(-1), {uri: e.uri, version: 2, perLineStatus: [0, 0, L.VerifiedObsolete, L.VerifiedObsolete, L.VerifiedObsolete, 0, L.AssertionFailedObsolete, L.ErrorContextObsolete, 0, 0]});
+  assert.deepEqual(e.of(M.gutter).at(-1), {uri: e.uri, version: 2, sourceHash: hash('\n' + source), perLineStatus: [0, 0, L.VerifiedObsolete, L.VerifiedObsolete, L.VerifiedObsolete, 0, L.AssertionFailedObsolete, L.ErrorContextObsolete, 0, 0]});
   gate = new Promise(resolve => {release = resolve;});
   assert.equal(await e.handlers.get(M.verifySymbol)({textDocument: {uri: e.uri}, position: position(7, 2)}, 2), true, 'a position inside the body resolves to its function');
   await settle(); await settle();
@@ -115,7 +115,7 @@ test('an edit keeps earlier outcomes as obsolete lines and stale symbols; re-ver
   release(); await doc.verifyPromise; await settle();
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Correct]);
   assert.deepEqual(e.of(M.gutter).at(-1).perLineStatus, [0, 0, 201, 201, 201, 0, L.Verified, L.Verified, 0, 0]);
-  assert.deepEqual(e.of(M.completed).at(-1), {uri: e.uri, version: 2, verified: true});
+  assert.deepEqual(e.of(M.completed).at(-1), {uri: e.uri, version: 2, sourceHash: hash('\n' + source), verified: true});
 });
 
 test('cancelVerifySymbol aborts only a job that covers the symbol and closes the bracket unverified', async t => {
@@ -133,7 +133,7 @@ test('cancelVerifySymbol aborts only a job that covers the symbol and closes the
   await assert.rejects(running, error => error.code === -32800);
   await settle();
   assert.deepEqual(e.of(M.started).length, 1);
-  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, verified: false}]);
+  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, sourceHash: hash(source), verified: false}]);
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Stale]);
   assert.equal(await cancel(at(1, 11), 5), false, 'the job is already cancelled');
   assert.deepEqual(e.logs, [], 'a cancelled symbol verification is not logged as a failure');
@@ -148,7 +148,7 @@ test('a compiler failure reports failed resolution and error lines, and no symbo
   const doc = e.open(broken);
   await assert.rejects(e.service.analyze(doc));
   assert.deepEqual(e.of(M.compilation).map(p => [p.status, p.message]), [['ResolutionStarted', null], ['ParsingFailed', 'compile failed']]);
-  assert.deepEqual(e.of(M.gutter), [{uri: e.uri, version: 1, perLineStatus: [0, L.ResolutionError, 0, 0]}]);
+  assert.deepEqual(e.of(M.gutter), [{uri: e.uri, version: 1, sourceHash: hash(broken), perLineStatus: [0, L.ResolutionError, 0, 0]}]);
   assert.deepEqual(e.of(M.symbolStatus), []);
   assert.equal(await e.handlers.get(M.verifySymbol)({textDocument: {uri: e.uri}, position: position(1, 11)}, 1), false);
   assert.deepEqual(e.of(M.started), []);
@@ -173,7 +173,7 @@ test('a cached result still gets its started/completed bracket; listing jobs get
   const e = setup(t, {verify: async task => {const doc = e.service.docs.get(e.uri); return {results: [e.row(doc, 'f', task.options.listing ? 'ready' : 'proved'), e.row(doc, 'g', task.options.listing ? 'ready' : 'proved')], errors: []};}});
   e.open();
   await e.service.verify(e.uri, {});
-  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, verified: true}]);
+  assert.deepEqual(e.of(M.completed), [{uri: e.uri, version: 1, sourceHash: hash(source), verified: true}]);
   await e.service.verify(e.uri, {});
   assert.equal(e.service.hits, 1);
   assert.deepEqual(e.of(M.started).length, 2); assert.deepEqual(e.of(M.completed).length, 2);

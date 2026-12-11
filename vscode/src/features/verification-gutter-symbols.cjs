@@ -3,6 +3,7 @@
 // started/completed bracket, compilation status and server version
 // notifications, and the verify/cancel symbol requests. It records what the
 // server reported for open documents and never derives an outcome itself.
+const {createHash} = require('node:crypto');
 const methods = Object.freeze({
   symbolStatus: 'dafny/textDocument/symbolStatus',
   started: 'dafny/verification/started',
@@ -29,6 +30,7 @@ function activate(context, services) {
     if (disposed || !params || typeof params.uri !== 'string') return null;
     const document = openDocument(params.uri);
     if (!document || params.version !== undefined && params.version !== null && params.version !== document.version) return null;
+    if (params.sourceHash !== undefined && params.sourceHash !== createHash('sha256').update(document.getText()).digest('hex')) return null;
     let state = states.get(params.uri);
     if (!state || state.document !== document || state.version !== document.version) {state = {document, version: document.version, namedVerifiables: [], compilation: null, verifying: false, verified: null}; states.set(params.uri, state);}
     return state;

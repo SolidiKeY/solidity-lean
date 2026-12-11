@@ -4,8 +4,11 @@
 // verification started/completed bracket, the server version and the
 // verify/cancel symbol requests. Presentation of reported outcomes only: no
 // proof is inferred, and a document job never claims per-function progress.
+// Document notifications add sourceHash to the Dafny payload so a client can
+// reject a packet that was in transit across a close and reopen.
 const model = require('../model.cjs');
 const language = require('../language-services.cjs');
+const {createHash} = require('node:crypto');
 const {failure, cancellable} = require('../rpc.cjs');
 
 const methods = Object.freeze({
@@ -145,7 +148,7 @@ function create(server) {
     const doc = service.docs.get(params?.uri);
     if (!doc || doc.version !== params.version) return;
     if (!versionSent) {versionSent = true; emit(methods.version, require('../../package.json').version);}
-    const state = entry(doc), table = symbols(doc), selection = jobSelection(doc), identity = {uri: doc.uri, version: doc.version};
+    const state = entry(doc), table = symbols(doc), selection = jobSelection(doc), identity = {uri: doc.uri, version: doc.version, sourceHash: createHash('sha256').update(doc.text).digest('hex')};
     const compileFailed = params.state === 'error' && params.phase === 'compilation';
     if (params.state === 'compiling') once(state, methods.compilation, {...identity, status: CompilationStatus.ResolutionStarted, message: null});
     else if (compileFailed) {
@@ -164,7 +167,7 @@ function create(server) {
         }
       }
       const phase = phases(table, params.state, selection);
-      once(state, methods.symbolStatus, symbolStatus(doc, table, phase));
+      once(state, methods.symbolStatus, {...symbolStatus(doc, table, phase), sourceHash: identity.sourceHash});
       once(state, methods.gutter, {...identity, perLineStatus: perLineStatus(doc, table, phase, state.last)});
     } else if (compileFailed) once(state, methods.gutter, {...identity, perLineStatus: resolutionLines(doc)});
     if (params.state === 'complete' && verifying) {

@@ -3,6 +3,7 @@
 // It renders the server's line statuses only; nothing is inferred here.
 const fs = require('node:fs');
 const path = require('node:path');
+const {createHash} = require('node:crypto');
 
 const method = 'dafny/verification/status/gutter';
 const L = Object.freeze({Nothing: 0, Scheduled: 1, Verified: 200, ErrorContext: 300, ErrorContextStart: 310, ErrorContextEnd: 320, AssertionVerifiedInErrorContext: 350, AssertionFailed: 400, ResolutionError: 500});
@@ -132,6 +133,7 @@ function activate(context, services) {
     const document = openDocument(params.uri);
     // Closed, foreign and obsolete notifications must never revive or replace state.
     if (!document || params.version !== undefined && params.version !== null && params.version !== document.version) return;
+    if (params.sourceHash !== undefined && params.sourceHash !== createHash('sha256').update(document.getText()).digest('hex')) return;
     const previous = states.get(params.uri), current = previous?.document === document ? previous : null;
     const resolutionFailed = params.perLineStatus.includes(L.ResolutionError);
     if (!resolutionFailed) {apply(params.uri, document, document.version, addCosmetics(params.perLineStatus), false); return;}
