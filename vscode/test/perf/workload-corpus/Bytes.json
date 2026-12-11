@@ -1,0 +1,1646 @@
+{
+  "schemaVersion": 1,
+  "family": "Bytes",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Bytes/ByteAt.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "78f2640ed6b3b986f900a62eacea3c982f682f7473fe38f0659c6b9505ffd718",
+        "fixture": "fixtures/Bytes/ByteAt.sol",
+        "fixtureSha256": "e4fb2e056756079f4b3f6700a89498045f4603cece9b1bd0f350243802580535"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Bytes/ByteAtCaller.sol"
+        },
+        "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Bytes/ByteAt.sol"
+          },
+          "sha256": "e4fb2e056756079f4b3f6700a89498045f4603cece9b1bd0f350243802580535",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ByteAtCaller.sol"
+          },
+          "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ByteAtWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ByteAtCaller.sol"
+          },
+          "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07",
+          "id": 14,
+          "src": "301:67:0",
+          "nameSrc": "310:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ByteAtCaller.sol"
+          },
+          "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07",
+          "id": 19,
+          "src": "413:11:0",
+          "nameSrc": "413:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ByteAt",
+          "signature": "byteAt(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ByteAtCaller.sol"
+            },
+            "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07",
+            "id": 11,
+            "src": "352:9:0",
+            "nameSrc": "352:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/ByteAt.sol"
+            },
+            "sha256": "e4fb2e056756079f4b3f6700a89498045f4603cece9b1bd0f350243802580535",
+            "id": 39,
+            "src": "438:81:1",
+            "nameSrc": "447:6:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ByteAtCaller.sol"
+            },
+            "sha256": "51ae4058af95e35c2bf86de584e892a4971a75cc9658d793c6b92c4f448ecf07",
+            "id": 6,
+            "src": "319:9:0",
+            "nameSrc": "327:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Bytes/ConcatLength.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "531060a23dab94d28e0078cefd7e630e6a37fb17963fc34e836fbd2a38d88813",
+        "fixture": "fixtures/Bytes/ConcatLength.sol",
+        "fixtureSha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Bytes/ConcatLengthCaller.sol"
+        },
+        "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Bytes/ConcatLength.sol"
+          },
+          "sha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ConcatLengthCaller.sol"
+          },
+          "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ConcatLengthWorkload",
+        "signature": "scenario(bytes,string,bytes16)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ConcatLengthCaller.sol"
+          },
+          "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+          "id": 20,
+          "src": "319:107:0",
+          "nameSrc": "328:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/ConcatLengthCaller.sol"
+          },
+          "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+          "id": 31,
+          "src": "471:36:0",
+          "nameSrc": "471:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 44
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ConcatLength",
+          "signature": "f(bytes,string,bytes16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 17,
+            "src": "407:12:0",
+            "nameSrc": "407:1:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 9
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/ConcatLength.sol"
+            },
+            "sha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2",
+            "id": 139,
+            "src": "358:445:1",
+            "nameSrc": "367:1:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 6,
+            "src": "337:17:0",
+            "nameSrc": "352:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 39
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 37
+              },
+              "end": {
+                "line": 8,
+                "character": 39
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "ConcatLength",
+          "signature": "f(bytes,string,bytes16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 17,
+            "src": "407:12:0",
+            "nameSrc": "407:1:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 9
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/ConcatLength.sol"
+            },
+            "sha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2",
+            "id": 139,
+            "src": "358:445:1",
+            "nameSrc": "367:1:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 8,
+            "src": "356:16:0",
+            "nameSrc": "370:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 57
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 55
+              },
+              "end": {
+                "line": 8,
+                "character": 57
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "ConcatLength",
+          "signature": "f(bytes,string,bytes16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 17,
+            "src": "407:12:0",
+            "nameSrc": "407:1:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 9
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/ConcatLength.sol"
+            },
+            "sha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2",
+            "id": 139,
+            "src": "358:445:1",
+            "nameSrc": "367:1:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/ConcatLengthCaller.sol"
+            },
+            "sha256": "b868aef8b94c33341f1216ab885ebde2497860a9d7bbf22628a2dc9bfcb64b45",
+            "id": 10,
+            "src": "374:9:0",
+            "nameSrc": "382:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 59
+              },
+              "end": {
+                "line": 8,
+                "character": 68
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 67
+              },
+              "end": {
+                "line": 8,
+                "character": 68
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Bytes/EncodePackedLength.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "7d40522525b0f6e5c5d2499e84e95a002c59c175a0c037f093a1abe5225169bd",
+        "fixture": "fixtures/Bytes/EncodePackedLength.sol",
+        "fixtureSha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Bytes/EncodePackedLengthCaller.sol"
+        },
+        "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Bytes/EncodePackedLength.sol"
+          },
+          "sha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/EncodePackedLengthCaller.sol"
+          },
+          "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "EncodePackedLengthWorkload",
+        "signature": "scenario(int16,bytes1,uint16)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/EncodePackedLengthCaller.sol"
+          },
+          "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+          "id": 20,
+          "src": "337:97:0",
+          "nameSrc": "346:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/EncodePackedLengthCaller.sol"
+          },
+          "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+          "id": 28,
+          "src": "479:21:0",
+          "nameSrc": "479:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 29
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "EncodePackedLength",
+          "signature": "packedValues(int16,bytes1,uint16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 17,
+            "src": "406:21:0",
+            "nameSrc": "406:12:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 29
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/EncodePackedLength.sol"
+            },
+            "sha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba",
+            "id": 82,
+            "src": "599:131:1",
+            "nameSrc": "608:12:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 23
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 6,
+            "src": "355:7:0",
+            "nameSrc": "361:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 29
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 28
+              },
+              "end": {
+                "line": 8,
+                "character": 29
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "EncodePackedLength",
+          "signature": "packedValues(int16,bytes1,uint16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 17,
+            "src": "406:21:0",
+            "nameSrc": "406:12:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 29
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/EncodePackedLength.sol"
+            },
+            "sha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba",
+            "id": 82,
+            "src": "599:131:1",
+            "nameSrc": "608:12:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 23
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 8,
+            "src": "364:8:0",
+            "nameSrc": "371:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 31
+              },
+              "end": {
+                "line": 8,
+                "character": 39
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 38
+              },
+              "end": {
+                "line": 8,
+                "character": 39
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "EncodePackedLength",
+          "signature": "packedValues(int16,bytes1,uint16)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 17,
+            "src": "406:21:0",
+            "nameSrc": "406:12:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 29
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/EncodePackedLength.sol"
+            },
+            "sha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba",
+            "id": 82,
+            "src": "599:131:1",
+            "nameSrc": "608:12:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 23
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/EncodePackedLengthCaller.sol"
+            },
+            "sha256": "76d07463bc53906067b16d16b07545bdb6ef505f71a1d423f5aa7553121aded2",
+            "id": 10,
+            "src": "374:8:0",
+            "nameSrc": "381:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 49
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 48
+              },
+              "end": {
+                "line": 8,
+                "character": 49
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Bytes/SliceCopy.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "4d49d0a47b280562cf6cd7785f1509b99dd04ba364970b582b3f73f730daa1c1",
+        "fixture": "fixtures/Bytes/SliceCopy.sol",
+        "fixtureSha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Bytes/SliceCopyCaller.sol"
+        },
+        "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Bytes/SliceCopy.sol"
+          },
+          "sha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/SliceCopyCaller.sol"
+          },
+          "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SliceCopyWorkload",
+        "signature": "scenario(bytes,uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/SliceCopyCaller.sol"
+          },
+          "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+          "id": 20,
+          "src": "310:139:0",
+          "nameSrc": "319:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/SliceCopyCaller.sol"
+          },
+          "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+          "id": 28,
+          "src": "489:24:0",
+          "nameSrc": "489:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 32
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "SliceCopy",
+          "signature": "storeSlice(bytes,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 17,
+            "src": "404:38:0",
+            "nameSrc": "404:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 46
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/SliceCopy.sol"
+            },
+            "sha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a",
+            "id": 86,
+            "src": "836:133:1",
+            "nameSrc": "845:10:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 6,
+            "src": "328:19:0",
+            "nameSrc": "343:4:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 37
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "SliceCopy",
+          "signature": "storeSlice(bytes,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 17,
+            "src": "404:38:0",
+            "nameSrc": "404:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 46
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/SliceCopy.sol"
+            },
+            "sha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a",
+            "id": 86,
+            "src": "836:133:1",
+            "nameSrc": "845:10:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 8,
+            "src": "349:18:0",
+            "nameSrc": "357:10:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 61
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 61
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "SliceCopy",
+          "signature": "storeSlice(bytes,uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 17,
+            "src": "404:38:0",
+            "nameSrc": "404:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 46
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/SliceCopy.sol"
+            },
+            "sha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a",
+            "id": 86,
+            "src": "836:133:1",
+            "nameSrc": "845:10:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/SliceCopyCaller.sol"
+            },
+            "sha256": "b3afbc5be42085c84a6c2abd873b89871c99b5c2d9976a8b196182529bfaac87",
+            "id": 10,
+            "src": "369:16:0",
+            "nameSrc": "377:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 63
+              },
+              "end": {
+                "line": 8,
+                "character": 79
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 71
+              },
+              "end": {
+                "line": 8,
+                "character": 79
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Bytes/StringEquality.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "32adf271284872455b0d62a3b2f6957b0bfd2aba4514bfde679cca9378cb55d4",
+        "fixture": "fixtures/Bytes/StringEquality.sol",
+        "fixtureSha256": "fb6cddb75e96d02f69475433ec9a3d5ef5f00e29cbf658bf52f6639726e1f254"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Bytes/StringEqualityCaller.sol"
+        },
+        "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Bytes/StringEquality.sol"
+          },
+          "sha256": "fb6cddb75e96d02f69475433ec9a3d5ef5f00e29cbf658bf52f6639726e1f254",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/StringEqualityCaller.sol"
+          },
+          "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "StringEqualityWorkload",
+        "signature": "scenario(string,string)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/StringEqualityCaller.sol"
+          },
+          "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+          "id": 17,
+          "src": "325:92:0",
+          "nameSrc": "334:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Bytes/StringEqualityCaller.sol"
+          },
+          "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+          "id": 23,
+          "src": "462:20:0",
+          "nameSrc": "462:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "StringEquality",
+          "signature": "equal(string,string)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/StringEqualityCaller.sol"
+            },
+            "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+            "id": 14,
+            "src": "399:11:0",
+            "nameSrc": "399:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 13
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/StringEquality.sol"
+            },
+            "sha256": "fb6cddb75e96d02f69475433ec9a3d5ef5f00e29cbf658bf52f6639726e1f254",
+            "id": 65,
+            "src": "518:176:1",
+            "nameSrc": "527:5:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/StringEqualityCaller.sol"
+            },
+            "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+            "id": 6,
+            "src": "343:15:0",
+            "nameSrc": "357:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 36
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "StringEquality",
+          "signature": "equal(string,string)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/StringEqualityCaller.sol"
+            },
+            "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+            "id": 14,
+            "src": "399:11:0",
+            "nameSrc": "399:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 13
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Bytes/StringEquality.sol"
+            },
+            "sha256": "fb6cddb75e96d02f69475433ec9a3d5ef5f00e29cbf658bf52f6639726e1f254",
+            "id": 65,
+            "src": "518:176:1",
+            "nameSrc": "527:5:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Bytes/StringEqualityCaller.sol"
+            },
+            "sha256": "d245948bb79ea1e58cfc40d93cf167e52cde119eb1645a5e9a43f03853c33e30",
+            "id": 8,
+            "src": "360:15:0",
+            "nameSrc": "374:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 53
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    }
+  ]
+}

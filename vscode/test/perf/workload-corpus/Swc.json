@@ -486,6 +486,786 @@
           "argumentIndex": 1
         }
       ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "a4d51ebabb4d5be0ab8614905c8298a3971c48001636c4e8ca6e5b8bd89a407c",
+        "fixture": "fixtures/Swc/MultiOwnedFixed.sol",
+        "fixtureSha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/MultiOwnedFixedCaller.sol"
+        },
+        "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedFixedCaller.sol"
+          },
+          "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/MultiOwnedFixed.sol"
+          },
+          "sha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "MultiOwnedFixedWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedFixedCaller.sol"
+          },
+          "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af",
+          "id": 17,
+          "src": "333:81:0",
+          "nameSrc": "342:8:0",
+          "range": {
+            "start": {
+              "line": 10,
+              "character": 4
+            },
+            "end": {
+              "line": 12,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 10,
+              "character": 13
+            },
+            "end": {
+              "line": 10,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedFixedCaller.sol"
+          },
+          "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af",
+          "id": 25,
+          "src": "454:20:0",
+          "nameSrc": "454:8:0",
+          "range": {
+            "start": {
+              "line": 15,
+              "character": 8
+            },
+            "end": {
+              "line": 15,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 15,
+              "character": 8
+            },
+            "end": {
+              "line": 15,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "MultiOwnable",
+          "signature": "newOwner(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/MultiOwnedFixedCaller.sol"
+            },
+            "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af",
+            "id": 14,
+            "src": "384:23:0",
+            "nameSrc": "391:8:0",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 8
+              },
+              "end": {
+                "line": 11,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 15
+              },
+              "end": {
+                "line": 11,
+                "character": 23
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/MultiOwnedFixed.sol"
+            },
+            "sha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca",
+            "id": 96,
+            "src": "703:158:1",
+            "nameSrc": "712:8:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 24,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/MultiOwnedFixedCaller.sol"
+            },
+            "sha256": "952a7fd46a7ffe352a75b0c7f2b5dce425df99e02ec47aaefa4efb55028085af",
+            "id": 7,
+            "src": "351:14:0",
+            "nameSrc": "359:6:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 22
+              },
+              "end": {
+                "line": 10,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 30
+              },
+              "end": {
+                "line": 10,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "67010fbb98ae031ab03f972895b356bcea99ffc8a2a139d56dafe9a660cdae4e",
+        "fixture": "fixtures/Swc/MultiOwnedVulnerable.sol",
+        "fixtureSha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/MultiOwnedVulnerableCaller.sol"
+        },
+        "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedVulnerableCaller.sol"
+          },
+          "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/MultiOwnedVulnerable.sol"
+          },
+          "sha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "MultiOwnedVulnerableWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedVulnerableCaller.sol"
+          },
+          "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077",
+          "id": 17,
+          "src": "343:81:0",
+          "nameSrc": "352:8:0",
+          "range": {
+            "start": {
+              "line": 10,
+              "character": 4
+            },
+            "end": {
+              "line": 12,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 10,
+              "character": 13
+            },
+            "end": {
+              "line": 10,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/MultiOwnedVulnerableCaller.sol"
+          },
+          "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077",
+          "id": 25,
+          "src": "464:20:0",
+          "nameSrc": "464:8:0",
+          "range": {
+            "start": {
+              "line": 15,
+              "character": 8
+            },
+            "end": {
+              "line": 15,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 15,
+              "character": 8
+            },
+            "end": {
+              "line": 15,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "MultiOwnable",
+          "signature": "newOwner(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/MultiOwnedVulnerableCaller.sol"
+            },
+            "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077",
+            "id": 14,
+            "src": "394:23:0",
+            "nameSrc": "401:8:0",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 8
+              },
+              "end": {
+                "line": 11,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 15
+              },
+              "end": {
+                "line": 11,
+                "character": 23
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/MultiOwnedVulnerable.sol"
+            },
+            "sha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f",
+            "id": 94,
+            "src": "708:148:1",
+            "nameSrc": "717:8:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 24,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/MultiOwnedVulnerableCaller.sol"
+            },
+            "sha256": "4c96128dab5d15cb2c3ccccc4a6ef329c51fcfd31edb6e9cbd33984230de0077",
+            "id": 7,
+            "src": "361:14:0",
+            "nameSrc": "369:6:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 22
+              },
+              "end": {
+                "line": 10,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 30
+              },
+              "end": {
+                "line": 10,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/WalletOk.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "f41122e84c1d2c2d1de2eb477e902435df1f1b6e1f7569d9ab164a84a0b8a3de",
+        "fixture": "fixtures/Swc/WalletOk.sol",
+        "fixtureSha256": "c1a72fd97379dd0a8e848a028cebc2acce6fb7525416ca987179d34af4204b91"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/WalletOkCaller.sol"
+        },
+        "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletOkCaller.sol"
+          },
+          "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/WalletOk.sol"
+          },
+          "sha256": "c1a72fd97379dd0a8e848a028cebc2acce6fb7525416ca987179d34af4204b91",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "WalletOkWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletOkCaller.sol"
+          },
+          "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458",
+          "id": 14,
+          "src": "303:74:0",
+          "nameSrc": "312:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletOkCaller.sol"
+          },
+          "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458",
+          "id": 19,
+          "src": "417:11:0",
+          "nameSrc": "417:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Wallet",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/WalletOkCaller.sol"
+            },
+            "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458",
+            "id": 11,
+            "src": "354:16:0",
+            "nameSrc": "354:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/WalletOk.sol"
+            },
+            "sha256": "c1a72fd97379dd0a8e848a028cebc2acce6fb7525416ca987179d34af4204b91",
+            "id": 98,
+            "src": "764:169:1",
+            "nameSrc": "773:8:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 22,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/WalletOkCaller.sol"
+            },
+            "sha256": "a28697b699a7ea1a3da757740f0ef3252ac9bfca6a731fa3668bdfd1452d2458",
+            "id": 6,
+            "src": "321:14:0",
+            "nameSrc": "329:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "464452b286b205c56d3673c011608980a49bdfad6f5504c8ff5b2015d55c1f38",
+        "fixture": "fixtures/Swc/WalletRefundNoSub.sol",
+        "fixtureSha256": "f832fd225de8a40ab94ae0bfbe8550168210661d6c2833240a5c5a9446278a60"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/WalletRefundNoSubCaller.sol"
+        },
+        "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletRefundNoSubCaller.sol"
+          },
+          "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/WalletRefundNoSub.sol"
+          },
+          "sha256": "f832fd225de8a40ab94ae0bfbe8550168210661d6c2833240a5c5a9446278a60",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "WalletRefundNoSubWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletRefundNoSubCaller.sol"
+          },
+          "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063",
+          "id": 14,
+          "src": "321:74:0",
+          "nameSrc": "330:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/WalletRefundNoSubCaller.sol"
+          },
+          "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063",
+          "id": 19,
+          "src": "435:11:0",
+          "nameSrc": "435:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Wallet",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/WalletRefundNoSubCaller.sol"
+            },
+            "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063",
+            "id": 11,
+            "src": "372:16:0",
+            "nameSrc": "372:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/WalletRefundNoSub.sol"
+            },
+            "sha256": "f832fd225de8a40ab94ae0bfbe8550168210661d6c2833240a5c5a9446278a60",
+            "id": 98,
+            "src": "773:169:1",
+            "nameSrc": "782:8:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 22,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/WalletRefundNoSubCaller.sol"
+            },
+            "sha256": "36f4a758f9d0f75596808cad552c278db0ebfb256c01b244e96e6e801ab95063",
+            "id": 6,
+            "src": "339:14:0",
+            "nameSrc": "347:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
     }
   ]
 }

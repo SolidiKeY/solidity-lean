@@ -1,0 +1,1166 @@
+{
+  "schemaVersion": 1,
+  "family": "MathLib",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/MathLib/Average.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06",
+        "fixture": "fixtures/MathLib/Average.sol",
+        "fixtureSha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MathLib/AverageCaller.sol"
+        },
+        "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MathLib/Average.sol"
+          },
+          "sha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/AverageCaller.sol"
+          },
+          "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "AverageWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/AverageCaller.sol"
+          },
+          "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+          "id": 17,
+          "src": "306:82:0",
+          "nameSrc": "315:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/AverageCaller.sol"
+          },
+          "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+          "id": 23,
+          "src": "433:14:0",
+          "nameSrc": "433:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Average",
+          "signature": "average(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/AverageCaller.sol"
+            },
+            "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+            "id": 14,
+            "src": "368:13:0",
+            "nameSrc": "368:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/Average.sol"
+            },
+            "sha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd",
+            "id": 51,
+            "src": "551:108:1",
+            "nameSrc": "560:7:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/AverageCaller.sol"
+            },
+            "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+            "id": 6,
+            "src": "324:9:0",
+            "nameSrc": "332:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "Average",
+          "signature": "average(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/AverageCaller.sol"
+            },
+            "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+            "id": 14,
+            "src": "368:13:0",
+            "nameSrc": "368:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/Average.sol"
+            },
+            "sha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd",
+            "id": 51,
+            "src": "551:108:1",
+            "nameSrc": "560:7:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 11,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/AverageCaller.sol"
+            },
+            "sha256": "772e16b91282745068add2ddb2ea2d7ec0b8847503c8dcc61505ac06f0f5c461",
+            "id": 8,
+            "src": "335:9:0",
+            "nameSrc": "343:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MathLib/MulDiv64.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154",
+        "fixture": "fixtures/MathLib/MulDiv64.sol",
+        "fixtureSha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MathLib/MulDiv64Caller.sol"
+        },
+        "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MathLib/MulDiv64.sol"
+          },
+          "sha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/MulDiv64Caller.sol"
+          },
+          "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "MulDiv64Workload",
+        "signature": "scenario(uint64,uint64,uint64)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/MulDiv64Caller.sol"
+          },
+          "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+          "id": 20,
+          "src": "309:112:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/MulDiv64Caller.sol"
+          },
+          "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+          "id": 27,
+          "src": "466:17:0",
+          "nameSrc": "466:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 25
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "MulDiv64",
+          "signature": "mulDiv(uint64,uint64,uint64)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 17,
+            "src": "389:25:0",
+            "nameSrc": "389:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/MulDiv64.sol"
+            },
+            "sha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
+            "id": 77,
+            "src": "392:212:1",
+            "nameSrc": "401:6:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 6,
+            "src": "327:8:0",
+            "nameSrc": "334:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 30
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 29
+              },
+              "end": {
+                "line": 8,
+                "character": 30
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "MulDiv64",
+          "signature": "mulDiv(uint64,uint64,uint64)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 17,
+            "src": "389:25:0",
+            "nameSrc": "389:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/MulDiv64.sol"
+            },
+            "sha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
+            "id": 77,
+            "src": "392:212:1",
+            "nameSrc": "401:6:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 8,
+            "src": "337:8:0",
+            "nameSrc": "344:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 32
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "MulDiv64",
+          "signature": "mulDiv(uint64,uint64,uint64)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 17,
+            "src": "389:25:0",
+            "nameSrc": "389:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/MulDiv64.sol"
+            },
+            "sha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
+            "id": 77,
+            "src": "392:212:1",
+            "nameSrc": "401:6:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/MulDiv64Caller.sol"
+            },
+            "sha256": "a292568d554d61da8fbaae4c354b8a8631b5ea581abdd8cebc3a9d7dcdbe9473",
+            "id": 10,
+            "src": "347:18:0",
+            "nameSrc": "354:11:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 42
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 49
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MathLib/Saturating.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439",
+        "fixture": "fixtures/MathLib/Saturating.sol",
+        "fixtureSha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MathLib/SaturatingCaller.sol"
+        },
+        "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MathLib/Saturating.sol"
+          },
+          "sha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SaturatingCaller.sol"
+          },
+          "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SaturatingWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SaturatingCaller.sol"
+          },
+          "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+          "id": 17,
+          "src": "315:88:0",
+          "nameSrc": "324:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SaturatingCaller.sol"
+          },
+          "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+          "id": 23,
+          "src": "448:14:0",
+          "nameSrc": "448:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Saturating",
+          "signature": "saturatingAdd(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SaturatingCaller.sol"
+            },
+            "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+            "id": 14,
+            "src": "377:19:0",
+            "nameSrc": "377:13:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/Saturating.sol"
+            },
+            "sha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096",
+            "id": 84,
+            "src": "686:287:1",
+            "nameSrc": "695:13:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SaturatingCaller.sol"
+            },
+            "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+            "id": 6,
+            "src": "333:9:0",
+            "nameSrc": "341:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "Saturating",
+          "signature": "saturatingAdd(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SaturatingCaller.sol"
+            },
+            "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+            "id": 14,
+            "src": "377:19:0",
+            "nameSrc": "377:13:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/Saturating.sol"
+            },
+            "sha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096",
+            "id": 84,
+            "src": "686:287:1",
+            "nameSrc": "695:13:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SaturatingCaller.sol"
+            },
+            "sha256": "cf7c46d03bde1f08bf1a7b0339bff282365a210c76e5a3ddce688b666f919fcc",
+            "id": 8,
+            "src": "344:9:0",
+            "nameSrc": "352:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MathLib/SignedAbs.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb",
+        "fixture": "fixtures/MathLib/SignedAbs.sol",
+        "fixtureSha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MathLib/SignedAbsCaller.sol"
+        },
+        "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MathLib/SignedAbs.sol"
+          },
+          "sha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SignedAbsCaller.sol"
+          },
+          "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SignedAbsWorkload",
+        "signature": "scenario(int256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SignedAbsCaller.sol"
+          },
+          "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1",
+          "id": 14,
+          "src": "312:63:0",
+          "nameSrc": "321:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MathLib/SignedAbsCaller.sol"
+          },
+          "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1",
+          "id": 20,
+          "src": "420:12:0",
+          "nameSrc": "420:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 20
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "SignedAbs",
+          "signature": "neg(int256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SignedAbsCaller.sol"
+            },
+            "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1",
+            "id": 11,
+            "src": "362:6:0",
+            "nameSrc": "362:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MathLib/SignedAbs.sol"
+            },
+            "sha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9",
+            "id": 57,
+            "src": "499:72:1",
+            "nameSrc": "508:3:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MathLib/SignedAbsCaller.sol"
+            },
+            "sha256": "c0acc7ce534fd9d10b67d02abc94168d87222e7dae6982b1d526ff58a9b9ebb1",
+            "id": 6,
+            "src": "330:8:0",
+            "nameSrc": "337:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 30
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 29
+              },
+              "end": {
+                "line": 8,
+                "character": 30
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}

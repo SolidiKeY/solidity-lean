@@ -1,0 +1,2231 @@
+{
+  "schemaVersion": 1,
+  "family": "MemoryAlgorithms",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/ArrayEquals.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "5addd0a022665ea7edabe5fd04eb3c263ce061170575b72edc5634d91183d5f7",
+        "fixture": "fixtures/MemoryAlgorithms/ArrayEquals.sol",
+        "fixtureSha256": "0c7ad6ac2630400bc43a6e74cec2c378eea7cea8b2db4f30224f3c2d72d74b57"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+        },
+        "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/ArrayEquals.sol"
+          },
+          "sha256": "0c7ad6ac2630400bc43a6e74cec2c378eea7cea8b2db4f30224f3c2d72d74b57",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+          },
+          "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ArrayEqualsWorkload",
+        "signature": "scenario(uint256[],uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+          },
+          "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+          "id": 19,
+          "src": "327:99:0",
+          "nameSrc": "336:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+          },
+          "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+          "id": 33,
+          "src": "471:44:0",
+          "nameSrc": "471:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 52
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ArrayEquals",
+          "signature": "equals(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+            },
+            "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+            "id": 16,
+            "src": "407:12:0",
+            "nameSrc": "407:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/ArrayEquals.sol"
+            },
+            "sha256": "0c7ad6ac2630400bc43a6e74cec2c378eea7cea8b2db4f30224f3c2d72d74b57",
+            "id": 86,
+            "src": "589:401:1",
+            "nameSrc": "598:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 17,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+            },
+            "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+            "id": 7,
+            "src": "345:18:0",
+            "nameSrc": "362:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "ArrayEquals",
+          "signature": "equals(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+            },
+            "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+            "id": 16,
+            "src": "407:12:0",
+            "nameSrc": "407:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/ArrayEquals.sol"
+            },
+            "sha256": "0c7ad6ac2630400bc43a6e74cec2c378eea7cea8b2db4f30224f3c2d72d74b57",
+            "id": 86,
+            "src": "589:401:1",
+            "nameSrc": "598:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 17,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/ArrayEqualsCaller.sol"
+            },
+            "sha256": "0be6310c0df32ea2dab1cdae749f33f41980818af7533e6a6bedc40a09717785",
+            "id": 10,
+            "src": "365:18:0",
+            "nameSrc": "382:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 42
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 59
+              },
+              "end": {
+                "line": 8,
+                "character": 60
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/BubbleSort.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "24fd2d77ba9373eba568748b62cf1e41e7b56d78730fbb16f4a331c528f14f4d",
+        "fixture": "fixtures/MemoryAlgorithms/BubbleSort.sol",
+        "fixtureSha256": "522f7085c11fb6c753d7064fdf36db7fa7dd879343526eadf4356ae351007d52"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+        },
+        "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/BubbleSort.sol"
+          },
+          "sha256": "522f7085c11fb6c753d7064fdf36db7fa7dd879343526eadf4356ae351007d52",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+          },
+          "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "BubbleSortWorkload",
+        "signature": "scenario(uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+          },
+          "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a",
+          "id": 15,
+          "src": "324:86:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+          },
+          "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a",
+          "id": 24,
+          "src": "455:26:0",
+          "nameSrc": "455:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 34
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "BubbleSort",
+          "signature": "bubbleSort(uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+            },
+            "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a",
+            "id": 12,
+            "src": "387:16:0",
+            "nameSrc": "387:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/BubbleSort.sol"
+            },
+            "sha256": "522f7085c11fb6c753d7064fdf36db7fa7dd879343526eadf4356ae351007d52",
+            "id": 124,
+            "src": "504:1083:1",
+            "nameSrc": "513:10:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 33,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/BubbleSortCaller.sol"
+            },
+            "sha256": "e2165cdd4a92b22888751a7d1380fb85e5a8c49ee31aa56a0a88e6afdfd8185a",
+            "id": 7,
+            "src": "342:21:0",
+            "nameSrc": "359:4:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 43
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/CountOccurrences.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ef39cc98565a027bf3d6e061b68323ff8c8d4ff4a2315024304a953120b4bd28",
+        "fixture": "fixtures/MemoryAlgorithms/CountOccurrences.sol",
+        "fixtureSha256": "e3777e48794f18add1e5d4326f213a525816c34b13bdd8ed0efbd908c9ae633c"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+        },
+        "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/CountOccurrences.sol"
+          },
+          "sha256": "e3777e48794f18add1e5d4326f213a525816c34b13bdd8ed0efbd908c9ae633c",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+          },
+          "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "CountOccurrencesWorkload",
+        "signature": "scenario(uint256[],uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+          },
+          "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+          "id": 18,
+          "src": "342:95:0",
+          "nameSrc": "351:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+          },
+          "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+          "id": 28,
+          "src": "482:29:0",
+          "nameSrc": "482:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 37
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "CountOccurrences",
+          "signature": "count(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+            },
+            "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+            "id": 15,
+            "src": "416:14:0",
+            "nameSrc": "416:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 13
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/CountOccurrences.sol"
+            },
+            "sha256": "e3777e48794f18add1e5d4326f213a525816c34b13bdd8ed0efbd908c9ae633c",
+            "id": 74,
+            "src": "353:294:1",
+            "nameSrc": "362:5:1",
+            "range": {
+              "start": {
+                "line": 7,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 7,
+                "character": 11
+              },
+              "end": {
+                "line": 7,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+            },
+            "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+            "id": 7,
+            "src": "360:19:0",
+            "nameSrc": "377:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "CountOccurrences",
+          "signature": "count(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+            },
+            "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+            "id": 15,
+            "src": "416:14:0",
+            "nameSrc": "416:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 13
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/CountOccurrences.sol"
+            },
+            "sha256": "e3777e48794f18add1e5d4326f213a525816c34b13bdd8ed0efbd908c9ae633c",
+            "id": 74,
+            "src": "353:294:1",
+            "nameSrc": "362:5:1",
+            "range": {
+              "start": {
+                "line": 7,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 7,
+                "character": 11
+              },
+              "end": {
+                "line": 7,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/CountOccurrencesCaller.sol"
+            },
+            "sha256": "7c5fa50aa36d236ba9009a0168a624c5f96daf9ecdb53d8f2b545ba2410acc7a",
+            "id": 9,
+            "src": "381:11:0",
+            "nameSrc": "389:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/Dedupe.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "0252dc8e83ed0c51fa240b0faa3ae6b1ad71eba31e520eb666afa4b1a72a64cd",
+        "fixture": "fixtures/MemoryAlgorithms/Dedupe.sol",
+        "fixtureSha256": "cff9730fbac586a734300aa8265a7540c0a93a7f57a34db30218d4313a81aa4d"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/DedupeCaller.sol"
+        },
+        "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/Dedupe.sol"
+          },
+          "sha256": "cff9730fbac586a734300aa8265a7540c0a93a7f57a34db30218d4313a81aa4d",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/DedupeCaller.sol"
+          },
+          "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "DedupeWorkload",
+        "signature": "scenario(uint256[],uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/DedupeCaller.sol"
+          },
+          "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+          "id": 19,
+          "src": "312:105:0",
+          "nameSrc": "321:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/DedupeCaller.sol"
+          },
+          "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+          "id": 33,
+          "src": "462:44:0",
+          "nameSrc": "462:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 52
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Dedupe",
+          "signature": "dedupe(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/DedupeCaller.sol"
+            },
+            "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+            "id": 16,
+            "src": "395:15:0",
+            "nameSrc": "395:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 23
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/Dedupe.sol"
+            },
+            "sha256": "cff9730fbac586a734300aa8265a7540c0a93a7f57a34db30218d4313a81aa4d",
+            "id": 96,
+            "src": "887:650:1",
+            "nameSrc": "896:6:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 25,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/DedupeCaller.sol"
+            },
+            "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+            "id": 7,
+            "src": "330:19:0",
+            "nameSrc": "347:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "Dedupe",
+          "signature": "dedupe(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/DedupeCaller.sol"
+            },
+            "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+            "id": 16,
+            "src": "395:15:0",
+            "nameSrc": "395:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 23
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/Dedupe.sol"
+            },
+            "sha256": "cff9730fbac586a734300aa8265a7540c0a93a7f57a34db30218d4313a81aa4d",
+            "id": 96,
+            "src": "887:650:1",
+            "nameSrc": "896:6:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 25,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/DedupeCaller.sol"
+            },
+            "sha256": "215f10899c1d3c73a4fd5a3e482cd22c74c31ae0cccb7ad8989e70e34d2856dd",
+            "id": 10,
+            "src": "351:20:0",
+            "nameSrc": "368:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 63
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 60
+              },
+              "end": {
+                "line": 8,
+                "character": 63
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/IsSorted.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "8bd459426014d16701837f755f0e30d32bf602d382ed5bf2414b7e3ae63c1033",
+        "fixture": "fixtures/MemoryAlgorithms/IsSorted.sol",
+        "fixtureSha256": "18e968cbc8051f718569e46ef85556d122cad21034ca5e79f389b340038a629e"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/IsSortedCaller.sol"
+        },
+        "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/IsSorted.sol"
+          },
+          "sha256": "18e968cbc8051f718569e46ef85556d122cad21034ca5e79f389b340038a629e",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/IsSortedCaller.sol"
+          },
+          "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "IsSortedWorkload",
+        "signature": "scenario(uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/IsSortedCaller.sol"
+          },
+          "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3",
+          "id": 15,
+          "src": "318:80:0",
+          "nameSrc": "327:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/IsSortedCaller.sol"
+          },
+          "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3",
+          "id": 24,
+          "src": "443:26:0",
+          "nameSrc": "443:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 34
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "IsSorted",
+          "signature": "isSorted(uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/IsSortedCaller.sol"
+            },
+            "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3",
+            "id": 12,
+            "src": "379:12:0",
+            "nameSrc": "379:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/IsSorted.sol"
+            },
+            "sha256": "18e968cbc8051f718569e46ef85556d122cad21034ca5e79f389b340038a629e",
+            "id": 71,
+            "src": "557:315:1",
+            "nameSrc": "566:8:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/IsSortedCaller.sol"
+            },
+            "sha256": "4f4a8e435957466645c517d39db0b61e0e94e9c7a3b85cedab9bb7d0a04e4cf3",
+            "id": 7,
+            "src": "336:19:0",
+            "nameSrc": "353:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/PairSum.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "9469a66c1fe1dc9dc37a6c02aa07ea8c4e94072eea213251946eac9ecc680e94",
+        "fixture": "fixtures/MemoryAlgorithms/PairSum.sol",
+        "fixtureSha256": "d13a04061f63e73177197e1c0e0da09b73cc63f06dac4957c329e9db24cc752f"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/PairSumCaller.sol"
+        },
+        "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/PairSum.sol"
+          },
+          "sha256": "d13a04061f63e73177197e1c0e0da09b73cc63f06dac4957c329e9db24cc752f",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PairSumCaller.sol"
+          },
+          "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "PairSumWorkload",
+        "signature": "scenario(uint256[],uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PairSumCaller.sol"
+          },
+          "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+          "id": 18,
+          "src": "315:93:0",
+          "nameSrc": "324:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PairSumCaller.sol"
+          },
+          "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+          "id": 28,
+          "src": "453:30:0",
+          "nameSrc": "453:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 38
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "PairSum",
+          "signature": "hasPair(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PairSumCaller.sol"
+            },
+            "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+            "id": 15,
+            "src": "387:14:0",
+            "nameSrc": "387:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/PairSum.sol"
+            },
+            "sha256": "d13a04061f63e73177197e1c0e0da09b73cc63f06dac4957c329e9db24cc752f",
+            "id": 111,
+            "src": "704:648:1",
+            "nameSrc": "713:7:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 22,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PairSumCaller.sol"
+            },
+            "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+            "id": 7,
+            "src": "333:19:0",
+            "nameSrc": "350:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "PairSum",
+          "signature": "hasPair(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PairSumCaller.sol"
+            },
+            "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+            "id": 15,
+            "src": "387:14:0",
+            "nameSrc": "387:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/PairSum.sol"
+            },
+            "sha256": "d13a04061f63e73177197e1c0e0da09b73cc63f06dac4957c329e9db24cc752f",
+            "id": 111,
+            "src": "704:648:1",
+            "nameSrc": "713:7:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 22,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PairSumCaller.sol"
+            },
+            "sha256": "9bef3d6fe9f5dafb55840312713920a6305e6b59426ad4954cc2ea1465ee8263",
+            "id": 9,
+            "src": "354:9:0",
+            "nameSrc": "362:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/PrefixSums.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "74601c7c503757d1ba546116ffdb67014411a0c627a99d17c354d3c92a15beb5",
+        "fixture": "fixtures/MemoryAlgorithms/PrefixSums.sol",
+        "fixtureSha256": "8d233b862f24ee24813c72f29c8ea42844296e4891749d27775ac6267a74cd01"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+        },
+        "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/PrefixSums.sol"
+          },
+          "sha256": "8d233b862f24ee24813c72f29c8ea42844296e4891749d27775ac6267a74cd01",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+          },
+          "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "PrefixSumsWorkload",
+        "signature": "scenario(uint256[],uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+          },
+          "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+          "id": 19,
+          "src": "324:109:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+          },
+          "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+          "id": 33,
+          "src": "478:44:0",
+          "nameSrc": "478:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 52
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "PrefixSums",
+          "signature": "prefixSums(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+            },
+            "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+            "id": 16,
+            "src": "407:19:0",
+            "nameSrc": "407:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/PrefixSums.sol"
+            },
+            "sha256": "8d233b862f24ee24813c72f29c8ea42844296e4891749d27775ac6267a74cd01",
+            "id": 82,
+            "src": "543:389:1",
+            "nameSrc": "552:10:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 17,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+            },
+            "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+            "id": 7,
+            "src": "342:19:0",
+            "nameSrc": "359:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "PrefixSums",
+          "signature": "prefixSums(uint256[],uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+            },
+            "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+            "id": 16,
+            "src": "407:19:0",
+            "nameSrc": "407:10:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 27
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/PrefixSums.sol"
+            },
+            "sha256": "8d233b862f24ee24813c72f29c8ea42844296e4891749d27775ac6267a74cd01",
+            "id": 82,
+            "src": "543:389:1",
+            "nameSrc": "552:10:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 17,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/PrefixSumsCaller.sol"
+            },
+            "sha256": "3c28d479decab5665994327ea66b31e20158ff0af017f5921d7540ab87c4f65d",
+            "id": 10,
+            "src": "363:20:0",
+            "nameSrc": "380:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 63
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 60
+              },
+              "end": {
+                "line": 8,
+                "character": 63
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/Rotate.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "14a23cf56ed2f29b490fe9197d6babe326908b0a3029a118985e59faad59ec7e",
+        "fixture": "fixtures/MemoryAlgorithms/Rotate.sol",
+        "fixtureSha256": "d7f059e08706f6814518a077f1961a72bcc8521e877aaf772c1bffdbe6cd3255"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "MemoryAlgorithms/RotateCaller.sol"
+        },
+        "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/MemoryAlgorithms/Rotate.sol"
+          },
+          "sha256": "d7f059e08706f6814518a077f1961a72bcc8521e877aaf772c1bffdbe6cd3255",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/RotateCaller.sol"
+          },
+          "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "RotateWorkload",
+        "signature": "scenario(uint256[],uint256,uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/RotateCaller.sol"
+          },
+          "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+          "id": 22,
+          "src": "312:115:0",
+          "nameSrc": "321:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "MemoryAlgorithms/RotateCaller.sol"
+          },
+          "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+          "id": 37,
+          "src": "472:47:0",
+          "nameSrc": "472:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 55
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Rotate",
+          "signature": "rotate(uint256[],uint256,uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 19,
+            "src": "404:16:0",
+            "nameSrc": "404:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/Rotate.sol"
+            },
+            "sha256": "d7f059e08706f6814518a077f1961a72bcc8521e877aaf772c1bffdbe6cd3255",
+            "id": 87,
+            "src": "516:362:1",
+            "nameSrc": "525:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 7,
+            "src": "330:19:0",
+            "nameSrc": "347:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "Rotate",
+          "signature": "rotate(uint256[],uint256,uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 19,
+            "src": "404:16:0",
+            "nameSrc": "404:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/Rotate.sol"
+            },
+            "sha256": "d7f059e08706f6814518a077f1961a72bcc8521e877aaf772c1bffdbe6cd3255",
+            "id": 87,
+            "src": "516:362:1",
+            "nameSrc": "525:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 9,
+            "src": "351:9:0",
+            "nameSrc": "359:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "Rotate",
+          "signature": "rotate(uint256[],uint256,uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 19,
+            "src": "404:16:0",
+            "nameSrc": "404:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/MemoryAlgorithms/Rotate.sol"
+            },
+            "sha256": "d7f059e08706f6814518a077f1961a72bcc8521e877aaf772c1bffdbe6cd3255",
+            "id": 87,
+            "src": "516:362:1",
+            "nameSrc": "525:6:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "MemoryAlgorithms/RotateCaller.sol"
+            },
+            "sha256": "837d4cdad03588fbe25ba858a5995632b756869c028131013fb059cfacda9534",
+            "id": 12,
+            "src": "362:18:0",
+            "nameSrc": "379:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 54
+              },
+              "end": {
+                "line": 8,
+                "character": 72
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 71
+              },
+              "end": {
+                "line": 8,
+                "character": 72
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    }
+  ]
+}

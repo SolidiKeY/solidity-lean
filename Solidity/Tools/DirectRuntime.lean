@@ -85,24 +85,63 @@ private def compiledResult (C : Contract) (φ : Fml C []) : Json :=
     Json.mkObj [("status", toJson "proved"), ("reason", toJson "")]
   else Solidity.Frontend.directResult C φ
 
-private partial def hasAnnotatedLoop (ss : List RawStmt) : Bool :=
-  ss.any fun s =>
-    let annotated := match s with
-      | .whileLoop a .. | .forLoop a .. | .doWhile a .. | .loop a .. =>
-        !a.inv.isEmpty || !a.qinv.isEmpty || a.dec.isSome || a.unwind.isSome
-      | _ => false
-    annotated || s.blocks.any hasAnnotatedLoop
+/-- Whether a loop carries an annotation of its own. -/
+def loopAnnotated : RawStmt → Bool
+  | .whileLoop a .. | .forLoop a .. | .doWhile a .. | .loop a .. =>
+    !a.inv.isEmpty || !a.qinv.isEmpty || a.dec.isSome || a.unwind.isSome
+  | _ => false
+
+mutual
+
+/-- One statement of `hasAnnotatedLoop`: annotated itself, or in a block it holds. -/
+def hasAnnotatedStmt : RawStmt → Bool
+  | .ite _ t e => hasAnnotatedLoop t || hasAnnotatedLoop e
+  | .unchecked b | .checked _ b | .block b => hasAnnotatedLoop b
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    hasAnnotatedLoop ok || hasAnnotatedLoop err || hasAnnotatedLoop pnc || hasAnnotatedLoop other
+  | s@(.whileLoop _ _ b) | s@(.doWhile _ b _) | s@(.loop _ _ b) =>
+    loopAnnotated s || hasAnnotatedLoop b
+  | s@(.forLoop _ i _ u b) =>
+    loopAnnotated s || hasAnnotatedLoop i || hasAnnotatedLoop b || hasAnnotatedLoop u
+  | _ => false
+
+/-- Whether some loop, at any depth, carries an annotation. Structural:
+`ss.any fun s => loopAnnotated s || s.blocks.any hasAnnotatedLoop`
+(`Solidity/Site/Playground/RetryAgree.lean`, `hasAnnotatedLoop_eq_any`). -/
+def hasAnnotatedLoop : List RawStmt → Bool
+  | [] => false
+  | s :: ss => hasAnnotatedStmt s || hasAnnotatedLoop ss
+
+end
+
+mutual
+
+/-- One statement of `unrollLoops`: a loop's annotation cleared, every block
+it holds unrolled. -/
+def unrollStmt : RawStmt → RawStmt
+  | .ite c t e => .ite c (unrollLoops t) (unrollLoops e)
+  | .unchecked b => .unchecked (unrollLoops b)
+  | .checked o b => .checked o (unrollLoops b)
+  | .block b => .block (unrollLoops b)
+  | .tryCall r g args rets ok err code pnc other =>
+    .tryCall r g args rets (unrollLoops ok) (unrollLoops err) code (unrollLoops pnc) (unrollLoops other)
+  | .whileLoop _ c b => .whileLoop {} c (unrollLoops b)
+  | .forLoop _ i c u b => .forLoop {} (unrollLoops i) c (unrollLoops u) (unrollLoops b)
+  | .doWhile _ b c => .doWhile {} (unrollLoops b) c
+  | .loop _ c b => .loop {} c (unrollLoops b)
+  | s => s
 
 /-- Annotations choose proof rules; they do not change loop execution
 (`Stmt.run_loop`). A bounded exact-unrolling retry can therefore close short
-loops whose quantified invariant lies outside the executable leaf fragment. -/
-private partial def unrollLoops (ss : List RawStmt) : List RawStmt :=
-  ss.map fun s => match s.mapBlocks unrollLoops with
-    | .whileLoop _ c b => .whileLoop {} c b
-    | .forLoop _ i c u b => .forLoop {} i c u b
-    | .doWhile _ b c => .doWhile {} b c
-    | .loop _ c b => .loop {} c b
-    | s => s
+loops whose quantified invariant lies outside the executable leaf fragment.
+Structural, so proofs can unfold it: each statement is
+`match s.mapBlocks unrollLoops with` a loop with its annotation cleared
+(`Solidity/Site/Playground/RetryAgree.lean`, `unrollLoops_eq_map`). -/
+def unrollLoops : List RawStmt → List RawStmt
+  | [] => []
+  | s :: ss => unrollStmt s :: unrollLoops ss
+
+end
 
 /-- Data retained by the opt-in actual invocation. Constructor privacy is
 only ingress discipline, not source/event authentication. A later metadata
