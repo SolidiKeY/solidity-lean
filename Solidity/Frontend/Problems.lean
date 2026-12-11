@@ -71,6 +71,11 @@ open Lean Elab Command Meta
 def reportRows (N : Lean.Name) : CommandElabM (List ImportRow) :=
   liftTermElabM <| unsafe evalConst (List ImportRow) (N ++ `report)
 
+/-- The imported contract constant `N`, evaluated as the `Contract` it denotes. -/
+def importedContract (N : Lean.Name) : TermElabM Contract := do
+  let C ← unsafe evalExpr Contract (mkConst ``Contract) (mkConst N)
+  pure C
+
 /-- **What the call guarantees before the body runs**, as a premise read
 at the parameters `Γ`: `msg.value = 0` when `noValue` (a function that is
 not `payable` reverts on value in its dispatcher, as the specified
@@ -327,7 +332,7 @@ def elabSolkeyProblem : CommandElab := fun stx => do
   let N := f.getPrefix
   let some φ ← statement? N f | throwError "#solkey_problem: {f} has no statement"
   let s ← liftTermElabM do
-    let C ← unsafe evalExpr Contract (mkConst ``Contract) (mkConst N)
+    let C ← importedContract N
     let body ← unsafe evalExpr (Fml C []) (← inferType φ) (← Symex.evaluable φ)
     sourceProblemText (mkConst N) N.getString! f.getString! body
   logInfo s
