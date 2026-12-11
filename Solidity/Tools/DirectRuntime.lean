@@ -85,13 +85,34 @@ private def compiledResult (C : Contract) (φ : Fml C []) : Json :=
     Json.mkObj [("status", toJson "proved"), ("reason", toJson "")]
   else Solidity.Frontend.directResult C φ
 
-private partial def hasAnnotatedLoop (ss : List RawStmt) : Bool :=
-  ss.any fun s =>
-    let annotated := match s with
-      | .whileLoop a .. | .forLoop a .. | .doWhile a .. | .loop a .. =>
-        !a.inv.isEmpty || !a.qinv.isEmpty || a.dec.isSome || a.unwind.isSome
-      | _ => false
-    annotated || s.blocks.any hasAnnotatedLoop
+/-- Whether a loop carries an annotation of its own. -/
+def loopAnnotated : RawStmt → Bool
+  | .whileLoop a .. | .forLoop a .. | .doWhile a .. | .loop a .. =>
+    !a.inv.isEmpty || !a.qinv.isEmpty || a.dec.isSome || a.unwind.isSome
+  | _ => false
+
+mutual
+
+/-- One statement of `hasAnnotatedLoop`: annotated itself, or in a block it holds. -/
+def hasAnnotatedStmt : RawStmt → Bool
+  | .ite _ t e => hasAnnotatedLoop t || hasAnnotatedLoop e
+  | .unchecked b | .checked _ b | .block b => hasAnnotatedLoop b
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    hasAnnotatedLoop ok || hasAnnotatedLoop err || hasAnnotatedLoop pnc || hasAnnotatedLoop other
+  | s@(.whileLoop _ _ b) | s@(.doWhile _ b _) | s@(.loop _ _ b) =>
+    loopAnnotated s || hasAnnotatedLoop b
+  | s@(.forLoop _ i _ u b) =>
+    loopAnnotated s || hasAnnotatedLoop i || hasAnnotatedLoop b || hasAnnotatedLoop u
+  | _ => false
+
+/-- Whether some loop, at any depth, carries an annotation. Structural:
+`ss.any fun s => loopAnnotated s || s.blocks.any hasAnnotatedLoop`
+(`Solidity/Site/Playground/RetryAgree.lean`, `hasAnnotatedLoop_eq_any`). -/
+def hasAnnotatedLoop : List RawStmt → Bool
+  | [] => false
+  | s :: ss => hasAnnotatedStmt s || hasAnnotatedLoop ss
+
+end
 
 mutual
 
