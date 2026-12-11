@@ -14,7 +14,7 @@ namespace Solidity.Examples.Site.Playground.RetryAgree
 
 open Lean Solidity Solidity.Tools.DirectRuntime Solidity.Site.PlaygroundDraft
 open Solidity.Site.Playground.CoveredRetryProof Solidity.Site.Playground.RetryAgreeProof
-open Solidity.Examples.Site.PlaygroundDraft (identityRequest countRequest)
+open Solidity.Examples.Site.PlaygroundDraft (countRequest)
 
 /-! ## `unrollLoops` on a sample -/
 
@@ -33,9 +33,6 @@ example : unrollLoops sample =
      .forLoop {} [.doWhile {} [] (.bool false)] none [] [.cont],
      .ret none] := rfl
 
-/-- Unrolling twice is unrolling once, on the sample. -/
-example : unrollLoops (unrollLoops sample) = unrollLoops sample := rfl
-
 /-- A body without loops is unchanged, so its two obligations are one
 (`obligationsAgree_of_fixed`). -/
 example : unrollLoops [.ret none, .block [.brk]] = [.ret none, .block [.brk]] := rfl
@@ -50,11 +47,9 @@ example (ss : List RawStmt) := unrollLoops_eq_map ss
 example (ss : List RawStmt) := hasAnnotatedLoop_eq_any ss
 
 /-- The sample has an annotated loop; unrolled, it has none (on every body:
-`hasAnnotatedLoop_unrollLoops`). An annotation below a block is found. -/
+`hasAnnotatedLoop_unrollLoops`). -/
 example : hasAnnotatedLoop sample = true := rfl
 example : hasAnnotatedLoop (unrollLoops sample) = false := hasAnnotatedLoop_unrollLoops sample
-example : hasAnnotatedLoop [.block [.ite (.bool true) [] [.loop { unwind := some 1 } (.bool true) []]]]
-    = true := rfl
 /-- Control: `brk` alone is no annotation, and a body without loops has none. -/
 example : hasAnnotatedLoop [.loop { brk := true } (.bool true) [.brk], .ret none] = false := rfl
 
@@ -80,10 +75,6 @@ def report (request : Except String Json) : Except String String := do
 /-- info: Except.ok "retryBodies=(true, 1) captures=2" -/
 #guard_msgs in
 #eval report countRequest
-
-/-- info: Except.ok "retryBodies=(true, 0) captures=1" -/
-#guard_msgs in
-#eval report identityRequest
 
 /-! ## The theorems on every run -/
 

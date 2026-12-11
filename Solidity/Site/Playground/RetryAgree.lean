@@ -317,24 +317,14 @@ theorem checkWithGoals_built (request rows : Json) (goals : Array RequestGoalCap
   rw [ht] at hb
   exact hb
 
-/-- Premise (b) of `checkWithGoals_retrySound_of_agree` from `ObligationsAgree`:
-each retry capture's obligation and its anchored first evaluation's agree on
-`Holds` when the builder's two obligations of one declaration do. -/
-theorem checkWithGoals_agree_of_obligationsAgree (request rows : Json)
-    (goals : Array RequestGoalCapture) (h : checkWithGoals request = .ok (rows, goals))
-    (hA : ObligationsAgree) :
-    ∀ g ∈ goals.toList, ∀ g0 ∈ goals.toList, g.retry = true → Origin g g0 → RetryShape g g0 →
-      (Holds g.formula ↔ Holds g0.formula) := fun g hg g0 hg0 hr ho hs =>
-  agree_of_built hA (checkWithGoals_built request rows goals h g hg)
-    (checkWithGoals_built request rows goals h g0 hg0) hr ho hs
-
 /-- `RetrySound` of every successful run, from `ObligationsAgree` alone: the
 run, its anchoring and `Sound` are discharged. `ObligationsAgree` stays open
 (see the module comment); this is not yet `checkWithGoals_retrySound`. -/
 theorem checkWithGoals_retrySound_of_obligationsAgree (request rows : Json)
     (goals : Array RequestGoalCapture) (h : checkWithGoals request = .ok (rows, goals))
     (hA : ObligationsAgree) : RetrySound goals :=
-  checkWithGoals_retrySound_of_agree request rows goals h
-    (checkWithGoals_agree_of_obligationsAgree request rows goals h hA)
+  checkWithGoals_retrySound_of_agree request rows goals h fun g hg g0 hg0 hr ho hs =>
+    agree_of_built hA (checkWithGoals_built request rows goals h g hg)
+      (checkWithGoals_built request rows goals h g0 hg0) hr ho hs
 
 end Solidity.Site.Playground.RetryAgreeProof
