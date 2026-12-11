@@ -49,12 +49,15 @@ example {request source rows member row : Json} (h : Refuses request)
 example : ¬ Witnessed (Json.arr #[Json.mkObj [("status", toJson "refuted")]]) := fun h =>
   absurd (h _ (List.mem_singleton.mpr rfl) none rfl) (by decide)
 
-/-- The page's labels today (mirror of `resultHtml`). -/
-example : (pageLabel "proved", pageLabel "refuted", pageLabel "unsupported") =
-    ("proved", "wrong", "unknown") := by decide
+/-- The page's labels (mirror of `resultHtml`). -/
+example : (pageLabel "proved", pageLabel "refuted", pageLabel "unsupported",
+    pageLabel "pending") = ("proved", "wrong", "unsupported", "unknown") := by decide
 
-/-- The current page does not meet `UnsupportedLabelled` (H9726): `unsupported`
-and `pending` share the label `unknown`. This pins the reported site mismatch. -/
-example : ¬ UnsupportedLabelled := fun h => h "pending" (by decide) (by decide)
+/-- `unsupported` has its own label, apart from `pending`, `proved` and `refuted` (H9726). -/
+example : pageLabel "unsupported" ≠ pageLabel "pending" ∧
+    pageLabel "unsupported" ≠ pageLabel "proved" ∧
+    pageLabel "unsupported" ≠ pageLabel "refuted" := by decide
+
+example : UnsupportedLabelled := Solidity.Site.Playground.unsupported_labelled
 
 end Solidity.Goals

@@ -59,6 +59,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground/Sound.lean` | [pg-playground-sound.md](tools.d/pg-playground-sound.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
+| `Site/Playground.lean` | [pg-playground-unsupported-label.md](tools.d/pg-playground-unsupported-label.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Docs/ProseCalibrated/Allowance.lean` | [pr1-prose-allowance-laws.md](tools.d/pr1-prose-allowance-laws.md) |  |
