@@ -39,7 +39,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
-  named array only, with a scalar element or any witnessed reference element.
+  named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
+  with a dynamic-array element; other fixed-length heads are not treated.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family (H3366).
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
