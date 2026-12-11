@@ -205,3 +205,20 @@ test('the feature is discovered by the server registry and disposal restores the
   assert.equal(service.notify, prototype); assert.equal(Object.hasOwn(service, 'notify'), false);
   await assert.rejects(client.request(M.verifySymbol, {textDocument: {uri}, position: position(0, 0)}), /Method not found/);
 });
+
+test('a job replaced by another closes its bracket before the next one starts', async t => {
+  let release; const gate = new Promise(resolve => {release = resolve;});
+  const e = setup(t, {verify: async task => {await gate; return {results: [e.row(e.service.docs.get(e.uri), task.options.function, 'proved')], errors: []};}});
+  e.open();
+  const verify = e.handlers.get(M.verifySymbol), bracket = () => e.events.filter(event => [M.started, M.completed].includes(event.method)).map(event => event.method === M.started ? 'started' : 'completed ' + event.params.verified);
+  assert.equal(await verify({textDocument: {uri: e.uri}, position: position(1, 11)}, 1), true);
+  await settle(); await settle();
+  const first = e.service.docs.get(e.uri).verifyPromise;
+  assert.equal(await verify({textDocument: {uri: e.uri}, position: position(5, 11)}, 2), true);
+  await settle(); await settle();
+  assert.deepEqual(bracket(), ['started', 'completed false', 'started']);
+  assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Running]);
+  release(); await assert.rejects(first); await e.service.docs.get(e.uri).verifyPromise; await settle();
+  assert.deepEqual(bracket(), ['started', 'completed false', 'started', 'completed true']);
+  assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Correct]);
+});

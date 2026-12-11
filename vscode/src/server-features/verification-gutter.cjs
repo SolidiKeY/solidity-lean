@@ -156,6 +156,8 @@ function create(server) {
       once(state, methods.compilation, {...identity, status: parsing ? CompilationStatus.ParsingFailed : CompilationStatus.ResolutionFailed, message: typeof params.message === 'string' ? params.message : null});
     } else if (table) once(state, methods.compilation, {...identity, status: CompilationStatus.ResolutionSucceeded, message: null});
     const verifying = selection && !selection.listing;
+    // A job replaced by another one never reports its own end; close its bracket first.
+    if (state.job && state.job !== doc.verifyJob && ['queued', 'running', 'complete'].includes(params.state)) {state.job = null; emit(methods.completed, {...identity, verified: false});}
     if (params.state === 'running' && verifying && doc.verifyJob && state.job !== doc.verifyJob) {state.job = doc.verifyJob; emit(methods.started, identity);}
     if (table) {
       if (params.state === 'complete') {
