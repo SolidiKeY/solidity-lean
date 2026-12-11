@@ -1,1 +1,1 @@
-| `Examples/Calculus/PortedStorage.lean` | The ported storage rules' printed lines and one derivation per rule. |
+| `Examples/Calculus/PortedStorage.lean` | The ported storage rules' printed lines, four forms' agreement with `sol{ … }`, one derivation per rule, and the discard's refutation at an unset pointer under the diamond. |
