@@ -6,7 +6,7 @@ The accepted carrier/runner turn01a18d6c-0aa1-7582-ba2d-f6b7780ab8ae is not repl
 Native12working/8blocked strictEXIT1 remains a failed original-assignment gate.
 This supersedes ONLY the future-carrier/source-proposal portions of the
 [c36 design](diamond-try-c36-path-design.md) and
-[post-M1 design](diamond-try-post-m1-design.md). Their compiler maps, receipts,
+post-M1 design. Their compiler maps, receipts,
 refusals, failures and complete original obligations remain retained evidence.
 The completed modern runner and Cancun gates are not rerun here.
 
@@ -401,7 +401,7 @@ core BodyCompletedAt to consume ONLY intrinsic ThreeOp and placed combined
 source reduction in frontend. Skeptic confirmed that fix and the existing
 FrameMem-capacity clarification. Neither reviewer ran checks/server/Lean/scripts/
 compiler/EVM or wrote files; final export integrity is worker-checked, not
-reviewer-certified. [Review scope](diamond-try-source-construction/reviews.txt),
-[validation](diamond-try-source-construction/validation.json),
-[exact doc comparison](diamond-try-source-construction/documentation-comparison.json),
-and [delivery](diamond-try-source-construction/delivery.json) retain actual scope.
+reviewer-certified. Review scope,
+validation,
+exact doc comparison,
+and delivery retain actual scope.
