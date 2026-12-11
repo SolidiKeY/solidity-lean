@@ -378,7 +378,10 @@ async function run({prepared=false,workloads=false,only,repositoryRoot=root,perf
       const refusal=await notificationTiming({waiters,
         accept:params=>params.uri===uri&&params.version===brokenVersion&&params.sourceHash===hash(broken)&&params.diagnostics?.some(d=>d.severity===1),
         send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:brokenVersion},contentChanges:[{range:{start:{line:0,character:0},end:{line:0,character:0}},text:'}\n'}]})});
-      assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
+      // A located solc error carries its numeric errorCode; the analysis-failure
+      // fallback (crash, timeout, hash mismatch) and imported-file errors also
+      // land on line 0 but have no code or an 'import:' code, so they cannot pass.
+      assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.source==='solc'&&/^[0-9]+$/.test(d.code??'')&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
       const brokenControlMs=refusal.elapsedMs;
       perFile.push({file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
       activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
