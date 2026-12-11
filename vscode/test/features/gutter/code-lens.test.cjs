@@ -17,7 +17,7 @@ const row = (id, name, status) => ({contract: 'C', function: name, signature: na
 
 test('an analysed document without a report offers Verify per compiler symbol, addressed by position', () => {
   const doc = document(), values = forDocument(service(doc), {textDocument: {uri: doc.uri, version: 3}});
-  assert.deepEqual(titles(values), [[1, 'Verify', 'solidityLean.codeLens.verifySymbol'], [5, 'Verify', 'solidityLean.codeLens.verifySymbol']]);
+  assert.deepEqual(titles(values), [[1, 'Verify', 'solidityLean.verifySymbol'], [5, 'Verify', 'solidityLean.verifySymbol']]);
   assert.deepEqual(values[0].command.arguments, [{uri: doc.uri, version: 3, position: {line: 1, character: 11}}]);
   assert.deepEqual(forDocument(service(doc), {textDocument: {uri: doc.uri, version: 2}}), [], 'a stale version gets nothing');
   assert.deepEqual(forDocument(service(document({index: null})), {textDocument: {uri: doc.uri}}), [], 'no analysis is started for lenses');
@@ -27,10 +27,10 @@ test('a running job replaces Verify by Cancel only on the declarations it covers
   const key = selection => JSON.stringify(['file:///w/C.sol', 'hash', 'fixed', '', false, selection.contract || '', selection.function || '', false, false, false]);
   const job = selection => ({verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifyKey: key(selection)});
   const one = document(job({contract: 'C', function: 'g'}));
-  assert.deepEqual(titles(forDocument(service(one), {textDocument: {uri: one.uri}})), [[1, 'Verify', 'solidityLean.codeLens.verifySymbol'], [5, 'Cancel', 'solidityLean.codeLens.cancelSymbol'], [5, 'verification in progress', '']]);
+  assert.deepEqual(titles(forDocument(service(one), {textDocument: {uri: one.uri}})), [[1, 'Verify', 'solidityLean.verifySymbol'], [5, 'Cancel', 'solidityLean.cancelVerifySymbol'], [5, 'verification in progress', '']]);
   const all = document({...job({}), report: {results: [row(1, 'f', 'proved'), row(5, 'g', 'error')], errors: []}});
   const values = forDocument(service(all), {textDocument: {uri: all.uri}});
-  assert.deepEqual(titles(values), [[1, 'Cancel', 'solidityLean.codeLens.cancelSymbol'], [1, 'verification in progress', ''], [5, 'Cancel', 'solidityLean.codeLens.cancelSymbol'], [5, 'verification in progress', '']]);
+  assert.deepEqual(titles(values), [[1, 'Cancel', 'solidityLean.cancelVerifySymbol'], [1, 'verification in progress', ''], [5, 'Cancel', 'solidityLean.cancelVerifySymbol'], [5, 'verification in progress', '']]);
   assert.deepEqual(values[2].command.arguments, [{uri: all.uri, version: 3, position: {line: 5, character: 11}}]);
   // A finished or aborted job, and a listing, leave the retained rows as they were.
   const aborted = job({}); aborted.verifyAbort.abort();
@@ -45,28 +45,18 @@ test('the projection without live state is unchanged', () => {
   assert.deepEqual(lenses(null, 'file:///a.sol', 7), []);
 });
 
-test('symbol lens commands send the original requests for the current trusted document only', async () => {
-  const commands = new Map(), requests = [], output = [];
-  const doc = {uri: {toString: () => 'file:///w/C.sol'}, version: 3, isClosed: false, getText: () => 'contract C {}'};
-  const vscode = {extensions: {getExtension: () => undefined}, commands: {registerCommand(name, fn) {commands.set(name, fn); return {dispose() {commands.delete(name);}};}},
-    window: {showErrorMessage: message => output.push(message)}, workspace: {isTrusted: true, textDocuments: [doc]}};
-  const service = {reply: true, async request(method, document, params) {requests.push([method, document.version, params]); if (service.reply instanceof Error) throw service.reply; return service.reply;}};
-  const context = {subscriptions: []};
-  require('../../../src/features/code-lens.cjs').activate(context, {vscode, output: {appendLine: line => output.push(line)}, service});
-  const target = {uri: 'file:///w/C.sol', version: 3, position: {line: 5, character: 11}};
-  assert.equal(await commands.get('solidityLean.codeLens.verifySymbol')(target), true);
-  assert.equal(await commands.get('solidityLean.codeLens.cancelSymbol')(target), true);
-  assert.deepEqual(requests, [['dafny/textDocument/verifySymbol', 3, {position: {line: 5, character: 11}}], ['dafny/textDocument/cancelVerifySymbol', 3, {position: {line: 5, character: 11}}]]);
-  for (const bad of [{...target, version: 2}, {...target, uri: 'file:///other.sol'}, {...target, position: {line: -1, character: 0}}, null])
-    assert.equal(await commands.get('solidityLean.codeLens.verifySymbol')(bad), false);
-  vscode.workspace.isTrusted = false;
-  assert.equal(await commands.get('solidityLean.codeLens.cancelSymbol')(target), false);
-  assert.equal(requests.length, 2);
-  vscode.workspace.isTrusted = true; service.reply = Object.assign(new Error('changed'), {code: -32801});
-  assert.equal(await commands.get('solidityLean.codeLens.verifySymbol')(target), false); assert.deepEqual(output, []);
-  service.reply = new Error('boom');
-  assert.equal(await commands.get('solidityLean.codeLens.verifySymbol')(target), false);
-  assert.deepEqual(output, ['Verification failed: boom', 'Solidity Lean: boom']);
-  for (const subscription of context.subscriptions) subscription.dispose();
-  assert.equal(commands.size, 0);
+test('symbol lenses are served by the one client command pair, with the lens target as sent', async t => {
+  const {host} = require('./client-host.cjs'), h = host(t);
+  const feature = require('../../../src/features/verification-gutter-symbols.cjs').activate(h.context, h.services);
+  t.after(() => feature.dispose());
+  const open = h.document('/w/C.sol'); open.version = 3; h.show(open);
+  const doc = document({uri: open.uri.toString()}), [verify] = forDocument(service(doc), {textDocument: {uri: doc.uri}});
+  const cancel = forDocument(service(document({uri: doc.uri, verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifyKey: JSON.stringify(['u', 'h', 'g', '', false, '', '', false, false, false])})), {textDocument: {uri: doc.uri}})[0];
+  for (const value of [verify, cancel]) assert.equal(await h.commands.get(value.command.command)(...value.command.arguments), true);
+  assert.deepEqual(h.requests.map(request => [request.method, request.version, request.params]), [['dafny/textDocument/verifySymbol', 3, {position: {line: 1, character: 11}}], ['dafny/textDocument/cancelVerifySymbol', 3, {position: {line: 1, character: 11}}]]);
+  open.version = 4;
+  assert.equal(await h.commands.get(verify.command.command)(...verify.command.arguments), false, 'a lens of an older version sends nothing');
+  h.vscode.workspace.isTrusted = undefined;
+  assert.equal(await h.commands.get(verify.command.command)({...verify.command.arguments[0], version: 4}), false, 'untrusted or unknown trust sends nothing');
+  assert.equal(h.requests.length, 2);
 });
