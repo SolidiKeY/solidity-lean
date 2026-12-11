@@ -9,10 +9,11 @@ These tables are the prose companion of `Calculus/RuleShapes.lean`, which
 checks the correspondence: `tacletOrigins` gives every constructor a typed
 `KeyOrigin` (`.taclet t` or `.merged [t₁, …]`; a missing or misspelled row
 fails the build), `unclaimedTaclets` excuses the rest with a reason,
-`callbackOrigins` does the same for `CallbackTaclet`, and `taclets_partitioned`
+`callbackOrigins` does the same for `CallbackTaclet`, `storageOrigins` for
+`PortedStorage.StorageTaclet`, and `taclets_partitioned`
 says every taclet is claimed, architecturally excused, or a pending migration
-gap, in exactly one category (`claimedTaclets_count = 342`,
-`unclaimedTaclets_count = 35`, 0 pending). The pending-name list is empty;
+gap, in exactly one category (`claimedTaclets_count = 349`,
+`unclaimedTaclets_count = 28`, 0 pending). The pending-name list is empty;
 semantic and source-support gaps, including effectful call-receiver operands,
 remain tracked in `docs/solkey-migration.md`.
 The existing `LeanTaclet` layer (`leanTaclets`) has, among others, the rules
@@ -369,6 +370,20 @@ receiver kind, Lean does not.
 | — | `LeanTaclet.ifElseJoin` | Lean only | KeY's join after a conditional (its merge rule with the `ifThenElse` merge procedure), which solkey's strategy does not run: an `if` on a simple condition whose branches are each empty or one assignment of a value local (`Prog.joinArm?`, `Upd.ifJoinSingle?` (the unchanged `.inl` path of `Upd.ifJoin?`), `Calculus/Arms.lean`) is one update, `if (se) { x = x + 1; } ⇝ { x := se ? x + 1 : x } ⟨[ ]⟩`, `if (se) { x = 2; } else { x = 1; } ⇝ { x := se ? 2 : 1 } ⟨[ ]⟩`, its right-hand sides read where the `if` starts. The rest of the program runs once, not once per branch (`docs/automation.md`, M6 and M8); a joined value the closers read more cheaply as two cases is split back at the leaf (`sol_close_ite_split`, KeY's `ifthenelse_split`, below). Sound by `sound_iteJoin` (`Calculus/SoundControl.lean`): such a branch never panics, never diverges and hands control to nobody, and the conditional term evaluates only the side its condition picks, so the update fails exactly where the branch the condition picks reverts. `ifElseSplit` carries the converse side condition (`Upd.ifJoin? … = none`), so an `if` still has one rule |
 | — | `LeanTaclet.ifElseJoinSequence` | Lean only | A successful `Upd.ifJoin? se.lower thenStm elseStm = some (.inr body)` captures the simple condition once in a fresh Boolean local (`fse k`), then executes the typed block of ordered guarded local writes. Later writes read earlier writes; right-hand sides are not substituted into one another. The block introduces no additional locals, and the capture drops its snapshot before the caller continuation. Selected failures and evaluation order are preserved by `LocalWrites.captured_drop_runSt` and `LocalWrites.joinPlan_sound` (`Calculus/Sound/JoinSequence.lean`); `iteStep_sound` (`Calculus/SoundControl.lean`) assembles that soundness and `LeanTaclet.ifElseJoinSequence.toStep` (`Calculus/Taclet.lean`) certifies the exact dispatcher shape. The singleton `.inl` path, existing canonical AND/OR boundaries and split-on-`none` behavior retain the one-rule strategy. |
 | `ifTrue`, `ifFalse`, `ifElseTrue`, `ifElseFalse`, `ifElseNegated` | — | unclaimed | `concrete_solidity` strategy shortcuts. A literal is simple, so `ifElseSplit` applies (one goal assumes `true = false`); `!se` is not simple, so `ifElseUnfold` captures it. The table has no strategy |
+
+## Ported storage taclets
+
+Constructors of `PortedStorage.StorageTaclet` (`Calculus/PortedStorage.lean`), a judgement over the statement forms the elaborator lowers (`Find`), sound by `StorageTaclet.sound`; claimed by `storageOrigins`.
+
+| KeY taclet | `Taclet` constructor | Status | Notes |
+| --- | --- | --- | --- |
+| `storageCopyAssignmentValue` | `PortedStorage.StorageTaclet.storageCopyAssignmentValue` | ported | `v = (sp = e);` ⇝ `pvType pv = e; sp = pv; v = pv;`; the elaborator's `hoist` |
+| `storagePopReferenceDiscard` | `PortedStorage.StorageTaclet.storagePopReferenceDiscard` | ported | `sp.pop;` ⇝ nothing, `sp` simple; under the diamond `sp` not a pointer (deviation); the importer's `discardedK` |
+| `storagePopReference_unfold_leftFstReceiver` | `PortedStorage.StorageTaclet.storagePopReference_unfold_leftFstReceiver` | ported | `nsp.pop;` ⇝ `aliasType storage sp = nsp; sp.pop;` |
+| `storagePopReference_unfold_leftCallReceiver` | `PortedStorage.StorageTaclet.storagePopReference_unfold_leftCallReceiver` | ported | `fc.pop;` ⇝ `aliasType storage sp = fc; sp.pop;` |
+| `storageFieldRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver` | ported | `lhs = fc.fld;` ⇝ `aliasType storage sp = fc; lhs = sp.fld;`; `lhs` an `SHole` |
+| `storageIndexRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver` | ported | `lhs = fc[ie];` ⇝ `aliasType storage sp = fc; lhs = sp[ie];`; `lhs` an `SHole` |
+| `storageLocalRootPush_unfold_leftCallReceiver` | `PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver` | ported | `lsv = fc.push();` ⇝ `aliasType storage sp = fc; lsv = sp.push();`; element with a default |
 
 ## Payments
 
