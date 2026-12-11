@@ -45,4 +45,8 @@ function directChildren(parent,observe){
 const running=record=>!!record&&!['Z','X'].includes(record.state);
 function groupMembers(child){if(process.platform!=='linux'||!child.ownedGroup)return[];const root=processState(child.pid);if(root&&child.processBirth&&root.birth!==child.processBirth)throw new Error('Owned process identity changed; refusing group cleanup');return fs.readdirSync('/proc').filter(name=>/^\d+$/.test(name)).map(Number).map(processState).filter(record=>record?.group===child.pid&&record.session===child.pid);}
 function ownedProcess(params,parent){if(!Number.isSafeInteger(params?.pid)||params.pid<=0||params.pid===parent.pid||!/^\d+$/.test(params.birth)||!['analysis','proof','build'].includes(params.kind))throw new Error('Invalid owned process registration');const current=processState(params.pid);if(!running(current)||current.birth!==params.birth||current.ppid!==parent.pid||current.group!==params.pid||current.session!==params.pid)throw new Error('Process is not owned by this server');return{pid:params.pid,processBirth:params.birth,ownedGroup:true,kind:params.kind};}
-module.exports={processState,directChildren,running,groupMembers,ownedProcess};
+// One birth-checked readback of an owned session. Zombie entries stay visible
+// (the entry is retained until its parent reaps it) but are never live work,
+// so thread and resident-memory totals count running members only.
+function groupReadback(child){const entries=groupMembers(child),live=entries.filter(running);return{entries,live:live.length,zombies:entries.length-live.length,threads:live.reduce((sum,row)=>sum+row.threads,0),rssPages:live.reduce((sum,row)=>sum+row.rssPages,0)};}
+module.exports={processState,directChildren,running,groupMembers,groupReadback,ownedProcess};
