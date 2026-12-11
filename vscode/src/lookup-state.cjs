@@ -76,8 +76,18 @@ function mapper(before,change){
   };
   const context=r=>{const mapped=unchanged(r);return mapped&&neighbors(oldTokens,old.at(r.start),old.at(r.end))===neighbors(newTokens,next.at(mapped.start),next.at(mapped.end))?mapped:null;};
   const code=range=>!!range&&words.has(next.at(range.start)+':'+next.at(range.end));
+  // Names whose role can change without being typed: the changed code-token window (anchored at
+  // the edit, so a repeated token cannot shift it) plus one token on each side. Removing a comment marker or quote exposes old text as new code, and a
+  // type inserted before a use turns it into a declaration that shadows every later use.
+  const touched=new Set();{
+    const same=(x,y)=>x.kind===y.kind&&x.text===y.text,least=Math.min(oldTokens.length,newTokens.length);let head=0,tail=0;
+    while(head<least&&oldTokens[head].end<=from&&same(oldTokens[head],newTokens[head]))head++;
+    while(tail<least-head&&oldTokens[oldTokens.length-1-tail].start>=to&&same(oldTokens[oldTokens.length-1-tail],newTokens[newTokens.length-1-tail]))tail++;
+    if(head+tail<oldTokens.length||head+tail<newTokens.length)for(const tokens of [oldTokens,newTokens])
+      for(let i=Math.max(0,head-1);i<Math.min(tokens.length,tokens.length-tail+1);i++)if(tokens[i].kind==='word'&&language.validIdentifier(tokens[i].text))touched.add(tokens[i].text);
+  }
   const boundaryChanged=r=>{const a=old.at(r.start),b=old.at(r.end);return /\S/.test(before.slice(from,to)+change.text)&&((from<=a&&to>=a)||(from<=b&&to>=b));};
-  return {after,move,unchanged,context,code,provenance,tokensUnchanged,boundaryChanged,removed:before.slice(from,to)};
+  return {after,move,unchanged,context,code,provenance,tokensUnchanged,boundaryChanged,touched,removed:before.slice(from,to)};
 }
 function migrate(previous,text,changes,version){
   if(!previous||!changes.length)return null;
@@ -86,7 +96,7 @@ function migrate(previous,text,changes,version){
     if(!change.range)return null;
     const map=mapper(text,change);if(directives(text)!==directives(map.after))return null;
     const bindingInputs=(state.bindingInputs||[]).map(map.tokensUnchanged);if(!bindingInputs.every(Boolean))return null;state.bindingInputs=bindingInputs;
-    const editedNames=new Set(source.tokens(map.removed+' '+change.text).filter(t=>t.kind==='word').map(t=>t.text));
+    const editedNames=new Set([...source.tokens(map.removed+' '+change.text).filter(t=>t.kind==='word').map(t=>t.text),...map.touched]);
     const guards=ranges=>{const result=ranges.map(map.move);return result.every(Boolean)?result:null;};
     state.declarations=state.declarations.flatMap(d=>{
       if(editedNames.has(d.name))return [];

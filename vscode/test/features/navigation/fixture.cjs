@@ -77,9 +77,10 @@ function workspace(files, {settings = {}, projectRoot = true} = {}) {
       let index = -1; for (let i = 0; i <= nth; i++) { index = text.indexOf(needle, index + 1); if (index < 0) throw new Error('No occurrence ' + nth + ' of ' + needle + ' in ' + name); }
       const lines = text.slice(0, index + delta).split(/\r\n|\r|\n/); return {line: lines.length - 1, character: lines.at(-1).length};
     },
+    // Range of the last `word` inside the nth occurrence of needle.
     span(name, needle, nth = 0, word = needle) {
-      const text = api.doc(name)?.text ?? fs.readFileSync(file(name), 'utf8'), start = api.at(name, needle, nth, needle.indexOf(word));
-      void text; return {start, end: {line: start.line, character: start.character + word.length}};
+      const start = api.at(name, needle, nth, needle.lastIndexOf(word));
+      return {start, end: {line: start.line, character: start.character + word.length}};
     },
     async dispose() { for (const doc of service.docs.values()) clearTimeout(doc.timer); await constructed.dispose().catch(() => {}); await service.dispose().catch(() => {}); fs.rmSync(root, {recursive: true, force: true}); }
   };

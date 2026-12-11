@@ -34,4 +34,24 @@ contract Leaf is Main { function bump(uint256 by) public override { Main.bump(by
 `
 };
 const tokenSettings = {includePaths: ['lib'], remappings: ['@oz/=vendor/oz/']};
-module.exports = {header, token, tokenSettings};
+// CRLF line ends and an astral character before the declarations: every range is UTF-16.
+const shapes = [header.trimEnd().split('\n').join('\r\n'),
+  '// \u{1F600} astral before every declaration',
+  'type Price is uint128;',
+  'error Low(uint256 have);',
+  'function twice(uint256 n) pure returns (uint256) { return n * 2; }',
+  'struct Pair { uint256 left; uint256 right; }',
+  'enum Mode { Off, On }',
+  'contract Shapes {',
+  '  /* \u{1F600} */ uint256 public count;',
+  '  mapping(address => Pair) internal pairs;',
+  '  event Changed(uint256 indexed value);',
+  '  modifier positive(uint256 v) { if (v == 0) revert Low(v); _; }',
+  '  constructor() { count = twice(1); }',
+  '  receive() external payable {}',
+  '  fallback() external {}',
+  '  function set(uint256 v) external positive(v) { count = v; emit Changed(v); }',
+  '  function mode() external pure returns (Mode) { return Mode.On; }',
+  '  function left(address a) external view returns (uint256) { Pair storage p = pairs[a]; return p.left; }',
+  '}', ''].join('\r\n');
+module.exports = {header, token, tokenSettings, shapes};
