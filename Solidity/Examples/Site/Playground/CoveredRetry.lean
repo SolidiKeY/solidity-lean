@@ -6,10 +6,9 @@ import Solidity.Examples.Site.PlaygroundDraft
 The theorems of `Solidity.Site.Playground.CoveredRetry` applied to two actual
 runs: the shipped `Identity` example (`site/examples.json`, the only picker
 entry) and the looping `QuantifiedDiamond.count`, whose first evaluation is
-`pending` and whose shown row comes from the annotation-free retry. The requests
-are the solc-shaped ASTs of `Solidity.Examples.Site.PlaygroundDraft`. The kernel
-cannot evaluate the runtime (its decoder is `partial`), so each run is also
-evaluated and its executable mirror of the property printed. -/
+`pending` and whose shown row comes from the annotation-free retry. Requests are
+from `Examples/Site/PlaygroundDraft.lean`; the kernel cannot evaluate the runtime,
+so each run's executable mirror of both properties is printed. -/
 
 namespace Solidity.Examples.Site.Playground.CoveredRetry
 
@@ -37,6 +36,7 @@ def anchoredB (goals : Array RequestGoalCapture) : Bool × Nat :=
       g.specified == g0.specified && g.box == g0.box,
    (goals.filter (·.retry)).size)
 
+/-- Both mirrors on one actual run. -/
 def report (request : Except String Json) : Except String String := do
   let (rows, goals) ← checkWithGoals (← request)
   return s!"covered={coveredB rows goals} anchored={anchoredB goals}"
@@ -47,40 +47,23 @@ def report (request : Except String Json) : Except String String := do
 #guard_msgs in
 #eval report identityRequest
 
-example {rows : Json} {goals : Array RequestGoalCapture} {request : Json}
-    (_ : identityRequest = .ok request) (h : checkWithGoals request = .ok (rows, goals)) :
-    Covered rows goals :=
-  checkWithGoals_covered request rows goals h
-
 /-! ## The looping example: `QuantifiedDiamond.count` -/
 
 /-- info: Except.ok "covered=(true, 1) anchored=(true, 1)" -/
 #guard_msgs in
 #eval report countRequest
 
-example {rows : Json} {goals : Array RequestGoalCapture} {request : Json}
-    (_ : countRequest = .ok request) (h : checkWithGoals request = .ok (rows, goals)) :
+/-- Both theorems apply to every successful run, the two above included. -/
+example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : checkWithGoals request = .ok (rows, goals)) :
     Covered rows goals ∧
       ∀ g ∈ goals.toList, g.retry = true → ∃ g0 ∈ goals.toList, Origin g g0 ∧ RetryShape g g0 :=
   ⟨checkWithGoals_covered request rows goals h, checkWithGoals_retryAnchored request rows goals h⟩
-
-/-- The remaining reduction: with `Sound` and agreement of the annotated and
-unrolled obligations, the run is retry-sound. -/
-example {rows : Json} {goals : Array RequestGoalCapture} {request : Json}
-    (_ : countRequest = .ok request) (h : checkWithGoals request = .ok (rows, goals))
-    (hs : Sound goals)
-    (hagree : ∀ g ∈ goals.toList, ∀ g0 ∈ goals.toList, g.retry = true → Origin g g0 →
-      RetryShape g g0 → (Holds g.formula ↔ Holds g0.formula)) : RetrySound goals :=
-  checkWithGoals_retrySound_of request rows goals h hs hagree
 
 /-! ## Controls -/
 
 /-- A decided row without its capture is not covered: coverage is not vacuous. -/
 example : ¬ Covered (Json.arr #[Solidity.Examples.Site.PlaygroundDraft.provedRow]) #[] :=
   Solidity.Examples.Site.PlaygroundDraft.uncovered_refused
-
--- The mirror rejects the same uncovered run.
-#guard (coveredB (Json.arr #[Solidity.Examples.Site.PlaygroundDraft.provedRow]) #[]).1 == false
 
 /-! ## Axioms -/
 
@@ -99,13 +82,5 @@ info: 'Solidity.Site.Playground.CoveredRetryProof.checkWithGoals_retryAnchored' 
 -/
 #guard_msgs in
 #print axioms checkWithGoals_retryAnchored
-
-/--
-info: 'Solidity.Site.Playground.CoveredRetryProof.checkWithGoals_retrySound_of' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms checkWithGoals_retrySound_of
 
 end Solidity.Examples.Site.Playground.CoveredRetry

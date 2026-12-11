@@ -19,12 +19,7 @@ Plan step `pg-playground-covered-retry`, part of `Solidity.Goals.playground`
 through the executable elaborator and loop lowering (`lowerLoops`, whose
 correctness goal `Solidity.Goals.lowerLoopsCorrect` is still `Unstated`).
 `checkWithGoals_retrySound_of` states exactly that reduction.
-
-The runtime's plan, trace and row builder are private to
-`Solidity.Tools.DirectRuntime`; `rt%` and `rt_unfold` read them by name without
-changing them. The proof is a plan invariant (`PlanGood`) threaded through the
-`Array.foldr` that builds the plan; result objects are only ever the shapes of
-`Shaped`, so their fields are computed by `rfl`. -/
+`rt%`/`rt_unfold` read the runtime's private plan by name without changing it. -/
 
 namespace Solidity.Site.Playground.CoveredRetryProof
 
@@ -62,15 +57,8 @@ theorem shaped_two (s x : Json) : Shaped (Json.mkObj [("status", s), ("reason", 
 
 theorem directResult_shaped {C : Contract} (φ : Fml C []) : Shaped (directResult C φ) := by
   unfold directResult
-  split
-  · exact shaped_two _ _
-  · split
-    · exact shaped_two _ _
-    · split
-      · exact shaped_two _ _
-      · split
-        · exact .inr ⟨_, _, _, rfl⟩
-        · exact shaped_two _ _
+  repeat' split
+  all_goals first | exact shaped_two _ _ | exact .inr ⟨_, _, _, rfl⟩
 
 theorem compiledResult_shaped {C : Contract} (φ : Fml C []) :
     Shaped ((rt% compiledResult) C φ) := by
@@ -160,12 +148,10 @@ theorem rowsCovered_mono {rows : Array Json} {pre : List RequestGoalCapture}
 
 theorem rowsCovered_push {rows : Array Json} {pre : List RequestGoalCapture} {row : Json}
     (h : RowsCovered rows pre) (hr : shownOf row ≠ .unknown → ∃ g ∈ pre, Answers g row) :
-    RowsCovered (rows.push row) pre := by
-  intro r hm hu
-  simp only [Array.toList_push, List.mem_append, List.mem_singleton] at hm
-  rcases hm with hm | rfl
+    RowsCovered (rows.push row) pre := fun r hm hu => by
+  rcases List.mem_append.mp (Array.toList_push ▸ hm) with hm | hm
   · exact h r hm hu
-  · exact hr hu
+  · cases List.mem_singleton.mp hm; exact hr hu
 
 theorem anchored_mono {g : RequestGoalCapture} {l : List RequestGoalCapture}
     (h : Anchored g l) (l' : List RequestGoalCapture) (hl : ∀ x ∈ l, x ∈ l') : Anchored g l' :=
@@ -221,18 +207,12 @@ theorem kGood_finish : KGood fun rows =>
     (rt% RequestPlan.done) (if rows.isEmpty = true then .error "no selected functions"
       else .ok (Json.arr rows)) := by
   intro rows pre h
-  constructor
-  · intro out goals ht row hr hu
-    have ht' : (if rows.isEmpty = true then (.error "no selected functions" : Except String Json)
-        else .ok (Json.arr rows), (#[] : Array RequestGoalCapture)) = (.ok out, goals) := ht
-    split at ht'
-    · cases ht'
-    · simp only [Prod.mk.injEq, Except.ok.injEq] at ht'
-      obtain ⟨rfl, rfl⟩ := ht'
-      obtain ⟨g, hg, ha⟩ := h row hr hu
-      exact ⟨g, by simpa using hg, ha⟩
-  · intro x hx
-    cases hx
+  refine ⟨fun out goals ht row hr hu => ?_, fun _ hx => by cases hx⟩
+  have ht' : (if rows.isEmpty = true then (.error "no selected functions" : Except String Json)
+      else .ok (Json.arr rows), (#[] : Array RequestGoalCapture)) = (.ok out, goals) := ht
+  split at ht' <;> cases ht'
+  obtain ⟨g, hg, ha⟩ := h row hr hu
+  exact ⟨g, by simpa using hg, ha⟩
 
 theorem kGood_foldr {nodes : Array Json} {step : Json → (Array Json → Plan) → Array Json → Plan}
     {finish : Array Json → Plan} (P : Json → Prop) (hP : ∀ n ∈ nodes, P n)
@@ -265,9 +245,38 @@ theorem forIn_all {β : Type} {xs : Array Json} {init : β} {f : Json → β →
     | ok r =>
       obtain ⟨hp, b', rfl⟩ := hf a init _ hfa
       rw [hfa] at h
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact hp
-      · exact ih h hx
+      exact (List.mem_cons.mp hx).elim (· ▸ hp) (ih h)
+
+/-- Pushing a row of an undecided status keeps the plan good. -/
+theorem planGood_push_undecided {next : Array Json → Plan} (hnext : KGood next) {rows : Array Json}
+    {pre : List RequestGoalCapture} (hrows : RowsCovered rows pre) {n : Json} {name : String}
+    {sp : Bool} {s : String} {x : Json} (hs : shown s = .unknown) :
+    PlanGood pre (match (rt% finishRow) n name sp (Json.mkObj [("status", toJson s), ("reason", x)]) with
+      | .error reason => (rt% RequestPlan.done) (.error reason)
+      | .ok result => next (rows.push result)) := by
+  split
+  · exact planGood_done_error _ _
+  · rename_i row hrow
+    refine hnext _ _ (rowsCovered_push hrows fun hu => absurd ?_ hu)
+    simp only [shownOf, finishRow_status (shaped_two _ _) hrow]
+    exact hs
+
+/-- Pushing the row of a verified result keeps the plan good: its capture answers it. -/
+theorem planGood_push_decided {next : Array Json → Plan} (hnext : KGood next) {rows : Array Json}
+    {pre : List RequestGoalCapture} (hrows : RowsCovered rows pre) {g : RequestGoalCapture}
+    {n r : Json} {sp : Bool} {i : Int} (hr : Shaped r) (hi : J.id? n = some i)
+    (hid : g.sourceId = (J.id? n).getD 0) :
+    PlanGood (pre ++ [withResult g r]) (match (rt% finishRow) n g.functionName sp r with
+      | .error reason => (rt% RequestPlan.done) (.error reason)
+      | .ok result => next (rows.push result)) := by
+  split
+  · exact planGood_done_error _ _
+  · rename_i row hrow
+    obtain ⟨hf, hs⟩ := finishRow_identity hr hi hrow
+    refine hnext _ _ (rowsCovered_push (rowsCovered_mono hrows _) fun _ =>
+      ⟨_, List.mem_append_right _ (List.mem_singleton_self _), hf, ?_, r, rfl, ?_⟩)
+    · rw [hs]; exact congrArg _ (by rw [hi] at hid; exact hid.symm)
+    · simp only [shownOf, finishRow_status hr hrow]
 
 /-- The identity scan of `requestPlan`: every function definition has an identity. -/
 def HasId (n : Json) : Prop := J.kind n = "FunctionDefinition" → ∃ i, J.id? n = some i
@@ -314,19 +323,9 @@ theorem planGood_requestPlan {request : Json} {plan : Plan}
           · cases hsel
       obtain ⟨i, hi⟩ := hn hkind
       split
+      · exact planGood_push_undecided hnext hrows rfl
       · split
-        · exact planGood_done_error _ _
-        · rename_i row hrow
-          refine hnext _ _ (rowsCovered_push hrows fun hu => absurd ?_ hu)
-          simp only [shownOf, finishRow_status (shaped_two _ _) hrow]
-          rfl
-      · split
-        · split
-          · exact planGood_done_error _ _
-          · rename_i row hrow
-            refine hnext _ _ (rowsCovered_push hrows fun hu => absurd ?_ hu)
-            simp only [shownOf, finishRow_status (shaped_two _ _) hrow]
-            rfl
+        · exact planGood_push_undecided hnext hrows rfl
         · rename_i d goal hinit
           split at hinit
           · cases hinit
@@ -335,48 +334,21 @@ theorem planGood_requestPlan {request : Json} {plan : Plan}
             · simp only [Except.ok.injEq, Prod.mk.injEq] at hinit
               obtain ⟨rfl, rfl⟩ := hinit
               first
-              | (apply planGood_listing rfl
-                 split
-                 · exact planGood_done_error _ _
-                 · rename_i row hrow
-                   refine hnext _ _ (rowsCovered_push (rowsCovered_mono hrows _) fun hu => absurd ?_ hu)
-                   simp only [shownOf, finishRow_status (shaped_two _ _) hrow]
-                   rfl)
+              | exact planGood_listing rfl (planGood_push_undecided hnext (rowsCovered_mono hrows _) rfl)
               | (apply planGood_verify (fun h => Bool.noConfusion h)
                  intro r hr
                  split
                  · split
-                   · split
-                     · exact planGood_done_error _ _
-                     · rename_i row hrow
-                       refine hnext _ _ (rowsCovered_push (rowsCovered_mono hrows _) fun hu => absurd ?_ hu)
-                       simp only [shownOf, finishRow_status (shaped_two _ _) hrow]
-                       rfl
+                   · exact planGood_push_undecided hnext (rowsCovered_mono hrows _) rfl
                    · rename_i retried hret
                      split at hret
                      · cases hret
                      · cases hret
                        refine planGood_verify (fun _ => ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
                          ⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, _, _, _, rfl, rfl, rfl⟩⟩) ?_
-                       intro r2 hr2
-                       split
-                       · exact planGood_done_error _ _
-                       · rename_i row hrow
-                         obtain ⟨hf, hs⟩ := finishRow_identity hr2 hi hrow
-                         refine hnext _ _ (rowsCovered_push (rowsCovered_mono (rowsCovered_mono hrows _) _) fun _ =>
-                           ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩)
-                         refine ⟨hf, ?_, r2, rfl, ?_⟩
-                         · rw [hs, hi]; rfl
-                         · simp only [shownOf, finishRow_status hr2 hrow]
-                 · split
-                   · exact planGood_done_error _ _
-                   · rename_i row hrow
-                     obtain ⟨hf, hs⟩ := finishRow_identity hr hi hrow
-                     refine hnext _ _ (rowsCovered_push (rowsCovered_mono hrows _) fun _ =>
-                       ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩)
-                     refine ⟨hf, ?_, r, rfl, ?_⟩
-                     · rw [hs, hi]; rfl
-                     · simp only [shownOf, finishRow_status hr hrow])
+                       exact fun r2 hr2 => planGood_push_decided hnext
+                         (rowsCovered_mono hrows _) hr2 hi rfl
+                 · exact planGood_push_decided hnext hrows hr hi rfl)
 
 /-! ## The run -/
 
@@ -391,15 +363,8 @@ theorem checkWithGoals_trace {request rows : Json} {goals : Array RequestGoalCap
     refine ⟨plan, rfl, ?_⟩
     have h' : ((traceOf plan).1.map fun result => (result, (traceOf plan).2)) = .ok (rows, goals) := h
     revert h'
-    cases traceOf plan with
-    | mk result gs =>
-      cases result with
-      | error e => intro h'; cases h'
-      | ok out =>
-        intro h'
-        simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at h'
-        obtain ⟨rfl, rfl⟩ := h'
-        rfl
+    rcases traceOf plan with ⟨_ | out, gs⟩ <;> intro h' <;> cases h'
+    rfl
 
 /-- **Coverage.** Every row the page shows as proved or wrong is answered by a
 captured goal of the same function and source identity with the same verdict. -/

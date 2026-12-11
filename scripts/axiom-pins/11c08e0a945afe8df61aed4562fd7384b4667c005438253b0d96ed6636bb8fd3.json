@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Site/Playground/CoveredRetry.lean:Solidity.Site.Playground.CoveredRetryProof.checkWithGoals_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/CoveredRetry.lean:Solidity.Site.Playground.CoveredRetryProof.checkWithGoals_retryAnchored": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
