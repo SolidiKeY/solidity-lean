@@ -2094,7 +2094,10 @@ import Solidity.Calculus.PathGuards
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.PaymentWitness
+import Solidity.Calculus.PortedMemory
+import Solidity.Calculus.PortedMemory.Delab
 import Solidity.Calculus.PortedStorage
+import Solidity.Calculus.PortedStorage.Origins
 import Solidity.Calculus.PortedStorage.Print
 import Solidity.Calculus.Preconditions
 import Solidity.Calculus.PremiseSound
@@ -2317,6 +2320,7 @@ import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
+import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.Frontend.ValidatorsExercised.CallChecks
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrChecks
@@ -2545,6 +2549,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Primiti
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
@@ -3062,6 +3067,7 @@ import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
+import Solidity.Finish.VerifierAssembly
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
@@ -4306,6 +4312,8 @@ import Solidity.Signature
 import Solidity.Site.Playground
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.Refuses
+import Solidity.Site.Playground.RetryAgree
 import Solidity.Site.Playground.Sound
 import Solidity.Site.Playground.Witnessed
 import Solidity.Site.PlaygroundDraft
