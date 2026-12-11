@@ -121,7 +121,9 @@ function fallbackMembers(text,point){
   else{
     const receiver=match[1].replace(/\$/g,'\\$');
     const declarations=[...before.slice(0,match.index).matchAll(new RegExp('([A-Za-z_$][\\w$]*(?:\\s*\\[\\s*\\])?)(?:\\s+(storage|memory|calldata))?\\s+'+receiver+'(?![\\w$])','g'))];
-    const declaration=declarations.at(-1);if(declaration){
+    const declaration=declarations.at(-1);
+    if(!declaration&&!scopes.some(s=>s.name===match[1])){const globals=globalReceiver(before,match);if(globals)return globals;}
+    if(declaration){
       type=declaration[1].replace(/\s+/g,'');
       const ownerAt=position=>scopes.find(s=>['contract','library','interface'].includes(s.kind)&&s.start<position&&s.end>position);
       // This additional fallback requires a directly owned declaration and properly nested delimiters.
@@ -142,12 +144,25 @@ function fallbackMembers(text,point){
   if(scope.kind==='enum')return scope.body.split(',').map(name=>({name:name.trim()}));
   return [...scope.body.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)([^{};]*)/g)].filter(m=>/\b(public|external)\b/.test(m[2])).map(m=>({name:m[1],nodeType:'FunctionDefinition'}));
 }
+// Members of the compiler's global objects. A source declaration of the same
+// name shadows them, and a member of another receiver (`a.msg.`) is not one.
+const globalMembers={
+  msg:[['sender','address'],['value','uint256'],['data','bytes calldata'],['sig','bytes4']],
+  block:[['number','uint256'],['timestamp','uint256'],['chainid','uint256'],['coinbase','address payable'],['basefee','uint256'],['blobbasefee','uint256'],['prevrandao','uint256'],['gaslimit','uint256']],
+  tx:[['origin','address'],['gasprice','uint256']],
+  abi:[['encode'],['encodePacked'],['encodeWithSelector'],['encodeWithSignature'],['encodeCall'],['decode']]
+};
+function globalReceiver(before,match){
+  if(!Object.hasOwn(globalMembers,match[1])||/\.\s*$/.test(before.slice(0,match.index)))return null;
+  return globalMembers[match[1]].map(([name,type])=>type?{name,typeDescriptions:{typeString:type}}:{name,nodeType:'FunctionDefinition'});
+}
 function receiverMembers(text,point,analysis){
   const before=text.slice(0,offset(text,point));const match=/([A-Za-z_$][\w$]*)\s*\.\s*[\w$]*$/.exec(before);
   if(!match)return null;
   if(!analysis)return fallbackMembers(text,point);
   const receiver=match[1],contract=analysis?.contractAt(point);
   let declaration=receiver==='this'||receiver==='super'?contract:analysis?.target(position(text,match.index));
+  if(!declaration){const globals=globalReceiver(before,match);if(globals)return globals;}
   let type=declaration?.typeDescriptions?.typeString||'';
   const typeId=declaration?.typeName?.referencedDeclaration??declaration?.typeName?.pathNode?.referencedDeclaration;
   if(typeId!==undefined)declaration=analysis.declarations.get(typeId);
@@ -174,6 +189,7 @@ function receiverMembers(text,point,analysis){
     result.push({name:'length'});if(storage&&(dynamicOuter||/^bytes(?: |$)/.test(type)))result.push({name:'push',nodeType:'FunctionDefinition'},{name:'pop',nodeType:'FunctionDefinition'});
   }
   if(/^address/.test(type))for(const name of ['balance','code','codehash','call','delegatecall','staticcall'])result.push({name});
+  if(/^address payable/.test(type))for(const name of ['transfer','send'])result.push({name,nodeType:'FunctionDefinition'});
   for(const using of analysis?.nodes.filter(n=>n.nodeType==='UsingForDirective')||[]){
     const library=analysis.declarations.get(using.libraryName?.referencedDeclaration);
     const functions=library?.nodes?.filter(n=>n.nodeType==='FunctionDefinition')||[];
@@ -182,13 +198,33 @@ function receiverMembers(text,point,analysis){
   return result;
 }
 
+// Documentation attributes: NatSpec tags and the `@custom:key` clauses the
+// frontend reads. A label is the text of the word under the cursor, so a client
+// that inserts labels (ours) never duplicates the typed `@`, `custom:` or `\\`.
+const natspecTags=[['notice','Explain to an end user what this does'],['dev','Explain extra details to a developer'],['param','Document a parameter: @param name description'],
+  ['return','Document a return value'],['title','Title of a contract, library or interface'],['author','Author of a contract, library or interface'],
+  ['inheritdoc','Copy the missing tags from a base contract: @inheritdoc Base'],['custom:key','Specification clause read by the verifier']];
+const specificationDirectives=[['requires','Precondition of the function'],['ensures','Postcondition of the function'],['invariant','Contract invariant, or loop invariant above a loop'],
+  ['assignable','Locations the function may change'],['decreases','Loop variant'],['unwind','Loop unwinding bound'],['box','Partial-correctness obligation without clauses'],['skip','No obligation for this function']];
+const specificationTerms=[['old','\\old(e): the value of e in the prestate'],['result','\\result: the returned value'],['forall','\\forall T x; e'],['exists','\\exists T x; e']];
+function attributes(text,token,cursor){
+  if(!/^\/\/\/(?!\/)|^\/\*\*(?!\/)/.test(token.text))return [];
+  // Only the documentation line up to the cursor decides the attribute context.
+  const line=text.slice(token.start,cursor).split(/\r\n|\r|\n/).at(-1),row=(detail,prefix)=>([label,text])=>({label,kind:14,detail:prefix+label+(detail?' — '+text:'')});
+  let match;
+  if((match=/@custom:key[ \t]+([a-z]*)$/.exec(line)))return specificationDirectives.filter(([label])=>label.startsWith(match[1])).map(row(true,'@custom:key '));
+  if(/@custom:key[ \t]+(?:requires|ensures|invariant|assignable|decreases)[ \t][^@]*\\([a-z]*)$/.test(line)){const typed=/\\([a-z]*)$/.exec(line)[1];return specificationTerms.filter(([label])=>label.startsWith(typed)).map(([label,detail])=>({label,kind:14,detail}));}
+  if((match=/(?:^|[\s*\/])@custom:([a-z]*)$/.exec(line)))return 'key'.startsWith(match[1])?[{label:'key',kind:14,detail:'@custom:key — Specification clause read by the verifier'}]:[];
+  if((match=/(?:^|[\s*\/])@([a-z]*)$/.exec(line)))return natspecTags.filter(([label])=>label.startsWith(match[1])).map(row(true,'@'));
+  return [];
+}
 function completion(text,point,analysis){
   const cursor=offset(text,point),token=require('./solidity-text.cjs').tokens(text).find(t=>t.start<cursor&&cursor<=t.end&&(t.kind==='comment'||t.kind==='string'));
   if(token){
     let inside=cursor<token.end;
     if(token.kind==='comment')inside ||= token.text.startsWith('//')||token.text.length<4||!token.text.endsWith('*/');
     else if(!inside){const raw=token.text.replace(/^(?:hex|unicode)(?=["'])/,'');let escapes=0;for(let i=raw.length-2;i>=0&&raw[i]==='\\';i--)escapes++;inside=raw.length<2||raw.at(-1)!==raw[0]||escapes%2===1;}
-    if(inside)return {isIncomplete:true,items:[]};
+    if(inside)return {isIncomplete:true,items:token.kind==='comment'?attributes(text,token,cursor):[]};
   }
   const before=text.slice(0,cursor),prefix=/[\w$]*$/.exec(before)[0];
   const member=/\.\s*[\w$]*$/.test(before),items=[];
@@ -219,9 +255,16 @@ function signatureHelp(text,point,analysis){
   const declarations=resolved?.nodeType==='FunctionDefinition'?[resolved]:[...(analysis?.declarations.values()||[])].filter(n=>n.nodeType==='FunctionDefinition'&&n.name===name);
   if(!declarations.length)return null;
   let nested=0,argument=0;for(const token of ts.slice(open+1)){const char=token.text;if('([{'.includes(char))nested++;if(')]}'.includes(char))nested--;if(char===','&&nested===0)argument++;}
-  return {signatures:declarations.map(n=>({label:`${n.name}(${n.parameters.parameters.map(p=>`${p.typeDescriptions?.typeString||''} ${p.name}`).join(', ')})`,
-    parameters:n.parameters.parameters.map(p=>({label:p.name||p.typeDescriptions?.typeString||'argument'}))})),activeSignature:0,
-    activeParameter:Math.min(argument,Math.max(0,declarations[0].parameters.parameters.length-1))};
+  // The label keeps its `name(type name, …` prefix; a parameter label is that
+  // parameter's own `type name` text whenever the declaration has both.
+  const parameter=p=>`${p.typeDescriptions?.typeString||''} ${p.name}`,returned=n=>(n.returnParameters?.parameters||[]).map(p=>plainType(p.typeDescriptions?.typeString||'')+(p.name?' '+p.name:'')).filter(Boolean);
+  // Among unresolved overloads show the first that still accepts this argument.
+  const accepting=declarations.findIndex(n=>n.parameters.parameters.length>argument),activeSignature=Math.max(0,accepting);
+  return {signatures:declarations.map(n=>{const documentation=analysis?.origins?.has(n)?documentationOf(analysis,n):undefined;
+    return {label:`${n.name}(${n.parameters.parameters.map(parameter).join(', ')})`+(returned(n).length?` returns (${returned(n).join(', ')})`:''),
+    ...(documentation?{documentation:{kind:'plaintext',value:documentation}}:{}),
+    parameters:n.parameters.parameters.map(p=>({label:p.name&&p.typeDescriptions?.typeString?parameter(p):p.name||p.typeDescriptions?.typeString||'argument'}))};}),activeSignature,
+    activeParameter:Math.min(argument,Math.max(0,declarations[activeSignature].parameters.parameters.length-1))};
 }
 module.exports={offset,position,applyChanges,byteRange,index,completion,signatureHelp,contains,validIdentifier,receiverMembers};
 
@@ -236,12 +279,20 @@ function hoverContent(index,target){
     description=(bodyStart===null?snippet:snippet.slice(0,bodyStart)).trim().replace(/;$/,'');
   }
   if(!description)description=`${target.name||target.kind}: ${target.typeDescriptions?.typeString||target.nodeType}`;
+  const documentation=documentationOf(index,target);
+  return (documentation?documentation+'\n':'')+'```solidity\n'+description+'\n```';
+}
+// The declaration's documentation as written in its source, without comment
+// markers; the compiler's own text only where it reports no source span.
+function documentationOf(index,target){
+  const origin=index.origins.get(target);
   let documentation=typeof target.documentation==='string'?target.documentation:target.documentation?.text;
   const docRange=origin&&target.documentation?.src?index.nodeRange(target,target.documentation.src):null;
   if(docRange){const raw=origin.text.slice(offset(origin.text,docRange.start),offset(origin.text,docRange.end));
     if(raw.startsWith('///'))documentation=raw.split(/\r\n|\r|\n/).map(line=>line.replace(/^\s*\/\/\/ ?/,'')).join('\n');
     else if(raw.startsWith('/**'))documentation=raw.slice(3,-2).split(/\r\n|\r|\n/).map(line=>line.replace(/^\s*\* ?/,'')).join('\n');
   }
-  return (documentation?.trim()?documentation.trim()+'\n':'')+'```solidity\n'+description+'\n```';
+  return documentation?.trim()||'';
 }
 module.exports.hoverContent=hoverContent;
+module.exports.documentationOf=documentationOf;
