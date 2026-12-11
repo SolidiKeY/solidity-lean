@@ -208,7 +208,8 @@ const specificationDirectives=[['requires','Precondition of the function'],['ens
   ['assignable','Locations the function may change'],['decreases','Loop variant'],['unwind','Loop unwinding bound'],['box','Partial-correctness obligation without clauses'],['skip','No obligation for this function']];
 const specificationTerms=[['old','\\old(e): the value of e in the prestate'],['result','\\result: the returned value'],['forall','\\forall T x; e'],['exists','\\exists T x; e']];
 function attributes(text,token,cursor){
-  if(!/^\/\/\/(?!\/)|^\/\*\*(?!\/)/.test(token.text))return [];
+  // The compiler reads exactly `///` and `/**` as documentation, not `////` or `/***`.
+  if(!/^\/\/\/(?!\/)|^\/\*\*(?![*\/])/.test(token.text))return [];
   // Only the documentation line up to the cursor decides the attribute context.
   const line=text.slice(token.start,cursor).split(/\r\n|\r|\n/).at(-1),row=(detail,prefix)=>([label,text])=>({label,kind:14,detail:prefix+label+(detail?' — '+text:'')});
   let match;
@@ -250,7 +251,10 @@ function signatureHelp(text,point,analysis){
   // A named function declaration is not an invocation of that function.
   if(ts[open-2]?.text==='function')return null;
   const name=ts[open-1].text;
-  const call=analysis?.nodes.filter(n=>n.nodeType==='FunctionCall').map(node=>{const range=analysis.nodeRange(node);return contains(range,point)&&!(range.end.line===point.line&&range.end.character===point.character)?{node,size:offset(text,range.end)-offset(text,range.start)}:null;}).filter(Boolean).sort((a,b)=>a.size-b.size)[0]?.node;
+  // A call whose callee has not ended before the cursor is an argument that
+  // starts here (`f(a, |g(x))`), not the call being written.
+  const calleeEnded=node=>{const range=node.expression?.src?analysis.nodeRange(node.expression):null;return !range||offset(text,range.end)<before.length;};
+  const call=analysis?.nodes.filter(n=>n.nodeType==='FunctionCall').map(node=>{const range=analysis.nodeRange(node);return contains(range,point)&&!(range.end.line===point.line&&range.end.character===point.character)&&calleeEnded(node)?{node,size:offset(text,range.end)-offset(text,range.start)}:null;}).filter(Boolean).sort((a,b)=>a.size-b.size)[0]?.node;
   const resolved=analysis?.declarations.get(call?.expression?.referencedDeclaration);
   const declarations=resolved?.nodeType==='FunctionDefinition'?[resolved]:[...(analysis?.declarations.values()||[])].filter(n=>n.nodeType==='FunctionDefinition'&&n.name===name);
   if(!declarations.length)return null;
