@@ -72,4 +72,22 @@ function strictCollections(e){
 // The pinned upstream extension is provisioned outside git; absent means "not observed", never "equal".
 const pinnedRoot=path.resolve(__dirname,'../../../../.cache/dafny-extension');
 const pinnedAvailable=()=>fs.existsSync(path.join(pinnedRoot,'src/ui/verificationSymbolStatusView.ts'))&&fs.existsSync(path.join(pinnedRoot,'node_modules/typescript'));
-module.exports={assert,EventEmitter,mock,fixture,row,createExtension,tick,sha,range,symbol,names,of,children,leaves,fileItem,snapshot,idle,packet,progress,listed,display,edit,wellFormed,allEnded,manual,gated,strictCollections,pinnedRoot,pinnedAvailable};
+// Real compiler DocumentSymbols for `text`, from an audited solc pin of scripts/solc-ast.mjs.
+// Returns null when no audited compiler binary is provisioned beside the solkey checkout.
+const auditedCompilers=[['soljson-v0.8.38+commit.1835d247.js','6c74ffba0ea4cf9521e78b16052a98208770bb7677616de08ced239f4312d390'],['soljson-v0.8.34+commit.80d5c536.js','c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8']];
+function auditedCompiler(){
+ const directory=path.join(process.env.SOLKEY_ROOT||path.resolve(__dirname,'../../../../../solkey'),'keyext.solidity.core/build/soljson');
+ for(const [file,sha256]of auditedCompilers)if(fs.existsSync(path.join(directory,file)))return{file:path.join(directory,file),sha256};
+ return null;
+}
+async function compilerSymbols(text,compiler=auditedCompiler()){
+ if(!compiler)return null;
+ const os=require('node:os'),directory=fs.mkdtempSync(path.join(os.tmpdir(),'testing-symbols-')),source=path.join(directory,'Hierarchy.sol');
+ try{
+  fs.writeFileSync(source,text);
+  const {compileFixture}=await import('../../../../scripts/solc-ast.mjs');
+  const compiled=compileFixture({args:['--source',source,'--out',path.join(directory,'out.json'),'--no-wrapper','--compiler-file',compiler.file,'--compiler-sha256',compiler.sha256],sourceBytes:Buffer.from(text),analysisOnly:true,quiet:true});
+  return{symbols:require('../../../src/language-services.cjs').index(text,compiled.rawAst).symbols,compiler:compiled.compiler,sha256:compiler.sha256};
+ }finally{fs.rmSync(directory,{recursive:true,force:true});}
+}
+module.exports={auditedCompiler,compilerSymbols,assert,EventEmitter,mock,fixture,row,createExtension,tick,sha,range,symbol,names,of,children,leaves,fileItem,snapshot,idle,packet,progress,listed,display,edit,wellFormed,allEnded,manual,gated,strictCollections,pinnedRoot,pinnedAvailable};
