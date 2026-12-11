@@ -257,3 +257,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/DecisionResidue.lean` | [m7-decision.md](calculus.d/m7-decision.md) |  |
 | `Calculus/ReadBoundsStack.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
+| `Calculus/PortedStorage.lean` | [tp2-port-storage-taclets.md](calculus.d/tp2-port-storage-taclets.md) |  |
+| `Calculus/PortedStorage/Print.lean` | [tp2-port-storage-taclets.md](calculus.d/tp2-port-storage-taclets.md) |  |
