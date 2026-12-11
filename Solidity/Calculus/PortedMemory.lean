@@ -48,9 +48,13 @@ a memory path, so the source-level redex has no counterpart in the
 semantics.  The elaborator hoists it (`hoistAssignPartsWith`,
 `Syntax/Elab/Stmt.lean`): the statement is read as
 `T memory mv = src; mv1[ie] = mv;`, the taclet's `\replacewith`.  The rule is
-therefore stated on that hoisted form, by hand: its `\find` is the hoisted
-pair as a block, `{ T memory mv = src; mv₁[ie] = mv; }`, and its premise the
-pair in the open, the fresh `mv` popped after it.  The schema variables are
+therefore stated by hand.  The elaborator emits the pair flat, with no
+block around it; the rule's `\find` is the pair wrapped in a `Stmt.block`,
+`{ T memory mv = src; mv₁[ie] = mv; }`, a statement the elaborator never
+produces for this assignment, and its premise is the pair in the open (what
+the elaborator does produce), the fresh `mv` popped after it.  So the rule
+does not fire on an elaborated `mv1[ie] = src;`: there the taclet's step has
+already been taken.  The schema variables are
 upstream's (`mv₁` any memory path, `ie` any expression, `src` a storage
 reference path, `mv` fresh); `src` is free of mappings (`hm`), as every copy
 into memory is.  It is derived from `Taclet.blockEmpty`, and the statements
@@ -91,9 +95,11 @@ inductive PortedMemoryTaclet (C : Contract) (k : Nat) :
       dl[PortedMemoryTaclet C k]{ ⟨[ mv₁.fld = nmp; ]⟩ ⇝ ⟨[ T memory mv = nmp; mv₁.fld = mv; ]⟩ }
   | memoryIndexWriteMemRefRhsCapture :
       dl[PortedMemoryTaclet C k]{ ⟨[ mv₁[ie] = nmp; ]⟩ ⇝ ⟨[ T memory mv = nmp; mv₁[ie] = mv; ]⟩ }
-  /-- Stated by hand, on the hoisted form: the `\\find` is the block the
-  elaborator makes of `mv₁[ie] = src;`, and the `dl` grammar has no block
-  `\\find` (as for `Taclet.blockEmpty`). -/
+  /-- Stated by hand.  The elaborator reads `mv₁[ie] = src;` as the flat pair
+  `T memory mv = src; mv₁[ie] = mv;` and makes no block; this rule's `\\find`
+  is that pair wrapped in a `Stmt.block`, which the elaborator does not make
+  of this assignment, and its premise is the pair itself.  The `dl` grammar has no
+  block `\\find` (as for `Taclet.blockEmpty`). -/
   | memoryIndexWriteStorageRefRhsCapture {Γ : Ctx} {R R' : RefTy} {mk : ArrTy R (.ref R')}
       {mv₁ : MPath C Γ (.ref R)} {ie : Val C Γ .uint} {src : SPath C Γ (.ref R')}
       {hm : (Ty.ref R').mapFree = true} :

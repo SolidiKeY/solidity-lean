@@ -178,9 +178,10 @@ abbrev hoisted : Prog Ported [.mem (.array (.ref (.struct "Account")))]
       (.ref (.var .here rfl))) .nil)
 
 /-- `accounts[2] = alice.account;`, a storage reference into a memory element,
-on its hoisted form: the block of the copy and the write leads to the two in
-the open, the fresh `mv1` popped after them.  The surface notation flattens a
-block, so the two lines are written as terms. -/
+after hoisting.  The elaborator makes the flat pair `hoisted`, not a block;
+the rule's `\\find` is that pair wrapped in a `Stmt.block` by hand, and it
+leads to the two in the open, the fresh `mv1` popped after them.  The surface
+notation flattens a block, so the two lines are written as terms. -/
 theorem memoryIndexWriteStorageRefRhsCapture
     (φ : Fml Ported [.mem (.array (.ref (.struct "Account")))]) :
     Fml.Leads (.modal m (.cons (.block hoisted) .nil) .nil φ)
