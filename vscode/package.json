@@ -121,67 +121,67 @@
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.verify",
-          "group": "1_verification@0"
+          "group": "7_SolidityLean@9"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.list",
-          "group": "1_verification@1"
+          "group": "7_SolidityLean@10"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.cancel",
-          "group": "1_verification@2"
+          "group": "7_SolidityLean@11"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.showOutput",
-          "group": "2_status@3"
+          "group": "7_SolidityLean@12"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.openStatusBarMenu",
-          "group": "2_status@4"
+          "group": "7_SolidityLean@13"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.restartServer",
-          "group": "2_status@5"
+          "group": "7_SolidityLean@14"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.build",
-          "group": "0_execution@0"
+          "group": "7_SolidityLean@5"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.run",
-          "group": "0_execution@1"
+          "group": "7_SolidityLean@7"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.test",
-          "group": "0_execution@2"
+          "group": "7_SolidityLean@8"
         },
         {
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted",
           "command": "solidityLean.buildCustomArgs",
-          "group": "0_execution@3"
+          "group": "7_SolidityLean@6"
         },
         {
           "command": "solidityLean.showVerificationTrace",
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted && solidityLean.verificationTrace.CanShow",
-          "group": "4_trace"
+          "group": "7_SolidityLean@1"
         },
         {
           "command": "solidityLean.hideVerificationTrace",
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted && solidityLean.verificationTrace.CanHide",
-          "group": "4_trace"
+          "group": "7_SolidityLean@2"
         },
         {
           "command": "solidityLean.copyVerificationTrace",
           "when": "editorTextFocus && editorLangId == solidity && resourceScheme == file && isWorkspaceTrusted && solidityLean.verificationTrace.CanCopy",
-          "group": "4_trace"
+          "group": "7_SolidityLean@2"
         }
       ],
       "commandPalette": [
