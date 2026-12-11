@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseFixture,withPreamble,evmCompatible,diagnosticLines,semanticVectors,partition,runtimePipelines,combineVariants,revertBytes,verifySnapshot,createSnapshotExternalSourceReader} from './solidity-upstream.mjs';
+import {parseFixture,withPreamble,evmCompatible,diagnosticLines,semanticVectors,partition,runtimePipelines,EVM,combineVariants,revertBytes,verifySnapshot,createSnapshotExternalSourceReader} from './solidity-upstream.mjs';
 import {mergeRetry,compatible,mergeDirectories} from './merge-solidity-upstream-retries.mjs';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,renameSync} from 'node:fs';
 import {join,posix} from 'node:path';
@@ -44,6 +44,7 @@ test('diagnostics retain exact order, messages, source names and byte offsets',(
 test('EVM constraints are checked rather than ignored or retargeted',()=>{
   assert.equal(evmCompatible('>=cancun'),true);
   assert.equal(evmCompatible('<byzantium'),false);
+  assert.equal(EVM.at(-1),'osaka');assert.equal(EVM.filter(evm=>evmCompatible('<=london',evm)).at(-1),'london');
   assert.equal(evmCompatible('=osaka'),true);
   assert.throws(()=>evmCompatible('unknown'),/unsupported/);
 });

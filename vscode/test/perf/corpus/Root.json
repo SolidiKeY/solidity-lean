@@ -276,6 +276,7 @@
     "fixtureSha256": null,
     "kind": "unresolved",
     "openQuestion": "DP3-Q9-SYNTAX",
+    "recordedAnswer": "H9841 (DP3-Q9-SYNTAX, option A): not accepted as having no single editor workload, and the rejected snippets are not omitted. Every original construct, including the intentionally rejected ones, needs a correspondence to physical Solidity input with retained negative/refusal coverage; none has been supplied, so the entry stays unfinished. No exclusion, fabricated input or synthetic fixture.",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
       "path": "Solidity/Examples/Benchmark/Syntax.lean",
