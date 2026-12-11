@@ -406,6 +406,7 @@ import Solidity.Examples.ExampleNames
 import Solidity.Examples.ExecutableGoalBinding
 import Solidity.Examples.ExecutableRequestData
 import Solidity.Examples.Finish.Assembly
+import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
@@ -758,6 +759,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
@@ -890,6 +892,7 @@ import Solidity.Examples.Roadmap.V16.MemoryLoopConsumer
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Site.Playground.CoveredRetry
+import Solidity.Examples.Site.Playground.Refuses
 import Solidity.Examples.Site.Playground.Sound
 import Solidity.Examples.Site.Playground.Witnessed
 import Solidity.Examples.Site.PlaygroundDraft
