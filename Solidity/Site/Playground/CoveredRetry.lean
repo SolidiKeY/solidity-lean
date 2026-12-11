@@ -1,4 +1,5 @@
 import Solidity.Site.PlaygroundDraft
+import Solidity.Site.Playground.Sound
 
 /-! # Coverage and retry anchoring of the playground runtime
 
@@ -15,7 +16,8 @@ Plan step `pg-playground-covered-retry`, part of `Solidity.Goals.playground`
 `Sound` conjunct (step `pg-playground-sound`), and (b) the annotated and the
 `unrollLoops` obligations to agree on `Holds`, unprovable while `unrollLoops` is a
 `partial def` (opaque to the kernel).
-`checkWithGoals_retrySound_of` states exactly that reduction.
+`checkWithGoals_retrySound_of` states that reduction; `checkWithGoals_retrySound_of_agree`
+discharges (a) with `checkWithGoals_sound`.
 `rt%`/`rt_unfold` read the runtime's private plan by name without changing it. -/
 
 namespace Solidity.Site.Playground.CoveredRetryProof
@@ -404,6 +406,16 @@ theorem checkWithGoals_retrySound_of (request rows : Json) (goals : Array Reques
   | proved => exact he.mp
   | wrong => exact fun hn h0 => hn (he.mpr h0)
   | unknown => exact fun _ => trivial
+
+/-- `RetrySound` with `Sound` discharged (`checkWithGoals_sound`): only the
+agreement of the retry and annotated obligations, premise (b), stays open. -/
+theorem checkWithGoals_retrySound_of_agree (request rows : Json) (goals : Array RequestGoalCapture)
+    (h : checkWithGoals request = .ok (rows, goals))
+    (hagree : ∀ g ∈ goals.toList, ∀ g0 ∈ goals.toList, g.retry = true → Origin g g0 →
+      RetryShape g g0 → (Holds g.formula ↔ Holds g0.formula)) :
+    RetrySound goals :=
+  checkWithGoals_retrySound_of request rows goals h
+    (Solidity.Site.Playground.SoundProof.checkWithGoals_sound request rows goals h) hagree
 
 end Solidity.Site.Playground.CoveredRetryProof
 
