@@ -11,7 +11,7 @@ test('scenario:retention-client-shutdown-deadline: an uncooperative server rejec
   const start=Date.now(),disposal=client.dispose();assert.equal(client.dispose(),disposal,'repeated disposal started a second shutdown');
   const error=await disposal.then(()=>null,error=>error),elapsed=Date.now()-start;
   assert.ok(error instanceof Error,'unconfirmed shutdown reported success');assert.match(error.message,/closure was not confirmed before shutdown deadline/);assert.match(error.message,/shutdown request replied/);
-  assert.ok(elapsed>=950&&elapsed<2500,'deadline changed: '+elapsed+' ms');
+  assert.ok(elapsed>=950&&elapsed<1900,'deadline changed: '+elapsed+' ms');
   await client.closed;assert.equal(s.live(server),false,'server survived a failed disposal');assert.equal(client.peer.closed,true);assert.equal(client.peer.pending.size,0);
  }finally{await client.dispose().catch(()=>{});s.kill(server);fixture.remove();}
 });

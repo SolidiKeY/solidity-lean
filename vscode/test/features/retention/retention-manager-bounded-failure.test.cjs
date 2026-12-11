@@ -10,7 +10,7 @@ test('scenario:retention-manager-bounded-failure: a server that never exits fail
   await servers.open(doc);const client=servers.owners.get(doc.uri.href);server=s.identity(client.child.pid);assert.ok(s.live(server));
   const start=Date.now(),error=await servers.restart().then(()=>null,error=>error),elapsed=Date.now()-start;
   assert.ok(error instanceof Error,'unconfirmed retirement reported success');assert.match(error.message,/closure was not confirmed before shutdown deadline/);
-  assert.ok(elapsed>=900&&elapsed<3000,'retirement failure was not bounded by the 1000 ms closure deadline: '+elapsed+' ms');
+  assert.ok(elapsed>=900&&elapsed<1900,'retirement failure was not bounded by the 1000 ms closure deadline: '+elapsed+' ms');
   await client.closed;assert.equal(s.live(server),false,'the unconfirmed server was left running');
   assert.deepEqual(servers.retirementFailures,[error]);assert.equal(servers.restarting,null,'a failed restart left the manager blocked');
   // The key stays barred only until the terminated server is physically confirmed gone; the failure stays recorded.

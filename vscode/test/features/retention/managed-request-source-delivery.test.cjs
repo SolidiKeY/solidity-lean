@@ -18,3 +18,8 @@ test('scenario:managed-request-source-delivery: an unchanged current source rece
  const doc=e.doc('a');await e.symbols(doc);const client=e.client(doc);e.edit(doc,'next');let touched=false;const hook=s.afterReply(client,'textDocument/documentSymbol',()=>{touched=true;});
  try{const result=await e.symbols(doc);assert.equal(touched,true);assert.equal(result,hook.replies[0],'the delivered value is not the server reply');}finally{hook.restore();}
 }));
+test('scenario:managed-request-source-delivery: the manager alone rejects a source that changes after its client has accepted the reply',{skip:!s.linux},async()=>s.stack(async e=>{
+ const doc=e.doc('a');await e.symbols(doc);const client=e.client(doc),inner=client.request;e.edit(doc,'next');let accepted=0;
+ client.request=async function(...args){const result=await inner.apply(this,args);accepted++;doc.version++;return result;};
+ try{await assert.rejects(e.symbols(doc),error=>error.code===-32801);assert.equal(accepted,1,'the client never accepted the reply');}finally{client.request=inner;}
+}));

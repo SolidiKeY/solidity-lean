@@ -42,7 +42,9 @@ function directChildren(parent,observe){
  if(after.birth!==parent.birth)throw Error('Owned process identity changed; refusing child discovery');
  note('child.discovery.end',{pid:parent.pid,birth:parent.birth,mode,childCount:rows.length});return rows;
 }
-const running=record=>!!record&&!['Z','X'].includes(record.state);
+// A thread-group leader that exited while other threads still run reads as Z
+// with more than one thread: that process is still live work, not an entry.
+const running=record=>!!record&&(!['Z','X'].includes(record.state)||record.threads>1);
 function groupMembers(child){if(process.platform!=='linux'||!child.ownedGroup)return[];const root=processState(child.pid);if(root&&child.processBirth&&root.birth!==child.processBirth)throw new Error('Owned process identity changed; refusing group cleanup');return fs.readdirSync('/proc').filter(name=>/^\d+$/.test(name)).map(Number).map(processState).filter(record=>record?.group===child.pid&&record.session===child.pid);}
 function ownedProcess(params,parent){if(!Number.isSafeInteger(params?.pid)||params.pid<=0||params.pid===parent.pid||!/^\d+$/.test(params.birth)||!['analysis','proof','build'].includes(params.kind))throw new Error('Invalid owned process registration');const current=processState(params.pid);if(!running(current)||current.birth!==params.birth||current.ppid!==parent.pid||current.group!==params.pid||current.session!==params.pid)throw new Error('Process is not owned by this server');return{pid:params.pid,processBirth:params.birth,ownedGroup:true,kind:params.kind};}
 // One birth-checked readback of an owned session. Zombie entries stay visible

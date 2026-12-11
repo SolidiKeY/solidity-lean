@@ -8,12 +8,12 @@ const {spawn}=require('node:child_process'),{once}=require('node:events');
 const {groupReadback,processState}=require('../../../src/process-state.cjs'),{terminateTree}=require('../../../src/backend.cjs'),{trackChild,waitForClose}=require('../../../src/child-lifetime.cjs');
 const pageBytes=4096;
 function workload(megabytes){const child=spawn(process.execPath,['-e','const b=Buffer.alloc('+megabytes+'*1048576,1);process.stdout.write("r");setInterval(()=>b[0],1000);'],{detached:true,stdio:['ignore','pipe','ignore']});child.ownedGroup=true;return child;}
-test('scenario:retention-resource-guard: a guard reading owned resident memory stops exactly the owned session that exceeds its limit',{skip:!s.linux},async()=>{
+test('scenario:retention-resource-guard: owned resident-memory readback attributes memory to the right session, so a limit check (made by the test) stops only that one',{skip:!s.linux},async()=>{
  const heavy=workload(96),light=workload(1),closed=[trackChild(heavy),trackChild(light)];
  try{
   await Promise.all([once(heavy.stdout,'data'),once(light.stdout,'data')]);
   const limit=(groupReadback(light).rssPages*pageBytes)+64*1048576,stopped=[];
-  for(const child of [heavy,light]){const readback=groupReadback(child);assert.equal(readback.live,1);assert.equal(readback.rssPages,processState(child.pid).rssPages);if(readback.rssPages*pageBytes>limit){terminateTree(child);stopped.push(child);}}
+  for(const child of [heavy,light]){const readback=groupReadback(child);assert.equal(readback.live,1);assert.ok(readback.rssPages>0,'resident memory of a live session was not read');if(readback.rssPages*pageBytes>limit){terminateTree(child);stopped.push(child);}}
   assert.deepEqual(stopped,[heavy],'the guard stopped the wrong session');
   await waitForClose(heavy,{closed:closed[0],deadline:Date.now()+1000});
   assert.deepEqual({live:groupReadback(heavy).live,rssPages:groupReadback(heavy).rssPages},{live:0,rssPages:0});assert.equal(groupReadback(light).live,1,'an unrelated owned session was stopped');

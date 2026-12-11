@@ -20,7 +20,8 @@ test('scenario:retention-owned-process-refusal: registration refuses every ident
   for(const [name,params]of refused)assert.throws(()=>ownedProcess(params,parent),/Invalid owned process registration|not owned by this server/,name+' was accepted');
   assert.throws(()=>ownedProcess(valid,{pid:owned.pid}),/Invalid owned process registration/,'a process registered itself as its own owner');
   assert.throws(()=>ownedProcess(valid,{pid:shared.pid}),/not owned by this server/,'another owner claimed the child');
-  // A frozen child is still a live owned process; an exited one is not.
+  // A frozen child is still a live owned process; an exited and reaped one is not
+  // (an unreaped zombie candidate is not constructed here).
   process.kill(owned.pid,'SIGSTOP');await s.until(()=>processState(owned.pid).state==='T','the child to stop');assert.equal(ownedProcess(valid,parent).pid,owned.pid);
   owned.kill('SIGKILL');await once(owned,'close');
   assert.throws(()=>ownedProcess(valid,parent),/not owned by this server/,'an exited process was accepted');

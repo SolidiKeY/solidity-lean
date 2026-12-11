@@ -27,8 +27,8 @@ test('scenario:retention-zombie-readback-boundary: a zombie entry is visible in 
   assert.equal(processState(child.pid),null,'the reaped root kept its entry');
  }finally{try{process.kill(-child.pid,'SIGKILL');}catch{}await closed;}
 });
-test('scenario:retention-zombie-readback-boundary: a session holding only zombie entries is confirmed without waiting, a live one is not',{skip:!s.linux},async()=>{
- const zombieOnly=[{pid:1,state:'Z'},{pid:2,state:'X'}].every(row=>!running(row));assert.equal(zombieOnly,true);
+test('scenario:retention-zombie-readback-boundary: a session holding only zombie entries is confirmed without waiting; an expired deadline is refused',{skip:!s.linux},async()=>{
+ for(const state of ['Z','X'])assert.equal(running({state,threads:1}),false,state+' is an entry, not work');assert.equal(running({state:'Z',threads:2}),true,'an exited leader with a running thread is live');
  for(const state of ['R','S','D','T','t','I'])assert.equal(running({state}),true,state+' is live');assert.equal(running(null),false);assert.equal(running(undefined),false);
  const child=tree(),closed=trackChild(child);
  try{
@@ -38,5 +38,14 @@ test('scenario:retention-zombie-readback-boundary: a session holding only zombie
   // With the root reaped the session is at most zombie entries: confirmation is immediate.
   const again=Date.now();await waitForGroup(child,{deadline:again+1000});assert.ok(Date.now()-again<200,'zombie-only session delayed confirmation');
   await assert.rejects(waitForGroup(child,{deadline:Date.now()-1}),/not confirmed before shutdown deadline/,'an expired deadline was confirmed');
+ }finally{try{process.kill(-child.pid,'SIGKILL');}catch{}await closed;}
+});
+test('scenario:retention-zombie-readback-boundary: an exited thread-group leader whose thread still runs is live work, not a zombie entry',{skip:!s.linux||require('node:child_process').spawnSync('python3',['-c','import ctypes']).status!==0},async()=>{
+ const child=spawn('python3',['-c','import threading,time,ctypes,sys\nthreading.Thread(target=lambda:time.sleep(30)).start()\nsys.stdout.write("r");sys.stdout.flush()\nctypes.CDLL(None).pthread_exit(None)'],{detached:true,stdio:['ignore','pipe','ignore']});child.ownedGroup=true;const closed=trackChild(child);
+ try{
+  await once(child.stdout,'data');const leader=await s.until(()=>{const state=processState(child.pid);return state?.state==='Z'?state:null;},'the leader thread to exit');
+  assert.ok(leader.threads>=2,'the surviving thread is not visible');assert.equal(running(leader),true);
+  const readback=groupReadback(child);assert.deepEqual({live:readback.live,zombies:readback.zombies},{live:1,zombies:0},'a running process was read back as quiescent');assert.ok(readback.threads>=2);
+  await waitForClose(child,{closed,kill:true,deadline:Date.now()+1000});assert.equal(groupReadback(child).live,0);
  }finally{try{process.kill(-child.pid,'SIGKILL');}catch{}await closed;}
 });

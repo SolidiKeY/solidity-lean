@@ -83,7 +83,8 @@ async function raw(fixture,capabilities){
  peer.onRequest('solidityLean/registerOwnedProcess',params=>{const record=ownedProcess(params,child);owned.set(record.pid,record);return true;});
  peer.onNotification('solidityLean/ownedProcess',params=>{if(params.event==='spawn')spawned.push(params);});
  for(const method of ['textDocument/publishDiagnostics','solidityLean/status','solidityLean/serverVersion','window/logMessage'])peer.onNotification(method,()=>{});
- await peer.request('initialize',{processId:process.pid,rootUri:pathToFileURL(fixture.root).href,capabilities,initializationOptions:{backendPath:fixture.root,settings:{automaticVerification:'never'}}},{timeoutMs:10000});peer.notify('initialized',{});
+ try{await peer.request('initialize',{processId:process.pid,rootUri:pathToFileURL(fixture.root).href,capabilities,initializationOptions:{backendPath:fixture.root,settings:{automaticVerification:'never'}}},{timeoutMs:10000});peer.notify('initialized',{});}
+ catch(error){try{process.kill(-child.pid,'SIGKILL');}catch{}await closed;peer.close();fixture.remove();throw error;}
  const uri=pathToFileURL(path.join(fixture.root,'C.sol')).href,open=text=>peer.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version:1,text}});
  return{child,closed,peer,owned,spawned,uri,open,symbols:()=>peer.request('textDocument/documentSymbol',{textDocument:{uri}},{timeoutMs:10000})};
 }
