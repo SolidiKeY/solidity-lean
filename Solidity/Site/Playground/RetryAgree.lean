@@ -7,8 +7,10 @@ Plan step `pg-playground-retry-agree`, part of `Solidity.Goals.playground`
 premise (b): a retry capture's obligation and its first evaluation's agree on
 `PlaygroundDraft.Holds`. This module removes the run from that premise.
 
-* `unrollLoops_eq_map`: the total `DirectRuntime.unrollLoops` satisfies the
-  defining equation of the `partial def` it replaces.
+* `unrollLoops_eq_map`, `hasAnnotatedLoop_eq_any`: the total
+  `DirectRuntime.unrollLoops` and `hasAnnotatedLoop` (H10038) satisfy the
+  defining equations of the `partial def`s they replace;
+  `hasAnnotatedLoop_unrollLoops`: no annotation is left after `unrollLoops`.
 * `checkWithGoals_built`: every capture of a successful run is `Built`: its
   contract is the decoded contract with the decoded declaration as its only
   function (the body through `unrollLoops` for a retry), and its formula is the
@@ -17,7 +19,8 @@ premise (b): a retry capture's obligation and its first evaluation's agree on
   `ObligationsAgree`, a statement about the obligation builder alone (one
   decoded declaration, its body against `unrollLoops` of its body).
 
-`ObligationsAgree` itself is not proved. The builder runs kernel-opaque
+`ObligationsAgree` itself is not proved, and with it `RetrySound` stays an open
+gap (H10080). The builder runs kernel-opaque
 `partial def`s on the two bodies, so their results cannot be related:
 
 * `Solidity.elabStmtP` (`Syntax/Elab/Stmt.lean`), on the plain path through
@@ -57,6 +60,33 @@ theorem unrollLoops_eq_map (ss : List RawStmt) :
     rw [unrollLoops, List.map_cons, ← ih]
     congr 1
     cases s <;> rfl
+
+/-- The defining equation of the `partial def` that `hasAnnotatedLoop` replaces
+(`loopAnnotated` is its inline `annotated`). -/
+theorem hasAnnotatedLoop_eq_any (ss : List RawStmt) :
+    hasAnnotatedLoop ss = ss.any fun s => loopAnnotated s || s.blocks.any hasAnnotatedLoop := by
+  induction ss with
+  | nil => rfl
+  | cons s ss ih =>
+    rw [hasAnnotatedLoop, List.any_cons, ← ih]
+    congr 1
+    cases s <;> simp [hasAnnotatedStmt, loopAnnotated, RawStmt.blocks, Bool.or_assoc]
+
+mutual
+
+theorem hasAnnotatedStmt_unrollStmt (s : RawStmt) : hasAnnotatedStmt (unrollStmt s) = false := by
+  cases s <;> simp [unrollStmt, hasAnnotatedStmt, loopAnnotated, hasAnnotatedLoop_unrollLoops]
+
+/-- After `unrollLoops` no loop is annotated, at any depth: `unrollLoops` erases
+every annotation `hasAnnotatedLoop` reads. -/
+theorem hasAnnotatedLoop_unrollLoops (ss : List RawStmt) :
+    hasAnnotatedLoop (unrollLoops ss) = false := by
+  cases ss with
+  | nil => rfl
+  | cons s ss =>
+    simp [unrollLoops, hasAnnotatedLoop, hasAnnotatedStmt_unrollStmt s, hasAnnotatedLoop_unrollLoops ss]
+
+end
 
 /-! ## What a capture is built from -/
 
@@ -287,24 +317,14 @@ theorem checkWithGoals_built (request rows : Json) (goals : Array RequestGoalCap
   rw [ht] at hb
   exact hb
 
-/-- Premise (b) of `checkWithGoals_retrySound_of_agree` from `ObligationsAgree`:
-each retry capture's obligation and its anchored first evaluation's agree on
-`Holds` when the builder's two obligations of one declaration do. -/
-theorem checkWithGoals_agree_of_obligationsAgree (request rows : Json)
-    (goals : Array RequestGoalCapture) (h : checkWithGoals request = .ok (rows, goals))
-    (hA : ObligationsAgree) :
-    ∀ g ∈ goals.toList, ∀ g0 ∈ goals.toList, g.retry = true → Origin g g0 → RetryShape g g0 →
-      (Holds g.formula ↔ Holds g0.formula) := fun g hg g0 hg0 hr ho hs =>
-  agree_of_built hA (checkWithGoals_built request rows goals h g hg)
-    (checkWithGoals_built request rows goals h g0 hg0) hr ho hs
-
 /-- `RetrySound` of every successful run, from `ObligationsAgree` alone: the
 run, its anchoring and `Sound` are discharged. `ObligationsAgree` stays open
 (see the module comment); this is not yet `checkWithGoals_retrySound`. -/
 theorem checkWithGoals_retrySound_of_obligationsAgree (request rows : Json)
     (goals : Array RequestGoalCapture) (h : checkWithGoals request = .ok (rows, goals))
     (hA : ObligationsAgree) : RetrySound goals :=
-  checkWithGoals_retrySound_of_agree request rows goals h
-    (checkWithGoals_agree_of_obligationsAgree request rows goals h hA)
+  checkWithGoals_retrySound_of_agree request rows goals h fun g hg g0 hg0 hr ho hs =>
+    agree_of_built hA (checkWithGoals_built request rows goals h g hg)
+      (checkWithGoals_built request rows goals h g0 hg0) hr ho hs
 
 end Solidity.Site.Playground.RetryAgreeProof
