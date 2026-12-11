@@ -179,6 +179,8 @@ import Solidity.Examples.BenchmarkCorpus.CorpusCensus
 import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
+import Solidity.Examples.Calculus.PortedMemory
+import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
@@ -404,6 +406,7 @@ import Solidity.Examples.ExampleNames
 import Solidity.Examples.ExecutableGoalBinding
 import Solidity.Examples.ExecutableRequestData
 import Solidity.Examples.Finish.Assembly
+import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
@@ -756,6 +759,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceName
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
@@ -887,6 +891,11 @@ import Solidity.Examples.Roadmap.V16.MemoryCallConsumer
 import Solidity.Examples.Roadmap.V16.MemoryLoopConsumer
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
+import Solidity.Examples.Site.Playground.CoveredRetry
+import Solidity.Examples.Site.Playground.Refuses
+import Solidity.Examples.Site.Playground.RetryAgree
+import Solidity.Examples.Site.Playground.Sound
+import Solidity.Examples.Site.Playground.Witnessed
 import Solidity.Examples.Site.PlaygroundDraft
 import Solidity.Examples.SolCases
 import Solidity.Examples.SolkeyOpen.ArrayRemoveByShifting
@@ -923,6 +932,7 @@ import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModelWidthV2
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
+import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear

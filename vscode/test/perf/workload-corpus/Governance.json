@@ -1,0 +1,1466 @@
+{
+  "schemaVersion": 1,
+  "family": "Governance",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/AccessControl.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "2393387ecb2de354f7856b383b42c793f671158f2fbc7a64ca5098152186823c",
+        "fixture": "fixtures/Governance/AccessControl.sol",
+        "fixtureSha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/AccessControlCaller.sol"
+        },
+        "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/AccessControl.sol"
+          },
+          "sha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/AccessControlCaller.sol"
+          },
+          "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "AccessControlWorkload",
+        "signature": "scenario(uint256,address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/AccessControlCaller.sol"
+          },
+          "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+          "id": 17,
+          "src": "327:100:0",
+          "nameSrc": "336:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/AccessControlCaller.sol"
+          },
+          "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+          "id": 26,
+          "src": "472:23:0",
+          "nameSrc": "472:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 31
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "AccessControl",
+          "signature": "hasRole(uint256,address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/AccessControlCaller.sol"
+            },
+            "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+            "id": 14,
+            "src": "398:22:0",
+            "nameSrc": "398:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 30
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/AccessControl.sol"
+            },
+            "sha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f",
+            "id": 71,
+            "src": "582:115:1",
+            "nameSrc": "591:7:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/AccessControlCaller.sol"
+            },
+            "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+            "id": 6,
+            "src": "345:12:0",
+            "nameSrc": "353:4:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 34
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 34
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "AccessControl",
+          "signature": "hasRole(uint256,address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/AccessControlCaller.sol"
+            },
+            "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+            "id": 14,
+            "src": "398:22:0",
+            "nameSrc": "398:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 30
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/AccessControl.sol"
+            },
+            "sha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f",
+            "id": 71,
+            "src": "582:115:1",
+            "nameSrc": "591:7:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 15,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/AccessControlCaller.sol"
+            },
+            "sha256": "4b783d044b919fe8f9df90b724e44a32d5ea504d242f3b0a5b74e350a3d5324f",
+            "id": 8,
+            "src": "359:15:0",
+            "nameSrc": "367:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 36
+              },
+              "end": {
+                "line": 8,
+                "character": 51
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 44
+              },
+              "end": {
+                "line": 8,
+                "character": 51
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/GovernorCounting.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "4beb5f1dd0f0f8e48e73d5317b3132dd8e4eed8a1596c4d2dea58d2242d29dbe",
+        "fixture": "fixtures/Governance/GovernorCounting.sol",
+        "fixtureSha256": "be40b1c20ac31064bf8e7f18f93b107c55d9201be5282a456632e760c0215009"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/GovernorCountingCaller.sol"
+        },
+        "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/GovernorCounting.sol"
+          },
+          "sha256": "be40b1c20ac31064bf8e7f18f93b107c55d9201be5282a456632e760c0215009",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/GovernorCountingCaller.sol"
+          },
+          "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "GovernorCountingWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/GovernorCountingCaller.sol"
+          },
+          "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666",
+          "id": 14,
+          "src": "336:92:0",
+          "nameSrc": "345:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/GovernorCountingCaller.sol"
+          },
+          "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666",
+          "id": 19,
+          "src": "473:11:0",
+          "nameSrc": "473:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "GovernorCounting",
+          "signature": "quorumReached(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/GovernorCountingCaller.sol"
+            },
+            "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666",
+            "id": 11,
+            "src": "396:25:0",
+            "nameSrc": "396:13:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/GovernorCounting.sol"
+            },
+            "sha256": "be40b1c20ac31064bf8e7f18f93b107c55d9201be5282a456632e760c0215009",
+            "id": 83,
+            "src": "1008:150:1",
+            "nameSrc": "1017:13:1",
+            "range": {
+              "start": {
+                "line": 20,
+                "character": 2
+              },
+              "end": {
+                "line": 22,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 20,
+                "character": 11
+              },
+              "end": {
+                "line": 20,
+                "character": 24
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/GovernorCountingCaller.sol"
+            },
+            "sha256": "036c3e9619976c5c446ab6996436193048733702abdbdd3a8ae565fca4b92666",
+            "id": 6,
+            "src": "354:18:0",
+            "nameSrc": "362:10:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "64728da94ce6b92c186e2a0a46b223c9d2a1b1c4bd09dafa2df07842eaaaf0a4",
+        "fixture": "fixtures/Governance/Multisig.sol",
+        "fixtureSha256": "a0e19b0f70ebca89da70dcff723454aa80cefd2d4b74f02b9a924cf2cf617414"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/MultisigCaller.sol"
+        },
+        "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/Multisig.sol"
+          },
+          "sha256": "a0e19b0f70ebca89da70dcff723454aa80cefd2d4b74f02b9a924cf2cf617414",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/MultisigCaller.sol"
+          },
+          "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "MultisigWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/MultisigCaller.sol"
+          },
+          "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f",
+          "id": 23,
+          "src": "339:65:0",
+          "nameSrc": "348:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/MultisigCaller.sol"
+          },
+          "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f",
+          "id": 28,
+          "src": "444:11:0",
+          "nameSrc": "444:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Multisig",
+          "signature": "confirm(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/MultisigCaller.sol"
+            },
+            "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f",
+            "id": 20,
+            "src": "386:11:0",
+            "nameSrc": "386:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/Multisig.sol"
+            },
+            "sha256": "a0e19b0f70ebca89da70dcff723454aa80cefd2d4b74f02b9a924cf2cf617414",
+            "id": 240,
+            "src": "2274:280:1",
+            "nameSrc": "2283:7:1",
+            "range": {
+              "start": {
+                "line": 39,
+                "character": 2
+              },
+              "end": {
+                "line": 46,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 39,
+                "character": 11
+              },
+              "end": {
+                "line": 39,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/MultisigCaller.sol"
+            },
+            "sha256": "fb3413da2abb6230c6a257c2767e1890bd55529209d585d89add3a9a2d7b477f",
+            "id": 15,
+            "src": "357:10:0",
+            "nameSrc": "365:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 32
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "2f4e2e735560dcbef67b961ae5812cb926d18fa60061dd585827d1ec1498c478",
+        "fixture": "fixtures/Governance/Ownable.sol",
+        "fixtureSha256": "6da3358b0c96531bfd81741acf98407229351a84e521a22f86220c91c2abb7e3"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/OwnableCaller.sol"
+        },
+        "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/Ownable.sol"
+          },
+          "sha256": "6da3358b0c96531bfd81741acf98407229351a84e521a22f86220c91c2abb7e3",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/OwnableCaller.sol"
+          },
+          "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "OwnableWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/OwnableCaller.sol"
+          },
+          "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6",
+          "id": 14,
+          "src": "309:87:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/OwnableCaller.sol"
+          },
+          "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6",
+          "id": 22,
+          "src": "436:20:0",
+          "nameSrc": "436:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Ownable",
+          "signature": "transferOwnership(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/OwnableCaller.sol"
+            },
+            "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6",
+            "id": 11,
+            "src": "362:27:0",
+            "nameSrc": "362:17:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 25
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/Ownable.sol"
+            },
+            "sha256": "6da3358b0c96531bfd81741acf98407229351a84e521a22f86220c91c2abb7e3",
+            "id": 91,
+            "src": "859:164:1",
+            "nameSrc": "868:17:1",
+            "range": {
+              "start": {
+                "line": 19,
+                "character": 2
+              },
+              "end": {
+                "line": 23,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 19,
+                "character": 11
+              },
+              "end": {
+                "line": 19,
+                "character": 28
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/OwnableCaller.sol"
+            },
+            "sha256": "c424882d79355dd63e5f1fe38da88c221ab1d0f0f09472edf3065ef821eefda6",
+            "id": 6,
+            "src": "327:16:0",
+            "nameSrc": "335:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/Ownable2Step.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d2fa3e0e45142ae71b90b2743d963d41c0a134a78873c0b72d25376676907ec4",
+        "fixture": "fixtures/Governance/Ownable2Step.sol",
+        "fixtureSha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/Ownable2StepCaller.sol"
+        },
+        "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/Ownable2Step.sol"
+          },
+          "sha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/Ownable2StepCaller.sol"
+          },
+          "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "Ownable2StepWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/Ownable2StepCaller.sol"
+          },
+          "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d",
+          "id": 14,
+          "src": "324:88:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/Ownable2StepCaller.sol"
+          },
+          "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d",
+          "id": 22,
+          "src": "452:20:0",
+          "nameSrc": "452:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Ownable2Step",
+          "signature": "_transferOwnership(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/Ownable2StepCaller.sol"
+            },
+            "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d",
+            "id": 11,
+            "src": "377:28:0",
+            "nameSrc": "377:18:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 26
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/Ownable2Step.sol"
+            },
+            "sha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53",
+            "id": 56,
+            "src": "503:109:1",
+            "nameSrc": "512:18:1",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 2
+              },
+              "end": {
+                "line": 18,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 15,
+                "character": 11
+              },
+              "end": {
+                "line": 15,
+                "character": 29
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/Ownable2StepCaller.sol"
+            },
+            "sha256": "9f6374e7567998c67fd9d4083dc1331ee4076ed1190f65f01d489f6891423d4d",
+            "id": 6,
+            "src": "342:16:0",
+            "nameSrc": "350:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "49a18417f6b3c3f576e5a686b7529f140227e5bb9ea44f4dbf0be170065c3404",
+        "fixture": "fixtures/Governance/Timelock.sol",
+        "fixtureSha256": "717b3c42b7eeda014a229fe779db0d788fb4b7001dde5be188161b390b04ca85"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/TimelockCaller.sol"
+        },
+        "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/Timelock.sol"
+          },
+          "sha256": "717b3c42b7eeda014a229fe779db0d788fb4b7001dde5be188161b390b04ca85",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/TimelockCaller.sol"
+          },
+          "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "TimelockWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/TimelockCaller.sol"
+          },
+          "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919",
+          "id": 15,
+          "src": "315:64:0",
+          "nameSrc": "324:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/TimelockCaller.sol"
+          },
+          "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919",
+          "id": 20,
+          "src": "419:11:0",
+          "nameSrc": "419:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Timelock",
+          "signature": "cancel(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/TimelockCaller.sol"
+            },
+            "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919",
+            "id": 12,
+            "src": "362:10:0",
+            "nameSrc": "362:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/Timelock.sol"
+            },
+            "sha256": "717b3c42b7eeda014a229fe779db0d788fb4b7001dde5be188161b390b04ca85",
+            "id": 154,
+            "src": "1354:123:1",
+            "nameSrc": "1363:6:1",
+            "range": {
+              "start": {
+                "line": 29,
+                "character": 2
+              },
+              "end": {
+                "line": 33,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 29,
+                "character": 11
+              },
+              "end": {
+                "line": 29,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/TimelockCaller.sol"
+            },
+            "sha256": "d5038c9b00ad7464817ee62518c492126dac39f2bf52e67ddbf15d0feb024919",
+            "id": 7,
+            "src": "333:10:0",
+            "nameSrc": "341:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 32
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "23fd265ab067d1bdc99aee5a634259723a126691d13fd8a3360e2640033a1387",
+        "fixture": "fixtures/Governance/Voting.sol",
+        "fixtureSha256": "0beaaa3c250149e36a2ba14cff3451348a8047a5f832afbda94023d377da4a65"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Governance/VotingCaller.sol"
+        },
+        "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Governance/Voting.sol"
+          },
+          "sha256": "0beaaa3c250149e36a2ba14cff3451348a8047a5f832afbda94023d377da4a65",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Governance/VotingCaller.sol"
+          },
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "VotingWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/VotingCaller.sol"
+          },
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
+          "id": 15,
+          "src": "309:74:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Governance/VotingCaller.sol"
+          },
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
+          "id": 20,
+          "src": "423:11:0",
+          "nameSrc": "423:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Voting",
+          "signature": "vote(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/VotingCaller.sol"
+            },
+            "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
+            "id": 12,
+            "src": "362:14:0",
+            "nameSrc": "362:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Governance/Voting.sol"
+            },
+            "sha256": "0beaaa3c250149e36a2ba14cff3451348a8047a5f832afbda94023d377da4a65",
+            "id": 154,
+            "src": "1321:262:1",
+            "nameSrc": "1330:4:1",
+            "range": {
+              "start": {
+                "line": 30,
+                "character": 2
+              },
+              "end": {
+                "line": 37,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 30,
+                "character": 11
+              },
+              "end": {
+                "line": 30,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Governance/VotingCaller.sol"
+            },
+            "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
+            "id": 7,
+            "src": "327:16:0",
+            "nameSrc": "335:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}

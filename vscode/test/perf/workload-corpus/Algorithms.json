@@ -1,0 +1,1366 @@
+{
+  "schemaVersion": 1,
+  "family": "Algorithms",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "27960b0a507c79caf3289d474f85a0d20ff1bda959877b7e1b7bc3eba26b09d7",
+        "fixture": "fixtures/Algorithms/BinarySearch.sol",
+        "fixtureSha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/BinarySearchCaller.sol"
+        },
+        "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/BinarySearch.sol"
+          },
+          "sha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/BinarySearchCaller.sol"
+          },
+          "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "BinarySearchWorkload",
+        "signature": "scenario(uint256[],uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/BinarySearchCaller.sol"
+          },
+          "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+          "id": 18,
+          "src": "324:96:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/BinarySearchCaller.sol"
+          },
+          "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+          "id": 28,
+          "src": "465:29:0",
+          "nameSrc": "465:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 37
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "BinarySearch",
+          "signature": "search(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/BinarySearchCaller.sol"
+            },
+            "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+            "id": 15,
+            "src": "398:15:0",
+            "nameSrc": "398:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 23
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/BinarySearch.sol"
+            },
+            "sha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743",
+            "id": 101,
+            "src": "680:563:1",
+            "nameSrc": "689:6:1",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 2
+              },
+              "end": {
+                "line": 23,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 11
+              },
+              "end": {
+                "line": 11,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/BinarySearchCaller.sol"
+            },
+            "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+            "id": 7,
+            "src": "342:19:0",
+            "nameSrc": "359:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "BinarySearch",
+          "signature": "search(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/BinarySearchCaller.sol"
+            },
+            "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+            "id": 15,
+            "src": "398:15:0",
+            "nameSrc": "398:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 23
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/BinarySearch.sol"
+            },
+            "sha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743",
+            "id": 101,
+            "src": "680:563:1",
+            "nameSrc": "689:6:1",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 2
+              },
+              "end": {
+                "line": 23,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 11
+              },
+              "end": {
+                "line": 11,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/BinarySearchCaller.sol"
+            },
+            "sha256": "25f957d6c7a63e38c0463e499ddb9a1b8294e55d9ca2e530e2a8962704a536a7",
+            "id": 9,
+            "src": "363:11:0",
+            "nameSrc": "371:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "4446ffc9356bc839976c75409a7325ea9e4e852f115487e416a20235a265a2d5",
+        "fixture": "fixtures/Algorithms/FindIndex.sol",
+        "fixtureSha256": "4ebc9f94d995247f8673aace0fd21b9ee3dd3cd481aca7c7860eb10c9605b3a4"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/FindIndexCaller.sol"
+        },
+        "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/FindIndex.sol"
+          },
+          "sha256": "4ebc9f94d995247f8673aace0fd21b9ee3dd3cd481aca7c7860eb10c9605b3a4",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/FindIndexCaller.sol"
+          },
+          "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "FindIndexWorkload",
+        "signature": "scenario(int256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/FindIndexCaller.sol"
+          },
+          "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41",
+          "id": 15,
+          "src": "315:84:0",
+          "nameSrc": "324:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/FindIndexCaller.sol"
+          },
+          "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41",
+          "id": 24,
+          "src": "444:25:0",
+          "nameSrc": "444:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 33
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "FindIndex",
+          "signature": "firstNegative(int256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/FindIndexCaller.sol"
+            },
+            "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41",
+            "id": 12,
+            "src": "375:17:0",
+            "nameSrc": "375:13:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 25
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/FindIndex.sol"
+            },
+            "sha256": "4ebc9f94d995247f8673aace0fd21b9ee3dd3cd481aca7c7860eb10c9605b3a4",
+            "id": 64,
+            "src": "534:345:1",
+            "nameSrc": "543:13:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 24
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/FindIndexCaller.sol"
+            },
+            "sha256": "e39199a448be78447a2187f1331c0093c4f0f65095ee7812b3f3007be31dce41",
+            "id": 7,
+            "src": "333:18:0",
+            "nameSrc": "349:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 38
+              },
+              "end": {
+                "line": 8,
+                "character": 40
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "034aec928f919e450c8f3b011dbd823f39704496da395ce1e3894c56fad6a512",
+        "fixture": "fixtures/Algorithms/InsertionSort.sol",
+        "fixtureSha256": "dc79224ee4acab6ab2804204d11f3e3ee80d4559cc87f0ca6270b6424a6d802f"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/InsertionSortCaller.sol"
+        },
+        "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/InsertionSort.sol"
+          },
+          "sha256": "dc79224ee4acab6ab2804204d11f3e3ee80d4559cc87f0ca6270b6424a6d802f",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/InsertionSortCaller.sol"
+          },
+          "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "InsertionSortWorkload",
+        "signature": "scenario(uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/InsertionSortCaller.sol"
+          },
+          "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c",
+          "id": 15,
+          "src": "327:76:0",
+          "nameSrc": "336:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/InsertionSortCaller.sol"
+          },
+          "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c",
+          "id": 24,
+          "src": "448:26:0",
+          "nameSrc": "448:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 34
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "InsertionSort",
+          "signature": "sort(uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/InsertionSortCaller.sol"
+            },
+            "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c",
+            "id": 12,
+            "src": "388:8:0",
+            "nameSrc": "388:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/InsertionSort.sol"
+            },
+            "sha256": "dc79224ee4acab6ab2804204d11f3e3ee80d4559cc87f0ca6270b6424a6d802f",
+            "id": 93,
+            "src": "496:701:1",
+            "nameSrc": "505:4:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 23,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/InsertionSortCaller.sol"
+            },
+            "sha256": "0fda466ce58c8871b02cab69c6c6cd3457ffb314f02f7889c1c457d2b930946c",
+            "id": 7,
+            "src": "345:19:0",
+            "nameSrc": "362:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d1e4a46ae40e21675dbeeffca4092713fdb8f73bf147eaad60dd7b3b755b3845",
+        "fixture": "fixtures/Algorithms/LinearSearch.sol",
+        "fixtureSha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/LinearSearchCaller.sol"
+        },
+        "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/LinearSearch.sol"
+          },
+          "sha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/LinearSearchCaller.sol"
+          },
+          "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "LinearSearchWorkload",
+        "signature": "scenario(uint256[],uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/LinearSearchCaller.sol"
+          },
+          "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+          "id": 18,
+          "src": "324:94:0",
+          "nameSrc": "333:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/LinearSearchCaller.sol"
+          },
+          "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+          "id": 28,
+          "src": "463:29:0",
+          "nameSrc": "463:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 37
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "LinearSearch",
+          "signature": "find(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/LinearSearchCaller.sol"
+            },
+            "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+            "id": 15,
+            "src": "398:13:0",
+            "nameSrc": "398:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/LinearSearch.sol"
+            },
+            "sha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4",
+            "id": 70,
+            "src": "545:352:1",
+            "nameSrc": "554:4:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/LinearSearchCaller.sol"
+            },
+            "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+            "id": 7,
+            "src": "342:19:0",
+            "nameSrc": "359:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "LinearSearch",
+          "signature": "find(uint256[],uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/LinearSearchCaller.sol"
+            },
+            "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+            "id": 15,
+            "src": "398:13:0",
+            "nameSrc": "398:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/LinearSearch.sol"
+            },
+            "sha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4",
+            "id": 70,
+            "src": "545:352:1",
+            "nameSrc": "554:4:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/LinearSearchCaller.sol"
+            },
+            "sha256": "e82bf46fb6a5aaff392ef814f80751a35159dcf4998e9036b353ab51a40a8a36",
+            "id": 9,
+            "src": "363:11:0",
+            "nameSrc": "371:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 43
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 51
+              },
+              "end": {
+                "line": 8,
+                "character": 54
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "26e47a80d8c68fbb4ba2ded084d05b02db35c3ef31e3a8d33373f280f1054404",
+        "fixture": "fixtures/Algorithms/Maximum.sol",
+        "fixtureSha256": "a2705505df9ba84ec459b01796ff5ace7eb058322a9dd2acd072ddc02273e54d"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/MaximumCaller.sol"
+        },
+        "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/Maximum.sol"
+          },
+          "sha256": "a2705505df9ba84ec459b01796ff5ace7eb058322a9dd2acd072ddc02273e54d",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/MaximumCaller.sol"
+          },
+          "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "MaximumWorkload",
+        "signature": "scenario(uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/MaximumCaller.sol"
+          },
+          "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37",
+          "id": 15,
+          "src": "309:79:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/MaximumCaller.sol"
+          },
+          "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37",
+          "id": 24,
+          "src": "433:26:0",
+          "nameSrc": "433:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 34
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Maximum",
+          "signature": "maximum(uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/MaximumCaller.sol"
+            },
+            "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37",
+            "id": 12,
+            "src": "370:11:0",
+            "nameSrc": "370:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/Maximum.sol"
+            },
+            "sha256": "a2705505df9ba84ec459b01796ff5ace7eb058322a9dd2acd072ddc02273e54d",
+            "id": 81,
+            "src": "543:452:1",
+            "nameSrc": "552:7:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 21,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/MaximumCaller.sol"
+            },
+            "sha256": "1dcea6af385af1893adeb8972a6ff8576c6fe03611ebdd6610dcd617ec064f37",
+            "id": 7,
+            "src": "327:19:0",
+            "nameSrc": "344:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "fd68f23f00d9b86a18d8436742c82ccb53630eac3986cb90768b7b9b0cc7a1f6",
+        "fixture": "fixtures/Algorithms/Sum.sol",
+        "fixtureSha256": "73cb7c58e169cdb85dbb5977ac940517d4696c0df8875135c8a059192e46ffd9"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Algorithms/SumCaller.sol"
+        },
+        "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Algorithms/Sum.sol"
+          },
+          "sha256": "73cb7c58e169cdb85dbb5977ac940517d4696c0df8875135c8a059192e46ffd9",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/SumCaller.sol"
+          },
+          "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SumWorkload",
+        "signature": "scenario(uint256[])",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/SumCaller.sol"
+          },
+          "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af",
+          "id": 15,
+          "src": "297:75:0",
+          "nameSrc": "306:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Algorithms/SumCaller.sol"
+          },
+          "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af",
+          "id": 24,
+          "src": "417:26:0",
+          "nameSrc": "417:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 34
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Sum",
+          "signature": "sum(uint256[])",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/SumCaller.sol"
+            },
+            "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af",
+            "id": 12,
+            "src": "358:7:0",
+            "nameSrc": "358:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Algorithms/Sum.sol"
+            },
+            "sha256": "73cb7c58e169cdb85dbb5977ac940517d4696c0df8875135c8a059192e46ffd9",
+            "id": 64,
+            "src": "321:241:1",
+            "nameSrc": "330:3:1",
+            "range": {
+              "start": {
+                "line": 7,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 7,
+                "character": 11
+              },
+              "end": {
+                "line": 7,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Algorithms/SumCaller.sol"
+            },
+            "sha256": "48613f899b1efed02554a568871c349b1bf61519a3547fd2a0a32a5c9e9519af",
+            "id": 7,
+            "src": "315:19:0",
+            "nameSrc": "332:2:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 41
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}
