@@ -22,13 +22,15 @@ The other direction is `taclets_partitioned`: every taclet of
 `solidityProgramRules.key` is claimed by some row or listed in
 `unclaimedTaclets` with a reason, or tracked in `migrationPendingTaclets`
 as an unfinished migration gap. The three categories are disjoint.  The reasons are the places the
-typed syntax is narrower than solkey's, the places it is coarser (a memory path is a source as it stands,
-so nothing captures one), and the places the calculus has no strategy to
-express (the literal-condition `if` rules).  The callback semantics of
+typed syntax is narrower than solkey's (what the elaborator lowers) and the
+places the calculus has no strategy to express (the literal-condition `if`
+rules).  The callback semantics of
 `transfer` is a table of its own (`callbackOrigins`), its taclet being sound
 for another reading of the modalities, and so are the seven storage taclets
 the elaborator answers (`storageOrigins`, `Calculus/PortedStorage.lean`'s
-`StorageTaclet`), a judgement over statement forms `Stmt` does not have.
+`StorageTaclet`), a judgement over statement forms `Stmt` does not have,
+and the five memory capture taclets the strategy never fires (`memoryOrigins`,
+`Calculus/PortedMemory.lean`'s `PortedMemoryTaclet`).
 
 What this module does *not* say is whether a constructor's premise is
 *right*; that is the soundness development.
@@ -436,6 +438,30 @@ def storageOrigins : List (Lean.Name × KeyOrigin) := [
   (`Solidity.PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver,
     .taclet .storageLocalRootPush_unfold_leftCallReceiver) ]
 
+/-- The ported memory capture taclets (`Calculus/PortedMemory.lean`'s
+`PortedMemoryTaclet`, sound by `PortedMemoryTaclet.sound`), and the solkey
+taclets they transcribe.  A read taclet is two constructors, the target in
+storage and in memory; `memoryIndexWriteStorageRefRhsCapture` is the rule
+derived from `Taclet.blockEmpty` on the hoisted form.
+
+The keys are plain name literals, as `storageOrigins`'s are, for the same
+reason; the constructor check is `Calculus/PortedMemory/Origins.lean`. -/
+def memoryOrigins : List (Lean.Name × KeyOrigin) := [
+  (`Solidity.PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResult,
+    .taclet .memoryFieldRead_unfold_rightSndResult),
+  (`Solidity.PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResultMemory,
+    .taclet .memoryFieldRead_unfold_rightSndResult),
+  (`Solidity.PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResult,
+    .taclet .memoryIndexRead_unfold_rightSndResult),
+  (`Solidity.PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResultMemory,
+    .taclet .memoryIndexRead_unfold_rightSndResult),
+  (`Solidity.PortedMemoryTaclet.memoryFieldWriteCaptureSrc,
+    .taclet .memoryFieldWriteCaptureSrc),
+  (`Solidity.PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture,
+    .taclet .memoryIndexWriteMemRefRhsCapture),
+  (`Solidity.PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture,
+    .taclet .memoryIndexWriteStorageRefRhsCapture) ]
+
 /-! ## KeY's taclet at an operator
 
 A `merged` row of an operator family lists KeY's taclets in the order of
@@ -501,7 +527,7 @@ def keyTacletAt (c op : Lean.Name) : Option KeyTaclet := do
 
 /-- Whether some row names the taclet. -/
 def claims (t : KeyTaclet) : Bool :=
-  (tacletOrigins ++ callbackOrigins ++ storageOrigins).any fun r => r.2.taclets.contains t
+  (tacletOrigins ++ callbackOrigins ++ storageOrigins ++ memoryOrigins).any fun r => r.2.taclets.contains t
 
 /-- Every taclet some row names, in `KeyTaclet.all`'s order. -/
 def claimedTaclets : List KeyTaclet := KeyTaclet.all.filter claims
@@ -515,12 +541,6 @@ def claimedTaclets : List KeyTaclet := KeyTaclet.all.filter claims
   lowered at elaboration (`lowerReturns`: a `return` in a block splices the
   block into the statements after it, which is `blockReturn`'s effect), so
   there is no `return` in `Stmt` to rewrite.
-* `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult`,
-  `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture` — KeY
-  captures a memory reference into an alias before writing it; here a memory
-  path is a source as it stands (`mpath`), so `memoryFieldWriteCopy` and the
-  `memoryToStorage…CopyRoot` rows write it in one step, and a value read is
-  captured by `fieldWriteValueRhsCapture`/`indexWriteValueRhsCapture`.
 * `ifTrue`, `ifFalse`, `ifElseTrue`, `ifElseFalse`, `ifElseNegated` — the
   `concrete_solidity` shortcuts on a literal or negated condition.  A literal is
   simple, so `ifElseSplit` applies and one of its goals assumes `true = false`;
@@ -535,10 +555,6 @@ def claimedTaclets : List KeyTaclet := KeyTaclet.all.filter claims
 * `loopNormalize` — architectural.  solkey's `normalize_loop` turns a loop's
   `break`, `continue` and `return` into flags; here `lowerLoops` does it at
   elaboration, so every loop `Stmt` is already normal.
-* `memoryIndexWriteStorageRefRhsCapture` — architectural.  A storage
-  reference written into a memory object's member or element is copied into
-  a fresh memory local first (`hoistAssign`, `T memory mv = sp; m[i] = mv;`),
-  so the write is `memoryIndexWriteMemRef…`'s.
 * `discard{Add,Sub,Mul,Div,Mod,Pow}Expression` — architectural.  A discarded
   operator's value, `a + b;`, is imported as the declaration of a fresh local
   holding it (`discardedK`, `Frontend/SolcJson.lean`), which is these rules'
@@ -555,18 +571,15 @@ A send has its diamond with callbacks and without (`sendNoCallbackDiamond`,
 The other semantics of `transfer` and `send`, `transferWithCallbackBox`,
 `sendWithCallbackBox` and `sendWithCallbackDiamond`, are claimed by
 `callbackOrigins`; the seven storage taclets the elaborator answers by
-`storageOrigins`. -/
+`storageOrigins`; the five memory capture taclets by `memoryOrigins`. -/
 def unclaimedTaclets : List KeyTaclet :=
   [ .emptyModality, .blockReturn, .functionFrameReturn,
-    .memoryFieldRead_unfold_rightSndResult, .memoryIndexRead_unfold_rightSndResult,
-    .memoryFieldWriteCaptureSrc, .memoryIndexWriteMemRefRhsCapture,
     .ifTrue, .ifFalse, .ifElseTrue, .ifElseFalse, .ifElseNegated,
     .localCopyAssignmentValue, .localAddAssignmentValue,
     .localSubAssignmentValue, .localMulAssignmentValue, .localDivAssignmentValue,
     .localModAssignmentValue,
     .discardAddExpression, .discardSubExpression, .discardMulExpression, .discardDivExpression,
     .discardModExpression, .discardPowExpression,
-    .memoryIndexWriteStorageRefRhsCapture,
     .loopNormalize,
     .transferNoCallbackDiamond, .transferWithCallbackDiamond ]
 
@@ -587,9 +600,9 @@ theorem taclets_partitioned :
       (if migrationPendingTaclets.contains t then 1 else 0) == 1) = true := by
   decide +kernel
 
-theorem claimedTaclets_count : claimedTaclets.length = 349 := by decide +kernel
+theorem claimedTaclets_count : claimedTaclets.length = 354 := by decide +kernel
 
-theorem unclaimedTaclets_count : unclaimedTaclets.length = 28 := by decide +kernel
+theorem unclaimedTaclets_count : unclaimedTaclets.length = 23 := by decide +kernel
 
 /-! ## The rules with no taclet
 
