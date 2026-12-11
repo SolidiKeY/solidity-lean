@@ -5,7 +5,11 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFileSync } from "node:child_process";
+import { openSync, writeSync, closeSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { release } from "node:os";
+import { Worker } from "node:worker_threads";
 import { sourceHash, sourceLocations, sourceWitness } from './source-locations.mjs';
 import { lakeCommand } from './lake-command.mjs';
 
@@ -80,6 +84,11 @@ function renameClause(renaming = {}) {
  * The timeout bounds each compiler/Lean subprocess, including a whole contract.
  */
 export function runSolidityTests(paths, options = {}) {
+  return withRunnerRecord('test-solidity.runSolidityTests',
+    () => ({inputs: solidityFiles(paths).map(fileIdentity), options}),
+    () => runSolidityTestsImpl(paths, options));
+}
+function runSolidityTestsImpl(paths, options) {
   const files = solidityFiles(paths);
   if (!files.length) throw new Error("no Solidity files selected");
   if (options.list && options.auditPreconditions)
@@ -204,6 +213,282 @@ ${leanTelemetryFinish()}`);
     finally { rmSync(scratch, { recursive: true, force: true }); }
   }
   return { results, errors };
+}
+
+/* U01 runner records: observation only, never admission or budget acceptance.
+ * Opt-in: SOLKEY_U01_TELEMETRY (the existing phase context) and
+ * SOLKEY_U01_RUNNER_RECORD=1 or a sampling interval in milliseconds. The
+ * outermost runner process writes <workerId>.runner-v1.json beside its phase
+ * stream at exit; descendants inherit an ownership marker and stay silent.
+ * Each sample sums VmRSS over the runner and every descendant found in one
+ * pass (one acquisition window), so the peak is a tree total, not a maximum of
+ * per-process peaks. Polling misses processes and maxima between samples. */
+export const RUNNER_RECORD_KIND = 'u01-runner-record';
+const RUNNER_DEFAULT_INTERVAL_MS = 25;
+const S = {count:0, peak:1, peakStart:2, peakEnd:3, peakProcesses:4, maxGap:5, lastStart:6, errors:7,
+  stop:8, maxProcesses:9, maxWindow:10, firstStart:11, lastEnd:12, stored:13, lock:15,
+  slots:16, slotCount:32, readings:128, readingCount:256};
+
+/** One pass over /proc. Self-contained: the sampler thread runs its source. */
+function scanTree(fs, rootPid, now, discovery) {
+  const start = now(), members = [], seen = new Set();
+  let errors = 0;
+  const stat = pid => {
+    const text = fs.readFileSync('/proc/' + pid + '/stat', 'latin1');
+    const fields = text.slice(text.lastIndexOf(')') + 2).split(' ');
+    return {ppid: Number(fields[1]), startTicks: fields[19]};
+  };
+  if (discovery === 'task-children') {
+    const queue = [rootPid];
+    while (queue.length) {
+      const pid = queue.pop();
+      if (seen.has(pid)) continue;
+      seen.add(pid); members.push(pid);
+      let tasks;
+      try { tasks = fs.readdirSync('/proc/' + pid + '/task'); } catch { continue; }
+      for (const task of tasks) {
+        try {
+          for (const child of fs.readFileSync('/proc/' + pid + '/task/' + task + '/children', 'latin1').split(' '))
+            if (child) queue.push(Number(child));
+        } catch { /* Task exited during the pass. */ }
+      }
+    }
+  } else {
+    const children = new Map();
+    for (const name of fs.readdirSync('/proc')) {
+      const code = name.charCodeAt(0);
+      if (code < 48 || code > 57) continue;
+      try {
+        const {ppid} = stat(name);
+        const list = children.get(ppid);
+        if (list) list.push(Number(name)); else children.set(ppid, [Number(name)]);
+      } catch { /* Process exited during the pass. */ }
+    }
+    const queue = [rootPid];
+    while (queue.length) {
+      const pid = queue.pop();
+      if (seen.has(pid)) continue;
+      seen.add(pid); members.push(pid);
+      for (const child of children.get(pid) ?? []) queue.push(child);
+    }
+  }
+  const readings = [];
+  let total = 0;
+  for (const pid of members) {
+    try {
+      const {startTicks} = stat(pid);
+      const line = /^VmRSS:\s+([0-9]+) kB$/m.exec(fs.readFileSync('/proc/' + pid + '/status', 'latin1'));
+      // A zombie has released its memory and reports no VmRSS line.
+      const rssKiB = line ? Number(line[1]) : 0;
+      readings.push([pid, startTicks, rssKiB]); total += rssKiB;
+    } catch { if (pid === rootPid) errors++; /* A descendant that exited is absent, not zero. */ }
+  }
+  return {start, end: now(), readings, total, errors};
+}
+
+/** Commit one sample to shared memory; self-contained for the sampler thread. */
+function commitSample(s, S, sample) {
+  while (Atomics.compareExchange(s, S.lock, 0n, 1n) !== 0n) { /* Short critical sections only. */ }
+  try {
+    const start = sample.start, end = sample.end, total = BigInt(sample.total);
+    const count = BigInt(sample.readings.length);
+    if (s[S.count] === 0n) s[S.firstStart] = start;
+    else if (start > s[S.lastStart] && start - s[S.lastStart] > s[S.maxGap]) s[S.maxGap] = start - s[S.lastStart];
+    if (start > s[S.lastStart]) s[S.lastStart] = start;
+    if (end > s[S.lastEnd]) s[S.lastEnd] = end;
+    if (end - start > s[S.maxWindow]) s[S.maxWindow] = end - start;
+    if (count > s[S.maxProcesses]) s[S.maxProcesses] = count;
+    s[S.errors] += BigInt(sample.errors);
+    s[S.count]++;
+    for (let i = 0; i < S.slotCount; i++) {
+      const base = S.slots + 3 * i;
+      if (s[base] !== 1n) continue;
+      s[base + 2]++;
+      if (total > s[base + 1]) s[base + 1] = total;
+    }
+    if (s[S.count] === 1n || total > s[S.peak]) {
+      s[S.peak] = total; s[S.peakStart] = start; s[S.peakEnd] = end; s[S.peakProcesses] = count;
+      const stored = Math.min(sample.readings.length, S.readingCount);
+      s[S.stored] = BigInt(stored);
+      for (let i = 0; i < stored; i++) {
+        const [pid, ticks, rss] = sample.readings[i];
+        s[S.readings + 3 * i] = BigInt(pid); s[S.readings + 3 * i + 1] = BigInt(ticks); s[S.readings + 3 * i + 2] = BigInt(rss);
+      }
+    }
+  } finally { Atomics.store(s, S.lock, 0n); }
+}
+
+const SAMPLER_SOURCE = `const {workerData} = require('node:worker_threads');
+const fs = require('node:fs');
+${scanTree.toString()}
+${commitSample.toString()}
+const {shared, S, rootPid, intervalMs, discovery} = workerData;
+const s = new BigInt64Array(shared), now = () => process.hrtime.bigint();
+while (Atomics.load(s, S.stop) === 0n) {
+  try { commitSample(s, S, scanTree(fs, rootPid, now, discovery)); }
+  catch { Atomics.add(s, S.errors, 1n); }
+  Atomics.wait(s, S.stop, 0n, intervalMs);
+}`;
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+function fileIdentity(path) {
+  try { const bytes = readFileSync(path); return {path, sha256: sha256(bytes), bytes: bytes.length}; }
+  catch (e) { return {path, sha256: null, bytes: null, error: e.code ?? e.message}; }
+}
+/** Content identity for in-memory runner inputs. */
+export function bytesIdentity(name, bytes) {
+  return {name, sha256: sha256(bytes), bytes: bytes.length};
+}
+function runnerDiagnostic(message) {
+  try { writeSync(2, 'U01_TELEMETRY_ERROR: runner record: ' + message + '\n'); } catch {}
+}
+function quiet(command, args) {
+  try {
+    return execFileSync(command, args, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 30000, maxBuffer: 256 * 1024 * 1024});
+  } catch { return null; }
+}
+function toolchainIdentity() {
+  const file = fileIdentity(join(ROOT, 'lean-toolchain'));
+  let pinned = null;
+  try { pinned = readFileSync(join(ROOT, 'lean-toolchain'), 'utf8').trim(); } catch {}
+  const lake = lakeCommand(process.env, ROOT);
+  const lean = lake.endsWith('lake') ? lake.slice(0, -4) + 'lean' : 'lean';
+  return {leanToolchain: pinned, leanToolchainSha256: file.sha256,
+    leanGithash: quiet(lean, ['--githash'])?.trim() || null,
+    leanVersion: quiet(lean, ['--version'])?.trim() || null,
+    lakeCommand: lake, lakeVersion: quiet(lake, ['--version'])?.trim() || null,
+    node: {version: process.version, execPath: process.execPath},
+    platform: process.platform, arch: process.arch, kernelRelease: release()};
+}
+function commitIdentity() {
+  const head = quiet('git', ['rev-parse', 'HEAD'])?.trim() || null;
+  const status = quiet('git', ['status', '--porcelain', '--untracked-files=no']);
+  const diff = quiet('git', ['diff', 'HEAD', '--binary']);
+  return {head, dirty: status === null ? null : status.length > 0,
+    trackedDiffSha256: diff === null ? null : sha256(diff),
+    scope: 'tracked files only; untracked files are not identified'};
+}
+/** Plain-data options only; functions (progress callbacks) are omitted. */
+function optionIdentity(options) {
+  try {
+    const text = JSON.stringify(options ?? {}, (key, value) =>
+      typeof value === 'function' ? undefined : typeof value === 'bigint' ? String(value)
+        : Buffer.isBuffer(value) || value?.type === 'Buffer' ? undefined : value);
+    return text.length <= 16384 ? JSON.parse(text) : {sha256: sha256(text), bytes: text.length, truncated: true};
+  } catch (e) { return {error: e.message}; }
+}
+
+let runner; // undefined: unchecked, null: disabled, otherwise the active recorder.
+function runnerRecorder() {
+  if (runner !== undefined) return runner;
+  runner = null;
+  const flag = process.env.SOLKEY_U01_RUNNER_RECORD, raw = process.env.SOLKEY_U01_TELEMETRY;
+  if (flag === undefined || raw === undefined || flag.startsWith('owned:')) return null;
+  try {
+    const intervalMs = flag === '1' ? RUNNER_DEFAULT_INTERVAL_MS : Number(flag);
+    if (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > 60000)
+      throw new Error('SOLKEY_U01_RUNNER_RECORD must be 1 or an interval of 1..60000 ms');
+    const context = JSON.parse(raw);
+    for (const key of ['runId', 'selectionId', 'mode', 'parentSpanId', 'directory'])
+      if (typeof context[key] !== 'string' || !context[key]) throw new Error('invalid U01 context: ' + key);
+    if (!context.directory.startsWith('/')) throw new Error('absolute telemetry directory required');
+    // Without /proc there is no PID-reuse-safe worker identity and no tree RSS.
+    const rawStat = readFileSync('/proc/self/stat', 'utf8');
+    const started = rawStat.slice(rawStat.lastIndexOf(')') + 2).split(' ')[19];
+    if (!/^[0-9]+$/.test(started ?? '')) throw new Error('worker start time unavailable');
+    const workerId = process.pid + ':' + started;
+    // Identity first, so these short probes stay outside the sampled window.
+    const identity = {toolchain: toolchainIdentity(), commit: commitIdentity(),
+      command: {argv: process.argv, execArgv: process.execArgv, cwd: process.cwd(), entry: process.argv[1] ?? null,
+        entrySha256: process.argv[1] ? fileIdentity(resolve(process.argv[1])).sha256 : null}};
+    const discovery = (() => {
+      try { readFileSync(`/proc/self/task/${process.pid}/children`); return 'task-children'; }
+      catch { return 'proc-scan'; }
+    })();
+    const shared = new SharedArrayBuffer(8 * (S.readings + 3 * S.readingCount));
+    const s = new BigInt64Array(shared);
+    const now = () => process.hrtime.bigint();
+    const sample = () => { try { commitSample(s, S, scanTree({readFileSync, readdirSync}, process.pid, now, discovery)); } catch { Atomics.add(s, S.errors, 1n); } };
+    const startedNs = now();
+    sample();
+    const worker = new Worker(SAMPLER_SOURCE, {eval: true, stdout: true, stderr: true,
+      workerData: {shared, S, rootPid: process.pid, intervalMs, discovery}});
+    worker.unref();
+    worker.on('error', error => runnerDiagnostic('sampler stopped: ' + error.message));
+    process.env.SOLKEY_U01_RUNNER_RECORD = 'owned:' + workerId;
+    const invocations = [], stack = [];
+    runner = {s, sample, now, stack, invocations};
+    process.once('exit', code => {
+      try {
+        sample();
+        Atomics.store(s, S.stop, 1n); Atomics.notify(s, S.stop);
+        while (Atomics.compareExchange(s, S.lock, 0n, 1n) !== 0n) {}
+        const n = i => Number(s[i]), readings = [];
+        for (let i = 0; i < n(S.stored); i++)
+          readings.push({pid: n(S.readings + 3 * i), startTicks: n(S.readings + 3 * i + 1), rssKiB: n(S.readings + 3 * i + 2)});
+        const record = {kind: RUNNER_RECORD_KIND, schemaVersion: 1, accepted: false,
+          scope: 'runner observation; not admission, a baseline or budget acceptance',
+          runId: context.runId, selectionId: context.selectionId, mode: context.mode,
+          parentSpanId: context.parentSpanId, workerId, clockId: 'node-hrtime', phaseStream: workerId + '.jsonl',
+          identity, invocations, unfinishedInvocations: stack.length,
+          exit: {code, recordedNs: String(now())},
+          rss: {method: 'process-tree-sum', source: '/proc/<pid>/status VmRSS', discovery, units: 'KiB',
+            rootPid: process.pid, intervalMs, startNs: String(startedNs),
+            sampleCount: n(S.count), peakTotalKiB: n(S.peak), peakProcessCount: n(S.peakProcesses),
+            peakWindow: {startNs: String(s[S.peakStart]), endNs: String(s[S.peakEnd])},
+            peakReadings: readings, peakReadingsTruncated: n(S.peakProcesses) > readings.length,
+            maxProcessCount: n(S.maxProcesses), maxGapNs: String(s[S.maxGap]), maxWindowNs: String(s[S.maxWindow]),
+            firstStartNs: String(s[S.firstStart]), lastEndNs: String(s[S.lastEnd]), rootReadErrors: n(S.errors),
+            limitations: ['polled every intervalMs: processes and maxima between samples are missed',
+              'readings within one window are not atomic; the peak is an observed estimate, not a bound',
+              'descendants reparented away from the runner (daemonized) are not counted',
+              'the sampler thread runs inside the runner and its memory is included',
+              'Linux /proc only; other platforms write no runner record']}};
+        Atomics.store(s, S.lock, 0n);
+        const descriptor = openSync(join(context.directory, workerId + '.runner-v1.json'), 'wx', 0o600);
+        try { writeSync(descriptor, JSON.stringify(record) + '\n'); } finally { closeSync(descriptor); }
+      } catch (error) { runnerDiagnostic(error.message); }
+    });
+    return runner;
+  } catch (error) { runnerDiagnostic(error.message); return null; }
+}
+
+/** Wrap one synchronous runner entry. Telemetry failure never changes its result. */
+export function withRunnerRecord(name, describe, action) {
+  const recorder = runnerRecorder();
+  if (!recorder) return action();
+  let entry, slot = -1;
+  try {
+    const depth = recorder.stack.length;
+    let described;
+    try { const d = describe(); described = {inputs: d.inputs ?? [], options: optionIdentity(d.options)}; }
+    catch (e) { described = {inputs: [], options: null, describeError: e.message}; }
+    entry = {runner: name, depth, ...described, startNs: String(recorder.now()), endNs: null, outcome: null,
+      treePeakKiB: null, treeSampleCount: null};
+    if (depth < S.slotCount) {
+      slot = S.slots + 3 * depth;
+      Atomics.store(recorder.s, slot + 1, 0n); Atomics.store(recorder.s, slot + 2, 0n); Atomics.store(recorder.s, slot, 1n);
+    }
+    recorder.sample();
+    recorder.stack.push(entry); recorder.invocations.push(entry);
+  } catch (error) { runnerDiagnostic(error.message); entry = undefined; }
+  let outcome = 'error';
+  try { const result = action(); outcome = 'ok'; return result; }
+  finally {
+    if (entry) {
+      try {
+        recorder.sample();
+        if (slot >= 0) {
+          Atomics.store(recorder.s, slot, 0n);
+          entry.treePeakKiB = Number(Atomics.load(recorder.s, slot + 1));
+          entry.treeSampleCount = Number(Atomics.load(recorder.s, slot + 2));
+        }
+        entry.endNs = String(recorder.now()); entry.outcome = outcome;
+        if (recorder.stack.at(-1) === entry) recorder.stack.pop();
+      } catch (error) { runnerDiagnostic(error.message); }
+    }
+  }
 }
 
 /** Strict success: no pending/unsupported/excluded claims and at least one obligation. */
