@@ -406,6 +406,7 @@ import Solidity.Examples.ExampleNames
 import Solidity.Examples.ExecutableGoalBinding
 import Solidity.Examples.ExecutableRequestData
 import Solidity.Examples.Finish.Assembly
+import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
