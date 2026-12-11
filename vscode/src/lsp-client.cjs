@@ -42,8 +42,8 @@ function notifyDocument(client,uri,method,params){
 }
 
 class LanguageClient extends EventEmitter {
-  constructor(configuration){
-    super();this.configuration=configuration;this.documents=new Map();this.disposed=false;this.ownedProcesses=new Map();
+  constructor(configuration,listening=()=>[]){
+    super();this.configuration=configuration;this.listening=listening;this.documents=new Map();this.disposed=false;this.ownedProcesses=new Map();
     this.startupAbort=new AbortController();
     this.ready=this.start().catch(reason=>{
       let error=this.failure||(this.disposed?cancelled():operationFailure(reason));
@@ -72,11 +72,12 @@ class LanguageClient extends EventEmitter {
     this.child.on('exit',code=>this.peer.close(new Error(`Solidity language server exited ${code}: ${this.stderr}`)));
     this.peer.on('close',error=>this.fail(error));
     for(const [method,event]of [['textDocument/publishDiagnostics','diagnostics'],['solidityLean/report','report'],['solidityLean/status','status'],['solidityLean/invalidated','invalidated']])
-      this.peer.onNotification(method,params=>{if(['status','report','invalidated','diagnostics'].includes(event)&&params.synchronizationId!==undefined&&this.documents.get(params.uri)?.synchronizationId!==params.synchronizationId)return;if(event==='report')parseReport(JSON.stringify(params.report));this.emit(event,params);});
+      this.peer.onNotification(method,params=>{if(['status','report','invalidated','diagnostics'].includes(event)&&params.synchronizationId!==undefined&&this.documents.get(params.uri)?.synchronizationId!==params.synchronizationId)return;if(event==='report')parseReport(JSON.stringify(params.report));this.emit(event,params);this.emit('notification',method,params);});
     this.peer.onRequest('solidityLean/registerOwnedProcess',params=>{if(this.disposed)return false;if(process.platform!=='linux')return true;const owned=ownedProcess(params,this.child);this.ownedProcesses.set(owned.pid,owned);return true;});
-    this.peer.onNotification('solidityLean/ownedProcess',params=>{const owned=this.ownedProcesses.get(params?.pid);if(params?.event==='closed'&&owned?.processBirth===params.birth&&!groupMembers(owned).some(running))this.ownedProcesses.delete(params.pid);});
-    this.peer.onNotification('window/logMessage',params=>this.emit('log',params.message));
+    this.peer.onNotification('solidityLean/ownedProcess',params=>{const owned=this.ownedProcesses.get(params?.pid);if(params?.event==='closed'&&owned?.processBirth===params.birth&&!groupMembers(owned).some(running))this.ownedProcesses.delete(params.pid);this.emit('notification','solidityLean/ownedProcess',params);});
+    this.peer.onNotification('window/logMessage',params=>{this.emit('log',params.message);this.emit('notification','window/logMessage',params);});
     this.versionWait=waitForServerVersion(this.peer,this.startupAbort.signal);this.versionWait.promise.catch(error=>this.fail(error));
+    for(const method of this.listening())this.listen(method);
     const automaticVerification=configuration.automaticVerification||'never';
     const result=await this.peer.request('initialize',{processId:process.pid,rootUri:pathToFileURL(configuration.backendPath).href,
       capabilities:{experimental:{solidityLeanOwnedProcess:true},textDocument:{publishDiagnostics:{versionSupport:true},codeAction:{dataSupport:true,resolveSupport:{properties:['edit']}}}},initializationOptions:{backendPath:configuration.backendPath,
@@ -90,6 +91,8 @@ class LanguageClient extends EventEmitter {
     const decision=await version;if(this.disposed)throw cancelled();this.serverInfo=decision.serverInfo;this.versionSource=decision.source;
     this.emit('identity',{serverInfo:this.serverInfo,runtimeInfo:this.runtimeInfo,versionSource:this.versionSource});return result;
   }
+  /** Forward a server notification the core does not handle as a 'notification' event. */
+  listen(method){if(this.peer&&!this.peer.closed&&!this.disposed&&!this.peer.notifications.has(method))this.peer.onNotification(method,params=>this.emit('notification',method,params));}
   async sync(doc,isCurrent=()=>true,signal){
     await cancellable(this.ready,signal);
     if(signal?.aborted)throw failure('Request cancelled',-32800);
@@ -147,7 +150,23 @@ class LanguageClient extends EventEmitter {
 /** Resource configurations get separate servers, so one folder's compiler,
  * proof options or executable can never leak into another folder's requests. */
 class LanguageServers extends EventEmitter {
-  constructor(configuration){super();this.configuration=configuration;this.clients=new Map();this.owners=new Map();this.retiring=new Set();this.disposed=false;this.reportedErrors=new WeakSet();this.revision=0;this.epochs=new Map();this.retirementKeys=new Map();this.retirementFailures=[];}
+  constructor(configuration){super();this.configuration=configuration;this.clients=new Map();this.owners=new Map();this.retiring=new Set();this.disposed=false;this.reportedErrors=new WeakSet();this.revision=0;this.epochs=new Map();this.retirementKeys=new Map();this.retirementFailures=[];this.listeners=new Map();}
+  /** Subscribe to a server notification from every current language server.
+   * A notification naming a document URI reaches listeners only from that document's owner. */
+  onNotification(method,handler){
+    if(typeof method!=='string'||!method||typeof handler!=='function')throw new Error('Invalid notification listener');
+    if(this.disposed)throw new Error('Language servers disposed');
+    let listeners=this.listeners.get(method);if(!listeners)this.listeners.set(method,listeners=new Set());
+    const listener=params=>handler(params);listeners.add(listener);
+    for(const client of this.clients.values())client.listen?.(method);
+    return{dispose:()=>{listeners.delete(listener);if(!listeners.size&&this.listeners.get(method)===listeners)this.listeners.delete(method);}};
+  }
+  dispatch(method,params){
+    for(const listener of [...this.listeners.get(method)||[]]){
+      const failed=error=>{try{this.emit('log',`Notification listener for ${method} failed: ${operationFailure(error).message}`);}catch{}};
+      try{Promise.resolve(listener(params)).catch(failed);}catch(error){failed(error);}
+    }
+  }
   touch(uri){this.epochs.set(uri,(this.epochs.get(uri)||0)+1);this.revision++;}
   ownership(doc,client){const uri=doc.uri.toString(),epoch=this.epochs.get(uri);return()=>!this.disposed&&this.owners.get(uri)===client&&this.epochs.get(uri)===epoch;}
   client(doc){
@@ -157,7 +176,13 @@ class LanguageServers extends EventEmitter {
     if(this.restarting||this.retirementKeys.has(key))throw failure('Previous language server is still retiring',-32801);
     let client=this.clients.get(key);
     if(!client||client.failed||client.peer?.closed){
-      client=new LanguageClient(configuration);this.clients.set(key,client);
+      client=new LanguageClient(configuration,()=>[...this.listeners.keys()]);this.clients.set(key,client);
+      client.on('notification',(method,params)=>{
+        if(this.disposed||!this.listeners.has(method))return;
+        const uri=params&&typeof params==='object'?params.uri:undefined;
+        if(typeof uri==='string'?this.owners.get(uri)!==client:this.clients.get(key)!==client)return;
+        this.dispatch(method,params);
+      });
       for(const event of ['report','status','diagnostics','invalidated'])client.on(event,params=>{
         if(this.owners.get(params.uri)===client)this.emit(event,params);
       });

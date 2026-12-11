@@ -14,7 +14,7 @@ the admitted fragment.
 
 
 Integration status (2026-10-26): included in the shared checkout. Current
-combined validation is tracked in [integration.md](integration.md).
+combined validation is tracked in integration.md.
 Worker handoff statuses and isolated validation results below are historical;
 they neither report the current combined checks nor establish full source support.
 

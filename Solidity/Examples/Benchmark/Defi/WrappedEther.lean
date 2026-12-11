@@ -4,6 +4,8 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
+import Solidity.Tools.Counterexample
+import Solidity.Examples.Benchmark.Swc.IntegerOverflowMinimal
 
 /-!
 # DeFi: WETH deposit/withdraw accounting
@@ -24,6 +26,7 @@ successful wrap/unwrap must debit the same amount it credited. No assumption
 about an initially empty mapping or global supply equality is implicit.
 -/
 namespace Solidity.Examples.Benchmark.Defi.WrappedEther
+
 
 def WrappedEther : Contract := contract!{
   uint public totalSupply;
@@ -47,6 +50,7 @@ def WrappedEther : Contract := contract!{
 
 local instance : InContract := ⟨WrappedEther⟩
 open scoped Scoped
+open Swc.IntegerOverflowMinimal (binopFails not_holds_eq_binop not_holds_upd_modal)
 
 /-- Wrap: mint exactly the attached value. -/
 def deposit_obligation : Fml WrappedEther [] := spec!{ deposit }
@@ -85,5 +89,45 @@ example :
       (sol{ withdraw(1); uint s = totalSupply; })).toOption.map
         fun o => o.st.env.1.1) = some (2 ^ 256 - 1) := by
   decide +kernel
+
+/-- `deposit()`, `totalSupply += msg.value; unchecked { balanceOf[msg.sender] += msg.value; }`,
+against `ensures balanceOf[msg.sender] == \old(balanceOf[msg.sender]) + msg.value`: refuted
+over arbitrary typed stores.  Account `1` holding `2^256 - 1` with supply `0` wraps a wei:
+its balance becomes `0`, while the clause's `(2^256 - 1) + 1` does not return. -/
+theorem deposit_refuted : ¬ (⊢ spec!{ deposit }) := by
+  refine Proves.not_of_not_valid (Fml.not_valid_of_peel []
+    { State.ofStorage (inconsistentStore (2 ^ 256 - 1)) with
+      tx := { msgSender := uintOfNat 1, msgValue := uintOfNat 1 } }
+    (Fml.not_holds_imp_of_not_holds ?_ ?_))
+  case refine_2 =>
+    refine not_holds_upd_modal (binopFails (op := .add) (q := .uint) _ _ _ _)
+      (fun _ h hh => not_holds_eq_binop h hh.1) ?_
+    decide +kernel
+  repeat
+    first
+    | sol_decl_facts
+    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
+    | apply Fml.holds_and_intro
+
+/-- `withdraw(uint amount)`, `balanceOf[msg.sender] -= amount; unchecked { totalSupply -= amount; }`
+then `msg.sender.transfer(amount)`, against `ensures totalSupply == \old(totalSupply) - amount`:
+refuted over arbitrary typed stores.  Account `1` holding `1` with supply `0`, in a contract
+funded `1`, burns a wei: the supply wraps to `2^256 - 1`, while the clause's `0 - 1` does not
+return. -/
+theorem withdraw_refuted : ¬ (⊢ spec!{ withdraw }) := by
+  refine Proves.not_of_not_valid (Fml.not_valid_of_peel [(.user "amount", .uint (uintOfNat 1))]
+    { State.ofStorage (inconsistentStore 1) with
+      selfBalance := uintOfNat 1,
+      tx := { msgSender := uintOfNat 1, selfAddress := uintOfNat 2 } }
+    (Fml.not_holds_imp_of_not_holds ?_ ?_))
+  case refine_2 =>
+    refine not_holds_upd_modal (binopFails (op := .sub) (q := .uint) _ _ _ _)
+      (fun _ h hh => not_holds_eq_binop h hh.2.1) ?_
+    decide +kernel
+  repeat
+    first
+    | sol_decl_facts
+    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
+    | apply Fml.holds_and_intro
 
 end Solidity.Examples.Benchmark.Defi.WrappedEther

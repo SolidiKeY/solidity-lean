@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Site/Playground/Compose.lean:Solidity.Site.Playground.playground_of_obligationsAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
