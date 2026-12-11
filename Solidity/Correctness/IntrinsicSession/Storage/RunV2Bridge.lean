@@ -4,8 +4,11 @@ import Solidity.Semantics.Run
 # Version 2 of the typed loop
 
 Additive next to the frozen `TLoop.run`. `V2.run` is one definition, a least
-fixed point, compiled from its own recursion with no override attribute; `V2.run_eq` proves it equal to the frozen logical loop on every
-input. `V2.observe` gives the finite-turn reading. No consumer uses these yet.
+fixed point, compiled from its own recursion with no override attribute;
+`V2.run_eq` proves it equal to the frozen logical loop on every
+input. `Prog.runCV2` is the compiled typed run with that loop, equal to
+`Prog.runR` (`Prog.runCV2_eq_runR`). `V2.observe` gives the finite-turn reading.
+No tool calls `Prog.runCV2` yet.
 -/
 
 namespace Solidity.TLoop.V2
@@ -158,3 +161,118 @@ example :
   (run_eq _ _ _).symm.trans (run_of_iterN (n := 11) rfl)
 
 end Solidity.TLoop.V2
+
+/-! ## The typed run with the version-2 loop -/
+
+namespace Solidity
+variable {C : Contract}
+
+/-- `while` run by `TLoop.V2.run`. -/
+def TRun.loopV2 {Γ Γ₁ : Ctx} (c : Val C Γ .bool) (h : Ext Γ Γ₁) (body : TStep C Γ Γ₁) :
+    TStep C Γ Γ :=
+  fun σ => TLoop.V2.run
+    (fun o : Out C σ.H Γ => (body o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
+    (fun o => c.evalT o.st) ⟨σ, List.prefix_refl _⟩
+
+/-- The version-2 `while` is the frozen one. -/
+theorem TRun.loopV2_eq {Γ Γ₁ : Ctx} (c : Val C Γ .bool) (h : Ext Γ Γ₁)
+    (body : TStep C Γ Γ₁) : TRun.loopV2 c h body = TRun.loop c h body :=
+  funext fun _ => TLoop.V2.run_eq _ _ _
+
+mutual
+
+/-- The compiled typed run of a statement with version-2 loops; a statement
+with no nested program is the frozen `Stmt.runC`. -/
+def Stmt.runCV2 : {Γ Γ' : Ctx} → Stmt C Γ Γ' → TStep C Γ Γ'
+  | _, _, .ite c thn els => TRun.ite c thn.ext (Prog.runCV2 thn) els.ext (Prog.runCV2 els)
+  | _, _, .call _ args ret body => TRun.call args ret body.ext (Prog.runCV2 body)
+  | _, _, .callReceiver _ args r body op =>
+    TRun.callReceiver args r body.ext (Prog.runCV2 body) op
+  | _, _, .callReceiverPush _ args r body code value =>
+    TRun.callReceiverPush args r body.ext (Prog.runCV2 body) code.ext (Prog.runCV2 code) value
+  | _, _, .tryCall call rets ok err code pnc other sargs sbody self =>
+    TRun.tryCall call rets ok.ext (Prog.runCV2 ok) err.ext (Prog.runCV2 err) code pnc.ext
+      (Prog.runCV2 pnc) other.ext (Prog.runCV2 other) sargs sbody.ext (Prog.runCV2 sbody) self
+  | _, _, .loop _ c body => TRun.loopV2 c body.ext (Prog.runCV2 body)
+  | _, _, .block body => TRun.block body.ext (Prog.runCV2 body)
+  | _, _, .callRec _ _ args ret body =>
+    TRun.call args ret (body ()).ext (Prog.runCV2 (body ()))
+  | _, _, .catchData c rets sargs sbody self kind _ body =>
+    TRun.catchData c rets sargs sbody.ext (Prog.runCV2 sbody) self kind body.ext
+      (Prog.runCV2 body)
+  | _, _, s => Stmt.runC s
+
+/-- The compiled typed run of a sequence with version-2 loops. -/
+def Prog.runCV2 : {Γ Γ' : Ctx} → Prog C Γ Γ' → TStep C Γ Γ'
+  | _, _, .nil => TRun.nil
+  | _, _, .cons s P => TRun.seq (Stmt.runCV2 s) (Prog.runCV2 P)
+
+end
+
+mutual
+
+/-- A statement's version-2 run is its frozen compiled run. -/
+theorem Stmt.runCV2_eq : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → Stmt.runCV2 s = Stmt.runC s
+  | _, _, .ite c thn els => by
+    show TRun.ite c thn.ext thn.runCV2 els.ext els.runCV2 = Stmt.runC (.ite c thn els)
+    rw [Prog.runCV2_eq thn, Prog.runCV2_eq els]; rfl
+  | _, _, .call f args ret body => by
+    show TRun.call args ret body.ext body.runCV2 = Stmt.runC (.call f args ret body)
+    rw [Prog.runCV2_eq body]; rfl
+  | _, _, .callRec f d args ret body => by
+    show TRun.call args ret (body ()).ext (body ()).runCV2 =
+      Stmt.runC (.callRec f d args ret body)
+    rw [Prog.runCV2_eq (body ())]; rfl
+  | _, _, .callReceiver f args r body op => by
+    show TRun.callReceiver args r body.ext body.runCV2 op =
+      Stmt.runC (.callReceiver f args r body op)
+    rw [Prog.runCV2_eq body]; rfl
+  | _, _, .callReceiverPush f args r body code value => by
+    show TRun.callReceiverPush args r body.ext body.runCV2 code.ext code.runCV2 value =
+      Stmt.runC (.callReceiverPush f args r body code value)
+    rw [Prog.runCV2_eq body, Prog.runCV2_eq code]; rfl
+  | _, _, .tryCall call rets ok err code pnc other sargs sbody self => by
+    show TRun.tryCall call rets ok.ext ok.runCV2 err.ext err.runCV2 code pnc.ext pnc.runCV2
+        other.ext other.runCV2 sargs sbody.ext sbody.runCV2 self =
+      Stmt.runC (.tryCall call rets ok err code pnc other sargs sbody self)
+    rw [Prog.runCV2_eq ok, Prog.runCV2_eq err, Prog.runCV2_eq pnc, Prog.runCV2_eq other,
+      Prog.runCV2_eq sbody]; rfl
+  | _, _, .loop a c body => by
+    show TRun.loopV2 c body.ext body.runCV2 = Stmt.runC (.loop a c body)
+    rw [Prog.runCV2_eq body, TRun.loopV2_eq]; rfl
+  | _, _, .block body => by
+    show TRun.block body.ext body.runCV2 = Stmt.runC (.block body)
+    rw [Prog.runCV2_eq body]; rfl
+  | _, _, .catchData c rets sargs sbody self kind hk body => by
+    show TRun.catchData c rets sargs sbody.ext sbody.runCV2 self kind body.ext body.runCV2 =
+      Stmt.runC (.catchData c rets sargs sbody self kind hk body)
+    rw [Prog.runCV2_eq sbody, Prog.runCV2_eq body]; rfl
+  | _, _, .assign .. | _, _, .rebind .. | _, _, .assignLocal .. | _, _, .declLocal ..
+  | _, _, .declStorage .. | _, _, .opAssign .. | _, _, .incDec .. | _, _, .assignIncDec ..
+  | _, _, .pushOpAssign .. | _, _, .pushIncDec ..
+  | _, _, .assignLocalPush .. | _, _, .push .. | _, _, .pop .. | _, _, .transfer ..
+  | _, _, .send .. | _, _, .declMem ..
+  | _, _, .rebindMem .. | _, _, .assignFromMem .. | _, _, .assignMem .. | _, _, .delete ..
+  | _, _, .deleteMem .. | _, _, .assignNew .. | _, _, .require .. | _, _, .assert ..
+  | _, _, .revert | _, _, .assumeFalse | _, _, .revertData _ => rfl
+
+/-- A sequence's version-2 run is its frozen compiled run. -/
+theorem Prog.runCV2_eq : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → Prog.runCV2 P = Prog.runC P
+  | _, _, .nil => rfl
+  | _, _, .cons s P => by
+    show TRun.seq s.runCV2 P.runCV2 = TRun.seq s.runC P.runC
+    rw [Stmt.runCV2_eq s, Prog.runCV2_eq P]
+
+end
+
+/-- **The version-2 compiled run is the typed run**: every loop is one
+definition, with no compiled loop twin between this run and `Prog.runR`. -/
+theorem Prog.runCV2_eq_runR {Γ Γ' : Ctx} (P : Prog C Γ Γ') : Prog.runCV2 P = Prog.runR P :=
+  (Prog.runCV2_eq P).trans (Prog.runR_eq P).symm
+
+/-- A client running a program through the version-2 interpreter gets the typed
+run's result from every state. -/
+example {Γ Γ' : Ctx} (P : Prog C Γ Γ') (σ : State C Γ) : P.runCV2 σ = P.run σ :=
+  congrFun (Prog.runCV2_eq_runR P) σ
+
+end Solidity

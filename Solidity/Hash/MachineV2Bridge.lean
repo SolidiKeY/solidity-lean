@@ -9,7 +9,8 @@ Additive next to the frozen `Evm/Machine.lean`.
   recursion. It carries no compiler override, and `V2.loopRun_eq` proves it
   equal to the frozen logical `Evm.loopRun` on every input, a loop no number of turns ends included.
 
-No existing consumer uses it yet; `exec` and its importers are unchanged.
+`V2.execFix` runs code with that loop and equals the frozen `exec`
+(`V2.execFix_eq`). No tool calls `execFix` yet; `exec` and its importers are unchanged.
 -/
 
 namespace Solidity
@@ -97,9 +98,53 @@ theorem loopRun_eq (rc rb : Machine → Out) (m : Machine) :
     · simp only [loopRun, h, Evm.loopRun, done, dite_false]
     · exact h
 
--- `#guard` runs the version-2 loop: a condition leaving `0` ends it, the word popped.
-#guard match loopRun (fun m => .ok { m with stack := [.val ⟨0, W_pos⟩] } 0)
-    (fun _ => .fault) Machine.init with | .ok m 0 => m.stack.isEmpty | _ => false
+/-! ## Code run with the version-2 loop -/
+
+mutual
+
+/-- One instruction, a loop run by `V2.loopRun`; every other instruction is the
+frozen `Instr.step`. -/
+def stepFix : Instr → Machine → Out
+  | .loop c b, m => loopRun (fun m => execFix c 0 m) (fun m => execFix b 0 m) m
+  | i, m => i.step m
+
+/-- Run code with version-2 loops, skipping `k` instructions first. -/
+def execFix : List Instr → Nat → Machine → Out
+  | [], k, m => .ok m k
+  | _ :: c, k + 1, m => execFix c k m
+  | i :: c, 0, m => (stepFix i m).bind (fun m' k' => execFix c k' m')
+
+end
+
+mutual
+
+/-- A version-2 step is the frozen step. -/
+theorem stepFix_eq (i : Instr) (m : Machine) : stepFix i m = i.step m := by
+  cases i with
+  | loop c b =>
+    have hc : (fun m => execFix c 0 m) = fun m => exec c 0 m := funext (execFix_eq c 0)
+    have hb : (fun m => execFix b 0 m) = fun m => exec b 0 m := funext (execFix_eq b 0)
+    rw [stepFix, hc, hb, loopRun_eq, Instr.step]
+  | _ => first | rfl | simp only [stepFix]
+
+/-- **Code run with version-2 loops is the frozen run**, on every code, pending
+skip and machine: no compiled loop twin stands between this run and the kernel's. -/
+theorem execFix_eq : (c : List Instr) → (k : Nat) → (m : Machine) → execFix c k m = exec c k m
+  | [], _, _ => rfl
+  | _ :: c, k + 1, m => by rw [execFix, exec, execFix_eq c k m]
+  | i :: c, 0, m => by
+    have h : (fun m' k' => execFix c k' m') = fun m' k' => exec c k' m' :=
+      funext fun m' => funext fun k' => execFix_eq c k' m'
+    rw [execFix, exec, stepFix_eq i m, h]
+
+end
+
+-- `#guard` runs compiled version-2 code: a loop whose condition holds a nested loop ends.
+#guard match execFix
+    [.loop [.loop [.push (.val ⟨0, W_pos⟩)] [], .push (.val ⟨0, W_pos⟩)] []] 0 Machine.init with
+  | .ok m 0 => m.stack.isEmpty | _ => false
+/-- A client running code from its first instruction with version-2 loops gets the frozen `run`. -/
+example (c : List Instr) (m : Machine) : execFix c 0 m = Evm.run c m := execFix_eq c 0 m
 example (m : Machine) (rb : Machine → Out) :
     Evm.loopRun (fun m => .ok { m with stack := [.val ⟨0, W_pos⟩] } 0) rb m =
       .ok { m with stack := [] } 0 :=
