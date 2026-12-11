@@ -1,6 +1,7 @@
 // Display-only diagnostic relocation. Migrated diagnostics are never verification results or cache entries.
 'use strict';
 const {offset,position,applyChanges}=require('./language-services.cjs');
+const {tokens}=require('./solidity-text.cjs');
 function migrateRange(range,text,change){
   if(!change.range)return null;
   const from=offset(text,change.range.start),to=offset(text,change.range.end);
@@ -43,4 +44,70 @@ function incrementalChange(before,after){
   while(split(before,oldEnd)||split(after,newEnd)){oldEnd++;newEnd++;}
   return {range:{start:position(before,start),end:position(before,oldEnd)},text:after.slice(start,newEnd)};
 }
-module.exports={migrateRange,migrateDiagnostics,incrementalChange};
+// Ghost text: SolKey `@custom:key` specification annotations in NatSpec comments.
+// They state proof obligations and are erased from compiled code, like Dafny ghost
+// statements. A `///` line without its own tag continues the previous tag; inside a
+// `/** */` block a tag runs until the next tag line or the end of the block.
+const ghostTag=/^@custom:key\b/,tagLine=/^@\S/;
+function ghostRanges(text){
+  if(typeof text!=='string')return [];
+  const out=[],push=(a,b)=>{if(b>a)out.push({start:position(text,a),end:position(text,b)});};
+  let previous=null,previousLine=-2;
+  for(const token of tokens(text)){
+    if(token.kind!=='comment')continue;
+    const line=position(text,token.start).line;
+    if(token.text.startsWith('///')&&!token.text.startsWith('////')){
+      const body=token.text.slice(3).trim(),tagged=tagLine.test(body);
+      const ghost=tagged?ghostTag.test(body):previousLine===line-1&&previous===true&&body.length>0;
+      if(ghost)push(token.start,token.start+token.text.trimEnd().length);
+      previous=tagged?ghost:previousLine===line-1?previous:null;previousLine=line;continue;
+    }
+    previous=null;previousLine=-2;
+    if(!token.text.startsWith('/**')||token.text.startsWith('/***')||token.text==='/**/')continue;
+    // Split the block body into lines with their absolute offsets.
+    const bodyStart=token.start+3,bodyEnd=token.text.endsWith('*/')?token.end-2:token.end;
+    let inGhost=false,ghostStart=0,ghostEnd=0,cursor=bodyStart;
+    for(const raw of text.slice(bodyStart,bodyEnd).split(/(?<=\r\n|\r(?!\n)|\n)/)){
+      const lead=/^[ \t]*(?:\*(?!\/)[ \t]?)?[ \t]*/.exec(raw)[0].length,content=raw.slice(lead).replace(/[\r\n]+$/,''),trimmed=content.trimEnd();
+      const from=cursor+lead,to=from+trimmed.length;
+      if(tagLine.test(trimmed)){if(inGhost)push(ghostStart,ghostEnd);inGhost=ghostTag.test(trimmed);if(inGhost){ghostStart=from;ghostEnd=to;}}
+      else if(inGhost&&trimmed)ghostEnd=to;
+      cursor+=raw.length;
+    }
+    if(inGhost)push(ghostStart,ghostEnd);
+  }
+  return out;
+}
+// Ghost diagnostics on the Dafny wire shape: hints whose ranges are ghost text.
+function ghostDiagnostics(text){return ghostRanges(text).map(range=>({range,severity:4,source:'Solidity Lean',message:'Ghost specification: checked by the verifier, erased from compiled code'}));}
+// Relocate display-only ranges (ghost or decoration) through edits; affected ranges are dropped.
+function migrateRanges(ranges,text,changes){
+  let result=ranges;
+  for(const change of changes){result=result.flatMap(range=>{const moved=migrateRange(range,text,change);return moved?[moved]:[];});text=applyChanges(text,[change]);}
+  return result;
+}
+// Parse, resolution and verification diagnostics: solc names the failing phase in
+// formattedMessage ("ParserError: ...", "TypeError: ..."); verifier rows use our source.
+const parseKinds=new Set(['ParserError','SyntaxError','ScannerError','DocstringParsingError']);
+function diagnosticPhase(diagnostic){
+  if(!diagnostic||typeof diagnostic!=='object')return null;
+  if(diagnostic.source==='Solidity Lean')return 'verification';
+  if(diagnostic.source!=='solc')return null;
+  const kind=/^(?:Outdated: )?([A-Za-z]+(?:Error|Warning)|Warning|Info)\b/.exec(String(diagnostic.message??''))?.[1];
+  // Everything solc reports after parsing (declaration, type, analysis warnings) is resolution.
+  return parseKinds.has(kind)?'parse':'resolution';
+}
+// Related-error decorations for one document: every related location that lies in
+// `uri`, from diagnostics on any document (expanded related diagnostics). A
+// location in another file never decorates this one.
+function relatedDecorations(entries,uri){
+  const out=[];
+  for(const [owner,diagnostics] of entries)for(const diagnostic of diagnostics||[])for(const info of diagnostic?.relatedInformation||[]){
+    const location=info?.location;if(!location||location.uri!==uri||!validRangeShape(location.range))continue;
+    out.push({range:location.range,message:String(info.message??''),primary:{uri:owner,range:diagnostic.range,message:String(diagnostic.message??''),severity:diagnostic.severity}});
+  }
+  return out;
+}
+const validPoint=p=>p&&Number.isSafeInteger(p.line)&&p.line>=0&&Number.isSafeInteger(p.character)&&p.character>=0;
+function validRangeShape(r){return !!r&&validPoint(r.start)&&validPoint(r.end)&&(r.end.line>r.start.line||r.end.line===r.start.line&&r.end.character>=r.start.character);}
+module.exports={migrateRange,migrateDiagnostics,incrementalChange,ghostRanges,ghostDiagnostics,migrateRanges,diagnosticPhase,relatedDecorations};
