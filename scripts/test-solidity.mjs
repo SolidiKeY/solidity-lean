@@ -227,7 +227,7 @@ export const RUNNER_RECORD_KIND = 'u01-runner-record';
 const RUNNER_DEFAULT_INTERVAL_MS = 25;
 const S = {count:0, peak:1, peakStart:2, peakEnd:3, peakProcesses:4, maxGap:5, lastStart:6, errors:7,
   stop:8, maxProcesses:9, maxWindow:10, firstStart:11, lastEnd:12, stored:13, lock:15,
-  slots:16, slotCount:32, readings:128, readingCount:256};
+  slots:16, slotCount:24, readings:128, readingCount:256};
 
 /** One pass over /proc. Self-contained: the sampler thread runs its source. */
 function scanTree(fs, rootPid, now, discovery) {
@@ -301,8 +301,9 @@ function commitSample(s, S, sample) {
     s[S.errors] += BigInt(sample.errors);
     s[S.count]++;
     for (let i = 0; i < S.slotCount; i++) {
-      const base = S.slots + 3 * i;
-      if (s[base] !== 1n) continue;
+      const base = S.slots + 4 * i;
+      // A pass that began before the invocation opened belongs to an earlier window.
+      if (s[base] !== 1n || start < s[base + 3]) continue;
       s[base + 2]++;
       if (total > s[base + 1]) s[base + 1] = total;
     }
@@ -393,6 +394,8 @@ function runnerRecorder() {
     for (const key of ['runId', 'selectionId', 'mode', 'parentSpanId', 'directory'])
       if (typeof context[key] !== 'string' || !context[key]) throw new Error('invalid U01 context: ' + key);
     if (!context.directory.startsWith('/')) throw new Error('absolute telemetry directory required');
+    // The same context the phase collector accepts; a rejected context gets no record.
+    if (context.schemaVersion !== 1 || !['fast', 'certified'].includes(context.mode)) throw new Error('invalid U01 telemetry context');
     // Without /proc there is no PID-reuse-safe worker identity and no tree RSS.
     const rawStat = readFileSync('/proc/self/stat', 'utf8');
     const started = rawStat.slice(rawStat.lastIndexOf(')') + 2).split(' ')[19];
@@ -409,6 +412,10 @@ function runnerRecorder() {
     const shared = new SharedArrayBuffer(8 * (S.readings + 3 * S.readingCount));
     const s = new BigInt64Array(shared);
     const now = () => process.hrtime.bigint();
+    const locked = action => {
+      while (Atomics.compareExchange(s, S.lock, 0n, 1n) !== 0n) {}
+      try { return action(); } finally { Atomics.store(s, S.lock, 0n); }
+    };
     const sample = () => { try { commitSample(s, S, scanTree({readFileSync, readdirSync}, process.pid, now, discovery)); } catch { Atomics.add(s, S.errors, 1n); } };
     const startedNs = now();
     sample();
@@ -418,7 +425,7 @@ function runnerRecorder() {
     worker.on('error', error => runnerDiagnostic('sampler stopped: ' + error.message));
     process.env.SOLKEY_U01_RUNNER_RECORD = 'owned:' + workerId;
     const invocations = [], stack = [];
-    runner = {s, sample, now, stack, invocations};
+    runner = {s, sample, now, stack, invocations, locked};
     process.once('exit', code => {
       try {
         sample();
@@ -444,6 +451,8 @@ function runnerRecorder() {
               'readings within one window are not atomic; the peak is an observed estimate, not a bound',
               'descendants reparented away from the runner (daemonized) are not counted',
               'the sampler thread runs inside the runner and its memory is included',
+              'summed VmRSS counts pages shared between processes (libraries, copy-on-write) once per process',
+              'a runner killed by a signal exits without writing its record',
               'Linux /proc only; other platforms write no runner record']}};
         Atomics.store(s, S.lock, 0n);
         const descriptor = openSync(join(context.directory, workerId + '.runner-v1.json'), 'wx', 0o600);
@@ -467,8 +476,9 @@ export function withRunnerRecord(name, describe, action) {
     entry = {runner: name, depth, ...described, startNs: String(recorder.now()), endNs: null, outcome: null,
       treePeakKiB: null, treeSampleCount: null};
     if (depth < S.slotCount) {
-      slot = S.slots + 3 * depth;
-      Atomics.store(recorder.s, slot + 1, 0n); Atomics.store(recorder.s, slot + 2, 0n); Atomics.store(recorder.s, slot, 1n);
+      slot = S.slots + 4 * depth;
+      const s = recorder.s, opened = recorder.now();
+      recorder.locked(() => { s[slot + 1] = 0n; s[slot + 2] = 0n; s[slot + 3] = opened; s[slot] = 1n; });
     }
     recorder.sample();
     recorder.stack.push(entry); recorder.invocations.push(entry);
@@ -480,9 +490,10 @@ export function withRunnerRecord(name, describe, action) {
       try {
         recorder.sample();
         if (slot >= 0) {
-          Atomics.store(recorder.s, slot, 0n);
-          entry.treePeakKiB = Number(Atomics.load(recorder.s, slot + 1));
-          entry.treeSampleCount = Number(Atomics.load(recorder.s, slot + 2));
+          const s = recorder.s;
+          recorder.locked(() => {
+            s[slot] = 0n; entry.treePeakKiB = Number(s[slot + 1]); entry.treeSampleCount = Number(s[slot + 2]);
+          });
         }
         entry.endNs = String(recorder.now()); entry.outcome = outcome;
         if (recorder.stack.at(-1) === entry) recorder.stack.pop();
