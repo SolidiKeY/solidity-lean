@@ -59,8 +59,7 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : c
       ∀ g ∈ goals.toList, g.retry = true → ∃ g0 ∈ goals.toList, Origin g g0 ∧ RetryShape g g0 :=
   ⟨checkWithGoals_covered request rows goals h, checkWithGoals_retryAnchored request rows goals h⟩
 
--- `RetrySound` from `Sound` and obligation agreement (both premises open).
-example := @checkWithGoals_retrySound_of
+example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreement (open)
 
 /-! ## Controls -/
 
