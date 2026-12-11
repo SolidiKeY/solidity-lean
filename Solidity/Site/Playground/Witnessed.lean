@@ -80,10 +80,6 @@ theorem finishRow_wrow (n : Json) (name : String) (specified : Bool) {r row : Js
         simp only [hc, hw, hid, bind, Except.bind, pure, Except.pure, Except.ok.injEq] at h
         subst h; rfl
 
-theorem push_wrow {n : Json} {name : String} {specified : Bool} {r row : Json}
-    (hs : Shape r) (h : runtimeFinishRow n name specified r = .ok row) : WRow row :=
-  finishRow_wrow n name specified hs h
-
 local macro "runtimeRequestPlan" : term => return mkIdent (mkPrivateNameCore
   `Solidity.Tools.DirectRuntime `Solidity.Tools.DirectRuntime.requestPlan)
 
