@@ -103,3 +103,63 @@ the original operation deadline for the current source's actual compiler-ready
 notification (local) or `ResolutionSucceeded` notification (Dafny) before querying.
 It keeps the immediate-query case and its failures separate. Resolution readiness
 establishes neither a verification verdict nor whole-row parity.
+
+## Editor contributions
+
+This section is the Solidity counterpart of chapter 14 of the Dafny reference
+manual. Namespaces, titles and scopes differ on purpose: every contribution uses
+`solidityLean.*`, and the context menu and keybindings appear only in trusted,
+file-backed Solidity editors.
+
+### Functionality within VS Code
+
+The **Solidity Lean** editor context submenu offers Build, Run, Test, Build with
+Import Options, Verify, Discover Obligations, Cancel, Show Output, Open Status
+Actions, Restart Language Server and the trace actions. The trace actions appear only
+when the `solidityLean.verificationTrace.*` context keys say the action applies.
+
+| Key (macOS) | Command | What it does |
+|---|---|---|
+| `ctrl+shift+b` (`shift+cmd+b`) | Build Compiler Artifact | Writes compiler AST artifacts, not a binary |
+| `f5` | Run Concrete Typed-Model Call | Runs one call in the typed model |
+| `shift+f5` | Run Concrete Typed-Model Tests | Runs the concrete typed-model tests |
+| `f6` | Build Compiler Artifact with Import Options | Build with a finite set of import options |
+| `f7` / `f8` | Show / Hide Verification Trace | Positioned trace producer is not yet available |
+
+Settings that correspond to Dafny settings:
+
+| Dafny | Solidity Lean | Difference |
+|---|---|---|
+| `automaticVerification` | `automaticVerification` | `verifyOnSave` forces `onsave` |
+| `verificationTimeLimit` | `timeoutMs` | Whole request, in milliseconds |
+| `verificationVirtualCores` | `workers` | Function/file workers, at most 4 |
+| `displayGutterStatus` | `displayGutterStatus` | Same meaning |
+| `displayVerificationAsTests` | `displayVerificationAsTests` | Same meaning |
+| `cliPath` | `backendPath` | Repository directory, not an executable |
+| `dotnetExecutablePath` | `nodePath` | Node.js runs the verifier |
+| `compilerOutputDir` | `compilerOutputDir` | AST artifacts in a per-source child directory |
+| `colorVerificationTrace` | `verificationTraceColor` | Colours only; no producer yet |
+
+`verificationCachingPolicy`, `markGhostStatements`, `dafnyPlugins`,
+`dafnyServerArguments`, `dafnyRunArguments`, `version` and `terminalCommandPrefix`
+have no counterpart. The extension does not contribute a setting until production
+code reads it.
+
+### Gutter highlights
+
+With `solidityLean.displayGutterStatus` on, each function declaration shows one
+icon for the current document version: proved, error (refuted or failed),
+running, or pending (queued, stale, cancelled, unknown, unsupported or not run).
+An edit removes the icons for the old version, and nothing is restored after
+close and reopen. The icons summarise whole functions; Dafny's per-line and
+per-assertion highlights have no counterpart.
+
+### The language server
+
+One persistent language server runs per backend configuration. It keeps document
+snapshots, verifies them as `automaticVerification` says, and also serves hover,
+completion, signature help, definition, references, symbols, code actions,
+formatting and rename. **Restart Language Server** restarts it. A change to a
+server setting reopens only the affected documents. **Show Verification Output**
+opens the `Solidity Lean` output channel. The verifier runs inside the server;
+there is no separate command-line verifier server like Dafny's old server.
