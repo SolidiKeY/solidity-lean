@@ -280,7 +280,7 @@ test('compiler-derived owner-state refusal uses types, inheritance and ambient c
 
 // These tests require the retained family checkpoint and catalog to be composed.
 // A catalog-only checkout must fail, rather than silently skip admission checks.
-const inheritanceHash='bcb290c0893e0713de68870983a6eaa517b1410432d20c80fe6672de743654a8';
+const inheritanceHash='b735f87663efb648c4f8ab1f93f1c68217b5d0ba0ed0f61a7f03722e8e6ed200';
 function inheritanceFixture(t){
   const f=fixture(t);fs.rmSync(path.dirname(f.source),{recursive:true});
   fs.cpSync(path.join(repository,'vscode/test/editor-workloads'),path.join(f.root,'vscode/test/editor-workloads'),{recursive:true});
@@ -299,9 +299,10 @@ test('retained Inheritance records bind exact compiler operations and parameter 
   assert.deepEqual(d.catalog.fragments.find(r=>r.family==='Inheritance'),{family:'Inheritance',path:'workload-corpus/Inheritance.json',sha256:inheritanceHash});
   assert.equal(sha256(fs.readFileSync(f.fragmentFile)),inheritanceHash);
   assert.equal(d.baseline.inputs.length,153);
-  assert.deepEqual(f.fragment.workloads.map(r=>r.input),['ConstructorArgs','UsingFor'].map(n=>'Solidity/Examples/Benchmark/Inheritance/'+n+'.lean'));
+  // ConstructorOrder and ModifierOrder are callers kept as recorded refusals.
+  assert.deepEqual(f.fragment.workloads.map(r=>r.input),['ConstructorArgs','UsingFor','ConstructorOrder','ModifierOrder'].map(n=>'Solidity/Examples/Benchmark/Inheritance/'+n+'.lean'));
   const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
-  for(const [i,row] of f.fragment.workloads.entries()){
+  for(const [i,row] of f.fragment.workloads.slice(0,2).entries()){
     const name=i===0?'ConstructorArgs':'UsingFor',signature=i===0?'BaseBase_constructor(uint256)':'D_double(uint256)';
     const source=path.join(f.root,'vscode/test/editor-workloads',row.workload.source.path),text=fs.readFileSync(source,'utf8');
     assert.deepEqual(row.sources.map(s=>s.source),[{root:'baseline',path:'fixtures/Inheritance/'+name+'.sol'},{root:'workload',path:'Inheritance/'+name+'Caller.sol'}]);
@@ -374,15 +375,50 @@ const recordedRefusals={
   Coin:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
   ERC20:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
   EtherWallet:'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  'Inheritance/ConstructorOrder':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'Inheritance/ModifierOrder':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   Mapping:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
   Purchase:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  'SolcVerify/OldExpr':'Address numeric encoding lacks a supported visible address label',
+  'SolcVerify/Storage':'Address numeric encoding lacks a supported visible address label',
+  'SolcVerify/StructMapping':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  'SolkeyBench/AccessRestriction':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyBench/SendingEther':'unsupported address literal',
+  'SolkeyBench/Todos':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
   'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
-  'SolkeyData/IterableMapping':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/Enum':'unsupported source type',
+  'SolkeyData/IterableMapping':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/NestedMapping':'Address numeric encoding lacks a supported visible address label',
-  'SolkeyGames/SendEther':'unsupported address literal'};
+  'SolkeyGames/SendEther':'unsupported address literal',
+  'SolkeyMisc/DocsBallot':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyMisc/FunctionModifier':'Unmet workload prerequisites: unknown ledger state (unsupported persistent owner state address)',
+  'SolkeyMisc/TimeLock':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  'SolkeyMisc/WETH9':'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  'SolkeyOz/OZNonces':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyOz/OZOwnable2Step':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyOz/SolmateOwned':'Address numeric encoding lacks a supported visible address label',
+  'Swc/MultiOwnedFixed':'Address numeric encoding lacks a supported visible address label',
+  'Swc/MultiOwnedVulnerable':'Address numeric encoding lacks a supported visible address label',
+  'Swc/WalletOk':'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  'Swc/WalletRefundNoSub':'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  'TokenExtensions/AllowanceDelta':'Address numeric encoding lacks a supported visible address label',
+  'TokenExtensions/Burnable':'Address numeric encoding lacks a supported visible address label',
+  'TokenExtensions/CappedSupply':'Address numeric encoding lacks a supported visible address label',
+  'TokenExtensions/FeeOnTransfer':'Address numeric encoding lacks a supported visible address label',
+  'TokenExtensions/RoleMint':'Address numeric encoding lacks a supported visible address label',
+  'TokenExtensions/VestingWallet':'Unmet workload prerequisites: unknown ledger state (unsupported persistent owner state address)',
+  'Tokens/ERC1155':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/ERC1155Supply':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  'Tokens/ERC20':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/ERC20Burnable':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/ERC20Capped':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/ERC20Pausable':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/ERC721':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  'Tokens/ERC721Burnable':'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  'Tokens/HardhatToken':'Address numeric encoding lacks a supported visible address label',
+  'Tokens/SolmateERC20':'Address numeric encoding lacks a supported visible address label'};
 test('every published row binds or keeps its recorded refusal reason',async t=>{
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-workload-rows-'));t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
   const {compileFixture}=await import('../../../scripts/solc-ast.mjs');

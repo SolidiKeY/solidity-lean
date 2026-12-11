@@ -196,6 +196,686 @@
           "argumentIndex": 0
         }
       ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolcVerify/OldExpr.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ef81ddc18d8af28e201ea1347e6d7dd36e23e9a71051afbda74a06c0f136cf00",
+        "fixture": "fixtures/SolcVerify/OldExpr.sol",
+        "fixtureSha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolcVerify/OldExprCaller.sol"
+        },
+        "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/OldExprCaller.sol"
+          },
+          "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolcVerify/OldExpr.sol"
+          },
+          "sha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "OldExprWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/OldExprCaller.sol"
+          },
+          "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4",
+          "id": 14,
+          "src": "309:88:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/OldExprCaller.sol"
+          },
+          "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4",
+          "id": 22,
+          "src": "437:20:0",
+          "nameSrc": "437:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "OldExpr",
+          "signature": "changeOwnerCorrect(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/OldExprCaller.sol"
+            },
+            "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4",
+            "id": 11,
+            "src": "362:28:0",
+            "nameSrc": "362:18:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 26
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolcVerify/OldExpr.sol"
+            },
+            "sha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b",
+            "id": 60,
+            "src": "461:114:1",
+            "nameSrc": "470:18:1",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 2
+              },
+              "end": {
+                "line": 18,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 15,
+                "character": 11
+              },
+              "end": {
+                "line": 15,
+                "character": 29
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/OldExprCaller.sol"
+            },
+            "sha256": "150a835198ced0401e47c1b001b7032033e904fa675f97f9fcfe3c589a0f6ed4",
+            "id": 6,
+            "src": "327:16:0",
+            "nameSrc": "335:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolcVerify/Storage.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "b4eaf01e334367a4fdd03b6bfbc5e0e09009f75e7d552e49dfac0546ea995657",
+        "fixture": "fixtures/SolcVerify/Storage.sol",
+        "fixtureSha256": "5b8b0e1aaa78c039ba8427bf4077a5b957b4a6c354c4f79e52c649e985cb87da"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolcVerify/StorageCaller.sol"
+        },
+        "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StorageCaller.sol"
+          },
+          "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolcVerify/Storage.sol"
+          },
+          "sha256": "5b8b0e1aaa78c039ba8427bf4077a5b957b4a6c354c4f79e52c649e985cb87da",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "StorageWorkload",
+        "signature": "scenario(address)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StorageCaller.sol"
+          },
+          "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5",
+          "id": 14,
+          "src": "309:81:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StorageCaller.sol"
+          },
+          "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5",
+          "id": 22,
+          "src": "430:20:0",
+          "nameSrc": "430:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Storage",
+          "signature": "changeOwner(address)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StorageCaller.sol"
+            },
+            "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5",
+            "id": 11,
+            "src": "362:21:0",
+            "nameSrc": "362:11:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 29
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolcVerify/Storage.sol"
+            },
+            "sha256": "5b8b0e1aaa78c039ba8427bf4077a5b957b4a6c354c4f79e52c649e985cb87da",
+            "id": 66,
+            "src": "469:107:1",
+            "nameSrc": "478:11:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 2
+              },
+              "end": {
+                "line": 21,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 11
+              },
+              "end": {
+                "line": 18,
+                "character": 22
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StorageCaller.sol"
+            },
+            "sha256": "0b33d3b0cd4a21971d6c528b2b12e4240f7f5dcddf599ca611ce754c4a249ca5",
+            "id": 6,
+            "src": "327:16:0",
+            "nameSrc": "335:8:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 38
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolcVerify/StructMapping.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "3f573f73d2d26dd8632414897e697bcb3ccb189183a8dac9c71701f4bb0dae86",
+        "fixture": "fixtures/SolcVerify/StructMapping.sol",
+        "fixtureSha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolcVerify/StructMappingCaller.sol"
+        },
+        "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StructMappingCaller.sol"
+          },
+          "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolcVerify/StructMapping.sol"
+          },
+          "sha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "StructMappingWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StructMappingCaller.sol"
+          },
+          "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+          "id": 17,
+          "src": "315:71:0",
+          "nameSrc": "324:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/StructMappingCaller.sol"
+          },
+          "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+          "id": 23,
+          "src": "426:14:0",
+          "nameSrc": "426:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "C",
+          "signature": "f(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StructMappingCaller.sol"
+            },
+            "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+            "id": 14,
+            "src": "372:7:0",
+            "nameSrc": "372:1:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 9
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolcVerify/StructMapping.sol"
+            },
+            "sha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8",
+            "id": 70,
+            "src": "330:118:1",
+            "nameSrc": "339:1:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StructMappingCaller.sol"
+            },
+            "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+            "id": 6,
+            "src": "333:9:0",
+            "nameSrc": "341:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "C",
+          "signature": "f(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StructMappingCaller.sol"
+            },
+            "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+            "id": 14,
+            "src": "372:7:0",
+            "nameSrc": "372:1:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 9
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolcVerify/StructMapping.sol"
+            },
+            "sha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8",
+            "id": 70,
+            "src": "330:118:1",
+            "nameSrc": "339:1:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/StructMappingCaller.sol"
+            },
+            "sha256": "c29a44e39a6c3e87df0b447f98f2d59458d6c41400ae44735d52860c5e31720d",
+            "id": 8,
+            "src": "344:9:0",
+            "nameSrc": "352:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
     }
   ]
 }
