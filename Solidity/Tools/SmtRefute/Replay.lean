@@ -17,7 +17,7 @@ trusted: its model is a hint the interpreter confirms or ignores.
 open Lean
 
 namespace Solidity.Tools.SmtRefute
-open Semantics (lookupBy)
+open Semantics (structDef)
 
 /-! ## Reading the solver's answer -/
 
@@ -82,9 +82,40 @@ def getValues (answer : String) : Option (List Int) := do
     | .list [_, v] => v.int?
     | _ => none
 
-/-- The `(get-value …)` command for the terms replay reads. -/
+/-- An S-expression printed back. -/
+partial def SExp.toString : SExp → String
+  | .atom s => s
+  | .list xs => "(" ++ " ".intercalate (xs.map SExp.toString) ++ ")"
+
+/-- A step of an observed storage path: an index (its key term) or a member
+(`s.f`). -/
+inductive PSeg where
+  | idx (key : SExp)
+  | fld (name : String)
+  deriving Inhabited
+
+/-- A printed storage path read back: its root and steps, outermost first;
+`none` for a path replay does not write (e.g. `next`, an uninterpreted step). -/
+partial def SExp.path? : SExp → Option (String × List PSeg)
+  | .list [.atom "proot", .atom r] =>
+    if r.length ≥ 2 && r.startsWith "\"" && r.endsWith "\"" then some ((r.drop 1).dropRight 1, []) else none
+  | .list [.atom "pidx", q, k] => do let (r, ss) ← q.path?; some (r, ss ++ [.idx k])
+  | .list [.atom "pfld", q, .atom f] => do
+    let (r, ss) ← q.path?
+    if f.length ≥ 2 then some (r, ss ++ [.fld ((f.drop 1).dropRight 1)]) else none
+  | _ => none
+
+/-- The observations replay writes: each with its root and steps. -/
+def Query.paths (q : Query) : List (Observation × String × List PSeg) :=
+  q.obs.filterMap fun o => ((SExp.parse o.path).bind SExp.path?).map fun (r, ss) => (o, r, ss)
+
+/-- The terms replay reads, in order: the opened quantifiers, each written
+observation's keys and value, the transaction values. -/
 def Query.terms (q : Query) : List String :=
-  q.consts.map (·.2.2) ++ q.roots.map (·.2.2) ++ q.envs.map (·.2)
+  q.consts.map (·.2.2) ++
+  q.paths.flatMap (fun (o, _, ss) =>
+    ss.filterMap (fun | .idx k => some k.toString | .fld _ => none) ++ [o.value]) ++
+  q.envs.map (·.2)
 
 /-- The command asking for `q.terms`, or `none` where there is nothing to read. -/
 def Query.getValue (q : Query) : Option String :=
@@ -94,8 +125,14 @@ def Query.getValue (q : Query) : Option String :=
 
 variable {C : Contract}
 
-/-- A typed value from the solver's integer: Booleans as `0`/`1`, numbers
-range-checked. -/
+/-- A value of a primitive type from the solver's integer: Booleans as
+`0`/`1`, numbers range-checked. -/
+def denote? : (p : PrimTy) → Int → Option p.Denote
+  | .bool, n => some (n != 0 : Bool)
+  | .uint, n => PrimTy.ofInt? .uint n
+  | .int, n => PrimTy.ofInt? .int n
+
+/-- A typed call value from the solver's integer. -/
 def callValue (p : PrimTy) (n : Int) : Option Semantics.CallValue :=
   match p with
   | .bool => some (.bool (n != 0))
@@ -110,51 +147,111 @@ def binderPositions : {Γ : Ctx} → Fml C Γ → Nat → List (Nat × Var × Pr
   | _, .bind _ _ _ φ, k => binderPositions φ (k + 1)
   | _, _, _ => []
 
+/-- A storage observation the model fixes: the root, the steps (a key's
+integer in decimal, a member as `s.f`), length or word, the integer. -/
+structure Fixed where
+  root : String
+  steps : List String
+  len : Bool
+  value : Int
+  deriving Inhabited
+
 /-- What a model assigns, read for replay. -/
 structure Assignment where
   /-- Parameters by name, as `Fml.peel` binds them. -/
   args : List (Var × Semantics.CallValue)
-  /-- Root state variables of value type. -/
-  roots : List (String × Semantics.CallValue)
+  /-- The starting storage observed. -/
+  storage : List Fixed
   /-- Transaction values. -/
   envs : List (EnvKey × Int)
   /-- Every integer of the model: the domain quantifiers are tried on. -/
   ints : List Int
   deriving Inhabited
 
-/-- The assignment a model's values (in `q.terms` order) give the leaf. -/
-def assignment (leaf : Fml C []) (q : Query) (values : List Int) : Assignment :=
+/-- The assignment a model's values (in `q.terms` order) give the leaf;
+`none` where there are too few values. -/
+def assignment? (leaf : Fml C []) (q : Query) (values : List Int) : Option Assignment := do
   let nc := q.consts.length
-  let nr := q.roots.length
   let cvals := q.consts.zip (values.take nc)
-  let rvals := q.roots.zip ((values.drop nc).take nr)
-  let evals := q.envs.zip (values.drop (nc + nr))
+  let mut rest := values.drop nc
+  let mut storage : List Fixed := []
+  for (o, r, ss) in q.paths do
+    let mut steps : List String := []
+    for s in ss do
+      match s with
+      | .fld f => steps := steps ++ [f]
+      | .idx _ =>
+        let k :: more := rest | none
+        steps := steps ++ [toString k]; rest := more
+    let v :: more := rest | none
+    rest := more
+    storage := storage ++ [{ root := r, steps, len := o.len, value := v }]
+  let evals := q.envs.zip rest
   let args := (binderPositions leaf 0).filterMap fun (k, x, p) =>
     (cvals.find? fun ((j, p', _), _) => j == k && p' == p).bind fun (_, n) =>
       (callValue p n).map (x, ·)
-  let roots := rvals.filterMap fun ((r, p, _), n) => (callValue p n).map (r, ·)
-  { args, roots, envs := evals.map fun ((k, _), n) => (k, n), ints := values.eraseDups }
+  return { args, storage, envs := evals.map fun ((k, _), n) => (k, n), ints := values.eraseDups }
 
-/-- `σ` with the root `r`, of value type, set to `v`; unchanged where `r` is no
-such root or `v` not of its type (`Tools/Run.lean`'s `State.withRoot`). -/
-def withRoot (σ : State C []) (r : Name) (v : Semantics.CallValue) : State C [] :=
-  match h : lookupBy r C.vars with
-  | some (.prim p) => match v.as? p with
-    | some y => { σ with storage := SFields.set (σ.storage : SFields C.vars) h (.prim y) }
-    | none => σ
-  | _ => σ
+/-- Arrays longer than this are not written: the replay stays pending. -/
+def maxLen : Nat := 64
 
-/-- The typed start state of an assignment: the default storage with the
-model's roots, the model's transaction values (a `uint` each). -/
+instance {T : Ty} : Inhabited (SVal T) := ⟨SVal.dflt T⟩
+
+/-- `n` elements, the `i`-th `f i`. -/
+def vecOf {E : Ty} (f : Nat → SVal E) : (n : Nat) → Nat → SVec E n
+  | 0, _ => .nil
+  | n + 1, i => .cons (f i) (vecOf f n (i + 1))
+
+/-- A struct's members, each `f` of its name and type. -/
+def fieldsOf (f : Name → (T : Ty) → SVal T) : (fs : List (Name × Ty)) → SFields fs
+  | [] => .nil
+  | (g, T) :: fs => .cons (f g T) (fieldsOf f fs)
+
+/-- **A storage value from the observations**, at the steps `pre` of a
+root: a word where one is observed, an array of the observed length (at most
+`maxLen`, else the default) with each element built, a mapping with an entry
+per observed key whose value is not the default, a struct member by member.
+Canonical: no shadow, mapping keys distinct, no default entry. -/
+partial def buildVal (obs : List Fixed) (pre : List String) : (T : Ty) → SVal T
+  | .prim p =>
+    match (obs.find? fun o => !o.len && o.steps == pre).bind (denote? p ·.value) with
+    | some v => .prim v
+    | none => SVal.dflt _
+  | .ref (.array E) =>
+    let n := ((obs.find? fun o => o.len && o.steps == pre).map (·.value.toNat)).getD 0
+    if h : n ≤ maxLen then
+      .array (vecOf (fun i => buildVal obs (pre ++ [toString i]) E) n 0) .nil
+        (Nat.lt_of_le_of_lt h (by decide))
+    else SVal.dflt _
+  | .ref (.fixed E n) =>
+    if n ≤ maxLen then .fixed (vecOf (fun i => buildVal obs (pre ++ [toString i]) E) n 0)
+    else SVal.dflt _
+  | .ref (.mapping K V) =>
+    let keys := (obs.filterMap fun o =>
+      if o.steps.take pre.length == pre then o.steps[pre.length]? else none).eraseDups
+    let entries := keys.filterMap fun k => do
+      let kv ← denote? K (← k.toInt?)
+      let v := buildVal obs (pre ++ [k]) V
+      if v.beq (SVal.dflt V) then none else some (kv, v)
+    .map (entries.foldr (fun (k, v) m => .cons k v m) .nil) (SVal.dflt V)
+  | .ref (.struct s) => .struct (fieldsOf (fun f T => buildVal obs (pre ++ [s!"{s}.{f}"]) T) (structDef s))
+
+/-- The storage of the observations: each root built (`buildVal`). -/
+def buildStorage (obs : List Fixed) : (vs : List (Name × Ty)) → SFields vs
+  | [] => .nil
+  | (r, T) :: vs => .cons (buildVal (obs.filter (·.root == r)) [] T) (buildStorage obs vs)
+
+/-- The typed start state of an assignment: the storage the model observed,
+the model's transaction values (a `uint` each). -/
 def Assignment.state (a : Assignment) : State C [] :=
-  let base : State C [] := (({ st := Storage.init C, args := [] } : Cand C)).tstate C
-  let σ := a.roots.foldl (fun σ (r, v) => withRoot σ r v) base
+  let base : State C [] := (({ st := buildStorage a.storage C.vars, args := [] } : Cand C)).tstate C
   let u (k : EnvKey) (d : PrimTy.uint.Denote) : PrimTy.uint.Denote :=
     ((a.envs.lookup k).bind (PrimTy.ofInt? .uint)).getD d
-  { σ with
-    tx := { σ.tx with msgSender := u .msgSender σ.tx.msgSender, msgValue := u .msgValue σ.tx.msgValue,
-                      timestamp := u .timestamp σ.tx.timestamp, selfAddress := u .selfAddress σ.tx.selfAddress }
-    selfBalance := u .selfBalance σ.selfBalance }
+  { base with
+    tx := { base.tx with msgSender := u .msgSender base.tx.msgSender, msgValue := u .msgValue base.tx.msgValue,
+                         timestamp := u .timestamp base.tx.timestamp,
+                         selfAddress := u .selfAddress base.tx.selfAddress }
+    selfBalance := u .selfBalance base.selfBalance }
 
 /-- **The replay**: the obligation evaluated by the interpreter at the
 assignment's state, its parameters bound to the assignment's arguments.
@@ -182,8 +279,9 @@ def Assignment.json (a : Assignment) : Json :=
     ("certified", toJson false),
     ("arguments", Json.arr (a.args.map fun (x, v) =>
       Json.mkObj [("modelName", toJson (name x)), ("value", val v)]).toArray),
-    ("storage", Json.arr (a.roots.map fun (r, v) =>
-      Json.mkObj [("root", toJson r), ("value", val v)]).toArray),
+    ("storage", Json.arr (a.storage.map fun o =>
+      Json.mkObj [("root", toJson o.root), ("steps", toJson o.steps),
+        ("length", toJson o.len), ("value", toJson (toString o.value))]).toArray),
     ("transaction", Json.arr (a.envs.map fun (k, n) =>
       Json.mkObj [("key", toJson k.toStr), ("value", toJson (toString n))]).toArray)]
 

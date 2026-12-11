@@ -8,8 +8,9 @@ function it leaves `pending`, the walk's open leaves are sent to one
 persistent `z3 -in` process (`Tools/SmtRefute/Leaf.lean`). A `sat` answer's
 model is replayed on the interpreter (`Tools/SmtRefute/Replay.lean`); the row
 becomes `refuted` only when the replay evaluates the obligation to `ff`.
-Every other outcome (`unsat`, `unknown`, an error, a replay that does not
-fail, no solver at all) leaves the row as the direct check reported it: the
+Every other outcome (`unsat`, `unknown`, an error, a solver that fails or
+exits, a replay that does not fail, no solver at all) leaves the row as the
+direct check reported it: the
 solver never proves anything and never changes a `proved` row.
 
 Tools only: nothing in the core or the browser build imports this module.
@@ -94,11 +95,9 @@ def refuteLeaf {C : Contract} (z : Solver) (φ : Fml C []) (l : Seq.SLeaf C) :
           | some cmd => do
             z.send (cmd ++ "\n")
             pure (getValues (← z.sexpAnswer))
-        match values with
+        match values.bind (assignment? leaf q) with
         | none => pure LeafOutcome.error
-        | some values =>
-          let a := assignment leaf q values
-          if a.replay φ == .ff then pure (.refuted a.json) else pure .satNotReplayed
+        | some a => if a.replay φ == .ff then pure (.refuted a.json) else pure .satNotReplayed
       else if r == "unsat" then pure .unsat
       else if r == "unknown" then pure .unknown
       else pure .error
@@ -121,10 +120,27 @@ def refuteGoal (z : Solver) (g : DirectRuntime.RequestGoalCapture) :
     if let .refuted w := o then return (some w, counts)
   return (none, counts)
 
+/-- The goals of the row's function tried until one replay fails: the
+witness, if any, and the outcome counts per goal. -/
+def refuteRow (z : Solver) (goals : Array DirectRuntime.RequestGoalCapture) (row : Json) :
+    IO (Option Json × Json) := do
+  let mut witness : Option Json := none
+  let mut stats : Array Json := #[]
+  for g in goals do
+    -- the row's own function: by name and declaration id (overloads share a name)
+    if some g.functionName != (row.getObjValAs? String "function").toOption ||
+      some g.sourceId != (row.getObjValAs? Int "sourceId").toOption || witness.isSome then continue
+    let (w, counts) ← try refuteGoal z g catch _ => pure (none, [("solverFailed", 1)])
+    stats := stats.push (Json.mkObj ([("retry", toJson g.retry)] ++ counts.map fun (k, n) => (k, toJson n)))
+    witness := w
+  return (witness, Json.arr stats)
+
 /-- **The refuter on one direct-check request**: the direct check's rows, each
 `pending` row tried against the solver and turned `refuted` only on a failing
-replay. Without a solver every row is returned unchanged. -/
-def refute (z : Option Solver) (request : Json) : IO (Except String Json) := do
+replay. Without a solver every row is returned unchanged. With `probe` (off by
+default; for the pins) every other row's leaves are tried too and the outcome
+recorded under `smtProbe`, the row itself unchanged. -/
+def refute (z : Option Solver) (request : Json) (probe : Bool := false) : IO (Except String Json) := do
   match DirectRuntime.checkWithGoals request with
   | .error e => return .error e
   | .ok (rows, goals) =>
@@ -132,18 +148,14 @@ def refute (z : Option Solver) (request : Json) : IO (Except String Json) := do
     let .ok rows := rows.getArr? | return .ok rows
     let mut out : Array Json := #[]
     for row in rows do
-      let status := (row.getObjValAs? String "status").toOption
-      let name := (row.getObjValAs? String "function").toOption
-      if status != some "pending" then out := out.push row; continue
-      let mut witness : Option Json := none
-      let mut stats : Array Json := #[]
-      for g in goals do
-        if some g.functionName != name || witness.isSome then continue
-        let (w, counts) ← refuteGoal z g
-        stats := stats.push (Json.mkObj ([("retry", toJson g.retry)] ++
-          counts.map fun (k, n) => (k, toJson n)))
-        witness := w
-      let row := row.setObjVal! "smt" (Json.arr stats)
+      if (row.getObjValAs? String "status").toOption != some "pending" then
+        if probe then
+          let (w, stats) ← refuteRow z goals row
+          out := out.push (row.setObjVal! "smtProbe" (Json.mkObj [("stats", stats), ("witness", toJson w)]))
+        else out := out.push row
+        continue
+      let (witness, stats) ← refuteRow z goals row
+      let row := row.setObjVal! "smt" stats
       out := out.push <| match witness with
         | none => row
         | some w => row.setObjVal! "status" (toJson "refuted")
@@ -151,15 +163,16 @@ def refute (z : Option Solver) (request : Json) : IO (Except String Json) := do
             |>.setObjVal! "counterexample" w
     return .ok (Json.arr out)
 
-/-- Usage: `smtrefute [--z3 CMD] [--timeout MS] FILE…`. A file holds one
+/-- Usage: `smtrefute [--z3 CMD] [--timeout MS] [--probe] FILE…`. A file holds one
 request (`{contract, function?}`) or `{trials: [{name, request}]}`; one JSON
 line is printed per request: `{name, results}` or `{name, gap}`. -/
 def main (args : List String) : IO UInt32 := do
-  let rec opts (cmd : String) (ms : Nat) : List String → String × Nat × List String
-    | "--z3" :: c :: rest => opts c ms rest
-    | "--timeout" :: t :: rest => opts cmd (t.toNat?.getD ms) rest
-    | rest => (cmd, ms, rest)
-  let (cmd, ms, files) := opts "z3" 10000 args
+  let rec opts (cmd : String) (ms : Nat) (probe : Bool) : List String → String × Nat × Bool × List String
+    | "--z3" :: c :: rest => opts c ms probe rest
+    | "--timeout" :: t :: rest => opts cmd (t.toNat?.getD ms) probe rest
+    | "--probe" :: rest => opts cmd ms true rest
+    | rest => (cmd, ms, probe, rest)
+  let (cmd, ms, probe, files) := opts "z3" 10000 false args
   let z ← Solver.start cmd ms
   if z.isNone then IO.eprintln s!"smtrefute: {cmd} unavailable; rows stay as the direct check reports them"
   for f in files do
@@ -169,7 +182,7 @@ def main (args : List String) : IO UInt32 := do
           (t.getObjVal? "request").toOption.getD .null)
       | .error _ => #[(f, j)]
     for (name, req) in trials do
-      let r ← refute z req
+      let r ← refute z req probe
       IO.println <| (match r with
         | .ok rows => Json.mkObj [("name", toJson name), ("results", rows)]
         | .error e => Json.mkObj [("name", toJson name), ("gap", toJson e)]).compress

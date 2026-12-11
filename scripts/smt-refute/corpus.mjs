@@ -2,7 +2,8 @@
 // corpus.mjs OUT.json [--solkey DIR]: the SMT refuter's pinned corpus.
 // Every TestSuite function (Bridge/SolidityVelvet/TestSuite.lean, split as
 // scripts/testsuite-performance.mjs splits it) and, for each of its asserts,
-// two mutants: the first integer literal of the assertion plus one, and the
+// two mutants: the last integer literal of the assertion that is not an index
+// plus one, and the
 // assertion negated. Sources are compiled by the pinned soljson
 // (scripts/solc-ast.mjs); SOLKEY_ROOT or --solkey names a directory holding
 // keyext.solidity.core/build.gradle and build/soljson/ (a solkey checkout, or
@@ -26,7 +27,9 @@ export function mutants(source){
   const re=/assert\(([^;]*)\);/g;re.lastIndex=box;
   for(let m;(m=re.exec(source));){
     const cond=m[1],at=m.index,len=m[0].length;
-    const lit=cond.match(/\b\d+\b/);
+    // the last literal that is not an index: a bumped index reads out of bounds,
+    // which reverts and so leaves a box obligation true
+    const lit=[...cond.matchAll(/\b\d+\b(?!\s*\])/g)].pop();
     if(lit){
       const bumped=cond.slice(0,lit.index)+String(BigInt(lit[0])+1n)+cond.slice(lit.index+lit[0].length);
       found.push(['lit',source.slice(0,at)+`assert(${bumped});`+source.slice(at+len)]);

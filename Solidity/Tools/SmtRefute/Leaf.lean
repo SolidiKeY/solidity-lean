@@ -1,4 +1,5 @@
 import Solidity.Tools.DirectRuntime
+import Solidity.Calculus.NamedTerm
 
 /-!
 # SMT queries for the direct checker's pending leaves
@@ -13,7 +14,7 @@ become uninterpreted functions with an uninterpreted definedness predicate.
 A `sat` answer is only a hint: `Tools/SmtRefute/Replay.lean` reads the
 model back and replays it on the interpreter (`Fml.eval3Peel`), and only a
 failing replay is reported as a refutation. An `unsat` answer is never used.
-Adapted from the `exp/velvet-smt` experiment (`Experiments/LeafSmt.lean`).
+Adapted from the leaf translator of branch exp/velvet-smt (commit d1b46f73).
 -/
 
 open Lean Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
@@ -21,64 +22,41 @@ open Lean Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
 namespace Solidity.Tools.SmtRefute
 open Solidity.Decide
 
-/-! ## The direct checker's walk (private in `Tools/DirectRuntime.lean`) -/
+/-! ## The direct checker's walk
 
-private structure Stronger {C : Contract} {Γ : Ctx} (φ : Fml C Γ) where
-  formula : Fml C Γ
-  sound : ∀ σ, holds σ formula → holds σ φ
+`DirectRuntime` keeps its leaf preparation private; this is its formula part,
+without the soundness proofs a tool that proves nothing does not need: a
+leaf left open here is only a place to look for a model. -/
 
-private def primitivePositions {Γ : Ctx} : (xs : List ((t : LTy) × Idx Γ t)) →
-    Option ((ps : AnonLocalCapture.Positions Γ) ×' AnonLocalCapture.keys ps = xs)
-  | [] => some ⟨[], rfl⟩
-  | ⟨.val p, j⟩ :: xs => do
-    let ⟨ps, h⟩ ← primitivePositions xs
-    return ⟨⟨p, j⟩ :: ps, congrArg (@List.cons ((t : LTy) × Idx Γ t) ⟨.val p, j⟩) h⟩
+private def positions? {Γ : Ctx} : List ((t : LTy) × Idx Γ t) → Option (AnonLocalCapture.Positions Γ)
+  | [] => some []
+  | ⟨.val p, j⟩ :: xs => (positions? xs).map (⟨p, j⟩ :: ·)
   | _ => none
 
-/-- The direct checker's leaf preparation (`DirectRuntime.prepareLeaf`). -/
-private def prepareLeaf {C : Contract} : Nat → {Γ : Ctx} → (φ : Fml C Γ) → Stronger φ
-  | 0, _, φ => ⟨φ, fun _ h => h⟩
-  | n+1, _, .imp a b =>
-    let r := prepareLeaf n b
-    let skipPremise := match a with | .wellFormed _ => true | _ => false
-    if skipPremise then ⟨r.formula, fun σ h _ => r.sound σ h⟩
-    else ⟨.imp a r.formula, fun σ h ha => r.sound σ (h ha)⟩
-  | n+1, _, .and a b =>
-    let ra := prepareLeaf n a
-    let rb := prepareLeaf n b
-    ⟨.and ra.formula rb.formula, fun σ h => ⟨ra.sound σ h.1, rb.sound σ h.2⟩⟩
-  | n+1, _, .upd m U b =>
-    let r := prepareLeaf n b
-    ⟨.upd m U r.formula, fun _ h => Upd.afterT_imp h (fun τ hτ => r.sound τ hτ)⟩
-  | n+1, _, .all x p b =>
-    let r := prepareLeaf n b
-    ⟨.all x p r.formula, fun σ h v => r.sound (σ.push v) (h v)⟩
-  | n+1, _, .bind _ x (.val p) b =>
-    let r := prepareLeaf n b
-    ⟨.all x p r.formula, fun σ h v => r.sound (σ.push v) (h v)⟩
-  | n+1, _, .bind m x t b =>
-    let r := prepareLeaf n b
-    ⟨.bind m x t r.formula, fun σ h => Modality.forallB_imp (fun v hv => r.sound (σ.push v) hv) h⟩
-  | n+1, _, .anon xs b =>
-    match primitivePositions xs with
-    | none => ⟨.anon xs b, fun _ h => h⟩
-    | some ⟨ps, he⟩ =>
-      let r := prepareLeaf n b
-      let names := Var.fresh "directAnon"
-      let k := max r.formula.maxIdx C.rootMaxIdx + 1
-      let plan := prepareLeaf n (AnonLocalCapture.plan .box names k ps r.formula)
-      ⟨plan.formula, fun σ h =>
-        Eq.mp (congrArg (fun keys => holds σ (.anon keys b)) he)
-          (fun values => r.sound (σ.anon (AnonLocalCapture.keys ps) values)
-            (AnonLocalCapture.sound .box names k ps r.formula σ (plan.sound σ h) values))⟩
-  | _+1, _, φ => ⟨φ, fun _ h => h⟩
+/-- `DirectRuntime.prepareLeaf`'s formula: well-formedness premises dropped,
+value binders read as quantifiers, primitive anonymous locals captured. -/
+private def prepare {C : Contract} : Nat → {Γ : Ctx} → Fml C Γ → Fml C Γ
+  | 0, _, φ => φ
+  | n+1, _, .imp (.wellFormed _) b => prepare n b
+  | n+1, _, .imp a b => .imp a (prepare n b)
+  | n+1, _, .and a b => .and (prepare n a) (prepare n b)
+  | n+1, _, .upd m U b => .upd m U (prepare n b)
+  | n+1, _, .all x p b => .all x p (prepare n b)
+  | n+1, _, .bind _ x (.val p) b => .all x p (prepare n b)
+  | n+1, _, .bind m x t b => .bind m x t (prepare n b)
+  | n+1, _, .anon xs b => match positions? xs with
+    | none => .anon xs b
+    | some ps =>
+      let r := prepare n b
+      prepare n (AnonLocalCapture.plan .box (Var.fresh "directAnon") (max r.maxIdx C.rootMaxIdx + 1) ps r)
+  | _+1, _, φ => φ
 
-/-- The direct checker's leaf closer (`DirectRuntime.arithmeticLeaf`). -/
+/-- `DirectRuntime.arithmeticLeaf`: the scoped closer, then the arithmetic one. -/
 private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) :
     Option (List (Seq.SLeaf C)) :=
   match SpecProposal.leaf H φ with
   | some [] => some []
-  | result => if (H.wrap φ).modalFree && Tools.directArithmetic (prepareLeaf 512 (H.wrap φ)).formula
+  | result => if (H.wrap φ).modalFree && Tools.directArithmetic (prepare 512 (H.wrap φ))
       then some [] else result
 
 /-- The leaves the direct checker's walk leaves open on `φ`, with the same
@@ -87,10 +65,22 @@ def pendingLeaves {C : Contract} (φ : Fml C []) : Option (List (Seq.SLeaf C)) :
   (Seq.run .all arithmeticLeaf Seq.refuteLanded 1024 .nil φ 1024).map (·.1)
 
 /-- A leaf as one closed formula, prepared as the closer prepares it. -/
-def leafFormula {C : Contract} (l : Seq.SLeaf C) : Fml C [] :=
-  (prepareLeaf 512 (l.2.1.wrap l.2.2)).formula
+def leafFormula {C : Contract} (l : Seq.SLeaf C) : Fml C [] := prepare 512 (l.2.1.wrap l.2.2)
 
 /-! ## SMT-LIB printing -/
+
+/-- A starting-storage observation of a query: replay reads its path and value
+back from the model to write the candidate's storage. -/
+structure Observation where
+  /-- The path, as printed: `proot`, `pidx`, `pfld`. -/
+  path : String
+  /-- An array's length (`ol`), else a word (`ow_*`). -/
+  len : Bool
+  /-- The word's type (`uint` for a length). -/
+  prim : PrimTy
+  /-- The observed term. -/
+  value : String
+
 
 structure S where
   decls : Array String := #[]
@@ -98,8 +88,9 @@ structure S where
   facts : Array String := #[]
   bound : List String := []
   abstracted : List String := []
-  /-- Root state variables of value type observed: name, type, SMT term. -/
-  roots : List (String × PrimTy × String) := []
+  /-- Starting-storage observations: the path term, whether it is a length
+(else a word), the word's type, the observed term. -/
+  obs : List Observation := []
   /-- Transaction values read: key, SMT constant. -/
   envs : List (EnvKey × String) := []
 
@@ -235,10 +226,9 @@ def numBinop (op : BinOp) (p : PrimTy) (x y : String) : Option (String × String
   | .neB => some ("true", s!"(not (= {x} {y}))")
   | _ => none
 
-/-- The state variable a path term names, when it is one. -/
-def rootName? {s : Srt} : LTm C s → Option String
-  | .app0 (.root r _) => some r
-  | _ => none
+/-- An observation recorded once. -/
+def observe (o : Observation) : M Unit := modify fun s =>
+  if s.obs.any (fun o' => o'.path == o.path && o'.len == o.len) then s else { s with obs := o :: s.obs }
 
 partial def tm : {s : Srt} → LTm C s → M (String × String)
   | _, @LTm.var _ p k => do
@@ -281,20 +271,7 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
     | .next => do
       declObs
       return (conj [dx, s!"(oh {vx})"], s!"(pidx {vx} (ol {vx}))")
-    | .net => ab "net"
-    | .sval => ab "sval"
-    | .newArr _ => ab "newArr"
-    | .alloc R _ => ab s!"alloc:{Ty.ref R}"
-    | @Op1.mfield _ st f _ _ => ab s!"mfield:{st}.{f}"
-    | .addM R _ => ab s!"addM:{Ty.ref R}"
-    | .mval => ab "mval"
-    | .ref => ab "ref"
-    | .wt => ab "wt"
-    | .select r _ => ab s!"select:{r}"
-    | @Op1.selectIn _ st st' f _ => ab s!"selectIn:{st}.{f}:{st'}"
-    | @Op1.fieldIn _ st st' f _ _ => ab s!"fieldIn:{st}.{st'}.{f}"
-    | .fixedCopy _ => ab "fixedCopy"
-    | .cleanTail => ab "cleanTail"
+    | o => ab o.key
   | _, @LTm.app2 _ a b s o x y => do
     let (dx, vx) ← tm x
     let (dy, vy) ← tm y
@@ -328,27 +305,7 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
     | @Op2.zcmp _ op _ => match numBinop op .int vx vy with
       | some ("true", r) => return (conj [dx, dy], r)
       | _ => ab s!"zcmp{op.sym}"
-    | .find => ab "find"
-    | .len => ab "len"
-    | .read => ab "read"
-    | .mlen => ab "mlen"
-    | .nextIn => ab "nextIn"
-    | .delAt => ab "delAt"
-    | .pushSlot => ab "pushSlot"
-    | .pop => ab "pop"
-    | .shrink => ab "shrink"
-    | .extend => ab "extend"
-    | .sfind => ab "sfind"
-    | .copyMem => ab "copyMem"
-    | .iread => ab "iread"
-    | .copy _ => ab "copy"
-    | .mat _ => ab "mat"
-    | .copySt _ => ab "copySt"
-    | .findIn => ab "findIn"
-    | .delAtIn => ab "delAtIn"
-    | .sfindIn => ab "sfindIn"
-    | .hash k => ab s!"hash:{k.toStr}"
-    | .anon L => ab s!"anon:{L}"
+    | o => ab o.key
   | _, @LTm.app3 _ a b c s o x y z => do
     let (dx, vx) ← tm x
     let (dy, vy) ← tm y
@@ -359,11 +316,7 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
     | .modular op =>
       let w := match op with | .addmod => s!"(+ {vx} {vy})" | .mulmod => s!"(* {vx} {vy})"
       return (conj [dx, dy, dz, s!"(not (= {vz} 0))"], s!"(mod {w} {vz})")
-    | .save => ab "save"
-    | .push => ab "push"
-    | .atIn _ => ab "atIn"
-    | .write => ab "write"
-    | .saveIn => ab "saveIn"
+    | o => ab o.key
   | _, @LTm.index _ _ k _ _ q i => do
     let (dq, vq) ← tm q
     let (di, vi) ← tm i
@@ -373,14 +326,14 @@ partial def tm : {s : Srt} → LTm C s → M (String × String)
     let (dq, vq) ← tm q
     let v := s!"(ow_{p.toStr} {vq})"
     obsFacts s!"(oh {vq})" v (dflt p) p
-    if let some r := rootName? q then
-      modify fun s => if s.roots.any (·.1 == r) then s else { s with roots := (r, p, v) :: s.roots }
+    observe { path := vq, len := false, prim := p, value := v }
     return (dq, v)
   | _, .obsL q => do
     declObs
     let (dq, vq) ← tm q
     let v := s!"(ol {vq})"
     obsFacts s!"(oh {vq})" v "0" .uint
+    observe { path := vq, len := true, prim := .uint, value := v }
     return (dq, v)
   | _, .obsH q => do
     declObs
@@ -444,8 +397,8 @@ structure Query where
   text : String
   /-- The operators read as uninterpreted functions. -/
   abstracted : List String
-  /-- Root state variables of value type observed: name, type, SMT term. -/
-  roots : List (String × PrimTy × String)
+  /-- Starting-storage observations. -/
+  obs : List Observation
   /-- Transaction values read: key, SMT constant. -/
   envs : List (EnvKey × String)
   /-- The free constants of the opened quantifiers, by position and type. -/
@@ -465,7 +418,7 @@ def query (l : LFml C) : Query :=
   let goal := s!"(assert (not (=> {conj hs} {g})))"
   { text := "\n".intercalate s.decls.toList ++ "\n" ++
       "\n".intercalate (s.facts.toList.map (s!"(assert {·})")) ++ "\n" ++ goal ++ "\n"
-    abstracted := s.abstracted, roots := s.roots, envs := s.envs
+    abstracted := s.abstracted, obs := s.obs.reverse, envs := s.envs
     consts := (spineVars l).map fun (k, p) => (k, p, varName p k) }
 
 /-! ## Leaves -/

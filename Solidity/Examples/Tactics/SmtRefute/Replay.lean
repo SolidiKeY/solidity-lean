@@ -1,4 +1,4 @@
-import Solidity.Tools.SmtRefute.Replay
+import Solidity.Tools.SmtRefute.Run
 
 /-!
 # Pins for the optional SMT refuter, without a solver
@@ -7,10 +7,10 @@ import Solidity.Tools.SmtRefute.Replay
 `refuted` only when the interpreter replays the model and the obligation
 evaluates to `ff`. These pins need no solver: the answer reader, and the
 replay itself on `tests/automation/ClosedSpecs.ast.json` (`falseMaximum`
-refuted by the model `x = 2²⁵⁶ - 1, y = 0`; `maximum`, which is correct, never
-refuted, whatever assignment it is given). With z3,
+refuted by the model `x = 2²⁵⁶ - 1, y = 0`; `maximum`, which is correct, not
+refuted at any pair of boundary values). With z3,
 `scripts/smt-refute/check.mjs` pins the TestSuite corpus: every mutant
-refuted, no function refuted.
+refuted (but the five it lists, with why), no function refuted.
 -/
 
 open Lean Solidity Solidity.Tools Solidity.Tools.SmtRefute
@@ -24,23 +24,26 @@ open Lean Solidity Solidity.Tools Solidity.Tools.SmtRefute
 
 /-! ## Replay decides, not the solver -/
 
-/-- The captured direct-check goals of `fn` in `ClosedSpecs`. -/
-def closedSpecsGoals (fn : String) : IO (List DirectRuntime.RequestGoalCapture) := do
+/-- The direct-check request for `fn` in `ClosedSpecs`. -/
+def closedSpecs (fn : String) : IO Json := do
   let .ok j := Json.parse (← IO.FS.readFile "tests/automation/ClosedSpecs.ast.json")
     | throw (IO.userError "fixture")
   let .ok ast := j.getObjVal? "ast" | throw (IO.userError "ast")
   let .ok nodes := ast.getObjValAs? (Array Json) "nodes" | throw (IO.userError "nodes")
   let some contract := nodes.find? fun n => (n.getObjValAs? String "nodeType").toOption == some "ContractDefinition"
     | throw (IO.userError "contract")
-  let request := Json.mkObj [("contract", contract), ("function", toJson fn)]
-  let .ok (_, goals) := DirectRuntime.checkWithGoals request | throw (IO.userError "check")
+  return Json.mkObj [("contract", contract), ("function", toJson fn)]
+
+/-- The captured direct-check goals of `fn` in `ClosedSpecs`. -/
+def closedSpecsGoals (fn : String) : IO (List DirectRuntime.RequestGoalCapture) := do
+  let .ok (_, goals) := DirectRuntime.checkWithGoals (← closedSpecs fn) | throw (IO.userError "check")
   return goals.toList
 
 /-- The replay of each goal at the arguments `args`: `ff`, `tt` or `unknown`. -/
 def replayAt (goals : List DirectRuntime.RequestGoalCapture) (args : List (String × Int)) : List String :=
   goals.map fun g =>
     let a : Assignment := { args := args.filterMap fun (x, n) => (callValue .uint n).map (.user x, ·),
-                            roots := [], envs := [], ints := args.map (·.2) }
+                            storage := [], envs := [], ints := args.map (·.2) }
     match a.replay g.formula with
     | .ff => "ff" | .tt => "tt" | .unknown => "unknown"
 
@@ -57,3 +60,11 @@ def boundary : List Int := [0, 1, 2, 2 ^ 255, 2 ^ 256 - 2, 2 ^ 256 - 1]
   let goals ← closedSpecsGoals "maximum"
   return (replayAt goals [("x", 2 ^ 256 - 1), ("y", 0)],
     boundary.all fun x => boundary.all fun y => !(replayAt goals [("x", x), ("y", y)]).contains "ff")
+
+/-! ## Without a solver, the direct check's rows unchanged -/
+
+/-- info: true -/
+#guard_msgs in
+#eval do
+  let request ← closedSpecs "falseMaximum"
+  return (← refute none request).toOption == (DirectRuntime.check request).toOption
