@@ -1,9 +1,9 @@
 // Explicit pinned-compiler control for the navigation suites; no kernel/UI claim.
 // Run with SOLKEY_ROOT (missing compiler prerequisites fail, never skip):
 //   node vscode/test/features/navigation/navigation-compiler.cjs            check every recording
-//   node vscode/test/features/navigation/navigation-compiler.cjs --record   rewrite compiler-asts.json
+//   node vscode/test/features/navigation/navigation-compiler.cjs --record   rewrite recordings/*.json
 // Every compilation the suites request is performed by the real pinned compiler and
-// compared with (or recorded to) compiler-asts.json; unused recordings are refused.
+// compared with (or recorded to) recordings/<suite>.json; unused recordings are refused.
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -29,8 +29,13 @@ const record = process.argv.includes('--record');
   for (const file of fs.readdirSync(__dirname).filter(name => name.endsWith('.test.cjs')).sort()) require(path.join(__dirname, file));
   after(() => {
     fs.rmSync(scratch, {recursive: true, force: true});
-    const kept = Object.fromEntries(Object.keys(fixture.store).filter(key => fixture.used.has(key)).sort().map(key => [key, fixture.store[key]]));
-    if (record) fs.writeFileSync(fixture.RECORDED, JSON.stringify(kept) + '\n');
-    else assert.deepEqual(Object.keys(fixture.store).sort(), Object.keys(kept), 'compiler-asts.json holds recordings no suite requests');
+    for (const {file, store, used} of fixture.suites.values()) {
+      const kept = Object.fromEntries(Object.keys(store).filter(key => used.has(key)).map(key => [key, store[key]]));
+      if (record) { fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, fixture.serialize(kept)); }
+      else {
+        assert.deepEqual(Object.keys(store).sort(), Object.keys(kept).sort(), path.basename(file) + ' holds recordings its suite never requests');
+        assert.equal(fs.readFileSync(file, 'utf8'), fixture.serialize(kept), path.basename(file) + ' is not in recorded form');
+      }
+    }
   });
 })().catch(error => { console.error(error); process.exitCode = 1; });

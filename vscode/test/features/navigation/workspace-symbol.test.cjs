@@ -5,7 +5,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {workspace} = require('./fixture.cjs');
+const {workspace} = require('./fixture.cjs').suite(__filename);
 const {token, tokenSettings, header} = require('./sources.cjs');
 
 function open(t, files, options) { const w = workspace(files, {settings: tokenSettings, ...options}); t.after(() => w.dispose()); return w; }

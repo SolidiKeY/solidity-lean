@@ -3,7 +3,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {workspace} = require('./fixture.cjs');
+const {workspace} = require('./fixture.cjs').suite(__filename);
 const {shapes, token, tokenSettings} = require('./sources.cjs');
 
 function open(t, files, name, options) { const w = workspace(files, options); t.after(() => w.dispose()); w.open(name); return w; }

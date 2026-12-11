@@ -4,7 +4,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {workspace} = require('./fixture.cjs');
+const {workspace} = require('./fixture.cjs').suite(__filename);
 const {shapes, token, tokenSettings} = require('./sources.cjs');
 
 const order = list => [...list].sort((a, b) => (a.uri < b.uri ? -1 : a.uri > b.uri ? 1 : 0) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character);

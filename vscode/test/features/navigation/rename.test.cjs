@@ -5,7 +5,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {workspace} = require('./fixture.cjs');
+const {workspace} = require('./fixture.cjs').suite(__filename);
 const {shapes, token, tokenSettings} = require('./sources.cjs');
 const language = require('../../../src/language-services.cjs');
 

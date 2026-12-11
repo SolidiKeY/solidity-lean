@@ -5,7 +5,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {workspace} = require('./fixture.cjs');
+const {workspace} = require('./fixture.cjs').suite(__filename);
 const {token, tokenSettings} = require('./sources.cjs');
 const navigation = require('../../../src/server-features/navigation.cjs');
 const client = require('../../../src/features/navigation.cjs');
