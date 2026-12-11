@@ -13,6 +13,26 @@
       "sha256": "0a3e7d3db378ecae848c208422826522062f83f4bd747d972001358cedfea2fa"
     },
     {
+      "family": "DataStructures",
+      "path": "workload-corpus/DataStructures.json",
+      "sha256": "5ec80650b34f0a5a5c0c54b65ea9438a52796845c6088337893d4357858caa33"
+    },
+    {
+      "family": "Defi",
+      "path": "workload-corpus/Defi.json",
+      "sha256": "192d89951fa4060e3f5928a5713e707faf3763d33f21681d9b05e3bc7ee7a97d"
+    },
+    {
+      "family": "FixedPoint",
+      "path": "workload-corpus/FixedPoint.json",
+      "sha256": "1d0c350aa1b3b5416c957bf0809614c055a244fb9cd929782d5f7d28443a26c5"
+    },
+    {
+      "family": "Governance",
+      "path": "workload-corpus/Governance.json",
+      "sha256": "59857ca289248d3eb5b0de0d41fbf7e21e4b2d9ad02c50d7ef5f9bbc8bedf81e"
+    },
+    {
       "family": "Inheritance",
       "path": "workload-corpus/Inheritance.json",
       "sha256": "b735f87663efb648c4f8ab1f93f1c68217b5d0ba0ed0f61a7f03722e8e6ed200"
@@ -26,6 +46,11 @@
       "family": "MemoryAlgorithms",
       "path": "workload-corpus/MemoryAlgorithms.json",
       "sha256": "bea87937d7efce78cadf92b340e50824873c893fd73dd00e68afc4b4ade1a14c"
+    },
+    {
+      "family": "Patterns",
+      "path": "workload-corpus/Patterns.json",
+      "sha256": "05e320249e2f926380fb0361de6418bcc21483995476430a302e4cbefba0d9bb"
     },
     {
       "family": "Root",
