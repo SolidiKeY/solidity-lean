@@ -54,6 +54,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground/Examples.lean` | [pg-playground-goal-statement.md](tools.d/pg-playground-goal-statement.md) |  |
 | `Site/Playground/Refuses.lean` | [pg-playground-refuses.md](tools.d/pg-playground-refuses.md) |  |
 | `Examples/Site/Playground/Refuses.lean` | [pg-playground-refuses.md](tools.d/pg-playground-refuses.md) |  |
+| `Site/Playground/RetryAgree.lean` | [pg-playground-retry-agree.md](tools.d/pg-playground-retry-agree.md) |  |
+| `Examples/Site/Playground/RetryAgree.lean` | [pg-playground-retry-agree.md](tools.d/pg-playground-retry-agree.md) |  |
 | `Site/Playground/Sound.lean` | [pg-playground-sound.md](tools.d/pg-playground-sound.md) |  |
 | `Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
 | `Examples/Site/PlaygroundDraft.lean` | [pg-playground-statement-draft.md](tools.d/pg-playground-statement-draft.md) |  |
