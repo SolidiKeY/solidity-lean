@@ -5,9 +5,7 @@ import Solidity.Site.PlaygroundDraft
 Plan step `pg-playground-covered-retry`, part of `Solidity.Goals.playground`
 (H9363). For every request on which `DirectRuntime.checkWithGoals` succeeds:
 
-* `checkWithGoals_covered`: `PlaygroundDraft.Covered rows goals`, every row the
-  page shows as proved or wrong is answered by a captured goal (same function,
-  same source identity, same verdict);
+* `checkWithGoals_covered`: `PlaygroundDraft.Covered rows goals`;
 * `checkWithGoals_retryAnchored`: every retry capture has its first evaluation
   (`Origin`) in the same run, built from the same request and declaration, with
   a contract that differs at most in the function's body (`RetryShape`).
@@ -15,9 +13,8 @@ Plan step `pg-playground-covered-retry`, part of `Solidity.Goals.playground`
 `PlaygroundDraft.RetrySound` is not proved here. Beyond the anchoring it needs
 (a) the retry capture's verdict to be true of its own obligation, which is the
 `Sound` conjunct (step `pg-playground-sound`), and (b) the annotated and the
-`unrollLoops` obligations of the same declaration to agree on `Holds`. (b) is not
-provable as the runtime is defined: `unrollLoops` is a `partial def`, opaque to the
-kernel (checked in `Examples/Site/Playground/CoveredRetry.lean`).
+`unrollLoops` obligations to agree on `Holds`, unprovable while `unrollLoops` is a
+`partial def` (opaque to the kernel).
 `checkWithGoals_retrySound_of` states exactly that reduction.
 `rt%`/`rt_unfold` read the runtime's private plan by name without changing it. -/
 
