@@ -28,7 +28,8 @@ namespace Solidity.Examples.Benchmark.Swc.IntegerOverflowMinimal
 `Fml.eval3` reads an equation with a side that does not return as unknown;
 `holds` reads it false when the other side returns.  The two lemmas below
 certify such a counterexample: the update and the run are evaluated by the
-kernel, the failing equation by `Tm.denote_eval`. -/
+kernel, the failing equation by `Tm.denote_eval`.  `Defi/WrappedEther.lean` uses
+them too. -/
 
 section
 open Solidity.Tools
@@ -36,7 +37,7 @@ variable {C : Contract}
 
 /-- Whether `a`, `c` and `d` return in `σ` and the checked `op` fails on
 `c` and `d` (an overflow): the equation `a = c op d` then fails. -/
-private def binopFails {Γ : Ctx} {op : BinOp} {q : PrimTy} (h : op.accepts q = true)
+def binopFails {Γ : Ctx} {op : BinOp} {q : PrimTy} (h : op.accepts q = true)
     (a : Tm C Γ (.val (op.ret q))) (c d : Tm C Γ (.val q)) (σ : State C Γ) : Bool :=
   match a.eval σ, c.eval σ, d.eval σ with
   | some _, some y, some z => (binopT op h y (some z)).isNone
@@ -44,7 +45,7 @@ private def binopFails {Γ : Ctx} {op : BinOp} {q : PrimTy} (h : op.accepts q = 
 
 /-- An equation `a = c op d` is false where `a`, `c`, `d` return and `op`
 fails on them: its right side denotes nothing, its left side a value. -/
-private theorem not_holds_eq_binop {Γ : Ctx} {σ : State C Γ} {op : BinOp} {q : PrimTy}
+theorem not_holds_eq_binop {Γ : Ctx} {σ : State C Γ} {op : BinOp} {q : PrimTy}
     {h : op.accepts q = true} {a : Tm C Γ (.val (op.ret q))} {c d : Tm C Γ (.val q)}
     (hc : binopFails h a c d σ = true) :
     ¬ holds σ (.eq a (.app2 (.binop op h) c d)) := by
@@ -61,7 +62,7 @@ private theorem not_holds_eq_binop {Γ : Ctx} {σ : State C Γ} {op : BinOp} {q 
 
 /-- `{U} [P] φ` is false where the update returns and the run of `P` ends
 in a state that `test` accepts, and `test` accepts only states refuting `φ`. -/
-private theorem not_holds_upd_modal {Γ Δ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {m m' : Modality}
+theorem not_holds_upd_modal {Γ Δ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {m m' : Modality}
     {U : Upd C Γ Δ} {P : Prog C Δ Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
     (test : State C Γ₀ → Bool) (ht : ∀ τ, test τ = true → ¬ holds τ φ)
     (hc : (match U.applyV σ with
