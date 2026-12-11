@@ -1,13 +1,18 @@
+import Solidity.Correctness.Lowering.Sim.Smoke
+import Solidity.Lowering.G19.ReturnTail
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
 
-/-! Constructor residual boundary for `Solidity.Goals.loweringBySimulationV3`.
-The published fixtures, SameInput, production and acceptance are unchanged.
-These obstructions add no semantic interface or constructive association.
-Constructive source reconstruction and substantive producer/consumer review
-remain required before interface adoption. DiagramV4 retains integration; the callee consumer
-retains universal coverage. Constructive residual coverage, forward/backward
-simulation and parent acceptance remain open after this bounded checkpoint. -/
+/-! Constructor residual boundary and bounded empty-body producer for
+`Solidity.Goals.loweringBySimulationV3`. The original fixtures, SameInput,
+production and acceptance are unchanged. The retained obstruction results
+concern the existing diagram and full-header reconstruction.
+`ConstructorPrototype` separately exports a conditional empty-body producer:
+actual inference selects the candidate, and original production supplies the
+placement evidence needed for matching and nil runtime. It adds no association
+branch and proves no universal success or refusal elimination. DiagramV4 retains
+shared integration; universal coverage, full simulations and parent acceptance
+remain open. -/
 namespace Solidity.Correctness.Lowering.Sim.CalleeResidualV4.Constructor
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
@@ -576,3 +581,329 @@ theorem inferred_spelled_nil {T : Decode.Tables} {control : Source.SCtx}
   exact ConstructorEmptyPlacement.inferred_nil_block ctx L control result inferred
 
 end Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling
+
+namespace Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Lowering.V07
+
+/-- Semantic component for an actually identified nil resolved block. The
+identity must be derived from inference before using this in construction. -/
+theorem source_run_cases {b : Body} (empty : b.input.resolved = .block .nil)
+    (G : Source.Glob b.E) (F : Source.Fr) (n nps : Nat) (ph : Option (Source.Ph b.E))
+    (src : Source.EMState b.E b.ctx) :
+    sourceRun b G F n nps ph src =
+      (if n < 2 then .error .timeout else .ok (.normal src.1), (.nil, src.2)) := by
+  unfold sourceRun
+  rw [empty]
+  cases n with
+  | zero => rfl
+  | succ n =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      simp only [Source.execS, Source.execItems, Source.Out.close,
+        Solidity.Lowering.G19.ReturnTail.source_locals_restore_self, Source.EM.lift, pure_bind]
+      rw [if_neg (show ¬ n + 1 + 1 < 2 by omega)]
+      rfl
+
+theorem source_stable {b : Body} (empty : b.input.resolved = .block .nil)
+    (G : Source.Glob b.E) (F : Source.Fr) (n n' nps : Nat) (ph : Option (Source.Ph b.E))
+    (src : Source.EMState b.E b.ctx) (le : n ≤ n')
+    (complete : (sourceRun b G F n nps ph src).1 ≠ .error .timeout) :
+    sourceRun b G F n' nps ph src = sourceRun b G F n nps ph src :=
+  Solidity.Correctness.Lowering.Sim.source_stable b G F nps ph src le complete
+
+theorem target_nil {C : Contract} {Γ : Ctx} (n : Nat) (t : State C Γ) :
+    (Prog.nil : Prog C Γ Γ).runF n t = .ok ⟨t, List.prefix_refl _⟩ := rfl
+
+/-- Every supplied compatible target, not a chosen matching representative. -/
+theorem final_at {b : Body} (empty : b.input.resolved = .block .nil)
+    {C : Contract} {Γ : Ctx} (m : ContextMap b.ctx Γ)
+    (G : Source.Glob b.E) (F : Source.Fr) (n nps k : Nat) (ph : Option (Source.Ph b.E))
+    (src : Source.EMState b.E b.ctx) (tgt : State C Γ)
+    (related : m.Related (fun τ u => valRel τ u) src.1 tgt.env)
+    (globals : globRel src.2 tgt)
+    (complete : (sourceRun b G F n nps ph src).1 ≠ .error .timeout) :
+    diagramV4Ordinary.Final m (.refl : Thin Γ Γ)
+      (sourceRun b G F n nps ph src) ((Prog.nil : Prog C Γ Γ).runF k tgt) := by
+  have low : ¬ n < 2 := by
+    intro h
+    simp only [source_run_cases empty, h, ↓reduceIte] at complete
+    exact complete rfl
+  rw [source_run_cases empty, if_neg low, target_nil]
+  change (m.wk .refl).Related (fun τ u => valRel τ u) src.1 tgt.env ∧ globRel src.2 tgt
+  rw [ContextMap.wk_identity]
+  exact ⟨related, globals⟩
+
+/-- Runtime clauses for an exact nil program identity. Actual production/chaining
+must supply this identity; this lemma does not construct an association. -/
+theorem runtime {b : Body} (empty : b.input.resolved = .block .nil)
+    {C : Contract} {Γ : Ctx} (program : Blk C Γ) (nil_program : program = ⟨Γ, .nil⟩)
+    (m : ContextMap b.ctx Γ) :
+    ∃ emb : Thin Γ program.1,
+    ∀ (G : Source.Glob b.E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph b.E))
+      (src : Source.EMState b.E b.ctx) (tgt : State C Γ),
+      m.Related (fun τ u => valRel τ u) src.1 tgt.env → globRel src.2 tgt → FrameRel G F tgt →
+      (∀ n, (sourceRun b G F n nps ph src).1 ≠ .error .timeout →
+        diagramV4Ordinary.Final m emb (sourceRun b G F n nps ph src)
+          (program.2.runF (diagramV4Ordinary.fuel n) tgt)) ∧
+      (∀ n n', n ≤ n' → (sourceRun b G F n nps ph src).1 ≠ .error .timeout →
+        sourceRun b G F n' nps ph src = sourceRun b G F n nps ph src) ∧
+      (∀ n, program.2.runF n tgt ≠ .error .diverge →
+        ∃ j, diagramV4Ordinary.Final m emb (sourceRun b G F j nps ph src)
+          (program.2.runF n tgt)) := by
+  subst program
+  refine ⟨.refl, ?_⟩
+  intro G F nps ph src tgt related globals _frame
+  refine ⟨?_, ?_, ?_⟩
+  · intro n complete
+    exact final_at empty m G F n nps _ ph src tgt related globals complete
+  · intro n n' le complete
+    exact source_stable empty G F n n' nps ph src le complete
+  · intro n _nondivergent
+    refine ⟨2, final_at empty m G F 2 nps n ph src tgt related globals ?_⟩
+    rw [source_run_cases empty]
+    simp
+
+end Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime
+
+namespace Solidity.Correctness.Lowering.Sim.ConstructorPrototype
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Lowering.V07
+open Total Decode
+
+def siteShape : Site → Bool
+  | .callee _ _ true false _ _ _ => true
+  | _ => false
+structure SiteRow (b : Body) where
+  decl : FunDecl
+  rho : List (String × String)
+  caller : ECtx
+  funs : List (Name × FunDecl)
+  counter : Nat
+  siteEq : b.site = .callee decl rho true false caller funs counter
+structure CallerRow (b : Body) extends SiteRow b where
+  callerEq : caller = []
+structure RawRow (b : Body) extends CallerRow b where
+  rawEq : b.input.raw = []
+structure LoweredRow (b : Body) (u : Emitted) extends RawRow b where
+  loweredEq : u.output.raw = []
+structure Shape (b : Body) (u : Emitted) extends LoweredRow b u where
+  elaboratedEq : u.output.elaborated = []
+structure ContextRow (b : Body) (u : Emitted) extends Shape b u where
+  oldCtx : Source.Ctx
+  contextEq : tablesS.context (request b u) = some oldCtx
+structure UnitRow (b : Body) (u : Emitted) extends ContextRow b u where
+  unit : Source.Syn .unit
+  unitEq : unitOf (fun _ => true) (fun _ _ p => primElem p 256) u.C = some unit
+
+def UnitRow.ctx {b u} (r : UnitRow b u) : Source.Ctx :=
+  { r.oldCtx with env := r.unit.env }
+structure LocalsRow (b : Body) (u : Emitted) extends UnitRow b u where
+  names : List (String × Source.STy)
+  localsEq : tablesS.locals caller = some names
+structure SpellingRow (b : Body) (u : Emitted) extends LocalsRow b u where
+  syn : Source.Syn (.list (.item .body))
+  spellingEq : tablesS.items .body b.input.raw = some syn
+structure Data (b : Body) (u : Emitted) extends SpellingRow b u where
+  result : (L' : List (String × Source.STy)) × Source.ItemsD toUnitRow.ctx names syn L'
+  inferenceEq : Source.ItemsD.infer toUnitRow.ctx names syn = some result
+
+/-- Each failure retains its entire successful prior and exact failed test.
+No refusal asserts nonproduction or excludes an accepted input. -/
+inductive Refusal (b : Body) (u : Emitted) where
+  | site (failed : siteShape b.site = false)
+  | caller (prior : SiteRow b) (failed : prior.caller ≠ [])
+  | raw (prior : CallerRow b) (failed : b.input.raw ≠ [])
+  | lowered (prior : RawRow b) (failed : u.output.raw ≠ [])
+  | elaborated (prior : LoweredRow b u) (failed : u.output.elaborated ≠ [])
+  | context (prior : Shape b u) (failed : tablesS.context (request b u) = none)
+  | unit (prior : ContextRow b u)
+      (failed : unitOf (fun _ => true) (fun _ _ p => primElem p 256) u.C = none)
+  | locals (prior : UnitRow b u) (failed : tablesS.locals prior.caller = none)
+  | spelling (prior : LocalsRow b u) (failed : tablesS.items .body b.input.raw = none)
+  | inference (prior : SpellingRow b u)
+      (failed : Source.ItemsD.infer prior.toUnitRow.ctx prior.names prior.syn = none)
+abbrev Outcome (b : Body) (u : Emitted) := Except (Refusal b u) (Data b u)
+
+def inferStep {b u} (r : SpellingRow b u) : Outcome b u :=
+  match h : Source.ItemsD.infer r.toUnitRow.ctx r.names r.syn with
+  | none => .error (.inference r h)
+  | some result => .ok ⟨r, result, h⟩
+def spellStep {b u} (r : LocalsRow b u) : Outcome b u :=
+  match h : tablesS.items .body b.input.raw with
+  | none => .error (.spelling r h)
+  | some syn => inferStep ⟨r, syn, h⟩
+def localsStep {b u} (r : UnitRow b u) : Outcome b u :=
+  match h : tablesS.locals r.caller with
+  | none => .error (.locals r h)
+  | some names => spellStep ⟨r, names, h⟩
+def unitStep {b u} (r : ContextRow b u) : Outcome b u :=
+  match h : unitOf (fun _ => true) (fun _ _ p => primElem p 256) u.C with
+  | none => .error (.unit r h)
+  | some unit => localsStep ⟨r, unit, h⟩
+def contextStep {b u} (r : Shape b u) : Outcome b u :=
+  match h : tablesS.context (request b u) with
+  | none => .error (.context r h)
+  | some ctx => unitStep ⟨r, ctx, h⟩
+def elaboratedStep {b u} (r : LoweredRow b u) : Outcome b u :=
+  match h : u.output.elaborated with
+  | [] => contextStep ⟨r, h⟩
+  | _ :: _ => .error (.elaborated r (by simp [h]))
+def loweredStep {b} (u : Emitted) (r : RawRow b) : Outcome b u :=
+  match h : u.output.raw with
+  | [] => elaboratedStep ⟨r, h⟩
+  | _ :: _ => .error (.lowered r (by simp [h]))
+def rawStep {b} (u : Emitted) (r : CallerRow b) : Outcome b u :=
+  match h : b.input.raw with
+  | [] => loweredStep u ⟨r, h⟩
+  | _ :: _ => .error (.raw r (by simp [h]))
+def callerStep {b} (u : Emitted) (r : SiteRow b) : Outcome b u :=
+  match h : r.caller with
+  | [] => rawStep u ⟨r, h⟩
+  | _ :: _ => .error (.caller r (by simp [h]))
+
+/-- Exact deterministic order; Production and Accepted are not runtime tests. -/
+def attempt (b : Body) (u : Emitted) : Outcome b u :=
+  match h : b.site with
+  | .callee d rho true false caller funs counter =>
+      callerStep u ⟨d, rho, caller, funs, counter, h⟩
+  | .callee _ _ false _ _ _ _ => .error (.site (by simp [h, siteShape]))
+  | .callee _ _ true true _ _ _ => .error (.site (by simp [h, siteShape]))
+  | .loop => .error (.site (by simp [h, siteShape]))
+  | .recursive _ _ _ _ _ _ _ _ _ => .error (.site (by simp [h, siteShape]))
+
+/-- Deterministic Source projection with all five frozen input components copied. -/
+def Data.candidate {b u} (r : Data b u) : Body where
+  E := r.toUnitRow.ctx.env
+  returns := r.toUnitRow.ctx.rets
+  modifier := r.toUnitRow.ctx.inModifier
+  control := .body
+  ctx := Source.tysOf r.names
+  input :=
+    { raw := b.input.raw, resolved := .block r.result.2.toR,
+      returnSlots := b.input.returnSlots, scope := b.input.scope, before := b.input.before }
+  site := b.site
+theorem Data.same_input {b u} (r : Data b u) : r.candidate.SameInput b :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Proof-side attachment, separate from executable success. -/
+structure Attached (b : Body) (u : Emitted) where
+  data : Data b u
+  computation : attempt b u = .ok data
+  originalReceipt : @ProductionV2 productionNames b u
+theorem Attached.receipt {b u} (r : Attached b u) :
+    @ProductionV2 productionNames r.data.candidate u :=
+  (CalleeResidualV4.Constructor.productionV2_iff r.data.same_input).mpr r.originalReceipt
+
+
+theorem Data.names_empty {b u} (r : Data b u) : r.names = [] := by
+  have decoded := r.localsEq
+  rw [r.callerEq] at decoded
+  exact (ConstructorEmptyPlacement.decoded_locals decoded).1
+
+theorem Data.ctx_empty {b u} (r : Data b u) : r.candidate.ctx = [] := by
+  change Source.tysOf r.names = []
+  rw [r.names_empty]
+  rfl
+
+theorem Data.settings {b u} (r : Data b u) :
+    r.toUnitRow.ctx.scope = some contractName ∧ r.toUnitRow.ctx.locals = [] ∧
+    r.candidate.returns = [] ∧ r.toUnitRow.ctx.msgValue = true ∧
+    r.candidate.modifier = false := by
+  obtain ⟨_, _, _, hs, hl, hr, hv, hm⟩ :=
+    ConstructorContextProvenance.context_fields r.contextEq
+  exact ⟨hs, hl, hr, hv, hm⟩
+
+theorem Data.scope_exists {b u} (r : Data b u) :
+    ∃ d, r.candidate.E.declOf .contract ⟨none, contractName⟩ = some d := by
+  obtain ⟨parts, _, _, found⟩ := ConstructorContextProvenance.unitOf_scope r.unitEq
+  exact ⟨_, found⟩
+
+theorem Data.storage_typed {b u} (r : Data b u) : StorageTyped r.candidate.E u.C :=
+  ConstructorContextProvenance.primitive_unit_storageTyped r.unitEq
+
+theorem Data.resolved_nil {b u} (r : Data b u) :
+    r.candidate.input.resolved = .block .nil :=
+  ConstructorEmptySpelling.inferred_spelled_nil r.toUnitRow.ctx r.names r.result
+    r.rawEq r.spellingEq r.inferenceEq
+
+theorem Attached.placement {b u} (r : Attached b u) : u.Γ = [] ∧ u.output.names = [] := by
+  have site := r.data.siteEq
+  rw [r.data.callerEq] at site
+  exact @ConstructorEmptyPlacement.callee_placement productionNames _ _ _ _ _ _ _ _
+    site r.originalReceipt
+
+/-- Canonical transport of the existing empty map after proved context equations. -/
+def emptyMap {src : Source.RCtx} {tgt : Ctx} (hs : src = []) (ht : tgt = []) :
+    ContextMap src tgt := by
+  subst src
+  subst tgt
+  exact ContextMap.empty
+theorem emptyMap_aligned {src : Source.RCtx} {tgt : Ctx} (hs : src = []) (ht : tgt = []) :
+    ConstructorV4.CaptureAligned (emptyMap hs ht) := by
+  subst src
+  subst tgt
+  exact ConstructorV4.captureAligned_of_aligned .nil
+
+def Attached.map {b u} (r : Attached b u) : ContextMap r.data.candidate.ctx u.Γ :=
+  emptyMap r.data.ctx_empty r.placement.1
+theorem Attached.map_eq {b u} (r : Attached b u) :
+    r.map = emptyMap r.data.ctx_empty r.placement.1 := rfl
+theorem Attached.aligned {b u} (r : Attached b u) : ConstructorV4.CaptureAligned r.map :=
+  emptyMap_aligned _ _
+theorem Attached.program_nil {b u} (r : Attached b u) :
+    u.output.program = ⟨u.Γ, .nil⟩ :=
+  CalleeResidualV4.Constructor.nil_program_of_productionV2
+    r.originalReceipt r.data.elaboratedEq
+
+theorem Attached.lower_fresh {b u} (r : Attached b u)
+    (produced : @Production productionNames r.data.candidate u) : LowerFresh r.data.candidate u :=
+  ConstructorModifierCounter.lower_fresh produced (by
+    change b.site ≠ .loop
+    rw [r.data.siteEq]
+    intro h
+    cases h)
+
+theorem Attached.initial_matching {b u} (r : Attached b u)
+    (_produced : @Production productionNames r.data.candidate u) (_accepted : Accepted u)
+    (src : Source.EMState r.data.candidate.E r.data.candidate.ctx) :
+    ∃ tgt : State u.C u.Γ,
+      r.map.Related (fun τ v => valRel τ v) src.1 tgt.env ∧ globRel src.2 tgt :=
+  OrdinaryCalleeV4.initial_matching_of_alignment r.aligned r.data.storage_typed src
+
+theorem Attached.frame_matching {b u} (r : Attached b u)
+    (_produced : @Production productionNames r.data.candidate u) (_accepted : Accepted u)
+    (G : Source.Glob r.data.candidate.E) (F : Source.Fr)
+    (static : F.static = false) (checked : F.checked = true)
+    (src : Source.EMState r.data.candidate.E r.data.candidate.ctx) :
+    ∃ tgt : State u.C u.Γ,
+      r.map.Related (fun τ v => valRel τ v) src.1 tgt.env ∧
+      globRel src.2 tgt ∧ frameRel G F tgt :=
+  OrdinaryCalleeV4.frame_matching_of_alignment r.aligned r.data.storage_typed
+    G F static checked src
+
+theorem Attached.runtime {b u} (r : Attached b u)
+    (produced : @Production productionNames r.data.candidate u) (_accepted : Accepted u) :
+    LowerFresh r.data.candidate u ∧
+    ∃ emb : Thin u.Γ u.output.program.1,
+    ∀ (G : Source.Glob r.data.candidate.E) (F : Source.Fr) (nps : Nat)
+      (ph : Option (Source.Ph r.data.candidate.E))
+      (src : Source.EMState r.data.candidate.E r.data.candidate.ctx) (tgt : State u.C u.Γ),
+      r.map.Related (fun τ v => valRel τ v) src.1 tgt.env → globRel src.2 tgt →
+      FrameRel G F tgt →
+      (∀ n, (sourceRun r.data.candidate G F n nps ph src).1 ≠ .error .timeout →
+        diagramV4Ordinary.Final r.map emb (sourceRun r.data.candidate G F n nps ph src)
+          (u.output.program.2.runF (diagramV4Ordinary.fuel n) tgt)) ∧
+      (∀ n n', n ≤ n' →
+        (sourceRun r.data.candidate G F n nps ph src).1 ≠ .error .timeout →
+        sourceRun r.data.candidate G F n' nps ph src =
+          sourceRun r.data.candidate G F n nps ph src) ∧
+      (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
+        ∃ j, diagramV4Ordinary.Final r.map emb
+          (sourceRun r.data.candidate G F j nps ph src) (u.output.program.2.runF n tgt)) :=
+  ⟨r.lower_fresh produced,
+    ConstructorNilRuntime.runtime r.data.resolved_nil u.output.program r.program_nil r.map⟩
+
+
+end Solidity.Correctness.Lowering.Sim.ConstructorPrototype

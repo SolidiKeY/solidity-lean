@@ -20,6 +20,19 @@ def identity(row):
     return (str(pathlib.Path(row['source']).resolve()), row['sourceHash'],
             row['contract'], row.get('sourceId', row.get('signature')))
 
+def declaration_metadata_matches(expected, actual):
+    """Source IDs do not erase contradictory immutable declaration metadata.
+
+    Reading is execution metadata: a clean listing may produce a solc check.
+    Missing on both sides preserves legacy receipts; explicit null is not missing.
+    """
+    missing = object()
+    for key in ['signature', 'function', 'tag', 'invalidSpecification']:
+        left, right = expected.get(key, missing), actual.get(key, missing)
+        if type(left) is not type(right) or left != right:
+            return False
+    return True
+
 def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
 
@@ -79,7 +92,8 @@ def row_provenance(row):
                 matches = (type(expected_id) is int and type(actual_id) is int
                     and all(isinstance(item.get(key), str) and item[key]
                         for item in [row['input'], actual] for key in ['source','sourceHash','contract'])
-                    and identity(actual) == identity(row['input']))
+                    and identity(actual) == identity(row['input'])
+                    and declaration_metadata_matches(row['input'], actual))
             except (KeyError, TypeError, ValueError):
                 matches = False
             if not matches:
@@ -169,6 +183,7 @@ def summarize(processes, batch=None, batch_sizes=None):
                 or counts[identity(row['input'])] != 1
                 or len(observations) != 1
                 or identity(observations[0]) != identity(row['input'])
+                or not declaration_metadata_matches(row['input'], observations[0])
                 or type(observations[0].get('elapsedMs')) is not int
                 or value != observations[0].get('elapsedMs')
                 or observations[0].get('status') not in ATTEMPTED
