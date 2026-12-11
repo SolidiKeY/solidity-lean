@@ -4728,6 +4728,7 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.Run
 import Solidity.Tools.Show
+import Solidity.Tools.SmtRefute.Leaf
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet
