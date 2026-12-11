@@ -4,6 +4,7 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
+import Solidity.Tools.Counterexample
 
 /-!
 # SWC-100: `HashForEther`, default visibility (vulnerable)
@@ -54,4 +55,9 @@ example :
         tx := { msgSender := uintOfNat 1, selfAddress := uintOfNat 2 } }
       (sol{ _sendWinnings(); })).toOption.isSome = true := by
   decide +kernel
+
+/-- `_sendWinnings()`, `payable(msg.sender).transfer(address(this).balance)`, against
+`ensures msg.sender % 4294967296 == 0`: refuted.  A sender that is no winner
+(`uint32(msg.sender) != 0`) calls it and the call returns, unguarded. -/
+theorem _sendWinnings_refuted : ¬ (⊢ spec!{ _sendWinnings }) := by sol_refute
 end Solidity.Examples.Benchmark.Swc.HashForEther
