@@ -887,6 +887,7 @@ import Solidity.Examples.Roadmap.V16.MemoryCallConsumer
 import Solidity.Examples.Roadmap.V16.MemoryLoopConsumer
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
+import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.Sound
 import Solidity.Examples.Site.Playground.Witnessed
 import Solidity.Examples.Site.PlaygroundDraft
