@@ -5,7 +5,7 @@ The accepted M1/design/Osaka turns are not replayed. Native12/8 strictEXIT1,
 P4/P5b/P8 and both historical rows stay open. No Lean, compiler, backend or
 fixture is invoked here. No new interpreter, relation implementation, checked
 source admission, D3/default/callback/target/expectation/budget change.
-This extends [post-M1 readiness](diamond-try-post-m1-design.md); original full
+This extends post-M1 readiness; original full
 [physical proof obligations](diamond-try-physical-design/proof-plan.md) remain.
 
 ## Exact artifacts and epistemic boundary
