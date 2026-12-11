@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.UncheckedPublicEntryV2
+import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 
 /-!
 # PN3 public entry at a closed triple
@@ -9,6 +9,9 @@ branch, scope, statement-list, call and panic callback is the guarded v2
 functional. No closed triple is constructed or imported yet: these are the
 equations the published closure will be instantiated at, not a public entry on
 their own, and not a certificate for `elabKernelTotal`.
+
+`closed_iff_knot` and `Closed.of_knot` reduce the hypothesis to a fixed point of
+the indexed functional `modifiedKnotF`; they do not supply one.
 -/
 namespace Solidity.UncheckedClosedPublicEntryV2
 
@@ -156,5 +159,28 @@ theorem Closed.placed (h : Closed C k) (rc : ElabRec C) (Γ : ECtx)
       pure ((program, (Γ,st.2)),mm)) := by
   rw [← h.public.2.2]
   exact scope_unchecked_negation C k rc Γ d a m n counter rd ra sc memo hd ha
+
+/-! ## The indexed knot -/
+
+open ModifiedCallbackClosureV2 in
+/-- A triple is closed exactly when its indexed form is a fixed point of the
+modified three-entry functional. -/
+theorem closed_iff_knot (C : Contract) (k : Callbacks C) :
+    Closed C k ↔ modifiedKnotF C (toKnot C k) = toKnot C k := by
+  constructor
+  · intro h
+    rw [← step_correspondence, h]
+  · intro h
+    have back := congrArg (fromKnot C) ((step_correspondence C k).trans h)
+    rwa [fromKnot_toKnot, fromKnot_toKnot] at back
+
+open ModifiedCallbackClosureV2 in
+/-- Any fixed point of the indexed functional, read back as a public triple, is
+closed; every receipt of this module then holds at it. -/
+theorem Closed.of_knot (C : Contract)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (fixed : modifiedKnotF C K = K) :
+    Closed C (fromKnot C K) := by
+  rw [closed_iff_knot, toKnot_fromKnot]
+  exact fixed
 
 end Solidity.UncheckedClosedPublicEntryV2

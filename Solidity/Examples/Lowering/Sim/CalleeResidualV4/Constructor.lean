@@ -555,3 +555,24 @@ end Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
 #print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.spelled_nil
 #print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.infer_spelled_nil
 #print axioms Solidity.Correctness.Lowering.Sim.ConstructorEmptySpelling.inferred_spelled_nil
+
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime.source_run_cases
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime.source_stable
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime.target_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime.final_at
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorNilRuntime.runtime
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.attempt
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Data.same_input
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.receipt
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Data.settings
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Data.scope_exists
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Data.storage_typed
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Data.resolved_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.placement
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.map_eq
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.aligned
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.program_nil
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.lower_fresh
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.initial_matching
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.frame_matching
+#print axioms Solidity.Correctness.Lowering.Sim.ConstructorPrototype.Attached.runtime

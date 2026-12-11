@@ -317,10 +317,10 @@ run_cmd withoutModifyingEnv do
     if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
     let input := (task.locals, erase task.expression)
     let key := close input.1 input.2
-    if (($find:ident) env key ((($types:ident) state).getD (hash key) [])).isSome then return
+    if (($find:ident) env key ((($types:ident) state).getD (Hashable.hash key) [])).isSome then return
     let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
-    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (hash key)
-      (entry :: (($types:ident) state).getD (hash key) [])) ((($count:ident) state) + 1)))
+    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (Hashable.hash key)
+      (entry :: (($types:ident) state).getD (Hashable.hash key) [])) ((($count:ident) state) + 1)))
   elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
       (state : ($stateType:ident) env) :
       ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
@@ -335,7 +335,7 @@ run_cmd withoutModifyingEnv do
       rfl
     · rw [if_neg hskip, if_neg hskip]
       cases hfind : ($find:ident) env (close task.locals (erase task.expression))
-          (types.getD (hash (close task.locals (erase task.expression))) []) <;>
+          (types.getD (Hashable.hash (close task.locals (erase task.expression))) []) <;>
         simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
   elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
       (state : ($stateType:ident) env) :
