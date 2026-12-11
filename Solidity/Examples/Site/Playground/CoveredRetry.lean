@@ -59,6 +59,7 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json} (h : c
   ⟨checkWithGoals_covered request rows goals h, checkWithGoals_retryAnchored request rows goals h⟩
 
 example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreement (open)
+example := @checkWithGoals_retrySound_of_agree -- `Sound` discharged; agreement open
 /-! `RetrySound`'s premise (b) is about `unrollLoops d.body`; `unrollLoops` is a
 `partial def`, opaque to the kernel. This fails once it becomes unfoldable. -/
 run_cmd do
