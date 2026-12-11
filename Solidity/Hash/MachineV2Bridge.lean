@@ -5,10 +5,9 @@ import Solidity.Evm.Machine
 
 Additive next to the frozen `Evm/Machine.lean`.
 
-* `V2.loopRun` is one definition, a least fixed point, that the compiler runs
-  as the plain loop and the kernel reads as the same loop. It carries no
-  compiler override, and `V2.loopRun_eq` proves it equal to the frozen logical
-  `Evm.loopRun` on every input, a loop no number of turns ends included.
+* `V2.loopRun` is one definition, a least fixed point, compiled from its own
+  recursion. It carries no compiler override, and `V2.loopRun_eq` proves it
+  equal to the frozen logical `Evm.loopRun` on every input, a loop no number of turns ends included.
 
 No existing consumer uses it yet; `exec` and its importers are unchanged.
 -/
@@ -21,15 +20,15 @@ namespace Evm
 namespace V2
 open Lean.Order
 
-/-- The loop in the flat order whose least element is `fault`. The compiler
-runs this recursion as written. -/
+/-- The loop in the flat order whose least element is `fault`. It is compiled
+from this recursion, with no override attribute. -/
 def loopFlat (rc rb : Machine → Out) (m : Machine) : FlatOrder Out.fault :=
   match loopTurn rc rb m with
   | .inl m' => loopFlat rc rb m'
   | .inr r => r
 partial_fixpoint
 
-/-- **A loop's outcome, version 2**: the same code in the compiler and the kernel. -/
+/-- **A loop's outcome, version 2**: one definition for both readings. -/
 def loopRun (rc rb : Machine → Out) (m : Machine) : Out := loopFlat rc rb m
 
 /-- One turn either ends the loop or continues from the next machine. -/
@@ -98,13 +97,13 @@ theorem loopRun_eq (rc rb : Machine → Out) (m : Machine) :
     · simp only [loopRun, h, Evm.loopRun, done, dite_false]
     · exact h
 
-/-- A loop whose condition leaves `0` ends after one turn with the word popped,
-in the compiled version-2 loop and, through `loopRun_eq`, in the frozen one. -/
+-- `#guard` runs the version-2 loop: a condition leaving `0` ends it, the word popped.
+#guard match loopRun (fun m => .ok { m with stack := [.val ⟨0, W_pos⟩] } 0)
+    (fun _ => .fault) Machine.init with | .ok m 0 => m.stack.isEmpty | _ => false
 example (m : Machine) (rb : Machine → Out) :
     Evm.loopRun (fun m => .ok { m with stack := [.val ⟨0, W_pos⟩] } 0) rb m =
-      .ok { m with stack := [] } 0 := by
-  rw [← loopRun_eq]
-  exact loopRun_of_iterN (n := 1) rfl
+      .ok { m with stack := [] } 0 :=
+  (loopRun_eq _ _ _).symm.trans (loopRun_of_iterN (n := 1) rfl)
 
 end V2
 

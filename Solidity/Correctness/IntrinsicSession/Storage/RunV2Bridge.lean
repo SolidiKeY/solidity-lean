@@ -4,8 +4,7 @@ import Solidity.Semantics.Run
 # Version 2 of the typed loop
 
 Additive next to the frozen `TLoop.run`. `V2.run` is one definition, a least
-fixed point, that the compiler runs as the plain loop and the kernel reads as
-the same loop; `V2.run_eq` proves it equal to the frozen logical loop on every
+fixed point, compiled from its own recursion with no override attribute; `V2.run_eq` proves it equal to the frozen logical loop on every
 input. `V2.observe` gives the finite-turn reading. No consumer uses these yet.
 -/
 
@@ -70,8 +69,8 @@ example (s : Nat) :
 /-! ## The loop as one definition -/
 
 open Lean.Order
-/-- The loop in the flat order whose least element is `diverge`. The compiler
-runs this recursion as written. -/
+/-- The loop in the flat order whose least element is `diverge`. It is compiled
+from this recursion, with no override attribute. -/
 def runFlat (body : α → TRes α) (cond : α → TRes Bool) (s : α) :
     FlatOrder (Except.error THalt.diverge : TRes α) :=
   match TLoop.step body cond s with
@@ -79,7 +78,7 @@ def runFlat (body : α → TRes α) (cond : α → TRes Bool) (s : α) :
   | .inr r => r
 partial_fixpoint
 
-/-- **The loop's outcome, version 2**: the same code in the compiler and the
+/-- **The loop's outcome, version 2**: one definition for the compiler and the
 kernel, with no compiler override. -/
 def run (body : α → TRes α) (cond : α → TRes Bool) (s : α) : TRes α :=
   runFlat body cond s
@@ -151,11 +150,11 @@ theorem run_eq (body : α → TRes α) (cond : α → TRes Bool) (s : α) :
     · simp only [run, h, TLoop.run, done, dite_false]
     · exact h
 
-/-- The compiled version-2 loop counts to ten; the kernel proves the same result
-for the frozen logical loop through `run_eq`. -/
+-- `#guard` runs the version-2 loop; the kernel transfers its value to the frozen loop.
+#guard (run (fun n : Nat => .ok (n + 1)) (fun n => .ok (decide (n < 10))) 0).toOption
+  == some 10
 example :
-    TLoop.run (fun n : Nat => .ok (n + 1)) (fun n => .ok (decide (n < 10))) 0 = .ok 10 := by
-  rw [← run_eq]
-  exact run_of_iterN (n := 11) rfl
+    TLoop.run (fun n : Nat => .ok (n + 1)) (fun n => .ok (decide (n < 10))) 0 = .ok 10 :=
+  (run_eq _ _ _).symm.trans (run_of_iterN (n := 11) rfl)
 
 end Solidity.TLoop.V2
