@@ -194,4 +194,78 @@ example : (reconstructFormula { constructorControl with
     ctor := constructorControl.ctor.map fun d => { d with paramLocs := [] } }
     inputMetadata).isOk = false := rfl
 
+-- The approved-suite constructor shape, as the importer reads the selected
+-- ERC20 constructor (roots, widths, parameters and its three assignments); a
+-- mirror of its shape, not a port of the frozen source.
+private def erc20Shape : Contract := {
+  vars := [("totalSupply", .prim .uint), ("balanceOf", .ref (.mapping .uint (.prim .uint))),
+    ("allowance", .ref (.mapping .uint (.ref (.mapping .uint (.prim .uint))))),
+    ("name", .ref BytesRef), ("symbol", .ref BytesRef), ("decimals", .prim .uint)],
+  widths := [("balanceOf{}#address", 20), ("allowance{}#address", 20),
+    ("allowance[]{}#address", 20), ("name[]", 8), ("name[]#bytes", 1), ("name#string", 1),
+    ("symbol[]", 8), ("symbol[]#bytes", 1), ("symbol#string", 1), ("decimals", 8)] }
+
+private def erc20Ctor (elementWidth : Nat) : Contract := { erc20Shape with ctor := some {
+  params := [("_name", .ref BytesRef), ("_symbol", .ref BytesRef), ("_decimals", .prim .uint)],
+  paramLocs := [("_name", .memory), ("_symbol", .memory)],
+  widths := [("_name[]", elementWidth), ("_name[]#bytes", 1), ("_name#string", 1),
+    ("_symbol[]", 8), ("_symbol[]#bytes", 1), ("_symbol#string", 1), ("_decimals", 8)],
+  body := [.assign (.name "name") (.name "_name"), .assign (.name "symbol") (.name "_symbol"),
+    .assign (.name "decimals") (.name "_decimals")] } }
+
+-- The ordinary statement route refuses the narrow string arguments whole
+-- (U01-CTOR-SHAPE); the additive V2 route checks them against the constructor's
+-- own parameter shapes and reconstructs the unchanged call.
+#guard !(reconstructFormula (erc20Ctor 8) inputMetadata).isOk
+#guard (reconstructFormulaV2 (erc20Ctor 8) inputMetadata).isOk
+#guard (reconstructFormulaV2 constructorControl inputMetadata).isOk
+-- Refused control: a byte element of another width still fails the existing
+-- downstream shape checks of the constructor body (`name = _name`).
+#guard !(reconstructFormulaV2 (erc20Ctor 16) inputMetadata).isOk
+#guard !(reconstructFormulaV2 { erc20Ctor 8 with
+  ctor := (erc20Ctor 8).ctor.map fun d => { d with payable := true } } inputMetadata).isOk
+#guard !(reconstructFormulaV2 C inputMetadata).isOk
+
+-- The kernel accepts the V2 formula for the approved shape, quoted as the
+-- declaration command quotes it.
+private def erc20Ctor8 : Contract := erc20Ctor 8
+open Lean in
+run_cmd do
+  let C ← Elab.Command.liftTermElabM <| Solidity.Frontend.importedContract ``erc20Ctor8
+  let .ok φ := reconstructFormulaV2 C inputMetadata | throwError "refused"
+  Elab.Command.liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx `U01ShapeControl.u01 []
+    (mkApp2 (mkConst ``Fml) (mkConst ``erc20Ctor8) (ctxE []))
+    (Fml.quote (mkConst ``erc20Ctor8) φ) .abbrev .safe []
+
+-- The declaration path on the synthetic control: the reconstructed formula,
+-- quoted as `declareAdditionalConstructorInitializationV1` quotes it, is accepted
+-- by the kernel. A control of the quotation only, not an admitted member.
+open Lean in
+run_cmd do
+  let C ← Elab.Command.liftTermElabM <| Solidity.Frontend.importedContract ``constructorControl
+  let .ok φ := reconstructFormula C inputMetadata | throwError "refused"
+  Elab.Command.liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx `U01QuoteControl.u01 []
+    (mkApp2 (mkConst ``Fml) (mkConst ``constructorControl) (ctxE []))
+    (Fml.quote (mkConst ``constructorControl) φ) .abbrev .safe []
+
+-- Refused declaration controls. An ordinary import with its own explicit
+-- constructor is captured but is not the frozen ERC20 source: nothing is declared.
+/-- error: U01 constructor frozen source identity mismatch -/
+#guard_msgs in
+solc_import_additional_constructor_v1 "../../../tests/solc/Counter.ast.json"
+  hash 0x2d54a4ea32c96108 as U01CounterControl.Counter source 0 declaring U01CounterControl.u01
+run_cmd do
+  if (← Lean.getEnv).contains `U01CounterControl.u01 then throwError "declared"
+-- An import without the requested capture is refused before any identity check.
+solc_import "../../../tests/solc/Counter.ast.json" hash 0x2d54a4ea32c96108 as U01PlainControl.Counter
+/-- error: U01 constructor requires the actual normalization capture of U01PlainControl.Counter -/
+#guard_msgs in
+run_cmd declareAdditionalConstructorInitializationV1 `U01PlainControl.Counter 0 `U01PlainControl.u01
+-- A declaration inside the import namespace is refused before anything else.
+/-- error: U01 constructor declaration must not be under the import namespace U01PlainControl.Counter -/
+#guard_msgs in
+run_cmd do
+  let N := `U01PlainControl.Counter
+  declareAdditionalConstructorInitializationV1 N 0 (N ++ `constructor)
+
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
