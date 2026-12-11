@@ -1,4 +1,9 @@
 import Solidity.Examples.BenchmarkCorpus.CorpusCensus
+import Solidity.Examples.BenchmarkCorpus.Refutations.HashForEther
+import Solidity.Examples.BenchmarkCorpus.Refutations.IntegerOverflowMinimal
+import Solidity.Examples.BenchmarkCorpus.Refutations.MultiOwnedVulnerable
+import Solidity.Examples.BenchmarkCorpus.Refutations.TimeLock
+import Solidity.Examples.BenchmarkCorpus.Refutations.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Patterns.CircuitBreaker
 import Solidity.Examples.Benchmark.Patterns.CommitReveal
 import Solidity.Examples.Benchmark.Patterns.Mutex
