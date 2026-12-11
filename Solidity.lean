@@ -2320,6 +2320,7 @@ import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
+import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.Frontend.ValidatorsExercised.CallChecks
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrAtoms
 import Solidity.Correctness.Frontend.ValidatorsExercised.IrChecks
