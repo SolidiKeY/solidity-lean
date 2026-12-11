@@ -1,4 +1,5 @@
 import Solidity.Calculus.CallbackRules
+import Solidity.Calculus.PortedStorage
 
 /-!
 # Where each taclet comes from
@@ -26,7 +27,9 @@ typed syntax is narrower than solkey's, the places it is coarser (a memory path 
 so nothing captures one), and the places the calculus has no strategy to
 express (the literal-condition `if` rules).  The callback semantics of
 `transfer` is a table of its own (`callbackOrigins`), its taclet being sound
-for another reading of the modalities.
+for another reading of the modalities, and so are the seven storage taclets
+the elaborator answers (`storageOrigins`, `Calculus/PortedStorage.lean`'s
+`StorageTaclet`), a judgement over statement forms `Stmt` does not have.
 
 What this module does *not* say is whether a constructor's premise is
 *right*; that is the soundness development.
@@ -411,6 +414,26 @@ def callbackOrigins : List (Lean.Name × KeyOrigin) := [
 
 #check_constructor_table CallbackTaclet, callbackOrigins.map Prod.fst
 
+/-- The ported storage taclets (`Calculus/PortedStorage.lean`'s `StorageTaclet`,
+sound by `StorageTaclet.sound`), and the solkey taclets they transcribe. -/
+def storageOrigins : List (Lean.Name × KeyOrigin) := [
+  (``PortedStorage.StorageTaclet.storageCopyAssignmentValue,
+    .taclet .storageCopyAssignmentValue),
+  (``PortedStorage.StorageTaclet.storagePopReferenceDiscard,
+    .taclet .storagePopReferenceDiscard),
+  (``PortedStorage.StorageTaclet.storagePopReference_unfold_leftFstReceiver,
+    .taclet .storagePopReference_unfold_leftFstReceiver),
+  (``PortedStorage.StorageTaclet.storagePopReference_unfold_leftCallReceiver,
+    .taclet .storagePopReference_unfold_leftCallReceiver),
+  (``PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver,
+    .taclet .storageFieldRead_unfold_rightCallReceiver),
+  (``PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver,
+    .taclet .storageIndexRead_unfold_rightCallReceiver),
+  (``PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver,
+    .taclet .storageLocalRootPush_unfold_leftCallReceiver) ]
+
+#check_constructor_table PortedStorage.StorageTaclet, storageOrigins.map Prod.fst
+
 /-! ## KeY's taclet at an operator
 
 A `merged` row of an operator family lists KeY's taclets in the order of
@@ -476,7 +499,7 @@ def keyTacletAt (c op : Lean.Name) : Option KeyTaclet := do
 
 /-- Whether some row names the taclet. -/
 def claims (t : KeyTaclet) : Bool :=
-  (tacletOrigins ++ callbackOrigins).any fun r => r.2.taclets.contains t
+  (tacletOrigins ++ callbackOrigins ++ storageOrigins).any fun r => r.2.taclets.contains t
 
 /-- Every taclet some row names, in `KeyTaclet.all`'s order. -/
 def claimedTaclets : List KeyTaclet := KeyTaclet.all.filter claims
@@ -501,25 +524,12 @@ def claimedTaclets : List KeyTaclet := KeyTaclet.all.filter claims
   simple, so `ifElseSplit` applies and one of its goals assumes `true = false`;
   `!se` is not simple, so `ifElseUnfold` captures it.  They are strategy, and
   the table has no strategy.
-* `localCopyAssignmentValue`, `storageCopyAssignmentValue`,
+* `localCopyAssignmentValue`,
   `local{Add,Sub,Mul,Div,Mod}AssignmentValue` — architectural.  An
   assignment inside an expression is lowered at elaboration (`hoist`: the
   right-hand side held in a fresh local, the write made before the
   statement, the value the local or the target read again), as an `++`
   inside an expression is, so no `Stmt` assigns inside a value.
-* `storagePopReferenceDiscard`, `storagePopReference_unfold_leftFstReceiver`,
-  `storagePopReference_unfold_leftCallReceiver` — architectural.  A member
-  named and not called, `x.pop;`, is imported as the declaration of a fresh
-  storage alias bound to its receiver (`discardedK`, `Frontend/SolcJson.lean`):
-  the receiver's capture these rules make, its bounds checks and calls the
-  binding's; the alias is then unused, which is the discard.
-* `storageFieldRead_unfold_rightCallReceiver`,
-  `storageIndexRead_unfold_rightCallReceiver`,
-  `storageLocalRootPush_unfold_leftCallReceiver` — architectural.  A call
-  inside an expression is captured before its statement (`hoist`): a
-  storage-returning call into a fresh alias, `T storage sp = f();`, which is
-  these rules' `\replacewith`; the read or the push is then the simple
-  receiver's rule.
 * `loopNormalize` — architectural.  solkey's `normalize_loop` turns a loop's
   `break`, `continue` and `return` into flags; here `lowerLoops` does it at
   elaboration, so every loop `Stmt` is already normal.
@@ -542,20 +552,19 @@ A send has its diamond with callbacks and without (`sendNoCallbackDiamond`,
 
 The other semantics of `transfer` and `send`, `transferWithCallbackBox`,
 `sendWithCallbackBox` and `sendWithCallbackDiamond`, are claimed by
-`callbackOrigins`. -/
+`callbackOrigins`; the seven storage taclets the elaborator answers by
+`storageOrigins`. -/
 def unclaimedTaclets : List KeyTaclet :=
   [ .emptyModality, .blockReturn, .functionFrameReturn,
     .memoryFieldRead_unfold_rightSndResult, .memoryIndexRead_unfold_rightSndResult,
     .memoryFieldWriteCaptureSrc, .memoryIndexWriteMemRefRhsCapture,
     .ifTrue, .ifFalse, .ifElseTrue, .ifElseFalse, .ifElseNegated,
-    .localCopyAssignmentValue, .storageCopyAssignmentValue, .localAddAssignmentValue,
+    .localCopyAssignmentValue, .localAddAssignmentValue,
     .localSubAssignmentValue, .localMulAssignmentValue, .localDivAssignmentValue,
     .localModAssignmentValue,
     .discardAddExpression, .discardSubExpression, .discardMulExpression, .discardDivExpression,
-    .discardModExpression, .discardPowExpression, .storagePopReferenceDiscard,
-    .storagePopReference_unfold_leftFstReceiver, .storagePopReference_unfold_leftCallReceiver,
-    .memoryIndexWriteStorageRefRhsCapture, .storageFieldRead_unfold_rightCallReceiver,
-    .storageIndexRead_unfold_rightCallReceiver, .storageLocalRootPush_unfold_leftCallReceiver,
+    .discardModExpression, .discardPowExpression,
+    .memoryIndexWriteStorageRefRhsCapture,
     .loopNormalize,
     .transferNoCallbackDiamond, .transferWithCallbackDiamond ]
 
@@ -576,9 +585,9 @@ theorem taclets_partitioned :
       (if migrationPendingTaclets.contains t then 1 else 0) == 1) = true := by
   decide +kernel
 
-theorem claimedTaclets_count : claimedTaclets.length = 342 := by decide +kernel
+theorem claimedTaclets_count : claimedTaclets.length = 349 := by decide +kernel
 
-theorem unclaimedTaclets_count : unclaimedTaclets.length = 35 := by decide +kernel
+theorem unclaimedTaclets_count : unclaimedTaclets.length = 28 := by decide +kernel
 
 /-! ## The rules with no taclet
 
