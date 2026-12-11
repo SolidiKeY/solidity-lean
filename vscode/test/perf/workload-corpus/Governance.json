@@ -1280,7 +1280,7 @@
           "root": "workload",
           "path": "Governance/VotingCaller.sol"
         },
-        "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120"
+        "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a"
       },
       "sources": [
         {
@@ -1296,7 +1296,7 @@
             "root": "workload",
             "path": "Governance/VotingCaller.sol"
           },
-          "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120",
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
           "role": "caller"
         }
       ],
@@ -1308,7 +1308,7 @@
             "root": "workload",
             "path": "Governance/VotingCaller.sol"
           },
-          "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120",
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
           "id": 15,
           "src": "309:74:0",
           "nameSrc": "318:8:0",
@@ -1338,7 +1338,7 @@
             "root": "workload",
             "path": "Governance/VotingCaller.sol"
           },
-          "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120",
+          "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
           "id": 20,
           "src": "423:11:0",
           "nameSrc": "423:8:0",
@@ -1373,7 +1373,7 @@
               "root": "workload",
               "path": "Governance/VotingCaller.sol"
             },
-            "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120",
+            "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
             "id": 12,
             "src": "362:14:0",
             "nameSrc": "362:4:0",
@@ -1433,7 +1433,7 @@
               "root": "workload",
               "path": "Governance/VotingCaller.sol"
             },
-            "sha256": "531d51a7bf5c58fd02216e04f652c0a9900d1fde791fcce7442c98f57875e120",
+            "sha256": "fa8a3799c96ce2db0b5d35fbfdb3d0b46136be3b1c4e85b5372e2db39ee9295a",
             "id": 7,
             "src": "327:16:0",
             "nameSrc": "335:8:0",

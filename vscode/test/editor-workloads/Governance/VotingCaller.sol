@@ -11,6 +11,6 @@ contract VotingWorkload is Voting(1) {
     }
 
     function run() external {
-        scenario(1);
+        scenario(0);
     }
 }

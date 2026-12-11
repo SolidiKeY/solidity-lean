@@ -30,7 +30,7 @@
     {
       "family": "Governance",
       "path": "workload-corpus/Governance.json",
-      "sha256": "59857ca289248d3eb5b0de0d41fbf7e21e4b2d9ad02c50d7ef5f9bbc8bedf81e"
+      "sha256": "558ef2a44f74133ea7eb0dfcee1f4ed9bed77f168419a6d919b8c701d590b79c"
     },
     {
       "family": "Inheritance",
