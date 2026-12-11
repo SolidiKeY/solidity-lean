@@ -41,6 +41,17 @@ example : (unrollLoops body).any hasLoopReturn = body.any hasLoopReturn :=
 example : hasLoopReturn (unrollStmt annotated) = hasLoopReturn annotated :=
   hasLoopReturn_unrollStmt annotated
 
+/-- `lowerBodyLoops` renames the body and its `unrollLoops` alike. -/
+example : (unrollLoops body).any hasLoopReturn = true :=
+  (lowerBodyLoops_cond_unrollLoops body).2 (by decide)
+
+/-- The `return` test's equation and invariance on the sample. -/
+example : hasReturnDeep annotated = ((annotated matches .ret _) ||
+    annotated.blocks.any (·.any hasReturnDeep)) := hasReturnDeep_eq annotated
+
+example : (unrollLoops body).any hasReturnDeep = body.any hasReturnDeep :=
+  any_hasReturnDeep_unrollLoops body
+
 /-! ## Axioms
 
 Within `propext`, `Classical.choice`, `Quot.sound`. -/
@@ -62,5 +73,9 @@ info: 'Solidity.Site.Playground.LoopReturnProof.any_hasLoopReturn_unrollLoops' d
 -/
 #guard_msgs in
 #print axioms any_hasLoopReturn_unrollLoops
+
+/-- info: 'Solidity.Site.Playground.LoopReturnProof.hasReturnDeep_eq' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms hasReturnDeep_eq
 
 end Solidity.Examples.Site.Playground.LoopReturn
