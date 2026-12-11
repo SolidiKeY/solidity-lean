@@ -28,6 +28,7 @@ test('discovery stops at the configured root, is optional, and leaves unowned fi
     const b=t.path('ws/sub/B.sol');
     assert.equal(projects.discover(b,{projectRoot:t.path('ws')}),null);
     const plain=projects.snapshot(b,'import "A.sol"; contract B {}',{projectRoot:t.path('ws')});assert.equal(plain.configuration,undefined);assert.ok(plain.sources['A.sol']);
+    assert.deepEqual(plain,projects.snapshot(b,'import "A.sol"; contract B {}',{projectRoot:t.path('ws'),projectDiscovery:false}));
     assert.equal(projects.discover(b,{projectRoot:t.root}).root,t.root);
     assert.equal(projects.discover(b,{projectRoot:t.root,projectDiscovery:false}),null);
     const off=projects.snapshot(t.path('ws/A.sol'),'contract A {}',{projectRoot:t.root,projectDiscovery:false});assert.equal(off.configuration,undefined);assert.deepEqual(Object.keys(off.sources),['ws/A.sol']);

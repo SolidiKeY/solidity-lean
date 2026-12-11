@@ -27,6 +27,7 @@ function toml(text,file='foundry.toml'){
       const c=text[i++];
       if(!triple&&c===quote)return out;
       if(c==='\n'){if(!triple)fail(file,line,'newline in string');line++;}
+      if(c==='\\'&&quote==='"'&&triple&&/^[ \t]*\r?\n/.test(text.slice(i))){while(/\s/.test(text[i]??'')){if(text[i]==='\n')line++;i++;}continue;}
       if(c==='\\'&&quote==='"'){const e=text[i++],map={n:'\n',t:'\t',r:'\r','"':'"','\\':'\\',b:'\b',f:'\f'};
         if(e==='u'||e==='U'){const n=e==='u'?4:8,hex=text.slice(i,i+n);if(!/^[0-9a-fA-F]+$/.test(hex)||hex.length!==n)fail(file,line,'bad escape');out+=String.fromCodePoint(parseInt(hex,16));i+=n;}
         else if(e in map)out+=map[e];else fail(file,line,'bad escape');}
@@ -43,7 +44,7 @@ function toml(text,file='foundry.toml'){
     if(c==='"'||c==="'")return str();
     if(c==='['){i++;const out=[];for(;;){blank();if(at()===']'){i++;return out;}out.push(value());blank();if(at()===','){i++;continue;}if(at()===']'){i++;return out;}fail(file,line,'expected , or ]');}}
     if(c==='{'){i++;const out=Object.create(null);space();if(at()==='}'){i++;return out;}for(;;){const k=key();if(at()!=='=')fail(file,line,'expected =');i++;assign(out,k,value());space();if(at()===','){i++;continue;}if(at()==='}'){i++;return out;}fail(file,line,'expected , or }');}}
-    const m=/^[^\s,\]}#]+/.exec(text.slice(i));if(!m)fail(file,line,'expected value');i+=m[0].length;const raw=m[0];
+    const m=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?/.exec(text.slice(i))||/^[^\s,\]}#]+/.exec(text.slice(i));if(!m)fail(file,line,'expected value');i+=m[0].length;const raw=m[0];
     if(raw==='true')return true;if(raw==='false')return false;
     if(/^[+-]?(\d[\d_]*)(\.\d[\d_]*)?([eE][+-]?\d+)?$/.test(raw))return Number(raw.replaceAll('_',''));
     return raw;
@@ -100,7 +101,9 @@ function load(root,found,absent,configuration){
   // Later entries win ties: detected < remappings.txt < foundry.toml.
   const remappings=[...detected,...(txt?remappingLines(txt.text,txt.path):[]),...(toml_?strings(file,'remappings',merged.remappings):[])];
   const options={};
-  const put=(name,v,ok)=>{if(v!==undefined){if(!ok(v))fail(file,0,'invalid '+name);options[name]=v;}};
+  // Options inform the solver/compiler; an invalid one is dropped with a
+  // warning instead of blocking resolution of the whole project.
+  const warnings=[],put=(name,v,ok)=>{if(v!==undefined){if(ok(v))options[name]=v;else warnings.push(`${file}: ignored invalid ${name}`);}};
   const nonNegative=v=>Number.isSafeInteger(v)&&v>=0;
   put('solverTimeoutMs',checker.timeout,nonNegative);
   put('solvers',checker.solvers,v=>Array.isArray(v)&&v.every(x=>typeof x==='string'));
@@ -111,7 +114,7 @@ function load(root,found,absent,configuration){
   put('viaIR',merged.via_ir,v=>typeof v==='boolean');
   put('optimizer',merged.optimizer,v=>typeof v==='boolean');
   put('optimizerRuns',merged.optimizer_runs,nonNegative);
-  return {root,profile,files:files.map(({path,hash})=>({path,hash})),absent,includePaths,remappings,options,
+  return {root,profile,files:files.map(({path,hash})=>({path,hash})),absent,includePaths,remappings,options,warnings,
     sources:toml_?strings(file,'src',merged.src??'src').map(p=>resolve(root,p)):[]};
 }
 /** True when source belongs to the discovered project (it lies under its root). */
@@ -154,8 +157,8 @@ function snapshot(source,text,configuration={},documents=[]){
   visit(mainSource,resolve(source));
   const digest=hash(JSON.stringify(Object.entries(files).map(([name,f])=>[name,f.path,f.hash]).sort()));
   const result={mainSource,sources,files,digest,remappings:remappings.map(r=>r.original)};
-  if(found){const {root:projectRoot,profile,files:projectFiles,absent,includePaths:includes,remappings:mapped,options,sources:sourceDirs}=found;
-    result.configuration={root:projectRoot,profile,files:projectFiles,absent,includePaths:includes,remappings:mapped,options,sources:sourceDirs};
+  if(found){const {root:projectRoot,profile,files:projectFiles,absent,includePaths:includes,remappings:mapped,options,warnings,sources:sourceDirs}=found;
+    result.configuration={root:projectRoot,profile,files:projectFiles,absent,includePaths:includes,remappings:mapped,options,warnings,sources:sourceDirs};
     result.digest=hash(JSON.stringify([digest,projectFiles.map(f=>[f.path,f.hash])]));}
   return result;
 }
