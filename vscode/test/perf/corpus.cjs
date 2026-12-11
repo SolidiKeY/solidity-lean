@@ -63,7 +63,7 @@ function validate(manifest,root,fixtureRoot){
   assert.ok(Array.isArray(manifest.inputs)&&manifest.inputs.length,'Corpus manifest needs every original input');
   for(const entry of manifest.inputs)object(entry,'Corpus input');
   assert.deepEqual(manifest.inputs.map(e=>e.input).sort(),expected,'Manifest must retain every original input exactly once');
-  const fixtureNames=new Set(),unresolved=[],externalRetrievalClaims=[];
+  const fixtureNames=new Set(),unresolved=[],externalRetrievalClaims=[],openObligations=[];
   function trackedSource(source){
     shape(source,['repository','revision','path','sha256','trackedPath','snapshotManifestSha256'],[],'Tracked source');
     assert.equal(source.repository,solkeyRepository,'Tracked source repository must be the pinned Solkey repository');
@@ -161,6 +161,12 @@ function validate(manifest,root,fixtureRoot){
     }
     if(entry.source.url)assert.ok(Array.isArray(entry.provenance)&&entry.provenance.some(row=>row.kind==='historical-citation'),'Historical source needs explicit retrieval-claim provenance');
     if(entry.kind==='unresolved')assert.equal(entry.fixture,null,'Unresolved input must not invent a physical workload');
+    // An input without a physical workload stays an open obligation: it names the
+    // recorded question whose answer decides it, and is reported, never dropped.
+    if(entry.kind==='unresolved'){
+      assert.ok(typeof entry.openQuestion==='string'&&/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(entry.openQuestion),'Unresolved input must cite its open question: '+entry.input);
+      openObligations.push({input:entry.input,openQuestion:entry.openQuestion});
+    }else assert.ok(!Object.hasOwn(entry,'openQuestion'),'Only an unresolved input cites an open question: '+entry.input);
     if(entry.fixture===null){
       assert.equal(entry.kind,'unresolved','Missing fixture must remain unresolved');assert.equal(entry.fixtureSha256,null,'Missing fixture has no digest');
     }else{
@@ -181,7 +187,7 @@ function validate(manifest,root,fixtureRoot){
   }
   const physical=files(fixtureRoot,'.sol').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   assert.deepEqual([...fixtureNames].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
-  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,externalRetrievalClaims,originalCoverageComplete:unresolved.length===0};
+  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,originalCoverageComplete:unresolved.length===0};
 }
 function loadManifest(fixtureRoot){
   const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));

@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/Site/Playground/Sound.lean:Solidity.Examples.Site.Playground.Sound.count_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/Sound.lean:Solidity.Examples.Site.Playground.Sound.identity_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/Sound.lean:Solidity.Examples.Site.Playground.Sound.proved_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/Sound.lean:Solidity.Examples.Site.Playground.Sound.wrong_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/Sound.lean:Solidity.Site.Playground.SoundProof.checkWithGoals_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
