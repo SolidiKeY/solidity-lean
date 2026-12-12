@@ -1204,6 +1204,31 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (ambient checked : Bool) (modes : 
           Σ type, Expr Γ.env Γ.tys type) = ⟨_, built⟩ :=
   Registered.tuple_assembled (n := 2) (tupleOriginChosen T Γ).2.val rfl
     (tupleOriginChosen T Γ).2.property.1 ambient checked modes
+private def tupleWriteSource : Syn .expr := .assign .assign (.ident "x") (.lit (.bool true))
+private def tupleReadTail := (.cons (.some (.ident "x")) .nil : Syn (.list (.opt .expr)))
+private def tupleWriteHead : Typed (negCtx .bool) tupleWriteSource .bool :=
+  ((Typed.inferN 3 (negCtx .bool) tupleWriteSource).get (by rfl)).2
+private def tupleReadSlots :=
+  ((Source.TypedSlots.inferN 3 (negCtx .bool) tupleReadTail).get (by rfl)).2
+private def tupleWriteEntry : CallSpelling :=
+  ⟨"#tupleWrite", fun _ => some (.tuple (.some tupleWriteSource) tupleReadTail)⟩
+private def tupleWriteBuilt :=
+  Expr.tuple false (annotateSlots (.cons tupleWriteHead tupleReadSlots) true (fun _ _ => true))
+/-- The stateful tuple is admitted by actual registered head and tail inference. -/
+example (T : Decode.Tables) :
+    (Registered.infer T [tupleWriteEntry] (negCtx .bool) "#tupleWrite" [] 4 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate tupleWriteBuilt.mode⟩) =
+        some (⟨_, tupleWriteBuilt⟩ : Σ type, Expr (negCtx .bool).env (negCtx .bool).tys type) :=
+  Registered.infer_tuple_components (n := 3) (entry := tupleWriteEntry)
+    (head := tupleWriteHead) (tail := tupleReadSlots) rfl rfl rfl rfl
+    (fun _ => true) (fun _ _ => true) true false
+/-- The second component sees the first component's write; complete locals and other state are retained. -/
+example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool).env) :
+    (tupleWriteBuilt.eval G F 9).run (.cons (.bool false) .nil, state) =
+      (.ok (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool true)) .nil))),
+        (.cons (.bool true) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
