@@ -17,14 +17,16 @@ example : KeyTaclet.all.all (fun t =>
     RuleShapes.claims t == TacletShapes.rows.any fun r => r.2.taclets.contains t) = true := by
   decide +kernel
 
-/-- Every declared deviation is needed: it names a row's pair and each edit
-changes the taclet's shape. -/
+/-- Every declared deviation is needed: it has a reason, names a row's pair,
+each edit changes the compared shape, and the pair disagrees without it. -/
 example : TacletShapes.deviations.all TacletShapes.Deviation.needed = true := by decide +kernel
 
 /-- **First checkpoint**: the storage and memory taclets of the verifier finish
 line (`storageMemoryTaclets`) agree with every rule that claims them, up to the
-declared deviations (`TacletShapes.storageMemoryDeviations`), by kernel
-evaluation. -/
+declared deviations (`TacletShapes.deviations`; theirs are
+`storageMemoryDeviations`), by kernel evaluation.  Each of the twelve is
+claimed (`Solidity.Finish.storage_memory_taclets_claimed`), so none holds
+vacuously. -/
 theorem storageMemoryTaclets_shapes_agree :
     ∀ row ∈ TacletShapes.rows, ∀ t ∈ row.2.taclets, t ∈ storageMemoryTaclets →
       TacletShapes.agreesAt row.1 t = true := by

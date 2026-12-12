@@ -63,11 +63,22 @@ def Shape.normKey (s : Shape) : Shape :=
     -- every premise is read under the context's updates (`Hyps.upd`): the level is the find's
     flags := s.flags.filter (· != "\\sameUpdateLevel") }
 
-/-- `,reference` dropped from a sort, structurally (the kernel evaluates it). -/
-def dropReference : List Char → List Char
-  | ',' :: 'r' :: 'e' :: 'f' :: 'e' :: 'r' :: 'e' :: 'n' :: 'c' :: 'e' :: rest => dropReference rest
-  | c :: rest => c :: dropReference rest
-  | [] => []
+/-- A sort's characters split at `,` and `]`, the separators kept. -/
+def sortItems : List Char → List Char → List (List Char)
+  | cur, [] => [cur.reverse]
+  | cur, c :: rest =>
+    if c == ',' || c == ']' then cur.reverse :: [c] :: sortItems [] rest
+    else sortItems (c :: cur) rest
+
+/-- The item `reference` and its `,` dropped from a sort (`Path[storage,reference]`
+is `Path[storage]`); `referenceElement` stays.  Structural: the kernel
+evaluates it. -/
+def dropReference (k : List Char) : List Char :=
+  let rec go : List (List Char) → List (List Char)
+    | [','] :: ['r', 'e', 'f', 'e', 'r', 'e', 'n', 'c', 'e'] :: rest => go rest
+    | x :: rest => x :: go rest
+    | [] => []
+  (go (sortItems [] k)).flatten
 
 /-- The schema variables of a shape in order of first occurrence in the
 `\find`, then the goals. -/
@@ -105,9 +116,9 @@ def Shape.canonical (s : Shape) : Shape :=
     schemaVars := s.schemaVars.map fun (x, k) =>
       (ren x, implied x (if expressionSorts.contains k then k ++ "[primitive]" else k)) }
 
-/-- The same elements, in any order. -/
+/-- The same elements, each as often, in any order. -/
 def sameElems {α : Type} [BEq α] (a b : List α) : Bool :=
-  a.length == b.length && a.all b.contains && b.all a.contains
+  a.length == b.length && a.all fun x => a.count x == b.count x
 
 /-- Equality of shapes up to the order of `\varcond` items and schema variables. -/
 def Shape.agrees (a b : Shape) : Bool :=
@@ -210,14 +221,19 @@ def disagreement (r : Lean.Name) (t : KeyTaclet) : List String :=
       (toString (only k.schemaVars l.schemaVars)) (toString (only l.schemaVars k.schemaVars)) ++
     part "flags" (k.flags != l.flags) (toString k.flags) (toString l.flags)
 
-/-- A declared deviation is needed: each edit changes the taclet's shape, and
-its pair is a row's. -/
+/-- A declared deviation is needed: it names a reason and at least one of a
+row's pairs; each of its edits changes the taclet's shape as compared (after
+`Shape.canonical`); and without the deviation the pair disagrees. -/
 def Deviation.needed (d : Deviation) : Bool :=
+  !d.reason.isEmpty && !d.taclets.isEmpty && !d.edits.isEmpty &&
   d.taclets.all fun t =>
     (rows.any fun r => r.1 == d.rule && r.2.taclets.contains t) &&
     (d.edits.foldl (fun (acc : Shape × Bool) e =>
       let s' := e.apply acc.1
-      (s', acc.2 && s' != acc.1)) ((keyShape t).normKey, true)).2
+      (s', acc.2 && s'.canonical != acc.1.canonical)) ((keyShape t).normKey, true)).2 &&
+    match leanShapeAt? d.rule t with
+    | some l => !((keyShape t).normKey.canonical.agrees l.canonical)
+    | none => false
 
 /-- Every pair of a rule and a taclet it claims whose shapes disagree, with
 how: the report of what `Solidity.Goals.tacletShapesAgree` still lacks. -/

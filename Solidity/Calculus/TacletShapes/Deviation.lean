@@ -35,18 +35,50 @@ inductive Edit where
   | modality (m : String)
   /-- The flag is dropped. -/
   | dropFlag (flag : String)
-  /-- The goals `"inBounds": 0 <= i & i < len -> p` and `"outOfBounds": … -> ⟨[ revert(); ]⟩`
-  are the one goal `p`: the Lean path checks its own bounds and reverts. -/
+  /-- solkey's bounds split, `"inBounds": 0 <= i & i < len -> p` and
+  `"outOfBounds": !(…) -> ⟨[ revert(); ]⟩` (or the guard in `\add`), is the one
+  goal `p`: the Lean path checks its own bounds and reverts (`boundsGoal?`).
+  Goals of any other form are left as they are. -/
   | boundsCheck
   deriving DecidableEq, Repr
 
-/-- The tokens after the first `->` outside parentheses. -/
-def afterImplication : Nat → List String → List String
-  | _, [] => []
-  | 0, "->" :: rest => rest
-  | d, "(" :: rest => afterImplication (d + 1) rest
-  | d, ")" :: rest => afterImplication (d - 1) rest
-  | d, _ :: rest => afterImplication d rest
+/-- The tokens before and after the first `->` outside parentheses (`none`
+without one). -/
+def splitImplication : Nat → List String → Option (List String × List String)
+  | _, [] => none
+  | 0, "->" :: rest => some ([], rest)
+  | d, t :: rest =>
+    let d' := if t == "(" then d + 1 else if t == ")" then d - 1 else d
+    (splitImplication d' rest).map fun (a, b) => (t :: a, b)
+
+/-- A revert, solkey's `outOfBounds` premise. -/
+def revertPremise : List String := ["⟨[", "revert", "(", ")", ";", "]⟩"]
+
+/-- A bounds guard `0 <= i & i < …`. -/
+def isBoundsGuard : List String → Bool
+  | "0" :: "<=" :: i :: "&" :: j :: "<" :: _ :: _ => i == j
+  | _ => false
+
+/-- solkey's bounds split, `inBounds` and `outOfBounds`, as the one goal of
+the in-bounds premise, or `none` where the goals are not exactly that split:
+a guard `0 <= i & i < len`, in the `\replacewith` (`g -> p`, storage) or in
+the `\add` (`g ==>`, memory), and the negated guard leading to a revert. -/
+def boundsGoal? : List Goal → Option Goal
+  | [g, o] =>
+    if g.label != "inBounds" || o.label != "outOfBounds" then none else
+    match splitImplication 0 g.replacewith with
+    | some (guard, p) =>
+      if isBoundsGuard guard && g.add.isEmpty && o.add.isEmpty &&
+          o.replacewith == ["!", "("] ++ guard ++ [")", "->"] ++ revertPremise then
+        some { label := "", replacewith := p, progvars := g.progvars }
+      else none
+    | none =>
+      let guard := g.add.dropLast
+      if isBoundsGuard guard && g.add.getLast? == some "==>" &&
+          o.replacewith == revertPremise && o.add == "==>" :: guard then
+        some { label := "", replacewith := g.replacewith, progvars := g.progvars }
+      else none
+  | _ => none
 
 /-- The edit applied. -/
 def Edit.apply (e : Edit) (s : Shape) : Shape :=
@@ -70,13 +102,9 @@ def Edit.apply (e : Edit) (s : Shape) : Shape :=
   | .modality m => { s with modality := m }
   | .dropFlag flag => { s with flags := s.flags.filter (· != flag) }
   | .boundsCheck =>
-    match s.goals with
-    | [g, o] =>
-      if g.label == "inBounds" && o.label == "outOfBounds" then
-        { s with
-          goals := [{ g with label := "", replacewith := afterImplication 0 g.replacewith }] }
-      else s
-    | _ => s
+    match boundsGoal? s.goals with
+    | some g => { s with goals := [g] }
+    | none => s
 
 /-- A declared difference between the Lean rule `rule` and each of `taclets`. -/
 structure Deviation where
