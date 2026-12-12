@@ -47,7 +47,7 @@ open Lean Meta Elab Tactic
 
 register_option sol_export.debug : Bool := {
   defValue := false
-  descr := "report each frame `sol_export` could not instantiate at a read"
+  descr := "debugging: report each frame `sol_export` could not instantiate, and keep the state"
 }
 
 /-- A type the exported goal may mention: `Int`, `Nat`, `Bool`, and
@@ -76,8 +76,16 @@ def stateLocals : TacticM (Array FVarId) := withMainContext do
     if ← stateLocal d then out := out.push d.fvarId
   return out
 
-/-- The maximal closed subterms of `e` of plain type that mention one of
-`xs`: the atoms the export generalizes. -/
+/-- A closed term of plain type that mentions one of `xs`. -/
+def plainState (xs : Array FVarId) (e : Expr) : MetaM Bool := do
+  if e.hasLooseBVars || e.isFVar then return false
+  unless (e.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome do return false
+  let ty ← try some <$> (instantiateMVars (← inferType e)) catch _ => pure none
+  return ty.any plainType
+
+/-- The smallest closed subterms of `e` of plain type that read one of
+`xs` (a slot `rdU st r`, a mapping `m1 st r h`, a field `x.val`): the
+atoms the export generalizes.  Arithmetic over them stays. -/
 partial def atoms (xs : Array FVarId) (e : Expr) (acc : Array Expr) : MetaM (Array Expr) := do
   let e := e.consumeMData
   let mentions := (e.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome
@@ -90,12 +98,11 @@ partial def atoms (xs : Array FVarId) (e : Expr) (acc : Array Expr) : MetaM (Arr
     for a in args.extract 4 args.size do acc ← atoms xs a acc
     return acc
   if !e.hasLooseBVars && !e.isFVar then
-    let ty ← try some <$> (instantiateMVars (← inferType e)) catch _ => pure none
-    if let some ty := ty then
-      if plainType ty then
-        for y in acc do
-          if ← withReducible (isDefEq e y) then return acc
-        return acc.push e
+    if ← plainState xs e then
+      -- the smallest such term: an argument that is one itself is the atom
+      let inner ← e.getAppArgs.anyM fun a => plainState xs a
+      if !inner then
+        return if acc.contains e then acc else acc.push e
   match e with
   | .app f a => do atoms xs a (← atoms xs f acc)
   | .lam _ d b _ | .forallE _ d b _ => do atoms xs b (← atoms xs d acc)
@@ -138,43 +145,77 @@ partial def atomName (e : Expr) : MetaM Lean.Name := do
 
 /-- Generalize every atom in the goal and the hypotheses, then clear the
 state and what still mentions it. -/
-def generalizeState : TacticM Unit := withMainContext do
+def generalizeAtoms : TacticM Nat := withMainContext do
   let xs ← stateLocals
-  if xs.isEmpty then return
+  if xs.isEmpty then return 0
   let mut found : Array Expr := #[]
   found ← atoms xs (← instantiateMVars (← getMainTarget)) found
   for d in ← getLCtx do
     if d.isImplementationDetail || xs.contains d.fvarId then continue
     found ← atoms xs (← instantiateMVars d.type) found
-  if !found.isEmpty then
-    let hyps ← (← getLCtx).foldlM (init := #[]) fun acc d => do
-      if d.isImplementationDetail || xs.contains d.fvarId then return acc
-      let ty ← instantiateMVars d.type
-      if (ty.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome then return acc.push d.fvarId
-      return acc
-    let mut used : Array Lean.Name := #[]
-    let mut args : Array GeneralizeArg := #[]
-    for e in found do
-      let base ← atomName e
-      let mut n := base
-      let mut i := 1
-      while used.contains n do
-        n := base.appendAfter s!"_{i}"; i := i + 1
+  -- a hypothesis that reads the state outside every atom cannot become
+  -- plain: it is dropped first, so that no dependent proof in it (a range
+  -- proof in a written value) blocks generalizing an atom it mentions
+  let mut dropped := 0
+  let doomed (ty : Expr) : Bool :=
+    let r := ty.replace fun x => if found.contains x then some (mkConst ``True) else none
+    (r.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome
+  let mut g ← getMainGoal
+  for d in (← getLCtx).decls.toArray.filterMap id |>.reverse do
+    if d.isImplementationDetail || xs.contains d.fvarId then continue
+    let ty ← instantiateMVars d.type
+    if doomed ty then
+      let g' ← (try g.clear d.fvarId catch _ => pure g)
+      if g' != g && (← isProp ty) then dropped := dropped + 1
+      g := g'
+  replaceMainGoal [g]
+  -- one atom at a time: an atom a dependent type mentions (an identity a
+  -- local's type indexes) stays, and the clearing below drops what reads it
+  let mut used : Array Lean.Name := #[]
+  for e in found do
+    let base ← atomName e
+    let mut n := base
+    let mut i := 1
+    while used.contains n do
+      n := base.appendAfter s!"_{i}"; i := i + 1
+    let s ← saveState
+    try
+      withMainContext do
+        let hyps ← (← getLCtx).foldlM (init := #[]) fun acc d => do
+          if d.isImplementationDetail || xs.contains d.fvarId then return acc
+          let ty ← instantiateMVars d.type
+          if (ty.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome then return acc.push d.fvarId
+          return acc
+        -- an atom already generalized under another spelling is no longer there
+        let t ← instantiateMVars (← getMainTarget)
+        let present ← (pure ((t.find? (· == e)).isSome)) <||> hyps.anyM fun h => do
+          return ((← instantiateMVars (← h.getType)).find? (· == e)).isSome
+        unless present do throwError "absent"
+        let (_, _, g) ← (← getMainGoal).generalizeHyp #[{ expr := e, xName? := n }] hyps
+        replaceMainGoal [g]
       used := used.push n
-      args := args.push { expr := e, xName? := n }
-    let (_, _, g) ← (← getMainGoal).generalizeHyp args hyps
-    replaceMainGoal [g]
+    catch _ => s.restore
   -- clear what still mentions the state, latest first, then the state
   withMainContext do
     let xs ← stateLocals
     let mut g ← getMainGoal
+    let mut dropped := dropped
     let decls := (← getLCtx).decls.toArray.filterMap id |>.reverse
     for d in decls do
       if d.isImplementationDetail then continue
       let ty ← instantiateMVars d.type
       if xs.contains d.fvarId || (ty.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome then
-        g ← (try g.clear d.fvarId catch _ => pure g)
+        let g' ← (try g.clear d.fvarId catch _ => pure g)
+        if g' != g && !xs.contains d.fvarId && (← isProp ty) then dropped := dropped + 1
+        g := g'
     replaceMainGoal [g]
+    return dropped
+
+/-- `generalizeAtoms` after every premise is introduced: a premise that
+reads the state becomes a hypothesis the clearing can drop. -/
+def generalizeState : TacticM Nat := do
+  evalTactic (← `(tactic| intros))
+  generalizeAtoms
 
 /-- The constants an exported goal may not mention. -/
 def stateConsts : List Lean.Name :=
@@ -235,24 +276,37 @@ Fails where a state read is left. -/
 syntax (name := solExport) "sol_export" : tactic
 /-- `sol_export`, keeping whatever could be exported where a state read is left. -/
 syntax (name := solExportPartial) "sol_export_partial" : tactic
+/-- `sol_export` with every hypothesis reverted: the leaf as one closed
+statement over plain values, for `exact` with a theorem proved on its own
+(`sol_export?` prints it). -/
+syntax (name := solExportRevert) "sol_export_revert" : tactic
+/-- `sol_export_revert`, the closed statement printed as a theorem to paste:
+its proof is then checked in a declaration of its own. -/
+syntax (name := solExportShow) "sol_export?" : tactic
+
+/-- `sol_plain`: an exported goal split into its conjuncts under every
+premise, each closed by `omega` or `grind`.  Fails where one is left. -/
+macro "sol_plain" : tactic => `(tactic| (
+  repeat' (first | intro _ | apply And.intro)
+  all_goals first | omega | grind))
 
 namespace LeafExport
 open Lean Meta Elab Tactic
 
-/-- The evaluation, as `algo_leaf` runs it. -/
+/-- The evaluation: the leaf read in every typed state and evaluated
+(`sol_close_eval`), each write named with its landed value and frame, the
+landed states opened (`sol_close_landed`).  The
+closer's later naming passes (`sol_close_facts`, `sol_close_reads`) are not
+run: the export instantiates the frames itself, and on a leaf of two or
+more writes those passes alone exceed a declaration's heartbeats. -/
 def evaluate : TacticM Unit := do
   let t ← whnfR (← instantiateMVars (← getMainTarget))
   if t.isAppOf ``Proves then evalTactic (← `(tactic| sol_leaf_keep))
   let t ← instantiateMVars (← getMainTarget)
   if t.isAppOf ``Fml.Valid then
     evalTactic (← `(tactic| (sol_close_unwrap_th; intro σ; sol_close_eval)))
-  evalTactic (← `(tactic| (
-    all_goals try sol_close_facts
-    all_goals try sol_close_reads
-    all_goals try sol_close_landed
-    all_goals try (intros; sol_close_reads_all)
-    all_goals try (subst_vars; sol_close_reads_all)
-    all_goals try intros)))
+  -- the landed states as binders (`CloseS.landedAll_def`), then introduced
+  evalTactic (← `(tactic| all_goals (try sol_close_landed); all_goals try intros))
 
 /-- Landed writes as equations, reads named. -/
 def nameReads : TacticM Unit := withMainContext do
@@ -349,6 +403,10 @@ def valueRanges : TacticM Unit := withMainContext do
       let acc :=
         if x.isAppOfArity ``Subtype.val 3 && !x.hasLooseBVars &&
             (x.find? fun y => y.isFVar && xs.contains y.fvarId!).isSome then
+          if acc.contains x.appArg! then acc else acc.push x.appArg!
+        -- a value built in the leaf: its range proof is a premise (a checked
+        -- operation that did not revert) the dropped write would take along
+        else if x.isAppOfArity ``Subtype.mk 4 && !x.hasLooseBVars then
           if acc.contains x then acc else acc.push x
         else acc
       match x with
@@ -359,19 +417,60 @@ def valueRanges : TacticM Unit := withMainContext do
       | _ => acc
     seen := go e seen
   let mut g ← getMainGoal
-  for x in seen do
-    let v := x.appArg!
+  for v in seen do
     for lem in [``uint_range, ``int_range] do
       try
         let pf ← mkAppM lem #[v]
-        let (_, g') ← (← g.assert `hrange (← inferType pf) pf).intro1P
+        -- `⟨v, h⟩.val` read as `v`
+        let ty := (← instantiateMVars (← inferType pf)).replace fun x =>
+          if x.isAppOfArity ``Subtype.val 3 && x.appArg!.isAppOfArity ``Subtype.mk 4 then
+            some (x.appArg!.getArg! 2)
+          else none
+        let (_, g') ← (← g.assert `hrange ty pf).intro1P
         g := g'
       catch _ => pure ()
   replaceMainGoal [g]
 
-def run (strict : Bool) : TacticM Unit := do
+/-- The exported goal tidied, by `clear` only: a hypothesis stated twice
+once, and a variable the goal does not mention, with the facts about it
+alone, dropped. -/
+def tidy : TacticM Unit := withMainContext do
+  let mut g ← getMainGoal
+  -- duplicates
+  let mut seen : Array Expr := #[]
+  for d in (← getLCtx) do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ← isProp ty do continue
+    if seen.contains ty then g ← (try g.clear d.fvarId catch _ => pure g)
+    else seen := seen.push ty
+  replaceMainGoal [g]
+  -- unused variables
+  withMainContext do
+    let mut g ← getMainGoal
+    let target ← instantiateMVars (← getMainTarget)
+    let decls := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+    let data ← decls.filterM fun d => return !(← isProp d.type)
+    for x in data do
+      if (target.find? (· == x.toExpr)).isSome then continue
+      let uses := decls.filter fun d => d.fvarId != x.fvarId && (d.type.find? (· == x.toExpr)).isSome
+      let alone := uses.all fun d =>
+        !(data.any fun y => y.fvarId != x.fvarId && (d.type.find? (· == y.toExpr)).isSome)
+      unless alone do continue
+      let s ← saveState
+      try
+        for d in uses.reverse do g ← g.clear d.fvarId
+        g ← g.clear x.fvarId
+      catch _ =>
+        s.restore; g ← getMainGoal
+    replaceMainGoal [g]
+
+/-- The export; the number of hypotheses that read the state and were
+dropped (each one a fact the exported goal no longer has). -/
+def run (strict : Bool) : TacticM Nat := do
   let saved ← saveState
   let mut out := #[]
+  let mut dropped := 0
   for g in ← getGoals do
     setGoals [g]
     evaluate
@@ -380,16 +479,64 @@ def run (strict : Bool) : TacticM Unit := do
       nameReads
       instantiateFrames
       valueRanges
-      generalizeState
+      unless ← getBoolOption `sol_export.debug do
+        dropped := dropped + (← generalizeState)
+      if (← residual).isNone then tidy
       if strict then
         if let some msg ← residual then
           saved.restore
           throwError "sol_export: {msg}"
       out := out ++ (← getGoals)
   setGoals out.toList
+  return dropped
 
-@[tactic solExport] def evalSolExport : Tactic := fun _ => run true
-@[tactic solExportPartial] def evalSolExportPartial : Tactic := fun _ => run false
+/-- Every hypothesis reverted, in order, each first given a name that
+parses (`n`, `n_1`, …; `h`, `h_1`, … for a fact). -/
+def revertAll : TacticM Unit := withMainContext do
+  let mut g ← getMainGoal
+  let mut used : Array Lean.Name := #[]
+  let mut fvars := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let base := if ← isProp d.type then `h else d.userName.eraseMacroScopes
+    let base := if base.isAnonymous then `x else base
+    let mut n := base
+    let mut i := 1
+    while used.contains n do
+      n := base.appendAfter s!"_{i}"; i := i + 1
+    used := used.push n
+    g ← g.rename d.fvarId n
+    fvars := fvars.push d.fvarId
+  let (_, g') ← g.revert fvars (preserveOrder := true)
+  replaceMainGoal [g']
+
+/-- A closed statement as a theorem header: one binder per line. -/
+def showStatement (t : Expr) : MetaM MessageData :=
+  forallTelescope t fun xs body => do
+    let mut bs := #[]
+    for x in xs do
+      let d ← x.fvarId!.getDecl
+      bs := bs.push s!"    ({d.userName} : {(← ppExpr d.type).pretty 100 6})"
+    return m!"theorem _\n{"\n".intercalate bs.toList} :\n    {(← ppExpr body).pretty 100 4} := by\n  grind"
+
+
+@[tactic solExport] def evalSolExport : Tactic := fun _ => discard <| run true
+@[tactic solExportRevert] def evalSolExportRevert : Tactic := fun _ => do
+  discard <| run true
+  for g in ← getGoals do
+    setGoals [g]; revertAll
+@[tactic solExportShow] def evalSolExportShow : Tactic := fun stx => do
+  discard <| run true
+  let mut out := #[]
+  let mut gs := #[]
+  for g in ← getGoals do
+    setGoals [g]; revertAll
+    let g ← getMainGoal
+    out := out.push (← g.withContext do showStatement (← instantiateMVars (← g.getType)))
+    gs := gs.push g
+  setGoals gs.toList
+  logInfoAt stx (MessageData.joinSep out.toList "\n\n")
+@[tactic solExportPartial] def evalSolExportPartial : Tactic := fun _ => discard <| run false
 
 end LeafExport
 end Solidity
