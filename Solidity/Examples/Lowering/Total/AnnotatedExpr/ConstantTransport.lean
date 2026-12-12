@@ -1132,6 +1132,13 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
       (if reverse then Source.evalArgsRev G F n slots.toR plan known
        else Source.evalArgs G F n slots.toR plan known) :=
   annotateSlots_eval_inherit _ G F n plan known reverse
+/-- The inferred arithmetic tuple retains the full Source action at zero and positive fuel alike. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let slots := Source.TypedSlots.cons (tupleSubHead Γ) (tupleFailureTail Γ)
+    (Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))).eval G F n plan known =
+      Source.evalE G F n (.tuple slots.toR) plan known :=
+  annotateSlots_tuple_eval_inherit _ G F n plan known
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
