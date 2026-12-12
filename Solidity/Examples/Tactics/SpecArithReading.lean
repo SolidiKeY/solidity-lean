@@ -339,8 +339,11 @@ theorem average_unbounded_holds :
 
 /-- `requires a >= 0 && b >= 0; ensures success -> r == a + b;
 ensures !success -> r == 0; function tryAdd(uint256 a, uint256 b) …`: proved
-under Lean's checked reading. Under SolKey's it holds too, since `success` is
-`a + b < 2²⁵⁶`: the clause reads `a + b` only where it does not overflow. -/
+under Lean's checked reading, where `success` is `a + b < 2²⁵⁶` and the
+clause reads `a + b` only where it does not overflow. SolKey's reading agrees
+for another reason: its body is unbounded, so `success` always holds and
+`r = a + b` (`tryAdd_unbounded_holds`). An overflow does not by itself make
+the readings differ. -/
 theorem tryAdd_checked_valid : ⊢ spec!{ tryAdd } :=
   Benchmark.SolkeyOz.OZMath.spec_tryAdd
 
