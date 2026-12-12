@@ -9,7 +9,7 @@ that claims one of its taclets has a shape derived from its `dl{ … }` line. -/
 namespace Solidity.TacletShapes
 
 /-- The parsed shapes are the checkpoint's taclets (`storageMemoryTaclets`), in order. -/
-example : keyShapes.map (·.1) = Goals.storageMemoryTaclets := by decide +kernel
+example : List.map (·.1) keyShapes = Goals.storageMemoryTaclets := by decide +kernel
 
 /-- Every row that claims a checkpoint taclet has a derived shape. -/
 example : rows.all (fun r => !r.2.taclets.any Goals.storageMemoryTaclets.contains ||
