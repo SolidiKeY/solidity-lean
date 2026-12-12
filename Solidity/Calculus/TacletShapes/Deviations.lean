@@ -43,7 +43,50 @@ def storageMemoryDeviations : List Deviation := [
       emits the `\\replacewith` itself, and the rule, stated by hand, finds it as a \
       block (`Calculus/PortedMemory.lean`)" } ]
 
+/-- A rule whose path checks its own bounds (`PTerm.at`, `Storage.checkIndex`,
+the memory read and write): solkey's `inBounds`/`outOfBounds` split is that
+check, which reverts, `docs/lean-key-rule-map.md`. -/
+def bounds (rule : Lean.Name) (taclets : List KeyTaclet) : Deviation :=
+  { rule, taclets, edits := [.boundsCheck]
+    reason := "the path's own bounds check reverts out of range; solkey's \
+      inBounds/outOfBounds split is that check (docs/lean-key-rule-map.md)" }
+
+/-- The array accesses whose bounds check is the path's own. -/
+def boundsDeviations : List Deviation := [
+  bounds `Solidity.Taclet.storageIndexReadArrayFind [.storageIndexReadArrayFind],
+  bounds `Solidity.Taclet.storageIndexReadArrayStoreRoot [.storageIndexReadArrayStoreRoot],
+  bounds `Solidity.Taclet.storageIndexWriteArraySave [.storageIndexWriteArraySave],
+  bounds `Solidity.Taclet.storageIndexWriteArrayCopySource [.storageIndexWriteArrayCopySource],
+  bounds `Solidity.Taclet.storageIndexReadArrayBindLocalRoot [.storageIndexReadArrayBindLocalRoot],
+  bounds `Solidity.Taclet.storageIndexReadArrayBindLocalRootMappingElement [
+    .storageIndexReadArrayBindLocalRootMappingElement],
+  bounds `Solidity.Taclet.storageIndexArrayDelete [.storageIndexArrayDelete],
+  bounds `Solidity.Taclet.storageIndexArrayOpAssign [.storageIndexArrayAddAssign,
+    .storageIndexArraySubAssign, .storageIndexArrayMulAssign, .storageIndexArrayDivAssign,
+    .storageIndexArrayModAssign],
+  bounds `Solidity.Taclet.memoryIndexArrayOpAssign [.memoryIndexArrayAddAssign,
+    .memoryIndexArraySubAssign, .memoryIndexArrayMulAssign, .memoryIndexArrayDivAssign,
+    .memoryIndexArrayModAssign],
+  bounds `Solidity.Taclet.storageIndexIncrement [.storageIndexArrayPreincrement,
+    .storageIndexArrayPredecrement, .storageIndexArrayPostincrement,
+    .storageIndexArrayPostdecrement],
+  bounds `Solidity.Taclet.memoryIndexArrayIncrement [.memoryIndexArrayPreincrement,
+    .memoryIndexArrayPredecrement, .memoryIndexArrayPostincrement, .memoryIndexArrayPostdecrement],
+  bounds `Solidity.Taclet.storageIndexIncrementAssignment [
+    .storageIndexArrayPreincrementAssignment, .storageIndexArrayPredecrementAssignment,
+    .storageIndexArrayPostincrementAssignment, .storageIndexArrayPostdecrementAssignment],
+  bounds `Solidity.Taclet.memoryIndexArrayIncrementAssignment [
+    .memoryIndexArrayPreincrementAssignment, .memoryIndexArrayPredecrementAssignment,
+    .memoryIndexArrayPostincrementAssignment, .memoryIndexArrayPostdecrementAssignment],
+  bounds `Solidity.Taclet.memoryIndexReadArrayValue [.memoryIndexReadArrayValue],
+  bounds `Solidity.Taclet.memoryIndexReadArrayMemory [.memoryIndexReadArrayMemory],
+  bounds `Solidity.Taclet.memoryIndexWriteArray [.memoryIndexWriteArray],
+  bounds `Solidity.Taclet.memoryIndexWriteCopy [.memoryIndexWriteArray],
+  bounds `Solidity.Taclet.memoryIndexDeletePrimitive [.memoryIndexDeletePrimitive],
+  bounds `Solidity.Taclet.memoryIndexDeleteReference [.memoryIndexDeleteReference],
+  bounds `Solidity.Taclet.memoryToStorageIndexArrayCopyRoot [.memoryToStorageIndexArrayCopyRoot] ]
+
 /-- The declared deviations. -/
-def deviations : List Deviation := storageMemoryDeviations
+def deviations : List Deviation := storageMemoryDeviations ++ boundsDeviations
 
 end Solidity.TacletShapes

@@ -25,8 +25,8 @@ What the reading fixes, each a convention of the notation and not of one rule:
   after one is dropped; the call parts print as `fc`, `fbs`, `ic`
   (`callVars`); a memory local is `Path[memory,simple]`;
 * the postcondition is the schema variable `post`; a local a `\replacewith`
-  declares is a fresh variable (`["\\new", x]`), its declared type the
-  anonymous type variable `T`;
+  declares is a fresh variable (`["\\new", x]`), its declared type, concrete
+  (`bool`) or not, the anonymous type variable `T`;
 * a binder's sort is read off its Lean type and its side conditions
   (`sortOf`): a hole a read lands in is an `Expression`; a type with no solkey
   sort is `lean:` and its head.
@@ -43,7 +43,8 @@ open Lean Meta Elab Command
 /-! ## Tokens -/
 
 private def subscript? (c : Char) : Option Char :=
-  if '₀' ≤ c ∧ c ≤ '₉' then some (Char.ofNat (c.toNat - '₀'.toNat + '0'.toNat)) else none
+  if '₀' ≤ c ∧ c ≤ '₉' then some (Char.ofNat (c.toNat - '₀'.toNat + '0'.toNat))
+  else none
 
 private def identChar (c : Char) : Bool :=
   c.isAlphanum || c == '_' || c == '\'' || (subscript? c).isSome
@@ -114,9 +115,6 @@ def goalsOf (premise : List String) : List Goal :=
 
 /-! ## Declared locals -/
 
-private def primTypes : List String :=
-  ["bool", "uint", "int", "address", "uint256", "int256", "bytes32"]
-
 private def isName (t : String) : Bool :=
   match t.toList with
   | c :: _ => c.isAlpha || c == '_'
@@ -131,7 +129,8 @@ where
   go (start : Bool) : List String → List (String × String) × List String
     | [] => ([], [])
     | a :: rest =>
-      let ty := if primTypes.contains a then a else "T"
+      -- a declared type is typing, not shape: `T` as solkey's `\program Type`
+      let ty := "T"
       let decl? : Option (String × String × List String) :=
         if !(start && isName a) then none else
         match rest with
@@ -327,7 +326,8 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
     let stmts := (vars.filter fun (_, k) => statementSorts.contains k).map (·.1)
     let trim := dropStatementSemis stmts
     return { modality, find := trim find
-             goals := goals.map fun g => { g with replacewith := trim g.replacewith, add := trim g.add }
+             goals := goals.map fun g =>
+               { g with replacewith := trim g.replacewith, add := trim g.add }
              varconds := fresh.map fun (x, _) => ["\\new", x]
              schemaVars := vars ++ fresh }
 

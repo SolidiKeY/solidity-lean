@@ -33,9 +33,20 @@ inductive Edit where
   | dropVarcond (item : List String)
   /-- The `\find`'s modal operator is `m`. -/
   | modality (m : String)
-  /-- The flag (`\sameUpdateLevel`) is dropped. -/
+  /-- The flag is dropped. -/
   | dropFlag (flag : String)
+  /-- The goals `"inBounds": 0 <= i & i < len -> p` and `"outOfBounds": … -> ⟨[ revert(); ]⟩`
+  are the one goal `p`: the Lean path checks its own bounds and reverts. -/
+  | boundsCheck
   deriving DecidableEq, Repr
+
+/-- The tokens after the first `->` outside parentheses. -/
+def afterImplication : Nat → List String → List String
+  | _, [] => []
+  | 0, "->" :: rest => rest
+  | d, "(" :: rest => afterImplication (d + 1) rest
+  | d, ")" :: rest => afterImplication (d - 1) rest
+  | d, _ :: rest => afterImplication d rest
 
 /-- The edit applied. -/
 def Edit.apply (e : Edit) (s : Shape) : Shape :=
@@ -58,6 +69,14 @@ def Edit.apply (e : Edit) (s : Shape) : Shape :=
   | .dropVarcond item => { s with varconds := s.varconds.filter (· != item) }
   | .modality m => { s with modality := m }
   | .dropFlag flag => { s with flags := s.flags.filter (· != flag) }
+  | .boundsCheck =>
+    match s.goals with
+    | [g, o] =>
+      if g.label == "inBounds" && o.label == "outOfBounds" then
+        { s with
+          goals := [{ g with label := "", replacewith := afterImplication 0 g.replacewith }] }
+      else s
+    | _ => s
 
 /-- A declared difference between the Lean rule `rule` and each of `taclets`. -/
 structure Deviation where

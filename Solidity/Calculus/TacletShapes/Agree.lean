@@ -22,7 +22,11 @@ schema variables with the same sorts, in any order.
 solkey's `\program Type` schema variables are the anonymous `T` (a Lean rule's
 types are indices, not variables), and `\newTypeOf(x, e)` says only that `x`
 is new (`["\\new", x]`): that it has `e`'s type is the typing of the Lean
-rule's declaration.
+rule's declaration.  A `\varcond` that only says a sort is the Lean rule's
+typing (`sortVarconds`), and a rule rewrites the succedent, so a leading
+`==>` is dropped.  Every premise is read under the context's updates, so
+`\sameUpdateLevel` says nothing more; memory has no mappings, so an indexed
+memory path is an array.
 -/
 
 namespace Solidity.TacletShapes
@@ -35,18 +39,29 @@ def Shape.typeVars (s : Shape) : List String :=
 def expressionSorts : List String :=
   ["\\program Expression", "\\program SimpleExpression", "\\program NonSimpleExpression"]
 
+/-- The `\varcond`s that only say a sort (`\hasFieldSort(fld, \sort(alphaPrim))`):
+the typed syntax states them as typing (a schema variable's Lean type),
+which `solkeycheck` compares with the `.key` text. -/
+def sortVarconds : List String :=
+  ["\\hasSort", "\\hasFieldSort", "\\hasElementSort", "\\hasMemoryFieldSort",
+    "\\hasMemoryElementSort"]
+
 /-- A taclet's shape in the rule notation's conventions. -/
 def Shape.normKey (s : Shape) : Shape :=
   let tys := s.typeVars
-  let anon (ts : List String) := ts.map fun t => if tys.contains t then "T" else t
+  -- a rule rewrites the succedent: the sequent arrow before it says nothing
+  let succ (ts : List String) := match ts with | "==>" :: rest => rest | _ => ts
+  let anon (ts : List String) := succ (ts.map fun t => if tys.contains t then "T" else t)
   { s with
     find := anon s.find
     goals := s.goals.map fun g => { g with replacewith := anon g.replacewith, add := anon g.add }
     varconds := s.varconds.filterMap fun v =>
       match v with
       | ["\\newTypeOf", x, _] => if tys.contains x then none else some ["\\new", x]
-      | v => some v
-    schemaVars := s.schemaVars.filter (·.2 != "\\program Type") }
+      | v => if v.head?.any sortVarconds.contains then none else some v
+    schemaVars := s.schemaVars.filter (·.2 != "\\program Type")
+    -- every premise is read under the context's updates (`Hyps.upd`): the level is the find's
+    flags := s.flags.filter (· != "\\sameUpdateLevel") }
 
 /-- `,reference` dropped from a sort, structurally (the kernel evaluates it). -/
 def dropReference : List Char → List Char
@@ -75,8 +90,13 @@ def Shape.canonical (s : Shape) : Shape :=
   -- `reference` in its sort says nothing more
   let selected := (s.find.zip (s.find.drop 1)).filterMap fun (a, b) =>
     if b == "." || b == "[" then some a else none
+  -- memory has no mappings: an indexed memory path is an array
+  let indexed := (s.find.zip (s.find.drop 1)).filterMap fun (a, b) =>
+    if b == "[" then some a else none
   let implied (x k : String) : String :=
-    if selected.contains x then String.mk (dropReference k.toList) else k
+    let k := if selected.contains x then String.mk (dropReference k.toList) else k
+    if indexed.contains x && k == "\\program Path[memory,simple]" then
+      "\\program Path[memory,simple,array]" else k
   { s with
     find := re s.find
     goals := s.goals.map fun g =>
@@ -94,6 +114,66 @@ def Shape.agrees (a b : Shape) : Bool :=
   a.modality == b.modality && a.find == b.find && a.goals == b.goals && a.flags == b.flags &&
     sameElems a.varconds b.varconds && sameElems a.schemaVars b.schemaVars
 
+/-! ## A merged row at one of its taclets
+
+A row whose rule has an operator schema variable (`⊕`, `⊖`, `⊕⊕`) claims one
+taclet per operator (`RuleShapes.operatorOrder`); at a taclet the rule is read
+with the variable instantiated at that taclet's operator, in solkey's
+spelling.  That is the rule's own instance, not a deviation. -/
+
+/-- The operator of the row `c` at its taclet `t`. -/
+def operatorAt (c : Lean.Name) (t : KeyTaclet) : Option Lean.Name := do
+  let ops ← RuleShapes.operatorOrder.lookup c
+  let .merged ts ← RuleShapes.tacletOrigins.lookup c | none
+  ((ts.zip ops).find? (·.1 == t)).map (·.2)
+
+/-- solkey's spelling of an operator. -/
+def operatorToken (op : Lean.Name) : Option String :=
+  [(``BinOp.add, "+"), (``BinOp.sub, "-"), (``BinOp.mul, "*"), (``BinOp.pow, "**"),
+    (``BinOp.div, "/"), (``BinOp.mod, "%"), (``BinOp.lt, "<"), (``BinOp.gt, ">"),
+    (``BinOp.le, "<="), (``BinOp.ge, ">="), (``BinOp.eqB, "=="), (``BinOp.neB, "!="),
+    (``BinOp.and, "&&"), (``BinOp.or, "||"), (``BinOp.band, "&"), (``BinOp.shl, "<<"),
+    (``BinOp.shr, ">>"), (``UnOp.neg, "-"), (``UnOp.not, "!"),
+    (``IncDec.preInc, "++"), (``IncDec.postInc, "++"),
+    (``IncDec.preDec, "--"), (``IncDec.postDec, "--")].lookup op
+
+/-- Where a statement or an expression a prefix operator stands before begins. -/
+def operandStart : List String := ["⟨[", ";", "=", ":=", "||", "{", "("]
+
+/-- `o` put before the operand that ends the reversed tokens `acc`. -/
+def prefixOp (o : String) : List String → List String
+  | [] => [o]
+  | t :: rest => if operandStart.contains t then o :: t :: rest else t :: prefixOp o rest
+
+/-- Tokens with the operator schema variables at the operator `op`, the
+output reversed onto `acc`: `⊕ =` is the compound assignment `+=`,
+`l ⊕ ⊕` the increment `++l` or `l++`, `±` the increment's arithmetic. -/
+def instOpRev (op : Lean.Name) (o : String) : List String → List String → List String
+  | acc, "⊕" :: "=" :: rest => instOpRev op o ((o ++ "=") :: acc) rest
+  | acc, "⊕" :: "⊕" :: rest =>
+    if op == ``IncDec.preInc || op == ``IncDec.preDec then instOpRev op o (prefixOp o acc) rest
+    else instOpRev op o (o :: acc) rest
+  | acc, "±" :: rest => instOpRev op o ((if o == "++" then "+" else "-") :: acc) rest
+  | acc, "⊕" :: rest => instOpRev op o (o :: acc) rest
+  | acc, "⊖" :: rest => instOpRev op o (o :: acc) rest
+  | acc, t :: rest => instOpRev op o (t :: acc) rest
+  | acc, [] => acc
+
+/-- Tokens with the operator schema variables at the operator `op`. -/
+def instOp (op : Lean.Name) (o : String) (ts : List String) : List String :=
+  (instOpRev op o [] ts).reverse
+
+/-- The rule `r`'s shape at its taclet `t`. -/
+def leanShapeAt? (r : Lean.Name) (t : KeyTaclet) : Option Shape := do
+  let l ← leanShape? r
+  match operatorAt r t >>= fun op => (operatorToken op).map (op, ·) with
+  | some (op, o) =>
+    let f := instOp op o
+    some { l with
+      find := f l.find
+      goals := l.goals.map fun g => { g with replacewith := f g.replacewith, add := f g.add } }
+  | none => some l
+
 /-- The taclet `t`'s shape as the rule `r` is declared to read it. -/
 def declaredShape (r : Lean.Name) (t : KeyTaclet) : Shape :=
   ((deviations.filter fun d => d.rule == r && d.taclets.contains t).foldl
@@ -102,14 +182,14 @@ def declaredShape (r : Lean.Name) (t : KeyTaclet) : Shape :=
 /-- **The Lean rule `r` has the shape of the taclet `t`**, up to the declared
 deviations. -/
 def agreesAt (r : Lean.Name) (t : KeyTaclet) : Bool :=
-  match leanShape? r with
+  match leanShapeAt? r t with
   | some l => (declaredShape r t).agrees l.canonical
   | none => false
 
 /-- How the rule `r` differs from the taclet `t` after the declared deviations:
 one line per component, empty when they agree. -/
 def disagreement (r : Lean.Name) (t : KeyTaclet) : List String :=
-  match leanShape? r with
+  match leanShapeAt? r t with
   | none => ["no shape"]
   | some l =>
     let l := l.canonical
@@ -119,11 +199,11 @@ def disagreement (r : Lean.Name) (t : KeyTaclet) : List String :=
       if differs then [s!"{name}: key {key} | lean {lean}"] else []
     part "modality" (k.modality != l.modality) k.modality l.modality ++
     part "find" (k.find != l.find) (" ".intercalate k.find) (" ".intercalate l.find) ++
+    let goal (g : Goal) : String :=
+      s!"{g.label}: {" ".intercalate g.replacewith} \\add {" ".intercalate g.add} \
+        \\addprogvars {g.progvars}"
     part "goals" (k.goals != l.goals)
-      (" ;; ".intercalate (k.goals.map fun g =>
-        s!"{g.label}: {" ".intercalate g.replacewith} \\add {" ".intercalate g.add} \\addprogvars {g.progvars}"))
-      (" ;; ".intercalate (l.goals.map fun g =>
-        s!"{g.label}: {" ".intercalate g.replacewith} \\add {" ".intercalate g.add} \\addprogvars {g.progvars}")) ++
+      (" ;; ".intercalate (k.goals.map goal)) (" ;; ".intercalate (l.goals.map goal)) ++
     part "varconds" (!sameElems k.varconds l.varconds)
       (toString (only k.varconds l.varconds)) (toString (only l.varconds k.varconds)) ++
     part "schemaVars" (!sameElems k.schemaVars l.schemaVars)
