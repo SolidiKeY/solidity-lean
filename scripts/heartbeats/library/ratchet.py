@@ -24,11 +24,17 @@ given through a copy of lakefile.toml; they change neither a build hash nor the
 way (a pinned `maxHeartbeats` proof can, since kernel checking now counts) is
 built as the plain gate builds it and gets no record. Each module Lean
 compiles writes DIR/records/<Module>.tsv: `first line, last line, raw heartbeats,
-kind and name` per command. Records are also kept under the hash of the `.olean`
-(beside Lake's artifact cache, or $HEARTBEATS_STORE), so a module that a later
-build takes from the cache still has its count. A target with no record at all
-(built earlier without this step) is compiled once more with `lake lean`,
-without outputs; that is the only cost over the build.
+kind and name` per command, and DIR/records/<Module>.inputs.json: what the count
+depends on (the module's `.olean` hash, the name and `.olean` hash of every module it
+imports directly or not, LEAN_GITHASH, the observer and the options). Records are
+also kept beside Lake's artifact cache (or in $HEARTBEATS_STORE) under a fingerprint
+of those inputs, so a module that a later build takes from the cache still has its
+count. A kept record is reused only for the same inputs: the same `.olean` built
+against other imports is another record (H10183: a record kept by the `.olean` hash
+alone let a gate compare a count taken under another import closure). A target with
+no record for its inputs is compiled once more with `lake lean`, without outputs,
+and a record kept under other inputs is named on stderr, never compared; that
+compile is the only cost over the build. `check` says where each record came from.
 
 `check` fails when a module exceeds its baseline by more than the tolerance
 (GATE_HEARTBEATS_TOLERANCE percent, default TOLERANCE) and by more than FLOOR
@@ -58,6 +64,50 @@ def lake_env():
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
+HEADER_IMPORT = re.compile(r"(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(\S+)\s*$")
+
+
+def header_imports(text):
+    """The modules a Lean header imports; stops at the first line after the header."""
+    out, comment = [], False
+    for line in text.splitlines():
+        s = line.strip()
+        if comment:
+            comment = "-/" not in s
+            continue
+        if s.startswith(("/-!", "/--")):  # a doc comment is a command: the header has ended
+            break
+        if s.startswith("/-"):
+            comment = "-/" not in s[2:]
+            continue
+        if not s or s.startswith("--") or s in ("prelude", "module"):
+            continue
+        found = HEADER_IMPORT.match(s)
+        if not found:
+            break
+        out.append(found.group(1))
+    return out
+
+
+def import_closure(module, graph):
+    """Every module of this checkout that module imports, directly or not (memo in graph).
+    Toolchain modules (Init, Std, Lean, ...) have no file here; LEAN_GITHASH names them."""
+    seen, stack = set(), [module]
+    while stack:
+        current = stack.pop()
+        if current not in graph:
+            try:
+                graph[current] = header_imports((ROOT / source(current)).read_text())
+            except OSError:
+                graph[current] = []
+        for name in graph[current]:
+            if name not in seen and (ROOT / source(name)).is_file():
+                seen.add(name)
+                stack.append(name)
+    seen.discard(module)
+    return seen
+
+
 class Tools:
     """The toolchain, the compiled plugin and the record store."""
 
@@ -66,6 +116,8 @@ class Tools:
         self.lean = self.env["LEAN"]
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
+        self.graph = {}
+        self.others = None
         cache = os.environ.get("HEARTBEATS_STORE") or (
             os.path.join(self.env["LAKE_CACHE_DIR"], "heartbeats") if self.env.get("LAKE_CACHE_DIR")
             else str(ROOT / ".lake/build/heartbeats"))
@@ -80,9 +132,11 @@ class Tools:
                 subprocess.check_call([leanc, "-shared", "-DLEAN_EXPORTING", "-o", so, c])
                 os.replace(so, self.plugin)
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
+        # What a count depends on besides the source and the imports, without local paths.
+        self.options = weak_args() + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
 
-    def kept(self, modules):
-        """module -> where its record is kept, named after the hash of its current `.olean`."""
+    def oleans(self, modules):
+        """module -> content hash of its current `.olean` (Lake's cache names artifacts by it)."""
         out = {}
         for start in range(0, len(modules), 1000):
             part = modules[start:start + 1000]
@@ -94,9 +148,56 @@ class Tools:
             for module, path in zip(part, paths):
                 side = pathlib.Path(path + ".hash")
                 key = side.read_text().strip() if side.exists() else pathlib.Path(path).stem
-                if key.isdigit():  # a content hash: the cache names artifacts by it
-                    out[module] = self.store / f"{module}.{key}.tsv"
+                if key.isdigit():
+                    out[module] = key
         return out
+
+    def inputs(self, modules):
+        """module -> the inputs its count depends on: its own `.olean`, the name and `.olean`
+        of every module it imports (directly or not), the toolchain, the observer and the
+        options. Missing when one of those `.olean` hashes is unknown."""
+        closures = {m: import_closure(m, self.graph) for m in modules}
+        hashes = self.oleans(sorted(set(modules).union(*closures.values())))
+        out = {}
+        for module, closure in closures.items():
+            if module in hashes and closure <= hashes.keys():
+                out[module] = {"module": module, "olean": hashes[module],
+                               "imports": {m: hashes[m] for m in sorted(closure)},
+                               "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options}
+        return out
+
+    def kept(self, modules, records=None):
+        """module -> where its record is kept: named after a fingerprint of all its inputs, so a
+        record is reused only for the same module built against the same imports and options.
+        With records, also writes each module's inputs to records/<Module>.inputs.json."""
+        out = {}
+        for module, inputs in self.inputs(modules).items():
+            if records is not None:
+                write_inputs(pathlib.Path(records) / f"{module}.inputs.json", inputs)
+            out[module] = self.store / f"{module}.{fingerprint(inputs)}.tsv"
+        return out
+
+    def foreign(self, module, path):
+        """How many records of module the store keeps under inputs other than path's."""
+        if self.others is None:
+            self.others = {}
+            for entry in (os.listdir(self.store) if self.store.is_dir() else ()):
+                if entry.endswith(".tsv"):
+                    name = entry[:-4].rsplit(".", 1)[0]
+                    self.others.setdefault(name, set()).add(entry)
+        return len(self.others.get(module, set()) - {path.name})
+
+
+def weak_args():
+    return json.loads(re.search(r"(?m)^weakLeanArgs = (\[.*\])$", (ROOT / "lakefile.toml").read_text()).group(1))
+
+
+def fingerprint(inputs):
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:32]
+
+
+def write_inputs(path, inputs):
+    path.write_text(json.dumps(dict(inputs, fingerprint=fingerprint(inputs)), sort_keys=True, indent=1) + "\n")
 
 
 def source(module):
@@ -126,7 +227,7 @@ def build(directory, targets):
     directory = pathlib.Path(directory).resolve()
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
-    for stale in records.glob("*.tsv"):
+    for stale in [*records.glob("*.tsv"), *records.glob("*.inputs.json")]:
         stale.unlink()
     (directory / "targets").write_text("".join(t + "\n" for t in targets))
     try:
@@ -165,7 +266,7 @@ def build(directory, targets):
     (directory / "plain").write_text("".join(m + "\n" for m in sorted(plain)))
     if status == 0:
         fresh = sorted(record.stem for record in records.glob("*.tsv"))
-        for module, kept in tools.kept(fresh).items():
+        for module, kept in tools.kept(fresh, records).items():
             keep(records / f"{module}.tsv", kept)
     return status
 
@@ -196,8 +297,7 @@ def lake(args, env):
 
 def measure(tools, module, records):
     """Compile one built module again, without outputs, for its record."""
-    weak = json.loads(re.search(r"(?m)^weakLeanArgs = (\[.*\])$", (ROOT / "lakefile.toml").read_text()).group(1))
-    done = subprocess.run(["lake", "lean", source(module), "--", *weak, *tools.args], cwd=ROOT,
+    done = subprocess.run(["lake", "lean", source(module), "--", *weak_args(), *tools.args], cwd=ROOT,
                           env={**os.environ, "HEARTBEATS_DIR": str(records)},
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if done.returncode != 0:
@@ -205,8 +305,10 @@ def measure(tools, module, records):
     return (records / f"{module}.tsv").exists()
 
 
-def collect(directory, modules, fresh_only=False):
-    """module -> rows, from this build's records, else the kept ones, else a compile."""
+def collect(directory, modules, fresh_only=False, provenance=None):
+    """module -> rows, from this build's records, else the ones kept for the same inputs,
+    else a compile. provenance, when given, gets module -> fresh, kept or compiled."""
+    provenance = {} if provenance is None else provenance
     directory = pathlib.Path(directory)
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
@@ -215,22 +317,36 @@ def collect(directory, modules, fresh_only=False):
                and (ROOT / source(m)).is_file()]
     if missing and not fresh_only:
         tools = Tools()
-        kept = tools.kept(missing)
+        kept = tools.kept(missing, records)
         compile_ = []
         for module in missing:
             if module in kept and read_record(kept[module]) is not None:
                 shutil.copyfile(kept[module], records / f"{module}.tsv")
+                provenance[module] = "kept"
             else:
                 compile_.append(module)
+                other = tools.foreign(module, kept[module]) if module in kept else 0
+                if other:  # never a delta against a count taken under other inputs
+                    print(f"heartbeats: {module}: {other} kept record(s) measured under other imports or "
+                          "options, not used; compiling", file=sys.stderr)
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
+            # `lake lean` reads imports from .lake/build, where Lake leaves no copy of what it
+            # fetched from its artifact cache; place them (never overwrites, H91).
+            subprocess.run([sys.executable, str(ROOT / "scripts/ci/restore-lake-artifacts.py"), str(ROOT)],
+                           cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             # one at a time, as the gate builds; HEARTBEATS_JOBS=N for a full `write`
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
+                    if ok:
+                        provenance[module] = "compiled"
                     if ok and module in kept:
                         keep(records / f"{module}.tsv", kept[module])
     out = {m: read_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
-    return {m: rows for m, rows in out.items() if rows is not None}
+    out = {m: rows for m, rows in out.items() if rows is not None}
+    for module in out:
+        provenance.setdefault(module, "fresh")
+    return out
 
 
 def library_modules():
@@ -276,8 +392,9 @@ def check(directory):
     tolerance = float(os.environ.get("GATE_HEARTBEATS_TOLERANCE") or TOLERANCE)
     targets_file = pathlib.Path(directory) / "targets"
     targets = targets_file.read_text().split() if targets_file.exists() else []
+    provenance = {}
     try:
-        rows = collect(directory, targets)
+        rows = collect(directory, targets, provenance=provenance)
     except (OSError, subprocess.CalledProcessError, KeyError) as error:
         print(f"heartbeats: cannot record ({error})")
         return 1
@@ -305,7 +422,10 @@ def check(directory):
             print(f"FAIL {label}: {value:.0f} > {old} (+{100 * (value - old) / max(old, 1):.1f}%, tolerance {tolerance:g}%)")
         elif added is None and value < old * (1 - tolerance / 100) and old - value > FLOOR:
             print(f"decrease {module}: {value:.0f} < {old}")
-    print(f"heartbeats: {len(rows)} of {len(targets)} target(s) compared, {fails} over baseline")
+    sources = {kind: sum(1 for m in rows if provenance.get(m) == kind) for kind in ("fresh", "kept", "compiled")}
+    print(f"heartbeats: {len(rows)} of {len(targets)} target(s) compared, {fails} over baseline "
+          f"(records: {sources['fresh']} from this build, {sources['kept']} kept for the same inputs, "
+          f"{sources['compiled']} compiled now; inputs in records/*.inputs.json)")
     return 1 if fails else 0
 
 
