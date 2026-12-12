@@ -69,7 +69,7 @@ where
       else if identChar c then
         let word := (c :: cs).takeWhile identChar
         go ((c :: cs).drop word.length) (String.mk (word.map fun c => (subscript? c).getD c) :: acc)
-      else match operators.find? (·.toList.isPrefixOf (c :: cs)) with
+      else match List.find? (·.toList.isPrefixOf (c :: cs)) operators with
         | some op => go ((c :: cs).drop op.length) (op :: acc)
         | none => go cs (c.toString :: acc)
 
@@ -97,8 +97,8 @@ def splitTop (sep : String) (ts : List String) : List (List String) :=
     fun (parts, cur, depth) t =>
       if t == sep && depth == 0 then (cur.reverse :: parts, [], depth)
       else
-        let depth := if opens.contains t then depth + 1
-          else if closes.contains t then depth - 1 else depth
+        let depth := if List.contains opens t then depth + 1
+          else if List.contains closes t then depth - 1 else depth
         (parts, t :: cur, depth)
   (last.reverse :: parts).reverse
 
@@ -297,7 +297,7 @@ def lineOf (e : Expr) : MetaM (List String × List String) := do
 def ruleShape (n : Lean.Name) : MetaM Shape := do
   let info ← getConstInfo n
   forallTelescope info.type fun xs concl => do
-    unless families.any concl.isAppOf do throwError "{n} is not a rule"
+    unless List.any families concl.isAppOf do throwError "{n} is not a rule"
     let m ← whnfR (concl.getArg! 2)
     let modality := if m.isConstOf ``Modality.box then "#box"
       else if m.isConstOf ``Modality.diamond then "#diamond" else "#mod"
@@ -323,7 +323,7 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
     for (x, sort) in callVars do
       if tokens.contains x && !vars.any (·.1 == x) then vars := vars ++ [(x, sort)]
     let fresh := fresh.eraseDups.filter fun (x, _) => !vars.any (·.1 == x)
-    let stmts := (vars.filter fun (_, k) => statementSorts.contains k).map (·.1)
+    let stmts := (vars.filter fun (_, k) => List.contains statementSorts k).map (·.1)
     let trim := dropStatementSemis stmts
     return { modality, find := trim find
              goals := goals.map fun g =>
@@ -341,11 +341,14 @@ instance : Quote Shape where
   quote s := Syntax.mkCApp ``Shape.mk #[quote s.modality, quote s.find, quote s.varconds,
     quote s.goals, quote s.schemaVars, quote s.flags]
 
-private unsafe def evalNamesImpl (e : Expr) : MetaM (List Lean.Name) :=
-  evalExpr (List Lean.Name) (mkApp (mkConst ``List [levelZero]) (mkConst ``Lean.Name)) e
-
-@[implemented_by evalNamesImpl]
-private opaque evalNames (e : Expr) : MetaM (List Lean.Name)
+/-- The elements of a term of type `List Lean.Name`, by reduction (`whnf` and
+`Lean.Meta.reduceEval`), with no evaluator. -/
+partial def reduceNames (e : Expr) : MetaM (List Lean.Name) := do
+  let e ← whnf e
+  if e.isAppOfArity ``List.nil 1 then return []
+  if e.isAppOfArity ``List.cons 3 then
+    return (← reduceEval (e.getArg! 1)) :: (← reduceNames (e.getArg! 2))
+  throwError "not a list of names: {e}"
 
 /-- `#derive_lean_shapes d := names` defines `d : List (Lean.Name × Shape)`,
 the shape of each constructor in the list `names` (a `List Lean.Name`,
@@ -355,7 +358,7 @@ elab "#derive_lean_shapes " d:ident " := " tbl:term : command => do
     let ty := mkApp (mkConst ``List [levelZero]) (mkConst ``Lean.Name)
     let e ← Term.elabTermEnsuringType tbl ty
     Term.synthesizeSyntheticMVarsNoPostponing
-    let names ← evalNames (← instantiateMVars e)
+    let names ← reduceNames (← instantiateMVars e)
     return (names, ← names.mapM fun n => do
       try ruleShape n catch ex => throwError "{n}: {ex.toMessageData}")
   let rows ← (names.zip shapes).toArray.mapM fun (n, s) =>

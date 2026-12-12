@@ -21,6 +21,11 @@ example : KeyTaclet.all.all (fun t =>
 each edit changes the compared shape, and the pair disagrees without it. -/
 example : TacletShapes.deviations.all TacletShapes.Deviation.needed = true := by decide +kernel
 
+-- The goal is open: the pairs that still disagree, and how, are
+-- `TacletShapes.disagreements` (233 of 371 at this writing).  A ratchet,
+-- evaluated, not proved: a change that makes one more pair disagree fails here.
+#guard TacletShapes.disagreements.length ≤ 233
+
 /-- **First checkpoint**: the storage and memory taclets of the verifier finish
 line (`storageMemoryTaclets`) agree with every rule that claims them, up to the
 declared deviations (`TacletShapes.deviations`; theirs are

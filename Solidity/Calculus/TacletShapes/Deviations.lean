@@ -83,7 +83,6 @@ def boundsDeviations : List Deviation := [
   bounds `Solidity.Taclet.memoryIndexWriteArray [.memoryIndexWriteArray],
   bounds `Solidity.Taclet.memoryIndexWriteCopy [.memoryIndexWriteArray],
   bounds `Solidity.Taclet.memoryIndexDeletePrimitive [.memoryIndexDeletePrimitive],
-  bounds `Solidity.Taclet.memoryIndexDeleteReference [.memoryIndexDeleteReference],
   bounds `Solidity.Taclet.memoryToStorageIndexArrayCopyRoot [.memoryToStorageIndexArrayCopyRoot] ]
 
 /-- The declared deviations. -/

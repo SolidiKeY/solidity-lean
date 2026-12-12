@@ -51,14 +51,15 @@ def Shape.normKey (s : Shape) : Shape :=
   let tys := s.typeVars
   -- a rule rewrites the succedent: the sequent arrow before it says nothing
   let succ (ts : List String) := match ts with | "==>" :: rest => rest | _ => ts
-  let anon (ts : List String) := succ (ts.map fun t => if tys.contains t then "T" else t)
+  let anon (ts : List String) := ts.map fun t => if List.contains tys t then "T" else t
   { s with
-    find := anon s.find
-    goals := s.goals.map fun g => { g with replacewith := anon g.replacewith, add := anon g.add }
+    find := succ (anon s.find)
+    goals := s.goals.map fun g =>
+      { g with replacewith := succ (anon g.replacewith), add := anon g.add }
     varconds := s.varconds.filterMap fun v =>
       match v with
       | ["\\newTypeOf", x, _] => if tys.contains x then none else some ["\\new", x]
-      | v => if v.head?.any sortVarconds.contains then none else some v
+      | v => if v.head?.any (List.contains sortVarconds) then none else some v
     schemaVars := s.schemaVars.filter (·.2 != "\\program Type")
     -- every premise is read under the context's updates (`Hyps.upd`): the level is the find's
     flags := s.flags.filter (· != "\\sameUpdateLevel") }
@@ -114,7 +115,7 @@ def Shape.canonical (s : Shape) : Shape :=
       { g with replacewith := re g.replacewith, add := re g.add, progvars := re g.progvars }
     varconds := s.varconds.map re
     schemaVars := s.schemaVars.map fun (x, k) =>
-      (ren x, implied x (if expressionSorts.contains k then k ++ "[primitive]" else k)) }
+      (ren x, implied x (if List.contains expressionSorts k then k ++ "[primitive]" else k)) }
 
 /-- The same elements, each as often, in any order. -/
 def sameElems {α : Type} [BEq α] (a b : List α) : Bool :=
@@ -154,7 +155,7 @@ def operandStart : List String := ["⟨[", ";", "=", ":=", "||", "{", "("]
 /-- `o` put before the operand that ends the reversed tokens `acc`. -/
 def prefixOp (o : String) : List String → List String
   | [] => [o]
-  | t :: rest => if operandStart.contains t then o :: t :: rest else t :: prefixOp o rest
+  | t :: rest => if List.contains operandStart t then o :: t :: rest else t :: prefixOp o rest
 
 /-- Tokens with the operator schema variables at the operator `op`, the
 output reversed onto `acc`: `⊕ =` is the compound assignment `+=`,
@@ -187,7 +188,7 @@ def leanShapeAt? (r : Lean.Name) (t : KeyTaclet) : Option Shape := do
 
 /-- The taclet `t`'s shape as the rule `r` is declared to read it. -/
 def declaredShape (r : Lean.Name) (t : KeyTaclet) : Shape :=
-  ((deviations.filter fun d => d.rule == r && d.taclets.contains t).foldl
+  ((List.filter (fun d => d.rule == r && d.taclets.contains t) deviations).foldl
     (fun s d => d.edits.foldl (fun s e => e.apply s) s) (keyShape t).normKey).canonical
 
 /-- **The Lean rule `r` has the shape of the taclet `t`**, up to the declared
