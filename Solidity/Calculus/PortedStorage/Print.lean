@@ -4,11 +4,9 @@ import Solidity.Calculus.DelabRules
 /-!
 # Printing the ported storage rules
 
-`PortedStorage.StorageTaclet C k m F p` at schema variables prints as the solkey line
-it was written as, `dl{ ⟨[ s; ]⟩ ⇝ p }`, the variables under their own names
-and the call as `fc`, without the judgement or the discard's side conditions.
-A rule at concrete parts is left to the default printer.
--/
+`PortedStorage.StorageTaclet C k m F p` at schema variables prints as the solkey line it was written
+as, `dl{ ⟨[ s; ]⟩ ⇝ p }`, the variables under their own names and the call as `fc`, without the
+judgement or the discard's side conditions. A rule at concrete parts is left to the default printer. -/
 
 namespace Solidity
 namespace PortedStorage
@@ -21,9 +19,8 @@ def schemaName? (e : Expr) : MetaM (Option String) := do
   if e.isFVar then return some (← e.fvarId!.getUserName).eraseMacroScopes.toString
   return none
 
-/-- The find and the premise of a rule, as text, where its form's parts are
-schema variables and its premise is the form's own (`prog` over the same
-parts). -/
+/-- The find and the premise of a rule, as text, where its form's parts are schema variables and its
+premise is the form's own (`prog` over the same parts). -/
 def ruleText? (F p : Expr) : MetaM (Option (String × String)) := do
   let F := (← instantiateMVars F).consumeMData
   let p := (← instantiateMVars p).consumeMData
