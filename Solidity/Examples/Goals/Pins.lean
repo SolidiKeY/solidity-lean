@@ -313,6 +313,7 @@ run_cmd withoutModifyingEnv do
   let trees ← resolve `Solidity.GoalPins.QueryState.trees
   let types ← resolve `Solidity.GoalPins.QueryState.types
   let count ← resolve `Solidity.GoalPins.QueryState.typeCount
+  let leafEq ← resolve `Solidity.GoalPins.inferenceLeaf_eq
   -- Replace only reserved parsed identifiers with the verified private helpers above.
   let replacements : Array (Lean.Name × Ident) := #[
     (`inferenceFixtureStateType, stateType),
@@ -324,7 +325,8 @@ run_cmd withoutModifyingEnv do
     (`inferenceFixtureInfer, infer),
     (`inferenceFixtureTrees, trees),
     (`inferenceFixtureTypes, types),
-    (`inferenceFixtureCount, count)]
+    (`inferenceFixtureCount, count),
+    (`inferenceFixtureLeafEq, leafEq)]
   let elaborate (source : String) : CommandElabM Unit := do
     let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
     let parsed ← parsed.replaceM fun node => do
@@ -351,6 +353,7 @@ run_cmd withoutModifyingEnv do
     dsimp only [inferenceFixtureCurrent, rememberBefore, StateT.run, getThe, MonadStateOf.get,
       MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
       Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
+    rw [inferenceFixtureLeafEq]
     by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
       ((erase task.expression).isBVar || (erase task.expression).isSort ||
         (erase task.expression).isLit)) = true

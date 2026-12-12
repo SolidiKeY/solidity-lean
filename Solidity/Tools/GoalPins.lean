@@ -671,10 +671,14 @@ private structure QueryState (env : Environment) where
   trees : Cache env := {}
   types : InferCache env := {}
   typeCount : Nat := 0
+private theorem inferenceLeaf_eq (e : Expr) :
+    (let x := e.consumeMData; x.isBVar || x.isSort || x.isLit) =
+      (let x := erase e; x.isBVar || x.isSort || x.isLit) := by
+  induction e <;> first | rfl | assumption
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) { r : Except Error Expr // inferred env task = r } := do
   let state ← get
-  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then
+  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := task.expression.consumeMData; e.isBVar || e.isSort || e.isLit)) then
     return inferenceOracle env state.types task
   let input := (task.locals, erase task.expression)
   let key := close input.1 input.2
