@@ -27,6 +27,7 @@ import {createHash} from 'node:crypto';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MANIFEST = resolve(ROOT, 'scripts/oracle-ratchet/manifest.json');
+const TRIAGE = resolve(ROOT, 'scripts/oracle-ratchet/triage.json');
 const PARTS = ['findings', 'fuzz', 'upstream'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const require = (p, m) => {if (!p) throw Error(m);};
@@ -53,12 +54,38 @@ export function fuzzRow(id, actual) {
   return {id, observed: 'blocked', reason: String(actual.reason ?? actual.status).slice(0, 500)};
 }
 
+/** Fingerprint of an upstream mismatch: per source evaluation mode, its status, reason and
+ * the model's observations (failed flag, values, revert and return bytes per call). The
+ * expected side is the fixture's, fixed by the snapshot. A changed wrong value, or a revert
+ * in place of a return, at the same first failing call is therefore a changed outcome. */
+export function upstreamOutcome(row) {
+  const variants = (row.variants ?? []).map(v => [v.pipeline, v.status, v.reason, v.observed ?? null])
+    .sort((a, b) => String(a[0]) < String(b[0]) ? -1 : 1);
+  return sha(JSON.stringify([row.reason, variants])).slice(0, 16);
+}
+
 /** Map a solidity-upstream.mjs result row (working/broken/blocked) to a run row. */
 export function upstreamRow(id, row) {
   if (row?.status === 'working' && row.stage === 'lean-runtime') return {id, observed: 'agree'};
-  if (row?.status === 'broken') return {id, observed: 'mismatch', outcome: sha(String(row.reason)).slice(0, 16),
+  if (row?.status === 'broken') return {id, observed: 'mismatch', outcome: upstreamOutcome(row),
     reason: String(row.reason).slice(0, 500)};
   return {id, observed: 'blocked', reason: String(row?.reason ?? 'no result').slice(0, 500)};
+}
+
+/** Committed finding fixtures (tracked files only). */
+export function trackedFindings(root = ROOT) {
+  return execFileSync('git', ['ls-files', 'scripts/differential/findings/'], {cwd: root, encoding: 'utf8'})
+    .split('\n').filter(p => p.endsWith('.json'));
+}
+
+/** A reviewed duplicate from triage.json: accepted only when the named fixture is committed
+ * and its saved outcome equals the observed one. */
+export function triaged(id, row, findingOutcomes, triage = json(TRIAGE)) {
+  const entry = triage.duplicates?.[id];
+  if (!entry) return undefined;
+  require(findingOutcomes.has(entry.finding), `${id}: triage names an uncommitted fixture ${entry.finding}`);
+  require(findingOutcomes.get(entry.finding) === row.outcome, `${id}: outcome differs from its triaged fixture ${entry.finding}`);
+  return entry.finding;
 }
 
 export function workingList(config = DEFAULT_CONFIG.upstream, root = ROOT) {
@@ -67,10 +94,12 @@ export function workingList(config = DEFAULT_CONFIG.upstream, root = ROOT) {
     r.path.startsWith(config.prefix)).map(r => r.path).sort();
 }
 
-/** The manifest a run would pin: agreements and mismatches; blocked rows are not oracle cases. */
+/** The manifest a run would pin: agreements and mismatches; blocked rows are not oracle cases.
+ * Every mismatch needs a finding: `findingOf` returns undefined for an untriaged one, and the
+ * caller refuses to record such a baseline. */
 export function pinsFrom(rows, findingOf = () => undefined) {
   return rows.filter(r => r.observed !== 'blocked').map(r => r.observed === 'agree' ? {id: r.id, pin: 'agree'} :
-    {id: r.id, pin: 'known-mismatch', finding: findingOf(r) ?? r.id.replace(/^[a-z]+:/, ''), outcome: r.outcome})
+    {id: r.id, pin: 'known-mismatch', finding: findingOf(r), outcome: r.outcome})
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
@@ -131,7 +160,7 @@ async function findingRows(compile, work) {
   return rows.map(r => fuzzRow('finding:' + r.path.split('/').at(-1), r.actual));
 }
 
-async function fuzzRows(compile, work, config, findingPrograms) {
+async function fuzzRows(compile, work, config, findingPrograms, findingOutcomes) {
   const {evaluateFuzzBatch} = await import('../differential/run.mjs');
   const {generate} = await import('../differential/generate.mjs');
   const rows = [], findingOf = {};
@@ -144,7 +173,10 @@ async function fuzzRows(compile, work, config, findingPrograms) {
         // The program hash is part of the id: a generator change is a missing case, never a silent swap.
         const id = `fuzz:${family}:${config.seed}:${record.index}:${sha(record.program).slice(0, 12)}`;
         const row = fuzzRow(id, results[i]);
-        if (row.observed === 'mismatch' && findingPrograms.has(record.program)) findingOf[id] = findingPrograms.get(record.program);
+        if (row.observed === 'mismatch') {
+          const fixture = findingPrograms.get(record.program) ?? triaged(id, row, findingOutcomes);
+          if (fixture) findingOf[id] = fixture;
+        }
         rows.push(row);
       }
       console.log(JSON.stringify({part: 'fuzz', family, completed: Math.min(first + 16, records.length), of: records.length}));
@@ -195,18 +227,23 @@ export async function main(args) {
   const {compiler} = await import('../evm-reference/generated.mjs');
   const compile = compiler(o.compiler);
   const work = join(o.out, 'work'); mkdirSync(work);
-  const rows = [], findingOf = {}, findingPrograms = new Map();
-  for (const path of execFileSync('git', ['ls-files', 'scripts/differential/findings/'], {cwd: ROOT, encoding: 'utf8'}).split('\n').filter(Boolean))
-    findingPrograms.set(json(resolve(ROOT, path)).program, path.split('/').at(-1));
+  const rows = [], findingOf = {}, findingPrograms = new Map(), findingOutcomes = new Map();
+  for (const path of trackedFindings()) {
+    const saved = json(resolve(ROOT, path)), name = path.split('/').at(-1);
+    findingPrograms.set(saved.program, name);
+    findingOutcomes.set(name, outcome(saved));
+  }
   if (o.parts.includes('findings')) {
     for (const r of await findingRows(compile, work)) { rows.push(r); findingOf[r.id] = r.id.slice('finding:'.length); }
     console.log(JSON.stringify({part: 'findings', completed: rows.length}));
   }
   if (o.parts.includes('fuzz')) {
-    const fuzz = await fuzzRows(compile, work, config.fuzz, findingPrograms);
+    const fuzz = await fuzzRows(compile, work, config.fuzz, findingPrograms, findingOutcomes);
     rows.push(...fuzz.rows); Object.assign(findingOf, fuzz.findingOf);
   }
-  if (o.parts.includes('upstream')) rows.push(...await upstreamRows(o.compiler, o.out, config.upstream, o.jobs));
+  if (o.parts.includes('upstream')) for (const r of await upstreamRows(o.compiler, o.out, config.upstream, o.jobs)) {
+    rows.push(r); findingOf[r.id] = r.id; // the solc test authors' fixture is the finding
+  }
   const runPath = join(o.out, 'run.json');
   save(runPath, {schema: 1, parts: o.parts, compilerSha256: sha(readFileSync(o.compiler)),
     revision: execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim(), rows});
@@ -232,6 +269,10 @@ export async function main(args) {
       return 1;
     }
   }
+  const untriaged = rows.filter(r => r.observed === 'mismatch' && !findingOf[r.id]);
+  for (const r of untriaged) console.error(`oracle-ratchet: ${r.id}: mismatch with no committed finding fixture; ` +
+    'commit one under scripts/differential/findings/ or record a reviewed duplicate in scripts/oracle-ratchet/triage.json');
+  if (untriaged.length) return 1;
   const pins = pinsFrom(rows, r => findingOf[r.id]);
   const proposed = join(o.out, 'manifest-proposed.json');
   save(proposed, {cases: pins});
