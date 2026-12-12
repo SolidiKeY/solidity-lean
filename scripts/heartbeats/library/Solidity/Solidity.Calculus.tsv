@@ -378,6 +378,11 @@ Symex	21767
 SymexFragment	77954
 SyntaxSize	11736
 Taclet	711540
+TacletShapes.Checkpoint	3020
+TacletShapes.Derive	20168
+TacletShapes.Key	20
+TacletShapes.Lean	45858
+TacletShapes.Shape	3234
 TacticSyntax	715
 TailMode	1191
 TargetProfile	1408
