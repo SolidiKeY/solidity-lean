@@ -351,7 +351,6 @@ import Solidity.Examples.ElabTotal.HoistViewCongruence
 import Solidity.Examples.ElabTotal.HoistWriteCongruence
 import Solidity.Examples.ElabTotal.KernelAssembly
 import Solidity.Examples.ElabTotal.KnotEdges
-import Solidity.Examples.ElabTotal.KnotEdgesV2
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
 import Solidity.Examples.ElabTotal.KnotLaws.Names

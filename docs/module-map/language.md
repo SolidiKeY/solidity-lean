@@ -245,7 +245,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
-| `Examples/ElabTotal/KnotEdgesV2.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/Stmts.lean` | [et1-elab-stmts-total.md](language.d/et1-elab-stmts-total.md) |  |
 | `Examples/ElabTotal/Context.lean` | [et2-context.md](language.d/et2-context.md) |  |
 | `Examples/ElabTotal/Lower.lean` | [et2-lower.md](language.d/et2-lower.md) |  |

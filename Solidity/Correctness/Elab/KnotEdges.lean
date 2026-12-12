@@ -90,7 +90,8 @@ theorem bytesStmt_narrow_stmtHeight_fresh [FreshNames]
     (bytes : bytesStmt C Γb s = .ok mid)
     (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out) :
     ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 := by
-  apply ElabV3.bytesStmt_narrow_stmtHeight_fresh <;> assumption
+  exact bytesStmt_narrow_stmtHeight_of_byteHeight C Γb Γn unc s mid out bytes narrow
+    (bytesPure_weighted_height_fresh C Γb)
 
 /-- The same statement-height bound for the default fresh-name spelling. -/
 theorem bytesStmt_narrow_stmtHeight (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
