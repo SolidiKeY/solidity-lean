@@ -110,12 +110,14 @@ def snapshot():
     return files
 
 
-CHUNK = 32
+# Parts of at most 24 entries: the entries look alike once their strings are blanked,
+# so every 30-line window keeps a distinct `def partN` line (scripts/hygiene/quality.py).
+CHUNK = 24
 
 
 def render(files):
     # One string literal per file; a list literal nests one level per element, so the
-    # entries go in parts of at most CHUNK that `List.flatten` joins.
+    # entries go in short parts that `List.flatten` joins.
     entries = [f"⟨{lean_string(path)}, excerpts {lean_string(chr(10).join(lines))}⟩"
                for path, lines in files if lines]
     parts = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)]
