@@ -137,19 +137,24 @@ test('all eight SolcVerify inputs retain their complete compiler operation inven
   }
 });
 
-// Refused originals stay in the denominator; no guessed or dummy workload is
-// admitted just to make the family look complete.
-test('published SolcVerify fragment accounts for one positive row and seven precise refusals', () => {
+// Parameterless originals stay in the denominator; no guessed or dummy
+// workload is admitted just to make the family look complete. Originals with
+// an argument-taking operation have a published direct-forwarding caller whose
+// binding refusal is pinned by workloads.test.cjs (recordedRefusals).
+const callers = ['OldExpr', 'Storage', 'StructMapping'];
+test('published SolcVerify fragment accounts for one positive row, three refused callers and four parameterless refusals', () => {
   const discovery = W.discoverWorkloads(repository);
   const fragment = JSON.parse(fs.readFileSync(path.join(perf, 'workload-corpus/SolcVerify.json'), 'utf8'));
   assert.equal(fragment.schemaVersion, 1);
   assert.equal(fragment.family, 'SolcVerify');
-  assert.deepEqual(fragment.workloads.map(row => row.input), [prefix + 'Simple.lean']);
+  assert.deepEqual(fragment.workloads.map(row => row.input), ['Simple', ...callers].map(name => prefix + name + '.lean'));
   assert.deepEqual(discovery.rows.filter(row => row.input.startsWith(prefix)), fragment.workloads);
-  assert.deepEqual(fs.readdirSync(__dirname).filter(name => name.endsWith('.sol')).sort(), ['Simple.sol']);
-  const refused = [...parameterless, ...Object.keys(ledgerReasons)].sort();
-  assert.equal(refused.length, 7);
-  assert.deepEqual([...refused, 'Simple'].sort(), Object.keys(operations).sort());
+  assert.deepEqual(fs.readdirSync(__dirname).filter(name => name.endsWith('.sol')).sort(), ['Simple.sol', ...callers.map(name => name + 'Caller.sol')].sort());
+  assert.deepEqual(Object.keys(ledgerReasons).sort(), callers);
+  const refused = [...parameterless].sort();
+  assert.equal(refused.length, 4);
+  assert.deepEqual([...refused, ...callers, 'Simple'].sort(), Object.keys(operations).sort());
+  for (const name of callers) assert.equal(W.selectWorkloads(discovery, prefix + name + '.lean').length, 1);
   for (const name of refused) {
     const input = prefix + name + '.lean';
     assert.throws(() => W.selectWorkloads(discovery, input), error => {
@@ -168,7 +173,7 @@ test('published SolcVerify fragment accounts for one positive row and seven prec
     assert.deepEqual(error.missing, missing);
     assert.deepEqual(error.missing.filter(entry => entry.input.startsWith(prefix)),
       discovery.baseline.inputs.filter(entry => entry.input.startsWith(prefix) &&
-        entry.input !== prefix + 'Simple.lean')
+        !['Simple', ...callers].some(name => entry.input === prefix + name + '.lean'))
         .map(entry => ({input: entry.input, reason: 'no preparatory workload'})));
     return true;
   });
@@ -177,7 +182,8 @@ test('published SolcVerify fragment accounts for one positive row and seven prec
 });
 
 
-// Negative candidates are private test inputs, never new published workloads.
+// Negative candidates are private test inputs. Each runs against the fragment
+// without the published caller for its original, so every operation is tried.
 // Zero-argument operations have a real scenario() call but cannot truthfully
 // supply the v1 scenarioParameter link. No dummy argument is published; a
 // private dummy-parameter candidate only records that binding refuses it.
@@ -197,6 +203,9 @@ test('exact candidates exercise public discovery, selection and binding boundari
   const catalogFile = path.join(localPerf, 'workload-manifest.json');
   const fragment = JSON.parse(fs.readFileSync(fragmentFile));
   const catalog = JSON.parse(fs.readFileSync(catalogFile));
+  for (const row of fragment.workloads.filter(row => row.input !== prefix + 'Simple.lean'))
+    fs.rmSync(path.join(root, 'vscode/test/editor-workloads', row.workload.source.path));
+  fragment.workloads = fragment.workloads.filter(row => row.input === prefix + 'Simple.lean');
   // An unrelated baseline corruption must stop every family's refusal
   // selection before it can masquerade as an ordinary missing-workload row.
   const other = baseline.inputs.find(entry => entry.fixture && !entry.input.startsWith(prefix));

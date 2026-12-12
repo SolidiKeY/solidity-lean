@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/FrontendValidation.lean:Solidity.Frontend.validators_exercised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

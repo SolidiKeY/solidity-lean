@@ -9,10 +9,12 @@ These tables are the prose companion of `Calculus/RuleShapes.lean`, which
 checks the correspondence: `tacletOrigins` gives every constructor a typed
 `KeyOrigin` (`.taclet t` or `.merged [t₁, …]`; a missing or misspelled row
 fails the build), `unclaimedTaclets` excuses the rest with a reason,
-`callbackOrigins` does the same for `CallbackTaclet`, and `taclets_partitioned`
+`callbackOrigins` does the same for `CallbackTaclet`, `storageOrigins` for
+`PortedStorage.StorageTaclet`, `memoryOrigins` for `PortedMemoryTaclet`, and
+`taclets_partitioned`
 says every taclet is claimed, architecturally excused, or a pending migration
-gap, in exactly one category (`claimedTaclets_count = 342`,
-`unclaimedTaclets_count = 35`, 0 pending). The pending-name list is empty;
+gap, in exactly one category (`claimedTaclets_count = 354`,
+`unclaimedTaclets_count = 23`, 0 pending). The pending-name list is empty;
 semantic and source-support gaps, including effectful call-receiver operands,
 remain tracked in `docs/solkey-migration.md`.
 The existing `LeanTaclet` layer (`leanTaclets`) has, among others, the rules
@@ -230,7 +232,7 @@ controls use the same identity/index distinction as `memoryRules.key`'s
 | `memoryIndexWriteMemRefCaptureAllComplexRecv` | same | find same | `… mv[ie] = mpath`: a memory path is a source as it stands |
 | `memoryIndexWriteCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = e ⇝ T se = e; T ie = nse; mv[ie] = se`: KeY rebinds the receiver (`T memory mv' = mv`); the receiver is already a simple memory local, typed by its position, so the rebinding would only rename it: left out to keep the rule text and its fresh names (a deviation in shape) |
 | `memoryIndexWriteMemRefCaptureAllNonSimpleIndex` | same | find same | `mv[nse] = mpath ⇝ T ie = nse; mv[ie] = mpath` |
-| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult` | — | unclaimed | KeY captures a memory reference into an alias before using it as a source; here a memory path is a source as it stands (`mpath`), so `memoryFieldWriteCopy` writes it in one step. A value read is captured by the value-RHS rules below |
+| `memoryFieldWriteCaptureSrc`, `memoryIndexWriteMemRefRhsCapture`, `memoryFieldRead_unfold_rightSndResult`, `memoryIndexRead_unfold_rightSndResult`, `memoryIndexWriteStorageRefRhsCapture` | `PortedMemoryTaclet.*` (below) | ported | `Stmt.step` does not fire them (a memory path is a source as it stands, `mpath`, so `memoryFieldWriteCopy` writes it in one step; a value read is captured by the value-RHS rules below); they are claimed by `PortedMemoryTaclet`, [Ported memory taclets](#ported-memory-taclets) |
 
 ## Memory delete
 
@@ -370,6 +372,34 @@ receiver kind, Lean does not.
 | — | `LeanTaclet.ifElseJoinSequence` | Lean only | A successful `Upd.ifJoin? se.lower thenStm elseStm = some (.inr body)` captures the simple condition once in a fresh Boolean local (`fse k`), then executes the typed block of ordered guarded local writes. Later writes read earlier writes; right-hand sides are not substituted into one another. The block introduces no additional locals, and the capture drops its snapshot before the caller continuation. Selected failures and evaluation order are preserved by `LocalWrites.captured_drop_runSt` and `LocalWrites.joinPlan_sound` (`Calculus/Sound/JoinSequence.lean`); `iteStep_sound` (`Calculus/SoundControl.lean`) assembles that soundness and `LeanTaclet.ifElseJoinSequence.toStep` (`Calculus/Taclet.lean`) certifies the exact dispatcher shape. The singleton `.inl` path, existing canonical AND/OR boundaries and split-on-`none` behavior retain the one-rule strategy. |
 | `ifTrue`, `ifFalse`, `ifElseTrue`, `ifElseFalse`, `ifElseNegated` | — | unclaimed | `concrete_solidity` strategy shortcuts. A literal is simple, so `ifElseSplit` applies (one goal assumes `true = false`); `!se` is not simple, so `ifElseUnfold` captures it. The table has no strategy |
 
+## Ported storage taclets
+
+Constructors of `PortedStorage.StorageTaclet` (`Calculus/PortedStorage.lean`), a judgement over the statement forms the elaborator lowers (`Find`), sound by `StorageTaclet.sound`; claimed by `storageOrigins`.
+
+| KeY taclet | `Taclet` constructor | Status | Notes |
+| --- | --- | --- | --- |
+| `storageCopyAssignmentValue` | `PortedStorage.StorageTaclet.storageCopyAssignmentValue` | ported | `v = (sp = e);` ⇝ `pvType pv = e; sp = pv; v = pv;`; the elaborator's `hoist` |
+| `storagePopReferenceDiscard` | `PortedStorage.StorageTaclet.storagePopReferenceDiscard` | ported | `sp.pop;` ⇝ nothing, `sp` simple; under the diamond `sp` not a pointer (deviation); the importer's `discardedK` |
+| `storagePopReference_unfold_leftFstReceiver` | `PortedStorage.StorageTaclet.storagePopReference_unfold_leftFstReceiver` | ported | `nsp.pop;` ⇝ `aliasType storage sp = nsp; sp.pop;` |
+| `storagePopReference_unfold_leftCallReceiver` | `PortedStorage.StorageTaclet.storagePopReference_unfold_leftCallReceiver` | ported | `fc.pop;` ⇝ `aliasType storage sp = fc; sp.pop;` |
+| `storageFieldRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageFieldRead_unfold_rightCallReceiver` | ported | `lhs = fc.fld;` ⇝ `aliasType storage sp = fc; lhs = sp.fld;`; `lhs` an `SHole` |
+| `storageIndexRead_unfold_rightCallReceiver` | `PortedStorage.StorageTaclet.storageIndexRead_unfold_rightCallReceiver` | ported | `lhs = fc[ie];` ⇝ `aliasType storage sp = fc; lhs = sp[ie];`; `lhs` an `SHole` |
+| `storageLocalRootPush_unfold_leftCallReceiver` | `PortedStorage.StorageTaclet.storageLocalRootPush_unfold_leftCallReceiver` | ported | `lsv = fc.push();` ⇝ `aliasType storage sp = fc; lsv = sp.push();`; element with a default |
+
+## Ported memory taclets
+
+Constructors of `PortedMemoryTaclet` (`Calculus/PortedMemory.lean`), lines `Stmt.step` never fires, sound by `PortedMemoryTaclet.sound`; claimed by `memoryOrigins`. A read taclet is two constructors, since a storage target (`Stmt.assign`) and a memory target (`Stmt.assignMem`) are different statements.
+
+| KeY taclet | `Taclet` constructor | Status | Notes |
+| --- | --- | --- | --- |
+| `memoryFieldRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResult` | ported | `nlhs = mv.fld;` ⇝ `T se = mv.fld; nlhs = se;`, `nlhs` in storage; the fresh local is `se` (upstream `pv`) |
+| `memoryFieldRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResultMemory` | merged | the same, `nlhs` in memory (`mloc`) |
+| `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResult` | ported | `nlhs = mv[ie];` ⇝ `T se = mv[ie]; nlhs = se;`, `nlhs` in storage |
+| `memoryIndexRead_unfold_rightSndResult` | `PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResultMemory` | merged | the same, `nlhs` in memory (`mloc`) |
+| `memoryFieldWriteCaptureSrc` | `PortedMemoryTaclet.memoryFieldWriteCaptureSrc` | ported | `mv₁.fld = nmp;` ⇝ `T memory mv = nmp; mv₁.fld = mv;`; `nmp` not a memory local and bindable |
+| `memoryIndexWriteMemRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteMemRefRhsCapture` | ported | `mv₁[ie] = nmp;` ⇝ `T memory mv = nmp; mv₁[ie] = mv;`; `nmp` not a memory local and bindable |
+| `memoryIndexWriteStorageRefRhsCapture` | `PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture` | derived | stated by hand on the hoisted form: `{ T memory mv = src; mv₁[ie] = mv; }` ⇝ the pair in the open, `mv` popped; derived from `Taclet.blockEmpty`. `mv₁[ie] = src;` with `src` a storage reference is not a `Stmt`; the elaborator's `hoistAssignPartsWith` takes this step |
+
 ## Payments
 
 | KeY taclet | `Taclet` constructor | Status | Notes |
@@ -432,6 +462,7 @@ does not claim coverage of the wider upstream syntax.
 |---|---|---|---|
 | `useContract_g` (planned: one per specified function, behind `functionTreatment:contract`; not at the pin) | `useContract` (`Calculus/FunContract.lean`) | ⊢ rule | a derived theorem, sound from the typed run (`useContract_of_valid`, from `FunContract.ofValid`), not a `Taclet`. Goals "pre" `[ params := args ] requires` and "post" `[ params := args ] {old := storage ‖ oldNet := net} {havoc} ∀ T r. (ensures → [ res = r; ..ω ] φ)`, `{havoc}` for a `nonpayable` callee only (`Fml.anonC`; `pure`/`view` by `Prog.within`). Box only |
 | the obligation `requires -> [g(args)@C] ensures` (planned) | `FunContract.obligation` (the formula), `FunContract.ofValid` (a contract from its proof) | — | over the callee's block `T r; body`, the parameters free; `ensures ∧ typed(r)` (KeY's `inUInt(result)`) |
+| `SpecCompiler.visitAdd`, `visitMul` (`+`, `-`, `*` as KeY's on `int`; `/`, `%` as `div`, `mod`, `intHeader.key`, `intDiv.key`) | `Calculus/SurfaceSpec.lean` (a clause's arithmetic at its operands' Solidity type, checked) | deviation | SolKey reads a clause's arithmetic over unbounded KeY `int` (a `uint` parameter's quantifier range, `SpecCompiler.range`, is `>= 0` with no upper bound); Lean reads it as checked `uint256`/`int256` (but beside `net(a)`): an overflowing term halts, and a relation or an `==` with one halting side is false. Where no intermediate of a clause leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor; where one does, they can differ (the witnesses) or still agree (the control). They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Witnesses: OpenZeppelin's `ceilDiv` (`r * b >= a` at `a = 2²⁵⁶ - 1`, `b = 2`) and `average` (`r == (a + b) / 2` at `a = b = 2²⁵⁶ - 1`), refuted under Lean's reading and true under SolKey's; control `tryAdd`, proved here and true for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`, `docs/solc-alignment.md`). Not repaired: changing the reading is a semantic change |
 
 ## Update algebra (`updateRules.key`)
 

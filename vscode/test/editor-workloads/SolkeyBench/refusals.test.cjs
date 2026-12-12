@@ -3,8 +3,9 @@
 // refusal under the v1 workload contract. This pins each exact reason so a
 // later contract extension (ledger/mapping prestate, address labels,
 // parameterless operations) shows up here as a changed refusal rather than a
-// silent row. Caller sources live in this test, never as published .sol files,
-// because the catalog admits only registered workload sources.
+// silent row. The three direct-forwarding candidates are published as
+// registered callers (their binding refusals are also pinned by
+// workloads.test.cjs); parameterless originals have no caller row.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {pathToFileURL,fileURLToPath}=require('node:url');
@@ -43,14 +44,20 @@ const parameterless={
   WithdrawalContract:{'becomeRichest()':payable,'withdraw()':money('transfer')},
 };
 
-test('published catalog holds an empty SolkeyBench fragment and refuses all seven originals',()=>{
+test('published SolkeyBench fragment registers the three candidate callers; parameterless originals stay unmet',()=>{
   const fragment=JSON.parse(fs.readFileSync(path.join(perfDir,'workload-corpus/SolkeyBench.json'),'utf8'));
-  assert.deepEqual(fragment,{schemaVersion:1,family,workloads:[]});
+  assert.equal(fragment.family,family);assert.deepEqual(fragment.workloads.map(r=>r.input),candidates.map(c=>prefix+c.name+'.lean'));
   const d=W.discoverWorkloads();
+  assert.ok(d.catalog.fragments.some(e=>e.family===family),'SolkeyBench fragment registered');
   assert.deepEqual(d.baseline.inputs.filter(e=>e.input.startsWith(prefix)).map(e=>e.input).sort(),inputs.map(n=>prefix+n+'.lean'));
-  for(const name of inputs)assert.throws(()=>W.selectWorkloads(d,prefix+name+'.lean'),e=>{
+  assert.deepEqual([...candidates.map(c=>c.name),...Object.keys(parameterless)].sort(),inputs);
+  for(const c of candidates){
+    assert.equal(fs.readFileSync(path.join(__dirname,c.name+'Caller.sol'),'utf8'),c.text,c.name+' published caller text');
+    assert.equal(W.selectWorkloads(d,prefix+c.name+'.lean').length,1);
+  }
+  for(const name of Object.keys(parameterless))assert.throws(()=>W.selectWorkloads(d,prefix+name+'.lean'),e=>{
     assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,[{input:prefix+name+'.lean',reason:'no preparatory workload'}]);return true;});
-  assert.ok(!fs.readdirSync(__dirname).some(f=>f.endsWith('.sol')),'no unregistered SolkeyBench workload sources');
+  assert.deepEqual(fs.readdirSync(__dirname).filter(f=>f.endsWith('.sol')).sort(),candidates.map(c=>c.name+'Caller.sol').sort(),'only registered SolkeyBench workload sources');
 });
 
 function tree(t){
@@ -90,6 +97,8 @@ test('direct forwarding candidates pass checkRow but bindWorkload refuses each w
       scenario:{contract:c.contract+'Workload',signature:signature(fn[0]),definition:ref(fn[0]),call:ref(call[0])},
       originalCalleeRefs:[{contract:c.contract,signature:signature(original[0]),call:ref(operation[0]),definition:ref(original[0]),scenarioParameter:ref(fn[0].parameters.parameters[0]),argumentIndex:0}]});
   }
+  // The published rows are exactly these compiler-derived candidate rows.
+  assert.deepEqual(rows,JSON.parse(fs.readFileSync(path.join(perfDir,'workload-corpus',family+'.json'),'utf8')).workloads);
   const bytes=JSON.stringify({schemaVersion:1,family,workloads:rows});
   fs.writeFileSync(path.join(perf,'workload-corpus',family+'.json'),bytes);
   fs.writeFileSync(path.join(perf,'workload-manifest.json'),JSON.stringify({schemaVersion:1,corpusRevision:base.corpusRevision,fragments:[{family,path:'workload-corpus/'+family+'.json',sha256:sha256(bytes)}]}));
