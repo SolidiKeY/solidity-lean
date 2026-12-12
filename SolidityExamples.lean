@@ -431,6 +431,7 @@ import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
+import Solidity.Examples.Goals.AgentServerAgrees
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
