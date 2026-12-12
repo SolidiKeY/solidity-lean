@@ -609,3 +609,62 @@ run_cmd withoutModifyingEnv do
               | error err => simp only; rfl
               | ok after => simp only; exact ih _ _"
 end Solidity.Examples.Goals.Pins.ForestTransitionFixture
+
+/-! Sharing the erased input preserves the complete query result and cache state. -/
+namespace Solidity.Examples.Goals.Pins.PreparedCoreFixture
+run_cmd withoutModifyingEnv do
+  let resolve (name : Lean.Name) : CommandElabM Ident := do
+    let actual := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains actual do throwError "missing private helper {actual}"
+    pure (mkIdent actual)
+  let state ← resolve `Solidity.GoalPins.QueryState
+  let types ← resolve `Solidity.GoalPins.QueryState.types
+  let label ← resolve `Solidity.GoalPins.LabelMaker
+  let remember ← resolve `Solidity.GoalPins.rememberInference
+  let oracle ← resolve `Solidity.GoalPins.inferenceOracle
+  let core ← resolve `Solidity.GoalPins.stepWithInferenceCore
+  let current ← resolve `Solidity.GoalPins.queryStep
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`preparedCoreState, state), (`preparedCoreLabel, label),
+    (`preparedCoreRemember, remember), (`preparedCoreOracle, oracle),
+    (`preparedCoreCurrent, current), (`preparedCoreRun, core), (`preparedCoreTypes, types)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def coreBefore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
+    (mkLabel : preparedCoreLabel) (env : Environment) (fuel : Nat) (task : Task) :=
+    preparedCoreRun initial inferFn mkLabel env fuel task (erase task.expression)"
+  elaborate "def queryBefore (env : Environment) (fuel : Nat) (task : Task) :
+    StateM (preparedCoreState env)
+      { r : Except Error (Label × List Task) // step env fuel task = r } := do
+  match hr : raw task.params task.locals.length (erase task.expression) with
+  | .error _ => return ⟨step env fuel task, rfl⟩
+  | .ok source =>
+    let initial ← preparedCoreRemember env task
+    let state ← get
+    let oracle := fun t => (preparedCoreOracle env (preparedCoreTypes state) t).val
+    let mkLabel : preparedCoreLabel :=
+      fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
+        task.params.length :: task.locals.length :: numbers, source :: extras⟩
+    return ⟨coreBefore initial.val oracle mkLabel env fuel task, by
+      have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
+        funext tag names numbers extras
+        rw [label, hr]
+        rfl
+      have hOracle : oracle = inferred env :=
+        funext fun t => (preparedCoreOracle env (preparedCoreTypes state) t).property.symm
+      have hCore : step env fuel task = (do
+          let _ ← raw task.params task.locals.length (erase task.expression)
+          coreBefore (inferred env task) (inferred env)
+            (fun tag names numbers extras => label task tag names numbers extras) env fuel task) := rfl
+      rw [hCore, hr]
+      simp only [bind, Except.bind, ← initial.property, hOracle, hLabel]⟩"
+  elaborate "theorem query_exact (env : Environment) (fuel : Nat) (task : Task) :
+    preparedCoreCurrent env fuel task = queryBefore env fuel task := by rfl"
+end Solidity.Examples.Goals.Pins.PreparedCoreFixture
