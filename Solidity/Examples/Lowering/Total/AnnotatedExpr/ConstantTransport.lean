@@ -1081,6 +1081,15 @@ example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ) (rest : Source.Ty
     (annotateSlots (.cons first rest) ambient modes).at ([0, 0] ++ suffix) =
       (Expr.mk first.toR (modes 0)).at suffix :=
   Args.at_after (annotateSlots_head first rest ambient modes) suffix
+/-- A tuple helper path may cross conversions without changing an established raw placement. -/
+example {e E Δ τs σ ρ} {raw : Tree e} {parent : Expr E Δ σ} {child : Expr E Δ ρ}
+    (args : Decode.AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    ∃ placed : Placement raw (Expr.tuple checked args) child,
+      placed.path = 0 :: (path ++ inner.path) ∧ placed.rawPath = inner.rawPath ∧
+        (⟨placed.original, placed.tree⟩ : Σ original, Tree original) = ⟨inner.original, inner.tree⟩ := by
+  have paths := inner.liftTuple_paths args checked path found
+  exact ⟨inner.liftTuple args checked path found, paths.1, paths.2.1, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -449,6 +449,22 @@ theorem Placement.lift_paths {e E Δ τ σ ρ} {raw : Tree e}
     (inner : Placement raw parent child) :
     (Placement.lift outer inner).path = outer.path ++ inner.path ∧
       (Placement.lift outer inner).rawPath = inner.rawPath := ⟨rfl, rfl⟩
+/-- Lift an established component placement through a real tuple argument occurrence.
+The argument path includes every list helper and generated conversion actually traversed. -/
+def Placement.liftTuple {e E Δ τs σ ρ} {raw : Tree e}
+    {parent : AnnotatedExpr.Expr E Δ σ} {child : AnnotatedExpr.Expr E Δ ρ}
+    (args : AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    Placement raw (AnnotatedExpr.Expr.tuple checked args) child :=
+  inner.lift ⟨0 :: path, by exact found⟩
+/-- Tuple lifting extends only the resolved path and preserves the exact original raw subtree. -/
+theorem Placement.liftTuple_paths {e E Δ τs σ ρ} {raw : Tree e}
+    {parent : AnnotatedExpr.Expr E Δ σ} {child : AnnotatedExpr.Expr E Δ ρ}
+    (args : AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    (inner.liftTuple args checked path found).path = 0 :: (path ++ inner.path) ∧
+      (inner.liftTuple args checked path found).rawPath = inner.rawPath ∧
+      (inner.liftTuple args checked path found).tree = inner.tree := ⟨rfl, rfl, rfl⟩
 /-- Rebase through an actual raw prefix without adding a fictitious typed node.
 The queried subtree must be the exact original annotation, not merely the same syntax. -/
 def Placement.rebaseRaw {e e' E Δ τ σ} {raw : Tree e} {outer : Tree e'}
