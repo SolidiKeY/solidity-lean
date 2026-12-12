@@ -313,21 +313,42 @@ run_cmd withoutModifyingEnv do
   let trees ← resolve `Solidity.GoalPins.QueryState.trees
   let types ← resolve `Solidity.GoalPins.QueryState.types
   let count ← resolve `Solidity.GoalPins.QueryState.typeCount
-  elabCommand (← `(def rememberBefore (env : Environment) (task : Task) :
-      StateM (($stateType:ident) env) Unit := do
+  -- Replace only reserved parsed identifiers with the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`inferenceFixtureStateType, stateType),
+    (`inferenceFixtureEntryType, entryType),
+    (`inferenceFixtureEntryMk, entryMk),
+    (`inferenceFixtureStateMk, stateMk),
+    (`inferenceFixtureCurrent, current),
+    (`inferenceFixtureFind, find),
+    (`inferenceFixtureInfer, infer),
+    (`inferenceFixtureTrees, trees),
+    (`inferenceFixtureTypes, types),
+    (`inferenceFixtureCount, count)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def rememberBefore (env : Environment) (task : Task) :
+      StateM ((inferenceFixtureStateType) env) Unit := do
     let state ← get
-    if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+    if ((inferenceFixtureCount) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
     let input := (task.locals, erase task.expression)
     let key := close input.1 input.2
-    if (($find:ident) env key ((($types:ident) state).getD (Hashable.hash key) [])).isSome then return
-    let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
-    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (Hashable.hash key)
-      (entry :: (($types:ident) state).getD (Hashable.hash key) [])) ((($count:ident) state) + 1)))
-  elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
-      (state : ($stateType:ident) env) :
-      ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
+    if ((inferenceFixtureFind) env key (((inferenceFixtureTypes) state).getD (Hashable.hash key) [])).isSome then return
+    let entry : (inferenceFixtureEntryType) env := (inferenceFixtureEntryMk) input ((inferenceFixtureInfer) env key) rfl
+    modify fun state => (inferenceFixtureStateMk) ((inferenceFixtureTrees) state) (((inferenceFixtureTypes) state).insert (Hashable.hash key)
+      (entry :: ((inferenceFixtureTypes) state).getD (Hashable.hash key) [])) (((inferenceFixtureCount) state) + 1)"
+  elaborate "theorem state_exact (env : Environment) (task : Task)
+      (state : (inferenceFixtureStateType) env) :
+      (((inferenceFixtureCurrent) env task).run state).2 = ((rememberBefore env task).run state).2 := by
     rcases state with ⟨trees, types, count⟩
-    dsimp only [$current:ident, rememberBefore, StateT.run, getThe, MonadStateOf.get,
+    dsimp only [inferenceFixtureCurrent, rememberBefore, StateT.run, getThe, MonadStateOf.get,
       MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
       Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
     by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
@@ -336,13 +357,13 @@ run_cmd withoutModifyingEnv do
     · rw [if_pos hskip, if_pos hskip]
       rfl
     · rw [if_neg hskip, if_neg hskip]
-      cases hfind : ($find:ident) env (close task.locals (erase task.expression))
+      cases hfind : (inferenceFixtureFind) env (close task.locals (erase task.expression))
           (types.getD (Hashable.hash (close task.locals (erase task.expression))) []) <;>
-        simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
-  elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
-      (state : ($stateType:ident) env) :
-      ((($current:ident) env task).run state).1.val = inferred env task :=
-    ((($current:ident) env task).run state).1.property.symm))
+        simp [StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl"
+  elaborate "theorem value_exact (env : Environment) (task : Task)
+      (state : (inferenceFixtureStateType) env) :
+      (((inferenceFixtureCurrent) env task).run state).1.val = inferred env task :=
+    (((inferenceFixtureCurrent) env task).run state).1.property.symm"
 end Solidity.Examples.Goals.Pins.InferencePreparationFixture
 
 /-! Reusing the prepared closed input preserves the whole oracle result. -/
