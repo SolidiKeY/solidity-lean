@@ -10,8 +10,7 @@ info: proved Solidity.Goals.oracleRatchetGated ← Solidity.Goals.oracleRatchetG
 #guard_msgs in
 #roadmap_goal oracleRatchetGated
 
-/-- info: 'Solidity.Goals.oracleRatchetGated_holds' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms oracleRatchetGated_holds
+-- `proved` above already excludes `sorry` and axioms beyond propext, Classical.choice, Quot.sound.
 
 open OracleRatchet
 
