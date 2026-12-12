@@ -24,10 +24,14 @@ Lowering.Sim.Match.AssociationV2.Occurrence	56538
 Lowering.Sim.Match.AssociationV2.Provenance	330070
 Lowering.Sim.Match.AssociationV2.Recursive	30371
 Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance	17616
+Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback	224282
 Lowering.Total.Contract	3274
 Lowering.Total.Coverage	86318
 Lowering.Total.Coverage.Checks	825
 Lowering.Total.Decode.FullDomain.RecordedThunk	11441
+Lowering.Total.Decode.RegisteredAnnotation	97236
+Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered	8154
 Lowering.Total.Production	698
 Lowering.Total.Relation	1737
 Lowering.Unchecked.CallWitness	2259

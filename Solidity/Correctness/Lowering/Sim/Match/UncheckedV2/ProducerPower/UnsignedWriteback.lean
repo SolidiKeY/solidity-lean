@@ -731,4 +731,188 @@ theorem unsigned_entry_signed_destination_error_v2 [FreshNames] (K : Contract) (
     | simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs, lift_ok, hp, checkIn,
         checked]; rfl
 
+
+private theorem unsigned_entry_checked_receipt [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (p : PrimTy) (out : Idx names.toNCtx.ctx (.val p))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val p) = .ok out)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true) :
+    elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo = (do
+        fitCheck K names .uint destinationWidth
+          (lowBits width (.binop .powW (.name base) (.name exponent)))
+        let value ← check K names.toNCtx p
+          (lowBits width (.binop .powW (.name base) (.name exponent)))
+        pure (([SStmt.of names.toNCtx (.assignLocal out value)], (names, counter)), memo)) := by
+  rw [preprocess_unsigned_power_actual K names destination base exponent
+    destinationWidth width exponentWidth counter destinationRows rows exponentRows
+    scope memo unchecked rawDestination rawBase rawExponent]
+  obtain ⟨body, pub⟩ : ∃ body, elabStmt1 K = elabStmt1With K body := ⟨_, by
+    unfold elabStmt1
+    dsimp only [elabRecCore, elabRecWithCallbacks]
+    rw [elabStmt1ClosedWith_eq]⟩
+  rw [pub]
+  have typed : intTyOf K names (.binop .powW (.name base) (.name exponent)) =
+      some (.uint, width) := raw_name_type K names base .uint width rows rawBase
+  have narrowed : narrowPure K true names (.binop .powW (.name base) (.name exponent)) =
+      .ok (lowBits width (.binop .powW (.name base) (.name exponent))) := by
+    by_cases wide : 256 ≤ width <;>
+      simp [lowBits, narrowPure, narrowWrapNode, typed, wide,
+        pure, Except.pure, bind, Except.bind]
+  rw [narrowed]
+  have run_bind {α β : Type} (x : ElabM α) (f : α → ElabM β) :
+      (x >>= f) scope (names, counter) memo =
+        (do let ((v, st), m) ← x scope (names, counter) memo; f v scope st m) := rfl
+  have bind_ok {α β : Type} (x : α) (f : α → Except String β) :
+      (Except.ok x >>= f) = f x := rfl
+  have hg : (get : ElabM (ECtx × Nat)) scope (names, counter) memo =
+      .ok (((names, counter), (names, counter)), memo) := rfl
+  have hp {α : Type} (x : α) : (pure x : ElabM α) scope (names, counter) memo =
+      .ok ((x, (names, counter)), memo) := rfl
+  have lift_ok {α : Type} (x : α) : ElabM.lift (.ok x) = (pure x : ElabM α) := rfl
+  have post := unsigned_post K names destination base exponent width destinationWidth counter
+    rows destinationRows rawBase rawDestination scope memo
+  have hs := name_synth K names.toNCtx destination p out destinationType destinationIndex
+  simp only [bind_ok]
+  cases hf : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent)))
+  all_goals simp only [hf, bind, Except.bind, pure, Except.pure] at post
+  all_goals by_cases wide : 256 ≤ width
+  all_goals simp only [lowBits, wide, ↓reduceIte] at post hf ⊢
+  all_goals unfold elabStmt1With
+  all_goals simp only [run_bind, post, bind_ok]
+  all_goals first
+    | rfl
+    | simp only [synthM, nctx, pure_bind, run_bind, hg, bind_ok, hs, lift_ok, hp, checkIn]
+      cases hc : check K names.toNCtx p
+        (lowBits width (.binop .powW (.name base) (.name exponent))) <;>
+        simp_all only [lowBits, ↓reduceIte] <;> rfl
+
+/-- Actual transparent-entry execution retains the operand checker itself.
+No parsed operand success, emitted program or runtime result is assumed. Width
+and checker errors remain elaboration errors, before placement and execution. -/
+theorem unsigned_entry_checked_execute_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (p : PrimTy) (out : Idx names.toNCtx.ctx (.val p))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val p) = .ok out)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true)
+    (state : State K names.toNCtx.ctx) :
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    (elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo :
+        Except String ((SProg K × (ECtx × Nat)) × CallMemo)).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = (do
+      fitCheck K names .uint destinationWidth
+        (lowBits width (.binop .powW (.name base) (.name exponent)))
+      let value ← check K names.toNCtx p
+        (lowBits width (.binop .powW (.name base) (.name exponent)))
+      let executed := (value.evalT state).map (fun result =>
+        (⟨names.toNCtx.ctx, ⟨state.setLocal out result, List.prefix_refl _⟩⟩ : Sigma (Out K state.H)))
+      pure (.ok executed, (names, counter), memo)) := by
+  dsimp only
+  rw [unsigned_entry_checked_receipt K names destination base exponent width destinationWidth
+    exponentWidth counter rows destinationRows exponentRows rawBase rawDestination rawExponent
+    p out destinationType destinationIndex scope memo unchecked]
+  cases hf : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent))) with
+  | error err => rfl
+  | ok success =>
+    cases success
+    simp only [bind, Except.bind]
+    cases hc : check K names.toNCtx p
+      (lowBits width (.binop .powW (.name base) (.name exponent))) with
+    | error err => rfl
+    | ok value =>
+      simp only [bind, Except.bind, pure, Except.pure, Except.map]
+      rw [ProducerRing.chain_assignment]
+      have runtime : (Prog.cons (.assignLocal out value) .nil).run state =
+          ((value.evalT state).map fun result =>
+            (⟨state.setLocal out result, List.prefix_refl _⟩ : Out K state.H names.toNCtx.ctx)) := by
+        change TRun.seq (TRun.assignLocal out value) TRun.nil state = _
+        cases h : value.evalT state <;>
+          simp only [TRun.seq, TRun.assignLocal, h, bind, Except.bind, pure, Except.pure] <;> rfl
+      simp only [Except.map, runtime]
+      cases value.evalT state <;> rfl
+
+/-- A completed transparent `destination = base ** exponent;` entry in unchecked
+scope exposes its actual fit check, checked value and evaluation. The snapshot and
+memo are unchanged, and the complete returned state is one local write. -/
+theorem unsigned_entry_completed_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (p : PrimTy) (out : Idx names.toNCtx.ctx (.val p))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val p) = .ok out)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true)
+    (state : State K names.toNCtx.ctx)
+    (final : Sigma (Out K state.H)) (snapshot : ECtx × Nat) (cache : CallMemo)
+    (completed :
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    (elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo :
+        Except String ((SProg K × (ECtx × Nat)) × CallMemo)).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = .ok (.ok (.ok final), snapshot, cache)) :
+    fitCheck K names .uint destinationWidth
+      (lowBits width (.binop .powW (.name base) (.name exponent))) = .ok () ∧
+    ∃ value : Val K names.toNCtx.ctx p,
+      check K names.toNCtx p
+        (lowBits width (.binop .powW (.name base) (.name exponent))) = .ok value ∧
+      ∃ result : p.Denote,
+        value.evalT state = .ok result ∧
+        final = (⟨names.toNCtx.ctx,
+          ⟨state.setLocal out result, List.prefix_refl _⟩⟩ : Sigma (Out K state.H)) ∧
+        snapshot = (names, counter) ∧ cache = memo ∧
+        TGFrame .pure state final.2.st := by
+  dsimp only at completed
+  rw [unsigned_entry_checked_execute_v2 K names destination base exponent width
+    destinationWidth exponentWidth counter rows destinationRows exponentRows
+    rawBase rawDestination rawExponent p out destinationType destinationIndex
+    scope memo unchecked state] at completed
+  cases hf : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent))) with
+  | error err => simp only [hf, bind, Except.bind] at completed; cases completed
+  | ok success =>
+    cases success
+    simp only [hf, bind, Except.bind] at completed
+    cases hc : check K names.toNCtx p
+      (lowBits width (.binop .powW (.name base) (.name exponent))) with
+    | error err => simp only [hc, bind, Except.bind] at completed; cases completed
+    | ok value =>
+      simp only [hc, bind, Except.bind, pure, Except.pure] at completed
+      cases hv : value.evalT state with
+      | error err => simp only [hv, Except.map] at completed; cases completed
+      | ok result =>
+        simp only [hv, Except.map, Except.ok.injEq, Prod.mk.injEq] at completed
+        rcases completed with ⟨hfinal, hsnapshot, hcache⟩
+        subst final snapshot cache
+        exact ⟨rfl, value, rfl, result, hv, rfl, rfl, rfl, TGFrame.setLocal state out result⟩
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
