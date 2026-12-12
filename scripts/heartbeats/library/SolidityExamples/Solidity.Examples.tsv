@@ -187,8 +187,8 @@ Lowering.Sim.AssociationV2.Provenance	48456
 Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
-Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	58589
-Lowering.Total.AnnotatedExpr.ConstantTransport	79422
+Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
+Lowering.Total.AnnotatedExpr.ConstantTransport	86015
 Lowering.Total.FullDomain.RecordedThunk	6719
 MemoryFloor	5894
 MemoryInstantiation	18785

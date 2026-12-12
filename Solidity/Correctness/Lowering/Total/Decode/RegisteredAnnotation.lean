@@ -1078,6 +1078,44 @@ theorem Registered.infer_bitNot_const {T R Γ f args entry a q k n}
   apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
   change (a.const.bind fun q => q.int?.bind fun k => some (Source.Q.ofInt (Source.Int.bitNot k))) = _
   rw [constant]; simp only [Option.bind_some, integer]
+/-- Constant division retains both the actual division and intermediate bounded-success receipts. -/
+theorem Registered.infer_div_const {T R Γ f args entry a b qa qb quotient result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .div a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (division : qa.div qb = some quotient) (bounded : quotient.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.div y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, division, bounded]
+/-- Constant power uses actual integer extraction and the unchanged bounded power computation. -/
+theorem Registered.infer_pow_const {T R Γ f args entry a b qa qb exponent result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.exp a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (integer : qb.int? = some exponent) (power : qa.pow exponent = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (b.const.bind fun y => y.int?.bind fun k => a.const.bind fun x => x.pow k) = _
+  rw [left, right]; simp only [Option.bind_some, integer, power]
+/-- Constant remainder preserves truncation in Q.mod and the actual bounded-result receipt. -/
+theorem Registered.infer_mod_const {T R Γ f args entry a b qa qb remainder result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .mod a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (modulo : qa.mod qb = some remainder) (bounded : remainder.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mod y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, modulo, bounded]
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)

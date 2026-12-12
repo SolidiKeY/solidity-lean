@@ -772,6 +772,79 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     half.const.isSome = true ∧ (half.const.bind Q.int?) = none ∧
       Registered.infer T [bitNotConstantEntry half] Γ "#bitNotConstant" [] 3
         (fun _ => true) = none := ⟨rfl, rfl, rfl⟩
+private def divisionConstantEntry (divisor : Nat) : CallSpelling :=
+  ⟨"#divisionConstant", fun _ => some (.mulDivMod .div (Decode.num 1) (Decode.num divisor))⟩
+private def positiveHalf : Q := ⟨1, 2, by decide⟩
+/-- Registered rational division succeeds with only parent inference fuel and no child derivations. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [divisionConstantEntry 2] Γ "#divisionConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 2) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_div_const (n := 0) (entry := divisionConstantEntry 2)
+    (quotient := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The nonintegral result remains a rational leaf and retains the entire machine state. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [1] = none ∧
+      ((Expr.mk (.const positiveHalf) mode).eval G F 1).run (locals, state) =
+        (.ok (.const positiveHalf), (locals, state)) := ⟨rfl, rfl⟩
+/-- Zero division fails constant evaluation and actual registered inference; it is not rounded. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Syn.mulDivMod .div (Decode.num 1) (Decode.num 0)).const = none ∧
+      Registered.infer T [divisionConstantEntry 0] Γ "#divisionConstant" [] 3
+        (fun _ => true) = none := ⟨rfl, rfl⟩
+private def powerConstantEntry (base : Nat) (exponent : Syn .expr) : CallSpelling :=
+  ⟨"#powerConstant", fun _ => some (.exp (Decode.num base) exponent)⟩
+/-- Negative integral exponents are folded as rational reciprocals before child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    let exponent := Syn.unaryPrefix .neg (Decode.num 1)
+    (Registered.infer T [powerConstantEntry 2 exponent] Γ "#powerConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ exponent = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_pow_const (n := 0)
+    (entry := powerConstantEntry 2 (.unaryPrefix .neg (Decode.num 1)))
+    rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The selected power's rational leaf has no operand query and evaluates at one root tick. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [0] = none ∧
+      (Expr.mk (Γ := Γ) (.const positiveHalf) mode).eval G F 1 = pure (.const positiveHalf) := ⟨rfl, rfl⟩
+/-- Zero with a negative exponent and a nonintegral exponent are refused by actual registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [powerConstantEntry 0 (.unaryPrefix .neg (Decode.num 1))]
+      Γ "#powerConstant" [] 3 (fun _ => true) = none ∧
+      Registered.infer T [powerConstantEntry 2 (.mulDivMod .div (Decode.num 1) (Decode.num 2))]
+        Γ "#powerConstant" [] 3 (fun _ => true) = none := ⟨rfl, rfl⟩
+private def remainderConstantEntry (a b : Syn .expr) : CallSpelling :=
+  ⟨"#remainderConstant", fun _ => some (.mulDivMod .mod a b)⟩
+/-- Signed constant remainder truncates toward zero rather than taking a floor quotient. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt (-1)), ⟨.const (Q.ofInt (-1)), mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2))
+    (remainder := Q.ofInt (-1)) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- Fractional constant remainder is retained as a rational result before any child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry
+      (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1))
+    (remainder := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- A zero divisor remains refused by the actual registered remainder procedure. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [remainderConstantEntry (Decode.num 5) (Decode.num 0)]
+      Γ "#remainderConstant" [] 3 (fun _ => true) = none := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
