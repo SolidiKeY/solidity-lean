@@ -1178,7 +1178,7 @@ private theorem header_success (h : (step env fuel task).map sized = .ok (head, 
       simpa [Except.map, hs, sized] using h
     cases he
     exact ⟨lab, rfl, rfl⟩
-private def countChildren (env : Environment) (fuel : Nat)
+@[specialize] private def countChildren (env : Environment) (fuel : Nat)
     (recur : (t : Task) → StateM (State env) (Counted env fuel t))
     (tasks : List Task) : StateM (State env)
     { result : Except Error (Option Nat) //
