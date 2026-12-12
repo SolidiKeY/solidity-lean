@@ -610,6 +610,22 @@ theorem Registered.spelling {T R Γ f args τ} (a : Registered T R Γ f args τ)
 /-- Exact index bridge; mode placement is supplied separately, never a replacement derivation. -/
 def Registered.annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨r.typed.toR, m⟩
 theorem Registered.erase_annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : (r.annotate m).erase = r.typed.toR := rfl
+/-- A successful registered tuple record recovers children and assembles its own chosen carrier. -/
+theorem Registered.tuple_assembled {T R Γ f raw type a b bs n}
+    (r : Registered T R Γ f raw type)
+    (shape : r.source = .tuple (.some a) (.cons b bs))
+    (success : Typed.inferN (n + 1) Γ r.source = some ⟨type, r.typed⟩)
+    (ambient checked : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨type, r.annotate built.mode⟩ : Σ type, AnnotatedExpr.Expr Γ.env Γ.tys type) = ⟨_, built⟩ := by
+  rcases r with ⟨entry, selected, source, spelled, typed, provenance⟩
+  dsimp only at shape success ⊢
+  cases shape
+  exact tuple_infer_assembled success ambient checked modes
 /-- Execute the actual selected spelling and inference, retaining the chosen derivation's equation. -/
 def Registered.infer (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (mode : List Nat → Bool) : Option (Σ τ, { r : Registered T R Γ f args τ // Typed.inferN n Γ r.source = some ⟨τ, r.typed⟩ }) :=
   match hl : R.lookup f with
@@ -694,39 +710,6 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
-/-- Install component modes beneath every real mobile conversion in an inferred slot list. -/
-def annotateSlots {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
-    (modes : Nat → AnnotatedExpr.Mode) : AnnotatedExpr.Args Γ.env Γ.tys (τs.map STy.mobile) :=
-  match slots with
-  | .nil => AnnotatedExpr.Args.nil
-  | .cons first rest => AnnotatedExpr.Args.cons
-      ((AnnotatedExpr.Expr.mk first.toR (modes 0)).convert ambient Source.mobile_conv)
-      (annotateSlots rest ambient (fun i => modes (i + 1)))
-/-- Recursive mode assembly leaves the actual resolved slot erasure unchanged. -/
-theorem annotateSlots_term {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
-    (modes : Nat → AnnotatedExpr.Mode) : (annotateSlots slots ambient modes).term = slots.toR := by
-  cases slots with
-  | nil => rfl
-  | cons first rest =>
-    change Source.RArgs.cons (.conv first.toR Source.mobile_conv) _ =
-      Source.RArgs.cons (.conv first.toR Source.mobile_conv) _
-    rw [annotateSlots_term rest ambient (fun i => modes (i + 1))]
-termination_by structural slots
-/-- The original head is reached below its conversion with its entire component mode. -/
-theorem annotateSlots_head {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
-    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
-    (annotateSlots (.cons first rest) ambient modes).at [0, 0] =
-      some ⟨τ, ⟨first.toR, modes 0⟩⟩ := rfl
-/-- Every descendant of the original head retains its complete mode beneath the mobile conversion. -/
-theorem annotateSlots_head_at {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
-    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
-    (annotateSlots (.cons first rest) ambient modes).at (0 :: 0 :: path) =
-      (AnnotatedExpr.Expr.mk first.toR (modes 0)).at path := rfl
-/-- Tail queries follow the real list spine and increment only the component-mode index. -/
-theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
-    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
-    (annotateSlots (.cons first rest) ambient modes).at (1 :: path) =
-      (annotateSlots rest ambient (fun i => modes (i + 1))).at path := rfl
 /-- Actual nonempty tuple inference retains the head mobile conversion and converted slot-tail modes. -/
 theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
     {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
@@ -759,6 +742,24 @@ theorem Registered.infer_tuple_components {T R Γ f raw entry a b bs τ σ σs n
   have h := infer_project (T := T) selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode
     (AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)).mode
   simpa only [AnnotatedExpr.Expr.tuple, annotateSlots_term] using h
+/-- Actual registered tuple production and inherited Source evaluation share the same constructed carrier. -/
+theorem Registered.infer_tuple_inherit {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    let slots := Source.TypedSlots.cons head tail
+    let built := AnnotatedExpr.Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+        some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) ∧
+      ∀ (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F fuel plan known = Source.evalE G F fuel (.tuple slots.toR) plan known := by
+  refine ⟨infer_tuple_components selected spelled first rest rawMode (fun _ _ => F.checked)
+    F.checked F.checked, ?_⟩
+  exact fun fuel plan known => annotateSlots_tuple_eval_inherit _ G F fuel plan known
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}

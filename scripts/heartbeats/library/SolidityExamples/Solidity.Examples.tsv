@@ -163,7 +163,7 @@ Goals.LoopsProducer	13768
 Goals.OffCriticalPath	46661
 Goals.OpcodeEval	486
 Goals.Panic	9316
-Goals.Pins	260265
+Goals.Pins	314670
 Goals.Plan	1
 Goals.Playground	2571
 Goals.ProseCalibrated	5707
@@ -188,8 +188,16 @@ Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
-Lowering.Total.AnnotatedExpr.ConstantTransport	235829
+Lowering.Total.AddressEnvironment	34840
+Lowering.Total.AnnotatedExpr.ConstantTransport	263035
+Lowering.Total.CaptureRationalExecution	22655
+Lowering.Total.FullDomain.CarrierCoherence	9227
 Lowering.Total.FullDomain.RecordedThunk	6719
+Lowering.Total.FullDomain.TargetObservation	986
+Lowering.Total.FullDomainCheckedness	8515
+Lowering.Total.LexicalScope	46609
+Lowering.Total.LoopExhaustionReference	17896
+Lowering.Total.SuccessfulExpr.Capture.Inventory	113
 MemoryFloor	5894
 MemoryInstantiation	18785
 MemoryNegativeCountermodel	5996
@@ -211,6 +219,7 @@ ReadRealization	3268
 ReadTrace	42794
 RecursiveCopy	16880
 RecursiveStorage	15459
+RedTeam.Panic.CoverageReview	315
 RedTeam.Source.InlineArrayMobile	788
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
