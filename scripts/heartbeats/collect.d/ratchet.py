@@ -8,13 +8,13 @@ by more than --tolerance percent (default 1) and by more than 1 unit; a
 decrease, a new or a removed entry only prints.
 
 With --lean (collect.sh passes it), write also records with each module the
-environment its count was measured under (toolchain name and binaries, driver,
-machine, options, Lean variables; library/ratchet.py `environment`), and check
+environment its count was measured under (toolchain name and binaries, driver
+source, machine, options, Lean variables; library/ratchet.py `environment`), and check
 does not compare a module whose baseline names another environment: it reports
 the mismatch instead of a delta and fails (H10202). A module written without an
 environment is compared as before.
 """
-import argparse, importlib.util, json, os, pathlib, subprocess, sys
+import argparse, importlib.util, json, pathlib, subprocess, sys
 
 FLOOR = 1.0  # units; below this a growth is noise (H1076: 1k raw out of 973M)
 
@@ -43,8 +43,8 @@ def environment(lean, driver, options):
     spec.loader.exec_module(library)
     githash = subprocess.check_output([lean, "--githash"], text=True).strip()
     env = library.environment(lean, githash, options)
-    if driver:
-        env["binaries"]["driver"] = library.file_sha256(driver)
+    if driver:  # by its source: the linked binary is built per checkout
+        env["driver"] = library.file_sha256(driver)
     return library.environment_fingerprint(env), env, library.environment_difference
 
 
@@ -56,7 +56,7 @@ def main():
     p.add_argument("--tolerance", type=float, default=1.0)
     p.add_argument("--min", type=float, default=None)
     p.add_argument("--lean", default=None, help="the toolchain's lean, to record the environment")
-    p.add_argument("--driver", default=None, help="the collector binary, recorded with the environment")
+    p.add_argument("--driver", default=None, help="the collector's source, recorded with the environment")
     p.add_argument("--option", action="append", default=[], help="a counting option, recorded with the environment")
     a = p.parse_args()
     fp = env = difference = None

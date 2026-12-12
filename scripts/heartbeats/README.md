@@ -79,11 +79,13 @@ per module and per declaration, never one global number: milliseconds per heartb
 vary 2.5× across modules. Regenerate them with `--write` on the merged head (or
 the merge base) and check them in; consumers (hb1–hb3) own their baseline files.
 
-`collect.sh` also records with each module it writes the environment its count was
+`collect.sh --write` also records with each module it writes the environment its count was
 measured under (below), as `environment` in the module's entry and the environment
 itself under `environments`. `--check` does not compare a module whose baseline names
 another environment: it prints `MISMATCH` with the entries that differ instead of a
-heartbeat delta, and fails. A module written without one is compared as before.
+heartbeat delta, and fails. A module written without one is compared as before; so
+are the modules of a baseline written by calling `collect.d/ratchet.py` without
+`--lean`.
 
 ## What a count depends on
 
@@ -99,7 +101,7 @@ unchanged closure as +2%).
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
-`collect.sh` also its driver, the machine, the counting options and the `LEAN_*`
+`collect.sh` also the source of its driver, the machine, the counting options and the `LEAN_*`
 variables (and `LD_PRELOAD`) other than paths and `LEAN_NUM_THREADS`. Each run writes it
 to `DIR/environment.json`; `write` puts its fingerprint in a third column of each row it
 writes and the environment on a `# environment FP JSON` line of that file; rows written

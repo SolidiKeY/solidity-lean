@@ -349,11 +349,12 @@ def build(directory, targets):
     records.mkdir(parents=True, exist_ok=True)
     for stale in [*records.glob("*.tsv"), *records.glob("*.inputs.json")]:
         stale.unlink()
+    (directory / "environment.json").unlink(missing_ok=True)
     (directory / "targets").write_text("".join(t + "\n" for t in targets))
     try:
         tools = Tools()
     except (OSError, subprocess.CalledProcessError, KeyError) as error:
-        print(f"heartbeats: no plugin ({error}); plain build", file=sys.stderr)
+        print(f"heartbeats: no plugin or environment ({error}); plain build", file=sys.stderr)
         return plain_build(targets)
     write_environment(directory, tools.environment)
     extra = "".join(json.dumps(a) + ", " for a in tools.args)
