@@ -6,34 +6,15 @@ import Solidity.Calculus.PortedMemory.Delab
 /-!
 # The shape of a Lean rule
 
-`ruleShape n` computes the `Shape` of the constructor `n` of a rule family
-(`Taclet`, `CallbackTaclet`, `PortedStorage.StorageTaclet`,
-`PortedMemoryTaclet`) from its type: the binders are its schema variables, the
-hidden hypotheses its side conditions, and the conclusion its `dl{ … }` line,
-printed by the rule printers in KeY's long forms and read back as tokens in
-solkey's spelling.  `#derive_lean_shapes` writes the shapes of a table's rows
-as a definition the kernel can evaluate.
-
-What the reading fixes, each a convention of the notation and not of one rule:
-
-* a subscript is a digit (`mv₁` is `mv1`); `‖`, `⟹`, `∧`, `¬`, `→` are `||`,
-  `==>`, `&`, `!`, `->`; outside a program `true`/`false` are `TRUE`/`FALSE`;
-* the `\find`'s bracket gives `Shape.modality`, and every program modality is
-  `⟨[ P ]⟩`;
-* a goal `h ⟹ p` is `\add(h ==>)` with `\replacewith(p)`;
-* a statement schema variable and a block carry their own end, so the `;`
-  after one is dropped; the call parts print as `fc`, `fbs`, `ic`
-  (`callVars`); a memory local is `Path[memory,simple]`;
-* the postcondition is the schema variable `post`; a local a `\replacewith`
-  declares is a fresh variable (`["\\new", x]`), its declared type, concrete
-  (`bool`) or not, the anonymous type variable `T`;
-* a binder's sort is read off its Lean type and its side conditions
-  (`sortOf`): a hole a read lands in is an `Expression`; a type with no solkey
-  sort is `lean:` and its head.
-
-A rule stated by hand whose `\find` is a block of its premise's program
-(`PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture`) is read as that
-block.
+`ruleShape n` reads the `Shape` of a rule constructor `n` off its type: binders
+are its schema variables (sorts from their types and side conditions,
+`sortOf`), and its `dl{ … }` line, printed in KeY's long forms, is read back as
+tokens in solkey's spelling (`keySpelling`).  Conventions of the notation: the
+`\find`'s bracket is the modality; `h ⟹ p` is `\add(h ==>)` with `p`; the
+postcondition is `post`; a declared local is new (`["\\new", x]`) and its type
+`T`; a statement variable or block carries its own `;`; a type with no solkey
+sort is `lean:` and its head.  `#derive_lean_shapes` writes a table's shapes as
+a definition the kernel evaluates.
 -/
 
 namespace Solidity.TacletShapes
@@ -230,28 +211,6 @@ def dropStatementSemis (stmts : List String) : List String → List String
   | a :: rest => a :: dropStatementSemis stmts rest
   | [] => []
 
-/-- What a schema variable's name says of the path it stands for
-(`Calculus/RuleSyntax.lean`: `map`/`arr` fix how it is indexed, `parr`,
-`rarr`, `marr`, `darr`, `pmv`, `rmv` its element), as solkey's path
-qualifiers. -/
-def stemKinds (name : String) : List String :=
-  match String.mk (name.toList.filter (!·.isDigit)) with
-  | "map" => ["mapping"]
-  | "arr" => ["array"]
-  | "parr" | "pmv" => ["array", "primitiveElement"]
-  | "rarr" | "rmv" => ["array", "referenceElement", "nonMappingElement"]
-  | "marr" => ["array", "mappingElement"]
-  | "darr" => ["array", "nonMappingElement"]
-  | _ => []
-
-/-- A path sort with the qualifiers its variable's name gives added, once. -/
-def stemSort (name sort : String) : String :=
-  let ks := stemKinds name
-  if ks.isEmpty || !sort.endsWith "]" || !sort.startsWith "\\program Path[" then sort else
-  let parts := ((sort.drop "\\program Path[".length).dropRight 1).splitOn ","
-  let parts := parts.filter (· != "reference") ++ ks.filter (!parts.contains ·)
-  "\\program Path[" ++ ",".intercalate parts ++ "]"
-
 /-! ## A rule's shape -/
 
 private def families : List Lean.Name :=
@@ -318,7 +277,7 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
       unless tokens.contains name do continue
       if ← isProp d.type then continue
       let afterDot := (tokens.zip (tokens.drop 1)).any fun (a, b) => a == "." && b == name
-      vars := vars ++ [(name, stemSort name (← sortOf d.type (simple.lookup x.fvarId!) afterDot))]
+      vars := vars ++ [(name, ← sortOf d.type (simple.lookup x.fvarId!) afterDot)]
     -- the call schema variables the printer writes for a call's parts
     for (x, sort) in callVars do
       if tokens.contains x && !vars.any (·.1 == x) then vars := vars ++ [(x, sort)]
