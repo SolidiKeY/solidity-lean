@@ -7,7 +7,7 @@ What "Lean rule `r` is solkey's taclet `t`" compares, as token lists in solkey's
 spelling: the `\find` (its modal operator apart, a program modality written
 `⟨[ P ]⟩`), each goal, the `\varcond` items, the schema variables with their
 sorts and the flags.  `Key.lean` (generated) holds the shapes parsed from the
-`.key` text, `Derive.lean` computes a Lean rule's, `Agree.lean` compares them.
+`.key` text and `Derive.lean` computes a Lean rule's.
 -/
 
 namespace Solidity.TacletShapes
