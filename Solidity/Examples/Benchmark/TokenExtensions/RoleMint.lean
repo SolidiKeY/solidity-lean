@@ -69,8 +69,9 @@ theorem hasRole_obligation : ⊢ spec!{ hasRole } := by sol_prove
 theorem grantRoleCore_obligation : ⊢ spec!{ _grantRole } := by sol_prove
 /-- PROVED: `grantRole` needs the admin role and makes the account a member. -/
 theorem grantRole_obligation : ⊢ spec!{ grantRole } := by sol_prove
-/-- UNKNOWN: the unchecked credit leaves `se5 +% se2` against both wrap
-cases; every other clause is `mintCore_supplyFrame`. -/
+/-- PROVED in `Benchmark/LeafExport/RoleMint.lean`: here the unchecked credit
+leaves `se5 +% se2` against both wrap cases (every other clause is
+`mintCore_supplyFrame`); the exported plain goal closes. -/
 def mintCore_obligation := spec!{ _mint }
 /-- UNKNOWN: the same wrapped credit, inlined; every other clause is `mint_gated`. -/
 def mint_obligation := spec!{ mint }

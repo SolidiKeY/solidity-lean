@@ -106,7 +106,8 @@ def ERC20 : Contract := contract!{
 local instance : InContract := ⟨ERC20⟩
 open scoped Scoped
 
-/-- UNKNOWN: complete approve effect and guarded two-key allowance frame. -/
+/-- PROVED in `Benchmark/LeafExport/ERC20.lean`: complete approve effect and
+guarded two-key allowance frame, closed after exporting the leaf. -/
 def spec_approve := spec!{ approve }
 
 /-- PROVED: full transfer clauses, including aliases and quantified frame. -/
