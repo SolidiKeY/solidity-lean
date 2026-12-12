@@ -1163,6 +1163,16 @@ example (Γ : Source.Ctx) (n : Nat) :
       Source.TypedSlots.inferN 1 Γ (.cons (.some (.lit (.bool true))) .nil) = none ∧
       Source.TypedSlots.inferN n Γ (.cons .none .nil) = none := by
   cases n <;> exact ⟨rfl, rfl, rfl⟩
+/-- Actual two-slot success yields both exact predecessor derivations without an assumed decomposition. -/
+example (Γ : Source.Ctx) :
+    ∃ (head : (τ : STy) × Typed Γ (.lit (.bool true)) τ)
+      (tail : (types : List STy) × Source.TypedSlots Γ tupleTailSource types),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some head ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some tail ∧
+        (⟨[.bool, .bool], twoSlots Γ⟩ : (types : List STy) ×
+          Source.TypedSlots Γ (.cons (.some (.lit (.bool true))) tupleTailSource) types) =
+          ⟨head.1 :: tail.1, .cons head.2 tail.2⟩ :=
+  (slots_infer_cons_iff (n := 2) ⟨[.bool, .bool], twoSlots Γ⟩).mp rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -1216,6 +1216,21 @@ theorem annotateSlots_infer_cons {Γ a s τ τs n} {head : Typed Γ a τ}
   dsimp only
   rw [first, rest]
   rfl
+/-- Actual slot-cons success recovers the exact predecessor computations and selected derivations. -/
+theorem slots_infer_cons_iff {Γ a s n}
+    (result : (types : List STy) × Source.TypedSlots Γ (.cons (.some a) s) types) :
+    Source.TypedSlots.inferN (n + 1) Γ (.cons (.some a) s) = some result ↔
+      ∃ (head : (τ : STy) × Typed Γ a τ) (tail : (types : List STy) × Source.TypedSlots Γ s types),
+        Typed.inferN n Γ a = some head ∧ Source.TypedSlots.inferN n Γ s = some tail ∧
+          result = ⟨head.1 :: tail.1, .cons head.2 tail.2⟩ := by
+  conv => lhs; lhs; unfold Source.TypedSlots.inferN
+  dsimp only
+  cases first : Typed.inferN n Γ a with
+  | none => simp [first]
+  | some head =>
+    cases rest : Source.TypedSlots.inferN n Γ s with
+    | none => simp [first, rest]
+    | some tail => simp [first, rest, eq_comm]
 /-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
 theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
