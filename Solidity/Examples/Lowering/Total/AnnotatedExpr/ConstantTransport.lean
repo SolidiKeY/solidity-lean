@@ -1229,6 +1229,26 @@ example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool)
         (.cons (.bool true) .nil, state)) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+private def tupleWriteFailureEntry : CallSpelling :=
+  ⟨"#tupleWriteFailure", fun _ =>
+    some (.tuple (.some tupleWriteSource) (.cons (.some tupleDivZero) .nil))⟩
+private def tupleWriteFailureBuilt :=
+  Expr.tuple false (annotateSlots
+    (.cons tupleWriteHead (tupleFailureTail (negCtx .bool))) true (fun _ _ => true))
+/-- Actual registered inference admits the write followed by the potentially failing division. -/
+example (T : Decode.Tables) :
+    (Registered.infer T [tupleWriteFailureEntry] (negCtx .bool) "#tupleWriteFailure" [] 6
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate tupleWriteFailureBuilt.mode⟩) =
+        some (⟨_, tupleWriteFailureBuilt⟩ : Σ type, Expr (negCtx .bool).env (negCtx .bool).tys type) :=
+  Registered.infer_tuple_components (n := 5) (entry := tupleWriteFailureEntry)
+    (head := tupleWriteHead) (tail := tupleFailureTail (negCtx .bool)) rfl rfl rfl rfl
+    (fun _ => true) (fun _ _ => true) true false
+/-- The later panic retains the earlier local write in this EM result, under both pipelines. -/
+example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool).env) :
+    (tupleWriteFailureBuilt.eval G F 10).run (.cons (.bool false) .nil, state) =
+      (.error (.revert (panicData .divZero)), (.cons (.bool true) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
