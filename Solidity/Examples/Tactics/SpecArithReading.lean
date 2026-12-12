@@ -22,8 +22,14 @@ Solidity's checked arithmetic at the operands' type (but next to a ledger
 entry `net(a)`, a KeY `int`), as `Calculus/SurfaceSpec.lean` already notes:
 an overflowing term halts; a relation (`<`, `<=`, `>`, `>=`) or an `==` with
 one halting side is false, an `==` of two halting sides holds, and `!=` is
-its negation. The two readings agree where no clause's intermediate leaves
-its type's range, and can differ elsewhere.
+its negation. Where no clause's intermediate leaves its type's range, the
+readings agree on `+`, `-`, `*`, and on `/`, `%` of nonnegative operands with
+a nonzero divisor. They also differ on signed `/`, `%` (Lean truncates toward
+zero, `Int.tdiv`/`Int.tmod` in `Semantics/Ops.lean`; KeY's `div`/`mod` are
+Euclidean: `-7 / 2` is `-3` against `-4`, `signedDiv_differs`) and on a zero
+divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Where an
+intermediate leaves the range they can differ (the witnesses) or still agree
+(the control).
 
 The witnesses are the open OpenZeppelin functions of SolKey's own
 `keyext.solidity.examples/contracts/real-world/OZMath.sol` (pin `8f0bb7a5`),
@@ -334,6 +340,13 @@ unbounded `(a + b) / 2`, whose `a + b` leaves `uint256`. -/
 theorem average_unbounded_holds :
     let a : Nat := 2 ^ 256 - 1; let b : Nat := 2 ^ 256 - 1
     (a &&& b) + (a ^^^ b) / 2 = (a + b) / 2 ∧ a + b ≥ 2 ^ 256 := by decide +kernel
+
+/-- Signed division needs no overflow to differ: Lean's `/`, `%` truncate
+(`Int.tdiv`, `Int.tmod`), KeY's `div`, `mod` are Euclidean (`Int.ediv`,
+`Int.emod`, as `intDiv.key`'s `div_axiom`). -/
+theorem signedDiv_differs :
+    Int.tdiv (-7) 2 = -3 ∧ Int.ediv (-7) 2 = -4 ∧ Int.tmod (-7) 2 = -1 ∧ Int.emod (-7) 2 = 1 := by
+  decide
 
 /-! ## Control: `tryAdd`, the same under both readings -/
 
