@@ -6,6 +6,8 @@ Benchmark.Counter	12246
 Benchmark.Defi.WrappedEther	4512
 Benchmark.ERC20	124237
 Benchmark.EtherWallet	35043
+Benchmark.LeafExport.WalletOk	46287
+Benchmark.LeafExport.WalletRefundNoSub	46286
 Benchmark.Mapping	92935
 Benchmark.Purchase	54886
 Benchmark.SimpleStorage	7481
@@ -13,10 +15,11 @@ Benchmark.SolkeyMisc.TimeLock	41447
 Benchmark.Swc.HashForEther	4600
 Benchmark.Swc.IntegerOverflowMinimal	1772
 Benchmark.Swc.MultiOwnedVulnerable	28526
+Benchmark.Swc.WalletOk	15543
 Benchmark.Swc.WalletRefundNoSub	14395
 Benchmark.Syntax	39369
-BenchmarkCorpus.CorpusCensus	95352
-BenchmarkCorpus.CorpusStatement	321437
+BenchmarkCorpus.CorpusCensus	95416
+BenchmarkCorpus.CorpusStatement	321053
 BenchmarkCorpus.CorpusVerdicts	13
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
@@ -163,7 +166,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46666
+Goals.OffCriticalPath	46672
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	248689
