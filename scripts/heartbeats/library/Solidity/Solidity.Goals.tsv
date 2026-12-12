@@ -2,6 +2,7 @@
 AuditData	1229
 DocLintClean	16
 Endpoint	13
+FailureReportsReadable	3706
 Finish	25
 GoalPinsSpec	14363
 Hash	6388
@@ -9,7 +10,7 @@ Headline	211
 Loops	19198
 OffCriticalPath	21
 Panic	13
-Pins	917134
+Pins	940255
 Pins.Stable	25317869
 Plan	1
 ProseCalibrated	5008
