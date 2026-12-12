@@ -1231,6 +1231,30 @@ theorem slots_infer_cons_iff {Γ a s n}
     cases rest : Source.TypedSlots.inferN n Γ s with
     | none => simp [first, rest]
     | some tail => simp [first, rest, eq_comm]
+/-- Actual nonempty tuple success recovers its exact head and nonempty slot-tail derivations. -/
+theorem tuple_infer_success {Γ a b bs n} {result : Source.Inferred Γ (.tuple (.some a) (.cons b bs))}
+    (success : Typed.inferN (n + 1) Γ (.tuple (.some a) (.cons b bs)) = some result) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        result = ⟨_, .tuple head tail (List.cons_ne_nil σ σs)⟩ := by
+  change (Typed.inferN n Γ a >>= _) = some result at success
+  cases first : Typed.inferN n Γ a with
+  | none => simp [first] at success
+  | some head =>
+    rcases head with ⟨τ, head⟩
+    simp only [first, Option.bind_some] at success
+    cases rest : Source.TypedSlots.inferN n Γ (.cons b bs) with
+    | none => simp [rest] at success
+    | some tail =>
+      rcases tail with ⟨types, tail⟩
+      cases types with
+      | nil => simp [rest] at success
+      | cons σ σs =>
+        refine ⟨τ, σ, σs, head, tail, rfl, rfl, ?_⟩
+        simp only [rest, Option.bind_some] at success
+        exact (Option.some.inj success).symm
 /-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
 theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
