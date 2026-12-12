@@ -552,6 +552,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
@@ -862,6 +863,7 @@ import Solidity.Examples.RedTeam.Source.ConstructorBalance
 import Solidity.Examples.RedTeam.Source.ConstructorSelfPayment
 import Solidity.Examples.RedTeam.Source.GetterIndexRevert
 import Solidity.Examples.RedTeam.Source.IndexedEventOrder
+import Solidity.Examples.RedTeam.Source.InlineArrayMobile
 import Solidity.Examples.RedTeam.Source.Run
 import Solidity.Examples.RedTeam.Source.StructSignature
 import Solidity.Examples.RedTeam.Statement
@@ -1120,6 +1122,7 @@ import Solidity.Examples.Tactics.SourceUnitsImport
 import Solidity.Examples.Tactics.SourceUnitsMetadata
 import Solidity.Examples.Tactics.Spec
 import Solidity.Examples.Tactics.SpecArithReading
+import Solidity.Examples.Tactics.SpecUnbounded
 import Solidity.Examples.Tactics.Specs
 import Solidity.Examples.Tactics.StaticStorageCompatibility
 import Solidity.Examples.Tactics.Step

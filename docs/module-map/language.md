@@ -353,6 +353,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
 | `Syntax/Elab/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Examples/ElabTotal/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
+| `Calculus/SpecUnbounded.lean` | [spec-int-optin-form.md](language.d/spec-int-optin-form.md) |  |
+| `Examples/Tactics/SpecUnbounded.lean` | [spec-int-optin-form.md](language.d/spec-int-optin-form.md) |  |
 | `Correctness/IntrinsicSession/Storage/RunV2Bridge.lean` | [twin-redesign-qmemo.md](language.d/twin-redesign-qmemo.md) |  |
 | `Hash/MachineV2Bridge.lean` | [twin-redesign-qmemo.md](language.d/twin-redesign-qmemo.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
