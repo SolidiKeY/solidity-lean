@@ -160,7 +160,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46651
+Goals.OffCriticalPath	46661
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -186,6 +186,7 @@ Lowering.Sim.AssociationV2.Occurrence	7845
 Lowering.Sim.AssociationV2.Provenance	48456
 Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
+Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Total.FullDomain.RecordedThunk	6719
 MemoryFloor	5894
 MemoryInstantiation	18785
