@@ -1139,6 +1139,17 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
     (Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))).eval G F n plan known =
       Source.evalE G F n (.tuple slots.toR) plan known :=
   annotateSlots_tuple_eval_inherit _ G F n plan known
+/-- Actual arithmetic tuple inference and complete evaluation agreement use the same assembled term. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    let slots := Source.TypedSlots.cons (tupleSubHead Γ) (tupleFailureTail Γ)
+    let built := Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))
+    (Registered.infer T [tupleFailureEntry] Γ "#tupleFailure" [] 6 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+        some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      ∀ (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F fuel plan known = Source.evalE G F fuel (.tuple slots.toR) plan known :=
+  Registered.infer_tuple_inherit (n := 5) (entry := tupleFailureEntry)
+    (head := tupleSubHead Γ) (tail := tupleFailureTail Γ) rfl rfl rfl rfl (fun _ => true) G F
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
