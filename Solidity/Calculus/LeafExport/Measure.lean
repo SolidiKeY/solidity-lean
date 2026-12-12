@@ -1,15 +1,20 @@
-import Solidity.Calculus.LeafExport.Tactic
+import Solidity.Calculus.LeafExport.Div
 
 /-!
 # Measuring the export on a specification's leaves
 
 `#sol_export_measure φ` runs `sol_prove` on `⊢ φ` and, on each leaf it
 leaves, `sol_export` followed by `omega`, `grind`, `bv_decide` and
-`sol_plain` (the goal split into its conjuncts, each by `omega` or `grind`),
+`sol_plain` (the goal split into its conjuncts, each by `omega` or `grind`)
+and `sol_div_plain` (`sol_plain` after truncated divisions are read through
+their division facts, `Calculus/LeafExport/Div.lean`),
 one at a time.  It prints one line per leaf (`closed by omega`, `exported, open`,
 `not exported: …`) and adds no declaration: a measurement, never a proof.
-Each leaf runs under its own heartbeat budget at the default limit, so one
-slow leaf does not hide the others; nothing raises the limit.
+Each leaf runs under its own heartbeat budget (`withCurrHeartbeats`, at
+the current `maxHeartbeats`), so one slow leaf does not hide the others;
+nothing raises the limit.  Every step runs without error recovery, and a
+proof that still contains `sorry` (a goal recovery admitted) counts as not
+closed.
 -/
 namespace Solidity.LeafExport
 
@@ -27,11 +32,12 @@ def firstLine (m : MessageData) (n : Nat := 160) : IO String := do
 def measureLeaf (g : MVarId) : TermElabM String := do
   let closers : List (String × TSyntax `tactic) :=
     [("omega", ← `(tactic| omega)), ("grind", ← `(tactic| grind)),
-     ("bv_decide", ← `(tactic| bv_decide)), ("sol_plain", ← `(tactic| sol_plain))]
+     ("bv_decide", ← `(tactic| bv_decide)), ("sol_plain", ← `(tactic| sol_plain)),
+     ("sol_div_plain", ← `(tactic| sol_div_plain))]
   let exported ← tryCatchRuntimeEx
     (withCurrHeartbeats do
       let dropped ← IO.mkRef 0
-      let gs ← Tactic.run g (do dropped.set (← run true))
+      let gs ← Tactic.run g (Tactic.withoutRecover do dropped.set (← run true))
       pure (Except.ok (gs, ← dropped.get)))
     (fun e => do pure (Except.error (← firstLine e.toMessageData)))
   match exported with
@@ -44,8 +50,12 @@ def measureLeaf (g : MVarId) : TermElabM String := do
       let ok ← tryCatchRuntimeEx
         (withCurrHeartbeats do
           let mut rest := #[]
-          for eg in gs do rest := rest ++ (← Tactic.run eg (evalTactic tac)).toArray
-          pure rest.isEmpty)
+          for eg in gs do
+            rest := rest ++ (← Tactic.run eg (Tactic.withoutRecover (evalTactic tac))).toArray
+          -- a goal error recovery admitted is not closed
+          let admitted ← gs.anyM fun eg => do
+            return (← instantiateMVars (mkMVar eg)).hasSorry
+          pure (rest.isEmpty && !admitted))
         (fun _ => pure false)
       s.restore
       if ok then how := how.push name
@@ -62,7 +72,9 @@ elab "#sol_export_measure " φ:term : command => liftTermElabM do
   let g ← mkFreshExprMVar ty
   let leaves ← tryCatchRuntimeEx
     (withCurrHeartbeats do
-      pure (Except.ok (← Tactic.run g.mvarId! (evalTactic (← `(tactic| sol_prove))))))
+      let leaves ← Tactic.run g.mvarId! (Tactic.withoutRecover (evalTactic (← `(tactic| sol_prove))))
+      if (← instantiateMVars g).hasSorry then throwError "sol_prove admitted a goal"
+      pure (Except.ok leaves))
     (fun e => do pure (Except.error (← firstLine e.toMessageData)))
   match leaves with
   | .error msg => logInfo m!"{φ}: sol_prove failed: {msg}"

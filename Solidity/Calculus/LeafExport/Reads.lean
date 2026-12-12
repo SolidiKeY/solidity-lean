@@ -8,7 +8,9 @@ import Solidity.Calculus.Closers
 of zero, one or two `uint`-keyed mapping keys is the value of one function of
 the keys: `LeafExport.m1 st r h a`, `LeafExport.m2 st r h a b`.  A key out of
 range reads the slot at the default key; every key a leaf reads carries its
-range, so the read lemmas below fire on exactly the reads that occur.
+range, so the read lemmas below apply to it.  A read the lemmas do not
+match (a non-`uint` key or value, a struct member, an array slot) is left
+as it is.
 
 Each lemma here is an equation or an implication between reads of one typed
 storage: nothing in this file changes what a leaf says.  What
@@ -174,5 +176,22 @@ theorem frame_root {L : List Semantics.Selector} {st' st : Storage C} (hf : Fram
   intro hd
   refine frame_rdU hf _ ?_
   simpa only [CloseS.labels_ofRoot] using hd
+
+/-! ## Constants a leaf mentions, read as integers -/
+
+/-- The `uint` default (`delete`, an absent slot) is `0`. -/
+theorem dflt_uint_val : (PrimTy.dflt .uint : PrimTy.uint.Denote).val = 0 := rfl
+
+/-- The `int` default is `0`. -/
+theorem dflt_int_val : (PrimTy.dflt .int : PrimTy.int.Denote).val = 0 := rfl
+
+/-- `CloseS.uintOf n` read as an integer: `n` in range, `0` outside. -/
+theorem uintOf_val_ite (n : Int) : (CloseS.uintOf n).val =
+    if 0 ≤ n ∧ n < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+    then n else 0 := by
+  unfold CloseS.uintOf
+  by_cases h : PrimTy.uint.inRange n = true
+  · rw [dif_pos h, if_pos ((uint_inRange_iff n).1 h)]
+  · rw [dif_neg h, if_neg (fun h' => h ((uint_inRange_iff n).2 h'))]
 
 end Solidity.LeafExport

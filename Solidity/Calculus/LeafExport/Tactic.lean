@@ -8,46 +8,53 @@ After `sol_prove` a leaf is a sequent `H ⊢ φ` with no modality left.
 and functions between them, with no `Fml`, `State` or `Storage` left, so
 `omega`, `grind`, `bv_decide` and hand lemmas apply to it directly:
 
-1. the sequent as `⊨ᶠ (H.wrap φ)` (`sol_leaf`), read in every typed state
-   and evaluated (`sol_close_unwrap_th; intro σ; sol_close_eval` and the
-   closer's naming passes, as `algo_leaf` runs them);
+1. the leaf read as `Fml.Valid (H.wrap φ)` (`sol_leaf_keep`, that is
+   `Proves.closeValid`), unwrapped in a typed state and evaluated
+   (`sol_close_unwrap_th; intro σ; sol_close_eval; sol_close_landed`).
+   The closer's heavier passes (`sol_close_facts`, `sol_close_reads`) are
+   not run: they exceed the heartbeat budget on most benchmark leaves;
 2. each landed write `st'.find r = some v` read as an equation of integers
-   (`LeafExport.rdU_of_find`);
+   (`LeafExport.rdU_of_find`, `rdI_of_find`);
 3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
    mapping `m1 st r h a`, of a two-level one `m2 st r h a b`
    (`Calculus/LeafExport/Reads.lean`);
-4. each write's frame instantiated at every function read, its
-   side condition (`Theory.diverges`) read as disequalities of keys
-   (`frame_root`, `frame_m1`, `frame_m2`), and each read's range recalled;
-5. every closed subterm of plain type that reads the state (a mapping as
-   a function `Int → Int`, a slot or a transaction field as an `Int`)
-   generalized to a fresh variable named after its root, and the state
-   and every hypothesis that still mentions it cleared.
+4. each frame hypothesis instantiated with `frame_root`, `frame_m1`,
+   `frame_m2`, its side condition (`Theory.diverges`) simplified to
+   disequalities of keys, and each read's range recalled;
+5. the range of every typed value read as an integer (`x.val`, and the
+   value `v` of every `⟨v, h⟩` a checked operation wrote) recalled, and
+   defaults and in-range conversions read as integers (`dflt_uint_val`,
+   `uintOf_val_ite`);
+6. every closed subterm of plain type that reads the state (a mapping as a
+   function `Int → Int`, a slot or a transaction field as an `Int`)
+   generalized to a fresh variable named after its root, and the state and
+   every hypothesis that still mentions it cleared;
+7. duplicate hypotheses, and variables only their own range mentions,
+   cleared.
 
-Steps 1–4 are equations and instances of hypotheses; step 5 only
-strengthens the goal (`generalize`, `clear`).  The proof the exported goal
-receives is therefore a proof of the leaf, through `Proves.closeHolds`
-(`LeafExport.sound`), checked by the kernel like any other tactic proof.
+Steps 1–5 are equations and instances of hypotheses; steps 6–7 only
+strengthen the goal (`generalize`, `clear`).  The proof the exported goal
+receives is therefore a proof of the leaf, through `sol_leaf_keep`
+(`Proves.closeValid`, that is `Proves.closeHolds`), checked by the kernel
+like any other tactic proof.
 
-`sol_export` fails, leaving the goal as it was, when a state read is left
-that no step names (a struct member, an array slot, a memory read, a
-`Fml` or `holds` the evaluation did not unfold): the message lists what
-is left.  `sol_export_partial` keeps what it could export instead.
+Strengthening can lose what a proof needs: a hypothesis that still reads
+the state after step 6 (a struct member, an array length) is cleared, so
+an exported goal can be unprovable although the leaf holds.  The count of
+such dropped hypotheses is what `#sol_export_measure` reports.
+
+`sol_export` fails, leaving the goal as it was, when the goal itself still
+reads the state after these steps (a struct member, an array slot, a memory
+read, a `Fml` or `holds` the evaluation did not unfold): the message names
+the heads left.  `sol_export_partial` keeps what it could export instead.
 -/
 namespace Solidity.LeafExport
-
-/-- **Soundness of the export.** A leaf whose typed reading holds in every
-state is proved: the step `sol_export` ends on.  The exported goal is that
-reading, by equations, instances and generalizations only. -/
-theorem sound {C : Contract} {R : RuleSet} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ}
-    (h : ∀ σ, holds σ (H.wrap φ)) (hm : (H.wrap φ).modalFree = true) : Proves C R [] H φ :=
-  .closeHolds h hm
 
 open Lean Meta Elab Tactic
 
 register_option sol_export.debug : Bool := {
   defValue := false
-  descr := "debugging: report each frame `sol_export` could not instantiate, and keep the state"
+  descr := "debugging: report each frame hypothesis `sol_export` could not instantiate, and stop before the state is generalized and cleared"
 }
 
 /-- A type the exported goal may mention: `Int`, `Nat`, `Bool`, and
@@ -463,6 +470,12 @@ def valueRanges : TacticM Unit := withMainContext do
       catch _ => pure ()
   replaceMainGoal [g]
 
+/-- Defaults and in-range conversions read as integers (`dflt_uint_val`,
+`dflt_int_val`, `uintOf_val_ite`): equations, so nothing is lost. -/
+def constants : TacticM Unit := do
+  evalTactic (← `(tactic| try simp only [LeafExport.dflt_uint_val, LeafExport.dflt_int_val,
+    LeafExport.uintOf_val_ite] at *))
+
 /-- The exported goal tidied, by `clear` only: a hypothesis stated twice
 once, and a variable the goal does not mention, with the facts about it
 alone, dropped. -/
@@ -511,6 +524,7 @@ def run (strict : Bool) : TacticM Nat := do
       nameReads
       instantiateFrames
       valueRanges
+      constants
       unless ← getBoolOption `sol_export.debug do
         dropped := dropped + (← generalizeState)
       if (← residual).isNone then tidy
