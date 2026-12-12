@@ -345,6 +345,24 @@ run_cmd withoutModifyingEnv do
     ((($current:ident) env task).run state).1.property.symm))
 end Solidity.Examples.Goals.Pins.InferencePreparationFixture
 
+/-! Reusing the prepared closed input preserves the whole oracle result. -/
+namespace Solidity.Examples.Goals.Pins.InferenceOracleFixture
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : Ident :=
+    mkIdent (mkPrivateNameCore `Solidity.Tools.GoalPins name)
+  let cache := helper `Solidity.GoalPins.InferCache
+  let find := helper `Solidity.GoalPins.findInference
+  let current := helper `Solidity.GoalPins.inferenceOracle
+  elabCommand (← `(def oracleBefore (env : Environment) (cache : ($cache:ident) env) (task : Task) :
+      { r : Except Error Expr // inferred env task = r } :=
+    let key := close task.locals (erase task.expression)
+    match ($find:ident) env key (cache.getD (Hashable.hash key) []) with
+    | some value => ⟨value.val, value.property⟩
+    | none => ⟨inferred env task, rfl⟩))
+  elabCommand (← `(theorem oracle_exact (env : Environment) (cache : ($cache:ident) env) (task : Task) :
+      ($current:ident) env cache task = oracleBefore env cache task := rfl))
+end Solidity.Examples.Goals.Pins.InferenceOracleFixture
+
 -- Exhaustively compare the complete result with the former implementation.
 example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
     (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by

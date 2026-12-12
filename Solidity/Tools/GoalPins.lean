@@ -666,7 +666,7 @@ private def inferenceOracle (env : Environment) (cache : InferCache env) (task :
   let key := close task.locals (erase task.expression)
   match findInference env key (cache.getD (hash key) []) with
   | some value => ⟨value.val, value.property⟩
-  | none => ⟨inferred env task, rfl⟩
+  | none => ⟨inferClosed env key, rfl⟩
 private structure QueryState (env : Environment) where
   trees : Cache env := {}
   types : InferCache env := {}
