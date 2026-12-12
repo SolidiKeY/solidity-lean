@@ -1,0 +1,4226 @@
+{
+  "schema": 1,
+  "note": "Oracle ratchet baseline (scripts/oracle-ratchet/run.mjs --update). Pins come from pinned solc + EthereumJS and the solc test authors, never from the model.",
+  "compilerSha256": "6c74ffba0ea4cf9521e78b16052a98208770bb7677616de08ced239f4312d390",
+  "config": {
+    "fuzz": {
+      "seed": 1212,
+      "count": 200,
+      "size": 3,
+      "families": [
+        "arithmetic",
+        "storage",
+        "control",
+        "abi"
+      ]
+    },
+    "upstream": {
+      "list": "tests/upstream/results/results.json",
+      "stage": "lean-runtime",
+      "status": "working",
+      "prefix": "test/libsolidity/semanticTests/"
+    }
+  },
+  "counts": {
+    "known-mismatch": 18,
+    "agree": 1022
+  },
+  "cases": [
+    {
+      "id": "finding:arithmetic-3fab9cb6d2fcdf33883c97a8.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-3fab9cb6d2fcdf33883c97a8.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-4e92529160f1e59a9b05e27c.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-4e92529160f1e59a9b05e27c.json",
+      "outcome": "1bf29b958a899fb3"
+    },
+    {
+      "id": "finding:arithmetic-53236b68642b9b968cc0bf28.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-53236b68642b9b968cc0bf28.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-95ea63a862272ce156f4f251.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-95ea63a862272ce156f4f251.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-c7ce6c47b61f9ac9e0827492.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-c7ce6c47b61f9ac9e0827492.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-cef229ac2603456107ec7233.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-cef229ac2603456107ec7233.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-e681b46d6af65960b3b3844b.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-e681b46d6af65960b3b3844b.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-eb1d3fa74d2b6510b86bb788.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-eb1d3fa74d2b6510b86bb788.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:arithmetic-f0515df3eae65f85f4878a94.json",
+      "pin": "known-mismatch",
+      "finding": "arithmetic-f0515df3eae65f85f4878a94.json",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "finding:control-3e3728bd6f4b32fb0206c957.json",
+      "pin": "agree"
+    },
+    {
+      "id": "finding:control-671dc016b189cbbcbe5e729f.json",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:0:04d107e03050",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:100:00cbe2d012ec",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:101:b1bb305bfdad",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:102:20ac352756a1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:103:06da5e4fe2e4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:104:e1a232163944",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:105:fcb95f0c9797",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:106:df57b5a8b00b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:107:2a48f53915db",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:108:a2c428aeb5c0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:109:8706a33152b8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:10:b753a5621ab5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:110:b5b7306a3085",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:111:03ffe40ae92f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:112:f37e44e0dbe1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:113:9d23d9820c13",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:114:c36191d692a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:115:4ac414136f6c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:116:f37e44e0dbe1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:117:e1a49751b2f4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:118:1cdcce9b62c2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:119:38b3a59e9060",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:11:db0cd1fba82f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:120:7848bec33664",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:121:e9d885821d2b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:122:38a398d1125e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:123:5f375a1ad7e1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:124:fb9a9f17b1bd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:125:41442a9660ad",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:126:6a2d53e62d38",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:127:db0cd1fba82f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:128:ce75b4dae91d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:129:db0cd1fba82f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:12:81445093310e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:130:78fcc7df923a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:131:1747d4d37af0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:132:caf31347c586",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:133:d279cf2639de",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:134:b7432f1eced3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:135:5a27f19701f7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:136:158c8baf0da7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:137:6894c35ce2d6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:138:9e145c7b27b7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:139:d08c2ca9bcb2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:13:54805873449e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:140:d4d42b8772ec",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:141:1c1c3a95db0b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:142:cf877f78f4f6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:143:3fde2bcc7022",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:144:5fc2c5b697dc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:145:aabb1e4b6800",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:146:a1cdd33e782e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:147:163314e2a08b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:148:7a1745ab68b1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:149:709362d90722",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:14:df2b3e035ac0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:150:d82fbb811061",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:151:031e1eca700d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:152:51dbbf3710cc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:153:20dbedb87a24",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:154:f880a0b25f43",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:155:f8fe60beb579",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:156:1debcf792935",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:157:25a07b2370b9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:158:049202cec554",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:159:00ff3cc98b27",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:15:ce9fbc736f62",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:160:1fcad9482a4c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:161:7848bec33664",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:162:b17ce4c0a158",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:163:1867fd6515b1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:164:8948381b3f19",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:165:74de702161b7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:166:5f375a1ad7e1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:167:aaf909dd8732",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:168:5a2a8f354368",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:169:fc41bd8bb0ff",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:16:f73bfaf93d74",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:170:96ce3ed2d368",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:171:0bed138fd41e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:172:63b05efa0511",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:173:53bd8f4a1f90",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:174:3cb29d863530",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:175:8e37c638302a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:176:db0cd1fba82f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:177:8ea509fd37d4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:178:70cee901354f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:179:add909ba7423",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:17:0bb95bfe0007",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:180:9770929be54f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:181:aa669777d888",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:182:483d878bc906",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:183:e2e578771c83",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:184:864234dd2852",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:185:53e89d9346cb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:186:5c398156853b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:187:6905ef6ce048",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:188:093b72c5ac99",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:189:f1745e5bdfb6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:18:9889b0fd64ae",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:190:e1a49751b2f4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:191:8655b9cff779",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:192:548e7223613a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:193:72df13193b08",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:194:752b731010c5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:195:37b3f929028e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:196:9e5b9a6c43f2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:197:655416cb9c66",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:198:8c2c90052055",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:199:ef48378eb29b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:19:9ce4ac8d43bb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:1:9d1e3a5d4484",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:20:81007a68c63b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:21:aabb1e4b6800",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:22:61bc24d09d1d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:23:1b1fffc7f052",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:24:f5e24b82740e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:25:f95185f39eb4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:26:2aaca31559df",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:27:b2a969609863",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:28:13ea08c3551a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:29:c1b4286a403c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:2:8948381b3f19",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:30:ceb6beb3b56c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:31:ccc95a81e994",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:32:6b7918f9d25a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:33:eee45a55cf80",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:34:ff73531c8901",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:35:aa669777d888",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:36:9137002e5f35",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:37:7c8b9a63c4cb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:38:07f04758f7b4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:39:e08c65f0e903",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:3:079ce8d2faf2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:40:7fcf9f3a4a06",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:41:35f05806274b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:42:e9e2479dea58",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:43:3223f660960c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:44:41999daab3b7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:45:b630c3d6ddc8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:46:a33f0a914d0c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:47:37391c53eeb3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:48:e6b38039cb27",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:49:2419c20b67c2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:4:c685cb0ba997",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:50:84ffb4d640a8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:51:99bfd133c7b2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:52:05134d2c1edf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:53:4258c7e65ff1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:54:ff6eec608964",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:55:72e10db57405",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:56:04769ed4ac53",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:57:0e12210a65db",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:58:8fb8319156b4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:59:c82c852f22c9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:5:75c72996eeb9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:60:6e56d0214d6e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:61:5f375a1ad7e1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:62:9ca629e14950",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:63:3aaf71f23c44",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:64:e2956c43a6c7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:65:cbf6f4fa849e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:66:4244c500804d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:67:3a0a4a29e51d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:68:65bb82798eac",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:69:ebdf2cb477cb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:6:ee2f871237db",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:70:2af13b776782",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:71:7d1adb30c83e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:72:7e79df94979a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:73:db48fa420a89",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:74:b7ed47f34f42",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:75:efada6256c00",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:76:261d8d38c318",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:77:6a2506dc641b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:78:fcc3877cbc9b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:79:40f036edeea2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:7:7d5581f1015a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:80:24e38ef0b2d1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:81:2c36575bfce4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:82:f37e44e0dbe1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:83:eeb98d58b3c9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:84:76bf1afaf7e2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:85:e9dd12cb314e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:86:e845ae6c82b4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:87:aa013d6aca9f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:88:25a74dd93c07",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:89:7a899172770a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:8:cabb9ecec141",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:90:3d84e85d501f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:91:a385c356af40",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:92:275c5d5706e4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:93:94f2a7e79595",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:94:86aed8348cde",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:95:f73bfaf93d74",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:96:8c2c90052055",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:97:d63da73046a0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:98:1047aae4bf72",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:99:dfd9d5057b3f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:abi:1212:9:f447d5dfa2b5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:0:c08cb653065a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:100:42d8aef61333",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:101:85609df71633",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:102:da26186d7c26",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:103:bb7c8fb40c46",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:104:891f896b642f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:105:9bff6f0eddac",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:106:48fd3a132af2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:107:613b0630d2d2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:108:0cd5b9c37f1e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:109:a8004a10e683",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:10:22ee68a69d49",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:110:7a8d4310616a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:111:bc3920a1b78f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:112:0ab88c4bfaf1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:113:3c7129faecb1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:114:bdf07499efac",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:115:3e3335cf3acf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:116:f4a263951b05",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:117:b2f48cfcf474",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:118:9f92ed65b094",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:119:6a6faebca488",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:11:cc55937b3c76",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:120:b2f1a0e2efdd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:121:6903c8914f3c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:122:83a8fe805a5a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:123:e78e13618b30",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:124:fc40ba0725be",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:125:5d4f1192c6b5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:126:f9c5055062ae",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:127:2e1f8a04788b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:128:b38249b8b139",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:129:1f81e9be4f14",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:12:88202d640bb8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:130:0861c71685f6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:131:37dfc80cb970",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:132:34ab9728d34e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:133:3ad45ca43265",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:134:189e90327f31",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:135:333951f9b1a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:136:70346372a4cd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:137:f654ebefab80",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:138:0c6d8039a21c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:139:4867b702b0f7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:13:ee49025207a5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:140:5a9d81d747fb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:141:d9173b1d592c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:142:5c998d0e2e86",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:143:3834f76cb621",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:144:2fad1add241e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:145:6e625a23a69a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:146:4ad2081cccc6",
+      "pin": "known-mismatch",
+      "finding": "arithmetic:1212:146:4ad2081cccc6",
+      "outcome": "a8cf131d3e650a05"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:147:cf9723be1962",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:148:d7016d04467c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:149:07d7ce19f0fb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:14:d21bb9db8016",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:150:9693ebed5b96",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:151:2f8ee7737308",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:152:a715c548101c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:153:eb7fe067fd61",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:154:03e2bfe37cd2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:155:76739713b462",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:156:f2f632c9d858",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:157:fe3e81105ffd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:158:309016bd2f07",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:159:4cd247dfbf63",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:15:60f7a7a7cfb8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:160:028d11b8b4dd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:161:020af7c95bb2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:162:d395839fd78f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:163:dbce8621526f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:164:c70b05870ba8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:165:5ac3e0b3b5f1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:166:c428b0d077ea",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:167:1da0e0e26b6d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:168:6bf4fba23539",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:169:0fb8b147155a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:16:fc565d319176",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:170:a712429ee0a8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:171:87f6e9747f1c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:172:c1ab5481ff6f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:173:b3286ffeff7d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:174:5e7f3ed7b9bc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:175:42b272cd2cfe",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:176:cfdf7a8aa842",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:177:f80a74db7a19",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:178:af19b72d987c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:179:10f914afa5d1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:17:dcfdf09ef70d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:180:72a582705e55",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:181:0bd9bc88fe8e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:182:b7240ff7f83f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:183:48fb136cc318",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:184:6ecba764c184",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:185:9fe96510ac64",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:186:c4e8e35d30c1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:187:c88afd00c0f2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:188:44aaae7699f4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:189:2cfaa802298a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:18:36077febc8c9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:190:a3e8aa7e6cf0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:191:5df9589f447b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:192:53efe40ddad5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:193:548a9b9146df",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:194:1c6546805cd7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:195:b4c5e66783bf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:196:af7bcbc8c74a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:197:0841843651d5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:198:8807e9d3f780",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:199:72be669ddbb2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:19:5f5e497c13ba",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:1:d4df676a243b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:20:301de52d4b78",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:21:8b9354ee6be7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:22:f61f7e4bfbb0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:23:fe0ad54b3ec1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:24:1275bb91ea4b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:25:1dfcdc4d2873",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:26:3589f6070e3f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:27:b3041acc6b98",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:28:4f8baf541790",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:29:85f4cb73c3a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:2:d647121ef3a6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:30:6b2ce6ce270e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:31:3f679d583669",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:32:7888c0a00d37",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:33:ecc26ab54581",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:34:112ab5e4b1f9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:35:bc0278d199a2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:36:41fadb159cd0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:37:9faca7f85f0a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:38:6f50e4df0ff1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:39:e5ab3f566095",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:3:e1a72a8b5f55",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:40:9e6b48c65720",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:41:cd64db158517",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:42:abf056ca8831",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:43:f7bc4a2b3aed",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:44:5a92b9abf190",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:45:dc7c33124fcb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:46:362fe6ff2e32",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:47:4856656fbb53",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:48:a6be95c2dd24",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:49:a0a9bc1408d3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:4:279b627e9424",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:50:b07b38292b06",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:51:137a7ad779e0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:52:f9fd152d8eb4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:53:74c85e3e8303",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:54:5b07c6ba7fda",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:55:dc8e6bdebd1b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:56:58825b8ecc11",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:57:38e118b4b2d3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:58:9de9e7399d9f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:59:ae70478f56aa",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:5:c2ed1298bdbe",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:60:4b8ba6740533",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:61:ffd9470235bd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:62:d9c28200addc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:63:7e525e7d76f5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:64:641cc0685675",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:65:bcb038d7f039",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:66:e419026d4dea",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:67:9d6ff4a0e4cf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:68:6d9e902ffc88",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:69:9568bd5ddf74",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:6:f3c44a71676a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:70:9b04784543dc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:71:d46283dee898",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:72:5e005adcb087",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:73:a7ca073e643a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:74:68adc8a617b2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:75:a8d70967cb1a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:76:d86443eb2a66",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:77:db4337b396a4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:78:a85123e5b6e3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:79:b9575ad3fd31",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:7:fd74e2d20c44",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:80:c33218ad3ffb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:81:41894e5eb47d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:82:8b600d5fef16",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:83:dedfb6b4e588",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:84:8fae14430433",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:85:3346d4bcc040",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:86:64dc106c349f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:87:4c8ff96dbea7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:88:4425de2db8d0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:89:40c40e402b7e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:8:9b67d4eda9b3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:90:fba868b2182b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:91:70d7db616fe4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:92:290f6ce983b5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:93:44ade7ae41b1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:94:709f024ad334",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:95:5757108a74c6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:96:860e8541199c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:97:7b582e1bdb0e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:98:6c00c5ff1541",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:99:7ca879a126bf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:arithmetic:1212:9:157fb56fcc7b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:0:fef4ae56a903",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:100:3407a902dcf0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:101:0c86df3f6f1f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:102:5fab01650418",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:103:abd2cf4f85c2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:104:64501ce85c07",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:105:07577f3356a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:106:e9601a0a2483",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:107:d411def3bbc4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:108:1f4239a5adfb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:109:c748b8516854",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:10:6f19a2fcea33",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:110:75bbbcbbcc50",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:111:f414f3a3b3d4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:112:ec12612666cd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:113:75f3e89ec159",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:114:218905dd859a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:115:0cdf60942ba1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:116:fec879051e99",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:117:ac7d6fcd809d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:118:90908063dd7c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:119:959043282aab",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:11:fd4c7f011cd8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:120:a86f8d34291d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:121:bd9fd083a5ad",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:122:2b54b77110cb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:123:99facef7c102",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:124:900bc530290f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:125:44453bfcc888",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:126:65462eddc165",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:127:ac0754ab4858",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:128:21d02aa4c90d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:129:50f589d52beb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:12:5af6e14874b9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:130:e7f80b5fe121",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:131:45915d557ec3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:132:d27c952ed6ad",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:133:072feb1a175b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:134:1496a3f1f11d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:135:d5a52b000a29",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:136:c69efad3a9ba",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:137:cf57b1a34854",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:138:de3525b19ccb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:139:62e4629efce6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:13:974db7d1186e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:140:35c9eaf1c96d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:141:780017251965",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:142:172801606719",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:143:b5e2d1e79419",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:144:bf6bd232caee",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:145:b59459c90c7c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:146:0c6ee2d8946b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:147:be49a87d257e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:148:9c0c38388b7f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:149:bc6abfec90c7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:14:2a02a5479d9e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:150:cc46f188347f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:151:de9d9ffb3787",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:152:7e3993531969",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:153:fc5f33de6dd9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:154:6ae9c381098e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:155:301c7a22d858",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:156:6a2c6ac9bca1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:157:b18a6e560391",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:158:e92543f6caff",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:159:757b24fa9d22",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:15:ee1d5396cd3d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:160:643a17d796a4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:161:d2d3d2f1e08f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:162:2ba8c66bd836",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:163:649de73bdd18",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:164:47e7a7a4513b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:165:83ab2fcc392a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:166:657d9adb0596",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:167:f632912cf90a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:168:b0db878fb555",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:169:158ab3005819",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:16:6db718caa4ac",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:170:d25efcccaa80",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:171:677b23579a0a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:172:a467641920b3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:173:38f6186ffbda",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:174:c43da2a90c2e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:175:a1f079f4c9f1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:176:f0ff3c709308",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:177:f01cdd89b179",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:178:6caa6f2cb35b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:179:2cfea9b85b76",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:17:1a9ab51b07f5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:180:5ae80c0808ec",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:181:23816d2c5c88",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:182:f22086f90a2a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:183:8eb3b90aa541",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:184:504723ed3ed4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:185:9bca0a5c307d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:186:5080be3c9c1b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:187:f36489a51e8a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:188:fe709cd6d1f8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:189:64e577db0ebd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:18:6b7684a50687",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:190:5a2f7e53db4a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:191:61b523d5d376",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:192:d54a3e2b0211",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:193:fe81f191351d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:194:34d7aecc6323",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:195:95d9b52c188c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:196:178d9702d351",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:197:fbb0b6e24d87",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:198:1ade6d95c10a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:199:673dcfb33252",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:19:5bac3fff8fc1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:1:df457b8f9780",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:20:8c77bde0a158",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:21:44d6a254f12d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:22:c09356ba9032",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:23:7f2d6b6c003c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:24:4e01d49e59b8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:25:711bd4c164c5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:26:12ffd87fc8b8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:27:f4808fa5bb3f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:28:ff7c8aeb3898",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:29:3cfe0158aa74",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:2:00c5efa96ca2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:30:405db28f51c3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:31:35b50670f3f9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:32:4e5db493aeee",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:33:80491532540e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:34:de34490d2d29",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:35:c1390feb2576",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:36:17e81cd09eda",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:37:cf930d63522f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:38:b68994ff216f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:39:be138d984d5e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:3:56d817749819",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:40:c867570de277",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:41:b2b1f13cc0bc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:42:2f85e9fba924",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:43:d10ec0605cd8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:44:c85db9df32bb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:45:a45b1235d2c2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:46:a74491201bcf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:47:188ef8e1fa37",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:48:5a100b190271",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:49:c26e8d529aca",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:4:ff259927c4d0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:50:d222a52a05c1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:51:c49286b481c1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:52:c0cc9153d56b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:53:79f48ac9090b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:54:0b2a93241a84",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:55:4f72cd3c81da",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:56:681814252b1d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:57:a01fec619f75",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:58:da871553ad91",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:59:b7afc50af405",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:5:141ed3a88fa7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:60:89d0a92aa5ad",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:61:f4b20a9035fc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:62:c5450c265cf5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:63:897a2e932ecf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:64:0b2bcee88ba5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:65:c84de4c9a190",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:66:96ee5aec8f14",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:67:86e9965c44c7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:68:374540cd75b9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:69:c77d7e5959b2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:6:4fb3b32282c7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:70:db3af18cd7c0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:71:d029899c4a2d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:72:826ea74161be",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:73:e552994a87a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:74:39688dac017b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:75:d366b48bc17d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:76:3482f43bf3bf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:77:3a4c00db0e21",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:78:9ff96a88dc88",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:79:b2b604248eec",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:7:2d0ebf85bc26",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:80:ae6acc10a4be",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:81:6fb477ca68e3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:82:ccc0668cc3bc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:83:a4c7a69fc45d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:84:ce0221ec2d4d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:85:03489aeaf21a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:86:1649f7aa80ee",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:87:de4b64d59d69",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:88:211992532baf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:89:929fcd784a32",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:8:0885107bfbd7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:90:88b7f7706f76",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:91:87a0b2b2efe7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:92:e58232a9f073",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:93:18e0003b12a4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:94:6eaabdbb402b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:95:97f5e87a8f5f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:96:ad8dfe411362",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:97:08ef88a9a147",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:98:a176a28f2271",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:99:4912b7a7ece5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:control:1212:9:bc73821311f7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:0:f6ab0ab836a6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:100:3fc0832d8f79",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:101:76a4ca200bdd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:102:0ec9ddf4fcc4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:103:4b2afb9184ce",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:104:ff556b23d590",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:105:5a767c8a229f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:106:c9d4eb34f3c0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:107:b39a371679ab",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:108:f4fb0ee5be23",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:109:4b29a809eb95",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:10:4968f029211a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:110:22543076ae7d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:111:d53a3e48279f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:112:08dff0267342",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:113:a198a843f167",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:114:3946f036848a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:115:d1259a8aa452",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:116:be9fd2eb1b4b",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:117:1ef0b534362d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:118:69750a814644",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:119:b882a7b8591d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:11:e982e76f1b38",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:120:9cb18e6b46bf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:121:2299eccc3afc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:122:9a34f9c070e6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:123:55101277aa24",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:124:731689d20cf3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:125:5045ef261971",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:126:56e9dcbe5b9a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:127:bc62be7ead60",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:128:8a775dc4c50f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:129:8c31b58b032f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:12:69b3b5ba6019",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:130:f13c472236d2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:131:e3c9cbb2758f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:132:296735d5e981",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:133:088a9dd21abb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:134:c3d9f9d42768",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:135:13b6c1833f94",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:136:91e448bb204a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:137:0f975f21a809",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:138:7715dbc19395",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:139:ba07974f0494",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:13:929659377689",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:140:efdfaecb517e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:141:b51811dca0bc",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:142:c0de89fe9daa",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:143:480de4504453",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:144:2d214e6006a3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:145:57c90b4d5236",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:146:592b06332080",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:147:a3a61a763538",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:148:dc5ac94a9804",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:149:940dad8d79c3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:14:9c54b23d778e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:150:cdc1e7bc93c3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:151:bc0a404f4017",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:152:2b4cd2329a74",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:153:4ec5bec13957",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:154:6719b78226c1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:155:b2d7c3dc3fc4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:156:6bc7e981cbda",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:157:37fc3a7b2579",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:158:25c663a3fd43",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:159:0f428ee6d91e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:15:36172e5896a5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:160:0cb93fd80c86",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:161:e10e76bd97eb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:162:4c373474504e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:163:7709e28e5f69",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:164:44fb8aa0b6ce",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:165:e5c83e3bc0a3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:166:7e1fd442e681",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:167:57e99d9f3309",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:168:8ee6deeb0e2e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:169:5d7bddf12db2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:16:8dad5a21942e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:170:a75c3bd110e5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:171:ad2c681b60d2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:172:a35f924c5f79",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:173:ed2a5061ec6d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:174:959e86801f61",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:175:aecca2ac0633",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:176:0030a81b797f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:177:422f9416d9f3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:178:5befcd877acb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:179:16308e9ec039",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:17:b14510e9d8a9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:180:59aef530aad6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:181:da1a0e1fe1f5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:182:7ce9b41bcb6f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:183:526cc851c83c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:184:f5b12521c897",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:185:57d09e033689",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:186:19ab9ef7a997",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:187:3baf0b545eef",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:188:9854af03f8e9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:189:730c0ba0bab9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:18:ac23c7a76cbd",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:190:6562b0005946",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:191:edf06bc8fbfb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:192:83cccb9bcd46",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:193:3b436ffe342f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:194:2ace535ffac6",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:195:98bc4fd1ee0f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:196:6aebfb22d3e4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:197:d977e7e8d7ab",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:198:971d85a6237d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:199:90dfcf5aeec3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:19:a8d31abce8f4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:1:dae799d9968e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:20:5bb83ca706e1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:21:a1cd839b4e9f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:22:d0098850a2d2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:23:a28654dd9487",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:24:1804f2408337",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:25:e3613f9a0f11",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:26:890ab709d6d5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:27:730a181b211f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:28:da1ef2fce72a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:29:cd10c8efe13c",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:2:21f7c62eaecf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:30:513319c6a91d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:31:4aaa9368332f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:32:3c1eb4498a17",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:33:3522205464a2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:34:f65b124fb9fe",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:35:75bcdc77237d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:36:062450e6fe8e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:37:a43aba8d7675",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:38:c64a38e99298",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:39:83614c339254",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:3:1b07d6811676",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:40:e76da3a91125",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:41:14fb52f0a64f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:42:2383048bf683",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:43:daf02a3c52d2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:44:b8051b3574ff",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:45:4600f9bed582",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:46:87eec96d3be8",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:47:9ce1f1256230",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:48:964153acaae4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:49:7822d96c0cd9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:4:da042eb7cf59",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:50:7be450648915",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:51:2a8698816f92",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:52:8701f2e66f69",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:53:b0489568695d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:54:83e18ebce0f3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:55:dedde80201b7",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:56:2b04402e2e48",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:57:4b9787ddaa84",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:58:a7915953f939",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:59:5316c7c9cf4d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:5:9f5f96c8da4e",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:60:d5444142a1f2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:61:a92d0f147b91",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:62:ef72694c7dc4",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:63:55c477f86702",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:64:135a180d7d41",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:65:8fcba63db2bf",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:66:2644259fb4f2",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:67:00124954b4de",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:68:0a3be1e2b24a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:69:6cf6a60bf4ee",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:6:f955da4a92f3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:70:a3d739cdf7df",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:71:37eceb97acca",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:72:92969ed24e50",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:73:f3e27dd59b91",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:74:a21e35eca1a1",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:75:5a92409858ee",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:76:0cb814be498a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:77:c2e74e1e7bfb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:78:9c4eb267907d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:79:533fb34e4e16",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:7:387c23c51348",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:80:7a6540d5ae2a",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:81:0c88b1735d7f",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:82:966b17c56918",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:83:35534405b1c3",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:84:b7bec64f8f22",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:85:73d7ec547871",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:86:c9f312c94383",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:87:6778565a09fb",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:88:ed60e056053d",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:89:709201723da5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:8:87f8771b07d5",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:90:91d0bbce0509",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:91:596f08de6374",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:92:08fedec0af21",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:93:dc70a9341a27",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:94:a93af9d7c7e0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:95:a3683b09e938",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:96:0d0b8ba8aae0",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:97:69fa470c3493",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:98:d8cd0ec26482",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:99:67590f1bd0d9",
+      "pin": "agree"
+    },
+    {
+      "id": "fuzz:storage:1212:9:7cb8162be4dc",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/arithmetics/addmod_mulmod.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/arithmetics/block_inside_unchecked.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/arithmetics/exp_associativity.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/array_2d_assignment.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/array/array_2d_assignment.sol",
+      "outcome": "08f0ed1c34a28d81"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/array_2d_new.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/array/array_2d_new.sol",
+      "outcome": "08f0ed1c34a28d81"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/array_3d_assignment.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/array/array_3d_assignment.sol",
+      "outcome": "903494837ae46d35"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/array_3d_new.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/array/array_3d_new.sol",
+      "outcome": "903494837ae46d35"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/array_memory_create.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/copying/array_copy_memory_to_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/copying/array_copy_storage_to_memory.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/copying/storage_memory_packed.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/create_dynamic_array_with_zero_length.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/create_multiple_dynamic_arrays.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/delete/delete_on_array_of_structs.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/delete/memory_bytes_delete_element_neighbor.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/fixed_arrays_in_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/indexAccess/inline_array_index_access_ints.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/inline_array_singleton.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/inline_array_storage_to_memory_conversion_ints.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/memory_arrays_of_various_sizes.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/pop/array_pop.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/pop/array_pop_isolated.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/pop/byte_array_pop.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/pop/byte_array_pop_isolated.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/pop/parenthesized.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/push/array_push_nested.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/push/array_push_nested_from_memory.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/push/byte_array_push.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/push/push_no_args_1d.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/array/storage_array_ref.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_equivalent_solidity_spec.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_abi_encode.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_pure_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_string_concat.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_string_literal_with_escaped_chars.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_unicode_string_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_unicode_string_variable.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/erc7201_param_with_zero_last_byte_of_inner_hash.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/builtinFunctions/keccak256_with_bytes.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/cleanup/cleanup_in_compound_assign.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/cleanup/exp_cleanup.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/cleanup/exp_cleanup_direct.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/cleanup/exp_cleanup_smaller_base.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/constantEvaluator/negative_fractional_mod.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/constantEvaluator/rounding.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/constants/simple_constant_variables_test.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/constructor/base_constructor_arguments.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/constructor/function_usage_in_constructor_arguments.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/ecrecover/failing_ecrecover_invalid_input.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/ecrecover/failing_ecrecover_invalid_input_proper.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/constructing_enums_from_ints.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/minmax.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/using_contract_enums_with_explicit_contract_name.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/using_enums.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/using_inherited_enum.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/enums/using_inherited_enum_excplicitly.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/exponentiation/literal_base.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/bytes_comparison.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_different_types.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_false_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_multiple.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_storage_memory_1.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_true_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/conditional_expression_with_return_values.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/exp_operator_const.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/exp_operator_const_signed.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/exp_zero_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/inc_dec_operators.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/expressions/unary_too_long_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/freeFunctions/easy.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/freeFunctions/overloads.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/freeFunctions/recursion.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/conditional_with_arguments.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/disordered_named_args.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/external_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/external_public_override.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/call_base.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/call_base_base.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/call_base_base_explicit.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/call_base_explicit.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/super_skip_unimplemented_in_abstract_contract.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/inheritance/super_skip_unimplemented_in_interface.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/mapping_internal_argument.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/mapping_internal_return.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/multiple_return_values.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/named_args.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionCall/named_args_overload.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/same_function_in_construction_and_runtime_equality_check.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/ternary_contract_internal_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/ternary_contract_library_internal_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/ternary_contract_public_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/uninitialized_internal_storage_function_pointer_comparison.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/functionTypes/uninitialized_internal_storage_function_pointer_slot_edges.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/fun_read_in_ctor.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/increment_decrement.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/inheritance.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/read_in_ctor.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/stub.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/immutable/uninitialized.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/derived_overload_base_function_direct.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/derived_overload_base_function_indirect.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/explicit_base_class.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/inherited_constant_state_var.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/inherited_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/inherited_function_from_a_library.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/inherited_function_named_parameters.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/overloaded_function_call_resolve_to_first.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/overloaded_function_call_resolve_to_second.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/overloaded_function_call_with_if_else.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/super_in_constructor.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/inheritance/super_overload.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/integer/basic.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/integer/int.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/integer/many_local_variables.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/integer/small_signed_types.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/integer/uint.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_call_unattached_with_parentheses.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_address.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_address_named_send_transfer.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_array_named_pop_push.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_bool.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_dynamic_array.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_fixed_array.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_integer.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_mapping.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_attached_to_string_accepting_memory.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/internal_library_function_calling_private.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/stub_internal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/libraries/using_for_named_parameters.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/literals/denominations.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/literals/ether.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/literals/gwei.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/literals/scientific_notation.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/literals/wei.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/function_modifier_local_variables.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/function_modifier_loop.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/function_modifier_multi_invocation.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/function_modifier_multi_with_return.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/function_modifier_return_reference.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/modifier_in_constructor_ice.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/modifiers/modifiers_in_construction_context.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/compound_assign.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_cleanup.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_constant_left_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_constant_right_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_left.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_left_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_left_assignment_different_type.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_left_uint32.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_left_uint8.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_right.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_right_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_right_uint32.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/operators/shifts/shift_right_uint8.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/reverts/simple_throw.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/shanghai/push0.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/statements/do_while_loop_continue.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/statements/empty_for_loop.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/mapping_state.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/mappings_array2d_pop_delete.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/mappings_array_pop_delete.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/packed_storage_overflow.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/packed_storage_signed.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/packed_storage_structs_uint.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/storage/state_smoke_test.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/delete_struct.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/memory_structs_as_function_args.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/memory_structs_read_write.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/nested_struct_allocation.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/simple_struct_allocation.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_assign_reference_to_struct.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_delete_member.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_delete_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_delete_struct_in_mapping.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_memory_to_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_storage_push_zero_value.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_storage_to_mapping.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/structs/struct_storage_to_memory.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/types/assign_calldata_value_type.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/types/mapping_simple.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/types/packing_signed_types.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/types/struct_mapping_abstract_constructor_param.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/types/type_conversion_cleanup.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/userDefinedValueType/simple.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/using/free_function_braces.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/using/free_function_multi.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/using/free_functions_individual.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/variables/mapping_local_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/assignment_to_const_var_involving_expression.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/decayed_tuple.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/empty_name_return_parameter.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/flipping_sign_tests.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/gasleft_shadow_resolution.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/inline_member_init.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/inline_tuple_with_rational_numbers.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/multi_variable_declaration.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/storage_string_as_mapping_key_without_variable.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/super.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/various/test_underscore_in_hex.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/assign_tuple_from_function_call.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/comparison.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conditional/conditional_multiple.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conditional/conditional_true_false_literal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conditional/conditional_with_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conditional/conditional_with_variables.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conversion/explicit_cast_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/conversion/explicit_cast_local_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/define_tuple_from_function_call.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/exp.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/exp_various.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/if.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/local_address_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/local_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/local_bool_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/local_variable_without_init.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/break.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/viaYul/loops/break.sol",
+      "outcome": "4664e9a53e798f62"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/continue.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/viaYul/loops/continue.sol",
+      "outcome": "278adcb6d911b1ce"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/return.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/viaYul/loops/return.sol",
+      "outcome": "b770621413feb415"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/simple.sol",
+      "pin": "known-mismatch",
+      "finding": "test/libsolidity/semanticTests/viaYul/loops/simple.sol",
+      "outcome": "f338b06668c99c27"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/return.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/return_storage_pointers.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/short_circuit.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/simple_assignment.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/storage/packed_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/viaYul/storage/simple_storage.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/virtualFunctions/virtual_function_usage_in_constructor_arguments.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/virtualFunctions/virtual_override_changing_mutability_internal.sol",
+      "pin": "agree"
+    },
+    {
+      "id": "upstream:test/libsolidity/semanticTests/virtualFunctions/virtual_override_changing_mutability_public.sol",
+      "pin": "agree"
+    }
+  ]
+}
