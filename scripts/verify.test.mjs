@@ -324,3 +324,16 @@ test('reports resist comments, odd ranges and oversized input',()=>{
     source.replace('uint total;',many));
   assert.equal(wide.state.length,LIMITS.state);assert.ok(wide.truncated);
 });
+test('the walk\'s binder names and stop statement take precedence over source heuristics',()=>{
+  const sequent='∀ uint pos(0); msg.value = 0 → ∀ uint pos(1); ∀ uint pos(2); pos(1) = pos(0) + pos(2)';
+  const row={...ROWS[2],openBranches:[{id:'open/1',sequent,
+    names:[{key:0,name:'n'},{key:1,name:'i'},{key:2,name:'se1'}],stop:{kind:'program',statement:'assert(i == n);'}}]};
+  const report=failureReport(row,SOURCE);
+  assert.equal(report.residual,'dl{ i == n + pos(2) }');assert.deepEqual(report.unnamed,['pos(2)']);
+  assert.deepEqual(report.state.map(e=>e.name),['n','i']);
+  assert.equal(report.line,22);assert.equal(report.lineKind,'statement');assert.equal(report.lineFrom,'walk');
+  // Conflicting names for one key are not used; a stop statement not in the source falls back.
+  const fallback=failureReport({...row,openBranches:[{...row.openBranches[0],names:[{key:1,name:'i'},{key:1,name:'n'}],
+    stop:{kind:'program',statement:'nowhere();'}}]},SOURCE);
+  assert.match(fallback.residual,/pos\(1\)/);assert.equal(fallback.lineFrom,'source');assert.equal(fallback.lineKind,'loop');
+});

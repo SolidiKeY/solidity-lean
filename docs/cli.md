@@ -59,7 +59,7 @@ the internal sequents, which stay in `--json` as `openBranches`:
 | Field | Meaning |
 |---|---|
 | `class` | `needs-invariant` (open loop or recursion), `nonlinear`, `search-budget` (timeout or the search ended), `callback`, `unsupported-feature`, or `likely-false` (a concrete candidate violates it) |
-| `line`, `lineKind` | the 1-based Solidity line where the first open branch stopped, inside `function` (`startLine`..`endLine`): `statement`, `loop`, `call`, `assert`, `exit` or `declaration` |
+| `line`, `lineKind`, `lineFrom` | the 1-based Solidity line where the first open branch stopped, inside `function` (`startLine`..`endLine`): `statement`, `loop`, `call`, `assert`, `exit` or `declaration`; `walk` or `source` (below) |
 | `pathCondition` | the branch's premises, type bounds and trivial facts dropped |
 | `state` | parameters and locals by source name with their type, storage writes as `name = value`, storage read at entry as `old(name)` |
 | `residual` | the remaining obligation in dl{} notation |
@@ -67,12 +67,18 @@ the internal sequents, which stay in `--json` as `openBranches`:
 | `openBranches`, `truncated` | how many branches remain, and whether the report was cut |
 
 Reports are presentation only and never change a status. Strings, lists and
-the whole report are bounded; a cut ends in `…[truncated]`. The Lean side does
-not emit statement positions or its binder-name table yet, so the line is found
-in the function's source text from the class and the residual program, and a
-symbolic position is named only when the leading binders line up with the
-parameters by position and type; a row without a readable source or range has
-`line: null`. The class comes from the row's status, reason and counterexample,
+the whole report are bounded; a cut ends in `…[truncated]`. Fast-mode branches
+carry diagnostic `names` (the walk's binder-name table, `Fml.keyNames`: `key`
+is the `k` of `pos(k)`; `sol_prove` goals list their locals with an `internal`
+flag) and, from the compiled walk, `stop` (`{kind: "program", statement}`, the
+first statement it had not run, or `{kind: "exit"}`). The report names `pos(k)`
+from that table when the name is unique and declared in the source, and
+otherwise only when the leading binders line up with the parameters by position
+and type. The line is the source line matching the walk's stop statement
+(`lineFrom: "walk"`); without one it is found in the function's source text
+from the class and the residual program (`lineFrom: "source"`). Statements
+carry no source positions, so even a walk line is a textual match. A row
+without a readable source or range has `line: null`. The class comes from the row's status, reason and counterexample,
 the open branch and the function's source text: it is a heuristic hint, not a
 verdict. The goal `failureReportsReadable` checks the committed fixture
 reports (line inside the function, names declared in the fixture source or

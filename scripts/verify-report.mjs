@@ -237,8 +237,10 @@ export function stuckClass(row,fn,parsed) {
   return 'search-budget';
 }
 
-/** The 1-based line where the branch stopped, always inside the function. */
-export function stopLine(cls,fn,parsed) {
+/** The 1-based line where the branch stopped, always inside the function.
+ * The walk's own `stop` statement wins; otherwise the line is found in the
+ * source text from the class and the residual program (`lineFrom: 'source'`). */
+export function stopLine(cls,fn,parsed,stop) {
   const at=(predicate,kind)=>{
     for(const {k,text} of bodyLines(fn)) if(predicate(text)) return {line:fn.start+k,lineKind:kind};
     return null;
@@ -247,11 +249,18 @@ export function stopLine(cls,fn,parsed) {
     for(const {k,text} of bodyLines(fn).reverse()) if(predicate(text)) return {line:fn.start+k,lineKind:kind};
     return null;
   };
+  const statement=text=>{
+    const first=String(text).split(/[;{]/)[0].replace(/\s+/g,'');
+    return first ? at(l=>l.replace(/\s+/g,'').includes(first),'statement') : null;
+  };
+  if(stop?.kind==='program' && typeof stop.statement==='string') {
+    const found=statement(stop.statement);
+    if(found) return {...found,lineFrom:'walk'};
+  }
   // A modality `[ stmts ]` opens a formula or follows `{`/`→`; an index `q[i]` follows a term.
   const program=/(?:^|[{→(]\s*)\[\s*([^\]]+?)\s*\]/.exec(parsed?.goal??'')?.[1];
   if(program) {
-    const first=program.split(/[;{]/)[0].replace(/\s+/g,'');
-    const found=first && at(l=>l.replace(/\s+/g,'').includes(first),'statement');
+    const found=statement(program);
     if(found) return found;
   }
   const declaration={line:fn.start,lineKind:'declaration'};
@@ -275,6 +284,17 @@ function positionNames(parsed,fn) {
   return names;
 }
 
+/** The walk's binder-name table (`Fml.keyNames`): `pos(k)` named by its binder,
+ * only where every entry for `k` gives the same name. */
+function walkNames(branch) {
+  const byKey=new Map();
+  for(const entry of Array.isArray(branch?.names) ? branch.names : []) {
+    if(!Number.isSafeInteger(entry?.key) || typeof entry.name!=='string' || !/^[A-Za-z_]\w*$/.test(entry.name)) continue;
+    byKey.set(entry.key,[...(byKey.get(entry.key)??[]),entry.name]);
+  }
+  return [...byKey].filter(([,names])=>new Set(names).size===1).map(([k,names])=>[`pos(${k})`,names[0]]);
+}
+
 /** One compact report for a non-proved row, or undefined for a proved one. */
 export function failureReport(row,source) {
   if(!row || typeof row!=='object' || row.status==='proved') return undefined;
@@ -284,12 +304,13 @@ export function failureReport(row,source) {
   const branch=branches.find(b=>typeof b?.sequent==='string');
   const parsed=branch ? parseSequent(branch.sequent) : null;
   const cls=stuckClass(row,fn,parsed);
-  const report={class:cls,line:null,lineKind:null,
+  const report={class:cls,line:null,lineKind:null,lineFrom:null,
     function:fn?{name:fn.name,startLine:fn.start,endLine:fn.end}:null,
     pathCondition:[],state:[],residual:null,unnamed:[],openBranches:branches.length,truncated:false};
-  if(fn) Object.assign(report,stopLine(cls,fn,parsed));
+  if(fn) Object.assign(report,{lineFrom:'source'},stopLine(cls,fn,parsed,branch?.stop));
   if(!parsed) return bound(report);
-  const context={names:positionNames(parsed,fn),unnamed:new Set(),writes:new Map(),olds:new Set()};
+  // A walk name that is not declared in the source (a rule's capture) stays `pos(k)`.
+  const context={names:new Map([...positionNames(parsed,fn),...walkNames(branch).filter(([,name])=>declared.has(name))]),unnamed:new Set(),writes:new Map(),olds:new Set()};
   // The walk's first-order printer writes equality as `=`; dl{} writes `==`.
   // A `sol_prove` goal is already in dl{} notation and is left as printed.
   const firstOrder=!branch.sequent.includes('⊢');

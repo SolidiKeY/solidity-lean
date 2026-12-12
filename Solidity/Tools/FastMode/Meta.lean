@@ -60,9 +60,16 @@ private def standardProof (proof : Expr) : TermElabM Bool := do
       | _ => pure ()
   return true
 
+/-- An open goal, printed, with its binder-name table for source-level
+reports: each local the goal shows, and whether its name is internal (an
+inaccessible or hygienic name, printed with `✝`). -/
 private def branch (index : Nat) (goal : MVarId) : TermElabM Json := do
+  let names := (← goal.getDecl).lctx.foldl (init := #[]) fun names decl =>
+    if decl.isImplementationDetail then names
+    else names.push (Json.mkObj [("name", toJson decl.userName.eraseMacroScopes.toString),
+      ("internal", toJson (decl.userName.hasMacroScopes || decl.userName.isInaccessibleUserName))])
   return Json.mkObj [("id", toJson s!"open/{index + 1}"),
-    ("sequent", toJson (← Meta.ppGoal goal).pretty)]
+    ("sequent", toJson (← Meta.ppGoal goal).pretty), ("names", toJson names)]
 
 private def outcome (status reason : String) (branches : Array Json := #[]) : Json :=
   Json.mkObj [("status", toJson status), ("reason", toJson reason),
