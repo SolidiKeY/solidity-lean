@@ -1018,6 +1018,33 @@ example {Γ : Source.Ctx} {a b s τ σ τs} (first : Typed Γ a τ) (second : Ty
   change (annotateSlots (.cons first (.cons second rest)) ambient modes).at (1 :: 0 :: 0 :: path) = _
   rw [annotateSlots_tail]
   exact annotateSlots_head_at second rest ambient (fun i => modes (i + 1)) path
+private def tupleSub : Syn .expr := .addSub .sub (bitByte 1) (bitByte 255)
+private def tupleSubHead (Γ : Source.Ctx) : Typed Γ tupleSub (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ tupleSub).get (by rfl)).2
+private def tupleSubEntry : CallSpelling :=
+  ⟨"#tupleSub", fun _ => some (.tuple (.some tupleSub) tupleTailSource)⟩
+private def tupleSubBuilt (Γ : Source.Ctx) (checked : Bool) :=
+  Expr.tuple false (annotateSlots (.cons (tupleSubHead Γ) (tupleTail Γ)) true
+    (fun i _ => if i = 0 then checked else true))
+/-- Actual registered inference joins an arithmetic component to the recursively annotated tuple. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (Registered.infer T [tupleSubEntry] Γ "#tupleSub" [] 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleSubBuilt Γ checked).mode⟩) =
+      some (⟨_, tupleSubBuilt Γ checked⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 4) (entry := tupleSubEntry)
+    (head := tupleSubHead Γ) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) (fun i _ => if i = 0 then checked else true) true false
+/-- The checked component panics despite the unchecked tuple root and the intervening conversion. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleSubBuilt Γ true).eval G F 9 = Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Changing only the component mode retains the conversion and yields the complete wrapped pair. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleSubBuilt Γ false).eval G F 9 =
+      pure (.tuple (.cons (.val (intWrap IntTy.u8 2)) (.cons (.val (.bool false)) .nil))) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
