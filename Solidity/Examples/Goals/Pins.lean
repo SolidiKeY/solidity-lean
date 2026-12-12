@@ -313,37 +313,79 @@ run_cmd withoutModifyingEnv do
   let trees ← resolve `Solidity.GoalPins.QueryState.trees
   let types ← resolve `Solidity.GoalPins.QueryState.types
   let count ← resolve `Solidity.GoalPins.QueryState.typeCount
-  elabCommand (← `(def rememberBefore (env : Environment) (task : Task) :
-      StateM (($stateType:ident) env) Unit := do
+  let leafEq ← resolve `Solidity.GoalPins.inferenceLeaf_eq
+  -- Replace only reserved parsed identifiers with the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`inferenceFixtureStateType, stateType),
+    (`inferenceFixtureEntryType, entryType),
+    (`inferenceFixtureEntryMk, entryMk),
+    (`inferenceFixtureStateMk, stateMk),
+    (`inferenceFixtureCurrent, current),
+    (`inferenceFixtureFind, find),
+    (`inferenceFixtureInfer, infer),
+    (`inferenceFixtureTrees, trees),
+    (`inferenceFixtureTypes, types),
+    (`inferenceFixtureCount, count),
+    (`inferenceFixtureLeafEq, leafEq)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def rememberBefore (env : Environment) (task : Task) :
+      StateM ((inferenceFixtureStateType) env) Unit := do
     let state ← get
-    if (($count:ident) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
+    if ((inferenceFixtureCount) state) ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
     let input := (task.locals, erase task.expression)
     let key := close input.1 input.2
-    if (($find:ident) env key ((($types:ident) state).getD (Hashable.hash key) [])).isSome then return
-    let entry : ($entryType:ident) env := ($entryMk:ident) input (($infer:ident) env key) rfl
-    modify fun state => ($stateMk:ident) (($trees:ident) state) ((($types:ident) state).insert (Hashable.hash key)
-      (entry :: (($types:ident) state).getD (Hashable.hash key) [])) ((($count:ident) state) + 1)))
-  elabCommand (← `(theorem state_exact (env : Environment) (task : Task)
-      (state : ($stateType:ident) env) :
-      ((($current:ident) env task).run state).2 = ((rememberBefore env task).run state).2 := by
+    if ((inferenceFixtureFind) env key (((inferenceFixtureTypes) state).getD (Hashable.hash key) [])).isSome then return
+    let entry : (inferenceFixtureEntryType) env := (inferenceFixtureEntryMk) input ((inferenceFixtureInfer) env key) rfl
+    modify fun state => (inferenceFixtureStateMk) ((inferenceFixtureTrees) state) (((inferenceFixtureTypes) state).insert (Hashable.hash key)
+      (entry :: ((inferenceFixtureTypes) state).getD (Hashable.hash key) [])) (((inferenceFixtureCount) state) + 1)"
+  elaborate "theorem state_exact (env : Environment) (task : Task)
+      (state : (inferenceFixtureStateType) env) :
+      (((inferenceFixtureCurrent) env task).run state).2 = ((rememberBefore env task).run state).2 := by
     rcases state with ⟨trees, types, count⟩
-    dsimp only [$current:ident, rememberBefore, StateT.run, getThe, MonadStateOf.get,
+    dsimp only [inferenceFixtureCurrent, rememberBefore, StateT.run, getThe, MonadStateOf.get,
       MonadStateOf.modifyGet, bind, StateT.bind, get, StateT.get, pure, StateT.pure,
       Functor.map, StateT.map, modify, modifyGet, StateT.modifyGet]
+    rw [inferenceFixtureLeafEq]
     by_cases hskip : count ≥ 65536 ∨ (!task.locals.isEmpty &&
       ((erase task.expression).isBVar || (erase task.expression).isSort ||
         (erase task.expression).isLit)) = true
     · rw [if_pos hskip, if_pos hskip]
       rfl
     · rw [if_neg hskip, if_neg hskip]
-      cases hfind : ($find:ident) env (close task.locals (erase task.expression))
+      cases hfind : (inferenceFixtureFind) env (close task.locals (erase task.expression))
           (types.getD (Hashable.hash (close task.locals (erase task.expression))) []) <;>
-        simp [hfind, StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl))
-  elabCommand (← `(theorem value_exact (env : Environment) (task : Task)
-      (state : ($stateType:ident) env) :
-      ((($current:ident) env task).run state).1.val = inferred env task :=
-    ((($current:ident) env task).run state).1.property.symm))
+        simp [StateT.bind, StateT.pure, StateT.modifyGet] <;> rfl"
+  elaborate "theorem value_exact (env : Environment) (task : Task)
+      (state : (inferenceFixtureStateType) env) :
+      (((inferenceFixtureCurrent) env task).run state).1.val = inferred env task :=
+    (((inferenceFixtureCurrent) env task).run state).1.property.symm"
 end Solidity.Examples.Goals.Pins.InferencePreparationFixture
+
+/-! Reusing the prepared closed input preserves the whole oracle result. -/
+namespace Solidity.Examples.Goals.Pins.InferenceOracleFixture
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : Ident :=
+    mkIdent (mkPrivateNameCore `Solidity.Tools.GoalPins name)
+  let cache := helper `Solidity.GoalPins.InferCache
+  let find := helper `Solidity.GoalPins.findInference
+  let current := helper `Solidity.GoalPins.inferenceOracle
+  elabCommand (← `(def oracleBefore (env : Environment) (cache : ($cache:ident) env) (task : Task) :
+      { r : Except Error Expr // inferred env task = r } :=
+    let key := close task.locals (erase task.expression)
+    match ($find:ident) env key (cache.getD (Hashable.hash key) []) with
+    | some value => ⟨value.val, value.property⟩
+    | none => ⟨inferred env task, rfl⟩))
+  elabCommand (← `(theorem oracle_exact (env : Environment) (cache : ($cache:ident) env) (task : Task) :
+      ($current:ident) env cache task = oracleBefore env cache task := rfl))
+end Solidity.Examples.Goals.Pins.InferenceOracleFixture
 
 -- Exhaustively compare the complete result with the former implementation.
 example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
@@ -370,33 +412,57 @@ run_cmd withoutModifyingEnv do
   let spec ← helper `Solidity.GoalPins.CountStreamV2.countSpec
   let forget ← helper `Solidity.GoalPins.forgetTask
   let transport ← helper `Solidity.GoalPins.derive_forget_active
-  elabCommand (← `(def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
-      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) : ($cache:ident) env :=
-    let saved := ($forget:ident) task
+  -- Replace only reserved parsed identifiers with the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`saveFixtureSupportEq, supportEq),
+    (`saveFixtureLocalsSupportEq, localsSupportEq),
+    (`saveFixtureSave, save),
+    (`saveFixtureCache, cache),
+    (`saveFixtureCacheMk, cacheMk),
+    (`saveFixtureEntries, entries),
+    (`saveFixtureCount, count),
+    (`saveFixturePrevious, previous),
+    (`saveFixtureEntryMk, entryMk),
+    (`saveFixtureCounted, counted),
+    (`saveFixtureSpec, spec),
+    (`saveFixtureForget, forget),
+    (`saveFixtureTransport, transport)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (value : (saveFixtureCounted) env fuel task) (state : (saveFixtureCache) env) : (saveFixtureCache) env :=
+    let saved := (saveFixtureForget) task
     if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then state else
     let normalized := saved
     let supported := (sameLocals normalized.locals normalized.locals).isSome &&
       (sameExpr normalized.expression normalized.expression).isSome
-    let base : ($cache:ident) env := if ($count:ident) state < 131072 then state
-      else ($cacheMk:ident) {} 0 (($entries:ident) state)
-    ($cacheMk:ident)
-      ((($entries:ident) base).insert key (($entryMk:ident) fuel saved ⟨supported, fun h => by
-        rw [show ($forget:ident) saved = normalized from ActiveMembership.normalizeTask_idem task]
+    let base : (saveFixtureCache) env := if (saveFixtureCount) state < 131072 then state
+      else (saveFixtureCacheMk) {} 0 ((saveFixtureEntries) state)
+    (saveFixtureCacheMk)
+      (((saveFixtureEntries) base).insert key ((saveFixtureEntryMk) fuel saved ⟨supported, fun h => by
+        rw [show (saveFixtureForget) saved = normalized from ActiveMembership.normalizeTask_idem task]
         exact Bool.and_eq_true_iff.mp h⟩ value.val (by
-          simpa only [saved, $spec:ident, $transport:ident] using value.property)
-        (ActiveMembership.normalizeTask_idem task) :: (($entries:ident) base).getD key []))
-      (($count:ident) base + 1) (($previous:ident) base)))
-  elabCommand (← `(theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
-      (prepared : { t : Task // t = ($forget:ident) task })
-      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) :
-      ($save:ident) env fuel task key prepared value state = saveBefore env fuel task key value state := by
+          simpa only [saved, saveFixtureSpec, saveFixtureTransport] using value.property)
+        (ActiveMembership.normalizeTask_idem task) :: ((saveFixtureEntries) base).getD key []))
+      ((saveFixtureCount) base + 1) ((saveFixturePrevious) base)"
+  elaborate "theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (prepared : { t : Task // t = (saveFixtureForget) task })
+      (value : (saveFixtureCounted) env fuel task) (state : (saveFixtureCache) env) :
+      (saveFixtureSave) env fuel task key prepared value state = saveBefore env fuel task key value state := by
     obtain ⟨t, h⟩ := prepared
     cases h
-    have hl : (($forget:ident) task).locals = task.locals := by
-      simp only [$forget:ident, ActiveMembership.normalizeTask]
+    have hl : ((saveFixtureForget) task).locals = task.locals := by
+      simp only [saveFixtureForget, ActiveMembership.normalizeTask]
       split <;> rfl
-    simp only [$save:ident, saveBefore, $supportEq:ident, $localsSupportEq:ident]
-    simp only [hl]))
+    simp only [saveFixtureSave, saveBefore, saveFixtureSupportEq, saveFixtureLocalsSupportEq]
+    simp only [hl]"
 end Solidity.Examples.Goals.Pins.PreparedSaveFixture
 
 /-! The shared recursive layer preserves the former complete comparator result. -/
@@ -543,3 +609,62 @@ run_cmd withoutModifyingEnv do
               | error err => simp only; rfl
               | ok after => simp only; exact ih _ _"
 end Solidity.Examples.Goals.Pins.ForestTransitionFixture
+
+/-! Sharing the erased input preserves the complete query result and cache state. -/
+namespace Solidity.Examples.Goals.Pins.PreparedCoreFixture
+run_cmd withoutModifyingEnv do
+  let resolve (name : Lean.Name) : CommandElabM Ident := do
+    let actual := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains actual do throwError "missing private helper {actual}"
+    pure (mkIdent actual)
+  let state ← resolve `Solidity.GoalPins.QueryState
+  let types ← resolve `Solidity.GoalPins.QueryState.types
+  let label ← resolve `Solidity.GoalPins.LabelMaker
+  let remember ← resolve `Solidity.GoalPins.rememberInference
+  let oracle ← resolve `Solidity.GoalPins.inferenceOracle
+  let core ← resolve `Solidity.GoalPins.stepWithInferenceCore
+  let current ← resolve `Solidity.GoalPins.queryStep
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`preparedCoreState, state), (`preparedCoreLabel, label),
+    (`preparedCoreRemember, remember), (`preparedCoreOracle, oracle),
+    (`preparedCoreCurrent, current), (`preparedCoreRun, core), (`preparedCoreTypes, types)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def coreBefore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
+    (mkLabel : preparedCoreLabel) (env : Environment) (fuel : Nat) (task : Task) :=
+    preparedCoreRun initial inferFn mkLabel env fuel task (erase task.expression)"
+  elaborate "def queryBefore (env : Environment) (fuel : Nat) (task : Task) :
+    StateM (preparedCoreState env)
+      { r : Except Error (Label × List Task) // step env fuel task = r } := do
+  match hr : raw task.params task.locals.length (erase task.expression) with
+  | .error _ => return ⟨step env fuel task, rfl⟩
+  | .ok source =>
+    let initial ← preparedCoreRemember env task
+    let state ← get
+    let oracle := fun t => (preparedCoreOracle env (preparedCoreTypes state) t).val
+    let mkLabel : preparedCoreLabel :=
+      fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
+        task.params.length :: task.locals.length :: numbers, source :: extras⟩
+    return ⟨coreBefore initial.val oracle mkLabel env fuel task, by
+      have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
+        funext tag names numbers extras
+        rw [label, hr]
+        rfl
+      have hOracle : oracle = inferred env :=
+        funext fun t => (preparedCoreOracle env (preparedCoreTypes state) t).property.symm
+      have hCore : step env fuel task = (do
+          let _ ← raw task.params task.locals.length (erase task.expression)
+          coreBefore (inferred env task) (inferred env)
+            (fun tag names numbers extras => label task tag names numbers extras) env fuel task) := rfl
+      rw [hCore, hr]
+      simp only [bind, Except.bind, ← initial.property, hOracle, hLabel]⟩"
+  elaborate "theorem query_exact (env : Environment) (fuel : Nat) (task : Task) :
+    preparedCoreCurrent env fuel task = queryBefore env fuel task := by rfl"
+end Solidity.Examples.Goals.Pins.PreparedCoreFixture
